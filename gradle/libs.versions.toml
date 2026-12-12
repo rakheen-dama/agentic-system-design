@@ -1,0 +1,11 @@
+[versions]
+# Single place to bump versions. Dependabot opens PRs against this file.
+# Same Spring Boot line as engineering-with-spring-boot, so the two repos read alike.
+spring-boot = "4.2.0"
+# Add model-access libraries here when a module first needs them, after checking the
+# version supports this Spring Boot line (see CLAUDE.md "Model access"), e.g.
+#   anthropic-java = "<checked version>"   # com.anthropic:anthropic-java, official Claude SDK
+#   langchain4j    = "<checked version>"   # only where its abstraction isn't the lesson
+
+[libraries]
+spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }

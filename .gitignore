@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+out/
+bin/
+
+# OS
+.DS_Store
+
+# Local env / secrets (API keys live in .env, never in the repo)
+.env
+*.local.yaml
+
+# TypeScript utilities
+node_modules/
+dist/
+
+# Eval and demo output
+**/build/evals/
+
+# Same as engineering-with-spring-boot: local agent config and article drafts stay out of git
+.claude/
+.serena/
+articles/

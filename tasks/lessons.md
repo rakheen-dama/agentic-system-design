@@ -1,0 +1,81 @@
+# Lessons
+
+Rules learned from corrections. Read at the start of a session.
+
+Inherited from engineering-with-spring-boot on 2026-12-12. Where a rule mentions known-broken
+tests, contracts or episodes, apply its spirit here: this repo builds reference implementations
+with smoke tests (see CLAUDE.md). New lessons learned in this repo go at the bottom.
+
+## This repo teaches; it is not production software (2026-12-07)
+
+**What happened:** PR #7 (blob-storage) went through several rounds of hardening driven by an
+automated reviewer (CodeRabbit): slow presigned uploads, multipart races, a cleanup flag added
+then removed. Each finding was technically valid, but most went beyond what any lesson teaches.
+I also proposed follow-ups (write-once uploads) that no lesson calls for.
+
+**Rule:**
+- Before fixing a review finding or proposing a follow-up, ask: does this serve the module's
+  lesson (an episode, a contract, a measured claim)? If not, note it in the README as a known
+  limit in one line and move on.
+- ~~Automated-review findings on edge cases are not a mandate.~~ Replaced on 2026-12-11, see
+  "Every posted review comment gets assessed" below.
+- Scope follow-ups to the lesson they belong to (e.g. "late viewers" is real-time-updates,
+  not scaling-writes).
+
+## Every module stands alone (2026-12-10)
+
+**What happened:** Planning `core-concepts/api-design`, I put idempotency keys under "Covered
+elsewhere" because `long-running-tasks` episode 5 already shows them. The user said that each
+module is independent, so a lesson's idea is worth a small episode even when another module covers it.
+
+**Rule:**
+- When a lesson teaches an idea that another module already covers, give it a small episode in
+  this module anyway, sized to what this lesson says about it. Link the other module as a deeper
+  treatment instead of dropping the idea.
+- The overlap check still matters: it keeps the episode small and avoids rebuilding the other
+  module's depth. It no longer decides whether the idea gets an episode at all.
+
+## Never `git checkout` a file to undo a temporary edit (2026-12-11)
+
+**What happened:** To capture serialization-failure messages, I added a temporary print to `TransactionRetrier`,
+then "reverted" it with `git checkout -- <file>`. The file also held uncommitted work from the same session (the new
+retry counter), so the checkout threw that away too. I noticed from the diff and re-applied it.
+
+**Rule:**
+- Undo a temporary diagnostic by removing exactly the lines you added (a targeted edit), not with `git checkout`,
+  unless `git diff <file>` shows the file had no other uncommitted changes.
+- Better still, put diagnostics in a test file the session hasn't otherwise touched, or read server logs instead
+  (the compose Postgres logs every serialization failure).
+
+## Every posted review comment gets assessed (2026-12-11)
+
+**What happened:** On the consistent-hashing PR, CodeRabbit posted 10 comments. I sorted them by
+"does a lesson need this?", proposed fixing five, and set the rest aside as hardening or out of scope,
+citing the rule above. The user said the lesson was wrong: if comments are posted, they need to be assessed.
+
+**Rule:**
+- Assess every posted review comment on its merits: is the claim true (check the code and the
+  docs it cites)? If it is, fix it, whether or not an episode depends on it. Teaching scope is not
+  a reason to leave a real bug, a wrong statement or an inconsistency in place.
+- If a comment is wrong, or already handled, say why, comment by comment.
+- A comment on a line this PR didn't change is still assessed; fix it if it is true and small.
+- Teaching scope still applies to work nobody asked for: follow-ups and new episodes I propose
+  myself (see "This repo teaches" above).
+
+## Reproduce a flaky race before choosing a fix, and check what the fix hides (2026-12-12)
+
+**What happened:** `scaling-reads`' known-broken stampede demo passed in CI (1 DB read instead of ~20). I explained it
+as "a busy runner" without reproducing it and proposed a 200 ms "slow database" knob. The user asked whether I was
+fixing the problem or hiding it. I was partly hiding it: the same contract guards the passing `coalesced` strategy,
+and a long fixed delay would have made its own race (a reader that misses just before the fill and arrives after the
+load has left) practically impossible to hit. Reproducing first (200 races, `-XX:ActiveProcessorCount=1`, CPU
+saturated) showed both: naive made 1 read in 2 races, coalesced made 2 reads in 2 races.
+
+**Rule:**
+- Reproduce a flaky test and measure its distribution before proposing a cause or a fix. Saying "probably" isn't
+  a diagnosis.
+- Prefer a gate that constructs the interleaving the lesson is about (hold every reader after its miss, release
+  together) over a delay that makes it likely. Then ask what the knob does to the *passing* strategy's test: if it
+  makes that strategy's own race less likely, it hides a bug.
+- A test that pins the passing strategy's edge case (here, the late reader) is worth writing whenever the gate
+  makes one constructible.
