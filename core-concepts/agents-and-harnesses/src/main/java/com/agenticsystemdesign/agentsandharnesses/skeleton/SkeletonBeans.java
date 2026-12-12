@@ -35,7 +35,12 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.TraceEvent;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
 import com.agenticsystemdesign.agentsandharnesses.contracts.VerifyActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
+import com.agenticsystemdesign.agentsandharnesses.context.ToolResults;
+import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
+import com.agenticsystemdesign.agentsandharnesses.policy.ToolPolicy;
 import com.agenticsystemdesign.agentsandharnesses.temporal.WorkflowRegistrar;
+import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTrees;
+import java.util.Optional;
 import io.temporal.failure.ApplicationFailure;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -224,6 +229,48 @@ class SkeletonBeans {
         return (ToolScope scope) -> scope.tools().stream()
                 .map(tool -> new ToolDefinition(tool.wireName(), tool.wireName(), "{\"type\":\"object\"}"))
                 .toList();
+    }
+
+    // ── Seams between packages (not Temporal contracts): fail if called before their package exists.
+
+    @Bean
+    @Fallback
+    ModelGateway noGateway() {
+        return (request, seq, attempt, maxCostUsd) -> {
+            throw new UnsupportedOperationException("no model gateway is wired (WP1)");
+        };
+    }
+
+    @Bean
+    @Fallback
+    ToolResults noToolResults() {
+        return new ToolResults() {
+            @Override
+            public String record(String runId, int seq, String callId, String toolName, String result) {
+                throw new UnsupportedOperationException("no run record is wired (WP2)");
+            }
+
+            @Override
+            public Optional<String> artifact(String runId, String artifactId) {
+                return Optional.empty();
+            }
+        };
+    }
+
+    @Bean
+    @Fallback
+    WorkspaceTrees noWorkspaceTrees() {
+        return ref -> {
+            throw new UnsupportedOperationException("no workspace is wired (WP3)");
+        };
+    }
+
+    @Bean
+    @Fallback
+    ToolPolicy noToolPolicy() {
+        return (requester, audience) -> {
+            throw new UnsupportedOperationException("no tool policy is wired (WP3)");
+        };
     }
 
     private static ApplicationFailure notBuilt(String what, String workPackage) {
