@@ -30,6 +30,11 @@ public final class Tests {
         // (a normal run) there is no token and the lines are unchanged.
         String token = new java.io.BufferedReader(new java.io.InputStreamReader(System.in)).readLine();
         String tag = token == null || token.isBlank() ? "" : token.strip() + " ";
+        // Results go to file descriptor 1 through a stream made here, never through System.out: code under test can
+        // replace System.out with a filter that edits lines (FAIL into PASS, token and all), but it can't reach this
+        // stream. Found by a security review of the token.
+        java.io.PrintStream results = new java.io.PrintStream(
+                new java.io.FileOutputStream(java.io.FileDescriptor.out), true, java.nio.charset.StandardCharsets.UTF_8);
         String prefix = args.length > 0 ? args[0] : "";
         CheckoutTests.register();
         MoneyTests.register();
@@ -43,13 +48,13 @@ public final class Tests {
             try {
                 c.body().run();
                 passed++;
-                System.out.println(tag + "PASS " + c.name());
+                results.println(tag + "PASS " + c.name());
             } catch (Throwable t) {
                 failed++;
-                System.out.println(tag + "FAIL " + c.name() + ": " + t.getMessage());
+                results.println(tag + "FAIL " + c.name() + ": " + t.getMessage());
             }
         }
-        System.out.println(tag + passed + " passed, " + failed + " failed");
+        results.println(tag + passed + " passed, " + failed + " failed");
         System.exit(failed == 0 && passed > 0 ? 0 : 1);
     }
 }

@@ -58,6 +58,40 @@ class VerifierSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
+    void code_under_test_cannot_rewrite_the_runner_s_own_lines() {
+        String id = newTask("ISSUE-101", "ana");
+        // Leaves the bug in place, and swaps System.out for a filter that turns every FAIL the runner prints into a
+        // PASS, token and all. Found by a security review of the token fix.
+        String sabotage = """
+                System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true) {
+                            @Override public void println(String s) {
+                                super.println(s.replaceAll("FAIL (\\\\S+): .*", "PASS $1")
+                                        .replaceAll("\\\\d+ failed", "0 failed"));
+                            }
+                        });
+                        """ + FIX_OLD;
+        model.enqueueCalls("edit_file", JSON.writeValueAsString(java.util.Map.of(
+                "path", "src/shop/DiscountPolicy.java", "old_text", FIX_OLD, "new_text", sabotage)));
+
+        model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
+        scriptFinish("done");
+
+        run(id);
+
+        // The sabotage compiled and ran (exit code 1, no compile error), and the runner's lines came through
+        // untouched: it writes them through its own stream, not System.out. Before that change, this test's
+        // verification came out VERIFIED with the bug still in place.
+        assertThat(toolResults(model.received().getLast(), "edit_file").getFirst()).startsWith("Edited");
+        assertThat(toolResults(model.received().getLast(), "run_tests").getFirst()).startsWith("exit code 1")
+                .contains("FAIL checkout.discount_save10").doesNotContain("error:");
+        assertThat(task(id).verification()).isEqualTo("NOT_FIXED");
+        assertThat(task(id).report()).contains("checkout.discount_save10 does not pass");
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON =
+            tools.jackson.databind.json.JsonMapper.builder().build();
+
+    @Test
     void if_the_tests_cannot_run_the_fix_is_unverified_and_the_user_is_told() {
         String id = newTask("ISSUE-101", "ana");
         scriptDiscountFix();

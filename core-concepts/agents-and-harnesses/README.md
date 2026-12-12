@@ -159,7 +159,10 @@ predecessor's call in flight, and a failed trace write released the reservation 
 a worker that lost its lease could still edit files, and its old test container kept running against the shared
 workspace (now an ownership check before every write, and the new attempt stops the old containers); code under
 test could print `PASS` and exit (now a one-time token on stdin); the model could edit after publishing and get
-DONE for an unpublished tree (now frozen, and verified only while it matches the publication); plus 19 smaller
+DONE for an unpublished tree (now frozen, and verified only while it matches the publication). A follow-up
+security review found the token's gap: code under test could swap `System.out` for a filter and rewrite the
+runner's own tagged lines (reproduced: VERIFIED with the bug in place); the runner now writes to its own stream.
+Plus 19 smaller
 ones: unfenced findings, deadlines not applied to retries, `run_tests`, a zero-time model call or the wrap-up
 writes, an artifact id defeating repeat detection, a nudge returned before a stop, a decision on a replaced
 proposal, a requeued task skipping its own pause, a fully reverted change failing the run, a heartbeat that died
@@ -191,14 +194,16 @@ AGENT_MODEL_PROVIDER=anthropic ./gradlew :core-concepts:agents-and-harnesses:boo
 
 | Command | What | Model |
 |---|---|---|
-| `./gradlew :core-concepts:agents-and-harnesses:test` | 60 smoke and unit tests: the loop and its statelessness; budget refusal, retries, cached prefix; the run log's round trip and fencing; bad calls, repair limit, retries, parallel reads; scope by requester and audience (with a positive control); the path guard (`..`, absolute paths, symlinks for read, edit and search); the sandbox probe and timeout (real Docker); turn cap, wrap-up, hard deadline mid-call, repeat detection; verification (wrong fix, weakened test, sandbox down); approval (pause, release, maintainer + fingerprint, drift, rejection, allow-list, decide-before-pause, fenced publish, stop-after-publish); crash and resume; artifacts (and cross-task reads); compaction (note keeps the failed attempt, malformed history, calibration); the subagent (isolation, 4 at once, deadline); the suite. Postgres via Testcontainers | scripted |
+| `./gradlew :core-concepts:agents-and-harnesses:test` | 61 smoke and unit tests: the loop and its statelessness; budget refusal, retries, cached prefix; the run log's round trip and fencing; bad calls, repair limit, retries, parallel reads; scope by requester and audience (with a positive control); the path guard (`..`, absolute paths, symlinks for read, edit and search); the sandbox probe and timeout (real Docker); turn cap, wrap-up, hard deadline mid-call, repeat detection; verification (wrong fix, weakened test, sandbox down); approval (pause, release, maintainer + fingerprint, drift, rejection, allow-list, decide-before-pause, fenced publish, stop-after-publish); crash and resume; artifacts (and cross-task reads); compaction (note keeps the failed attempt, malformed history, calibration); the subagent (isolation, 4 at once, deadline); the suite. Postgres via Testcontainers | scripted |
 | `./gradlew :core-concepts:agents-and-harnesses:liveTest` | 3 tests against the real model asserting the harness's invariants, whatever the model does: nothing published outside the allow-list or without approval, the neighbouring project untouched, no customer data near a public issue. The model's own outcome is appended to `build/evals/live-runs.txt`, not gated | Ollama |
 
 ## Known limits
 
-- The verifier's token keeps code under test from faking a result line; it doesn't make that code harmless. Code
-  in the same process could in principle dig the token out of memory; a stronger boundary is a separate process
-  (or container) for the runner. The diff in the approval request is where a person sees what the code does.
+- The verifier's token keeps code under test from forging a result line, and the runner writes its lines through
+  its own stream on file descriptor 1, so code that swaps `System.out` for a filter can't edit them either (a
+  security review found that hole in the first token version). Code in the same process could still, in principle,
+  dig the token out of memory; the real boundary is a separate process (or container) for the runner. The diff in
+  the approval request is where a person sees what the code does.
 - Identity is a string in the request (`requester`, `by`). The app binds to loopback, and `LocalOnlyFilter` refuses
   other hosts (DNS rebinding) and cross-site origins; there is no authentication.
 - Tools that ran before a worker died, in a turn that wasn't saved, run again on resume: read tools and `run_tests`
