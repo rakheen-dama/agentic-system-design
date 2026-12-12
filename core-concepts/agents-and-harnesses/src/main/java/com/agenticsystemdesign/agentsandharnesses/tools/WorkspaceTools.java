@@ -28,7 +28,8 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /**
- * The tools that work on a materialised workspace. Every path goes through {@link PathGuard} first. Reads look at
+ * The tools that work on a materialised workspace. Every path goes through {@link PathGuard} first, and only the
+ * normalised path it returns is ever echoed, recorded or noted, never the model's raw string. Reads look at
  * the folder; an edit is checked against the tree and then recorded ({@link EditLog}), never written anywhere that
  * outlives the call; tests run in the {@link Sandbox} on this call's throwaway folder. Results hold nothing that
  * varies between identical calls (no timings), so the repeat check can compare them.
@@ -61,22 +62,21 @@ class WorkspaceTools {
     }
 
     Reply listFiles(Materialised ws, Arguments args) {
-        String requested = Objects.requireNonNullElse(args.text("path"), ".");
-        Path folder = PathGuard.resolve(ws.workspace(), requested);
+        Path folder = PathGuard.resolve(ws.workspace(), Objects.requireNonNullElse(args.text("path"), "."));
+        String shown = display(ws, folder).isEmpty() ? "." : display(ws, folder);
         if (!Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ToolError("No folder at '" + requested + "'" + (Files.exists(folder) ? " (it is a file: use read_file)" : "")
+            throw new ToolError("No folder at '" + shown + "'" + (Files.exists(folder) ? " (it is a file: use read_file)" : "")
                     + ". Call list_files without a path to see everything.");
         }
         List<String> files = regularFiles(ws.workspace(), folder);
         return Reply.read(files.isEmpty() ? "(no files)" : String.join("\n", files),
-                "list_files " + requested + ": " + files.size() + " files");
+                "list_files " + shown + ": " + files.size() + " files");
     }
 
     Reply readFile(Materialised ws, Arguments args) {
-        String requested = args.text("path");
-        Path file = PathGuard.resolve(ws.workspace(), requested);
+        Path file = PathGuard.resolve(ws.workspace(), args.text("path"));
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ToolError("No file at '" + requested + "'" + (Files.isDirectory(file) ? " (it is a folder)" : "")
+            throw new ToolError("No file at '" + display(ws, file) + "'" + (Files.isDirectory(file) ? " (it is a folder)" : "")
                     + ". Use list_files or search_code to find the right path.");
         }
         List<String> lines = read(file).lines().toList();
@@ -113,7 +113,7 @@ class WorkspaceTools {
         Path file = PathGuard.resolve(ws.workspace(), args.text("path"));
         String path = display(ws, file);
         if (path.isEmpty() || Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ToolError("'" + args.text("path") + "' is a folder: edit_file changes one file.");
+            throw new ToolError("'" + (path.isEmpty() ? "." : path) + "' is a folder: edit_file changes one file.");
         }
         String action = Objects.requireNonNullElse(args.text("action"), "replace");
         Edit edit = switch (action) {

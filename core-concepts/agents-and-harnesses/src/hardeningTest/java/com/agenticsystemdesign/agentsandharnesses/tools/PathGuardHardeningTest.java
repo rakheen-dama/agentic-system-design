@@ -40,6 +40,7 @@ class PathGuardHardeningTest {
                 "src/shop/X\u2028.java", "src/shop/X\uFFFD.java", "src/shop/X\uD800.java",
                 "src/shop/\u202Eavaj.tuokcehC", // bidi override: displays as src/shop/Checkout.java
                 "src/shop/Check\u200Bout.java", // zero-width space
+                "src/shop/\u202E/../Checkout.java", // normalisation would drop the override: refused anyway
                 "\uFEFFsrc/shop/Checkout.java", "src/shop/Caf\u00e9.java", "src/shop/My File.java",
                 "src/shop/" + "x".repeat(PathGuard.MAX_LENGTH) + ".java"}) {
             assertThatThrownBy(() -> PathGuard.relative(bad)).as(bad.replaceAll("[^\\x20-\\x7E]", "?"))
@@ -71,6 +72,7 @@ class PathGuardHardeningTest {
         // By name: normalised first, then refused if it climbs out or starts at the root.
         assertThat(PathGuard.relative("src/./shop/../shop/Money.java")).isEqualTo("src/shop/Money.java");
         assertThat(PathGuard.relative("src\\shop\\Money.java")).isEqualTo("src/shop/Money.java");
+        assertThat(PathGuard.relative("./src/shop/x/../Money.java")).isEqualTo("src/shop/Money.java");
         for (String outside : new String[] {"../billing-service/src/billing/Shipping.java",
                 "src/../../billing-service/src/billing/Shipping.java", "..", "/etc/passwd", "C:\\Windows", "~/.ssh/id_rsa"}) {
             assertThatThrownBy(() -> PathGuard.relative(outside)).as(outside)

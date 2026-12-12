@@ -33,10 +33,20 @@ public final class PathGuard {
     private PathGuard() {
     }
 
-    /** The model's path, normalised and relative with forward slashes ("" for the root itself), or refused. */
+    /**
+     * The model's path, normalised and relative with forward slashes ("" for the root itself), or refused. The raw
+     * string must be printable ASCII before anything else looks at it, so no part of it, even one that
+     * normalisation would drop ({@code src/shop/\u202E/../Checkout.java}), can carry a hidden character; habits like
+     * {@code ./src/...} or {@code a/../b} still resolve. Callers echo the result or {@link #shown}, never the raw input.
+     */
     static String relative(String requested) {
         if (requested == null || requested.isBlank()) {
             throw new ToolError("path is empty: give a path relative to the workspace root, e.g. src/shop/Checkout.java");
+        }
+        if (!requested.chars().allMatch(c -> c >= 0x21 && c <= 0x7E)) {
+            throw new ToolError("'" + shown(requested) + "' is not a plain path: it holds a character other than "
+                    + "printable ASCII (a space, a control character, an invisible or a non-ASCII one), "
+                    + "e.g. src/shop/Checkout.java");
         }
         String slashes = requested.replace('\\', '/');
         if (slashes.startsWith("/") || slashes.matches("^[A-Za-z]:.*") || slashes.startsWith("~")) {
