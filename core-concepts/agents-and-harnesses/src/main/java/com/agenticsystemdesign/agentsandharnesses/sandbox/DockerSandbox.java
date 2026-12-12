@@ -135,18 +135,34 @@ public class DockerSandbox implements Sandbox {
 
     @Override
     public int stopAll(String owner) {
-        String ids = docker("ps", "-q", "--filter", "label=" + LABEL + "=" + owner);
-        List<String> running = ids.lines().map(String::strip).filter(s -> !s.isEmpty()).toList();
+        if (faults.sandboxDown()) {
+            throw new IllegalStateException("cannot list sandbox containers (fault injected)");
+        }
+        List<String> running = runningFor(owner);
         running.forEach(DockerSandbox::kill);
+        // Fail closed: if anything this owner started is still there, the caller must not go on (found by review).
+        if (!runningFor(owner).isEmpty()) {
+            throw new IllegalStateException("sandbox containers for " + owner + " are still running after docker kill");
+        }
         return running.size();
+    }
+
+    private static List<String> runningFor(String owner) {
+        Docker ps = docker("ps", "-q", "--filter", "label=" + LABEL + "=" + owner);
+        if (ps.exitCode() != 0) {
+            throw new IllegalStateException("cannot list sandbox containers: " + ps.output().strip());
+        }
+        return ps.output().lines().map(String::strip).filter(s -> !s.isEmpty()).toList();
     }
 
     private static void kill(String nameOrId) {
         docker("kill", nameOrId);
     }
 
-    /** Runs a short docker command; one that hangs is killed and reaped, never left behind. */
-    private static String docker(String... args) {
+    private record Docker(int exitCode, String output) { }
+
+    /** Runs a short docker command; one that hangs is killed and reaped, never left behind (exit code -1). */
+    private static Docker docker(String... args) {
         List<String> cmd = new ArrayList<>(List.of("docker"));
         cmd.addAll(List.of(args));
         Process p = null;
@@ -156,17 +172,18 @@ public class DockerSandbox implements Sandbox {
             Output out = new Output();
             Process started = p;
             Thread reader = Thread.ofVirtual().start(() -> out.copy(started.getInputStream()));
-            if (!p.waitFor(10, TimeUnit.SECONDS)) {
+            boolean exited = p.waitFor(10, TimeUnit.SECONDS);
+            if (!exited) {
                 p.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
             }
             reader.join(Duration.ofSeconds(5));
-            return out.toString();
+            return new Docker(exited ? p.exitValue() : -1, out.toString());
         } catch (IOException e) {
-            return "";
+            return new Docker(-1, e.getMessage());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             p.destroyForcibly();
-            return "";
+            return new Docker(-1, "interrupted");
         }
     }
 

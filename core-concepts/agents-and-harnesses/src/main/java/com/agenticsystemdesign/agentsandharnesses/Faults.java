@@ -16,6 +16,8 @@ public class Faults {
     private final AtomicInteger codeHostFailures = new AtomicInteger();
     private final Map<String, Integer> crashAfterStep = new ConcurrentHashMap<>();
     private volatile boolean sandboxDown;
+    private volatile long writePauseMs;
+    private volatile boolean insideWrite;
 
     public record Settings(Long codeHostLatencyMs, Integer codeHostFailures, String crashWorker,
                            Integer crashAfterStep, Boolean sandboxDown) { }
@@ -35,7 +37,31 @@ public class Faults {
         }
     }
 
+    /** Tests only: hold every write tool this long, inside its lock, to attack the window between check and write. */
+    public void pauseWrites(long ms) {
+        writePauseMs = ms;
+    }
+
+    public void pauseInsideWrite() {
+        if (writePauseMs <= 0) {
+            return;
+        }
+        insideWrite = true;
+        try {
+            Thread.sleep(writePauseMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            insideWrite = false;
+        }
+    }
+
+    public boolean insideWrite() {
+        return insideWrite;
+    }
+
     public void reset() {
+        writePauseMs = 0;
         codeHostLatencyMs = 0;
         codeHostFailures.set(0);
         crashAfterStep.clear();

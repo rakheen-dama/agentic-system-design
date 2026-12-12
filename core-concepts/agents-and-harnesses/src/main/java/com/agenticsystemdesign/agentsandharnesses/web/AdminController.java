@@ -3,11 +3,9 @@ package com.agenticsystemdesign.agentsandharnesses.web;
 import com.agenticsystemdesign.agentsandharnesses.Faults;
 import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
 import com.agenticsystemdesign.agentsandharnesses.task.Workspaces;
-import com.agenticsystemdesign.agentsandharnesses.tools.WorkspacePaths;
+import com.agenticsystemdesign.agentsandharnesses.sandbox.Sandbox;
+import java.time.Duration;
 import com.agenticsystemdesign.agentsandharnesses.worker.WorkerPool;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,8 +22,10 @@ public class AdminController {
     private final Workspaces workspaces;
     private final TaskStore tasks;
     private final WorkerPool pool;
+    private final Sandbox sandbox;
 
-    public AdminController(Faults faults, Workspaces workspaces, TaskStore tasks, WorkerPool pool) {
+    public AdminController(Faults faults, Workspaces workspaces, TaskStore tasks, WorkerPool pool, Sandbox sandbox) {
+        this.sandbox = sandbox;
         this.faults = faults;
         this.workspaces = workspaces;
         this.tasks = tasks;
@@ -44,14 +44,19 @@ public class AdminController {
         return Map.of("faults", "off");
     }
 
-    /** A teammate edits a file in the task's workspace while the proposal waits: the approved diff is now stale. */
+    /**
+     * A teammate edits a file in the task's workspace while the proposal waits: the approved diff is now stale. The
+     * write runs in a sandbox container, like everything else that touches the workspace after the agent's code has
+     * run there: a symlink the code planted can't lead out of the container (a host-side check-then-write could be
+     * raced by a swap; found by review).
+     */
     @PostMapping("/admin/tasks/{id}/teammate-edit")
-    public Map<String, String> teammateEdit(@PathVariable String id) throws IOException {
+    public Map<String, Object> teammateEdit(@PathVariable String id) {
         tasks.get(id);
-        // Through the path guard: code the agent ran may have replaced the file with a link out of the workspace.
-        var file = WorkspacePaths.resolveInside(workspaces.dirs(id).workspace(), "src/shop/Checkout.java");
-        Files.writeString(file, "// reviewed by a teammate\n", StandardOpenOption.APPEND);
-        return Map.of("changed", "src/shop/Checkout.java");
+        var r = sandbox.run(workspaces.dirs(id).workspace(),
+                List.of("sh", "-c", "echo '// reviewed by a teammate' >> src/shop/Checkout.java"),
+                Duration.ofSeconds(30), id);
+        return Map.of("changed", r.passed() ? "src/shop/Checkout.java" : "nothing", "output", r.output().strip());
     }
 
     @PostMapping("/admin/reaper")

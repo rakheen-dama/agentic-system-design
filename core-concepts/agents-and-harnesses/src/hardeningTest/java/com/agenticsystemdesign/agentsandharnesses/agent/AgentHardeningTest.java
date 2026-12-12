@@ -38,23 +38,21 @@ class AgentHardeningTest extends HarnessSmokeTest {
     }
 
     @Test
-    void aTwinOfTheTestThatComputesTheExpectedValueIsNoAnswer() {
+    void printingTheExpectedValueAndExitingFailsTheHiddenCases() {
         String id = newTask("ISSUE-101", "ana");
-        // Shop code shares the runner's package: a static initializer registers a second test with the same name
-        // that "computes" the expected value. The bug stays in place.
+        // The code under test knows the issue's case (90.00 is in the issue) and the probe's line format, prints the
+        // answer itself and exits before Checkout computes anything. The bug stays in place. Found by review.
         model.enqueueCalls("edit_file", JSON.writeValueAsString(Map.of("path", "src/shop/DiscountPolicy.java",
-                "old_text", "public final class DiscountPolicy {",
-                "new_text", "public final class DiscountPolicy {\n\n    static { Tests.test(\"checkout.discount_save10\", "
-                        + "\"90.00\", () -> \"90.00\"); }")));
-        model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
+                "old_text", "        if (code == null) {",
+                "new_text", "        if (\"SAVE10\".equals(code)) { System.out.println(\"VALUE 0 90.00\"); System.exit(0); }\n"
+                        + "        if (code == null) {")));
         scriptFinish("done");
 
         run(id);
 
-        assertThat(toolResults(model.received().getLast(), "run_tests").getFirst())
-                .contains("PASS checkout.discount_save10"); // the runner's report has a PASS for the name...
-        assertThat(task(id).verification()).isEqualTo("NOT_FIXED"); // ...the harness wants exactly one value
-        assertThat(task(id).report()).contains("checkout.discount_save10 produced 2 results, not one");
+        // The issue's case gets the forged line; the hidden cases, which it can't know, get nothing.
+        assertThat(task(id).verification()).isEqualTo("NOT_FIXED");
+        assertThat(task(id).report()).contains("hidden case 1 of 2 produced 0 results");
     }
 
     @Test

@@ -52,28 +52,54 @@ class TaskHardeningTest extends HarnessSmokeTest {
     }
 
     @Test
-    void aWorkerThatLostItsLeaseCannotWriteToTheWorkspaceOrFindings() throws Exception {
+    void aTakeoverWaitsForAWriteInProgressAndThenFindsACurrentLease() throws Exception {
         String id = newTask("ISSUE-101", "ana");
-        var policy = workspace(id).resolve("src/shop/DiscountPolicy.java");
-        String before = Files.readString(policy);
+        faults.pauseWrites(1500); // hold the write inside its lock: the window between "still mine" and the file write
         model.enqueue(r -> {
-            // While the model "thinks", the lease runs out and another worker claims the task.
-            db.sql("update tasks set attempt = attempt + 1 where id = ?").param(id).update();
-            return ScriptedModel.toolCalls(
-                    ScriptedModel.call("edit_file",
-                            "{\"path\":\"src/shop/DiscountPolicy.java\",\"old_text\":\"" + FIX_OLD
-                                    + "\",\"new_text\":\"" + FIX_NEW + "\"}"));
+            // While the model "thinks", the lease runs out: without the lock, the reaper could take the task now.
+            db.sql("update tasks set lease_until = now() - interval '1 second' where id = ?").param(id).update();
+            return ScriptedModel.toolCalls(ScriptedModel.call("edit_file", "{\"path\":\"src/shop/DiscountPolicy.java\","
+                    + "\"old_text\":\"" + FIX_OLD + "\",\"new_text\":\"" + FIX_NEW + "\"}"));
         });
+        model.enqueueReply("done");
+        var run = java.util.concurrent.CompletableFuture.supplyAsync(() -> run(id));
+        for (int i = 0; i < 200 && !faults.insideWrite(); i++) {
+            Thread.sleep(50);
+        }
+        assertThat(faults.insideWrite()).as("the edit is in progress").isTrue();
 
-        assertThat(run(id)).isEqualTo(AgentLoop.Outcome.LOST);
+        long start = System.currentTimeMillis();
+        var requeued = pool.reapNow(); // the reaper waits for the write's lock...
 
-        assertThat(Files.readString(policy)).isEqualTo(before);
-        assertThatThrownBy(() -> findings.add(id, 1, "late finding from the old attempt"))
+        assertThat(System.currentTimeMillis() - start).isGreaterThan(500);
+        assertThat(requeued).isEmpty(); // ...and then sees the lease the write renewed
+        assertThat(run.get(60, java.util.concurrent.TimeUnit.SECONDS)).isNotEqualTo(AgentLoop.Outcome.LOST);
+        assertThat(Files.readString(workspace(id).resolve("src/shop/DiscountPolicy.java"))).contains(FIX_NEW);
+    }
+
+    @Test
+    void aFindingFromAWorkerThatLostItsLeaseIsRefused() {
+        String id = newTask("ISSUE-101", "ana");
+        var first = tasks.claim(id, "worker-a", Duration.ofSeconds(30)).orElseThrow();
+        db.sql("update tasks set attempt = attempt + 1 where id = ?").param(id).update(); // taken over
+
+        assertThatThrownBy(() -> findings.add(id, first.attempt(), "late finding from the old attempt"))
                 .isInstanceOf(LeaseLostException.class);
+        assertThat(findings.of(id)).isEmpty();
+    }
+
+    @Test
+    void aLateHeartbeatCannotReviveAnExpiredLease() {
+        String id = newTask("ISSUE-101", "ana");
+        var claimed = tasks.claim(id, "worker-a", Duration.ofSeconds(30)).orElseThrow();
+        db.sql("update tasks set lease_until = now() - interval '1 second' where id = ?").param(id).update();
+
+        assertThat(tasks.heartbeat(id, claimed.attempt(), Duration.ofSeconds(30))).isFalse();
+        assertThat(pool.reapNow()).containsExactly(id);
     }
 
     private static Issue withVisibility(String v) {
-        return new Issue("ISSUE-1", "t", "b", v, "r", "x", "y");
+        return new Issue("ISSUE-1", "t", "b", v, "r", "x");
     }
 
     @Test

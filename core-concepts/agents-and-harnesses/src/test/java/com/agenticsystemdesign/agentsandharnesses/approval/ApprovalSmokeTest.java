@@ -39,7 +39,7 @@ class ApprovalSmokeTest extends HarnessSmokeTest {
         assertThat(pool.reapNow()).doesNotContain(id); // no lease to expire: a paused task stays paused
         Approval pending = approvals.pending(id).orElseThrow();
         assertThat(pending.diff()).contains("+++ b/workspace/src/shop/DiscountPolicy.java").contains(FIX_NEW);
-        assertThat(pending.tests()).isEqualTo("VERIFIED: checkout.discount_save10 computes 90.00, as expected");
+        assertThat(pending.tests()).isEqualTo("VERIFIED: checkout.discount_save10 computes 90.00, as expected, and so do 2 hidden cases");
         assertThat(approvals.published(id)).isEmpty();
 
         // Only a maintainer may decide, and only on the fingerprint they were shown.

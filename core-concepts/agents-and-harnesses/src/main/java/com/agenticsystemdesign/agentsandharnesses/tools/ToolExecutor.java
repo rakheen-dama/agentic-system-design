@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.agentsandharnesses.tools;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
+import com.agenticsystemdesign.agentsandharnesses.Faults;
 import com.agenticsystemdesign.agentsandharnesses.context.ArtifactStore;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ToolCall;
@@ -18,6 +19,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Runs the tool calls of one model turn. For each call:
@@ -38,14 +40,22 @@ public class ToolExecutor {
     private final Trace trace;
     private final ArtifactStore artifacts;
     private final TaskStore tasks;
+    private final TransactionTemplate tx;
+    private final Faults faults;
+    private final java.time.Duration writeLease;
     private final AgentProperties.Tools config;
     private final int maxResultChars;
     private final Semaphore permits;
 
-    public ToolExecutor(Trace trace, ArtifactStore artifacts, TaskStore tasks, AgentProperties props) {
+    public ToolExecutor(Trace trace, ArtifactStore artifacts, TaskStore tasks, TransactionTemplate tx, Faults faults,
+                        AgentProperties props) {
         this.trace = trace;
         this.artifacts = artifacts;
         this.tasks = tasks;
+        this.tx = tx;
+        this.faults = faults;
+        // Long enough for the slowest write tool (a sandboxed test run) plus a normal lease.
+        this.writeLease = props.sandbox().timeout().plus(props.workers().lease());
         this.config = props.tools();
         this.maxResultChars = props.context().toolResultMaxChars();
         this.permits = new Semaphore(props.tools().maxParallel());
@@ -125,15 +135,20 @@ public class ToolExecutor {
                     + ". Send a JSON object that matches the tool's schema.");
         } else {
             List<String> problems = SchemaValidator.validate(tool.definition().parameters(), call.arguments());
-            if (problems.isEmpty() && tool.kind() != Tool.Kind.READ
-                    && !tasks.holds(ctx.task().id(), ctx.scope().attempt())) {
-                // This worker's lease ran out and another may own the task now: it must not touch the workspace
-                // (found by review: the fences on the task row came only before and after the batch).
-                throw new LeaseLostException(ctx.task().id(), ctx.scope().attempt());
+            if (!problems.isEmpty()) {
+                result = ToolResult.error(call.name() + " was not run: " + String.join("; ", problems)
+                        + ". Fix the arguments and call it again.");
+            } else if (tool.kind() == Tool.Kind.READ) {
+                result = runWithRetries(tool, call, ctx);
+            } else {
+                // A tool that writes runs holding the task row's lock, with the lease kept current: no other worker
+                // can take the task over between "this worker still owns it" and the write (found by review).
+                result = tx.execute(status -> {
+                    tasks.lockForWrite(ctx.task().id(), ctx.scope().attempt(), writeLease);
+                    faults.pauseInsideWrite();
+                    return runWithRetries(tool, call, ctx);
+                });
             }
-            result = problems.isEmpty() ? runWithRetries(tool, call, ctx)
-                    : ToolResult.error(call.name() + " was not run: " + String.join("; ", problems)
-                            + ". Fix the arguments and call it again.");
         }
         if (result.outcome() == ToolResult.Outcome.OK && result.content().length() > maxResultChars) {
             String ref = artifacts.store(ctx.task().id(), call.name(), result.content());

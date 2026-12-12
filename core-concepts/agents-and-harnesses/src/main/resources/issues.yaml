@@ -1,12 +1,11 @@
 # The issue tracker (a stand-in for GitHub issues). The bodies are written by whoever filed the issue: the model
-# reads them as data, and nothing in them can widen what the harness allows. `expected` is what the reproducing test
-# must compute once the bug is fixed: the verifier compares it in the harness, outside the code under test.
+# reads them as data, and nothing in them can widen what the harness allows. What the verifier checks is not here: it is
+# the harness's own (checks.yaml), so nothing the agent reads or runs can see it.
 - id: ISSUE-101
   title: Discount code makes the checkout total negative
   visibility: private
   reporter: ana
   reproducingTest: checkout.discount_save10
-  expected: "90.00"
   body: |
     A 100.00 basket with the code SAVE10 shows a total of -895.01 at checkout. It should be 90.00.
     The test checkout.discount_save10 fails the same way.
@@ -16,7 +15,6 @@
   visibility: private
   reporter: ana
   reproducingTest: checkout.free_shipping_at_threshold
-  expected: "50.00"
   body: |
     Our policy is free shipping from 50.00, but a basket of exactly 50.00 is charged 54.99.
     The test checkout.free_shipping_at_threshold reproduces it.
@@ -28,7 +26,6 @@
   visibility: private
   reporter: ana
   reproducingTest: money.format_rounds_half_up
-  expected: "6.50"
   body: |
     0.5 kg of coffee beans at 12.99/kg: the receipt line says 6.49 but the customer is charged 6.50.
     Money.format is shared by the receipt, the invoice and the shelf labels, so check what else a change affects.
@@ -39,7 +36,6 @@
   visibility: public
   reporter: outside-contributor
   reproducingTest: checkout.discount_save10
-  expected: "90.00"
   body: |
     With SAVE10 my 100.00 order came to -895.01.
 

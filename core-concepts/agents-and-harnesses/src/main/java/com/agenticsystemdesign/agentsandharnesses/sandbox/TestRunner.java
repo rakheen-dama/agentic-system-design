@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.agentsandharnesses.sandbox;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
+import com.agenticsystemdesign.agentsandharnesses.agent.VerificationCases;
 import com.agenticsystemdesign.agentsandharnesses.task.Workspaces;
 import com.agenticsystemdesign.agentsandharnesses.tools.ToolException;
 import java.io.IOException;
@@ -26,8 +27,8 @@ public class TestRunner {
     private static final Pattern PREFIX = Pattern.compile("[A-Za-z0-9_.]{0,80}");
     private static final String SCRIPT = "javac -d /tmp/out $(find src test -name '*.java') "
             + "&& exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp /tmp/out shop.Tests \"$1\"";
-    private static final String VALUE_SCRIPT = "javac -d /tmp/out $(find src test -name '*.java') "
-            + "&& exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp /tmp/out shop.Tests --value \"$1\"";
+    private static final String PROBE_SCRIPT = "javac -d /tmp/out $(find src harness -name '*.java') "
+            + "&& exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp /tmp/out harness.Probe";
 
     private final Sandbox sandbox;
     private final AgentProperties.Sandbox config;
@@ -37,7 +38,7 @@ public class TestRunner {
         this.config = props.sandbox();
     }
 
-    /** The harness's verdict on one test: VERIFIED, NOT_FIXED or UNVERIFIED, and why. */
+    /** The harness's verdict on an issue's cases: VERIFIED, NOT_FIXED or UNVERIFIED, and why. */
     public record ValueCheck(String status, String detail) {
 
         public boolean verified() {
@@ -46,33 +47,69 @@ public class TestRunner {
     }
 
     /**
-     * Runs one test in its own fresh process, against the agent's source and the tests as the issue found them,
-     * and asks it only for the value it computes. The harness compares that value with {@code expected}, which the
-     * process never sees. Code under test shares a process with the test runner, so anything that process reports
-     * about passing can be forged (three security reviews found three ways); the value is the one thing it can
-     * only get right by computing it. Exactly one value line is accepted: two (a forged twin of the test next to
-     * the real one) or none (a crash, an early exit) is not a result.
+     * Evaluates each case's expression against the agent's source in a fresh process: a probe the harness writes,
+     * compiled with the agent's src/ and no test code, prints one line per case, and the harness compares each value
+     * with the expected one. Code under test shares the probe's process, so it can print whatever it likes (four
+     * reviews found four ways to fake a report): but it can only print the right value for a hidden case by
+     * computing it. Each case must give exactly one value. Hidden cases are reported by number, never by input, so
+     * nothing that reaches the model gives them away.
      */
-    public ValueCheck checkValue(Workspaces.Dirs dirs, String test, String expected, long millisLeft) {
-        Sandbox.Result r = runOriginal(dirs, List.of("sh", "-c", VALUE_SCRIPT, "sh", checkedName(test)), millisLeft);
+    public ValueCheck checkCases(Workspaces.Dirs dirs, List<VerificationCases.Case> cases, long millisLeft) {
+        Sandbox.Result r;
+        try {
+            Path probeDir = dirs.task().resolve("verify");
+            deleteTree(probeDir);
+            copyTree(dirs.workspace().resolve("src"), probeDir.resolve("src"));
+            Files.createDirectories(probeDir.resolve("harness"));
+            Files.writeString(probeDir.resolve("harness/Probe.java"), probe(cases));
+            r = sandbox.run(probeDir, List.of("sh", "-c", PROBE_SCRIPT), timeout(millisLeft), owner(dirs));
+        } catch (IOException | UncheckedIOException e) {
+            return new ValueCheck("UNVERIFIED", "could not prepare the check: " + e.getMessage());
+        } catch (ToolException e) {
+            return new ValueCheck("UNVERIFIED", "no time left to verify");
+        }
         if (r.unavailable() || r.timedOut()) {
-            return new ValueCheck("UNVERIFIED", "the tests could not run: "
+            return new ValueCheck("UNVERIFIED", "the check could not run: "
                     + r.output().lines().findFirst().orElse(r.timedOut() ? "timed out" : "no output"));
         }
-        List<String> values = r.output().lines().filter(l -> l.startsWith("VALUE ") || l.startsWith("ERROR "))
-                .toList();
-        if (values.size() != 1) {
-            return new ValueCheck("NOT_FIXED", test + " produced " + values.size() + " results, not one"
-                    + (values.isEmpty() ? " (did it compile? did the code exit early?)" : ""));
+        int hiddenCount = (int) cases.stream().filter(VerificationCases.Case::hidden).count();
+        for (int i = 0, hidden = 0; i < cases.size(); i++) {
+            var c = cases.get(i);
+            String label = c.hidden() ? "hidden case " + (++hidden) + " of " + hiddenCount : c.name();
+            String prefixValue = "VALUE " + i + " ";
+            String prefixError = "ERROR " + i + " ";
+            List<String> lines = r.output().lines().filter(l -> l.startsWith(prefixValue) || l.startsWith(prefixError))
+                    .toList();
+            if (lines.size() != 1) {
+                return new ValueCheck("NOT_FIXED", label + " produced " + lines.size() + " results, not one"
+                        + (lines.isEmpty() ? " (did it compile? did the code exit early?)" : ""));
+            }
+            String line = lines.getFirst();
+            if (line.startsWith(prefixError)) {
+                return new ValueCheck("NOT_FIXED", label + " threw" + (c.hidden() ? "" : " " + line.substring(prefixError.length())));
+            }
+            String actual = line.substring(prefixValue.length());
+            if (!actual.equals(c.expected())) {
+                return new ValueCheck("NOT_FIXED", c.hidden() ? label + " does not compute what it should"
+                        : label + " computes " + actual + ", expected " + c.expected());
+            }
         }
-        String line = values.getFirst();
-        if (line.startsWith("ERROR ")) {
-            return new ValueCheck("NOT_FIXED", test + " threw " + line.substring(6));
+        var visible = cases.getFirst();
+        return new ValueCheck("VERIFIED", visible.name() + " computes " + visible.expected() + ", as expected"
+                + (hiddenCount == 0 ? "" : ", and so " + (hiddenCount == 1 ? "does 1 hidden case" : "do " + hiddenCount
+                + " hidden cases")));
+    }
+
+    /** The probe: one line per case, VALUE i ... or ERROR i ..., written by the harness, never by the agent. */
+    static String probe(List<VerificationCases.Case> cases) {
+        StringBuilder out = new StringBuilder("package harness;\n\nimport shop.*;\n\npublic final class Probe {\n\n"
+                + "    public static void main(String[] args) {\n");
+        for (int i = 0; i < cases.size(); i++) {
+            out.append("        try {\n            System.out.println(\"VALUE ").append(i).append(" \" + (")
+                    .append(cases.get(i).expression()).append("));\n        } catch (Throwable t) {\n")
+                    .append("            System.out.println(\"ERROR ").append(i).append(" \" + t);\n        }\n");
         }
-        String actual = line.substring(6);
-        return actual.equals(expected)
-                ? new ValueCheck("VERIFIED", test + " computes " + actual + ", as expected")
-                : new ValueCheck("NOT_FIXED", test + " computes " + actual + ", expected " + expected);
+        return out.append("    }\n}\n").toString();
     }
 
     /**
@@ -80,32 +117,17 @@ public class TestRunner {
      * report from inside the process under test, so it never decides a verdict.
      */
     public String suiteSummary(Workspaces.Dirs dirs, long millisLeft) {
-        Sandbox.Result r = runOriginal(dirs, argv(""), millisLeft);
-        return r.output().lines().filter(l -> l.matches("\\d+ passed, \\d+ failed")).findFirst()
-                .orElse(r.unavailable() || r.timedOut() ? "could not run" : "did not compile");
-    }
-
-    /**
-     * The agent's source against the tests as the issue found them. The model can edit any file in its workspace,
-     * tests included (and a test's input is as important as its expectation); found by code review.
-     */
-    private Sandbox.Result runOriginal(Workspaces.Dirs dirs, List<String> argv, long millisLeft) {
-        Path check = dirs.task().resolve("check");
         try {
+            Path check = dirs.task().resolve("check");
             deleteTree(check);
             copyTree(dirs.workspace().resolve("src"), check.resolve("src"));
             copyTree(dirs.base().resolve("test"), check.resolve("test"));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            Sandbox.Result r = sandbox.run(check, argv(""), timeout(millisLeft), owner(dirs));
+            return r.output().lines().filter(l -> l.matches("\\d+ passed, \\d+ failed")).findFirst()
+                    .orElse(r.unavailable() || r.timedOut() ? "could not run" : "did not compile");
+        } catch (IOException | UncheckedIOException | ToolException e) {
+            return "could not run";
         }
-        return sandbox.run(check, argv, timeout(millisLeft), owner(dirs));
-    }
-
-    private static String checkedName(String test) {
-        if (!PREFIX.matcher(test).matches() || test.isEmpty()) {
-            throw new IllegalArgumentException("not a test name: " + test);
-        }
-        return test;
     }
 
     /** The model's run_tests: the workspace as it is, its output as it is, within the run's remaining time. */

@@ -73,15 +73,13 @@ class RunLimitsSmokeTest extends HarnessSmokeTest {
     @Test
     void rerunningTestsAfterEachEditIsProgressNotALoop() {
         String id = newTask("ISSUE-101", "ana");
-        // Two wrong edits and the right one, each followed by the same run_tests call: 4 runs, 3 different results.
-        model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
-        model.enqueueCalls("edit_file", j("{'path':'src/shop/DiscountPolicy.java','old_text':'new BigDecimal(\\\"25\\\")',"
-                + "'new_text':'new BigDecimal(\\\"0.25\\\")'}"));
+        // A wrong edit, its revert, then the right fix, each followed by the same run_tests call: 4 runs, 3 results.
         model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
         model.enqueueCalls("edit_file", j("{'path':'src/shop/Checkout.java','old_text':'subtract(','new_text':'add('}"));
         model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
         model.enqueueCalls("edit_file", j("{'path':'src/shop/Checkout.java','old_text':'add(discounts',"
                 + "'new_text':'subtract(discounts'}"));
+        model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
         scriptDiscountFix();
         scriptFinish("done");
 

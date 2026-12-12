@@ -51,4 +51,17 @@ class SandboxHardeningTest extends HarnessSmokeTest {
         assertThat(toolResults(model.received().getLast(), "run_tests").getFirst())
                 .contains("name_prefix may only contain letters, digits");
     }
+
+    @Test
+    void aTakeoverThatCannotConfirmTheOldContainersStoppedDoesNotStart() {
+        String id = newTask("ISSUE-101", "ana");
+        tasks.claim(id, "worker-a", java.time.Duration.ofSeconds(30)).orElseThrow(); // worker-a dies
+        db.sql("update tasks set lease_until = now() - interval '1 second' where id = ?").param(id).update();
+        pool.reapNow();
+        faults.apply(new com.agenticsystemdesign.agentsandharnesses.Faults.Settings(null, null, null, null, true));
+
+        assertThatThrownBy(() -> run(id, "worker-b"))
+                .isInstanceOf(com.agenticsystemdesign.agentsandharnesses.worker.RecoveryBlockedException.class);
+        assertThat(model.received()).isEmpty(); // nothing ran against a workspace an old container may still hold
+    }
 }

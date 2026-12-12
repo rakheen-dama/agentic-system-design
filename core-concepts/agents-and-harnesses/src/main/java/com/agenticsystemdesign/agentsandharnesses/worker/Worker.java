@@ -52,16 +52,23 @@ public class Worker {
 
     private AgentLoop.Outcome work(Task task) {
         log.info("{} claimed {} (attempt {})", name, task.id(), task.attempt());
-        if (task.attempt() > 1) {
-            // A previous attempt's test container may still be running (its worker died mid-test) with the same
-            // workspace mounted read-write. Stop it before this attempt touches anything.
-            int stopped = sandbox.stopAll(task.id());
-            if (stopped > 0) {
-                log.warn("{} stopped {} sandbox container(s) left by an earlier attempt on {}", name, stopped, task.id());
-            }
-        }
+        // The heartbeat starts first, so a slow cleanup below can't let the lease run out (found by review).
         Thread beat = Thread.ofVirtual().name(name + "-heartbeat").start(() -> beat(task));
         try {
+            if (task.attempt() > 1) {
+                // A previous attempt's test container may still be running (its worker died mid-test) with the same
+                // workspace mounted read-write. Stop it before this attempt touches anything; if that can't be
+                // confirmed, don't start (fail closed): the lease runs out and the task is retried later.
+                try {
+                    int stopped = sandbox.stopAll(task.id());
+                    if (stopped > 0) {
+                        log.warn("{} stopped {} sandbox container(s) left by an earlier attempt on {}", name, stopped,
+                                task.id());
+                    }
+                } catch (IllegalStateException e) {
+                    throw new RecoveryBlockedException(task.id(), e);
+                }
+            }
             AgentLoop.Outcome outcome = loop.run(task, name);
             log.info("{} finished with {}: {}", name, task.id(), outcome);
             return outcome;

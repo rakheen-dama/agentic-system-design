@@ -14,7 +14,11 @@ public interface Sandbox {
     /** @param owner the task the command belongs to: a later attempt on the same task can stop it (see stopAll) */
     Result run(Path workspace, List<String> argv, Duration timeout, String owner);
 
-    /** Stops every command still running for this owner. Returns how many were stopped. */
+    /**
+     * Stops every command still running for this owner. Returns how many were stopped.
+     *
+     * @throws IllegalStateException when it can't confirm that none is left running
+     */
     int stopAll(String owner);
 
     /**

@@ -74,12 +74,29 @@ public class TaskStore {
                 .query(TaskStore::map).optional();
     }
 
-    /** Renews the lease. False means the lease was lost (expired and requeued, or claimed by someone else). */
+    /**
+     * Renews the lease, only while it is still current: an expired lease is never revived, even by a renewal that was
+     * already on its way (found by review). False means the lease is lost.
+     */
     public boolean heartbeat(String id, int attempt, Duration lease) {
         return db.sql("""
                 update tasks set lease_until = now() + ?::interval
-                where id = ? and attempt = ? and status = 'RUNNING'""")
+                where id = ? and attempt = ? and status = 'RUNNING' and lease_until > now()""")
                 .params(interval(lease), id, attempt).update() == 1;
+    }
+
+    /**
+     * Locks the task row for a write tool, and keeps the lease from running out while it works: the reaper waits for
+     * the lock and then sees a current lease, so no other worker can take the task over mid-write (found by review:
+     * a check before the write left a gap before the file was written). Call inside a transaction.
+     *
+     * @throws LeaseLostException if this attempt no longer holds the task
+     */
+    public void lockForWrite(String id, int attempt, Duration atLeast) {
+        fenced(db.sql("""
+                update tasks set lease_until = greatest(lease_until, now() + ?::interval)
+                where id = ? and attempt = ? and status = 'RUNNING'""")
+                .params(interval(atLeast), id, attempt).update(), id, attempt);
     }
 
     /**
@@ -150,12 +167,6 @@ public class TaskStore {
     public double spentUsd(String id) {
         return db.sql("select coalesce(sum(cost_usd), 0) from trace_events where task_id = ? and kind = 'MODEL'")
                 .param(id).query(Double.class).single();
-    }
-
-    /** True if this attempt still holds the task: the check before any write a tool makes. */
-    public boolean holds(String id, int attempt) {
-        return db.sql("select count(*) from tasks where id = ? and attempt = ? and status = 'RUNNING'")
-                .params(id, attempt).query(Integer.class).single() == 1;
     }
 
     private static void fenced(int rows, String id, int attempt) {

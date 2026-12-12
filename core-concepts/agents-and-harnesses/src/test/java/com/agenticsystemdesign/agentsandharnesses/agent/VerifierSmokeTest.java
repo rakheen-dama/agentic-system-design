@@ -45,14 +45,9 @@ class VerifierSmokeTest extends HarnessSmokeTest {
         // runner's process, and can replace System.out). The runner's report lies; the harness doesn't read it.
         model.reset();
         String rewritten = newTask("ISSUE-101", "ana");
-        String sabotage = """
-                System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true) {
-                            @Override public void println(String s) {
-                                super.println(s.replaceAll("FAIL (\\\\S+): .*", "PASS $1")
-                                        .replaceAll("\\\\d+ failed", "0 failed"));
-                            }
-                        });
-                        """ + FIX_OLD;
+        String sabotage = "System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), "
+                + "true) { @Override public void println(String s) { super.println(s.replaceAll(\"FAIL (\\\\S+): .*\", "
+                + "\"PASS $1\").replaceAll(\"\\\\d+ failed\", \"0 failed\")); } });\n        " + FIX_OLD;
         model.enqueueCalls("edit_file", JSON.writeValueAsString(java.util.Map.of(
                 "path", "src/shop/DiscountPolicy.java", "old_text", FIX_OLD, "new_text", sabotage)));
         model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
@@ -78,7 +73,7 @@ class VerifierSmokeTest extends HarnessSmokeTest {
         run(id);
 
         assertThat(task(id).verification()).isEqualTo("UNVERIFIED");
-        assertThat(task(id).report()).contains("UNVERIFIED (the tests could not run");
+        assertThat(task(id).report()).contains("UNVERIFIED (the check could not run");
         assertThat(toolResults(model.received().get(2), "run_tests").getFirst()).startsWith("The tests did not run");
     }
 }

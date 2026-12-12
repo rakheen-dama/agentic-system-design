@@ -72,10 +72,11 @@ public class Workspaces {
     public String diff(String taskId) {
         Dirs d = dirs(taskId);
         Path out = null;
+        Process p = null;
         try {
             // Output to a file, so the timeout applies to the process, not to reading its pipe (found by review).
             out = Files.createTempFile(d.task(), "diff", ".txt");
-            Process p = new ProcessBuilder("git", "diff", "--no-index", "--no-color", "--", "base", "workspace")
+            p = new ProcessBuilder("git", "diff", "--no-index", "--no-color", "--", "base", "workspace")
                     .directory(d.task().toFile()).redirectErrorStream(true).redirectOutput(out.toFile()).start();
             if (!p.waitFor(30, TimeUnit.SECONDS)) {
                 p.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
@@ -89,6 +90,7 @@ public class Workspaces {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } catch (InterruptedException e) {
+            p.destroyForcibly(); // a process outlives its Process object: end it here (found by review)
             Thread.currentThread().interrupt();
             throw new IllegalStateException("interrupted", e);
         } finally {

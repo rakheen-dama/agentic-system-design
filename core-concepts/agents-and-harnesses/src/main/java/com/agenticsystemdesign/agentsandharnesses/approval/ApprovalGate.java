@@ -2,7 +2,7 @@ package com.agenticsystemdesign.agentsandharnesses.approval;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.gateway.Message;
-import com.agenticsystemdesign.agentsandharnesses.sandbox.TestRunner;
+import com.agenticsystemdesign.agentsandharnesses.agent.Verifier;
 import com.agenticsystemdesign.agentsandharnesses.task.LeaseLostException;
 import com.agenticsystemdesign.agentsandharnesses.task.RunLog;
 import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
@@ -43,19 +43,19 @@ public class ApprovalGate {
     private final JdbcClient db;
     private final TransactionTemplate tx;
     private final Workspaces workspaces;
-    private final TestRunner tests;
+    private final Verifier verifier;
     private final TaskStore tasks;
     private final RunLog runLog;
     private final Trace trace;
     private final List<String> allowedDestinations;
     private final List<String> maintainers;
 
-    public ApprovalGate(JdbcClient db, TransactionTemplate tx, Workspaces workspaces, TestRunner tests,
+    public ApprovalGate(JdbcClient db, TransactionTemplate tx, Workspaces workspaces, Verifier verifier,
                         TaskStore tasks, RunLog runLog, Trace trace, AgentProperties props) {
         this.db = db;
         this.tx = tx;
         this.workspaces = workspaces;
-        this.tests = tests;
+        this.verifier = verifier;
         this.tasks = tasks;
         this.runLog = runLog;
         this.trace = trace;
@@ -89,8 +89,8 @@ public class ApprovalGate {
         if (diff.isBlank()) {
             throw new ToolException("Nothing to publish: the workspace has no changes.");
         }
-        var check = tests.checkValue(ctx.dirs(), ctx.issue().reproducingTest(), ctx.issue().expected(),
-                Long.MAX_VALUE);
+        // The run's remaining time bounds this check too (found by review); hidden cases are only ever numbered.
+        var check = verifier.checkCases(ctx);
         String testLine = check.status() + ": " + check.detail();
         return new Draft(ctx.task().id(), destination, summary, diff, testLine, fingerprint(destination, diff));
     }

@@ -43,9 +43,16 @@ class PathGuardHardeningTest extends HarnessSmokeTest {
         Files.delete(checkout);
         Files.createSymbolicLink(checkout, billing); // what code the agent ran could have done
 
-        assertThatThrownBy(() -> admin.teammateEdit(id))
-                .isInstanceOf(PermissionDeniedException.class);
+        var result = admin.teammateEdit(id); // the write runs in a sandbox: the link leads nowhere in there
+
+        assertThat(result.get("changed")).isEqualTo("nothing");
         assertThat(Files.readString(billing)).isEqualTo(before);
+
+        // The control: on a workspace with no planted link, the same endpoint does edit the file.
+        String clean = newTask("ISSUE-102", "ana");
+        assertThat(admin.teammateEdit(clean).get("changed")).isEqualTo("src/shop/Checkout.java");
+        assertThat(Files.readString(workspace(clean).resolve("src/shop/Checkout.java")))
+                .endsWith("// reviewed by a teammate\n");
     }
 
     @Test

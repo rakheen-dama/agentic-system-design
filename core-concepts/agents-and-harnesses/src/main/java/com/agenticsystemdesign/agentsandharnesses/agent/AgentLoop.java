@@ -206,8 +206,16 @@ public class AgentLoop {
         }
     }
 
+    /** What is left until t; zero or less means none, and TimedCall then refuses to start (found by review). */
     private static long millisUntil(java.time.Instant t) {
-        return Math.max(1, t.toEpochMilli() - System.currentTimeMillis());
+        return t.toEpochMilli() - System.currentTimeMillis();
+    }
+
+    /** The context with the run's hard deadline as it stands now: verification may not run past it either. */
+    private ToolContext withRunDeadline(ToolContext ctx, Clock clock) {
+        Task now = tasks.get(ctx.task().id());
+        long left = limits.remainingMs(now, now.activeMs() + clock.sinceCheckpoint());
+        return ctx.withDeadline(java.time.Instant.now().plusMillis(left));
     }
 
     private Outcome pause(RunScope scope, Clock clock) {
@@ -220,7 +228,7 @@ public class AgentLoop {
     /** The model says it is done (or blocked). The harness checks a "done" claim itself before reporting it. */
     private Outcome finish(ToolContext ctx, String status, String answer, String evidence, Clock clock) {
         boolean claimsDone = "done".equals(status);
-        Verifier.Verification v = claimsDone ? verifyPublishedOrWorkspace(ctx) : null;
+        Verifier.Verification v = claimsDone ? verifyPublishedOrWorkspace(ctx, clock) : null;
         if (v != null) {
             trace.event(ctx.scope(), "verified", v.status() + ": " + v.detail());
         }
@@ -244,7 +252,7 @@ public class AgentLoop {
     private Outcome stop(ToolContext ctx, String reason, Clock clock) {
         trace.event(ctx.scope(), "stopped", reason);
         Verifier.Verification v = approvals.published(ctx.task().id()).isEmpty() ? null
-                : verifyPublishedOrWorkspace(ctx);
+                : verifyPublishedOrWorkspace(ctx, clock);
         if (v != null) {
             trace.event(ctx.scope(), "verified", v.status() + ": " + v.detail());
         }
@@ -261,11 +269,14 @@ public class AgentLoop {
         return Outcome.STOPPED;
     }
 
-    /** After a publish, the workspace is checked only if it is still exactly what was published. */
-    private Verifier.Verification verifyPublishedOrWorkspace(ToolContext ctx) {
+    /**
+     * After a publish, the workspace is checked only if it is still exactly what was published. The check runs within
+     * the run's hard deadline (found by review): with no time left, the answer is UNVERIFIED.
+     */
+    private Verifier.Verification verifyPublishedOrWorkspace(ToolContext ctx, Clock clock) {
         return approvals.driftSincePublished(ctx.task().id())
                 .map(drift -> new Verifier.Verification("UNVERIFIED", drift))
-                .orElseGet(() -> verifier.verify(ctx));
+                .orElseGet(() -> verifier.verify(withRunDeadline(ctx, clock)));
     }
 
     private String findingsSection(ToolContext ctx) {

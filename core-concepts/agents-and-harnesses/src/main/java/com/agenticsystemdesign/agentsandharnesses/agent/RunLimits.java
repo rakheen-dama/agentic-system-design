@@ -109,12 +109,22 @@ public class RunLimits {
      * result whatever it was filed under (found by review).
      */
     static String key(ToolCall c, String result) {
-        String r = result == null ? "" : ARTIFACT_REF.matcher(result).replaceAll("A-*");
+        String r = result == null ? "" : normalizeArtifactHeader(result);
         return c.name() + " " + (c.arguments() == null ? c.rawArguments() : canonical(c.arguments())) + " -> "
                 + Integer.toHexString(r.hashCode());
     }
 
     private static final java.util.regex.Pattern ARTIFACT_REF = java.util.regex.Pattern.compile("\\bA-\\d+\\b");
+
+    /** Only the excerpt's first line names the artifact; the content below is left alone (found by review). */
+    private static String normalizeArtifactHeader(String result) {
+        if (!result.startsWith("[A-")) {
+            return result;
+        }
+        int nl = result.indexOf('\n');
+        String header = nl < 0 ? result : result.substring(0, nl);
+        return ARTIFACT_REF.matcher(header).replaceAll("A-*") + (nl < 0 ? "" : result.substring(nl));
+    }
 
     private static String canonical(JsonNode node) {
         if (node.isObject()) {
