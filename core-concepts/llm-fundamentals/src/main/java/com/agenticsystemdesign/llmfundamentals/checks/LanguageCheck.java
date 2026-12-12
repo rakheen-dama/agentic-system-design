@@ -62,7 +62,7 @@ public class LanguageCheck {
         for (int r = 1; r <= repeats; r++) {
             for (Case c : cases) {
                 // A fresh conversation and run per case: no history, its own budget and step cap.
-                String runId = "check-" + c.id() + "-" + r + "-" + UUID.randomUUID().toString().substring(0, 4);
+                String runId = "check-" + c.id() + "-" + r + "-" + UUID.randomUUID();
                 budget.open(runId, null, null);
                 var reply = agent.ask(runId, new RefundAgent.Ask(runId, c.orderId(), c.question(),
                         PolicyScope.APPLICABLE, fieldOrder, HistoryManager.Mode.WINDOW, false, false),

@@ -30,6 +30,9 @@ public class SamplingLab {
     }
 
     public NextToken nextToken(String runId, String text, int top, List<Double> temperatures, int draws) {
+        if (top < 1 || top > 20) {
+            throw new IllegalArgumentException("top must be between 1 and 20 (Ollama's limit), not " + top);
+        }
         ModelResponse r = gateway.complete(ModelRequest.of(runId, "next-token",
                         List.of(Message.system(SYSTEM), Message.user(text)))
                 .withMaxOutputTokens(1).withSampling(Sampling.greedy()).withTopLogprobs(top));

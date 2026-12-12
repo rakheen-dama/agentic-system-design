@@ -18,6 +18,9 @@ import java.util.Optional;
  */
 public final class GroundingCheck {
 
+    /** A quote shorter than this can't show which part of a clause supports a decision. */
+    static final int MIN_QUOTE_WORDS = 3;
+
     private GroundingCheck() { }
 
     public record Verdict(boolean grounded, String reason) {
@@ -45,10 +48,13 @@ public final class GroundingCheck {
                     .orElseGet(() -> Verdict.fail("cites clause '%s', which is not in policy %s"
                             .formatted(clauseId, applicable.version())));
         }
-        if (quote == null || quote.isBlank()) {
-            return Verdict.fail("cites " + clause.get().id() + " without quoting it");
+        String q = quote == null ? "" : normalise(quote);
+        if (q.split(" ").length < MIN_QUOTE_WORDS || q.isBlank()) {
+            // "." normalises to "", which every clause "contains": too short to be evidence of anything.
+            return Verdict.fail("cites " + clause.get().id() + " without quoting enough of it to show what supports"
+                    + " the decision");
         }
-        if (!normalise(clause.get().text()).contains(normalise(quote))) {
+        if (!normalise(clause.get().text()).contains(q)) {
             return Verdict.fail("the quote is not in " + clause.get().id() + ": \"" + quote + "\"");
         }
         return Verdict.ok("quote found in " + clause.get().id() + " of policy " + applicable.version());

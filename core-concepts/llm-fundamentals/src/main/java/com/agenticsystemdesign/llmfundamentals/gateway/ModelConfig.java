@@ -17,9 +17,9 @@ public class ModelConfig {
         return switch (props.model().provider()) {
             case "scripted" -> new ScriptedModel(props.model().contextWindow());
             case "ollama" -> new OllamaModel(restClient, json, props.ollama().baseUrl(), props.model().name(),
-                    props.model().contextWindow(), props.connectTimeout(), props.readTimeout());
+                    props.model().contextWindow(), props.connectTimeout(), props.idleTimeout(), props.responseTimeout());
             case "anthropic" -> AnthropicModel.fromEnv(props.anthropic().model(), props.anthropic().contextWindow(),
-                    props.readTimeout(), json);
+                    props.responseTimeout(), json);
             default -> throw new IllegalStateException(
                     "agent.model.provider must be scripted, ollama or anthropic, not " + props.model().provider());
         };

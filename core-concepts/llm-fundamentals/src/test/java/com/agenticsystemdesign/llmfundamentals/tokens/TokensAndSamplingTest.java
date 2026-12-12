@@ -42,6 +42,20 @@ class TokensAndSamplingTest {
     }
 
     @Test
+    void digitsEmojiAndCjkAreNotUndercounted() {
+        // CodeRabbit: one characters-per-token ratio undercounts these. qwen3.5:4b's own counts (README):
+        // one token per digit, ~2 per emoji.
+        String digits = "2026-12-12 4111 1111 1111 1111 00042 1797073555209 3.14159265 ".repeat(5);
+        assertThat(TokenEstimator.estimate(digits, 4.0)).as("qwen: 310 tokens").isGreaterThanOrEqualTo(310);
+        assertThat(TokenEstimator.estimate("🎉👍🔥😂❤️🙏✨💯 ".repeat(20), 4.0)).as("qwen: 381").isGreaterThanOrEqualTo(381);
+        assertThat(TokenEstimator.estimate("我想退货，因为花瓶到的时候已经碎了。可以退款吗？订单号是A1003。".repeat(4), 4.0))
+                .as("qwen: 92").isGreaterThanOrEqualTo(92);
+        assertThat(TokenEstimator.estimate("Items in the electronics, apparel and home categories can be returned "
+                + "for a full refund within 45 days of delivery.", 4.0)).as("qwen: 24, and not wildly over")
+                .isBetween(24, 40);
+    }
+
+    @Test
     void theEstimateErrsHighForBothTokenizersOnTheTextsMeasured() {
         // Token counts from each model's own tokenizer (README), net of count_tokens' ~8-token request wrapper.
         String facts = "Order A1003: category home, amount 89.99, ordered 2026-11-28, delivered 2026-12-05 "
@@ -89,6 +103,22 @@ class TokensAndSamplingTest {
 
         assertThat(counts.get(" Paris")).isBetween(6_800, 7_200);
         assertThat(counts.get(" a")).isBetween(900, 1_100);
+    }
+
+    @Test
+    void aTinyTemperatureStillPicksTheFavourite() {
+        // CodeRabbit: 0.6^10000 and 0.4^10000 both underflow to 0, and every draw fell through to the last token.
+        var cold = Sampler.applyTemperature(List.of(new Candidate("a", 0.6), new Candidate("b", 0.4)), 0.0001);
+
+        assertThat(cold.getFirst().token()).isEqualTo("a");
+        assertThat(cold.getFirst().probability()).isCloseTo(1.0, within(1e-9));
+    }
+
+    @Test
+    void tallyListsTheMostFrequentFirst() {
+        var counts = Sampler.tally(List.of(new Candidate("a", 0.0), new Candidate("b", 1.0)), 5, new SplittableRandom(1));
+
+        assertThat(counts.keySet()).containsExactly("b", "a");
     }
 
     @Test

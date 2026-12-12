@@ -1,6 +1,6 @@
 package com.agenticsystemdesign.llmfundamentals.budget;
 
-import com.agenticsystemdesign.llmfundamentals.gateway.ModelResponse;
+import com.agenticsystemdesign.llmfundamentals.gateway.ModelResponse.Usage;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * A ledger per run, and the two hard limits on it: dollars ({@code agent.budget-usd}) and model calls
  * ({@code agent.max-steps}). Both are checked before a call is sent, never after, so the cap holds.
- * In memory: the ledger is gone after a restart.
+ * A call holds its worst-case cost as a reservation until it settles: two calls in flight on the same run
+ * can't each see room the other is about to use. In memory: the ledger is gone after a restart.
  */
 public class RunBudget {
 
@@ -36,26 +37,27 @@ public class RunBudget {
     }
 
     /**
-     * Claims one step for a call that could cost up to {@code worstCaseUsd}.
+     * Claims one step, and holds {@code worstCaseUsd} until the call settles.
      *
      * @throws StepLimitExceededException when the run has made all the calls it is allowed
-     * @throws BudgetExceededException    when this call could take the run past its budget
+     * @throws BudgetExceededException    when settled spend, other calls in flight and this one's worst case
+     *                                    together could take the run past its budget
      */
     public void reserve(String runId, double worstCaseUsd) {
         run(runId).reserve(worstCaseUsd);
     }
 
-    public void record(String runId, ModelResponse response) {
-        run(runId).record(response);
+    /** A call finished: release its reservation and record what it actually used. */
+    public void settle(String runId, double reservedUsd, Usage usage, double costUsd) {
+        run(runId).settle(reservedUsd, usage, costUsd);
     }
 
-    public void recordFailure(String runId) {
-        run(runId).recordFailure();
-    }
-
-    /** Charges spend that has no usage report, e.g. a call that failed after the provider had started billing. */
-    public void recordSpend(String runId, double usd) {
-        run(runId).recordSpend(usd);
+    /**
+     * A call failed: release its reservation and charge {@code chargeUsd}: zero when nothing was generated, the
+     * worst case when the provider may already have billed for part of a reply.
+     */
+    public void fail(String runId, double reservedUsd, double chargeUsd) {
+        run(runId).fail(reservedUsd, chargeUsd);
     }
 
     public Optional<RunTotals> totals(String runId) {
@@ -68,8 +70,8 @@ public class RunBudget {
 
     /** What a run has used so far, against its limits. */
     public record RunTotals(String runId, int calls, int failedCalls, long inputTokens, long outputTokens,
-                            long cachedInputTokens, long reasoningTokens, double costUsd, double budgetUsd,
-                            int maxSteps) { }
+                            long cachedInputTokens, long reasoningTokens, double costUsd, double inFlightUsd,
+                            double budgetUsd, int maxSteps) { }
 
     private static final class Run {
 
@@ -83,6 +85,7 @@ public class RunBudget {
         private long cachedInputTokens;
         private long reasoningTokens;
         private double costUsd;
+        private double inFlightUsd;
 
         private Run(String id, double budgetUsd, int maxSteps) {
             this.id = id;
@@ -94,31 +97,31 @@ public class RunBudget {
             if (calls >= maxSteps) {
                 throw new StepLimitExceededException(id, maxSteps);
             }
-            if (costUsd + worstCaseUsd > budgetUsd) {
-                throw new BudgetExceededException(id, costUsd, worstCaseUsd, budgetUsd);
+            if (costUsd + inFlightUsd + worstCaseUsd > budgetUsd) {
+                throw new BudgetExceededException(id, costUsd + inFlightUsd, worstCaseUsd, budgetUsd);
             }
             calls++;
+            inFlightUsd += worstCaseUsd;
         }
 
-        synchronized void record(ModelResponse r) {
-            inputTokens += r.usage().inputTokens();
-            outputTokens += r.usage().outputTokens();
-            cachedInputTokens += r.usage().cachedInputTokens();
-            reasoningTokens += r.usage().reasoningTokens();
-            costUsd += r.costUsd();
+        synchronized void settle(double reservedUsd, Usage u, double cost) {
+            inFlightUsd = Math.max(0, inFlightUsd - reservedUsd);
+            inputTokens += u.inputTokens();
+            outputTokens += u.outputTokens();
+            cachedInputTokens += u.cachedInputTokens();
+            reasoningTokens += u.reasoningTokens();
+            costUsd += cost;
         }
 
-        synchronized void recordFailure() {
+        synchronized void fail(double reservedUsd, double chargeUsd) {
+            inFlightUsd = Math.max(0, inFlightUsd - reservedUsd);
             failedCalls++;
-        }
-
-        synchronized void recordSpend(double usd) {
-            costUsd += usd;
+            costUsd += chargeUsd;
         }
 
         synchronized RunTotals totals() {
             return new RunTotals(id, calls, failedCalls, inputTokens, outputTokens, cachedInputTokens,
-                    reasoningTokens, costUsd, budgetUsd, maxSteps);
+                    reasoningTokens, costUsd, inFlightUsd, budgetUsd, maxSteps);
         }
     }
 }

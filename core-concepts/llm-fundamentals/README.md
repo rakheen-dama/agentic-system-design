@@ -87,10 +87,16 @@ reads) so the cost lessons have numbers; running locally costs nothing.
 | the handbook (4,471 characters) | 942 (4.7 chars/token) | 1,361 (3.3) |
 | refund policy v2, English | 91 (4.8) | ~131 (3.4) |
 | a Spanish question | 25 (3.5) | ~89 for a longer one (2.3) |
-| order facts: ids, dates, amounts | | ~60 (2.2) |
+| order facts: ids, dates, amounts | 66 (2.0) | ~60 (2.2) |
+| digits and dates (310 characters) | 310 (1.0: one token per digit) | |
+| emoji (200 characters) | 381 (0.5) | |
+| Chinese (136 characters) | 92 (1.5) | |
 
-The estimate used before a call therefore takes each model's own ratio (`ModelAdapter.charsPerToken()`):
-3.5 for qwen3.5:4b, 2.0 for Claude. The first version used 3.5 for both and undercounted Claude by up to 60%.
+So the estimate used before a call (`TokenEstimator`) counts by kind of text: runs of letters at the model's
+own letters-per-token ratio (4.0 for qwen3.5:4b, 2.5 for Claude), every digit and punctuation mark as a token,
+and non-ASCII text by its UTF-8 bytes. On every text above it is at or over the real count, and about 1.3x over
+on English prose. The first version used one ratio (3.5) for everything: it undercounted Claude by up to 60%
+and digit-heavy text by 3.5x (found by running on Claude, and by CodeRabbit's review).
 
 **Next token.** "The capital of France is" → "Paris" at 98.8%. "My favourite city to visit in Europe is" →
 "Paris" 43.5%, then *pieces of words*: "Pr" 9.7%, "Vi" 8.6%, "Ven" 6.7% (Prague, Vienna, Venice). Redrawn 1,000
@@ -201,8 +207,9 @@ The opt-in Anthropic adapter, run once on 2026-12-12: 35 calls, **$0.0037 in tot
 ## Run it
 
 ```bash
-brew install ollama && ollama serve &        # natively: Docker on macOS can't use the GPU
-ollama pull qwen3.5:4b                       # ~4 GB
+brew install ollama                          # natively: Docker on macOS can't use the GPU
+ollama serve &                               # or open the Ollama app
+ollama pull qwen3.5:4b                       # ~4 GB; retry if the server isn't up yet
 ./gradlew :core-concepts:llm-fundamentals:bootRun      # http://localhost:8081, no Docker needed
 ```
 
@@ -223,7 +230,7 @@ rejects non-default sampling settings and doesn't return logprobs, so the sampli
 
 | Command | What | Model |
 |---|---|---|
-| `./gradlew :core-concepts:llm-fundamentals:test` | 63 smoke tests: retries, budget and step caps (including limits a client can't switch off and models without a price), adapters against stub servers (Ollama NDJSON, Anthropic SSE, a stalled stream), sampler maths, context budget, schema/validation/retry, policy versions, grounding, history batching and chunking, the agent end to end over HTTP and SSE | scripted |
+| `./gradlew :core-concepts:llm-fundamentals:test` | 75 smoke tests: retries, budget and step caps (including limits a client can't switch off and models without a price), adapters against stub servers (Ollama NDJSON, Anthropic SSE, a stalled stream), sampler maths, context budget, schema/validation/retry, policy versions, grounding, history batching and chunking, the agent end to end over HTTP and SSE | scripted |
 | `./gradlew :core-concepts:llm-fundamentals:liveTest` | 8 tests against the real model: tokens and timings, reasoning tokens, reasoning truncation, token counting, a grounded approval, evidence-first denial, Paris/Germany retry, a warm prefix served from cache | Ollama |
 
 Live run, 2026-12-12, `qwen3.5:4b`, M1 Pro: 8/8 passed (31 s). Every request in `demo.http` was also replayed
@@ -240,6 +247,9 @@ once against the running app (44 requests, all as annotated); the language check
   the next request is not a byte-for-byte extension of the last and the prefix cache can miss. Store what was
   sent if prefix reuse across turns matters.
 - Conversations, runs and the ledger are in memory: a restart forgets them.
+- Two timeouts: `idle-timeout` (120 s) is the longest a stream may go quiet, reset by every chunk (Ollama only);
+  `response-timeout` (10 min) bounds a whole call. The JDK HTTP client's own timeout is the second kind, one
+  deadline for the whole response, so it can't serve as the first (`OllamaModelTest` shows both).
 - `X-Run-Budget-Usd` and `X-Max-Steps` are demo knobs (`agent.demo.allow-lower-limits`): they can only lower a
   run's limits (anything but a positive number is ignored), and a run that already exists keeps its own.
 - Every model the app may call needs an entry under `agent.pricing`; the app won't start without one, rather than

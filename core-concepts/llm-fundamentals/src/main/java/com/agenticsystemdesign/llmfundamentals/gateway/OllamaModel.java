@@ -16,6 +16,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -40,22 +42,32 @@ public class OllamaModel implements ModelAdapter {
 
     private static final MediaType JSON = MediaType.APPLICATION_JSON;
 
+    private static final Object END = new Object();
+
     private final RestClient http;
     private final JsonMapper json;
     private final String baseUrl;
     private final String model;
     private final int numCtx;
+    private final Duration idleTimeout;
 
+    /**
+     * @param idleTimeout     the longest the stream may go quiet: reset by every chunk, so a long healthy answer is
+     *                        fine and a stalled one fails
+     * @param responseTimeout a deadline for the whole call. The JDK client's timeout is this kind: one deadline for
+     *                        the response, not reset by reads, so it can't be the idle timeout (see OllamaModelTest)
+     */
     public OllamaModel(RestClient.Builder builder, JsonMapper json, String baseUrl, String model, int numCtx,
-                       Duration connectTimeout, Duration readTimeout) {
+                       Duration connectTimeout, Duration idleTimeout, Duration responseTimeout) {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
-        factory.setReadTimeout(readTimeout);
+        factory.setReadTimeout(responseTimeout);
         this.http = builder.baseUrl(baseUrl).requestFactory(factory).build();
         this.json = json;
         this.baseUrl = baseUrl;
         this.model = model;
         this.numCtx = numCtx;
+        this.idleTimeout = idleTimeout;
     }
 
     @Override
@@ -123,11 +135,24 @@ public class OllamaModel implements ModelAdapter {
         long firstContent = -1;
         JsonNode last = null;
 
-        BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-        for (String line = reader.readLine(); line != null; line = reader.readLine()) {
-            if (line.isBlank()) {
-                continue;
+        // A reader thread hands lines over; this thread waits at most idleTimeout for each one.
+        BlockingQueue<Object> lines = new LinkedBlockingQueue<>();
+        Thread reader = Thread.ofVirtual().name("ollama-stream").start(() -> {
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                for (String l = r.readLine(); l != null; l = r.readLine()) {
+                    lines.add(l);
+                }
+                lines.add(END);
+            } catch (IOException e) {
+                lines.add(e);
             }
+        });
+        try {
+            for (Object item = nextLine(lines); item != END; item = nextLine(lines)) {
+                String line = (String) item;
+                if (line.isBlank()) {
+                    continue;
+                }
             JsonNode chunk = json.readTree(line);
             if (chunk.has("error")) {
                 throw ModelException.forStatus(500, null, "Ollama stream error: " + chunk.get("error").asString());
@@ -152,6 +177,9 @@ public class OllamaModel implements ModelAdapter {
             if (chunk.path("done").asBoolean(false)) {
                 last = chunk;
             }
+            }
+        } finally {
+            reader.interrupt(); // when we stop early, the response is closed and the reader's read fails
         }
         if (last == null) {
             throw ModelException.network("Ollama stream ended without a final chunk", null);
@@ -173,6 +201,23 @@ public class OllamaModel implements ModelAdapter {
                 FinishReason.of(hitLength, content.toString(), reasoning.toString()),
                 new Usage(input, output, cached, 0, reasoningTokens), timings,
                 request.topLogprobs() == null ? List.of() : contentLogprobs, 0);
+    }
+
+    private Object nextLine(BlockingQueue<Object> lines) {
+        try {
+            Object item = lines.poll(idleTimeout.toMillis(), TimeUnit.MILLISECONDS);
+            if (item == null) {
+                throw ModelException.network("Ollama went quiet for " + idleTimeout.toSeconds() + " s mid-stream",
+                        null);
+            }
+            if (item instanceof IOException e) {
+                throw ModelException.network("Ollama's stream broke: " + e.getMessage(), e);
+            }
+            return item;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw ModelException.network("interrupted while reading Ollama's stream", e);
+        }
     }
 
     private static List<TokenLogprob> logprobs(JsonNode array) {

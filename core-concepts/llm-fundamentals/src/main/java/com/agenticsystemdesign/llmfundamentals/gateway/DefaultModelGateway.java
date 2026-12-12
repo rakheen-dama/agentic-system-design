@@ -59,13 +59,12 @@ public class DefaultModelGateway implements ModelGateway {
             try {
                 ModelResponse response = adapter.complete(request, tracking);
                 ModelResponse priced = response.withCost(prices.cost(response.model(), response.usage()));
-                budget.record(request.runId(), priced);
+                budget.settle(request.runId(), worstCase, priced.usage(), priced.costUsd());
                 log(request, priced, attempt);
                 return priced;
             } catch (ModelException e) {
-                budget.recordFailure(request.runId());
+                budget.fail(request.runId(), worstCase, streamed.get() ? worstCase : 0);
                 if (streamed.get()) {
-                    budget.recordSpend(request.runId(), worstCase);
                     throw new ModelUnavailableException("%s failed after streaming part of its reply; not retried, "
                             .formatted(adapter.provider()) + "charged its worst case: " + e.getMessage(), e);
                 }
@@ -79,10 +78,7 @@ public class DefaultModelGateway implements ModelGateway {
                 sleeper.sleep(backoff(attempt, e.retryAfter()));
             } catch (RuntimeException e) {
                 // e.g. the SSE client went away mid-stream: the provider may have billed for what was generated.
-                budget.recordFailure(request.runId());
-                if (streamed.get()) {
-                    budget.recordSpend(request.runId(), worstCase);
-                }
+                budget.fail(request.runId(), worstCase, streamed.get() ? worstCase : 0);
                 throw e;
             }
         }
@@ -110,9 +106,26 @@ public class DefaultModelGateway implements ModelGateway {
                 t.firstContentMs(), t.decodeMs(), t.totalMs(), r.finishReason());
     }
 
+    /**
+     * Counting is a model call too (Ollama runs a one-token generation; Anthropic's endpoint is free): it takes a
+     * step, is charged as input tokens (erring high for Anthropic), and gets a log line like any other call.
+     */
     @Override
-    public int countTokens(String text) {
-        return adapter.countTokens(text);
+    public int countTokens(String runId, String text) {
+        double worstCase = prices.worstCase(adapter.model(), estimateTokens(text), 1);
+        budget.reserve(runId, worstCase);
+        try {
+            int tokens = adapter.countTokens(text);
+            ModelResponse.Usage usage = new ModelResponse.Usage(tokens, 0, 0, 0, 0);
+            double cost = prices.cost(adapter.model(), usage);
+            budget.settle(runId, worstCase, usage, cost);
+            CALLS.info("run={} purpose=count-tokens model={} in={} cost=${}", runId, adapter.model(), tokens,
+                    "%.6f".formatted(cost));
+            return tokens;
+        } catch (RuntimeException e) {
+            budget.fail(runId, worstCase, 0);
+            throw e;
+        }
     }
 
     @Override

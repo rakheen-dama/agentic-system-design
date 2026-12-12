@@ -17,7 +17,7 @@ class OllamaModelLiveTest {
     private final OllamaModel model = new OllamaModel(RestClient.builder(), JsonMapper.builder().build(),
             System.getenv().getOrDefault("OLLAMA_BASE_URL", "http://localhost:11434"),
             System.getenv().getOrDefault("OLLAMA_MODEL", "qwen3.5:4b"), 8192,
-            Duration.ofSeconds(5), Duration.ofSeconds(180));
+            Duration.ofSeconds(5), Duration.ofSeconds(120), Duration.ofMinutes(10));
 
     @Test
     void reportsTokensAndTimingsWithThinkingOff() {

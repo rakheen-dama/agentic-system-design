@@ -49,7 +49,7 @@ class OllamaModelTest {
         });
         server.start();
         return new OllamaModel(RestClient.builder(), json, "http://127.0.0.1:" + server.getAddress().getPort(),
-                "qwen3.5:4b", 8192, Duration.ofSeconds(2), Duration.ofSeconds(5));
+                "qwen3.5:4b", 8192, Duration.ofSeconds(2), Duration.ofSeconds(5), Duration.ofSeconds(30));
     }
 
     private static String lp(String token) {
@@ -138,8 +138,8 @@ class OllamaModelTest {
     }
 
     @Test
-    void aStreamThatGoesQuietIsCutOffByTheReadTimeout() throws IOException {
-        // Review question: does the read timeout cover a stream that stalls after its headers, or only the headers?
+    void aStreamThatGoesQuietIsCutOffByTheIdleTimeout() throws IOException {
+        // A stream that stalls after its headers fails after the idle timeout, well before the whole-call deadline.
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/chat", exchange -> {
             exchange.getRequestBody().readAllBytes();
@@ -157,18 +157,54 @@ class OllamaModelTest {
         server.start();
         OllamaModel model = new OllamaModel(RestClient.builder(), json,
                 "http://127.0.0.1:" + server.getAddress().getPort(), "qwen3.5:4b", 8192, Duration.ofSeconds(1),
-                Duration.ofSeconds(1));
+                Duration.ofSeconds(1), Duration.ofSeconds(30));
         long start = System.nanoTime();
 
         assertThatThrownBy(() -> model.complete(ModelRequest.of("r", "t", List.of(Message.user("q"))),
-                ModelAdapter.StreamListener.NONE)).isInstanceOf(RuntimeException.class);
+                ModelAdapter.StreamListener.NONE))
+                .isInstanceOfSatisfying(ModelException.class, e -> {
+                    assertThat(e.getMessage()).contains("went quiet");
+                    assertThat(e.retryable()).isTrue();
+                });
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
+    }
+
+    @Test
+    void aHealthyStreamMayRunLongerThanTheTimeoutAsLongAsItKeepsTalking() throws IOException {
+        // Review question (CodeRabbit): is the JDK client's timeout per read, or one deadline for the whole response?
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/chat", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange.sendResponseHeaders(200, 0);
+            OutputStream out = exchange.getResponseBody();
+            for (int i = 0; i < 10; i++) { // a token every 300 ms for 3 s: never quiet for 1 s
+                out.write((chunk("", "x", "x") + "\n").getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            out.write("{\"message\":{\"content\":\"\"},\"done\":true,\"done_reason\":\"stop\"}\n"
+                    .getBytes(StandardCharsets.UTF_8));
+            out.close();
+        });
+        server.start();
+        OllamaModel model = new OllamaModel(RestClient.builder(), json,
+                "http://127.0.0.1:" + server.getAddress().getPort(), "qwen3.5:4b", 8192, Duration.ofSeconds(1),
+                Duration.ofSeconds(1), Duration.ofSeconds(30));
+
+        ModelResponse r = model.complete(ModelRequest.of("r", "t", List.of(Message.user("q"))),
+                ModelAdapter.StreamListener.NONE);
+
+        assertThat(r.content()).isEqualTo("xxxxxxxxxx");
     }
 
     @Test
     void anUnreachableServerIsARetryableNetworkFailure() {
         OllamaModel model = new OllamaModel(RestClient.builder(), json, "http://127.0.0.1:1", "m", 8192,
-                Duration.ofMillis(200), Duration.ofMillis(200));
+                Duration.ofMillis(200), Duration.ofMillis(200), Duration.ofSeconds(5));
 
         assertThatThrownBy(() -> model.complete(ModelRequest.of("r", "t", List.of(Message.user("q"))),
                 ModelAdapter.StreamListener.NONE))

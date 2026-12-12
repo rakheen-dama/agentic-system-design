@@ -87,11 +87,12 @@ class LlmController {
         Thread.ofVirtual().name("sse-" + runId).start(() -> {
             try {
                 ModelResponse r = gateway.complete(req.toModelRequest(runId), (kind, text) -> {
-                    sent.set(true);
                     try {
                         if (kind == DeltaKind.CONTENT) {
+                            sent.set(true);
                             emitter.send(SseEmitter.event().name("delta").data(text));
                         } else if (reasoningDeltas.incrementAndGet() % 20 == 0) {
+                            sent.set(true);
                             emitter.send(SseEmitter.event().name("thinking").data(reasoningDeltas.get()));
                         }
                     } catch (IOException e) {
@@ -113,8 +114,8 @@ class LlmController {
 
     /** The model's own count next to the estimate the module uses before a call. */
     @PostMapping("/llm/tokens")
-    TokenCount tokens(@RequestBody TokensRequest req) {
-        int exact = gateway.countTokens(req.text());
+    TokenCount tokens(@RequestAttribute(RunInterceptor.RUN_ID) String runId, @RequestBody TokensRequest req) {
+        int exact = gateway.countTokens(runId, req.text());
         return new TokenCount(gateway.model(), req.text().length(), exact, gateway.estimateTokens(req.text()),
                 exact == 0 ? 0 : (double) req.text().length() / exact);
     }

@@ -6,6 +6,7 @@ import com.agenticsystemdesign.llmfundamentals.gateway.ModelGateway;
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelRequest;
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelResponse;
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelResponse.FinishReason;
+import com.agenticsystemdesign.llmfundamentals.tokens.ContextBudget;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
@@ -25,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li><b>semantic check</b>: do the fields make sense together? ({"Paris", "Germany"} is valid JSON.)</li>
  * </ol>
  * When a layer rejects the reply, the model sees its reply and the errors, and tries again, up to
- * {@code maxRetries} times. Every try is a model call, so it counts against the run's budget and step cap.
+ * {@code maxRetries} times, as long as the grown request still fits the context window. Every try is a model call, so it counts against the run's budget and step cap.
  * If reasoning used up the whole output limit, the retry turns thinking off.
  */
 public class StructuredCall {
@@ -50,6 +51,7 @@ public class StructuredCall {
         List<ModelResponse> responses = new ArrayList<>();
         ModelRequest next = request;
         for (int n = 1; n <= maxRetries + 1; n++) {
+            ContextBudget.require(next, gateway); // a retry carries the last reply and the errors: it grows
             ModelResponse r = gateway.complete(next, listener);
             responses.add(r);
             if (r.finishReason() == FinishReason.REASONING_TRUNCATED) {
@@ -85,7 +87,11 @@ public class StructuredCall {
             return null;
         }
         try {
-            return strict.readValue(content.strip(), type);
+            T value = strict.readValue(content.strip(), type);
+            if (value == null) {
+                errors.add("the reply was JSON null, not a " + type.getSimpleName());
+            }
+            return value;
         } catch (JacksonException e) {
             errors.add("not valid JSON for " + type.getSimpleName() + ": " + e.getOriginalMessage());
             return null;

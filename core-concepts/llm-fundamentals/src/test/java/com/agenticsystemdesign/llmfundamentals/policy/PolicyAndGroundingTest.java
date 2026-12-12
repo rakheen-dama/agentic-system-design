@@ -77,6 +77,16 @@ class PolicyAndGroundingTest {
     }
 
     @Test
+    void aQuoteTooShortToShowAnythingIsNotEvidence() {
+        // CodeRabbit: "." normalised to "", and every clause contains "".
+        Policy v2 = store.all().get(1);
+
+        assertThat(GroundingCheck.verify("R2-1", ".", v2, store.all()).grounded()).isFalse();
+        assertThat(GroundingCheck.verify("R2-1", "the", v2, store.all()).grounded()).isFalse();
+        assertThat(GroundingCheck.verify("R2-1", "within 45 days of delivery", v2, store.all()).grounded()).isTrue();
+    }
+
+    @Test
     void anInventedClauseOrAQuoteThatIsNotThereFails() {
         Policy v2 = store.all().get(1);
 

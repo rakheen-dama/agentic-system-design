@@ -127,9 +127,12 @@ public class HistoryManager {
         return (int) a.stream().filter(b::contains).count();
     }
 
-    /** Lower-case words of four letters or more, stopwords dropped, a plural "s" folded ("items" = "item"). */
+    /**
+     * Lower-case words of four letters or more, stopwords dropped, a plural "s" folded ("items" = "item"), and
+     * hyphens splitting words ("final-sale" = "final sale").
+     */
     static Set<String> words(String text) {
-        return Arrays.stream(text.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}-]+"))
+        return Arrays.stream(text.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+"))
                 .filter(w -> w.length() >= 4 && !STOPWORDS.contains(w))
                 .map(w -> w.length() > 4 && w.endsWith("s") && !w.endsWith("ss") ? w.substring(0, w.length() - 1) : w)
                 .collect(Collectors.toSet());

@@ -47,6 +47,12 @@ public class ConversationStore {
             return t;
         }
 
+        /** A question and its answer, stored together: concurrent requests can't interleave them. */
+        public synchronized void addExchange(String question, String answer) {
+            add(Role.USER, question);
+            add(Role.ASSISTANT, answer);
+        }
+
         public synchronized List<Turn> turns() {
             return List.copyOf(turns);
         }

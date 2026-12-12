@@ -157,6 +157,30 @@ class DefaultModelGatewayTest {
     }
 
     @Test
+    void concurrentCallsOnOneRunCannotTogetherPassTheCap() {
+        // CodeRabbit: the cap check only saw settled spend, so two in-flight calls could each pass it.
+        RunBudget budget = new RunBudget(1.0, 8);
+        budget.reserve("shared", 0.60); // call A, still in flight
+
+        assertThatThrownBy(() -> budget.reserve("shared", 0.60)).isInstanceOf(BudgetExceededException.class);
+        budget.settle("shared", 0.60, ModelResponse.Usage.NONE, 0.10); // A finishes, cheaper than its worst case
+        budget.reserve("shared", 0.60); // now there is room
+        assertThat(budget.totals("shared").orElseThrow().inFlightUsd()).isEqualTo(0.60);
+    }
+
+    @Test
+    void countingTokensIsAModelCallThatUsesAStepAndIsLogged() {
+        // CodeRabbit: /llm/tokens reached the model with no step or ledger entry.
+        RunBudget budget = new RunBudget(1.0, 1);
+        var gateway = gateway(budget);
+
+        gateway.countTokens("r1", "The cat did something.");
+
+        assertThat(budget.totals("r1").orElseThrow().calls()).isEqualTo(1);
+        assertThatThrownBy(() -> gateway.countTokens("r1", "again")).isInstanceOf(StepLimitExceededException.class);
+    }
+
+    @Test
     void aRunCanLowerItsLimitsButNeverRaiseThem() {
         RunBudget budget = new RunBudget(0.50, 8);
         budget.open("low", 0.01, 2);

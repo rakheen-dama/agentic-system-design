@@ -87,6 +87,19 @@ class HistoryManagerTest {
     }
 
     @Test
+    void recallTreatsHyphenatedAndSpacedWordsAlike() {
+        // CodeRabbit: "final sale" (no hyphen) tied the exception turn with a price-adjustment turn.
+        var c = store.get("c7");
+        ConversationSeeder.seed(c, 40);
+
+        var view = history.view(c, HistoryManager.Mode.WINDOW,
+                "What about the exception you mentioned for final sale items? My vase arrived cracked.", "r");
+
+        assertThat(view.recalled()).isNotNull();
+        assertThat(view.recalled().number()).isEqualTo(6);
+    }
+
+    @Test
     void aLongBacklogIsSummarisedInChunksThatEachFitTheWindow() {
         // Seen in the live demo: 194 turns went into one ~10K-token summary request against an 8K window.
         var c = store.get("c6");

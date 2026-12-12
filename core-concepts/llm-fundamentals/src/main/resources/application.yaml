@@ -29,8 +29,10 @@ agent:
   # Model calls allowed per run, retries included.
   max-steps: 8
   connect-timeout: 5s
-  # Per read while streaming: a model that goes quiet this long is treated as failed.
-  read-timeout: 120s
+  # The longest a streaming model may go quiet; every chunk resets it, so long answers are fine.
+  idle-timeout: 120s
+  # A deadline for a whole call, however healthy the stream (long thinking runs took over a minute).
+  response-timeout: 10m
   retry:
     max-attempts: 3
     base-delay: 500ms

@@ -3,9 +3,10 @@ package com.agenticsystemdesign.llmfundamentals.budget;
 /** The next call could take the run past its dollar cap, so it was never sent. */
 public class BudgetExceededException extends RuntimeException {
 
-    public BudgetExceededException(String runId, double spentUsd, double worstCaseUsd, double budgetUsd) {
-        super("Run %s refused a call: spent $%s, this call could cost up to $%s, budget is $%s"
-                .formatted(runId, usd(spentUsd), usd(worstCaseUsd), usd(budgetUsd)));
+    /** @param committedUsd spent so far plus what calls in flight could still cost */
+    public BudgetExceededException(String runId, double committedUsd, double worstCaseUsd, double budgetUsd) {
+        super("Run %s refused a call: committed $%s, this call could cost up to $%s, budget is $%s"
+                .formatted(runId, usd(committedUsd), usd(worstCaseUsd), usd(budgetUsd)));
     }
 
     private static String usd(double amount) {

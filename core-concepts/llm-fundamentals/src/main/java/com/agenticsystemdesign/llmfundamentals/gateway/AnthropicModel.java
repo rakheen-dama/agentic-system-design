@@ -11,6 +11,7 @@ import com.anthropic.core.http.StreamResponse;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.helpers.MessageAccumulator;
+import com.anthropic.models.ErrorType;
 import com.anthropic.models.messages.CacheControlEphemeral;
 import com.anthropic.models.messages.JsonOutputFormat;
 import com.anthropic.models.messages.MessageCountTokensParams;
@@ -25,6 +26,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -43,6 +45,9 @@ import tools.jackson.databind.json.JsonMapper;
  * provider.
  */
 public class AnthropicModel implements ModelAdapter {
+
+    private static final Set<ErrorType> TRANSIENT = Set.of(ErrorType.RATE_LIMIT_ERROR, ErrorType.OVERLOADED_ERROR,
+            ErrorType.API_ERROR, ErrorType.TIMEOUT_ERROR);
 
     private final AnthropicClient client;
     private final JsonMapper json;
@@ -94,8 +99,12 @@ public class AnthropicModel implements ModelAdapter {
                 }
             }
         } catch (AnthropicServiceException e) {
-            throw ModelException.forStatus(e.statusCode(), retryAfter(e), "Anthropic returned " + e.statusCode()
-                    + ": " + e.getMessage());
+            // An error event in the middle of a stream arrives as SseException with the stream's status, 200:
+            // classify by the error's type, so "overloaded" is retried wherever it shows up.
+            boolean transientType = e.type().map(TRANSIENT::contains).orElse(false);
+            boolean retryable = transientType || e.statusCode() == 429 || e.statusCode() >= 500;
+            throw new ModelException(e.statusCode(), retryable, retryAfter(e), "Anthropic returned " + e.statusCode()
+                    + e.type().map(t -> " (" + t + ")").orElse("") + ": " + e.getMessage(), e);
         } catch (AnthropicIoException e) {
             throw ModelException.network("Anthropic API not reachable: " + e.getMessage(), e);
         }
@@ -177,13 +186,13 @@ public class AnthropicModel implements ModelAdapter {
     }
 
     /**
-     * Claude Haiku 5.5's tokenizer, measured with count_tokens (README): English policy text 3.4 characters per
-     * token, a Spanish question 2.3, order facts with ids, dates and amounts 2.2. Qwen's default of 3.5 would
-     * undercount Claude by up to 60%, and the budget's worst case would not be a worst case.
+     * Letters per token for Claude Haiku 5.5's tokenizer, which is denser than qwen's: with count_tokens
+     * (README), 2.5 keeps the estimate at or above the real count on every text measured, English, Spanish and
+     * order facts. Qwen's 4.0 would undercount Claude, and the budget's worst case would not be a worst case.
      */
     @Override
     public double charsPerToken() {
-        return 2.0;
+        return 2.5;
     }
 
     @Override

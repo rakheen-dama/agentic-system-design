@@ -7,7 +7,8 @@ spring-boot = "4.2.0"
 # Checked 2026-12-12: 3.21.0 is the latest release on Maven Central. It is built on Jackson 2.19.4 and
 # Kotlin stdlib 1.9; Boot 4.2.0's BOM aligns those to jackson-2-bom 2.21.8 and Kotlin 2.4.21 (minor upgrades).
 # Boot itself runs on Jackson 3 (tools.jackson), which lives beside Jackson 2 without conflict.
-# AnthropicModelTest drives the SDK against a local stub server, so `./gradlew build` catches a break.
+# Java: the SDK requires Java 8+ (its v3.21.0 README); here it runs on the Java 25 toolchain (smoke tests and a
+# live run, 2026-12-12). AnthropicModelTest drives it against a local stub server, so `./gradlew build` catches a break.
 anthropic-java = "3.21.0"
 
 [libraries]

@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 class ApiErrors {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ApiErrors.class);
+
     @ExceptionHandler(BudgetExceededException.class)
     ProblemDetail budget(BudgetExceededException e) {
         return problem(HttpStatus.PAYMENT_REQUIRED, "budget-exceeded", e.getMessage());
@@ -56,7 +58,11 @@ class ApiErrors {
             case StepLimitExceededException s -> errors.steps(s);
             case ContextOverflowException c -> errors.overflow(c);
             case ModelUnavailableException m -> errors.unavailable(m);
-            default -> problem(HttpStatus.INTERNAL_SERVER_ERROR, "error", e.getMessage());
+            default -> {
+                // An internal message can carry URLs, paths or provider details: log it, don't send it.
+                LOG.error("unexpected error in a stream", e);
+                yield problem(HttpStatus.INTERNAL_SERVER_ERROR, "error", "Unexpected error; see the server log.");
+            }
         };
     }
 

@@ -28,7 +28,8 @@ public interface ModelAdapter {
     int countTokens(String text);
 
     /**
-     * Characters per token for this model's tokenizer, erring low so estimates err high. Used for decisions
+     * Letters per token for runs of words in this model's tokenizer, erring low so estimates err high (digits,
+     * punctuation and non-ASCII text are counted separately, see {@link TokenEstimator}). Used for decisions
      * made before a call (does it fit, what could it cost); measure again when you change the model.
      */
     default double charsPerToken() {

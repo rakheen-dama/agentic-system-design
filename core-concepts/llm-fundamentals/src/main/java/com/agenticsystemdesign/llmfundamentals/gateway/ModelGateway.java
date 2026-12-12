@@ -15,7 +15,8 @@ public interface ModelGateway {
         return complete(request, StreamListener.NONE);
     }
 
-    int countTokens(String text);
+    /** The model's own count, as a call on the run: it takes a step and is logged. */
+    int countTokens(String runId, String text);
 
     /** A quick estimate with this model's characters-per-token ratio, for decisions made before a call. */
     int estimateTokens(List<Message> messages);

@@ -32,9 +32,11 @@ public final class Sampler {
             }
             return greedy;
         }
+        // In log space, minus the largest weight: p^(1/T) for a tiny T underflows to 0 for every token.
+        double max = Math.log(sorted.getFirst().probability()) / temperature;
         List<Candidate> scaled = new ArrayList<>();
         for (Candidate c : sorted) {
-            scaled.add(new Candidate(c.token(), Math.pow(c.probability(), 1.0 / temperature)));
+            scaled.add(new Candidate(c.token(), Math.exp(Math.log(c.probability()) / temperature - max)));
         }
         return normalise(scaled);
     }
@@ -78,7 +80,10 @@ public final class Sampler {
         for (int i = 0; i < n; i++) {
             counts.merge(draw(dist, random), 1, Integer::sum);
         }
-        return counts;
+        Map<String, Integer> byCount = new LinkedHashMap<>();
+        counts.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                .forEach(e -> byCount.put(e.getKey(), e.getValue()));
+        return byCount;
     }
 
     static List<Candidate> normalise(List<Candidate> dist) {

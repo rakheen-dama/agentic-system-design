@@ -7,7 +7,6 @@ import com.agenticsystemdesign.llmfundamentals.conversation.ConversationStore;
 import com.agenticsystemdesign.llmfundamentals.conversation.ConversationStore.Conversation;
 import com.agenticsystemdesign.llmfundamentals.conversation.ConversationView;
 import com.agenticsystemdesign.llmfundamentals.conversation.HistoryManager;
-import com.agenticsystemdesign.llmfundamentals.gateway.Message.Role;
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelAdapter.StreamListener;
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelGateway;
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelRequest;
@@ -163,8 +162,7 @@ public class RefundAgent {
                          List<ModelResponse> calls, ModelResponse decisionCall, Decision decision, String answer,
                          String clause, String quote, String version, RefundDecision proposed, boolean grounded,
                          String note, String escalation, List<Attempt> attempts) {
-        conversation.add(Role.USER, ask.question());
-        conversation.add(Role.ASSISTANT, answer);
+        conversation.addExchange(ask.question(), answer);
         return new Reply(ask.conversationId(), runId, decision, answer, clause, quote, version, proposed, grounded,
                 note, escalation, attempts, History.of(ask.historyMode(), view), trace.summarise(calls, decisionCall),
                 budget.totals(runId).orElse(null));

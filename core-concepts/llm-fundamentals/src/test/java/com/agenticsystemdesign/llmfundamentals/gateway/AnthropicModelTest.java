@@ -117,6 +117,20 @@ class AnthropicModelTest {
     }
 
     @Test
+    void anOverloadedErrorInTheMiddleOfTheStreamIsRetryable() throws IOException {
+        // CodeRabbit: an SSE error event arrives with the stream's status, 200, and was classed as not retryable.
+        AnthropicModel model = serve(200, "text/event-stream", sse("message_start", """
+                {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant",\
+                "model":"claude-haiku-5-5","content":[],"stop_reason":null,"stop_sequence":null,\
+                "usage":{"input_tokens":20,"output_tokens":1}}}""") + sse("error", """
+                {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"""));
+
+        assertThatThrownBy(() -> model.complete(ModelRequest.of("r", "t", List.of(Message.user("q"))),
+                ModelAdapter.StreamListener.NONE))
+                .isInstanceOfSatisfying(ModelException.class, e -> assertThat(e.retryable()).isTrue());
+    }
+
+    @Test
     void aRateLimitIsRetryable() throws IOException {
         AnthropicModel model = serve(429, "application/json", """
                 {"type":"error","error":{"type":"rate_limit_error","message":"slow down"}}""");

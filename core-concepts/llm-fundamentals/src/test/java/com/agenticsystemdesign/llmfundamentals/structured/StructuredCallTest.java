@@ -85,6 +85,35 @@ class StructuredCallTest {
     }
 
     @Test
+    void aJsonNullReplyIsRejectedAndRetried() {
+        // CodeRabbit: "null" parsed to Java null with no error, so the call ended without a retry.
+        model.enqueueReply("null").enqueueReply("{\"city\":\"Lyon\",\"country\":\"France\"}");
+
+        var result = extractor.extract("r", "Lyon", Mode.SCHEMA, 1);
+
+        assertThat(result.ok()).isTrue();
+        assertThat(result.attempts().getFirst().errors()).containsExactly("the reply was JSON null, not a Place");
+    }
+
+    @Test
+    void aRetryThatNoLongerFitsTheWindowIsRefusedBeforeItIsSent() {
+        // CodeRabbit: only the first request was checked; each retry appends the reply and the errors.
+        ScriptedModel small = new ScriptedModel(300);
+        StructuredCall tight = new StructuredCall(new DefaultModelGateway(small, new RunBudget(1.0, 8),
+                new PriceTable(Map.of("scripted", Price.ZERO)), new Retry(1, Duration.ZERO, Duration.ZERO), d -> { }),
+                Validation.buildDefaultValidatorFactory().getValidator());
+        small.enqueueReply("x".repeat(400)); // a long, invalid reply: appending it overflows the window
+        var request = ModelRequest.of("r", "t", java.util.List.of(
+                com.agenticsystemdesign.llmfundamentals.gateway.Message.user("Lyon"))).withMaxOutputTokens(100);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> tight.call(request, PlaceExtractor.Place.class,
+                        p -> java.util.List.of(), 2,
+                        com.agenticsystemdesign.llmfundamentals.gateway.ModelAdapter.StreamListener.NONE))
+                .isInstanceOf(com.agenticsystemdesign.llmfundamentals.tokens.ContextBudget.ContextOverflowException.class);
+        assertThat(small.received()).hasSize(1);
+    }
+
+    @Test
     void whenReasoningUsesTheWholeLimitTheRetryTurnsThinkingOff() {
         model.enqueue(ScriptedModel.reasoningTruncated("Let me think about Lyon..."))
                 .enqueueReply("{\"city\":\"Lyon\",\"country\":\"France\"}");
