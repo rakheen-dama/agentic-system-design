@@ -80,19 +80,22 @@ saturated) showed both: naive made 1 read in 2 races, coalesced made 2 reads in 
 - A test that pins the passing strategy's edge case (here, the late reader) is worth writing whenever the gate
   makes one constructible.
 
-## Tests demonstrate the lesson; everything else is noise (2026-12-12)
+## Tests are a path through the lesson; hardening lives apart (2026-12-12)
 
 **What happened:** agents-and-harnesses grew to 62 tests. About half were regression guards for hardening fixes from
 code review (a symlink through a demo endpoint, an empty `new_text`, the Anthropic schema, race windows), named in
 clumsy snake_case (`weakening_the_test_does_not_make_the_fix_verified`) that also broke the repo's camelCase
-convention. The user said tests should align to the lessons; otherwise they are noise.
+convention. The user said tests should align to the lesson, be named after the scenario or the lesson, and that
+they prefer fewer tests that take the reader along a path to understanding the lesson.
 
 **Rule:**
-- Every test demonstrates a claim the lesson (or a live-run finding the README reports) makes, and is named after
-  the module's scenario or the lesson's claim, whichever reads clearer, in the repo's camelCase sentence style:
-  `whenWorkerADiesWorkerBFinishesTheFixWithoutRedoingWork` (scenario), `aSymlinkLeadingOutOfTheWorkspaceIsRefused`
-  (lesson). Not a description of the code under test, and never a clumsy phrase that only makes sense to its author.
-- A review fix that serves no lesson claim gets fixed, but not a test of its own. Mention it in the README's
-  "what the review changed" list instead.
-- Before adding a test, name the lesson section it demonstrates. If there isn't one, don't add it.
+- The core tests are a short path through the lesson, in its order: each test is one step a reader learns from,
+  named after the scenario or the lesson's claim, whichever reads clearer, in the repo's camelCase sentence style
+  (`whenWorkerADiesWorkerBFinishesTheFixWithoutRedoingWork`, `aSymlinkLeadingOutOfTheWorkspaceIsRefused`).
+- Technical workings (exact messages, token counts, fingerprints, trace rows) are extra assertions inside the step
+  that shows them, not tests of their own. Prefer one richer test to three thin ones.
+- Hardening tests (regression guards for review fixes, races, edge cases) only when they are needed, and kept
+  separate from the core path: their own package or tag, never mixed into the lesson's test classes. A review fix
+  that needs no guard is listed in the README instead.
+- Before adding a test, name the lesson step it belongs to. If there isn't one, it is hardening or nothing.
 - Match the existing modules' test naming before writing the first test of a new module.

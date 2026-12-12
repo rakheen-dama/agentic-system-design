@@ -24,3 +24,25 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers")
     testImplementation("org.testcontainers:testcontainers-postgresql")
 }
+
+// ── Hardening tests ───────────────────────────────────────────────────
+// src/test is the lesson: a short path of tests a reader learns from. Regression guards for hardening fixes
+// (races, fencing, links, ways to fake a verdict) live apart in src/hardeningTest, in the same packages so they can
+// reach package-private pieces. `check` runs both, so CI does too:
+//   ./gradlew :core-concepts:agents-and-harnesses:hardeningTest
+val hardeningTest: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+    runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+}
+configurations[hardeningTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[hardeningTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
+val hardeningTestTask = tasks.register<Test>("hardeningTest") {
+    description = "Runs the hardening tests: regression guards kept apart from the lesson's tests."
+    group = "verification"
+    testClassesDirs = hardeningTest.output.classesDirs
+    classpath = hardeningTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter(tasks.test)
+}
+tasks.check { dependsOn(hardeningTestTask) }
