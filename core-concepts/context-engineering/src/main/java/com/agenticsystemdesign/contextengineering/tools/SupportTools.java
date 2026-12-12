@@ -22,7 +22,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,8 +56,6 @@ public class SupportTools {
     private final CaseRecords records;
     private final SessionStore sessions;
     private final ReturnsPortal portal;
-    /** The latest portal log per order: what {@code portal_log} returns. */
-    private final Map<String, String> portalLogs = new ConcurrentHashMap<>();
 
     public SupportTools(Store store, EligibilityCheck eligibility, CaseRecords records, SessionStore sessions,
                         ReturnsPortal portal) {
@@ -131,7 +128,6 @@ public class SupportTools {
                                 .formatted(e.status(), e.rule(), e.reason(), next));
                     }
                     ReturnsPortal.Result r = portal.submit(store.customer(ctx.customerId()), o);
-                    portalLogs.put(o.id(), r.log());
                     ReturnAttempt attempt = records.recordAttempt(ctx.sessionId(), ctx.customerId(), o.id(),
                             r.created() ? "CREATED" : "FAILED", e.rule(), r.detail());
                     return "Return attempt %d: %s %s The portal wrote a processing log (portal_log)."
@@ -145,9 +141,15 @@ public class SupportTools {
                 {"type":"object","properties":{"order_id":{"type":"string"}},"required":["order_id"],"additionalProperties":false}""",
                 (args, ctx) -> {
                     Order o = order(args, ctx);
-                    String log = portalLogs.get(o.id());
+                    String log = portal.lastLog(o.id()).orElse(null);
                     if (log == null) {
-                        throw new ToolException("No return attempt has been made for " + o.id());
+                        // The attempts are in Postgres, the logs only in memory: after a restart (or for a seeded
+                        // case) "no attempt" contradicted the records, and Claude repeated it (README, Claude run).
+                        var attempts = records.attempts(ctx.customerId()).stream()
+                                .filter(a -> a.orderId().equals(o.id())).toList();
+                        throw new ToolException(attempts.isEmpty() ? "No return attempt has been made for " + o.id()
+                                : "The portal's log for %s is no longer available. The attempt record says: %s"
+                                .formatted(o.id(), attempts.getLast().render()));
                     }
                     return log;
                 });

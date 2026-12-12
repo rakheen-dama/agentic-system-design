@@ -61,6 +61,17 @@ class MemoryAndCompactionSmokeTest extends SpringSmokeTest {
         assertThat(reply.added().get(1).content()).contains("Transcript of case " + ref, "can't be returned");
     }
 
+    /** Found on the Claude run: a seeded attempt has no in-memory log, and portal_log denied the attempt existed. */
+    @Test
+    void portalLogNeverDeniesAnAttemptTheRecordsHold() throws Exception {
+        seedEarlierCase();
+        String s = open(SessionOptions.DEFAULTS);
+        model.enqueueToolCall("portal_log", "{\"order_id\":\"A2207\"}").enqueueReply("ok");
+        var reply = say(s, "What did the portal say last time?");
+        assertThat(reply.added().get(1).content()).contains("no longer available", "FAILED")
+                .doesNotContain("No return attempt has been made");
+    }
+
     @Test
     void endingASessionWritesANoteFromVerifiedFactsAndTheModelsReading() {
         String s = open(SessionOptions.DEFAULTS);
@@ -182,6 +193,20 @@ class MemoryAndCompactionSmokeTest extends SpringSmokeTest {
         assertThat(report.strategy()).isEqualTo("STATE_RECORD");
         assertThat(report.survival().passed()).isTrue();
         assertThat(report.note()).contains("failed the survival check twice", "says a return was created");
+    }
+
+    /** Found on the Claude run: a history that fills the window leaves no room for the summary call. */
+    @Test
+    void aHistoryTooBigToSummariseFallsBackToAStateRecord() {
+        String s = sessionWithHistory(CompactionStrategy.NONE, null);
+        sessions.append(s, Message.user("word ".repeat(5_000)).withSection("customer"));
+        sessions.append(s, Message.assistant("Noted.").withSection("reply"));
+        sessions.append(s, Message.user("And now?").withSection("customer"));
+        int before = model.received().size();
+        var report = agent.compactNow("run-c", s, CompactionStrategy.HANDOFF);
+        assertThat(report.strategy()).isEqualTo("STATE_RECORD");
+        assertThat(report.note()).contains("too big for a summary call to fit");
+        assertThat(model.received()).hasSize(before); // refused before sending
     }
 
     @Test

@@ -20,6 +20,8 @@ public class ReturnsPortal {
     public record Result(boolean created, String reference, String detail, String log) { }
 
     private final Set<String> verifiedAddresses = ConcurrentHashMap.newKeySet();
+    /** The latest processing log per order. In memory: a restart (or a demo reset) loses it, the attempts don't. */
+    private final java.util.Map<String, String> logs = new ConcurrentHashMap<>();
 
     /** The customer confirmed their address with the SMS code (the demo's stand-in for that flow). */
     public void verifyAddress(String customerId) {
@@ -28,6 +30,11 @@ public class ReturnsPortal {
 
     public void reset() {
         verifiedAddresses.clear();
+        logs.clear();
+    }
+
+    public java.util.Optional<String> lastLog(String orderId) {
+        return java.util.Optional.ofNullable(logs.get(orderId));
     }
 
     public boolean addressVerified(Customer customer) {
@@ -35,12 +42,16 @@ public class ReturnsPortal {
     }
 
     public Result submit(Customer customer, Order order) {
-        String ref = "R-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(java.util.Locale.ROOT);
+        // Only a created return gets a return reference (R-...); every request gets a request id (Q-...). With an R-
+        // reference on failed requests too, a summary quoting it read like a created return (Claude run).
         boolean ok = addressVerified(customer);
+        String ref = (ok ? "R-" : "Q-") + UUID.randomUUID().toString().substring(0, 6).toUpperCase(java.util.Locale.ROOT);
         String detail = ok
                 ? "Return %s created for %s; courier collection booked.".formatted(ref, order.id())
                 : "Pickup address for %s could not be verified. No return was created.".formatted(customer.id());
-        return new Result(ok, ok ? ref : null, detail, log(order, ref, ok));
+        String log = log(order, ref, ok);
+        logs.put(order.id(), log);
+        return new Result(ok, ok ? ref : null, detail, log);
     }
 
     /** About 1,200 lines of routine processing, then the line that matters. */
@@ -54,8 +65,8 @@ public class ReturnsPortal {
             log.append(t.plusNanos(i * 37_000_000L)).append(" INFO ").append(steps[i % steps.length].formatted(i))
                     .append('\n');
         }
-        log.append(t.plusMinutes(1)).append(" INFO return.request order=").append(order.id()).append(" ref=")
-                .append(ref).append('\n');
+        log.append(t.plusMinutes(1)).append(" INFO return.request order=").append(order.id())
+                .append(ok ? " return=" : " request=").append(ref).append('\n');
         if (ok) {
             log.append(t.plusMinutes(1)).append(" INFO courier.book status=BOOKED ref=").append(ref).append('\n');
         } else {

@@ -219,6 +219,53 @@ text alone. NARROW tools sometimes came as parallel calls in one turn (`get_prod
 (the step-cap request returns 429, the budget-cap request 402). Support turns: 32 model calls, 70,668 input tokens,
 1,866 output tokens, $0.0043 shadow cost; the context checks took 84 s.
 
+## The same module on Claude Haiku 5.5
+
+`claude-haiku-5-5` through the beta Messages API, 2026-12-12, budgeted as an 8K window like the local model. The
+whole session (every comparison below, the live tests and three long compaction runs) cost about **$0.05**.
+
+| | qwen3.5:4b | Claude Haiku 5.5 |
+|---|---|---|
+| preload answer, "can I return A2207?" | right once given the store's conclusion; 6.5 s | right; 1 call, ~1 s |
+| ON_DEMAND: `find_tools` then `track_shipment` | **1 of 6** | **3 of 3** |
+| tool calls | mostly one per turn | parallel (`lookup_order` + `check_eligibility`; three `read_document` in one turn) |
+| SINGLE call: `days_since_delivery` | 11 in 3/3 (wrong) | 41 in 3/3 (right) |
+| context checks | 7/18 | **18/18**, including the ~4,200-token position cases |
+| parent's cache after a subagent | evicted (3 tokens cached) | kept (3,031 cached): separate cache entries per prefix |
+| cache lab: REWRITE / TRIM_HEAD cached | 6 / 6 of ~1,000 | 609 / 610 of ~1,350: the system prompt is a cache breakpoint |
+| cache lab: TRIM_HEAD input cost vs APPEND | 6.0x | 3.6x |
+
+So the discovery step, the date arithmetic and the long-context failures above belong to the small model, not to
+the designs: the same prompts and tools work on Claude. The 4B results are still the point of the module: they
+show which context decisions carry a small model and which it can't make up for.
+
+What Claude did differently, worth knowing:
+- With the damage form filed and the address unverified, it **didn't call** `start_return`: it read "verified: no"
+  and RET-5 and asked for the SMS code first. Asked "why did it fail?", it said nothing had been attempted yet.
+- After an actionable refusal it told the customer exactly that: file the damage form, then it can retry.
+- It also once said "I can start that return" without calling the tool: promises without actions aren't only a
+  small-model habit.
+
+**Compaction on Claude**, seven turns of the same conversation per strategy, compacting at the default threshold
+(65% of the window); every session still answered "what did the portal say, and what's next?" correctly at the end:
+
+| strategy | compactions | per compaction | notes |
+|---|---|---|---|
+| MASK | turns 3–7 | 0 calls, ms | 4,595 → 3,664, 5,908 → 4,768, then nothing left to mask: alone it can't keep the context down |
+| STATE_RECORD | turns 3, 4, 5 | 0 calls, ~20 ms | 4,612 → 2,755; passed every check |
+| HANDOFF | turns 2, 3 passed; 4, 5 failed twice → state record | 1–2 calls, 4–11 s | one rejection named a missing order, one a claimed return (see the portal fix below) |
+| PROVIDER | turns 3, 4, 7 | 1 call, 3.7–4.8 s | 4,698 → 3,132 etc.; signed, readable, passed every check; the next turn kept its cache (9,670 of 11,574) |
+
+With compaction off, the session reached ~7,500 of 8,192 tokens, and a handoff could no longer fit (7,373 + 1,200
+for the summary): the window check refused it. The lesson's warning, reproduced: compact before the window is
+full, because the summary call needs room too. A model compaction that can't fit now falls back to a state record.
+
+**Bugs only Claude found** (each fixed, with a test): structured output needs `additionalProperties: false` on
+every object (a 400 for every schema here; the adapter adds it); the subagent's finding and the handoff ran past
+their output limits (512 and 700 tokens) and came back cut off; `portal_log` kept logs in memory and denied an
+attempt the database held, and Claude repeated it; the fake portal gave failed requests a return reference
+(`R-...`), which reads like a created return (failed requests now get a request id, `Q-...`).
+
 ## Things the live runs changed in the code
 
 Each is in a comment next to the change and, where it's behaviour, in a smoke test:
@@ -231,7 +278,8 @@ Each is in a comment next to the change and, where it's behaviour, in a smoke te
 - the survival check counts the portal's reference as proof of a created return, and a failed handoff's report says
   what it dropped;
 - the cache lab gives each run its own prefix;
-- the tool-result cap fits the widest legitimate result (900, not 600).
+- the tool-result cap fits the widest legitimate result (900, not 600);
+- a model compaction that wouldn't fit the window falls back to a state record (seen on the Claude run).
 
 And from a code review, each with a regression test: the context checks split the request's budget across their
 cases (instead of each case getting a fresh one); replayed transcripts keep masked results masked; calls whose
@@ -269,10 +317,11 @@ caching of the conversation tail, cache reads reported as `cachedInputTokens`, a
 
 | Command | What | Model |
 |---|---|---|
-| `./gradlew :core-concepts:context-engineering:test` | 44 smoke tests: budget, window and step caps, retries, the ledger's sections, the scripted prefix cache; the tool loop (unknown tools, bad JSON, schema errors, repair limit, turn cap); adapters' tool wire formats (a stub Ollama, the Anthropic request builder); preload vs lazy, narrow vs wide, ALL vs ON_DEMAND, the result limiter and evidence, write gating, case updates, the subagent's isolation, memory notes and lookups, every compaction strategy and the survival check, the cache lab, split calls; regressions for each live finding above. Postgres via Testcontainers | scripted |
+| `./gradlew :core-concepts:context-engineering:test` | 49 smoke tests: budget, window and step caps, retries, the ledger's sections, the scripted prefix cache; the tool loop (unknown tools, bad JSON, schema errors, repair limit, turn cap); adapters' tool wire formats (a stub Ollama, the Anthropic request builder); preload vs lazy, narrow vs wide, ALL vs ON_DEMAND, the result limiter and evidence, write gating, case updates, the subagent's isolation, memory notes and lookups, every compaction strategy and the survival check, the cache lab, split calls; regressions for each live finding above. Postgres via Testcontainers | scripted |
 | `./gradlew :core-concepts:context-engineering:liveTest` | 3 tests against the real model: a preloaded answer that starts no return, the damage flow (a failed attempt, never a claimed return) and a checked handoff, APPEND vs REWRITE in the cache | Ollama |
 
-Live run, 2026-12-12, `qwen3.5:4b`, M1 Pro: 3/3 passed (53 s), before and after the review fixes.
+Live runs, 2026-12-12: `qwen3.5:4b` on an M1 Pro, 3/3 (53 s), before and after the review fixes; Claude Haiku 5.5
+(`AGENT_MODEL_PROVIDER=anthropic`), 3/3 (18 s).
 
 ## Known limits
 
@@ -284,6 +333,9 @@ Live run, 2026-12-12, `qwen3.5:4b`, M1 Pro: 3/3 passed (53 s), before and after 
   carries on from them.
 - The returns portal and the address check are fakes (`/demo/customers/{id}/verify-address` stands in for the SMS).
 - `X-Run-Budget-Usd` and `X-Max-Steps` can only lower a run's limits.
+- No authentication: the app binds to loopback, and `LocalOnlyFilter` refuses requests that name another host
+  (DNS rebinding) or come from a page on another origin (a cross-site form POST needs no preflight, and
+  `/demo/reset` takes no body). Found by a security review; demo.http and curl send no `Origin` and pass.
 
 ## Built in more depth in
 

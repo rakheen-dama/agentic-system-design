@@ -88,6 +88,14 @@ class AdapterWireFormatTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> model.params(ModelRequest.of("r", "handoff",
                 CONVERSATION)).build()).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("defines no tools");
 
+        // Found on the first Claude run: every object in a structured-output schema needs additionalProperties false.
+        JsonNode nested = JSON.readTree("{\"type\":\"object\",\"properties\":{\"conditions\":{\"type\":\"array\","
+                + "\"items\":{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"}}}}}}");
+        JsonNode closed = AnthropicModel.closed(nested.deepCopy());
+        assertThat(closed.path("additionalProperties").asBoolean(true)).isFalse();
+        assertThat(closed.at("/properties/conditions/items/additionalProperties").asBoolean(true)).isFalse();
+        assertThat(nested.has("additionalProperties")).isFalse(); // the caller's schema is left alone
+
         List<Message> compacted = List.of(Message.system("You help."),
                 Message.compaction(new CompactionBlock("Summary.", "sig")), Message.user("Next?"));
         MessageCreateParams withBlock = model.params(ModelRequest.of("r", "t", compacted)).build();

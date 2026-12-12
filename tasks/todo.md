@@ -21,7 +21,7 @@ ContextChecks kept small (~6 live cases). App port 8082.
 - [x] 11 WarrantyInvestigator subagent (INLINE vs SUBAGENT)
 - [x] 12 ContextChecks (evidence position, stale conclusion), live only
 - [x] End to end: demo.http, run against Ollama, record numbers
-- [ ] Opt-in Anthropic run (cache lab + provider compaction): blocked, no credentials on this machine
+- [x] Opt-in Anthropic run (claude-haiku-5-5, ~$0.05): every comparison, liveTest 3/3, compaction incl. PROVIDER
 
 ## Verify
 
@@ -45,7 +45,10 @@ reports a rejected handoff's reasons; cache lab per-run prefix; result cap sized
 Code review (feature-dev:code-reviewer): checks' sub-runs escaped the budget; transcripts ignored masks; tool
 history sent without tool definitions (Anthropic 400); handler exceptions left tool calls unanswered; start_return
 not idempotent; compaction reservation < its max_tokens; cache lab ended on an assistant turn (prefill). All fixed.
-Deviation from the plan: none in scope. Not done: the Anthropic run (no credentials).
+Claude run (after the PR opened): five more fixes, all tested (schema additionalProperties, output limits for the
+finding and the handoff, portal_log vs records, portal references only for created returns), plus compaction
+falling back to a state record when the summary call can't fit. Security review: LocalOnlyFilter (Origin + Host).
+Deviation from the plan: none in scope. Open question for the user: qwen3.5:9b and/or code-side tool loading.
 
 ---
 

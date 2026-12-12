@@ -104,7 +104,9 @@ public class WarrantyInvestigator {
                 .withSection("instruction"));
         // The same tools as the reading turns: a request whose history has tool calls must define them (Anthropic),
         // and an identical prefix lets the provider reuse the cached reading turns.
+        // 1,024: Claude's findings ran past 512 tokens and came back cut off, unparseable (README, Claude run).
         ModelResponse written = gateway.complete(base.withPurpose("subagent:finding").withMessages(context)
+                .withMaxOutputTokens(1024)
                 .withTools(ToolRegistry.documentTools(store).stream().map(t -> t.definition()).toList())
                 .withSchema(schema));
 

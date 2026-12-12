@@ -167,7 +167,8 @@ public class AnthropicModel implements ModelAdapter {
         }
         if (request.responseSchema() != null) {
             BetaJsonOutputFormat.Schema.Builder schema = BetaJsonOutputFormat.Schema.builder();
-            map(request.responseSchema()).forEach((k, v) -> schema.putAdditionalProperty(k, JsonValue.from(v)));
+            map(closed(request.responseSchema().deepCopy()))
+                    .forEach((k, v) -> schema.putAdditionalProperty(k, JsonValue.from(v)));
             b.outputConfig(BetaOutputConfig.builder()
                     .format(BetaJsonOutputFormat.builder().schema(schema.build()).build()).build());
         }
@@ -267,6 +268,22 @@ public class AnthropicModel implements ModelAdapter {
         return new ModelResponse("anthropic", model, content.toString(), reasoning.toString(), calls, finish,
                 new Usage(input, output, cacheRead, cacheWrite, reasoningTokens), new Timings(-1, -1, -1, totalMs),
                 compaction, 0);
+    }
+
+    /**
+     * Claude's structured output requires {@code additionalProperties: false} on every object in the schema; the
+     * first run on Claude failed with a 400 for every schema here. Ollama doesn't need it, so the adapter adds it.
+     */
+    static JsonNode closed(JsonNode node) {
+        if (node instanceof tools.jackson.databind.node.ObjectNode object) {
+            if ("object".equals(object.path("type").asString(""))) {
+                object.put("additionalProperties", false);
+            }
+            object.forEach(AnthropicModel::closed);
+        } else if (node != null && node.isArray()) {
+            node.forEach(AnthropicModel::closed);
+        }
+        return node;
     }
 
     @SuppressWarnings("unchecked")

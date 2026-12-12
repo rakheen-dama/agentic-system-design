@@ -19,6 +19,7 @@ import com.agenticsystemdesign.contextengineering.policy.ReturnsPortal;
 import com.agenticsystemdesign.contextengineering.store.Store;
 import com.agenticsystemdesign.contextengineering.store.Store.Customer;
 import com.agenticsystemdesign.contextengineering.store.Store.Order;
+import com.agenticsystemdesign.contextengineering.tokens.ContextOverflowException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,6 +56,7 @@ public class Compactor {
             - Keep what the customer reported apart from what the store's systems verified.
             - Name the order ids, and the evidence ids (E-...) behind important facts.
             - An attempted action is not a successful one: never say a return was created unless the returns portal confirmed it.
+            - Be brief: one short line per item.
             Do not call tools.""";
 
     private static final Pattern ORDER_ID = Pattern.compile("\\b[A-Z]\\d{4}\\b");
@@ -112,13 +114,21 @@ public class Compactor {
         Session session = sessions.get(sessionId);
         List<Message> before = assembler.activeContext(session);
         int tokensBefore = gateway.estimateTokens(before, tools);
-        Outcome outcome = switch (strategy) {
-            case NONE -> new Outcome(null, null, 0, 0, 0, "compaction is off for this session");
-            case MASK -> mask(session, keepFromSeq);
-            case STATE_RECORD -> stateRecord(session, keepFromSeq, "");
-            case HANDOFF -> handoff(runId, session, keepFromSeq, tools);
-            case PROVIDER -> provider(runId, session, keepFromSeq, tools);
-        };
+        Outcome outcome;
+        try {
+            outcome = switch (strategy) {
+                case NONE -> new Outcome(null, null, 0, 0, 0, "compaction is off for this session");
+                case MASK -> mask(session, keepFromSeq);
+                case STATE_RECORD -> stateRecord(session, keepFromSeq, "");
+                case HANDOFF -> handoff(runId, session, keepFromSeq, tools);
+                case PROVIDER -> provider(runId, session, keepFromSeq, tools);
+            };
+        } catch (ContextOverflowException e) {
+            // The summary call needs room too: a history that already fills the window can't be summarised by the
+            // model (seen on the Claude run: a 7,400-token history + 1,200 for the handoff > 8,192). Code still can.
+            outcome = stateRecord(session, keepFromSeq, "the history was too big for a summary call to fit ("
+                    + e.getMessage() + "), so a state record replaced it; compact earlier, which is what the threshold is for;");
+        }
         int tokensAfter = gateway.estimateTokens(assembler.activeContext(sessions.get(sessionId)), tools);
         return new Report(outcome.strategy != null ? outcome.strategy : strategy.name(), tokensBefore, tokensAfter,
                 outcome.masked, outcome.summary, outcome.check, outcome.calls, outcome.cost,
@@ -221,7 +231,9 @@ public class Compactor {
             request.add(Message.user(HANDOFF_RULES + feedback).withSection("handoff-instructions"));
             // The session's tools go along: the history has tool calls (Anthropic requires their definitions), and
             // the same tools keep the prefix identical to the session's, so its cache can be reused.
-            ModelResponse r = gateway.complete(ModelRequest.of(runId, "handoff", request).withMaxOutputTokens(700)
+            // 1,200 and "be brief": Claude's handoff ran past 700 tokens, came back cut off and unparseable, and
+            // barely shrank the context (README, Claude run).
+            ModelResponse r = gateway.complete(ModelRequest.of(runId, "handoff", request).withMaxOutputTokens(1200)
                     .withTools(tools).withSchema(handoffSchema));
             cost += r.costUsd();
             calls++;
