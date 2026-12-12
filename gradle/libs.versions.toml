@@ -23,9 +23,15 @@ anthropic-java = "3.21.0"
 # not used here. At least 1.41.1: it fixed updates hanging on the time-skipping test server, and the tests use updates.
 # Local server: temporalio/temporal:1.10.2 (Temporal CLI, embeds Server 1.32.3), `server start-dev --db-filename`.
 temporal = "1.42.0"
+# java-diff-utils: the unified diff a maintainer reviews in a proposal (agents-and-harnesses, publish package).
+# Checked 2026-12-13: 4.18 (2026-10-18) is the latest io.github.java-diff-utils:java-diff-utils on Maven Central.
+# No runtime dependencies (its pom has only test-scoped JUnit and AssertJ); built for Java 8 bytecode, runs on the
+# Java 25 toolchain. Independent of Spring Boot, so a Boot upgrade can't break it.
+java-diff-utils = "4.18"
 
 [libraries]
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic-java" }
 temporal-sdk = { module = "io.temporal:temporal-sdk", version.ref = "temporal" }
 temporal-testing = { module = "io.temporal:temporal-testing", version.ref = "temporal" }
+java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
