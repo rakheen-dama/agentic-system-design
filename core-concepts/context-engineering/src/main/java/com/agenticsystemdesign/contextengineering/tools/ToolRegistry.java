@@ -25,9 +25,10 @@ import tools.jackson.databind.JsonNode;
  * that is reordered or changed between calls is a different prefix, and the provider's cache can't be reused
  * past it.
  *
- * <p>Three ways to offer the catalog's 24 extra tools (the lesson's lazy tool definitions):
+ * <p>Four ways to offer the catalog's 24 extra tools (the lesson's lazy tool definitions):
  * CORE leaves them out; ALL sends every definition on every call; ON_DEMAND sends a menu of names in the system
- * prompt and a {@code find_tools} tool that loads a definition into the session when the model needs it.
+ * prompt and a {@code find_tools} tool that loads a definition into the session when the model needs it; ROUTED
+ * has code load the definitions a customer message matches, before the call ({@link #route}).
  */
 public class ToolRegistry {
 
@@ -68,6 +69,11 @@ public class ToolRegistry {
         }
         if (options.definitions() == Definitions.ALL) {
             tools.addAll(catalog);
+        } else if (options.definitions() == Definitions.ROUTED) {
+            // Loaded by route(), in the order they were loaded: earlier definitions keep their place.
+            for (String name : loadedTools) {
+                catalog.stream().filter(t -> t.name().equals(name)).findFirst().ifPresent(tools::add);
+            }
         } else if (options.definitions() == Definitions.ON_DEMAND) {
             tools.add(findTools());
             // Loaded tools go at the end, in the order they were loaded: earlier definitions keep their place.
@@ -76,6 +82,30 @@ public class ToolRegistry {
             }
         }
         return tools;
+    }
+
+    /**
+     * ROUTED: the catalog tools a customer message is about, found by code, not by the model. Word overlap between
+     * the message and each tool's name and description; at least two shared words, at most three tools, best first.
+     * qwen3.5:4b took ON_DEMAND's discovery step (find_tools, then the tool) in 1 of 6 runs (README); with routing
+     * there is no discovery step to skip, and no extra model turn. The price: when a new tool is routed, the tool
+     * list changes, and so does the prompt prefix from where tool definitions sit.
+     */
+    public List<String> route(String message) {
+        Set<String> words = Store.words(message);
+        record Scored(String name, int score, int order) { }
+        List<Scored> scored = new java.util.ArrayList<>();
+        for (int i = 0; i < catalog.size(); i++) {
+            Tool t = catalog.get(i);
+            Set<String> toolWords = new java.util.HashSet<>(Store.words(t.name().replace('_', ' ') + " "
+                    + t.definition().description()));
+            toolWords.retainAll(words);
+            if (toolWords.size() >= 2) {
+                scored.add(new Scored(t.name(), toolWords.size(), i));
+            }
+        }
+        return scored.stream().sorted(java.util.Comparator.comparingInt(Scored::score).reversed()
+                .thenComparingInt(Scored::order)).limit(3).map(Scored::name).toList();
     }
 
     /** For ON_DEMAND sessions: the catalog as one line of names, stable, in the system prompt. */

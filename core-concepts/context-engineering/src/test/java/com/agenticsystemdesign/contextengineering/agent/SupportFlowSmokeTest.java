@@ -100,6 +100,28 @@ class SupportFlowSmokeTest extends SpringSmokeTest {
     }
 
     @Test
+    void routedDefinitionsAreLoadedByCodeBeforeTheCall() {
+        String s = open(new SessionOptions(null, null, Definitions.ROUTED, null, null, null, null,
+                CompactionStrategy.NONE, null));
+        model.enqueueReply("Delivery takes 2-4 days.");
+        var plain = say(s, "Can I return my headphones from order A2207?");
+        assertThat(plain.routed()).isEmpty();
+        assertThat(model.lastRequest().tools()).extracting(ToolDefinition::name)
+                .doesNotContain("track_shipment", "find_tools");
+
+        model.enqueueToolCall("track_shipment", "{\"waybill\":\"WB-1\"}").enqueueReply("A colleague will follow up.");
+        var tracked = say(s, "Can you track the courier for my parcel? The waybill is WB-1.");
+        assertThat(tracked.routed()).first().isEqualTo("track_shipment");
+        assertThat(model.received().get(1).tools()).extracting(ToolDefinition::name).contains("track_shipment");
+        assertThat(tracked.turns()).hasSize(2); // no discovery turn
+
+        model.enqueueReply("Anything else?");
+        say(s, "Thanks.");
+        assertThat(model.lastRequest().tools()).extracting(ToolDefinition::name).contains("track_shipment");
+        assertThat(model.lastRequest().messages().getFirst().content()).doesNotContain("find_tools");
+    }
+
+    @Test
     void aReturnTheStoreSaysIsNotEligibleIsRefusedWhateverTheModelSays() {
         String s = open(options(Strategy.PRELOAD, ToolShape.WIDE));
         model.enqueueToolCall("start_return", "{\"order_id\":\"A2207\",\"reason\":\"customer wants it\"}")

@@ -185,6 +185,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - Compaction needs hysteresis: a threshold near the fixed context makes every turn compact and kills the cache.
   - qwen3.5:4b rarely takes the find_tools discovery step (1 of 6); usable context is far below the window
     (facts used 3/3 at ~650 tokens failed at ~2,900 with distractors). Claude Haiku 5.5 on the same setup: 3/3
-    discovery, 18/18 context checks, ~$0.05 for the whole run.
+    discovery, 18/18 context checks, ~$0.05 for the whole run. qwen3.5:9b (experiment, not the default): 3/6
+    discovery, 10/18 checks, right date arithmetic, ~2x slower. ROUTED (code loads tool definitions from the
+    customer's message) made the 4B and the 9B call the catalog tool 6/6.
   - Claude structured output needs `additionalProperties: false` on every object; the adapter adds it.
 - Next: agents-and-harnesses, rag, evals, then `problem-breakdowns/support-agent` as the first full assembly.

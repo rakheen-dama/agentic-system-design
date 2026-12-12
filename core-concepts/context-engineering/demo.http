@@ -99,8 +99,23 @@ Content-Type: application/json
 
 > {% client.global.set("ondemand", response.body.sessionId); %}
 
-### (qwen3.5:4b didn't call find_tools in our runs: it said it had no tool. See the README.)
+### (qwen3.5:4b called find_tools in 1 of 6 runs; the 9B in 3 of 6; Claude 3 of 3. See the README.)
 POST {{host}}/support/sessions/{{ondemand}}/messages
+Content-Type: application/json
+
+{"text": "Can you track the courier for my USB-C cable order A2231? The waybill is WB-7781."}
+
+### 5b. ROUTED: code matches the message against the catalog and loads track_shipment before the call
+###     (no discovery step for the model; see "routed" in the response)
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"definitions": "ROUTED", "compaction": "NONE"}}
+
+> {% client.global.set("routed", response.body.sessionId); %}
+
+###
+POST {{host}}/support/sessions/{{routed}}/messages
 Content-Type: application/json
 
 {"text": "Can you track the courier for my USB-C cable order A2231? The waybill is WB-7781."}

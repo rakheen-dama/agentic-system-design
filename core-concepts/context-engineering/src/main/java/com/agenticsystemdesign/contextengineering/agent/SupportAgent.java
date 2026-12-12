@@ -50,10 +50,13 @@ public class SupportAgent {
     public record ContextView(String sessionId, SessionOptions options, int toolDefinitionTokens, List<String> tools,
                               Map<String, Integer> sections, int totalTokens, int window, int compactAt) { }
 
-    /** @param added every message this turn added: tool requests, tool results (as they entered the context), reply */
+    /**
+     * @param added  every message this turn added: tool requests, tool results (as they entered the context), reply
+     * @param routed catalog tools code loaded for this message (ROUTED sessions)
+     */
     public record Reply(String sessionId, String runId, String reply, boolean handedOver, String stopReason,
-                        List<ToolLoop.Turn> turns, int failedToolCalls, List<Message> added, ContextView contextAfter,
-                        Compactor.Report compaction, RunTotals run, String ledger) { }
+                        List<ToolLoop.Turn> turns, int failedToolCalls, List<Message> added, List<String> routed,
+                        ContextView contextAfter, Compactor.Report compaction, RunTotals run, String ledger) { }
 
     private final ModelGateway gateway;
     private final ToolLoop loop;
@@ -101,6 +104,15 @@ public class SupportAgent {
             throw new IllegalArgumentException("Session " + sessionId + " has ended; open a new one");
         }
         int seq = sessions.append(sessionId, Message.user(text).withSection("customer"));
+        List<String> routed = List.of();
+        if (session.options().definitions() == SessionOptions.Definitions.ROUTED) {
+            routed = registry.route(text).stream().filter(n -> !session.loadedTools().contains(n)).toList();
+            if (!routed.isEmpty()) {
+                List<String> loaded = new java.util.ArrayList<>(session.loadedTools());
+                loaded.addAll(routed);
+                sessions.setLoadedTools(sessionId, loaded);
+            }
+        }
 
         Compactor.Report compaction = null;
         List<ToolDefinition> definitions = definitions(sessions.get(sessionId));
@@ -120,7 +132,7 @@ public class SupportAgent {
                 m -> sessions.append(sessionId, m));
 
         return new Reply(sessionId, runId, result.reply(), result.handedOver(), result.stopReason(), result.turns(),
-                result.failedCalls(), result.added(), view(sessionId), compaction, budget.totals(runId).orElse(null),
+                result.failedCalls(), result.added(), routed, view(sessionId), compaction, budget.totals(runId).orElse(null),
                 "/runs/" + runId + "/context");
     }
 

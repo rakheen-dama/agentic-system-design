@@ -48,7 +48,9 @@ not idempotent; compaction reservation < its max_tokens; cache lab ended on an a
 Claude run (after the PR opened): five more fixes, all tested (schema additionalProperties, output limits for the
 finding and the handoff, portal_log vs records, portal references only for created returns), plus compaction
 falling back to a state record when the summary call can't fit. Security review: LocalOnlyFilter (Origin + Host).
-Deviation from the plan: none in scope. Open question for the user: qwen3.5:9b and/or code-side tool loading.
+Deviation from the plan: none in scope. Follow-up (user asked): ROUTED tool definitions (code loads catalog definitions matching the customer's message;
+ToolRegistry.route, smoke test) - 6/6 on qwen3.5:4b and 9b vs ON_DEMAND 1/6 and 3/6. qwen3.5:9b tried as an
+experiment (pricing entry added; default stays 4b): 10/18 checks, right arithmetic, ~2x slower, liveTest 3/3.
 
 ---
 

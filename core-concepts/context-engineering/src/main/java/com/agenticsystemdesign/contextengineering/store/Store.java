@@ -153,7 +153,8 @@ public class Store {
                 .formatted(o.id(), p.name(), o.variant(), o.price(), o.deliveredOn(today), o.deliveredDaysAgo(), today);
     }
 
-    static Set<String> words(String text) {
+    /** Lower-case words, stopwords out, a trailing plural s folded. Used by every word-overlap match here. */
+    public static Set<String> words(String text) {
         return java.util.Arrays.stream(text.toLowerCase(Locale.ROOT).split("[^a-z0-9]+"))
                 .filter(w -> w.length() > 1 && !STOPWORDS.contains(w))
                 .map(w -> w.endsWith("s") && w.length() > 3 ? w.substring(0, w.length() - 1) : w)

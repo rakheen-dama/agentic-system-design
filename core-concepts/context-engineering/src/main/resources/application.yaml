@@ -53,6 +53,13 @@ agent:
       cache-read: 0.01
       cache-write: 0.125
       note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    # The 9B is an experiment (README: the same module on qwen3.5:9b), not the module's model; same shadow price.
+    "[qwen3.5:9b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
     scripted:
       input: 0.10
       output: 0.50

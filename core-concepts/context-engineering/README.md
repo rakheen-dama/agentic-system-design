@@ -38,7 +38,7 @@ flowchart LR
 | 2 | **ContextLedger** | Records the exact input of every call, split into sections (tool definitions, system, preload, history, tool results, case updates, summary) with a token count each. Missing evidence and overlooked evidence look the same without it | [`ledger/`](src/main/java/com/agenticsystemdesign/contextengineering/ledger) | `GET /runs/{id}/context`, `/runs/{id}/context/{n}` |
 | 3 | **ToolRegistry + ToolLoop** | Tools are deny-by-default and scoped to the session's customer. Arguments are checked against the schema by code; errors go back to the model; after 2 failures in a row, or 6 turns, the loop hands over to a person | [`tools/`](src/main/java/com/agenticsystemdesign/contextengineering/tools), [`ToolLoop`](src/main/java/com/agenticsystemdesign/contextengineering/agent/ToolLoop.java) | every message |
 | 4 | **ContextAssembler: PRELOAD vs LAZY** | PRELOAD looks up the customer's orders, the return rules, the store's eligibility conclusion and the case note before the first call; LAZY gives the model tools and lets it ask | [`ContextAssembler`](src/main/java/com/agenticsystemdesign/contextengineering/context/ContextAssembler.java) | `options.strategy` |
-| 5 | **Tool shapes and definitions** | NARROW: one record per call. WIDE: `lookup_order` follows order → product → seller → warranty → stock → policy itself (opt out with `include`); `search_policies` takes several queries and returns rules with their exceptions. Definitions: CORE, ALL (+24 more on every call) or ON_DEMAND (a menu of names + `find_tools`) | [`SupportTools`](src/main/java/com/agenticsystemdesign/contextengineering/tools/SupportTools.java), [`ToolRegistry`](src/main/java/com/agenticsystemdesign/contextengineering/tools/ToolRegistry.java) | `options.tools`, `options.definitions` |
+| 5 | **Tool shapes and definitions** | NARROW: one record per call. WIDE: `lookup_order` follows order → product → seller → warranty → stock → policy itself (opt out with `include`); `search_policies` takes several queries and returns rules with their exceptions. Definitions: CORE, ALL (+24 more on every call), ON_DEMAND (a menu of names + `find_tools`) or ROUTED (code matches each message against the catalog and loads the definitions before the call) | [`SupportTools`](src/main/java/com/agenticsystemdesign/contextengineering/tools/SupportTools.java), [`ToolRegistry`](src/main/java/com/agenticsystemdesign/contextengineering/tools/ToolRegistry.java) | `options.tools`, `options.definitions` |
 | 6 | **ResultLimiter + evidence** | A tool result over 900 tokens is cut before it enters the conversation (first lines plus the last ones, where logs say what went wrong); the whole output is kept under an evidence id for `get_evidence` | [`ResultLimiter`](src/main/java/com/agenticsystemdesign/contextengineering/context/ResultLimiter.java) | `portal_log` |
 | 7 | **EligibilityCheck + split calls** | Dates and windows are worked out in code. `start_return` (the one write tool) runs only if the store's check passes, whatever the model claims. SINGLE vs SPLIT: one call that does dates, policy, audit fields and the reply, or code + a policy check + a writer | [`policy/`](src/main/java/com/agenticsystemdesign/contextengineering/policy), [`DecisionDemo`](src/main/java/com/agenticsystemdesign/contextengineering/agent/DecisionDemo.java) | `POST /support/decide` |
 | 8 | **Case memory** | At the end of a session code writes the verified step (the portal's answer) and the model writes the goal and what's open. The next session starts from that note (NOTE) or from every earlier transcript (FULL_HISTORY); old transcripts are a `lookup_case` away, labelled as what was said, not what is true | [`memory/`](src/main/java/com/agenticsystemdesign/contextengineering/memory) | `POST .../end`, `options.memory` |
@@ -67,7 +67,7 @@ faulty on arrival (RET-2). The pickup address isn't verified, so the returns por
 | Not enough context: invented facts and procedures | LAZY with no lookups; a question nothing in the context answers | PRELOAD; a policy that says how (RET-5) | yes: "update your address in account settings" before RET-5 said SMS |
 | The model given inputs, not conclusions | preload with both return windows but no eligibility | the store's conclusion preloaded (EligibilityCheck) | yes: "Yes, you can still return them" with no damage reported |
 | Too many round trips | NARROW tools on a replacement question | WIDE tools, dependencies followed inside the tool | yes: 4 turns vs 2 |
-| Tool definitions eat the budget | ALL: 34 tools | ON_DEMAND (with a caveat, below) | yes: 3,566 vs 1,223 definition tokens |
+| Tool definitions eat the budget | ALL: 34 tools | ROUTED (ON_DEMAND needs a model that takes the discovery step) | yes: 3,566 vs 1,132 + what's routed |
 | A huge tool result | the portal's 1,200-line log | ResultLimiter + evidence id | yes |
 | A write the model shouldn't make | `start_return` with no damage report on file | EligibilityCheck in the tool, before the portal | yes: refused, no attempt logged |
 | Stale conclusion | a refusal, then "it arrived broken" | the damage form as a fact + an appended case update | yes: 0/3 without, 3/3 with |
@@ -116,10 +116,16 @@ lines (found by a smoke test): a result cap must be sized for the widest legitim
 | CORE | 10 | 1,132 | misused `portal_log`, then made up "the courier probably hasn't been scheduled" |
 | ALL | 34 | 3,566 | called `track_shipment` directly (2 calls, 7,712 input tokens) |
 | ON_DEMAND | 11 + a menu of names | 1,223 + ~185 in the system prompt | called `find_tools` then `track_shipment` in **1 of 6** runs; otherwise "I don't have a tool for that" |
+| ROUTED | 10, + the ones routed | 1,132 + ~100 per routed tool | code loaded `track_shipment` from the message; the model called it in **6 of 6** runs, 2 turns, 4,026 input tokens |
 
 Lazy definitions save about 2,300 tokens on every call, but discovery is a step a small model mostly doesn't take,
-with either menu wording we tried. Loading the definitions in code, from the customer's message, is the obvious
-next thing to try (not built).
+with either menu wording we tried. ROUTED takes the step away from the model: before each call,
+[`ToolRegistry.route`](src/main/java/com/agenticsystemdesign/contextengineering/tools/ToolRegistry.java) matches the
+customer's message against each catalog tool's name and description (at least two shared words, at most three
+tools) and loads the matches, at the end of the tool list, for the rest of the session. It stayed quiet on ordinary
+return and replacement messages and loaded the right tool for "verify my pickup address", "cancel my order before it
+ships" and "how many loyalty points". The price is the cache: the turn a tool is added, the tool list changes. And it
+is only as good as the match: word overlap here; a real catalog would match by meaning (the RAG module).
 
 **The stale conclusion.** A refusal (41 days > 30), then "they arrived broken, please start the return":
 
@@ -219,25 +225,34 @@ text alone. NARROW tools sometimes came as parallel calls in one turn (`get_prod
 (the step-cap request returns 429, the budget-cap request 402). Support turns: 32 model calls, 70,668 input tokens,
 1,866 output tokens, $0.0043 shadow cost; the context checks took 84 s.
 
-## The same module on Claude Haiku 5.5
+## The same module on qwen3.5:9b and Claude Haiku 5.5
 
-`claude-haiku-5-5` through the beta Messages API, 2026-12-12, budgeted as an 8K window like the local model. The
-whole session (every comparison below, the live tests and three long compaction runs) cost about **$0.05**.
+`qwen3.5:9b` (7.6 GB, same Ollama and Mac; an experiment, the module's model stays `qwen3.5:4b`) and
+`claude-haiku-5-5` through the beta Messages API, 2026-12-12, all budgeted as an 8K window. The whole Claude session
+(every comparison below, the live tests and three long compaction runs) cost about **$0.05**.
 
-| | qwen3.5:4b | Claude Haiku 5.5 |
-|---|---|---|
-| preload answer, "can I return A2207?" | right once given the store's conclusion; 6.5 s | right; 1 call, ~1 s |
-| ON_DEMAND: `find_tools` then `track_shipment` | **1 of 6** | **3 of 3** |
-| tool calls | mostly one per turn | parallel (`lookup_order` + `check_eligibility`; three `read_document` in one turn) |
-| SINGLE call: `days_since_delivery` | 11 in 3/3 (wrong) | 41 in 3/3 (right) |
-| context checks | 7/18 | **18/18**, including the ~4,200-token position cases |
-| parent's cache after a subagent | evicted (3 tokens cached) | kept (3,031 cached): separate cache entries per prefix |
-| cache lab: REWRITE / TRIM_HEAD cached | 6 / 6 of ~1,000 | 609 / 610 of ~1,350: the system prompt is a cache breakpoint |
-| cache lab: TRIM_HEAD input cost vs APPEND | 6.0x | 3.6x |
+| | qwen3.5:4b | qwen3.5:9b | Claude Haiku 5.5 |
+|---|---|---|---|
+| preload answer, "can I return A2207?" | right once given the store's conclusion; 6.5 s | a conditional "yes, if it arrived damaged"; 10.8 s cold | right; 1 call, ~1 s |
+| ON_DEMAND: `find_tools` then `track_shipment` | **1 of 6** | **3 of 6** (+1 called it unloaded: refused, deny by default) | **3 of 3** |
+| ROUTED: `track_shipment` | **6 of 6** | **6 of 6** | |
+| refusal with no damage form on file | gave the customer a wrong reason | the right reason (file the form) | the right reason |
+| SINGLE call: `days_since_delivery` | 11 in 3/3 (wrong) | 41 in 3/3 | 41 in 3/3 |
+| SPLIT: policy check | wrong in 2/3 (code overruled it) | right 3/3 | right 3/3 |
+| tool calls | mostly one per turn | one per turn | parallel (`lookup_order` + `check_eligibility`; three `read_document` in one turn) |
+| context checks | 7/18 | 10/18 (position cases 2/9) | **18/18**, including the ~4,200-token position cases |
+| parent's cache after a subagent | evicted (3 tokens cached) | evicted (32 cached) | kept (3,031 cached): separate cache entries per prefix |
+| warm turn / subagent tool time | 1.5–2.3 s / 23–33 s | about twice as long / 46 s | ~1 s / 9 s |
+| cache lab: REWRITE / TRIM_HEAD cached | 6 / 6 of ~1,000 | | 609 / 610 of ~1,350: the system prompt is a cache breakpoint |
+| cache lab: TRIM_HEAD input cost vs APPEND | 6.0x | | 3.6x |
+| liveTest | 3/3 | 3/3 | 3/3 |
 
-So the discovery step, the date arithmetic and the long-context failures above belong to the small model, not to
-the designs: the same prompts and tools work on Claude. The 4B results are still the point of the module: they
-show which context decisions carry a small model and which it can't make up for.
+So the discovery step, the date arithmetic and the long-context failures above belong to the model, not to the
+designs: the same prompts and tools work on Claude, and the 9B is halfway there. The 9B fixes the arithmetic and
+the policy reasoning, takes the discovery step half the time, and still loses facts in a long, distracting context.
+Code that does the step for the model (ROUTED, the store's eligibility conclusion, appended case updates) works on
+all three. That is the point of the 4B results: they show which context decisions carry a small model and which it
+can't make up for.
 
 What Claude did differently, worth knowing:
 - With the damage form filed and the address unverified, it **didn't call** `start_return`: it read "verified: no"
@@ -317,11 +332,11 @@ caching of the conversation tail, cache reads reported as `cachedInputTokens`, a
 
 | Command | What | Model |
 |---|---|---|
-| `./gradlew :core-concepts:context-engineering:test` | 49 smoke tests: budget, window and step caps, retries, the ledger's sections, the scripted prefix cache; the tool loop (unknown tools, bad JSON, schema errors, repair limit, turn cap); adapters' tool wire formats (a stub Ollama, the Anthropic request builder); preload vs lazy, narrow vs wide, ALL vs ON_DEMAND, the result limiter and evidence, write gating, case updates, the subagent's isolation, memory notes and lookups, every compaction strategy and the survival check, the cache lab, split calls; regressions for each live finding above. Postgres via Testcontainers | scripted |
+| `./gradlew :core-concepts:context-engineering:test` | 50 smoke tests: budget, window and step caps, retries, the ledger's sections, the scripted prefix cache; the tool loop (unknown tools, bad JSON, schema errors, repair limit, turn cap); adapters' tool wire formats (a stub Ollama, the Anthropic request builder); preload vs lazy, narrow vs wide, ALL vs ON_DEMAND vs ROUTED, the result limiter and evidence, write gating, case updates, the subagent's isolation, memory notes and lookups, every compaction strategy and the survival check, the cache lab, split calls; regressions for each live finding above. Postgres via Testcontainers | scripted |
 | `./gradlew :core-concepts:context-engineering:liveTest` | 3 tests against the real model: a preloaded answer that starts no return, the damage flow (a failed attempt, never a claimed return) and a checked handoff, APPEND vs REWRITE in the cache | Ollama |
 
-Live runs, 2026-12-12: `qwen3.5:4b` on an M1 Pro, 3/3 (53 s), before and after the review fixes; Claude Haiku 5.5
-(`AGENT_MODEL_PROVIDER=anthropic`), 3/3 (18 s).
+Live runs, 2026-12-12: `qwen3.5:4b` on an M1 Pro, 3/3 (53 s), before and after the review fixes; `qwen3.5:9b`
+(`OLLAMA_MODEL=qwen3.5:9b`), 3/3 (1 min 38 s); Claude Haiku 5.5 (`AGENT_MODEL_PROVIDER=anthropic`), 3/3 (18 s).
 
 ## Known limits
 

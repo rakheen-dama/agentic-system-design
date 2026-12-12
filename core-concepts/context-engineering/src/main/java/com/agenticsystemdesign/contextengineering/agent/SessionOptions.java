@@ -9,7 +9,8 @@ package com.agenticsystemdesign.contextengineering.agent;
  * @param tools           NARROW: one record per tool call. WIDE: batched queries, dependencies followed inside
  *                        the tool.
  * @param definitions     CORE: the support tools. ALL: plus 24 more definitions on every call. ON_DEMAND: plus a
- *                        menu of their names and {@code find_tools} to load one.
+ *                        menu of their names and {@code find_tools} to load one. ROUTED: code matches each customer
+ *                        message against the catalog and loads the matching definitions before the call.
  * @param memory          NOTE: earlier cases as a short note, transcripts behind a lookup. FULL_HISTORY: every
  *                        earlier transcript replayed into the context.
  * @param investigation   SUBAGENT: warranty questions go to a subagent with its own context. INLINE: the agent
@@ -28,7 +29,7 @@ public record SessionOptions(Strategy strategy, ToolShape tools, Definitions def
 
     public enum ToolShape { NARROW, WIDE }
 
-    public enum Definitions { CORE, ALL, ON_DEMAND }
+    public enum Definitions { CORE, ALL, ON_DEMAND, ROUTED }
 
     public enum MemoryMode { NOTE, FULL_HISTORY }
 
