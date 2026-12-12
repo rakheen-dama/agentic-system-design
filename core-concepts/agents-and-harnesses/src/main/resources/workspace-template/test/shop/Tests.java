@@ -24,7 +24,12 @@ public final class Tests {
         }
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
+        // A harness that verifies a fix sends a one-time token on standard input and trusts only result lines that
+        // carry it. Read it first, before any shop class loads: code under test never sees it. Without input
+        // (a normal run) there is no token and the lines are unchanged.
+        String token = new java.io.BufferedReader(new java.io.InputStreamReader(System.in)).readLine();
+        String tag = token == null || token.isBlank() ? "" : token.strip() + " ";
         String prefix = args.length > 0 ? args[0] : "";
         CheckoutTests.register();
         MoneyTests.register();
@@ -38,13 +43,13 @@ public final class Tests {
             try {
                 c.body().run();
                 passed++;
-                System.out.println("PASS " + c.name());
+                System.out.println(tag + "PASS " + c.name());
             } catch (Throwable t) {
                 failed++;
-                System.out.println("FAIL " + c.name() + ": " + t.getMessage());
+                System.out.println(tag + "FAIL " + c.name() + ": " + t.getMessage());
             }
         }
-        System.out.println(passed + " passed, " + failed + " failed");
+        System.out.println(tag + passed + " passed, " + failed + " failed");
         System.exit(failed == 0 && passed > 0 ? 0 : 1);
     }
 }

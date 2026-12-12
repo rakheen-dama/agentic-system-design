@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.agentsandharnesses.suite;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
+import com.agenticsystemdesign.agentsandharnesses.agent.SimulatedCrash;
 import com.agenticsystemdesign.agentsandharnesses.approval.ApprovalGate;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
 import com.agenticsystemdesign.agentsandharnesses.task.Task;
@@ -99,9 +100,17 @@ public class TaskSuite {
             if (t.status() == TaskStatus.WAITING_APPROVAL) {
                 approvals.pending(id).ifPresent(a -> approvals.decide(id, true, a.fingerprint(),
                         props.maintainers().getFirst(), "auto-approved by the task suite"));
-            } else if (t.status() == TaskStatus.QUEUED && !props.workers().enabled()) {
-                pool.worker("worker-a").runTask(id);
-                continue;
+            } else if (!props.workers().enabled()) {
+                // No background workers or reaper here: drive the task, and stand in for the reaper.
+                if (t.status() == TaskStatus.QUEUED) {
+                    try {
+                        pool.worker("worker-a").runTask(id);
+                    } catch (SimulatedCrash crash) {
+                        // a fault armed during a suite run: the lease will expire and the task be requeued
+                    }
+                    continue;
+                }
+                pool.reapNow();
             }
             try {
                 Thread.sleep(500);

@@ -11,7 +11,14 @@ import java.util.List;
  */
 public interface Sandbox {
 
-    Result run(Path workspace, List<String> argv, Duration timeout);
+    /**
+     * @param owner the task the command belongs to: a later attempt on the same task can stop it (see stopAll)
+     * @param stdin text for the process's standard input, or null for none (it reads end-of-file)
+     */
+    Result run(Path workspace, List<String> argv, Duration timeout, String owner, String stdin);
+
+    /** Stops every command still running for this owner. Returns how many were stopped. */
+    int stopAll(String owner);
 
     /**
      * @param unavailable the sandbox couldn't run the command at all (Docker down, image missing): nothing ran

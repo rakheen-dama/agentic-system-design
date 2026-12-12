@@ -12,9 +12,9 @@ import org.slf4j.LoggerFactory;
  * The only way this module talks to a model. Every call takes the same path, whatever the provider:
  * <ol>
  *   <li>check that the input plus reply room fits the window;</li>
- *   <li>reserve the call's worst-case cost against the task's budget (refuse before sending);</li>
+ *   <li>reserve the call's worst-case cost in the task's durable ledger (refuse before sending);</li>
  *   <li>call the adapter; on a retryable failure, back off (exponential, jitter, at least Retry-After) and retry;</li>
- *   <li>price the usage, hand it to the observer (the trace), release the reservation, write one log line.</li>
+ *   <li>price the usage, settle the reservation to the real cost, write one log line.</li>
  * </ol>
  * The log line has sizes, tokens, cost and latency, never the prompt: a prompt can hold private data.
  */
@@ -23,18 +23,15 @@ public class ModelGateway {
     private static final Logger CALLS = LoggerFactory.getLogger("llm.calls");
 
     private final ModelAdapter adapter;
-    private final RunBudget budget;
+    private final SpendLedger ledger;
     private final PriceTable prices;
     private final Retry retry;
-    private final CallObserver observer;
 
-    public ModelGateway(ModelAdapter adapter, RunBudget budget, PriceTable prices, Retry retry,
-                        CallObserver observer) {
+    public ModelGateway(ModelAdapter adapter, SpendLedger ledger, PriceTable prices, Retry retry) {
         this.adapter = adapter;
-        this.budget = budget;
+        this.ledger = ledger;
         this.prices = prices;
         this.retry = retry;
-        this.observer = observer;
     }
 
     public ModelResponse complete(ModelRequest request) {
@@ -45,15 +42,14 @@ public class ModelGateway {
         }
         double worstCase = prices.worstCase(adapter.model(), estimatedInput, request.maxOutputTokens());
         for (int attempt = 1; ; attempt++) {
-            budget.reserve(request.runId(), worstCase);
+            long reservation = ledger.reserve(request, worstCase);
             Instant started = Instant.now();
+            ModelResponse response;
             try {
-                ModelResponse response = adapter.complete(request);
-                ModelResponse priced = response.withCost(prices.cost(response.model(), response.usage()));
-                observer.onCall(request, priced, started, estimatedInput); // recorded before the reservation goes
-                log(request, priced, attempt);
-                return priced;
+                response = adapter.complete(request);
             } catch (ModelException e) {
+                // Refused with a status: nothing was generated. A network failure may have been billed: worst case.
+                ledger.release(reservation, e.status() > 0 ? 0 : worstCase, e.getMessage());
                 CALLS.warn("task={} purpose={} provider={} attempt={} failed status={} retryable={}: {}",
                         request.runId(), request.purpose(), adapter.provider(), attempt, e.status(), e.retryable(),
                         e.getMessage());
@@ -62,9 +58,16 @@ public class ModelGateway {
                             .formatted(adapter.provider(), attempt, e.getMessage()), e);
                 }
                 sleep(backoff(retry.baseDelay(), retry.maxDelay(), attempt, e.retryAfter()));
-            } finally {
-                budget.release(request.runId(), worstCase);
+                continue;
+            } catch (RuntimeException e) {
+                ledger.release(reservation, worstCase, e.getMessage());
+                throw e;
             }
+            ModelResponse priced = response.withCost(prices.cost(response.model(), response.usage()));
+            // If this fails, the reservation stays at the worst case: counted, never lost.
+            ledger.settle(reservation, request, priced, started, estimatedInput);
+            log(request, priced, attempt);
+            return priced;
         }
     }
 

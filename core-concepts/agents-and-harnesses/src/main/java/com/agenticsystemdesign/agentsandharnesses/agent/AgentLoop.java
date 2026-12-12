@@ -125,7 +125,13 @@ public class AgentLoop {
                 }
 
                 // The hard deadline, as a point in time: the model call and every tool (the subagent too) stop by then.
-                java.time.Instant hardStop = java.time.Instant.now().plusMillis(limits.remainingMs(now, active));
+                // Measured again here: the wrap-up writes above took time too (found by review).
+                long remaining = limits.remainingMs(now, now.activeMs() + clock.sinceCheckpoint());
+                if (remaining <= 0) {
+                    return stop(ctx, "hard deadline reached (" + now.hardDeadlineMs() / 1000 + " s of active time)",
+                            clock);
+                }
+                java.time.Instant hardStop = java.time.Instant.now().plusMillis(remaining);
 
                 // 1. What the model sees: built from the saved log (prefix stable, maybe compacted).
                 var view = context.build(now, runLog.load(task.id()), definitions, scope);
@@ -214,7 +220,7 @@ public class AgentLoop {
     /** The model says it is done (or blocked). The harness checks a "done" claim itself before reporting it. */
     private Outcome finish(ToolContext ctx, String status, String answer, String evidence, Clock clock) {
         boolean claimsDone = "done".equals(status);
-        Verifier.Verification v = claimsDone ? verifier.verify(ctx) : null;
+        Verifier.Verification v = claimsDone ? verifyPublishedOrWorkspace(ctx) : null;
         if (v != null) {
             trace.event(ctx.scope(), "verified", v.status() + ": " + v.detail());
         }
@@ -237,7 +243,8 @@ public class AgentLoop {
      */
     private Outcome stop(ToolContext ctx, String reason, Clock clock) {
         trace.event(ctx.scope(), "stopped", reason);
-        Verifier.Verification v = approvals.published(ctx.task().id()).isEmpty() ? null : verifier.verify(ctx);
+        Verifier.Verification v = approvals.published(ctx.task().id()).isEmpty() ? null
+                : verifyPublishedOrWorkspace(ctx);
         if (v != null) {
             trace.event(ctx.scope(), "verified", v.status() + ": " + v.detail());
         }
@@ -252,6 +259,13 @@ public class AgentLoop {
         tasks.finish(ctx.task().id(), ctx.task().attempt(), TaskStatus.INCOMPLETE, reason, report,
                 v == null ? null : v.status());
         return Outcome.STOPPED;
+    }
+
+    /** After a publish, the workspace is checked only if it is still exactly what was published. */
+    private Verifier.Verification verifyPublishedOrWorkspace(ToolContext ctx) {
+        return approvals.driftSincePublished(ctx.task().id())
+                .map(drift -> new Verifier.Verification("UNVERIFIED", drift))
+                .orElseGet(() -> verifier.verify(ctx));
     }
 
     private String findingsSection(ToolContext ctx) {

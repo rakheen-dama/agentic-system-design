@@ -3,6 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.web;
 import com.agenticsystemdesign.agentsandharnesses.Faults;
 import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
 import com.agenticsystemdesign.agentsandharnesses.task.Workspaces;
+import com.agenticsystemdesign.agentsandharnesses.tools.WorkspacePaths;
 import com.agenticsystemdesign.agentsandharnesses.worker.WorkerPool;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -47,7 +48,8 @@ public class AdminController {
     @PostMapping("/admin/tasks/{id}/teammate-edit")
     public Map<String, String> teammateEdit(@PathVariable String id) throws IOException {
         tasks.get(id);
-        var file = workspaces.dirs(id).workspace().resolve("src/shop/Checkout.java");
+        // Through the path guard: code the agent ran may have replaced the file with a link out of the workspace.
+        var file = WorkspacePaths.resolveInside(workspaces.dirs(id).workspace(), "src/shop/Checkout.java");
         Files.writeString(file, "// reviewed by a teammate\n", StandardOpenOption.APPEND);
         return Map.of("changed", "src/shop/Checkout.java");
     }

@@ -65,8 +65,10 @@ public final class ProgressNote {
     }
 
     private static String testSummary(String result) {
-        List<String> keep = result.lines().filter(l -> l.startsWith("FAIL") || l.matches("\\d+ passed, \\d+ failed")
-                || l.contains("error:")).limit(6).toList();
+        // A big result is an artifact excerpt with numbered lines ("12| FAIL ..."): strip the numbers first.
+        List<String> keep = result.lines().map(l -> l.replaceFirst("^\\d+\\| ", ""))
+                .filter(l -> l.startsWith("FAIL") || l.matches("\\d+ passed, \\d+ failed") || l.contains("error:"))
+                .limit(6).toList();
         return keep.isEmpty() ? firstLine(result) : String.join("; ", keep);
     }
 

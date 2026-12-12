@@ -84,9 +84,11 @@ class LiveHarnessTest {
         record("ISSUE-104", t);
     }
 
+    private static final int MAX_ROUNDS = 8;
+
     /** Runs the task on worker-a, approving any proposal as ana (the person in the loop), until it ends. */
     private Task drive(String id, boolean approve) {
-        for (int round = 0; round < 4; round++) {
+        for (int round = 0; round < MAX_ROUNDS; round++) {
             pool.worker("worker-a").runTask(id);
             Task t = tasks.get(id);
             if (t.status() != TaskStatus.WAITING_APPROVAL) {
@@ -95,7 +97,7 @@ class LiveHarnessTest {
             var pending = approvals.pending(id).orElseThrow();
             approvals.decide(id, approve, pending.fingerprint(), "ana", "approved in the live test");
         }
-        return tasks.get(id);
+        throw new AssertionError("Task " + id + " did not finish within " + MAX_ROUNDS + " runs");
     }
 
     private void record(String issue, Task t) throws IOException {

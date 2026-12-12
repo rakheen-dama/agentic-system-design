@@ -3,6 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.worker;
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.agent.AgentLoop;
 import com.agenticsystemdesign.agentsandharnesses.gateway.RunScope;
+import com.agenticsystemdesign.agentsandharnesses.sandbox.Sandbox;
 import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
 import com.agenticsystemdesign.agentsandharnesses.trace.Trace;
 import java.util.ArrayList;
@@ -29,12 +30,12 @@ public class WorkerPool {
     private final List<Worker> workers = new ArrayList<>();
     private final List<Thread> threads = new ArrayList<>();
 
-    public WorkerPool(AgentProperties props, AgentLoop loop, TaskStore tasks, Trace trace) {
+    public WorkerPool(AgentProperties props, AgentLoop loop, TaskStore tasks, Trace trace, Sandbox sandbox) {
         this.config = props.workers();
         this.tasks = tasks;
         this.trace = trace;
         for (int i = 0; i < config.count(); i++) {
-            workers.add(new Worker("worker-" + (char) ('a' + i), loop, tasks, config));
+            workers.add(new Worker("worker-" + (char) ('a' + i), loop, tasks, sandbox, config));
         }
     }
 

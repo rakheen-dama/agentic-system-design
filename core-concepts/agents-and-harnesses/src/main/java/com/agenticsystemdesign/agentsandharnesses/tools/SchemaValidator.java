@@ -29,7 +29,11 @@ public final class SchemaValidator {
         JsonNode properties = schema.path("properties");
         for (JsonNode required : schema.path("required")) {
             JsonNode value = args.get(required.asString());
-            if (value == null || value.isNull() || (value.isString() && value.asString().isBlank())) {
+            // A blank string counts as missing, unless the schema allows it with minLength 0 (edit_file's new_text:
+            // replacing text with nothing is how a deletion is written).
+            boolean blankAllowed = properties.path(required.asString()).path("minLength").asInt(1) == 0;
+            if (value == null || value.isNull()
+                    || (value.isString() && value.asString().isBlank() && !blankAllowed)) {
                 errors.add("missing required argument '" + required.asString() + "'");
             }
         }

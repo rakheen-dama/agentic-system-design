@@ -41,7 +41,7 @@ class AgentLoopSmokeTest extends HarnessSmokeTest {
         var calls = last.messages().stream().flatMap(m -> m.toolCalls().stream()).map(c -> c.id()).toList();
         var answered = last.messages().stream().filter(m -> m.role() == Message.Role.TOOL)
                 .map(Message::toolCallId).toList();
-        assertThat(answered).containsExactlyElementsOf(calls.subList(0, answered.size()));
+        assertThat(answered).containsExactlyElementsOf(calls); // every call has its result, in order
         assertThat(t.report()).contains("Harness verification: VERIFIED").contains("DiscountPolicy.rateFor returns 10");
     }
 

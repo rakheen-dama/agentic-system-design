@@ -1,29 +1,38 @@
 package com.agenticsystemdesign.agentsandharnesses.trace;
 
-import com.agenticsystemdesign.agentsandharnesses.gateway.CallObserver;
+import com.agenticsystemdesign.agentsandharnesses.gateway.BudgetExceededException;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelRequest;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelResponse;
 import com.agenticsystemdesign.agentsandharnesses.gateway.RunScope;
+import com.agenticsystemdesign.agentsandharnesses.gateway.SpendLedger;
+import com.agenticsystemdesign.agentsandharnesses.task.LeaseLostException;
+import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * What happened in a run, call by call: each model call (tokens, cached tokens, cost, latency), each tool call
  * (duration, outcome, which attempt of a retry) and each harness event (claimed, wrap-up, paused, verified). When a
  * run goes wrong, the conversation says what the model asked for; the trace says what actually happened. It is
- * also the budget's durable ledger: spend is the sum of MODEL rows.
+ * also the budget's durable ledger (SpendLedger): a MODEL row is written as a worst-case reservation before the call
+ * and settled after it, so spend is the sum of MODEL rows.
  */
 @Component
-public class Trace implements CallObserver {
+public class Trace implements SpendLedger {
 
     private final JdbcClient db;
+    private final TransactionTemplate tx;
+    private final TaskStore tasks;
 
-    public Trace(JdbcClient db) {
+    public Trace(JdbcClient db, TransactionTemplate tx, TaskStore tasks) {
         this.db = db;
+        this.tx = tx;
+        this.tasks = tasks;
     }
 
     public record Event(long id, int attempt, String worker, String agent, String kind, String name,
@@ -31,14 +40,52 @@ public class Trace implements CallObserver {
                         double costUsd, String outcome, String detail) { }
 
     @Override
-    public void onCall(ModelRequest request, ModelResponse r, Instant startedAt, int estimatedInputTokens) {
+    public long reserve(ModelRequest request, double worstCaseUsd) {
+        RunScope s = request.scope();
+        return tx.execute(status -> {
+            // Lock the task row: two workers (a live one and one that lost its lease) can't both see room.
+            var row = db.sql("select budget_usd, attempt, status from tasks where id = ? for update")
+                    .param(s.taskId()).query((rs, n) -> new Object[] {rs.getDouble(1), rs.getInt(2), rs.getString(3)})
+                    .optional().orElseThrow(() -> new LeaseLostException(s.taskId(), s.attempt()));
+            if ((int) row[1] != s.attempt() || !"RUNNING".equals(row[2])) {
+                throw new LeaseLostException(s.taskId(), s.attempt()); // no new spending by a worker that lost the task
+            }
+            double cap = (double) row[0];
+            double committed = tasks.spentUsd(s.taskId());
+            if (committed + worstCaseUsd > cap) {
+                throw new BudgetExceededException(s.taskId(), committed, worstCaseUsd, cap);
+            }
+            return db.sql("""
+                    insert into trace_events (task_id, attempt, worker, agent, kind, name, started_at, duration_ms,
+                                              cost_usd, outcome, detail)
+                    values (?, ?, ?, ?, 'MODEL', ?, now(), 0, ?, 'IN_FLIGHT', 'reserved worst case')
+                    returning id""")
+                    .params(s.taskId(), s.attempt(), s.worker(), s.agent(), request.purpose(), worstCaseUsd)
+                    .query(Long.class).single();
+        });
+    }
+
+    @Override
+    public void settle(long reservation, ModelRequest request, ModelResponse r, Instant startedAt,
+                       int estimatedInputTokens) {
         var u = r.usage();
-        insert(request.scope(), "MODEL", request.purpose(), startedAt,
-                Duration.between(startedAt, Instant.now()).toMillis(), u.inputTokens(), u.cachedInputTokens(),
-                u.outputTokens(), r.costUsd(), r.toolCalls().isEmpty() ? "ANSWER" : "TOOL_CALLS",
-                r.toolCalls().isEmpty() ? null
-                        : String.join(", ", r.toolCalls().stream().map(c -> c.name()).toList()),
-                estimatedInputTokens);
+        db.sql("""
+                update trace_events set started_at = ?, duration_ms = ?, input_tokens = ?, cached_tokens = ?,
+                                        output_tokens = ?, cost_usd = ?, outcome = ?, detail = ?, estimated_tokens = ?
+                where id = ?""")
+                .params(Timestamp.from(startedAt), Duration.between(startedAt, Instant.now()).toMillis(),
+                        u.inputTokens(), u.cachedInputTokens(), u.outputTokens(), r.costUsd(),
+                        r.toolCalls().isEmpty() ? "ANSWER" : "TOOL_CALLS",
+                        r.toolCalls().isEmpty() ? null
+                                : String.join(", ", r.toolCalls().stream().map(c -> c.name()).toList()),
+                        estimatedInputTokens, reservation)
+                .update();
+    }
+
+    @Override
+    public void release(long reservation, double chargeUsd, String why) {
+        db.sql("update trace_events set cost_usd = ?, outcome = 'FAILED', detail = ? where id = ?")
+                .params(chargeUsd, why == null ? null : clip(why), reservation).update();
     }
 
     /**

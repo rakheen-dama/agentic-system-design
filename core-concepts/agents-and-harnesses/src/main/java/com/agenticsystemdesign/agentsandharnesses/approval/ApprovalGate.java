@@ -2,7 +2,6 @@ package com.agenticsystemdesign.agentsandharnesses.approval;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.gateway.Message;
-import com.agenticsystemdesign.agentsandharnesses.sandbox.Sandbox;
 import com.agenticsystemdesign.agentsandharnesses.sandbox.TestRunner;
 import com.agenticsystemdesign.agentsandharnesses.task.LeaseLostException;
 import com.agenticsystemdesign.agentsandharnesses.task.RunLog;
@@ -90,9 +89,10 @@ public class ApprovalGate {
         if (diff.isBlank()) {
             throw new ToolException("Nothing to publish: the workspace has no changes.");
         }
-        Sandbox.Result run = tests.runOriginalTests(ctx.dirs(), ctx.issue().reproducingTest());
-        String testLine = ctx.issue().reproducingTest() + ": " + (run.unavailable() ? "NOT RUN (sandbox unavailable)"
-                : run.passed() ? "PASS" : "FAIL");
+        String test = ctx.issue().reproducingTest();
+        TestRunner.Verdict v = tests.runOriginalTests(ctx.dirs(), test, Long.MAX_VALUE);
+        String testLine = test + ": " + (!v.ran() ? "NOT RUN (the sandbox couldn't run it)"
+                : v.passed(test) ? "PASS" : "FAIL");
         return new Draft(ctx.task().id(), destination, summary, diff, testLine, fingerprint(destination, diff));
     }
 
@@ -145,15 +145,19 @@ public class ApprovalGate {
             if (!status.equals("WAITING_APPROVAL")) {
                 return false;
             }
-            db.sql("""
+            int decided = db.sql("""
                     update approvals set status = ?, decided_by = ?, note = ?, decided_at = now()
                     where id = ? and status = 'PENDING'""")
                     .params(approve ? "APPROVED" : "REJECTED", by, note, a.id()).update();
+            if (decided != 1) {
+                return false; // superseded between our read and the lock: decide on the new one
+            }
             tasks.resume(taskId);
             return true;
         });
         if (!Boolean.TRUE.equals(done)) {
-            return new Decision.Refused("task " + taskId + " has not paused yet; try again in a moment");
+            return new Decision.Refused("task " + taskId + " has not paused yet, or " + a.ref() + " was replaced; "
+                    + "check the pending proposal and try again");
         }
         return new Decision.Accepted(find(a.id()).orElseThrow());
     }
@@ -168,7 +172,9 @@ public class ApprovalGate {
                 select * from approvals where task_id = ? and status in ('APPROVED', 'REJECTED')""")
                 .param(taskId).query(ApprovalGate::map).optional();
         if (decided.isEmpty()) {
-            return Optional.empty();
+            // A proposal saved just before the last worker died, with no decision yet: still waiting (found by
+            // review: the run would otherwise carry on past its own pause).
+            return pending(taskId).isPresent() ? Optional.of(true) : Optional.empty();
         }
         Approval a = decided.get();
         if (a.status().equals("REJECTED")) {
@@ -182,7 +188,20 @@ public class ApprovalGate {
             trace.event(ctx.scope(), "approval-rejected", a.ref() + " by " + a.decidedBy());
             return Optional.of(false);
         }
-        String now = fingerprint(a.destination(), workspaces.diff(taskId));
+        String diffNow = workspaces.diff(taskId);
+        String now = fingerprint(a.destination(), diffNow);
+        if (diffNow.isBlank()) {
+            // Someone reverted every change while the proposal waited: nothing to publish, nothing to re-ask.
+            tx.executeWithoutResult(s -> {
+                fence(ctx);
+                setStatus(a.id(), "STALE");
+                runLog.append(ctx.scope(), List.of(Message.user("The workspace has no changes any more (they were "
+                        + "reverted after " + a.ref() + " was approved), so nothing was published. Finish the task "
+                        + "and explain.")));
+            });
+            trace.event(ctx.scope(), "approval-stale", a.ref() + ": the workspace no longer has any changes");
+            return Optional.of(false);
+        }
         if (!now.equals(a.fingerprint())) {
             Draft fresh = draft(ctx, a.destination(), a.summary());
             long id = tx.execute(s -> {
@@ -212,6 +231,19 @@ public class ApprovalGate {
         trace.event(ctx.scope(), "published", a.ref() + " approved by " + a.decidedBy() + " -> " + a.destination()
                 + " as C-" + change);
         return Optional.of(false);
+    }
+
+    /**
+     * If this task published a change, and the workspace no longer matches it, what differs. A verdict on the
+     * workspace is only a verdict on the published change while the two are the same.
+     */
+    public Optional<String> driftSincePublished(String taskId) {
+        return db.sql("""
+                select 'C-' || id, destination, fingerprint from published_changes where task_id = ?
+                order by id desc limit 1""").param(taskId)
+                .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}).optional()
+                .filter(p -> !fingerprint(p[1], workspaces.diff(taskId)).equals(p[2]))
+                .map(p -> "the workspace no longer matches " + p[0] + ", which was published");
     }
 
     public Optional<Approval> pending(String taskId) {

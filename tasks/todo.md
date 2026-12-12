@@ -46,6 +46,10 @@ compaction calibration + min gain, max-turns 16 -> 20, wrap-up wording. Code rev
 minor, all true, all fixed with regression tests (plus NullNode found by one of those tests). Not done: the opt-in
 Anthropic run (no key available).
 
+CodeRabbit on PR #3 (28 comments: 7 major, 19 minor, 1 nit, title): all assessed true and fixed. Durable budget
+reservations (trace rows written before the call), ownership check before write tools, old sandboxes stopped on
+takeover, verifier token on stdin, workspace frozen after publish. 60 tests green; liveTest 3/3 again.
+
 ---
 
 # core-concepts/context-engineering

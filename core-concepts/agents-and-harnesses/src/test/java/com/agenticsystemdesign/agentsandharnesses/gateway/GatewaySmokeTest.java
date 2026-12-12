@@ -48,6 +48,29 @@ class GatewaySmokeTest extends HarnessSmokeTest {
     }
 
     @Test
+    void a_reservation_in_flight_counts_for_the_next_worker_and_a_lost_worker_cannot_reserve() {
+        String id = newTask("ISSUE-101", "ana", new TaskIntake.Limits(null, null, null, 0.001));
+        var first = tasks.claim(id, "worker-a", java.time.Duration.ofSeconds(30)).orElseThrow();
+        var askA = new ModelRequest(new RunScope(id, first.attempt(), "worker-a", "main"), "turn",
+                java.util.List.of(Message.user("x")), java.util.List.of(), 10, false);
+        trace.reserve(askA, 0.0008); // worker-a's call is in flight...
+        db.sql("update tasks set lease_until = now() - interval '1 second' where id = ?").param(id).update();
+        pool.reapNow();                                                    // ...when its lease runs out
+        var second = tasks.claim(id, "worker-b", java.time.Duration.ofSeconds(30)).orElseThrow();
+        var askB = new ModelRequest(new RunScope(id, second.attempt(), "worker-b", "main"), "turn",
+                java.util.List.of(Message.user("x")), java.util.List.of(), 10, false);
+
+        // worker-b sees worker-a's reservation: two in-flight calls can't both fit under the cap.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> trace.reserve(askB, 0.0008))
+                .isInstanceOf(BudgetExceededException.class);
+        // worker-a can't start another call at all.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> trace.reserve(askA, 0.0001))
+                .isInstanceOf(com.agenticsystemdesign.agentsandharnesses.task.LeaseLostException.class);
+        // A reservation never settled (the process died) stays counted at its worst case.
+        assertThat(tasks.spentUsd(id)).isEqualTo(0.0008);
+    }
+
+    @Test
     void retryable_provider_failures_are_retried_with_backoff() {
         String id = newTask("ISSUE-101", "ana");
         model.enqueue(r -> {

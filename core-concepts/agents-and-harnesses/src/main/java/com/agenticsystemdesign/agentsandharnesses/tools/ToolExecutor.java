@@ -4,6 +4,8 @@ import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.context.ArtifactStore;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ToolCall;
+import com.agenticsystemdesign.agentsandharnesses.task.LeaseLostException;
+import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
 import com.agenticsystemdesign.agentsandharnesses.trace.Trace;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -35,13 +37,15 @@ public class ToolExecutor {
 
     private final Trace trace;
     private final ArtifactStore artifacts;
+    private final TaskStore tasks;
     private final AgentProperties.Tools config;
     private final int maxResultChars;
     private final Semaphore permits;
 
-    public ToolExecutor(Trace trace, ArtifactStore artifacts, AgentProperties props) {
+    public ToolExecutor(Trace trace, ArtifactStore artifacts, TaskStore tasks, AgentProperties props) {
         this.trace = trace;
         this.artifacts = artifacts;
+        this.tasks = tasks;
         this.config = props.tools();
         this.maxResultChars = props.context().toolResultMaxChars();
         this.permits = new Semaphore(props.tools().maxParallel());
@@ -121,6 +125,12 @@ public class ToolExecutor {
                     + ". Send a JSON object that matches the tool's schema.");
         } else {
             List<String> problems = SchemaValidator.validate(tool.definition().parameters(), call.arguments());
+            if (problems.isEmpty() && tool.kind() != Tool.Kind.READ
+                    && !tasks.holds(ctx.task().id(), ctx.scope().attempt())) {
+                // This worker's lease ran out and another may own the task now: it must not touch the workspace
+                // (found by review: the fences on the task row came only before and after the batch).
+                throw new LeaseLostException(ctx.task().id(), ctx.scope().attempt());
+            }
             result = problems.isEmpty() ? runWithRetries(tool, call, ctx)
                     : ToolResult.error(call.name() + " was not run: " + String.join("; ", problems)
                             + ". Fix the arguments and call it again.");
@@ -147,9 +157,15 @@ public class ToolExecutor {
                 }
                 var wait = ModelGateway.backoff(config.retryBaseDelay(), config.retryBaseDelay().multipliedBy(8),
                         attempt, null);
+                if (wait.toMillis() >= ctx.millisLeft()) {
+                    return ToolResult.error(call.name() + " failed " + attempt + " times: " + e.getMessage()
+                            + ". The run's deadline leaves no time to retry.");
+                }
                 trace.tool(ctx.scope(), call.name(), start, 0, "RETRY",
                         "attempt " + attempt + ": " + e.getMessage() + "; retrying in " + wait.toMillis() + "ms");
                 sleep(wait.toMillis());
+            } catch (LeaseLostException e) {
+                throw e;
             } catch (PermissionDeniedException e) {
                 return ToolResult.denied(e.getMessage());
             } catch (ToolException | NoSuchElementException e) {

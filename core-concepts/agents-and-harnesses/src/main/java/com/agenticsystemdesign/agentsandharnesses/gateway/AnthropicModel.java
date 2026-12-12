@@ -152,6 +152,10 @@ public class AnthropicModel implements ModelAdapter {
         if (schema.get("required") instanceof List<?> required) {
             input.required(required.stream().map(String::valueOf).toList());
         }
+        // The same closed schema the harness validates against (the SDK doesn't add it; found by review).
+        if (Boolean.FALSE.equals(schema.get("additionalProperties"))) {
+            input.putAdditionalProperty("additionalProperties", JsonValue.from(false));
+        }
         return BetaTool.builder().name(t.name()).description(t.description()).inputSchema(input.build()).build();
     }
 

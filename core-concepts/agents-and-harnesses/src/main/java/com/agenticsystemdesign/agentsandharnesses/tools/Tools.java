@@ -65,7 +65,7 @@ public class Tools {
                         + "in the file; copy it exactly from read_file (without the line numbers).",
                 """
                 {"type":"object","properties":{"path":{"type":"string"},"old_text":{"type":"string"},
-                 "new_text":{"type":"string"}},"required":["path","old_text","new_text"],
+                 "new_text":{"type":"string","minLength":0}},"required":["path","old_text","new_text"],
                  "additionalProperties":false}""", this::editFile);
         add("run_tests", Tool.Kind.WRITE,
                 "Compile the workspace and run its tests in a sandbox. name_prefix runs only the tests whose name "
@@ -164,6 +164,13 @@ public class Tools {
 
     private ToolResult editFile(JsonNode args, ToolContext ctx) {
         String path = str(args, "path");
+        List<String> published = approvals.published(ctx.task().id());
+        if (!published.isEmpty()) {
+            // What was approved is what was published; an edit now would make the workspace something nobody
+            // approved (found by review). A further change is a new task.
+            throw new ToolException("This task's change is already published (" + String.join(", ", published)
+                    + "). It can't be edited any more; call finish_task.");
+        }
         Path file = WorkspacePaths.resolveInside(ctx.dirs().workspace(), path);
         if (!Files.isRegularFile(file)) {
             throw new ToolException("No file at '" + path + "'. edit_file changes existing files only.");
@@ -190,7 +197,7 @@ public class Tools {
     }
 
     private ToolResult runTests(JsonNode args, ToolContext ctx) {
-        Sandbox.Result r = tests.run(ctx.dirs().workspace(), args.path("name_prefix").asString(""));
+        Sandbox.Result r = tests.run(ctx.dirs(), args.path("name_prefix").asString(""), ctx.millisLeft());
         if (r.unavailable()) {
             throw new ToolException("The tests did not run: " + r.output());
         }
@@ -205,7 +212,7 @@ public class Tools {
     }
 
     private ToolResult noteFinding(JsonNode args, ToolContext ctx) {
-        findings.add(ctx.task().id(), str(args, "finding"));
+        findings.add(ctx.task().id(), ctx.scope().attempt(), str(args, "finding"));
         return ToolResult.ok("Saved.");
     }
 

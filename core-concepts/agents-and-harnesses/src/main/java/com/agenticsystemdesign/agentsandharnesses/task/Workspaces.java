@@ -71,19 +71,34 @@ public class Workspaces {
      */
     public String diff(String taskId) {
         Dirs d = dirs(taskId);
+        Path out = null;
         try {
+            // Output to a file, so the timeout applies to the process, not to reading its pipe (found by review).
+            out = Files.createTempFile(d.task(), "diff", ".txt");
             Process p = new ProcessBuilder("git", "diff", "--no-index", "--no-color", "--", "base", "workspace")
-                    .directory(d.task().toFile()).redirectErrorStream(true).start();
-            String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            if (!p.waitFor(30, TimeUnit.SECONDS) || p.exitValue() > 1) { // 0: same, 1: different
-                throw new IllegalStateException("git diff failed: " + out);
+                    .directory(d.task().toFile()).redirectErrorStream(true).redirectOutput(out.toFile()).start();
+            if (!p.waitFor(30, TimeUnit.SECONDS)) {
+                p.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
+                throw new IllegalStateException("git diff took more than 30 s");
             }
-            return out;
+            String text = Files.readString(out, StandardCharsets.UTF_8);
+            if (p.exitValue() > 1) { // 0: same, 1: different
+                throw new IllegalStateException("git diff failed: " + text);
+            }
+            return text;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("interrupted", e);
+        } finally {
+            if (out != null) {
+                try {
+                    Files.deleteIfExists(out);
+                } catch (IOException ignored) {
+                    // a temp file in the task folder; harmless
+                }
+            }
         }
     }
 }

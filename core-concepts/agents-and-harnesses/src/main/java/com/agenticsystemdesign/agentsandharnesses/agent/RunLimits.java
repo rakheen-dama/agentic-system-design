@@ -83,30 +83,38 @@ public class RunLimits {
                 counts.merge(key(c, results.get(c.id())), 1, Integer::sum);
             }
         }
+        Verdict nudge = new Verdict.Continue();
         for (ToolCall c : justMade) {
             int n = counts.getOrDefault(key(c, results.get(c.id())), 0);
             if (n >= config.repeatStopAt()) {
                 return new Verdict.Stop("stuck: " + c.name() + " called " + n + " times with the same arguments "
                         + "and the same result");
             }
-            if (n >= config.repeatNudgeAt()) {
-                return new Verdict.Nudge("The harness says: you have called " + c.name() + " " + n + " times with "
+            if (n >= config.repeatNudgeAt() && nudge instanceof Verdict.Continue) {
+                nudge = new Verdict.Nudge("The harness says: you have called " + c.name() + " " + n + " times with "
                         + "the same arguments " + c.rawArguments() + " and got the same result each time. Try "
                         + "something different, or call finish_task.");
             }
         }
-        return new Verdict.Continue();
+        return nudge; // only after every call was checked for a stop (found by review)
     }
 
     public int repairLimit() {
         return config.repairLimit();
     }
 
-    /** name + arguments (keys sorted: {"b":1,"a":2} is {"a":2,"b":1}) + the result it got. */
+    /**
+     * name + arguments (keys sorted: {"b":1,"a":2} is {"a":2,"b":1}) + the result it got. A big result is stored
+     * as a new artifact each time, so its reference (A-12, A-13) is taken out first: the same output is the same
+     * result whatever it was filed under (found by review).
+     */
     static String key(ToolCall c, String result) {
+        String r = result == null ? "" : ARTIFACT_REF.matcher(result).replaceAll("A-*");
         return c.name() + " " + (c.arguments() == null ? c.rawArguments() : canonical(c.arguments())) + " -> "
-                + (result == null ? "" : Integer.toHexString(result.hashCode()));
+                + Integer.toHexString(r.hashCode());
     }
+
+    private static final java.util.regex.Pattern ARTIFACT_REF = java.util.regex.Pattern.compile("\\bA-\\d+\\b");
 
     private static String canonical(JsonNode node) {
         if (node.isObject()) {

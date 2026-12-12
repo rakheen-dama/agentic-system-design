@@ -34,6 +34,8 @@ public class DockerSandbox implements Sandbox {
 
     private static final Logger log = LoggerFactory.getLogger("harness");
     private static final int MAX_OUTPUT = 200_000;
+    /** Every container carries its task id, so a later attempt can find and stop it. */
+    private static final String LABEL = "asd.task";
 
     private final AgentProperties.Sandbox config;
     private final Faults faults;
@@ -44,12 +46,13 @@ public class DockerSandbox implements Sandbox {
     }
 
     @Override
-    public Result run(Path workspace, List<String> argv, Duration timeout) {
+    public Result run(Path workspace, List<String> argv, Duration timeout, String owner, String stdin) {
         if (faults.sandboxDown()) {
             return new Result(-1, "sandbox unavailable (fault injected)", false, true, 0, "");
         }
         String name = "asd-sbx-" + UUID.randomUUID().toString().substring(0, 8);
         List<String> cmd = new ArrayList<>(List.of("docker", "run", "--rm", "--name", name,
+                "--label", LABEL + "=" + owner,
                 "--network", "none",
                 "--read-only", "--tmpfs", "/tmp:rw,exec,size=64m",
                 "--memory", config.memory(), "--memory-swap", config.memory(),
@@ -57,10 +60,13 @@ public class DockerSandbox implements Sandbox {
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                 "--user", owner(workspace),
                 "-e", "HOME=/tmp",
-                "-v", workspace.toAbsolutePath() + ":/workspace:rw", "-w", "/workspace",
-                config.image(),
-                // A second clock inside the container: if this JVM dies, the container still stops.
-                "timeout", "-s", "KILL", String.valueOf(timeout.toSeconds() + 5)));
+                "-v", workspace.toAbsolutePath() + ":/workspace:rw", "-w", "/workspace"));
+        if (stdin != null) {
+            cmd.add("-i"); // keep standard input open, to send it the text
+        }
+        cmd.add(config.image());
+        // A second clock inside the container: if this JVM dies, the container still stops.
+        cmd.addAll(List.of("timeout", "-s", "KILL", String.valueOf(timeout.toSeconds() + 5)));
         cmd.addAll(argv);
         String shown = String.join(" ", cmd);
         long start = System.nanoTime();
@@ -72,6 +78,13 @@ public class DockerSandbox implements Sandbox {
         }
         Output output = new Output();
         Thread reader = Thread.ofVirtual().start(() -> output.copy(p.getInputStream()));
+        try (var in = p.getOutputStream()) {
+            if (stdin != null) {
+                in.write(stdin.getBytes(StandardCharsets.UTF_8));
+            }
+        } catch (IOException e) {
+            // the process ended before reading its input; its exit code will say so
+        }
         try {
             boolean exited = p.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
             if (!exited) {
@@ -125,11 +138,40 @@ public class DockerSandbox implements Sandbox {
         }
     }
 
-    private static void kill(String name) {
+    @Override
+    public int stopAll(String owner) {
+        String ids = docker("ps", "-q", "--filter", "label=" + LABEL + "=" + owner);
+        List<String> running = ids.lines().map(String::strip).filter(s -> !s.isEmpty()).toList();
+        running.forEach(DockerSandbox::kill);
+        return running.size();
+    }
+
+    private static void kill(String nameOrId) {
+        docker("kill", nameOrId);
+    }
+
+    /** Runs a short docker command; one that hangs is killed and reaped, never left behind. */
+    private static String docker(String... args) {
+        List<String> cmd = new ArrayList<>(List.of("docker"));
+        cmd.addAll(List.of(args));
+        Process p = null;
         try {
-            new ProcessBuilder("docker", "kill", name).redirectErrorStream(true).start().waitFor(10, TimeUnit.SECONDS);
-        } catch (IOException | InterruptedException ignored) {
-            // the container may already be gone
+            p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            p.getOutputStream().close();
+            Output out = new Output();
+            Process started = p;
+            Thread reader = Thread.ofVirtual().start(() -> out.copy(started.getInputStream()));
+            if (!p.waitFor(10, TimeUnit.SECONDS)) {
+                p.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
+            }
+            reader.join(Duration.ofSeconds(5));
+            return out.toString();
+        } catch (IOException e) {
+            return "";
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            p.destroyForcibly();
+            return "";
         }
     }
 

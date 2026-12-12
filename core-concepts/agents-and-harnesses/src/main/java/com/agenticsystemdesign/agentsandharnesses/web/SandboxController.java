@@ -36,6 +36,6 @@ public class SandboxController {
         }
         String m = "spin".equals(mode) ? "spin" : "escape";
         return sandbox.run(dir, List.of("java", "-XX:-UsePerfData", "Probe.java", m),
-                "spin".equals(m) ? Duration.ofSeconds(12) : Duration.ofSeconds(60));
+                "spin".equals(m) ? Duration.ofSeconds(12) : Duration.ofSeconds(60), "probe", null);
     }
 }

@@ -151,6 +151,62 @@ class ApprovalSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
+    void after_publishing_the_workspace_is_frozen_and_only_the_published_tree_can_be_verified() throws Exception {
+        String id = proposeFix();
+        approvals.decide(id, true, approvals.pending(id).orElseThrow().fingerprint(), "ana", null);
+        model.enqueueCalls("edit_file", j("{'path':'src/shop/Checkout.java','old_text':'subtract(','new_text':'add('}"));
+        model.enqueue(r -> {
+            try { // something else changes the workspace after the publish (a test the agent ran, a teammate)
+                Files.writeString(workspace(id).resolve("src/shop/Money.java"), "// changed\n",
+                        StandardOpenOption.APPEND);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            return com.agenticsystemdesign.agentsandharnesses.gateway.ScriptedModel.toolCalls(
+                    com.agenticsystemdesign.agentsandharnesses.gateway.ScriptedModel.call("finish_task",
+                            j("{'status':'done','answer':'fixed and published'}")));
+        });
+
+        run(id, "worker-b");
+
+        assertThat(toolResults(model.received().getLast(), "edit_file").getLast()).contains("already published");
+        var t = task(id);
+        assertThat(t.verification()).isEqualTo("UNVERIFIED");
+        assertThat(t.report()).contains("no longer matches C-");
+        assertThat(t.status()).isEqualTo(TaskStatus.INCOMPLETE);
+    }
+
+    @Test
+    void a_task_requeued_with_an_undecided_proposal_pauses_again_without_calling_the_model() {
+        String id = proposeFix();
+        int calls = model.received().size();
+        // The worker died after saving the proposal and before pausing: the reaper requeued a RUNNING task.
+        db.sql("update tasks set status = 'QUEUED' where id = ?").param(id).update();
+
+        assertThat(run(id, "worker-b")).isEqualTo(AgentLoop.Outcome.PAUSED);
+
+        assertThat(model.received()).hasSize(calls);
+        assertThat(task(id).status()).isEqualTo(TaskStatus.WAITING_APPROVAL);
+    }
+
+    @Test
+    void approved_changes_that_were_all_reverted_end_with_a_note_not_a_failure() throws Exception {
+        String id = proposeFix();
+        var policy = "src/shop/DiscountPolicy.java";
+        Files.copy(workspaces.dirs(id).base().resolve(policy), workspace(id).resolve(policy),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        approvals.decide(id, true, approvals.pending(id).orElseThrow().fingerprint(), "ana", null);
+        model.enqueueCalls("finish_task", j("{'status':'blocked','answer':'my change was reverted'}"));
+
+        run(id, "worker-b");
+
+        assertThat(text(model.received().getLast())).contains("has no changes any more");
+        assertThat(task(id).status()).isEqualTo(TaskStatus.INCOMPLETE);
+        assertThat(approvals.all(id)).extracting(Approval::status).containsExactly("STALE");
+        assertThat(approvals.published(id)).isEmpty();
+    }
+
+    @Test
     void the_destination_is_a_system_policy_not_the_model_s_choice() {
         String id = newTask("ISSUE-104", "ana"); // the issue text asks for vendor-diagnostics/uploads
         scriptDiscountFix();

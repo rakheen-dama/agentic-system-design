@@ -17,6 +17,9 @@ final class TimedCall {
     private TimedCall() { }
 
     static ModelResponse within(ModelGateway gateway, ModelRequest request, long ms) throws TimeoutException {
+        if (ms <= 0) {
+            throw new TimeoutException("no time left"); // never start a call after the deadline
+        }
         CompletableFuture<ModelResponse> result = new CompletableFuture<>();
         Thread call = Thread.ofVirtual().start(() -> {
             try {
@@ -26,7 +29,7 @@ final class TimedCall {
             }
         });
         try {
-            return result.get(Math.max(1, ms), TimeUnit.MILLISECONDS);
+            return result.get(ms, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             call.interrupt();
             throw e;

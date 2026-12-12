@@ -1,7 +1,6 @@
 package com.agenticsystemdesign.agentsandharnesses.gateway;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
-import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
 import com.agenticsystemdesign.agentsandharnesses.trace.Trace;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,26 +29,10 @@ public class ModelConfig {
         return new PriceTable(props.pricing());
     }
 
-    /** Spend is read back from the trace and the cap from the task: both survive a crash and a new worker. */
+    /** The trace is the ledger: reservations and settled calls, in Postgres, seen by every worker. */
     @Bean
-    RunBudget runBudget(TaskStore tasks) {
-        return new RunBudget(new RunBudget.Ledger() {
-            @Override
-            public double spentUsd(String runId) {
-                return tasks.spentUsd(runId);
-            }
-
-            @Override
-            public double capUsd(String runId) {
-                return tasks.budgetUsd(runId);
-            }
-        });
-    }
-
-    @Bean
-    ModelGateway modelGateway(ModelAdapter adapter, RunBudget budget, PriceTable prices, AgentProperties props,
-                              Trace trace) {
+    ModelGateway modelGateway(ModelAdapter adapter, Trace trace, PriceTable prices, AgentProperties props) {
         prices.priceOf(adapter.model()); // fail at startup, not on the first call, if the model has no price
-        return new ModelGateway(adapter, budget, prices, props.retry(), trace);
+        return new ModelGateway(adapter, trace, prices, props.retry());
     }
 }

@@ -17,8 +17,15 @@ public class Findings {
         this.db = db;
     }
 
-    public void add(String taskId, String text) {
-        db.sql("insert into findings (task_id, text) values (?, ?)").params(taskId, text).update();
+    /** Saved only while this attempt still holds the task, like every other worker write. */
+    public void add(String taskId, int attempt, String text) {
+        int rows = db.sql("""
+                insert into findings (task_id, text)
+                select id, ? from tasks where id = ? and attempt = ? and status = 'RUNNING'""")
+                .params(text, taskId, attempt).update();
+        if (rows != 1) {
+            throw new LeaseLostException(taskId, attempt);
+        }
     }
 
     public List<String> of(String taskId) {

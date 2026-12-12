@@ -37,6 +37,30 @@ class SandboxSmokeTest extends HarnessSmokeTest {
         assertThat(r.output()).contains("spinning forever").contains("[killed: no result within 12s]");
     }
 
+    @Autowired Sandbox sandbox;
+
+    @Test
+    void a_later_attempt_can_stop_an_earlier_attempt_s_container() throws Exception {
+        probe.probe("escape"); // writes Probe.java into the probe folder
+        var dir = java.nio.file.Path.of("build/test-runs/probe").toAbsolutePath();
+        var result = new java.util.concurrent.CompletableFuture<Sandbox.Result>();
+        Thread.ofVirtual().start(() -> result.complete(sandbox.run(dir,
+                java.util.List.of("java", "-XX:-UsePerfData", "Probe.java", "spin"), java.time.Duration.ofSeconds(60),
+                "T-orphaned", null)));
+
+        int stopped = 0;
+        for (int i = 0; i < 60 && stopped == 0; i++) { // the container takes a moment to appear
+            Thread.sleep(250);
+            stopped = sandbox.stopAll("T-orphaned");
+        }
+
+        assertThat(stopped).isEqualTo(1);
+        Sandbox.Result r = result.get(20, java.util.concurrent.TimeUnit.SECONDS); // well before its 60 s limit
+        assertThat(r.timedOut()).isFalse();
+        assertThat(r.exitCode()).isNotZero();
+        assertThat(sandbox.stopAll("T-orphaned")).isZero();
+    }
+
     @Test
     void the_model_can_only_choose_which_tests_run_not_what_command_runs() {
         String id = newTask("ISSUE-101", "ana");

@@ -146,15 +146,16 @@ public class TaskStore {
                 where id = ? and status = 'WAITING_APPROVAL'""").param(id).update() == 1;
     }
 
-    /** Spend so far, from the trace: the budget's durable ledger. */
+    /** Spend so far, settled calls plus reservations still in flight, from the trace: the budget's ledger. */
     public double spentUsd(String id) {
         return db.sql("select coalesce(sum(cost_usd), 0) from trace_events where task_id = ? and kind = 'MODEL'")
                 .param(id).query(Double.class).single();
     }
 
-    public double budgetUsd(String id) {
-        return db.sql("select budget_usd from tasks where id = ?").param(id).query(Double.class).optional()
-                .orElse(0.0);
+    /** True if this attempt still holds the task: the check before any write a tool makes. */
+    public boolean holds(String id, int attempt) {
+        return db.sql("select count(*) from tasks where id = ? and attempt = ? and status = 'RUNNING'")
+                .params(id, attempt).query(Integer.class).single() == 1;
     }
 
     private static void fenced(int rows, String id, int attempt) {

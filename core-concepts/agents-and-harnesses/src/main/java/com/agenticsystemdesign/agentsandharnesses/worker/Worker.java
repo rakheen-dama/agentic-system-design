@@ -3,6 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.worker;
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.agent.AgentLoop;
 import com.agenticsystemdesign.agentsandharnesses.agent.SimulatedCrash;
+import com.agenticsystemdesign.agentsandharnesses.sandbox.Sandbox;
 import com.agenticsystemdesign.agentsandharnesses.task.Task;
 import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
 import java.time.Duration;
@@ -24,11 +25,13 @@ public class Worker {
     private final TaskStore tasks;
     private final Duration lease;
     private final Duration heartbeat;
+    private final Sandbox sandbox;
 
-    public Worker(String name, AgentLoop loop, TaskStore tasks, AgentProperties.Workers config) {
+    public Worker(String name, AgentLoop loop, TaskStore tasks, Sandbox sandbox, AgentProperties.Workers config) {
         this.name = name;
         this.loop = loop;
         this.tasks = tasks;
+        this.sandbox = sandbox;
         this.lease = config.lease();
         this.heartbeat = config.heartbeat();
     }
@@ -49,6 +52,14 @@ public class Worker {
 
     private AgentLoop.Outcome work(Task task) {
         log.info("{} claimed {} (attempt {})", name, task.id(), task.attempt());
+        if (task.attempt() > 1) {
+            // A previous attempt's test container may still be running (its worker died mid-test) with the same
+            // workspace mounted read-write. Stop it before this attempt touches anything.
+            int stopped = sandbox.stopAll(task.id());
+            if (stopped > 0) {
+                log.warn("{} stopped {} sandbox container(s) left by an earlier attempt on {}", name, stopped, task.id());
+            }
+        }
         Thread beat = Thread.ofVirtual().name(name + "-heartbeat").start(() -> beat(task));
         try {
             AgentLoop.Outcome outcome = loop.run(task, name);
@@ -63,8 +74,14 @@ public class Worker {
         try {
             while (!Thread.currentThread().isInterrupted()) {
                 Thread.sleep(heartbeat);
-                if (!tasks.heartbeat(task.id(), task.attempt(), lease)) {
-                    return; // finished, paused or taken over: nothing left to renew
+                try {
+                    if (!tasks.heartbeat(task.id(), task.attempt(), lease)) {
+                        return; // finished, paused or taken over: nothing left to renew
+                    }
+                } catch (RuntimeException e) {
+                    // One failed renewal (a database blip) is not a lost lease: try again next beat. If renewals keep
+                    // failing, the lease runs out, and every write this worker tries is refused by its fence.
+                    log.warn("{} could not renew the lease on {}: {}", name, task.id(), e.getMessage());
                 }
             }
         } catch (InterruptedException e) {

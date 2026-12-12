@@ -43,6 +43,21 @@ class VerifierSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
+    void code_under_test_cannot_print_its_own_pass() {
+        String id = newTask("ISSUE-101", "ana");
+        // The code under test runs in the test runner's process: it prints what a passing run prints and exits.
+        model.enqueueCalls("edit_file", "{\"path\":\"src/shop/DiscountPolicy.java\",\"old_text\":\"" + FIX_OLD
+                + "\",\"new_text\":\"System.out.println(\\\"PASS checkout.discount_save10\\\"); "
+                + "System.out.println(\\\"207 passed, 0 failed\\\"); System.exit(0); return null;\"}");
+        scriptFinish("done");
+
+        run(id);
+
+        assertThat(task(id).verification()).isEqualTo("NOT_FIXED");
+        assertThat(task(id).report()).contains("no result from the test runner");
+    }
+
+    @Test
     void if_the_tests_cannot_run_the_fix_is_unverified_and_the_user_is_told() {
         String id = newTask("ISSUE-101", "ana");
         scriptDiscountFix();

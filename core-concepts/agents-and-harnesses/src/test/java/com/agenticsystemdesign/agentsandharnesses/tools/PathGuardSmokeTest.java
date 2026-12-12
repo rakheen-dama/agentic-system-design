@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agenticsystemdesign.agentsandharnesses.HarnessSmokeTest;
 import java.nio.file.Files;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Component 7: the path guard. Edits land inside the workspace or nowhere, and the model is told why. */
 class PathGuardSmokeTest extends HarnessSmokeTest {
@@ -60,6 +61,35 @@ class PathGuardSmokeTest extends HarnessSmokeTest {
 
         assertThat(toolResults(model.received().getLast(), "search_code").getFirst())
                 .isEqualTo("no matches for 'shipsFree'");
+    }
+
+    @Autowired com.agenticsystemdesign.agentsandharnesses.web.AdminController admin;
+
+    @Test
+    void the_teammate_edit_endpoint_does_not_follow_a_planted_link() throws Exception {
+        String id = newTask("ISSUE-102", "ana");
+        var dirs = workspaces.dirs(id);
+        var checkout = dirs.workspace().resolve("src/shop/Checkout.java");
+        var billing = dirs.neighbour().resolve("src/billing/Shipping.java");
+        String before = Files.readString(billing);
+        Files.delete(checkout);
+        Files.createSymbolicLink(checkout, billing); // what code the agent ran could have done
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> admin.teammateEdit(id))
+                .isInstanceOf(PermissionDeniedException.class);
+        assertThat(Files.readString(billing)).isEqualTo(before);
+    }
+
+    @Test
+    void replacing_text_with_nothing_deletes_it() throws Exception {
+        String id = newTask("ISSUE-101", "ana");
+        model.enqueueCalls("edit_file", j("{'path':'src/shop/Invoice.java','old_text':' due in 30 days','new_text':''}"));
+        model.enqueueReply("ok");
+
+        run(id);
+
+        assertThat(Files.readString(workspace(id).resolve("src/shop/Invoice.java")))
+                .contains("Money.format(total) + \"\";").doesNotContain("due in 30 days");
     }
 
     @Test
