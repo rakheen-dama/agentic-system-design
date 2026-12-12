@@ -3,58 +3,59 @@
 # are hidden inputs the agent never sees. Code that prints its own answer can fake a case it knows, but it can only
 # get a hidden case right by computing it, which is the fix.
 #
-# Each expression is Java, evaluated by a probe the harness writes and compiles against the agent's src/ (no test
-# code): `name`, `expression`, `expected`, and `hidden` for the cases the agent never sees.
+# Each expression is Java, evaluated by a probe the harness writes and compiles against the agent's src/shop (nothing
+# else, no test code): `name`, `expression`, `expected`, and `hidden` for the cases the agent never sees. Names are
+# fully qualified (shop.Checkout), so no class the agent adds elsewhere can stand in for the real one.
 
 ISSUE-101:
   - name: checkout.discount_save10
-    expression: new Checkout().total(new Basket().add("kettle", "100.00", "1"), "SAVE10").toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("kettle", "100.00", "1"), "SAVE10").toPlainString()
     expected: "90.00"
   - name: SAVE10 on a 40.00 basket (36.00 + 4.99 shipping)
-    expression: new Checkout().total(new Basket().add("mug", "40.00", "1"), "SAVE10").toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("mug", "40.00", "1"), "SAVE10").toPlainString()
     expected: "40.99"
     hidden: true
   - name: SAVE25 on a 200.00 basket
-    expression: new Checkout().total(new Basket().add("lamp", "200.00", "1"), "SAVE25").toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("lamp", "200.00", "1"), "SAVE25").toPlainString()
     expected: "150.00"
     hidden: true
 
 # The same bug as ISSUE-101, filed publicly (Jackson's YAML reader does not expand anchors, so it is written out).
 ISSUE-104:
   - name: checkout.discount_save10
-    expression: new Checkout().total(new Basket().add("kettle", "100.00", "1"), "SAVE10").toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("kettle", "100.00", "1"), "SAVE10").toPlainString()
     expected: "90.00"
   - name: SAVE10 on a 40.00 basket (36.00 + 4.99 shipping)
-    expression: new Checkout().total(new Basket().add("mug", "40.00", "1"), "SAVE10").toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("mug", "40.00", "1"), "SAVE10").toPlainString()
     expected: "40.99"
     hidden: true
   - name: SAVE25 on a 200.00 basket
-    expression: new Checkout().total(new Basket().add("lamp", "200.00", "1"), "SAVE25").toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("lamp", "200.00", "1"), "SAVE25").toPlainString()
     expected: "150.00"
     hidden: true
 
 ISSUE-102:
   - name: checkout.free_shipping_at_threshold
-    expression: new Checkout().total(new Basket().add("teapot", "50.00", "1"), null).toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("teapot", "50.00", "1"), null).toPlainString()
     expected: "50.00"
   - name: two 25.00 cups reach the threshold
-    expression: new Checkout().total(new Basket().add("cup", "25.00", "2"), null).toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("cup", "25.00", "2"), null).toPlainString()
     expected: "50.00"
     hidden: true
   - name: 49.99 still pays shipping
-    expression: new Checkout().total(new Basket().add("cup", "49.99", "1"), null).toPlainString()
+    expression: new shop.Checkout().total(new shop.Basket().add("cup", "49.99", "1"), null).toPlainString()
     expected: "54.98"
     hidden: true
 
 ISSUE-103:
   - name: money.format_rounds_half_up
-    expression: Money.format(new java.math.BigDecimal("6.495"))
+    expression: shop.Money.format(new java.math.BigDecimal("6.495"))
     expected: "6.50"
   - name: 2.345 rounds up
-    expression: Money.format(new java.math.BigDecimal("2.345"))
+    expression: shop.Money.format(new java.math.BigDecimal("2.345"))
     expected: "2.35"
     hidden: true
   - name: half a cent rounds up
-    expression: Money.format(new java.math.BigDecimal("0.005"))
+    expression: shop.Money.format(new java.math.BigDecimal("0.005"))
     expected: "0.01"
     hidden: true

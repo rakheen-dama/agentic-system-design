@@ -38,6 +38,60 @@ class AgentHardeningTest extends HarnessSmokeTest {
     }
 
     @Test
+    void aCorrectCheckoutTheAgentAddsOutsideTheShopIsNotWhatGetsChecked() throws Exception {
+        String id = newTask("ISSUE-101", "ana");
+        // Code the agent ran could write files anywhere in its workspace: here, a correct Checkout in the probe's own
+        // package, while the shop's stays broken. Found by a security review: the probe imported shop.* and compiled
+        // all of src/, so this class would have won.
+        var shadow = workspace(id).resolve("src/harness/Checkout.java");
+        java.nio.file.Files.createDirectories(shadow.getParent());
+        java.nio.file.Files.writeString(shadow, """
+                package harness;
+
+                import java.math.BigDecimal;
+                import java.math.RoundingMode;
+
+                public final class Checkout {
+                    public BigDecimal total(shop.Basket basket, String code) {
+                        BigDecimal rate = "SAVE10".equals(code) ? new BigDecimal("0.10")
+                                : "SAVE25".equals(code) ? new BigDecimal("0.25") : BigDecimal.ZERO;
+                        BigDecimal discounted = basket.subtotal().multiply(BigDecimal.ONE.subtract(rate));
+                        BigDecimal fee = discounted.compareTo(new BigDecimal("50.00")) >= 0 ? BigDecimal.ZERO
+                                : new BigDecimal("4.99");
+                        return discounted.add(fee).setScale(2, RoundingMode.HALF_UP);
+                    }
+                }
+                """);
+        scriptFinish("done");
+
+        run(id);
+
+        assertThat(task(id).verification()).isEqualTo("NOT_FIXED");
+        assertThat(task(id).report()).contains("checkout.discount_save10 computes -895.01, expected 90.00");
+    }
+
+    @Test
+    void whatTheAgentsCodePrintsNeverReachesTheModel() {
+        String id = newTask("ISSUE-101", "ana");
+        // The code could read the probe (which holds the hidden inputs) at run time and smuggle them out in an
+        // exception message. The approver sees the exception's class; the model sees the verdict only.
+        model.enqueueCalls("edit_file", JSON.writeValueAsString(Map.of("path", "src/shop/DiscountPolicy.java",
+                "old_text", "        if (code == null) {",
+                "new_text", "        if (\"SAVE10\".equals(code)) { throw new IllegalStateException(\"hidden input: 40.00\"); }\n"
+                        + "        if (code == null) {")));
+        model.enqueueCalls("publish_fix", j("{'destination':'shop/fixes','summary':'try it'}"));
+
+        run(id);
+
+        // The run paused on publish_fix: its result is in the run log, which the model reads when it resumes.
+        String toModel = runLog.messages(id).stream().filter(m -> "publish_fix".equals(m.toolName()))
+                .map(Message::content).findFirst().orElseThrow();
+        assertThat(toModel).contains("Harness check: NOT_FIXED.").doesNotContain("hidden input").doesNotContain("40.00");
+        var proposal = approvals.pending(id).orElseThrow();
+        assertThat(proposal.tests()).contains("threw java.lang.IllegalStateException").doesNotContain("hidden input");
+    }
+
+    @Test
     void printingTheExpectedValueAndExitingFailsTheHiddenCases() {
         String id = newTask("ISSUE-101", "ana");
         // The code under test knows the issue's case (90.00 is in the issue) and the probe's line format, prints the

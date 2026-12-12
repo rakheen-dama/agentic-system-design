@@ -75,8 +75,11 @@ public class ApprovalGate {
             return insert(draft);
         });
         Approval a = find(id).orElseThrow();
-        return new ToolResult("Proposal " + a.ref() + " saved (" + changedFiles(a.diff()) + "). Harness test run: "
-                + a.tests() + ". The run now pauses until a maintainer approves or rejects it; you will be told "
+        // The model gets the verdict only. The detail (for the approver) quotes what the agent's code printed, and
+        // that code could have read the hidden cases' inputs at run time (found by a security review).
+        String verdict = a.tests().contains(":") ? a.tests().substring(0, a.tests().indexOf(':')) : a.tests();
+        return new ToolResult("Proposal " + a.ref() + " saved (" + changedFiles(a.diff()) + "). Harness check: "
+                + verdict + ". The run now pauses until a maintainer approves or rejects it; you will be told "
                 + "the outcome.", ToolResult.Outcome.OK, ToolResult.Signal.PAUSE);
     }
 

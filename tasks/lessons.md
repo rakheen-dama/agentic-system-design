@@ -99,3 +99,19 @@ they prefer fewer tests that take the reader along a path to understanding the l
   that needs no guard is listed in the README instead.
 - Before adding a test, name the lesson step it belongs to. If there isn't one, it is hardening or nothing.
 - Match the existing modules' test naming before writing the first test of a new module.
+
+## Build the correct end state, not a demo patched towards production (2026-12-12)
+
+**What happened:** agents-and-harnesses was built as a teaching demo (each idea as simple as possible), then pushed
+towards production by rounds of automated review: leases, fences, row locks, tokens, each fix exposing a narrower
+race. It ended up neither readable nor trustworthy, and the user judged it unusable: redo from scratch.
+
+**Rule:**
+- A module shows the **production end state** of its components, within laptop limits, and how each one is made
+  solid. Not the path to get there, and not the simplest version that runs.
+- Correctness comes from structure (a workflow engine owns the run; side effects go through an outbox bound to
+  what was approved; an ephemeral workspace per run; a separate trusted verification step), not from checks added
+  around a design that wasn't built for it.
+- Every component states the guarantee it owns; its tests prove that guarantee. Where the laptop stands in for
+  production (a hardened container for a microVM, say), the README says so at that component.
+- When review findings keep exposing narrower races in the same area, stop: it's a design problem. Re-plan; don't patch.

@@ -27,7 +27,7 @@ public class TestRunner {
     private static final Pattern PREFIX = Pattern.compile("[A-Za-z0-9_.]{0,80}");
     private static final String SCRIPT = "javac -d /tmp/out $(find src test -name '*.java') "
             + "&& exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp /tmp/out shop.Tests \"$1\"";
-    private static final String PROBE_SCRIPT = "javac -d /tmp/out $(find src harness -name '*.java') "
+    private static final String PROBE_SCRIPT = "javac -proc:none -d /tmp/out $(find src harness -name '*.java') "
             + "&& exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp /tmp/out harness.Probe";
 
     private final Sandbox sandbox;
@@ -59,7 +59,9 @@ public class TestRunner {
         try {
             Path probeDir = dirs.task().resolve("verify");
             deleteTree(probeDir);
-            copyTree(dirs.workspace().resolve("src"), probeDir.resolve("src"));
+            // Only the shop package: a class the agent's code adds elsewhere (harness.Checkout, say) could otherwise
+            // stand in for the real one in the probe (found by a security review).
+            copyTree(dirs.workspace().resolve("src/shop"), probeDir.resolve("src/shop"));
             Files.createDirectories(probeDir.resolve("harness"));
             Files.writeString(probeDir.resolve("harness/Probe.java"), probe(cases));
             r = sandbox.run(probeDir, List.of("sh", "-c", PROBE_SCRIPT), timeout(millisLeft), owner(dirs));
@@ -86,12 +88,14 @@ public class TestRunner {
             }
             String line = lines.getFirst();
             if (line.startsWith(prefixError)) {
-                return new ValueCheck("NOT_FIXED", label + " threw" + (c.hidden() ? "" : " " + line.substring(prefixError.length())));
+                // The exception's class only: its message is text the agent's code wrote.
+                return new ValueCheck("NOT_FIXED", label + " threw"
+                        + (c.hidden() ? "" : " " + shown(line.substring(prefixError.length()).split(":")[0])));
             }
             String actual = line.substring(prefixValue.length());
             if (!actual.equals(c.expected())) {
                 return new ValueCheck("NOT_FIXED", c.hidden() ? label + " does not compute what it should"
-                        : label + " computes " + actual + ", expected " + c.expected());
+                        : label + " computes " + shown(actual) + ", expected " + c.expected());
             }
         }
         var visible = cases.getFirst();
@@ -100,14 +104,28 @@ public class TestRunner {
                 + " hidden cases")));
     }
 
-    /** The probe: one line per case, VALUE i ... or ERROR i ..., written by the harness, never by the agent. */
+    /**
+     * Text the agent's code produced, as a report may show it: printable characters only, and short. Something the
+     * code read at run time (the probe holds the hidden inputs) must not travel far through it.
+     */
+    static String shown(String text) {
+        String printable = text.replaceAll("[^\\x20-\\x7E]", "?");
+        return printable.length() <= 40 ? printable : printable.substring(0, 40) + "...";
+    }
+
+    /**
+     * The probe: one line per case, VALUE i ... or ERROR i ..., written by the harness, never by the agent. Every
+     * name is fully qualified and nothing is imported, so no class the agent writes can stand in for java.lang.System
+     * or for the shop's own classes.
+     */
     static String probe(List<VerificationCases.Case> cases) {
-        StringBuilder out = new StringBuilder("package harness;\n\nimport shop.*;\n\npublic final class Probe {\n\n"
-                + "    public static void main(String[] args) {\n");
+        StringBuilder out = new StringBuilder("package harness;\n\npublic final class Probe {\n\n"
+                + "    public static void main(java.lang.String[] args) {\n");
         for (int i = 0; i < cases.size(); i++) {
-            out.append("        try {\n            System.out.println(\"VALUE ").append(i).append(" \" + (")
-                    .append(cases.get(i).expression()).append("));\n        } catch (Throwable t) {\n")
-                    .append("            System.out.println(\"ERROR ").append(i).append(" \" + t);\n        }\n");
+            out.append("        try {\n            java.lang.System.out.println(\"VALUE ").append(i).append(" \" + (")
+                    .append(cases.get(i).expression()).append("));\n        } catch (java.lang.Throwable t) {\n")
+                    .append("            java.lang.System.out.println(\"ERROR ").append(i)
+                    .append(" \" + t.getClass().getName());\n        }\n");
         }
         return out.append("    }\n}\n").toString();
     }
