@@ -119,7 +119,7 @@ class RefundController {
     Map<String, Object> seed(@PathVariable String id, @RequestParam(defaultValue = "40") int turns) {
         var c = conversations.get(id);
         ConversationSeeder.seed(c, Math.min(turns, 200));
-        int tokens = c.turns().stream().mapToInt(t -> TokenEstimator.estimate(t.content())).sum();
+        int tokens = c.turns().stream().mapToInt(t -> gateway.estimateTokens(t.content())).sum();
         return Map.of("conversationId", id, "turns", c.turns().size(), "estimatedTokens", tokens);
     }
 

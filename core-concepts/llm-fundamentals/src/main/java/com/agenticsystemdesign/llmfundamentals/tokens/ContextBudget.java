@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.llmfundamentals.tokens;
 
+import com.agenticsystemdesign.llmfundamentals.gateway.ModelGateway;
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelRequest;
 
 /**
@@ -15,14 +16,18 @@ public final class ContextBudget {
 
     private ContextBudget() { }
 
-    public static Fit check(ModelRequest request, int window) {
-        int input = TokenEstimator.estimate(request.messages());
-        return new Fit(input, request.maxOutputTokens(), window);
+    /** Estimated with the gateway's model: tokenizers differ, so the same prompt can fit one and not another. */
+    public static Fit check(ModelRequest request, ModelGateway gateway) {
+        return new Fit(gateway.estimateTokens(request.messages()), request.maxOutputTokens(), gateway.contextWindow());
+    }
+
+    public static Fit check(ModelRequest request, int window, double charsPerToken) {
+        return new Fit(TokenEstimator.estimate(request.messages(), charsPerToken), request.maxOutputTokens(), window);
     }
 
     /** @throws ContextOverflowException when the prompt plus the reply's room exceed the window */
-    public static Fit require(ModelRequest request, int window) {
-        Fit fit = check(request, window);
+    public static Fit require(ModelRequest request, ModelGateway gateway) {
+        Fit fit = check(request, gateway);
         if (!fit.fits()) {
             throw new ContextOverflowException(fit);
         }

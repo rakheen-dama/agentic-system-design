@@ -109,6 +109,14 @@ class AnthropicModelTest {
     }
 
     @Test
+    void claudeEstimatesUseItsOwnDenserRatio() throws IOException {
+        AnthropicModel model = serve(200, "text/event-stream", STREAM);
+
+        assertThat(model.charsPerToken()).isLessThan(com.agenticsystemdesign.llmfundamentals.tokens.TokenEstimator
+                .DEFAULT_CHARS_PER_TOKEN);
+    }
+
+    @Test
     void aRateLimitIsRetryable() throws IOException {
         AnthropicModel model = serve(429, "application/json", """
                 {"type":"error","error":{"type":"rate_limit_error","message":"slow down"}}""");

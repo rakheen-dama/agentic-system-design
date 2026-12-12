@@ -79,9 +79,18 @@ with the scripted model in the smoke tests.
 local tokens priced at Claude Haiku 5.5's rates ($0.10 / $0.50 per million input / output tokens, $0.01 cache
 reads) so the cost lessons have numbers; running locally costs nothing.
 
-**Tokens.** The model's own tokenizer: English prose 4.4–4.8 characters per token, a Spanish question 3.5. The
-estimate used before a call (`TokenEstimator`) uses 3.5, which overestimates English by about a quarter and
-fits Spanish.
+**Tokens.** The same text costs a different number of tokens on each model. Each model's own count
+(Claude's net of `count_tokens`' ~8-token request wrapper):
+
+| text | qwen3.5:4b | Claude Haiku 5.5 |
+|---|---|---|
+| the handbook (4,471 characters) | 942 (4.7 chars/token) | 1,361 (3.3) |
+| refund policy v2, English | 91 (4.8) | ~131 (3.4) |
+| a Spanish question | 25 (3.5) | ~89 for a longer one (2.3) |
+| order facts: ids, dates, amounts | | ~60 (2.2) |
+
+The estimate used before a call therefore takes each model's own ratio (`ModelAdapter.charsPerToken()`):
+3.5 for qwen3.5:4b, 2.0 for Claude. The first version used 3.5 for both and undercounted Claude by up to 60%.
 
 **Next token.** "The capital of France is" → "Paris" at 98.8%. "My favourite city to visit in Europe is" →
 "Paris" 43.5%, then *pieces of words*: "Pr" 9.7%, "Vi" 8.6%, "Ven" 6.7% (Prague, Vienna, Venice). Redrawn 1,000
@@ -170,6 +179,25 @@ at the dearer of the input and cache-write prices, because a cache miss on a cac
 write. A call that fails after text has streamed is charged its worst case and not retried: the provider may
 have billed it, and a retry would show the client the same text twice.
 
+## The same request on Claude Haiku 5.5
+
+The opt-in Anthropic adapter, run once on 2026-12-12: 35 calls, **$0.0037 in total** (real prices).
+
+- **Every decision right**, including the two qwen3.5:4b gets wrong: decision-first A1004 (DENY) and
+  decision-first with both policy versions sent (APPROVE). Language check: 6/6 in both field orders. The
+  field-order trap is a small-model failure, and the defensive ordering costs nothing on a bigger model.
+- **No policy sent: it escalated** ("I'd like to confirm eligibility with our team") instead of inventing a rule.
+  That's the behaviour the lesson asks you to test for after post-training; qwen3.5:4b invented "CL-001".
+- **Prompt caching hits from the second question**, because Claude caches up to the `cache_control`
+  breakpoint: 1,698 of ~1,720 tokens cached, $0.00003 per call against $0.00023 uncached. Latency barely moved
+  (~0.5 s either way): at this size the saving is money. The refund prompt's own prefix (instructions + policy,
+  ~730 tokens) was cached across requests too.
+- **Thinking off, it backtracked in the visible answer**: "No. The 45-day window … ended on 2026-12-17… wait,
+  let me recheck…". With no scratchpad, the correction happens in front of the customer. Thinking on: a clean
+  "Yes." after 122 reasoning tokens, 1.4 s.
+- Prompt-only JSON came back clean (no code fences); Paris/Germany behaved as with qwen (caught, fixed on retry);
+  "somewhere warm" gave `{"city":"unknown"}`, rejected by the semantic check.
+
 ## Run it
 
 ```bash
@@ -184,7 +212,7 @@ path; each failure mode is marked `FAILURE`.
 Claude instead of the local model (opt in; every run stays under `AGENT_BUDGET_USD`, $0.50 by default):
 
 ```bash
-ant auth login   # or set ANTHROPIC_API_KEY
+ant auth login   # or export ANTHROPIC_API_KEY in your shell (Spring Boot doesn't read .env files)
 AGENT_MODEL_PROVIDER=anthropic ./gradlew :core-concepts:llm-fundamentals:bootRun
 ```
 
@@ -195,7 +223,7 @@ rejects non-default sampling settings and doesn't return logprobs, so the sampli
 
 | Command | What | Model |
 |---|---|---|
-| `./gradlew :core-concepts:llm-fundamentals:test` | 61 smoke tests: retries, budget and step caps (including limits a client can't switch off and models without a price), adapters against stub servers (Ollama NDJSON, Anthropic SSE, a stalled stream), sampler maths, context budget, schema/validation/retry, policy versions, grounding, history batching and chunking, the agent end to end over HTTP and SSE | scripted |
+| `./gradlew :core-concepts:llm-fundamentals:test` | 63 smoke tests: retries, budget and step caps (including limits a client can't switch off and models without a price), adapters against stub servers (Ollama NDJSON, Anthropic SSE, a stalled stream), sampler maths, context budget, schema/validation/retry, policy versions, grounding, history batching and chunking, the agent end to end over HTTP and SSE | scripted |
 | `./gradlew :core-concepts:llm-fundamentals:liveTest` | 8 tests against the real model: tokens and timings, reasoning tokens, reasoning truncation, token counting, a grounded approval, evidence-first denial, Paris/Germany retry, a warm prefix served from cache | Ollama |
 
 Live run, 2026-12-12, `qwen3.5:4b`, M1 Pro: 8/8 passed (31 s). Every request in `demo.http` was also replayed

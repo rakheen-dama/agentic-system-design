@@ -79,7 +79,7 @@ public class HistoryManager {
         List<Turn> current = new ArrayList<>();
         int tokens = 0;
         for (Turn t : turns) {
-            int size = TokenEstimator.estimate(t.content()) + TokenEstimator.TOKENS_PER_MESSAGE;
+            int size = gateway.estimateTokens(t.content()) + TokenEstimator.TOKENS_PER_MESSAGE;
             if (!current.isEmpty() && tokens + size > budget) {
                 chunks.add(current);
                 current = new ArrayList<>();
@@ -107,7 +107,7 @@ public class HistoryManager {
                                 text, no preamble."""),
                         Message.user(sb.toString())))
                 .withMaxOutputTokens(300).withSampling(Sampling.greedy());
-        ContextBudget.require(request, gateway.contextWindow());
+        ContextBudget.require(request, gateway);
         return gateway.complete(request);
     }
 

@@ -106,7 +106,8 @@ public class AnthropicModel implements ModelAdapter {
         int cacheWrite = u.cacheCreationInputTokens().map(Long::intValue).orElse(0);
         int input = (int) u.inputTokens() + cacheRead + cacheWrite;
         int output = (int) u.outputTokens();
-        int reasoningTokens = request.think() ? Math.max(0, output - TokenEstimator.estimate(content.toString())) : 0;
+        int reasoningTokens = request.think()
+                ? Math.max(0, output - TokenEstimator.estimate(content.toString(), charsPerToken())) : 0;
         boolean hitLength = message.stopReason().map(StopReason.MAX_TOKENS::equals).orElse(false);
         return new ModelResponse("anthropic", model, content.toString(), reasoning.toString(),
                 FinishReason.of(hitLength, content.toString(), reasoning.toString()),
@@ -173,6 +174,16 @@ public class AnthropicModel implements ModelAdapter {
 
     private static long elapsedMs(long startNanos) {
         return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
+    }
+
+    /**
+     * Claude Haiku 5.5's tokenizer, measured with count_tokens (README): English policy text 3.4 characters per
+     * token, a Spanish question 2.3, order facts with ids, dates and amounts 2.2. Qwen's default of 3.5 would
+     * undercount Claude by up to 60%, and the budget's worst case would not be a worst case.
+     */
+    @Override
+    public double charsPerToken() {
+        return 2.0;
     }
 
     @Override

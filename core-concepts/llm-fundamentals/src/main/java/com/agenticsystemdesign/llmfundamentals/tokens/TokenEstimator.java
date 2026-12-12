@@ -11,26 +11,34 @@ import java.util.List;
 public final class TokenEstimator {
 
     /**
-     * Characters per token used for estimates. Measured with qwen3.5:4b's own tokenizer (README): English
-     * prose 4.4 to 4.8, a Spanish question 3.5. Using 3.5 overestimates English by a quarter and fits Spanish,
-     * ids and numbers, which split into more tokens.
+     * The default ratio, for qwen3.5:4b. Measured with its own tokenizer (README): English prose 4.4 to 4.8,
+     * a Spanish question 3.5. Tokenizers differ a lot: Claude's measures 2.2 to 3.4 on the same kind of text,
+     * so each adapter reports its own ratio ({@code ModelAdapter.charsPerToken()}).
      */
-    public static final double CHARS_PER_TOKEN = 3.5;
+    public static final double DEFAULT_CHARS_PER_TOKEN = 3.5;
 
     /** Chat formatting adds a few tokens per message (role markers, separators). */
     public static final int TOKENS_PER_MESSAGE = 6;
 
     private TokenEstimator() { }
 
+    public static int estimate(String text, double charsPerToken) {
+        return text == null || text.isEmpty() ? 0 : (int) Math.ceil(text.length() / charsPerToken);
+    }
+
+    public static int estimate(List<Message> messages, double charsPerToken) {
+        int total = 0;
+        for (Message m : messages) {
+            total += estimate(m.content(), charsPerToken) + TOKENS_PER_MESSAGE;
+        }
+        return total;
+    }
+
     public static int estimate(String text) {
-        return text == null || text.isEmpty() ? 0 : (int) Math.ceil(text.length() / CHARS_PER_TOKEN);
+        return estimate(text, DEFAULT_CHARS_PER_TOKEN);
     }
 
     public static int estimate(List<Message> messages) {
-        int total = 0;
-        for (Message m : messages) {
-            total += estimate(m.content()) + TOKENS_PER_MESSAGE;
-        }
-        return total;
+        return estimate(messages, DEFAULT_CHARS_PER_TOKEN);
     }
 }

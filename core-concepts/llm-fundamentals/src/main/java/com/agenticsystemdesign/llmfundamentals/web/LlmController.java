@@ -115,7 +115,7 @@ class LlmController {
     @PostMapping("/llm/tokens")
     TokenCount tokens(@RequestBody TokensRequest req) {
         int exact = gateway.countTokens(req.text());
-        return new TokenCount(gateway.model(), req.text().length(), exact, TokenEstimator.estimate(req.text()),
+        return new TokenCount(gateway.model(), req.text().length(), exact, gateway.estimateTokens(req.text()),
                 exact == 0 ? 0 : (double) req.text().length() / exact);
     }
 

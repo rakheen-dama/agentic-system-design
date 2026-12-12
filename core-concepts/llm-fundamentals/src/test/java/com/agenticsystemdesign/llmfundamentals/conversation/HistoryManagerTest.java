@@ -96,7 +96,7 @@ class HistoryManagerTest {
 
         assertThat(model.received()).hasSizeGreaterThan(1);
         assertThat(model.received()).allSatisfy(r -> assertThat(
-                com.agenticsystemdesign.llmfundamentals.tokens.ContextBudget.check(r, 8192).fits()).isTrue());
+                com.agenticsystemdesign.llmfundamentals.tokens.ContextBudget.check(r, 8192, 3.5).fits()).isTrue());
         assertThat(view.recent()).hasSize(6);
         assertThat(c.summarisedThrough()).isEqualTo(194);
     }

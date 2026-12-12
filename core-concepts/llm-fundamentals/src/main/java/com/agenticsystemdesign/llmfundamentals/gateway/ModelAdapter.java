@@ -1,5 +1,7 @@
 package com.agenticsystemdesign.llmfundamentals.gateway;
 
+import com.agenticsystemdesign.llmfundamentals.tokens.TokenEstimator;
+
 /**
  * One provider behind the gateway: scripted, Ollama or Anthropic. An adapter only translates; retries,
  * budgets, pricing and logging live in {@link DefaultModelGateway}, once, for every provider.
@@ -24,6 +26,14 @@ public interface ModelAdapter {
 
     /** The model's own token count for this text, where the provider offers one. */
     int countTokens(String text);
+
+    /**
+     * Characters per token for this model's tokenizer, erring low so estimates err high. Used for decisions
+     * made before a call (does it fit, what could it cost); measure again when you change the model.
+     */
+    default double charsPerToken() {
+        return TokenEstimator.DEFAULT_CHARS_PER_TOKEN;
+    }
 
     /** Receives text as the model generates it. */
     @FunctionalInterface

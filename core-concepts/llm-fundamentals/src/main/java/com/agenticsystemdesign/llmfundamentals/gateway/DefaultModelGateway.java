@@ -6,6 +6,7 @@ import com.agenticsystemdesign.llmfundamentals.budget.RunBudget;
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelAdapter.StreamListener;
 import com.agenticsystemdesign.llmfundamentals.tokens.TokenEstimator;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
@@ -45,7 +46,7 @@ public class DefaultModelGateway implements ModelGateway {
 
     @Override
     public ModelResponse complete(ModelRequest request, StreamListener listener) {
-        int estimatedInput = TokenEstimator.estimate(request.messages());
+        int estimatedInput = estimateTokens(request.messages());
         double worstCase = prices.worstCase(adapter.model(), estimatedInput, request.maxOutputTokens());
 
         for (int attempt = 1; ; attempt++) {
@@ -112,6 +113,16 @@ public class DefaultModelGateway implements ModelGateway {
     @Override
     public int countTokens(String text) {
         return adapter.countTokens(text);
+    }
+
+    @Override
+    public int estimateTokens(List<Message> messages) {
+        return TokenEstimator.estimate(messages, adapter.charsPerToken());
+    }
+
+    @Override
+    public int estimateTokens(String text) {
+        return TokenEstimator.estimate(text, adapter.charsPerToken());
     }
 
     @Override

@@ -26,9 +26,29 @@ class TokensAndSamplingTest {
         ModelRequest request = ModelRequest.of("r", "t", List.of(Message.user("x".repeat(3500))))
                 .withMaxOutputTokens(1000);
 
-        assertThat(ContextBudget.check(request, 2100).fits()).as("1000 + 6 formatting + 1000 reply").isTrue();
-        assertThatThrownBy(() -> ContextBudget.require(request, 1500))
+        assertThat(ContextBudget.check(request, 2100, 3.5).fits()).as("1000 + 6 formatting + 1000 reply").isTrue();
+        assertThat(ContextBudget.check(request, 2100, 2.0).fits()).as("a denser tokenizer: 1750 + 6 + 1000").isFalse();
+        assertThatThrownBy(() -> ContextBudget.require(request, gatewayWithWindow(1500)))
                 .isInstanceOf(ContextOverflowException.class).hasMessageContaining("1500-token");
+    }
+
+    private static com.agenticsystemdesign.llmfundamentals.gateway.ModelGateway gatewayWithWindow(int window) {
+        return new com.agenticsystemdesign.llmfundamentals.gateway.DefaultModelGateway(
+                new com.agenticsystemdesign.llmfundamentals.gateway.ScriptedModel(window),
+                new com.agenticsystemdesign.llmfundamentals.budget.RunBudget(1, 1),
+                new com.agenticsystemdesign.llmfundamentals.budget.PriceTable(Map.of()),
+                new com.agenticsystemdesign.llmfundamentals.AgentProperties.Retry(1, java.time.Duration.ZERO,
+                        java.time.Duration.ZERO), d -> { });
+    }
+
+    @Test
+    void theEstimateErrsHighForBothTokenizersOnTheTextsMeasured() {
+        // Token counts from each model's own tokenizer (README), net of count_tokens' ~8-token request wrapper.
+        String facts = "Order A1003: category home, amount 89.99, ordered 2026-11-28, delivered 2026-12-05 "
+                + "(7 days before today, 2026-12-12), final sale: yes.";
+        assertThat(TokenEstimator.estimate(facts, 2.0)).as("Claude: 60 tokens").isGreaterThanOrEqualTo(60);
+        String spanish = "El jarrón que compré en liquidación final llegó roto. ¿Me pueden reembolsar uno dañado?";
+        assertThat(TokenEstimator.estimate(spanish, 3.5)).as("qwen3.5:4b: 25 tokens").isGreaterThanOrEqualTo(25);
     }
 
     @Test

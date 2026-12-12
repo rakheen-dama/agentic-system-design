@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.llmfundamentals.gateway;
 
 import com.agenticsystemdesign.llmfundamentals.gateway.ModelAdapter.StreamListener;
+import java.util.List;
 
 /**
  * The only way this module talks to a model. Every call goes through the same steps: check the run's
@@ -15,6 +16,11 @@ public interface ModelGateway {
     }
 
     int countTokens(String text);
+
+    /** A quick estimate with this model's characters-per-token ratio, for decisions made before a call. */
+    int estimateTokens(List<Message> messages);
+
+    int estimateTokens(String text);
 
     int contextWindow();
 

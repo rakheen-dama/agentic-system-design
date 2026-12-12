@@ -117,7 +117,7 @@ public class RefundAgent {
                                 policy.orElse(null), order, ask.question(), view, today, ask.cacheBuster())))
                 .withSchema(ask.fieldOrder().schema()).withSampling(Sampling.greedy()).withThink(ask.think())
                 .withMaxOutputTokens(ask.think() ? 4096 : 600));
-        ContextBudget.require(request, gateway.contextWindow());
+        ContextBudget.require(request, gateway);
 
         StructuredCall.Result<RefundDecision> result = trace.time("model",
                 () -> structured.call(request, RefundDecision.class, RefundDecision::check, MAX_STRUCTURED_RETRIES,
