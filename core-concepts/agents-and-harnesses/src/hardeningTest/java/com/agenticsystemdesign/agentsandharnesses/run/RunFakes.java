@@ -1,0 +1,311 @@
+package com.agenticsystemdesign.agentsandharnesses.run;
+
+import com.agenticsystemdesign.agentsandharnesses.contracts.AdmissionActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ChangeActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ModelActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurn;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurnRequest;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Proposal;
+import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RebaseResult;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RecordActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Snapshot;
+import com.agenticsystemdesign.agentsandharnesses.contracts.TaskRecord;
+import com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolCall;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolName;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolOutcome;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolRequest;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
+import com.agenticsystemdesign.agentsandharnesses.contracts.VerifyActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
+import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
+import io.temporal.activity.Activity;
+import io.temporal.failure.ApplicationFailure;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * In-memory activity implementations for the workflow-logic tests: the workflows run on Temporal's test server,
+ * the world behind the activities is these fakes. Each records what it was asked, for assertions.
+ */
+final class RunFakes {
+
+    private RunFakes() {
+    }
+
+    // ── Model: a script of turns, walked per run (and per subagent).
+
+    sealed interface Turn permits Reply, Slow, Hold, Fail { }
+
+    record Reply(String text, List<ToolCall> calls, double costUsd) implements Turn { }
+
+    /** Blocks, heartbeating, until the call is cancelled. */
+    record Slow() implements Turn { }
+
+    /** Blocks, heartbeating, until {@link Model#release()}; then finishes the task. */
+    record Hold() implements Turn { }
+
+    /** The activity fails for good with this {@code ApplicationFailure} type. */
+    record Fail(String type) implements Turn { }
+
+    static ToolCall call(String tool, String argumentsJson) {
+        return new ToolCall(null, tool, argumentsJson);
+    }
+
+    static Reply calls(double costUsd, ToolCall... calls) {
+        return new Reply("", List.of(calls), costUsd);
+    }
+
+    static Reply calls(ToolCall... calls) {
+        return calls(0.001, calls);
+    }
+
+    static Reply says(String text) {
+        return new Reply(text, List.of(), 0.001);
+    }
+
+    static Reply finishes(String summary) {
+        return calls(call("finish_task", "{\"summary\":\"" + summary + "\"}"));
+    }
+
+    static Fail budgetExhausted() {
+        return new Fail(ModelGateway.BUDGET_EXHAUSTED);
+    }
+
+    static final class Model implements ModelActivities {
+
+        private volatile List<Turn> main = List.of();
+        private volatile List<Turn> subagent = List.of();
+        private final Map<String, AtomicInteger> cursors = new ConcurrentHashMap<>();
+        private final List<ModelTurnRequest> requests = Collections.synchronizedList(new ArrayList<>());
+        private final CountDownLatch released = new CountDownLatch(1);
+        private final AtomicInteger inFlight = new AtomicInteger();
+
+        void script(Turn... turns) {
+            main = List.of(turns);
+        }
+
+        void scriptSubagent(Turn... turns) {
+            subagent = List.of(turns);
+        }
+
+        void release() {
+            released.countDown();
+        }
+
+        /** Model calls running right now (a Slow or Hold turn counts until it ends). */
+        int inFlight() {
+            return inFlight.get();
+        }
+
+        List<ModelTurnRequest> requests(String runId) {
+            synchronized (requests) {
+                return requests.stream().filter(r -> r.runId().equals(runId)).toList();
+            }
+        }
+
+        @Override
+        public ModelTurn nextTurn(ModelTurnRequest request) {
+            requests.add(request);
+            List<Turn> turns = request.subagent() ? subagent : main;
+            int index = cursors.computeIfAbsent(request.runId(), k -> new AtomicInteger()).getAndIncrement();
+            if (index >= turns.size()) {
+                throw ApplicationFailure.newNonRetryableFailure("the script has " + turns.size() + " turns",
+                        "ScriptOver");
+            }
+            int seq = request.harnessNotes().isEmpty() ? request.seq() : request.seq() + 1;
+            return switch (turns.get(index)) {
+                case Reply reply -> turn(seq, request.turn(), reply);
+                case Fail fail -> throw ApplicationFailure.newNonRetryableFailure("scripted failure", fail.type());
+                case Slow ignored -> {
+                    heartbeatWhile(() -> true);
+                    throw new IllegalStateException("unreachable");
+                }
+                case Hold ignored -> {
+                    heartbeatWhile(() -> released.getCount() > 0);
+                    yield turn(seq, request.turn(), finishes("held, then done"));
+                }
+            };
+        }
+
+        private void heartbeatWhile(java.util.function.BooleanSupplier condition) {
+            inFlight.incrementAndGet();
+            try {
+                while (condition.getAsBoolean()) {
+                    Activity.getExecutionContext().heartbeat(null); // throws once the call is cancelled
+                    Thread.sleep(50);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            } finally {
+                inFlight.decrementAndGet();
+            }
+        }
+
+        private static ModelTurn turn(int seq, int turn, Reply reply) {
+            List<ToolCall> calls = new ArrayList<>();
+            for (int i = 0; i < reply.calls().size(); i++) {
+                ToolCall c = reply.calls().get(i);
+                calls.add(new ToolCall("call_" + turn + "_" + (i + 1), c.name(), c.argumentsJson()));
+            }
+            int attempt = Activity.getExecutionContext().getInfo().getAttempt();
+            return new ModelTurn(seq, calls, reply.text(), Usage.NONE, reply.costUsd(), reply.costUsd(), attempt);
+        }
+    }
+
+    // ── Tools: every call succeeds; its hash is tool + arguments (the workspace doesn't change the result).
+
+    static final class Tools implements ToolActivities {
+
+        final List<ToolRequest> requests = Collections.synchronizedList(new ArrayList<>());
+        private final AtomicInteger inFlight = new AtomicInteger();
+        private final AtomicInteger maxInFlight = new AtomicInteger();
+        private volatile long delayMillis;
+
+        /** Every call takes this long (real time), so parallel calls overlap and deadlines can pass mid-call. */
+        void delay(long millis) {
+            delayMillis = millis;
+        }
+
+        int maxInFlight() {
+            return maxInFlight.get();
+        }
+
+        @Override
+        public ToolOutcome run(ToolRequest request) {
+            requests.add(request);
+            maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
+            try {
+                Thread.sleep(delayMillis);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                inFlight.decrementAndGet();
+            }
+            ToolCall call = request.call();
+            boolean edit = ToolName.fromWire(call.name()).map(t -> !t.readOnly()).orElse(false);
+            return new ToolOutcome(call.id(), ToolOutcome.Status.OK, call.name() + call.argumentsJson(), !edit, edit,
+                    call.name() + " " + call.argumentsJson() + ": ok");
+        }
+    }
+
+    // ── Changes: hash = base + edit count; publish and rebase results scripted.
+
+    static final class Changes implements ChangeActivities {
+
+        final List<Proposal> proposals = Collections.synchronizedList(new ArrayList<>());
+        final List<String> publishKeys = Collections.synchronizedList(new ArrayList<>());
+        final List<String> rebasedOnto = Collections.synchronizedList(new ArrayList<>());
+        private final Queue<PublishResult> publishResults = new ConcurrentLinkedQueue<>();
+        private volatile String conflict;
+
+        static String hash(WorkspaceRef ref) {
+            return "h-" + ref.baseRevision() + "-" + ref.editCount();
+        }
+
+        /** The next publishes return these, then PUBLISHED. */
+        void publishes(PublishResult... results) {
+            publishResults.addAll(List.of(results));
+        }
+
+        /** Every rebase finds this conflict. */
+        void conflictOnRebase(String why) {
+            conflict = why;
+        }
+
+        @Override
+        public Snapshot snapshot(String runId, WorkspaceRef workspace) {
+            return new Snapshot(hash(workspace), workspace.baseRevision(), workspace.editCount(), "diff");
+        }
+
+        @Override
+        public void saveProposal(Proposal proposal) {
+            proposals.add(proposal);
+        }
+
+        @Override
+        public PublishResult publish(String idempotencyKey, Proposal proposal, String approvedBy) {
+            publishKeys.add(idempotencyKey);
+            PublishResult next = publishResults.poll();
+            return next != null ? next
+                    : new PublishResult(PublishResult.Kind.PUBLISHED, "rev-" + proposal.snapshotHash(), null);
+        }
+
+        @Override
+        public RebaseResult rebase(String runId, WorkspaceRef workspace, String newBase) {
+            rebasedOnto.add(newBase);
+            if (conflict != null) {
+                return new RebaseResult(RebaseResult.Kind.CONFLICT, workspace, conflict);
+            }
+            return new RebaseResult(RebaseResult.Kind.CLEAN,
+                    new WorkspaceRef(workspace.editsRunId(), newBase, workspace.editCount()), null);
+        }
+    }
+
+    // ── Verifier: scripted verdicts, then VERIFIED.
+
+    static final class Verifier implements VerifyActivities {
+
+        final List<String> verified = Collections.synchronizedList(new ArrayList<>());
+        private final Queue<Verdict.Kind> verdicts = new ArrayDeque<>();
+
+        synchronized void answers(Verdict.Kind... kinds) {
+            verdicts.addAll(List.of(kinds));
+        }
+
+        @Override
+        public synchronized Verdict verify(String issueId, String snapshotHash) {
+            verified.add(snapshotHash);
+            Verdict.Kind kind = verdicts.isEmpty() ? Verdict.Kind.VERIFIED : verdicts.poll();
+            return new Verdict(kind, 5, kind == Verdict.Kind.VERIFIED ? 0 : 2, 0, "5 cases run");
+        }
+    }
+
+    // ── Admission and records.
+
+    static final class Admission implements AdmissionActivities {
+
+        final Map<String, String> held = new ConcurrentHashMap<>();
+        final List<String> released = Collections.synchronizedList(new ArrayList<>());
+
+        @Override
+        public void acquireSlot(String requester, String runId) {
+            held.put(runId, requester);
+        }
+
+        @Override
+        public void releaseSlot(String requester, String runId) {
+            held.remove(runId);
+            released.add(runId);
+        }
+    }
+
+    static final class Records implements RecordActivities {
+
+        final List<TaskRecord> tasks = Collections.synchronizedList(new ArrayList<>());
+        final Map<String, RunOutcome> outcomes = new ConcurrentHashMap<>();
+
+        @Override
+        public void recordTask(TaskRecord task) {
+            tasks.add(task);
+        }
+
+        @Override
+        public void saveOutcome(String runId, TaskSpec spec, RunOutcome outcome) {
+            outcomes.put(runId, outcome);
+        }
+    }
+}

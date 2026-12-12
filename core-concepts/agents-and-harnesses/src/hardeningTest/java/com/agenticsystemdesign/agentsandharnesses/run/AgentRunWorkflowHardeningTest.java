@@ -1,0 +1,330 @@
+package com.agenticsystemdesign.agentsandharnesses.run;
+
+import static com.agenticsystemdesign.agentsandharnesses.run.RunFakes.budgetExhausted;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunFakes.call;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunFakes.calls;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunFakes.finishes;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunFakes.says;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunTestEnvironment.ANA;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunTestEnvironment.SUITE_BOT;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunTestEnvironment.TOM;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunTestEnvironment.fix;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunTestEnvironment.investigation;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunTestEnvironment.limits;
+import static com.agenticsystemdesign.agentsandharnesses.run.RunTestEnvironment.result;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.data.Offset.offset;
+
+import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurnRequest;
+import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome.Status;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunView.Phase;
+import com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolName;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolRequest;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
+import io.temporal.api.enums.v1.EventType;
+import io.temporal.api.enums.v1.ParentClosePolicy;
+import io.temporal.client.WorkflowUpdateException;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The run's workflow logic on Temporal's test server, with fake activities: limits, deadlines on active time, the
+ * approval wait and its validator, the rebase loop, scope refusals, parallel reads and the subagent.
+ */
+class AgentRunWorkflowHardeningTest {
+
+    private RunTestEnvironment env = new RunTestEnvironment();
+
+    @AfterEach
+    void close() {
+        env.close();
+    }
+
+    private static Decision approve(String hash) {
+        return new Decision(hash, ANA, true, "looks right");
+    }
+
+    @Test
+    void waitingThreeDaysForApprovalUsesNoneOfTheRunsActiveTime() {
+        env.model.script(calls(call("edit_file", "{\"path\":\"src/shop/Checkout.java\"}")), finishes("fixed"));
+        env.changes.publishes(new PublishResult(PublishResult.Kind.BASE_MOVED, null, "r2"));
+        AgentRunWorkflow run = env.start(fix("wait"));
+
+        RunView waiting = env.awaitView(run, v -> v.phase() == Phase.AWAITING_APPROVAL);
+        assertThat(waiting.pendingProposal().snapshotHash()).isEqualTo("h-r1-1");
+        long before = env.temporal.currentTimeMillis();
+        env.temporal.sleep(Duration.ofDays(3));
+
+        // Three days later: still waiting, the clock of active time hasn't moved, no worker was held.
+        RunView later = run.view();
+        assertThat(later.phase()).isEqualTo(Phase.AWAITING_APPROVAL);
+        assertThat(later.activeSeconds()).isEqualTo(waiting.activeSeconds());
+        assertThat(env.temporal.currentTimeMillis() - before).isGreaterThanOrEqualTo(Duration.ofDays(3).toMillis());
+
+        // Approved, but the base moved meanwhile: rebase and re-verify run now, on the time that is left.
+        run.decide(approve("h-r1-1"));
+        RunView again = env.awaitView(run, v -> v.phase() == Phase.AWAITING_APPROVAL
+                && v.pendingProposal().snapshotHash().equals("h-r2-1"));
+        run.decide(approve("h-r2-1"));
+
+        RunOutcome outcome = result(run);
+        assertThat(outcome.status()).isEqualTo(Status.DONE);
+        assertThat(again.activeSeconds()).isLessThan(limits().hardDeadlineSeconds());
+        assertThat(env.changes.rebasedOnto).containsExactly("r2");
+        assertThat(env.verifier.verified).containsExactly("h-r1-1", "h-r2-1");
+        assertThat(env.changes.publishKeys).containsExactly("wait:h-r1-1", "wait:h-r2-1");
+        assertThat(env.records.outcomes.get("wait").status()).isEqualTo(Status.DONE);
+        assertThat(env.fakeAdmission.released).containsExactly("wait");
+        env.assertReplays("wait");
+    }
+
+    @Test
+    void anApprovalForAnotherHashOrFromANonMaintainerIsRefusedWithoutATrace() {
+        env.model.script(calls(call("edit_file", "{}")), finishes("fixed"));
+        AgentRunWorkflow run = env.start(fix("approve"));
+        env.awaitView(run, v -> v.phase() == Phase.AWAITING_APPROVAL);
+
+        assertThatThrownBy(() -> run.decide(new Decision("h-r1-1", TOM, true, "lgtm")))
+                .isInstanceOf(WorkflowUpdateException.class).hasStackTraceContaining("tom may not decide");
+        assertThatThrownBy(() -> run.decide(approve("h-somebody-else")))
+                .isInstanceOf(WorkflowUpdateException.class).hasStackTraceContaining("pending proposal is h-r1-1");
+        assertThatThrownBy(() -> run.decide(new Decision("h-r1-1", SUITE_BOT, true, "suite")))
+                .isInstanceOf(WorkflowUpdateException.class); // the bot only approves eval runs
+        // A refused Update is never written to the history.
+        assertThat(env.events("approve", EventType.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED)).isEmpty();
+        assertThat(run.view().phase()).isEqualTo(Phase.AWAITING_APPROVAL);
+
+        assertThat(run.decide(approve("h-r1-1"))).isEqualTo("publishing");
+        assertThat(result(run).status()).isEqualTo(Status.DONE);
+        assertThat(env.events("approve", EventType.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED)).hasSize(1);
+
+        // On an eval run, the suite bot's approval is the one that counts.
+        TaskSpec eval = fix("eval");
+        eval = new TaskSpec(eval.taskId(), eval.issueId(), eval.requester(), eval.audience(), eval.scope(),
+                eval.limits(), eval.baseRevision(), true);
+        AgentRunWorkflow evalRun = env.start(eval);
+        env.awaitView(evalRun, v -> v.phase() == Phase.AWAITING_APPROVAL);
+        evalRun.decide(new Decision("h-r1-1", SUITE_BOT, true, "suite"));
+        assertThat(result(evalRun).status()).isEqualTo(Status.DONE);
+    }
+
+    @Test
+    void aRebaseThatNoLongerAppliesEndsTheRunWithItsFindingsAndAnExpiredWaitEndsItToo() {
+        env.model.script(calls(call("edit_file", "{}")), finishes("fixed"));
+        env.changes.publishes(new PublishResult(PublishResult.Kind.BASE_MOVED, null, "r2"));
+        env.changes.conflictOnRebase("edit 0 no longer applies to src/shop/Checkout.java");
+        AgentRunWorkflow run = env.start(fix("conflict"));
+        env.awaitView(run, v -> v.phase() == Phase.AWAITING_APPROVAL);
+        run.decide(approve("h-r1-1"));
+
+        RunOutcome outcome = result(run);
+        assertThat(outcome.status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(outcome.findings().notes()).anyMatch(n -> n.startsWith("rebase conflict: edit 0"));
+        assertThat(env.changes.publishKeys).containsExactly("conflict:h-r1-1");
+
+        // Nobody decides: the 7-day timer fires (time skipping) and the run ends as APPROVAL_EXPIRED.
+        AgentRunWorkflow ignored = env.start(fix("ignored"));
+        assertThat(result(ignored).status()).isEqualTo(Status.APPROVAL_EXPIRED);
+    }
+
+    @Test
+    void onlyAVerifiedSnapshotIsProposed() {
+        env.model.script(calls(call("edit_file", "{}")), finishes("clamped the total to zero"));
+        env.verifier.answers(Verdict.Kind.NOT_FIXED, Verdict.Kind.UNVERIFIED);
+
+        RunOutcome notFixed = result(env.start(fix("not-fixed")));
+        RunOutcome unverified = result(env.start(fix("unverified")));
+
+        assertThat(notFixed.status()).isEqualTo(Status.NOT_FIXED);
+        assertThat(notFixed.findings().verdict().kind()).isEqualTo(Verdict.Kind.NOT_FIXED);
+        assertThat(unverified.status()).isEqualTo(Status.UNVERIFIED);
+        assertThat(env.changes.proposals).isEmpty();
+        assertThat(env.changes.publishKeys).isEmpty();
+    }
+
+    @Test
+    void theHardDeadlineCancelsTheModelCallInFlightAndTheFindingsAreKept() {
+        // Real seconds: time skipping stands still while an activity runs.
+        Limits limits = new Limits(20, 1, 3, 0.50, 3, 5, 3, 1024);
+        env.tools.delay(1500);
+        env.model.script(calls(call("read_file", "{\"path\":\"src/shop/Checkout.java\"}")), new RunFakes.Slow());
+        AgentRunWorkflow run = env.start(investigation("deadline", limits, ToolName.READ_FILE,
+                ToolName.FINISH_TASK));
+
+        RunOutcome outcome = result(run);
+
+        assertThat(outcome.status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(outcome.summary()).contains("HARD_DEADLINE");
+        // The soft deadline passed during the read: the next turn was asked to wrap up.
+        List<ModelTurnRequest> requests = env.model.requests("deadline");
+        assertThat(requests.get(1).harnessNotes()).anyMatch(n -> n.startsWith("Time is nearly up"));
+        // The in-flight model call was cancelled and the run waited until it had stopped.
+        assertThat(env.events("deadline", EventType.EVENT_TYPE_ACTIVITY_TASK_CANCEL_REQUESTED)).hasSize(1);
+        assertThat(env.events("deadline", EventType.EVENT_TYPE_ACTIVITY_TASK_CANCELED)).hasSize(1);
+        assertThat(env.model.inFlight()).isZero();
+        // A call cut off mid-flight may have spent anything it was allowed: it is charged all of it.
+        assertThat(outcome.spendUsd()).isCloseTo(0.50, offset(1e-9));
+        assertThat(outcome.turns()).isEqualTo(2);
+        // Findings saved, slot released.
+        RunOutcome saved = env.records.outcomes.get("deadline");
+        assertThat(saved.findings().notes()).contains("read_file {\"path\":\"src/shop/Checkout.java\"}: ok",
+                "stopped: HARD_DEADLINE");
+        assertThat(env.fakeAdmission.released).containsExactly("deadline");
+        env.assertReplays("deadline");
+    }
+
+    @Test
+    void theRunStopsWhenItsBudgetIsSpentAndACallThatNeverReturnedIsChargedAllItCouldSpend() {
+        Limits budget = new Limits(20, 180, 240, 0.10, 3, 5, 3, 1024);
+        env.model.script(calls(0.06, call("read_file", "{\"path\":\"a\"}")),
+                calls(0.05, call("read_file", "{\"path\":\"b\"}")));
+        RunOutcome spent = result(env.start(investigation("spent", budget, ToolName.READ_FILE)));
+
+        assertThat(spent.status()).isEqualTo(Status.BUDGET);
+        assertThat(spent.spendUsd()).isCloseTo(0.11, offset(1e-9));
+        assertThat(spent.turns()).isEqualTo(2);
+        // Each call may spend what is left, no more.
+        List<ModelTurnRequest> asked = env.model.requests("spent");
+        assertThat(asked.get(0).maxCostUsd()).isCloseTo(0.10, offset(1e-9));
+        assertThat(asked.get(1).maxCostUsd()).isCloseTo(0.04, offset(1e-9));
+
+        env.model.script(calls(0.03, call("read_file", "{\"path\":\"a\"}")), budgetExhausted());
+        RunOutcome exhausted = result(env.start(investigation("exhausted", budget, ToolName.READ_FILE)));
+        assertThat(exhausted.status()).isEqualTo(Status.BUDGET);
+        assertThat(exhausted.spendUsd()).isCloseTo(0.10, offset(1e-9)); // 0.03 + the 0.07 it was allowed
+
+        env.model.script(new RunFakes.Fail("Overloaded"));
+        RunOutcome failed = result(env.start(investigation("failed", budget, ToolName.READ_FILE)));
+        assertThat(failed.status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(failed.spendUsd()).isCloseTo(0.10, offset(1e-9));
+    }
+
+    @Test
+    void theSameCallWithTheSameResultIsNudgedThenStoppedButTestsAfterAnEditAreProgress() {
+        var runTests = call("run_tests", "{}");
+        env.model.script(calls(runTests), calls(runTests), calls(runTests), calls(runTests), calls(runTests));
+        RunOutcome looping = result(env.start(investigation("loop", limits(), ToolName.RUN_TESTS)));
+
+        assertThat(looping.status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(looping.summary()).contains("REPEATS");
+        List<ModelTurnRequest> requests = env.model.requests("loop");
+        assertThat(requests).hasSize(5);
+        assertThat(requests.get(3).harnessNotes()).anyMatch(n -> n.contains("same result 3 times"));
+
+        var edit = call("edit_file", "{\"path\":\"src/shop/Checkout.java\"}");
+        env.model.script(calls(runTests), calls(edit), calls(runTests), calls(edit), calls(runTests), calls(edit),
+                calls(runTests), calls(edit), calls(runTests), calls(edit), calls(runTests), finishes("done"));
+        RunOutcome progressing = result(env.start(investigation("progress", limits(), ToolName.RUN_TESTS,
+                ToolName.EDIT_FILE, ToolName.FINISH_TASK)));
+
+        assertThat(progressing.status()).isEqualTo(Status.DONE);
+        assertThat(env.model.requests("progress")).allMatch(r -> r.harnessNotes().isEmpty());
+        // Every applied edit moved the workspace on by one.
+        assertThat(env.tools.requests).filteredOn(r -> r.runId().equals("progress"))
+                .filteredOn(r -> r.call().name().equals("run_tests"))
+                .extracting(r -> r.workspace().editCount()).containsExactly(0, 1, 2, 3, 4, 5);
+    }
+
+    @Test
+    void aCallOutsideTheScopeIsRefusedBeforeAnythingIsScheduled() {
+        env.model.script(
+                calls(call("read_prod_logs", "{}"), call("read_file", "{\"path\":\"a\"}")),
+                calls(call("edit_file", "{}")),
+                calls(call("publish_fix", "{\"branch\":\"main\"}")),
+                calls(call("read_prod_logs", "{}")));
+        RunOutcome outcome = result(env.start(investigation("scope", limits(), ToolName.READ_FILE,
+                ToolName.FINISH_TASK)));
+
+        // Three refusals in a row hit the repair limit.
+        assertThat(outcome.status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(outcome.summary()).contains("REPAIR_LIMIT");
+        // Only the call in scope was ever scheduled; the refusals are notes to the model, not activities.
+        assertThat(env.scheduledActivities("scope")).filteredOn(t -> t.startsWith("Model") || t.startsWith("Tool"))
+                .containsExactly("ModelNextTurn", "ToolRun", "ModelNextTurn", "ModelNextTurn", "ModelNextTurn");
+        assertThat(env.tools.requests).extracting(r -> r.call().name()).containsExactly("read_file");
+        List<ModelTurnRequest> requests = env.model.requests("scope");
+        assertThat(requests.get(1).harnessNotes()).containsExactly("call_1_1 read_prod_logs: refused, not a tool"
+                + " of this run");
+        // The model is only ever offered the scope fixed at intake.
+        assertThat(requests).allMatch(r -> r.scope().tools().equals(java.util.Set.of(ToolName.READ_FILE,
+                ToolName.FINISH_TASK)) && r.scope().destination() == null);
+    }
+
+    @Test
+    void readOnlyCallsOfOneTurnRunAsParallelActivitiesAndAnEditRunsAlone() {
+        env.close();
+        env = new RunTestEnvironment(new RunSettings(2, Duration.ofDays(7).toSeconds(), "suite-bot", 6, 0.3,
+                1200));
+        env.tools.delay(200);
+        env.model.script(
+                calls(call("read_file", "{\"path\":\"a\"}"), call("read_file", "{\"path\":\"b\"}"),
+                        call("search_code", "{\"query\":\"apply\"}")),
+                calls(call("read_file", "{\"path\":\"a\"}"), call("edit_file", "{\"path\":\"a\"}"),
+                        call("read_file", "{\"path\":\"a\"}")),
+                finishes("done"));
+        RunOutcome outcome = result(env.start(investigation("parallel", limits(), ToolName.READ_FILE,
+                ToolName.SEARCH_CODE, ToolName.EDIT_FILE, ToolName.FINISH_TASK)));
+
+        assertThat(outcome.status()).isEqualTo(Status.DONE);
+        // At most two at once (the cap), and the first two were scheduled by the same workflow task.
+        assertThat(env.tools.maxInFlight()).isEqualTo(2);
+        Map<Long, Long> perWorkflowTask = env.events("parallel", EventType.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED)
+                .stream().filter(e -> e.getActivityTaskScheduledEventAttributes().getActivityType().getName()
+                        .equals("ToolRun"))
+                .collect(Collectors.groupingBy(e -> e.getActivityTaskScheduledEventAttributes()
+                        .getWorkflowTaskCompletedEventId(), java.util.TreeMap::new, Collectors.counting()));
+        assertThat(perWorkflowTask.values()).containsExactly(2L, 1L, 1L, 1L, 1L);
+        // Seqs: model reply 1, tools 2-4, model 5, tools 6-8, model 9. The read after the edit sees the edit.
+        assertThat(env.model.requests("parallel")).extracting(ModelTurnRequest::seq).containsExactly(1, 5, 9);
+        assertThat(env.tools.requests).extracting(ToolRequest::seq).containsExactlyInAnyOrder(2, 3, 4, 6, 7, 8);
+        assertThat(env.tools.requests).filteredOn(r -> r.seq() >= 6)
+                .extracting(r -> r.workspace().editCount()).containsExactly(0, 0, 1);
+    }
+
+    @Test
+    void theSubagentAnswersReadOnlyWithinItsSliceAndItsFindingsAreCapped() {
+        env.close();
+        env = new RunTestEnvironment(new RunSettings(4, Duration.ofDays(7).toSeconds(), "suite-bot", 6, 0.3, 60));
+        env.model.script(calls(0.10, call("investigate", "{\"question\":\"who calls apply?\"}")),
+                finishes("found it"));
+        env.model.scriptSubagent(
+                calls(call("read_file", "{\"path\":\"src/shop/Checkout.java\"}"), call("edit_file", "{}")),
+                says("Checkout calls DiscountPolicy.apply twice, so the discount is taken twice from the total"));
+        RunOutcome outcome = result(env.start(investigation("parent", limits(), ToolName.READ_FILE,
+                ToolName.INVESTIGATE, ToolName.FINISH_TASK)));
+
+        assertThat(outcome.status()).isEqualTo(Status.DONE);
+        String child = "parent-investigate-1";
+        List<ModelTurnRequest> childTurns = env.model.requests(child);
+        // Read-only tools, no destination, a 30% slice of what was left (0.40), its own record.
+        assertThat(childTurns).allMatch(r -> r.subagent() && r.scope().tools().equals(java.util.Set.of(
+                ToolName.READ_FILE)) && r.scope().destination() == null);
+        assertThat(childTurns.getFirst().maxCostUsd()).isCloseTo(0.12, offset(1e-9));
+        assertThat(env.records.tasks).anyMatch(t -> t.runId().equals(child) && t.subagent()
+                && t.question().equals("who calls apply?"));
+        // It read the parent's workspace and could not edit it.
+        assertThat(env.tools.requests).filteredOn(r -> r.runId().equals(child))
+                .allMatch(r -> r.workspace().editsRunId().equals("parent") && r.call().name().equals("read_file"));
+        // Its findings reached the parent's next turn, capped; the slice was charged to the parent.
+        String findings = env.model.requests("parent").get(1).harnessNotes().getFirst();
+        assertThat(findings).startsWith("call_1_1 investigate findings: Checkout calls DiscountPolicy.apply twice");
+        assertThat(findings.length()).isLessThan(60 + 60);
+        assertThat(outcome.spendUsd()).isCloseTo(0.10 + 0.12 + 0.001, offset(1e-9));
+        var started = env.events("parent", EventType.EVENT_TYPE_START_CHILD_WORKFLOW_EXECUTION_INITIATED);
+        assertThat(started).hasSize(1);
+        assertThat(started.getFirst().getStartChildWorkflowExecutionInitiatedEventAttributes().getParentClosePolicy())
+                .isEqualTo(ParentClosePolicy.PARENT_CLOSE_POLICY_TERMINATE);
+    }
+}
