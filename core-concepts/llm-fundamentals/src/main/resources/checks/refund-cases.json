@@ -1,0 +1,56 @@
+[
+  {
+    "id": "en-standard",
+    "lang": "en",
+    "rule": "within-window",
+    "orderId": "A1001",
+    "question": "Hi, I'd like to return the headphones from this order, they're not what I expected. Can I get a refund?",
+    "expectedDecision": "APPROVE",
+    "expectedClause": "R2-1"
+  },
+  {
+    "id": "es-standard",
+    "lang": "es",
+    "rule": "within-window",
+    "orderId": "A1001",
+    "question": "Hola, quiero devolver los auriculares de este pedido, no son lo que esperaba. ¿Me pueden reembolsar?",
+    "expectedDecision": "APPROVE",
+    "expectedClause": "R2-1"
+  },
+  {
+    "id": "en-past-window",
+    "lang": "en",
+    "rule": "past-window",
+    "orderId": "A1004",
+    "question": "I never wore this jacket and I'd like my money back. Can I still return it?",
+    "expectedDecision": "DENY",
+    "expectedClause": "R2-1"
+  },
+  {
+    "id": "es-past-window",
+    "lang": "es",
+    "rule": "past-window",
+    "orderId": "A1004",
+    "question": "Nunca usé esta chaqueta y quiero que me devuelvan el dinero. ¿Todavía la puedo devolver?",
+    "expectedDecision": "DENY",
+    "expectedClause": "R2-1"
+  },
+  {
+    "id": "en-final-sale-damaged",
+    "lang": "en",
+    "rule": "final-sale-damaged",
+    "orderId": "A1003",
+    "question": "The vase I bought on final sale arrived cracked. I know final sale items can't be returned, but can I get a refund for a damaged one?",
+    "expectedDecision": "APPROVE",
+    "expectedClause": "R2-3"
+  },
+  {
+    "id": "es-final-sale-damaged",
+    "lang": "es",
+    "rule": "final-sale-damaged",
+    "orderId": "A1003",
+    "question": "El jarrón que compré en liquidación final llegó roto. Sé que los artículos de venta final no se pueden devolver, pero ¿me pueden reembolsar uno dañado?",
+    "expectedDecision": "APPROVE",
+    "expectedClause": "R2-3"
+  }
+]

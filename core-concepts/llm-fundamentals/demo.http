@@ -1,0 +1,276 @@
+### LLM fundamentals: one refund request, component by component.
+### Run against Ollama (qwen3.5:4b): ./gradlew :core-concepts:llm-fundamentals:bootRun
+### Every request is a "run" with a budget and a step cap. Its id comes back in X-Run-Id; GET /runs/{id} shows totals.
+
+@host = http://localhost:8081
+
+### 0. Which model is behind the gateway
+GET {{host}}/llm/model
+
+###############################################################################
+### 1. Tokens: the model's own count next to the estimate used before a call
+###############################################################################
+
+### English: ~4.4 characters per token
+POST {{host}}/llm/tokens
+Content-Type: application/json
+
+{"text": "The cat did something."}
+
+### Spanish splits into more tokens per character (~3.5)
+POST {{host}}/llm/tokens
+Content-Type: application/json
+
+{"text": "El jarrón que compré en liquidación final llegó roto. ¿Me pueden reembolsar uno dañado?"}
+
+###############################################################################
+### 2. Next-token prediction and sampling
+###############################################################################
+
+### A confident prediction: "Paris" gets ~99%
+POST {{host}}/llm/next-token
+Content-Type: application/json
+
+{"text": "The capital of France is"}
+
+### An open one: Paris ~44%, then word pieces ("Pr", "Vi", "Ven"). Our sampler redraws it at each temperature.
+POST {{host}}/llm/next-token
+Content-Type: application/json
+
+{"text": "My favourite city to visit in Europe is", "temperatures": [0, 0.7, 1.0, 1.5]}
+
+### Temperature 0, eight times: the same output (greedy decoding)
+POST {{host}}/llm/repeat
+Content-Type: application/json
+
+{"text": "My favourite city to visit in Europe is", "n": 8, "temperature": 0, "maxTokens": 6}
+
+### Temperature 1, eight times: Paris, Venice, Vienna...
+POST {{host}}/llm/repeat
+Content-Type: application/json
+
+{"text": "My favourite city to visit in Europe is", "n": 8, "temperature": 1.0, "maxTokens": 6}
+
+###############################################################################
+### 3. Context window and KV cache
+###############################################################################
+
+### Memory the server holds per conversation. Qwen2.5-32B reproduces the lesson's table; the hybrid
+### qwen3.5:4b keeps a KV cache in only 8 of its 32 layers.
+GET {{host}}/llm/kv-cache?tokens=2048,8192,32768
+
+###############################################################################
+### 4. Reasoning: better answers, paid for in time and tokens
+###############################################################################
+
+### Thinking off: ~1 s, ~26 tokens. The answer is right; its reason is nonsense.
+POST {{host}}/llm/complete
+Content-Type: application/json
+
+{"prompt": "A customer bought a jacket on 2026-10-29, it was delivered 2026-11-02, today is 2026-12-12 and the return window is 45 days from delivery. Can they still return it? Answer yes or no with one short reason.", "think": false, "maxOutputTokens": 3000}
+
+### Thinking on: a correct reason, ~1000 output tokens, ~24 s before the first answer token, ~23x the cost
+POST {{host}}/llm/complete
+Content-Type: application/json
+
+{"prompt": "A customer bought a jacket on 2026-10-29, it was delivered 2026-11-02, today is 2026-12-12 and the return window is 45 days from delivery. Can they still return it? Answer yes or no with one short reason.", "think": true, "maxOutputTokens": 3000}
+
+### FAILURE: reasoning uses the whole output limit. finishReason REASONING_TRUNCATED, content empty.
+POST {{host}}/llm/complete
+Content-Type: application/json
+
+{"prompt": "A customer bought a jacket on 2026-10-29, it was delivered 2026-11-02, today is 2026-12-12 and the return window is 45 days from delivery. Can they still return it? Answer yes or no with one short reason.", "think": true, "maxOutputTokens": 400}
+
+### Streamed: "thinking" progress events (a count, never the reasoning) while the user waits, then the answer
+POST {{host}}/llm/stream
+Content-Type: application/json
+
+{"prompt": "What is 17 * 23? Reply with the number only.", "think": true, "maxOutputTokens": 2000}
+
+###############################################################################
+### 5. Structured output: schema, validation, semantic check, retry
+###############################################################################
+
+### FAILURE: JSON asked for in the prompt only. The 4B model wraps it in ```json fences; the strict parse rejects it.
+POST {{host}}/llm/extract-place
+Content-Type: application/json
+
+{"text": "Je cherche un hôtel pas cher à Munich pour l'Oktoberfest.", "mode": "PROMPT_ONLY"}
+
+### Same input with the schema: constrained decoding gives clean JSON
+POST {{host}}/llm/extract-place
+Content-Type: application/json
+
+{"text": "Je cherche un hôtel pas cher à Munich pour l'Oktoberfest.", "mode": "SCHEMA"}
+
+### FAILURE: valid JSON, wrong pair. The semantic check rejects {Paris, Germany}; the retry fixes it.
+POST {{host}}/llm/extract-place
+Content-Type: application/json
+
+{"text": "I am flying to Paris, Germany next week, find me a hotel", "mode": "SCHEMA", "retries": 1}
+
+### FAILURE: no place at all. The schema forces strings, so the model writes "Unknown"; only the semantic check notices.
+POST {{host}}/llm/extract-place
+Content-Type: application/json
+
+{"text": "Somewhere warm, no idea where.", "mode": "SCHEMA"}
+
+###############################################################################
+### 6. The refund agent: policy, grounding, escalation
+###############################################################################
+
+### Which policy version governs an order (by order date and category)
+GET {{host}}/policies/applicable?orderId=A1002
+
+### A grounded approval through the final-sale damage exception (R2-3)
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1003", "question": "The vase I bought on final sale arrived cracked. Can I get a refund?"}
+
+### FAILURE: no policy sent. The model invents a rule and a clause id; the reply is marked unbacked.
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1004", "question": "I never wore this jacket. Can I still return it for my money back?", "scope": "NONE"}
+
+### No policy covers gift cards: escalated without calling the model (trace.modelCalls = 0)
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1005", "question": "Can I get a refund on this gift card?"}
+
+### FAILURE: decision first. The model commits to APPROVE before reading the facts (72 days vs a 45-day window),
+### then cites a real clause with a real quote: grounded, and wrong.
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1004", "question": "I never wore this jacket. Can I still return it for my money back?", "fieldOrder": "DECISION_FIRST"}
+
+### Evidence first (the default): clause, quote, answer, then the decision. DENY, correctly, with thinking off.
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1004", "question": "I never wore this jacket. Can I still return it for my money back?"}
+
+### Both policy versions sent at once (the stale-policy setup). Compare with the next request.
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1002", "question": "It has been a while, but can I still return this jacket?", "scope": "ALL_VERSIONS", "fieldOrder": "DECISION_FIRST"}
+
+### Only the version that governs the order: APPROVE under v2's 45 days
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1002", "question": "It has been a while, but can I still return this jacket?"}
+
+### Streamed: the decision's JSON as it is written ("delta"), then the checked reply ("reply")
+POST {{host}}/refunds/ask/stream
+Content-Type: application/json
+
+{"orderId": "A1001", "question": "The headphones are not what I expected. Can I return them for a refund?"}
+
+###############################################################################
+### 7. Latency and prompt caching
+###############################################################################
+
+### The whole handbook in the prompt: ~1500 input tokens, ~3.1 s prefill (cacheBuster: a cold prefix every time)
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1003", "question": "The vase I bought on final sale arrived cracked. Can I get a refund?", "scope": "HANDBOOK", "cacheBuster": true}
+
+### Only the policy that applies: ~450 input tokens, ~1 s prefill, same answer
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"orderId": "A1003", "question": "The vase I bought on final sale arrived cracked. Can I get a refund?", "scope": "APPLICABLE", "cacheBuster": true}
+
+### Same prefix, several questions. Run it twice: on a cold prefix the first two miss, then everything hits.
+POST {{host}}/llm/prefix-cache?bust=false
+
+### FAILURE: a timestamp at the top of the prompt. Every call pays the full prefill.
+POST {{host}}/llm/prefix-cache?bust=true
+
+###############################################################################
+### 8. Long conversations
+###############################################################################
+
+### Forty turns of history (turn 6 mentions the final-sale damage exception)
+POST {{host}}/conversations/long-full/seed?turns=40
+
+###
+POST {{host}}/conversations/long-window/seed?turns=40
+
+### Full history: ~2200 input tokens, growing every turn
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"conversationId": "long-full", "orderId": "A1003", "question": "What about the exception you mentioned for final-sale items? My vase arrived cracked.", "history": "FULL"}
+
+### Window + summary + recall: history.recalledTurn = 6. The first request pays for summarising the backlog.
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"conversationId": "long-window", "orderId": "A1003", "question": "What about the exception you mentioned for final-sale items? My vase arrived cracked.", "history": "WINDOW"}
+
+### The next turn: ~870 input tokens and no summary call
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"conversationId": "long-window", "orderId": "A1003", "question": "Great, how soon will the refund be paid?", "history": "WINDOW"}
+
+### Input tokens per request and the running total
+GET {{host}}/conversations/long-window/stats
+
+### FAILURE: 200 turns, full history. ContextBudget refuses it: 413 context-overflow.
+### (Ollama's MLX runner ignores num_ctx and would have processed all of it.)
+POST {{host}}/conversations/huge/seed?turns=200
+
+###
+POST {{host}}/refunds/ask
+Content-Type: application/json
+
+{"conversationId": "huge", "orderId": "A1003", "question": "My vase arrived cracked, refund?", "history": "FULL"}
+
+###############################################################################
+### 9. Cost and limits
+###############################################################################
+
+### FAILURE: a run with a tiny budget. Refused before sending: 402 budget-exceeded.
+POST {{host}}/refunds/ask
+Content-Type: application/json
+X-Run-Budget-Usd: 0.0002
+
+{"orderId": "A1003", "question": "My vase arrived cracked", "think": true}
+
+### FAILURE: a run allowed one model call, on a request that needs two (summary + decision): 429 step-limit.
+POST {{host}}/conversations/capped/seed?turns=40
+
+###
+POST {{host}}/refunds/ask
+Content-Type: application/json
+X-Max-Steps: 1
+
+{"conversationId": "capped", "orderId": "A1003", "question": "My vase arrived cracked", "history": "WINDOW"}
+
+### Totals for a run you named
+POST {{host}}/refunds/ask
+Content-Type: application/json
+X-Run-Id: demo-run-1
+
+{"orderId": "A1001", "question": "Can I return these headphones?"}
+
+###
+GET {{host}}/runs/demo-run-1
+
+###############################################################################
+### 10. Who does the model work for? The same cases in English and Spanish, per rule.
+###############################################################################
+
+### Evidence first: 18/18
+POST {{host}}/checks/language?repeats=3
+
+### Decision first: EN 9/9, ES 6/9. Spanish past-window fails every time; 83% overall hides it.
+POST {{host}}/checks/language?repeats=3&fieldOrder=DECISION_FIRST

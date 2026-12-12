@@ -1,0 +1,12 @@
+# Refund policy in force for orders placed from 2025-01-01 to 2026-05-31 (fictional store).
+version: v1
+effectiveFrom: 2025-01-01
+effectiveTo: 2026-05-31
+categories: [electronics, apparel, home]
+clauses:
+  - id: R1-1
+    text: Items in the electronics, apparel and home categories can be returned for a full refund within 30 days of delivery.
+  - id: R1-2
+    text: Items marked final sale cannot be returned or refunded.
+  - id: R1-3
+    text: Refunds are paid to the original payment method within 10 business days of receiving the return.

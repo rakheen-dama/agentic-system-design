@@ -1,1 +1,41 @@
-# agentic-system-design
+# Agentic System Design
+
+How LLM-powered agents are actually built: the components, how each one works, and
+how they fit together. In **Java 25 and Spring Boot 4**, for backend engineers.
+
+The idea running through every module: **an agent is a distributed system with a
+model in the loop.** Bounded loops, tool permissions, context budgets, retrieval,
+durable state, cost caps and evals are backend engineering problems. This repo
+builds each one, runnable on a laptop with a local model.
+
+The sibling repo, [engineering-with-spring-boot](https://github.com/rakheen-dama/engineering-with-spring-boot),
+covers the system-design patterns underneath: contention, caching, durable
+execution, idempotency, vector search and more.
+
+## Modules
+
+| Area | Module | Components | Status |
+|---|---|---|---|
+| Core concepts | [LLM fundamentals](core-concepts/llm-fundamentals) | model gateway, budgets, tokens & KV cache, sampling, reasoning, structured output, grounding, prompt caching, history | 🧪 11 components, build green, live-run on qwen3.5:4b |
+| Core concepts | Agents & harnesses | agent loop, tool registry, permissions & approval, sandbox | ⚪ planned |
+| Core concepts | Context engineering | context assembly, prefix caching, compaction, memory | ⚪ planned |
+| Core concepts | RAG | ingest, hybrid search, permission filtering, freshness | ⚪ planned |
+| Core concepts | Evals | eval sets, graders, LLM judges, comparing versions | ⚪ planned |
+| Problem breakdowns | Support agent | all of the above + durable state + human handoff | ⚪ planned |
+| Problem breakdowns | Incident investigation agent | subagents, evidence tracking, synthetic incidents | ⚪ planned |
+| Problem breakdowns | Code review bot | sandboxed verification, code navigation | ⚪ planned |
+| Problem breakdowns | Personal assistant | connectors, browser automation, user isolation | ⚪ planned |
+
+## Prerequisites
+
+- Docker (Testcontainers and each module's compose file)
+- JDK 17+ to launch Gradle; the build uses a Java 25 toolchain (downloaded if missing)
+- [Ollama](https://ollama.com), run natively, for live demos (`brew install ollama`), with the
+  default model: `ollama pull qwen3.5:4b` (about 3–4 GB)
+- Optional: an Anthropic API key in `.env` for Claude runs (see `.env.example`)
+
+## Quick start
+
+```bash
+./gradlew build          # compiles and runs smoke tests against a scripted model: no model or API key needed
+```

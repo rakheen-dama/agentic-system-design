@@ -1,0 +1,85 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8081
+
+spring:
+  application:
+    name: llm-fundamentals
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    async:
+      request-timeout: 300s     # SSE answers from a local model can take a while
+
+agent:
+  model:
+    # scripted (tests, CI) | ollama (default for demos) | anthropic (opt-in, needs ANTHROPIC_API_KEY)
+    provider: ${AGENT_MODEL_PROVIDER:ollama}
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Ollama's num_ctx. Kept modest so the Mac stays usable (CLAUDE.md "Memory").
+    context-window: 8192
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    context-window: 1000000
+  # Hard cap per run in US dollars. A run is one request to the module (one agent turn).
+  budget-usd: ${AGENT_BUDGET_USD:0.50}
+  # Model calls allowed per run, retries included.
+  max-steps: 8
+  connect-timeout: 5s
+  # The longest a streaming model may go quiet; every chunk resets it, so long answers are fine.
+  idle-timeout: 120s
+  # A deadline for a whole call, however healthy the stream (long thinking runs took over a minute).
+  response-timeout: 10m
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so the local model carries a shadow price
+  # (Claude Haiku 5.5's rates for prompts up to 100K tokens, checked 2026-12-12 on
+  # https://platform.claude.com/docs/en/about-claude/pricing) to make the cost lessons concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+  # KV cache per token = 2 (K and V) x full-attention layers x KV heads x head dim x bytes per value.
+  # Numbers from each model's config.json on Hugging Face.
+  kv-profiles:
+    "[qwen3.5:4b]":
+      full-attention-layers: 8      # 32 layers, every 4th is full attention; the rest are linear attention
+      kv-heads: 4
+      head-dim: 256
+      bytes-per-value: 2            # bf16
+      source: https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/config.json
+    "[qwen2.5:32b]":
+      full-attention-layers: 64
+      kv-heads: 8
+      head-dim: 128
+      bytes-per-value: 2
+      source: https://huggingface.co/Qwen/Qwen2.5-32B-Instruct/blob/main/config.json
+  demo:
+    # The order fixtures are dated relative to this day, so the demo's answers don't drift with the calendar.
+    today: 2026-12-12
+    # Lets a request lower its own budget or step cap with X-Run-Budget-Usd / X-Max-Steps (never raise them).
+    allow-lower-limits: true
+
+logging:
+  level:
+    llm.calls: INFO
