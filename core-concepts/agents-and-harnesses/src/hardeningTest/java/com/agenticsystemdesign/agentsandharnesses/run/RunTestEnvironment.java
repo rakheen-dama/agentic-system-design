@@ -1,0 +1,145 @@
+package com.agenticsystemdesign.agentsandharnesses.run;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.agenticsystemdesign.agentsandharnesses.contracts.AdmissionActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Audience;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Requester;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
+import com.agenticsystemdesign.agentsandharnesses.contracts.TaskQueues;
+import com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolName;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ToolScope;
+import io.temporal.api.enums.v1.EventType;
+import io.temporal.api.history.v1.HistoryEvent;
+import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowOptions;
+import io.temporal.client.WorkflowStub;
+import io.temporal.testing.TestWorkflowEnvironment;
+import io.temporal.testing.WorkflowReplayer;
+import java.time.Duration;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * Temporal's in-memory test server (time skipping) with the run's real workflows on it and {@link RunFakes} behind
+ * every activity. One per test.
+ */
+final class RunTestEnvironment implements AutoCloseable {
+
+    static final RunSettings SETTINGS = new RunSettings(4, Duration.ofDays(7).toSeconds(), "suite-bot", 6, 0.3,
+            1200);
+
+    final TestWorkflowEnvironment temporal = TestWorkflowEnvironment.newInstance();
+    final WorkflowClient client = temporal.getWorkflowClient();
+    final RunFakes.Model model = new RunFakes.Model();
+    final RunFakes.Tools tools = new RunFakes.Tools();
+    final RunFakes.Changes changes = new RunFakes.Changes();
+    final RunFakes.Verifier verifier = new RunFakes.Verifier();
+    final RunFakes.Records records = new RunFakes.Records();
+    final RunFakes.Admission fakeAdmission = new RunFakes.Admission();
+
+    RunTestEnvironment() {
+        this(SETTINGS, null);
+    }
+
+    RunTestEnvironment(RunSettings settings) {
+        this(settings, null);
+    }
+
+    /** @param admission a real admission (Postgres), or null for the in-memory fake */
+    RunTestEnvironment(RunSettings settings, AdmissionActivities admission) {
+        var runs = temporal.newWorker(TaskQueues.AGENT_RUNS);
+        new RunWorkflows(settings).registerOn(runs);
+        runs.registerActivitiesImplementations(tools, changes, records,
+                admission != null ? admission : fakeAdmission);
+        temporal.newWorker(TaskQueues.MODEL_CALLS).registerActivitiesImplementations(model);
+        temporal.newWorker(TaskQueues.VERIFICATION).registerActivitiesImplementations(verifier);
+        temporal.start();
+    }
+
+    // ── Specs.
+
+    static final Requester ANA = new Requester("ana", Role.MAINTAINER);
+    static final Requester TOM = new Requester("tom", Role.TRIAGER);
+    static final Requester SUITE_BOT = new Requester("suite-bot", Role.TRIAGER);
+
+    /** The plan's defaults: 20 turns, 3 / 4 minutes, $0.50, nudge 3, stop 5, repair 3. */
+    static Limits limits() {
+        return new Limits(20, 180, 240, 0.50, 3, 5, 3, 1024);
+    }
+
+    /** ana fixing a private issue: every tool, may propose to shop/fixes. */
+    static TaskSpec fix(String taskId) {
+        return new TaskSpec(taskId, "ISSUE-101", ANA, Audience.PRIVATE,
+                new ToolScope(EnumSet.allOf(ToolName.class), "shop/fixes"), limits(), "r1", false);
+    }
+
+    /** A run that may not propose: these tools, no destination. */
+    static TaskSpec investigation(String taskId, Limits limits, ToolName... tools) {
+        return new TaskSpec(taskId, "ISSUE-101", TOM, Audience.PUBLIC,
+                new ToolScope(EnumSet.copyOf(List.of(tools)), null), limits, "r1", false);
+    }
+
+    // ── Running.
+
+    AgentRunWorkflow start(TaskSpec spec) {
+        AgentRunWorkflow run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
+                .setTaskQueue(TaskQueues.AGENT_RUNS)
+                .setWorkflowId(spec.taskId())
+                .build());
+        WorkflowClient.start(run::run, spec);
+        return run;
+    }
+
+    /** Waits (real time, no time skipping) until the run's view matches; fails at once if the run ends first. */
+    RunView awaitView(AgentRunWorkflow run, Predicate<RunView> condition) {
+        RunView[] last = new RunView[1];
+        await().atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(50)).until(() -> {
+            last[0] = run.view();
+            return condition.test(last[0]) || last[0].phase() == RunView.Phase.FINISHED;
+        });
+        assertThat(condition).as("the run ended first: %s", last[0]).accepts(last[0]);
+        return last[0];
+    }
+
+    /** Blocks until the run ends. Time skipping is on while it waits: timers in the way fire at once. */
+    static RunOutcome result(AgentRunWorkflow run) {
+        return WorkflowStub.fromTyped(run).getResult(RunOutcome.class);
+    }
+
+    List<HistoryEvent> history(String workflowId) {
+        return client.fetchHistory(workflowId).getHistory().getEventsList();
+    }
+
+    List<HistoryEvent> events(String workflowId, EventType type) {
+        return history(workflowId).stream().filter(e -> e.getEventType() == type).toList();
+    }
+
+    /** Activity types scheduled, in order (ModelNextTurn, ToolRun, ...). */
+    List<String> scheduledActivities(String workflowId) {
+        return events(workflowId, EventType.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED).stream()
+                .map(e -> e.getActivityTaskScheduledEventAttributes().getActivityType().getName()).toList();
+    }
+
+    /** The recorded history replays on the current workflow code without a non-determinism error. */
+    void assertReplays(String workflowId) {
+        try {
+            WorkflowReplayer.replayWorkflowExecution(client.fetchHistory(workflowId), AgentRunWorkflowImpl.class,
+                    InvestigateWorkflowImpl.class);
+        } catch (Exception e) {
+            throw new AssertionError("history of " + workflowId + " does not replay", e);
+        }
+    }
+
+    @Override
+    public void close() {
+        temporal.close();
+    }
+}

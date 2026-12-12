@@ -22,8 +22,10 @@ class SkeletonWiringTest extends HarnessTestSupport {
 
         assertThat(outcome.status()).isEqualTo(RunOutcome.Status.INCOMPLETE);
         var history = client.fetchHistory(taskId).getHistory().getEventsList();
-        assertThat(history).filteredOn(e -> e.getEventType() == EventType.EVENT_TYPE_ACTIVITY_TASK_COMPLETED)
-                .hasSize(2);
+        // The run records its task, takes a slot (Postgres), and saves its outcome and releases the slot at the end.
+        assertThat(history).filteredOn(e -> e.getEventType() == EventType.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED)
+                .extracting(e -> e.getActivityTaskScheduledEventAttributes().getActivityType().getName())
+                .contains("RecordRecordTask", "AdmissionAcquireSlot", "RecordSaveOutcome", "AdmissionReleaseSlot");
         assertThat(history.getLast().getEventType()).isEqualTo(EventType.EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED);
 
         // The test's scripted model wins over the skeleton's fallback adapter.
