@@ -1,0 +1,152 @@
+package com.agenticsystemdesign.agentsandharnesses.publish;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Proposal;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
+import com.agenticsystemdesign.agentsandharnesses.contracts.TaskQueues;
+import com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec;
+import com.agenticsystemdesign.agentsandharnesses.web.Identity;
+import io.temporal.api.history.v1.HistoryEvent;
+import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowOptions;
+import io.temporal.testing.TestWorkflowEnvironment;
+import io.temporal.workflow.Workflow;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+/**
+ * Hardening, not the lesson: the controller half of H3. The decision travels as an Update; the run's validator (here
+ * a stand-in that waits on one hash) is what refuses it, and a refused Update leaves nothing in the run's history.
+ */
+class ApprovalControllerHardeningTest {
+
+    static final String PENDING_HASH = "a1b2c3d4e5f6";
+
+    /** Stand-in for the run (WP6): waits for a maintainer's decision on {@link #PENDING_HASH}. */
+    public static class WaitingRun implements AgentRunWorkflow {
+
+        private Decision decision;
+
+        @Override
+        public RunOutcome run(TaskSpec spec) {
+            Workflow.await(() -> decision != null);
+            return new RunOutcome(decision.approved() ? RunOutcome.Status.DONE : RunOutcome.Status.REJECTED, "",
+                    new Findings(List.of(), "", null), 0, 0);
+        }
+
+        @Override
+        public String decide(Decision decision) {
+            this.decision = decision;
+            return decision.approved() ? "publishing" : "rejected";
+        }
+
+        @Override
+        public void validateDecide(Decision decision) {
+            if (this.decision != null) {
+                throw new IllegalStateException("no proposal is pending");
+            }
+            if (!PENDING_HASH.equals(decision.snapshotHash())) {
+                throw new IllegalArgumentException("not the pending proposal: the run waits on " + PENDING_HASH);
+            }
+            if (decision.decidedBy().role() != Role.MAINTAINER) {
+                throw new IllegalArgumentException(decision.decidedBy().name() + " is not a maintainer");
+            }
+        }
+
+        @Override
+        public RunView view() {
+            return null;
+        }
+    }
+
+    private PublishParts parts;
+    private TestWorkflowEnvironment temporal;
+    private WorkflowClient client;
+    private MockMvc http;
+
+    @BeforeEach
+    void setUp() {
+        parts = PublishParts.fresh();
+        temporal = TestWorkflowEnvironment.newInstance();
+        temporal.newWorker(TaskQueues.AGENT_RUNS).registerWorkflowImplementationTypes(WaitingRun.class);
+        temporal.start();
+        client = temporal.getWorkflowClient();
+        http = MockMvcBuilders.standaloneSetup(
+                new ApprovalController(parts.proposals, new Identity(parts.properties), client)).build();
+    }
+
+    @AfterEach
+    void tearDown() {
+        temporal.close();
+    }
+
+    @Test
+    void anApprovalFromANonMaintainerOrForAnotherHashLeavesNoTrace() throws Exception {
+        String runId = "task-h3";
+        var run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
+                .setTaskQueue(TaskQueues.AGENT_RUNS).setWorkflowId(runId).build());
+        WorkflowClient.start(run::run, (TaskSpec) null);
+
+        decide(runId, null, PENDING_HASH).andExpect(status().isForbidden());
+        decide(runId, "mallory", PENDING_HASH).andExpect(status().isForbidden());
+        decide(runId, "tom", PENDING_HASH).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("tom is not a maintainer"));
+        decide(runId, "ana", "ffff0000").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("not the pending proposal: the run waits on " + PENDING_HASH));
+        assertThat(updateEvents(runId)).isEmpty();
+
+        decide(runId, "ana", PENDING_HASH).andExpect(status().isOk()).andExpect(jsonPath("$.next").value("publishing"));
+
+        assertThat(updateEvents(runId)).isNotEmpty();
+        assertThat(client.newUntypedWorkflowStub(runId).getResult(RunOutcome.class).status())
+                .isEqualTo(RunOutcome.Status.DONE);
+        decide("no-such-run", "ana", PENDING_HASH).andExpect(status().isNotFound());
+        decide(runId, "ana", PENDING_HASH).andExpect(status().isNotFound()); // the run has finished
+    }
+
+    @Test
+    void aMaintainerReadsTheHashBaseDiffAndVerdictTheyAreAskedToApprove() throws Exception {
+        Proposal proposal = parts.propose("run-1", parts.edit("run-1", "r1", "src/shop/DiscountPolicy.java",
+                "new BigDecimal(\"10\")", "new BigDecimal(\"0.10\")"));
+
+        http.perform(get("/runs/run-1/proposal")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.snapshotHash").value(proposal.snapshotHash()))
+                .andExpect(jsonPath("$.baseRevision").value("r1"))
+                .andExpect(jsonPath("$.destination").value(PublishParts.DESTINATION))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.verdict.kind").value("VERIFIED"))
+                .andExpect(jsonPath("$.diff").value(containsString("+++ b/src/shop/DiscountPolicy.java")));
+        http.perform(get("/runs/run-9/proposal")).andExpect(status().isNotFound());
+    }
+
+    private ResultActions decide(String runId, String user, String hash) throws Exception {
+        var request = post("/runs/{id}/decision", runId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"snapshotHash\":\"" + hash + "\",\"approved\":true,\"comment\":\"looks right\"}");
+        if (user != null) {
+            request.header(Identity.HEADER, user);
+        }
+        return http.perform(request);
+    }
+
+    private List<String> updateEvents(String runId) {
+        return client.fetchHistory(runId).getHistory().getEventsList().stream()
+                .map(HistoryEvent::getEventType).map(Enum::name).filter(name -> name.contains("UPDATE")).toList();
+    }
+}

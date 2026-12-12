@@ -19,6 +19,8 @@ dependencies {
     implementation(libs.temporal.sdk)
     // Opt-in adapter only (agent.model.provider=anthropic). Version check: gradle/libs.versions.toml.
     implementation(libs.anthropic.java)
+    // The unified diff a maintainer reviews in a proposal. Version check: gradle/libs.versions.toml.
+    implementation(libs.java.diff.utils)
 
     developmentOnly("org.springframework.boot:spring-boot-docker-compose")
 
