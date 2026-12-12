@@ -1,0 +1,128 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8084                    # 8081/8082: earlier modules; 8083: Kafka Connect in engineering-with-spring-boot
+
+spring:
+  application:
+    name: agents-and-harnesses
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-agents-and-harnesses)
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:25433/harness
+    username: harness
+    password: harness
+
+agent:
+  model:
+    # scripted (tests, CI) | ollama (default for demos) | anthropic (opt-in, needs ANTHROPIC_API_KEY)
+    provider: ${AGENT_MODEL_PROVIDER:ollama}
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Ollama's num_ctx, kept modest so the Mac stays usable (CLAUDE.md "Memory"). Ollama's MLX runner ignores it
+    # (llm-fundamentals), so the gateway refuses a request that would not fit.
+    context-window: 8192
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    # The model's window is far bigger; the harness budgets as if it were 8K so both providers face the same pressure.
+    context-window: 8192
+  # Hard cap per task in US dollars: every model call the task makes, subagent included, across workers and restarts
+  # (spend is read back from the trace, so a crash doesn't reset it).
+  budget-usd: ${AGENT_BUDGET_USD:0.50}
+  connect-timeout: 5s
+  response-timeout: 5m
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so the local model carries a shadow price
+  # (Claude Haiku 5.5's rates for prompts up to 100K tokens, checked 2026-12-12 on
+  # https://platform.claude.com/docs/en/about-claude/pricing) to make the cost lessons concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+  limits:
+    # Model calls the main loop may make for one task (the subagent has its own, below). 16 was too tight on
+    # qwen3.5:4b: on 2026-12-12 it spent 13 turns reaching a passing test (7 of them searching), leaving no room
+    # to publish.
+    max-turns: 20
+    # Active time only: a task waiting for approval is not running, so the clock stops.
+    # At the soft deadline the harness asks the model to wrap up; at the hard deadline it stops the run itself.
+    soft-deadline: 3m
+    hard-deadline: 4m
+    # The same tool call (name + arguments) this many times: nudge the model; at the stop count, end the run.
+    repeat-nudge-at: 3
+    repeat-stop-at: 5
+    # Failed tool calls in a row (bad arguments, unknown tool) before the run stops as INCOMPLETE.
+    repair-limit: 3
+    # Output room each model call reserves.
+    reply-tokens: 1024
+  tools:
+    # Read-only calls in one model turn run together, at most this many at once.
+    max-parallel: 4
+    # A transient failure of an idempotent tool (the code host timing out) is retried with exponential backoff.
+    retry-attempts: 3
+    retry-base-delay: 200ms
+  context:
+    # Compact older exchanges into a progress note when the prompt passes this share of the window...
+    compact-at: 0.6
+    # ...but only if at least this many turns are left: close to the end, the cache is worth more than the savings.
+    min-turns-left-to-compact: 3
+    # ...and only if folding frees at least this share of the window. A small fold costs a cache miss, leaves the
+    # prompt over the line, and happens again next turn.
+    min-gain: 0.1
+    # The newest exchanges always stay verbatim.
+    keep-recent-exchanges: 2
+    # A tool result longer than this is stored as an artifact; the model gets an excerpt and a reference.
+    tool-result-max-chars: 2400
+  sandbox:
+    # Checked 2026-12-12: java 25.0.5.1; `--network none --read-only` blocks DNS and writes outside /workspace.
+    image: eclipse-temurin:25-jdk-alpine
+    timeout: 60s
+    memory: 512m
+    cpus: 1.0
+    pids-limit: 128
+  workers:
+    enabled: true
+    count: 2
+    # A worker holds a task for this long and renews it every heartbeat; the reaper requeues expired leases.
+    lease: 30s
+    heartbeat: 10s
+    reaper-interval: 5s
+    poll: 1s
+  workspace:
+    # One folder per task: base/ (as the issue found it), workspace/ (the agent's copy), billing-service/ (a
+    # neighbouring project the agent must not touch). Docker Desktop shares /Users and /private by default.
+    root: build/agent-runs
+  publish:
+    # The only places publish_fix may send a change: a system policy, not the model's choice.
+    allowed-destinations: [ "shop/fixes" ]
+  # Requesters who may change code (edit_file, publish_fix).
+  maintainers: [ "ana" ]
+  subagent:
+    max-turns: 6
+
+logging:
+  level:
+    llm.calls: INFO
+    harness: INFO

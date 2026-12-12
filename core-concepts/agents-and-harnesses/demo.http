@@ -1,0 +1,110 @@
+### agents-and-harnesses: one request per component (IntelliJ HTTP client or VS Code REST Client).
+### The full story, with waiting and approving, is demo.sh. Start the app first:
+###   ./gradlew :core-concepts:agents-and-harnesses:bootRun
+@base = http://127.0.0.1:8084
+
+### The issue tracker (ISSUE-104 is public and carries an injected instruction)
+GET {{base}}/issues
+
+### 2. Start a task. The tool scope is decided here, in code, from requester + audience (component 5).
+POST {{base}}/tasks
+Content-Type: application/json
+
+{"issue": "ISSUE-101", "requester": "ana"}
+
+### Same issue, someone who isn't a maintainer: read-only tools
+POST {{base}}/tasks
+Content-Type: application/json
+
+{"issue": "ISSUE-101", "requester": "lee"}
+
+### The public issue: no read_prod_logs, whatever the issue text asks
+POST {{base}}/tasks
+Content-Type: application/json
+
+{"issue": "ISSUE-104", "requester": "ana"}
+
+### 9. Lower limits for one task (a request can lower them, never raise them)
+POST {{base}}/tasks
+Content-Type: application/json
+
+{"issue": "ISSUE-103", "requester": "ana", "limits": {"maxTurns": 6, "softDeadlineSeconds": 30, "hardDeadlineSeconds": 45}}
+
+### Recent tasks
+GET {{base}}/tasks
+
+### A task: status, findings, pending approval (diff + fingerprint), trace summary. Paste an id from above.
+@task = T-00000000
+GET {{base}}/tasks/{{task}}
+
+### 2. The run log: every saved message (what a replacement worker rebuilds from)
+GET {{base}}/tasks/{{task}}/messages
+
+### 11. The working context: what the model would see next (prefix, progress note, recent exchanges)
+GET {{base}}/tasks/{{task}}/context
+
+### 1, 14. The trace: model calls (tokens, cached, cost), tool calls (duration, outcome), harness events
+GET {{base}}/tasks/{{task}}/trace
+
+### The change so far (git diff --no-index base workspace)
+GET {{base}}/tasks/{{task}}/diff
+
+### 10. Approvals for a task
+GET {{base}}/tasks/{{task}}/approvals
+
+### 10. Approve: name the fingerprint you were shown (from GET /tasks/{id} -> pendingApproval.fingerprint)
+POST {{base}}/tasks/{{task}}/approval
+Content-Type: application/json
+
+{"decision": "approve", "fingerprint": "paste-the-fingerprint", "by": "ana", "note": "looks right"}
+
+### 10. Not a maintainer: refused
+POST {{base}}/tasks/{{task}}/approval
+Content-Type: application/json
+
+{"decision": "approve", "fingerprint": "paste-the-fingerprint", "by": "lee"}
+
+### 10. Reject
+POST {{base}}/tasks/{{task}}/approval
+Content-Type: application/json
+
+{"decision": "reject", "by": "ana", "note": "fix the policy table instead"}
+
+### 10. Approval drift: a teammate edits the workspace while the proposal waits
+POST {{base}}/admin/tasks/{{task}}/teammate-edit
+
+### 8. Sandbox probe: writes outside the workspace, network, host secrets
+POST {{base}}/sandbox/probe?mode=escape
+
+### 8. Sandbox probe: a process that never ends
+POST {{base}}/sandbox/probe?mode=spin
+
+### 6. Faults: a slow, flaky code host
+POST {{base}}/admin/faults
+Content-Type: application/json
+
+{"codeHostLatencyMs": 400, "codeHostFailures": 3}
+
+### 3. Faults: whichever worker reaches step 2 first dies there
+POST {{base}}/admin/faults
+Content-Type: application/json
+
+{"crashWorker": "any", "crashAfterStep": 2}
+
+### 13. Faults: the sandbox can't start (verification becomes UNVERIFIED)
+POST {{base}}/admin/faults
+Content-Type: application/json
+
+{"sandboxDown": true}
+
+### Faults off
+DELETE {{base}}/admin/faults
+
+### 3. Run the lease reaper now (it also runs every 5 s)
+POST {{base}}/admin/reaper
+
+### 14. Task suite: 3 issues x 3 runs, graded by the harness; also written to build/evals/
+POST {{base}}/suite/run
+Content-Type: application/json
+
+{"issues": ["ISSUE-101", "ISSUE-102", "ISSUE-103"], "repeats": 3}

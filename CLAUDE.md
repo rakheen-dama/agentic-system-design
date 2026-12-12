@@ -189,4 +189,19 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     discovery, 10/18 checks, right date arithmetic, ~2x slower. ROUTED (code loads tool definitions from the
     customer's message) made the 4B and the 9B call the catalog tool 6/6.
   - Claude structured output needs `additionalProperties: false` on every object; the adapter adds it.
-- Next: agents-and-harnesses, rag, evals, then `problem-breakdowns/support-agent` as the first full assembly.
+- `core-concepts/agents-and-harnesses`: a coding agent fixing bugs in a tiny Java "shop" workspace through 14 components
+  (gateway with a trace-backed budget, task store + fenced run log, workers with leases/heartbeat/reaper, agent loop,
+  tool scope by requester + audience, tool executor with retries + parallel reads + artifacts, path guard incl.
+  symlinks, Docker sandbox via the CLI, run limits incl. a repeat detector keyed on name+args+result, verifier on the
+  original tests, approval gate with fingerprints + allow-list, calibrated compaction, subagent, trace + task suite).
+  Model `qwen3.5:4b`; app on port 8084; compose project `asd-agents-and-harnesses` (Postgres 18.7 on
+  127.0.0.1:25433, Flyway); sandbox image `eclipse-temurin:25-jdk-alpine`. Findings worth reusing:
+  - qwen3.5:4b verified 7/9 suite runs; the misses were the 20-turn cap (16 was too tight). It said "done" on wrong
+    fixes 3 times: verify independently, and only VERIFIED is DONE.
+  - The token estimate runs ~1.5x high on code; calibrate threshold decisions on the last real/estimated ratio, or
+    compaction fires early and (on Ollama) zeroes the prefix cache each time.
+  - Repeat detection must include the result: re-running tests after an edit is progress.
+  - Verify with the original tests: the agent can edit its workspace's tests.
+  - Jackson reads a stored JSON null into a JsonNode field as NullNode: normalise in the record's constructor.
+  - A killed docker client's stdout is closed by `destroyForcibly`: stream output into a buffer and `docker kill` first.
+- Next: rag, evals, then `problem-breakdowns/support-agent` as the first full assembly.

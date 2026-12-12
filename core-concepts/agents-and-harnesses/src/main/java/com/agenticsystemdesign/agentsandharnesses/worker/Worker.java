@@ -1,0 +1,101 @@
+package com.agenticsystemdesign.agentsandharnesses.worker;
+
+import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
+import com.agenticsystemdesign.agentsandharnesses.agent.AgentLoop;
+import com.agenticsystemdesign.agentsandharnesses.agent.SimulatedCrash;
+import com.agenticsystemdesign.agentsandharnesses.task.Task;
+import com.agenticsystemdesign.agentsandharnesses.task.TaskStore;
+import java.time.Duration;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * One worker: claim a task (with a lease), keep the lease alive with a heartbeat while the loop runs, let go when
+ * the loop finishes or pauses. A worker that dies stops heartbeating; its lease runs out and the reaper puts the
+ * task back in the queue for another worker.
+ */
+public class Worker {
+
+    private static final Logger log = LoggerFactory.getLogger("harness");
+
+    private final String name;
+    private final AgentLoop loop;
+    private final TaskStore tasks;
+    private final Duration lease;
+    private final Duration heartbeat;
+
+    public Worker(String name, AgentLoop loop, TaskStore tasks, AgentProperties.Workers config) {
+        this.name = name;
+        this.loop = loop;
+        this.tasks = tasks;
+        this.lease = config.lease();
+        this.heartbeat = config.heartbeat();
+    }
+
+    public String name() {
+        return name;
+    }
+
+    /** Claims the oldest queued task and works on it. Empty when there was nothing to do. */
+    public Optional<AgentLoop.Outcome> runOnce() {
+        return tasks.claimNext(name, lease).map(this::work);
+    }
+
+    /** Claims one particular queued task (tests and the suite). */
+    public Optional<AgentLoop.Outcome> runTask(String taskId) {
+        return tasks.claim(taskId, name, lease).map(this::work);
+    }
+
+    private AgentLoop.Outcome work(Task task) {
+        log.info("{} claimed {} (attempt {})", name, task.id(), task.attempt());
+        Thread beat = Thread.ofVirtual().name(name + "-heartbeat").start(() -> beat(task));
+        try {
+            AgentLoop.Outcome outcome = loop.run(task, name);
+            log.info("{} finished with {}: {}", name, task.id(), outcome);
+            return outcome;
+        } finally {
+            beat.interrupt(); // a crashed worker's heartbeat stops too: that is what lets the lease run out
+        }
+    }
+
+    private void beat(Task task) {
+        try {
+            while (!Thread.currentThread().isInterrupted()) {
+                Thread.sleep(heartbeat);
+                if (!tasks.heartbeat(task.id(), task.attempt(), lease)) {
+                    return; // finished, paused or taken over: nothing left to renew
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Runs {@link #runOnce} until the crash fault "kills" this worker, which then stays down for a while. */
+    void poll(Duration idle, Duration downtime) {
+        while (!Thread.currentThread().isInterrupted()) {
+            try {
+                if (runOnce().isEmpty()) {
+                    Thread.sleep(idle);
+                }
+            } catch (SimulatedCrash crash) {
+                log.warn("{} -- down for {}s, as if its process had died", crash.getMessage(), downtime.toSeconds());
+                sleepQuietly(downtime);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (RuntimeException e) {
+                log.error("{} poll failed", name, e);
+                sleepQuietly(idle);
+            }
+        }
+    }
+
+    private static void sleepQuietly(Duration d) {
+        try {
+            Thread.sleep(d);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}

@@ -1,0 +1,26 @@
+package com.agenticsystemdesign.agentsandharnesses.sandbox;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+
+/**
+ * Runs a command where it can only touch the workspace. The path guard checks the paths the model gives to the file
+ * tools; it can't see what a running test does. The sandbox constrains the process itself, and every child it
+ * starts.
+ */
+public interface Sandbox {
+
+    Result run(Path workspace, List<String> argv, Duration timeout);
+
+    /**
+     * @param unavailable the sandbox couldn't run the command at all (Docker down, image missing): nothing ran
+     * @param command     the exact docker command, for the trace and the demo
+     */
+    record Result(int exitCode, String output, boolean timedOut, boolean unavailable, long ms, String command) {
+
+        public boolean passed() {
+            return !unavailable && !timedOut && exitCode == 0;
+        }
+    }
+}

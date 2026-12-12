@@ -1,0 +1,29 @@
+# Local infrastructure for the agents-and-harnesses module only.
+#   docker compose -f core-concepts/agents-and-harnesses/compose.yaml up -d
+#   docker compose -f core-concepts/agents-and-harnesses/compose.yaml down -v
+# `./gradlew :core-concepts:agents-and-harnesses:bootRun` starts it automatically.
+# Tests do NOT use this file: they use Testcontainers with the same image tag.
+# The sandbox is not a service here: the harness starts one throwaway container per test run (DockerSandbox).
+name: asd-agents-and-harnesses
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: harness
+      POSTGRES_USER: harness
+      POSTGRES_PASSWORD: harness
+    ports:
+      # 25433: the repo's "prefix with 2" rule. context-engineering has 25432; engineering-with-spring-boot uses
+      # 5432 and 5442-5454; nothing uses 25433.
+      - "127.0.0.1:25433:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U harness -d harness"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  data:

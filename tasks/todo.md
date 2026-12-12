@@ -1,3 +1,53 @@
+# core-concepts/agents-and-harnesses
+
+Plan agreed 2026-12-12 (agent-module skill, Phase 2). Decisions: coding fix-it agent over a tiny Java "shop"
+workspace; repeat-call detector inside Run limits (from the lesson's comments); the sandbox smoke test runs real
+Docker in `./gradlew test`. Compose `asd-agents-and-harnesses`, Postgres on 127.0.0.1:25433; app port 8084.
+Sandbox image `eclipse-temurin:25-jdk-alpine` (checked 2026-12-12: java 25.0.5.1, `--network none --read-only`
+blocks writes outside /workspace and DNS, ~6 s per run).
+
+## Build
+
+- [x] Skeleton: settings include, build.gradle.kts, application.yaml, compose.yaml, Flyway V1, Testcontainers
+- [x] 1 Model gateway: scripted / ollama / anthropic (prompt caching), budget, prices, call log
+- [x] 2 Task store & run log: tasks, run_messages, workspace copies, issues.yaml
+- [x] 4 Agent loop (read-only tools first)
+- [x] 6 Tool executor: schema validation, errors back, repair limit, retries + backoff, parallel read-only batches
+- [x] 5 Tool scope: requester (maintainer?) + audience (public issue?) -> toolset
+- [x] 7 Path guard + edit_file (old_text exactly once)
+- [x] 8 Sandbox (docker CLI) + run_tests + /sandbox/probe
+- [x] 9 Run limits: turns, budget, soft/hard deadline, repeat detector, INCOMPLETE with findings
+- [x] 13 Verifier: VERIFIED / NOT_FIXED / UNVERIFIED
+- [x] 10 Approval gate: proposal + fingerprint, release worker, resume, re-ask on drift, destination allow-list
+- [x] 3 Workers, leases (fencing by attempt), heartbeat, reaper, crash fault
+- [x] 11 Working context: artifacts + excerpt, code-built progress note with hysteresis, cached-prefix numbers
+- [x] 12 Subagent: investigate(question) -> findings only
+- [x] 14 Trace + task suite (build/evals)
+- [x] End to end: demo.sh / demo.http against Ollama
+- [ ] Opt-in Anthropic run (claude-haiku-5-5, cap $0.50/run, $2 suite): NOT RUN, no ANTHROPIC_API_KEY in this shell
+
+## Verify
+
+- [x] `./gradlew build` green (scripted only, real Docker sandbox)
+- [x] liveTest against qwen3.5:4b
+- [x] bootRun + full demo once; compose project started
+- [x] code review pass
+
+## Docs
+
+- [x] Module README, root README row, CLAUDE.md "Current state"
+
+## Review (2026-12-12)
+
+Built as planned: 14 components, 46 smoke tests (scripted, Testcontainers Postgres, real Docker sandbox), 3 live
+tests (harness invariants 3/3 in three rounds on qwen3.5:4b), demo.sh run twice end to end, task suite 7/9 verified
+($0.0019 shadow per verified fix), restart-while-waiting checked by hand. Live runs changed: repeat key (+result),
+compaction calibration + min gain, max-turns 16 -> 20, wrap-up wording. Code review: 7 findings + 2 test issues + 2
+minor, all true, all fixed with regression tests (plus NullNode found by one of those tests). Not done: the opt-in
+Anthropic run (no key available).
+
+---
+
 # core-concepts/context-engineering
 
 Plan agreed 2026-12-12 (agent-module skill, Phase 2). Decisions: Postgres for memory (compose `asd-context-engineering`,
