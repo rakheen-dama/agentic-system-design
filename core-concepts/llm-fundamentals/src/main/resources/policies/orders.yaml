@@ -1,0 +1,37 @@
+# Demo orders. Dates are relative to agent.demo.today (2026-12-12).
+- id: A1001        # 12 days after delivery, v2: approve under R2-1
+  category: electronics
+  orderDate: 2026-11-26
+  deliveredDate: 2026-11-30
+  finalSale: false
+  amount: 129.00
+- id: A1002        # 40 days after delivery, v2: approve under R2-1 (45 days); v1's 30 days would deny
+  category: apparel
+  orderDate: 2026-10-29
+  deliveredDate: 2026-11-02
+  finalSale: false
+  amount: 64.50
+- id: A1003        # final sale, 7 days after delivery: approve only through the damage exception R2-3
+  category: home
+  orderDate: 2026-11-28
+  deliveredDate: 2026-12-05
+  finalSale: true
+  amount: 89.99
+- id: A1004        # 72 days after delivery: deny under R2-1
+  category: apparel
+  orderDate: 2026-09-26
+  deliveredDate: 2026-10-01
+  finalSale: false
+  amount: 42.00
+- id: A1005        # gift cards: no refund policy covers them, so the agent escalates without asking the model
+  category: gift-card
+  orderDate: 2026-12-01
+  deliveredDate: 2026-12-01
+  finalSale: false
+  amount: 50.00
+- id: A0901        # ordered in March 2026, so v1 governs; 273 days after delivery: deny under R1-1
+  category: electronics
+  orderDate: 2026-03-10
+  deliveredDate: 2026-03-14
+  finalSale: false
+  amount: 249.00

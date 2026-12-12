@@ -164,8 +164,14 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
 
 ## Current state
 
-- Skeleton only: build logic, conventions, skills (`agent-module`, `module-article`).
-  No modules yet.
-- Next: `core-concepts/llm-fundamentals` (model gateway, tokens, cost, structured
-  output), then agents-and-harnesses, context-engineering, rag, evals, then
+- Build logic, conventions, skills (`agent-module`, `module-article`).
+- `core-concepts/llm-fundamentals`: a refund agent through 11 components (gateway with
+  scripted/ollama/anthropic adapters, run budget, tokens & KV cache, sampler, reasoning,
+  structured output, policy versions, grounding, history, trace, language check).
+  Model `qwen3.5:4b`; no infra (no compose project), app on port 8081.
+  `anthropic-java` 3.21.0 in the catalog. Findings worth reusing:
+  - Ollama 0.40's MLX runner ignores `num_ctx` (no truncation: the app must budget),
+    `num_predict: 0` means unlimited, and `prompt_eval_cached_count` reports prefix-cache reuse.
+  - Schema field order matters: evidence before decision fixed wrong decisions at no cost.
+- Next: agents-and-harnesses, context-engineering, rag, evals, then
   `problem-breakdowns/support-agent` as the first full assembly.

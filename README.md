@@ -16,7 +16,7 @@ execution, idempotency, vector search and more.
 
 | Area | Module | Components | Status |
 |---|---|---|---|
-| Core concepts | LLM fundamentals | model gateway, tokens, cost, structured output | ⚪ planned |
+| Core concepts | [LLM fundamentals](core-concepts/llm-fundamentals) | model gateway, budgets, tokens & KV cache, sampling, reasoning, structured output, grounding, prompt caching, history | 🧪 11 components, build green, live-run on qwen3.5:4b |
 | Core concepts | Agents & harnesses | agent loop, tool registry, permissions & approval, sandbox | ⚪ planned |
 | Core concepts | Context engineering | context assembly, prefix caching, compaction, memory | ⚪ planned |
 | Core concepts | RAG | ingest, hybrid search, permission filtering, freshness | ⚪ planned |

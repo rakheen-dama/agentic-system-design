@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "city": { "type": "string" },
+    "country": { "type": "string" }
+  },
+  "required": ["city", "country"],
+  "additionalProperties": false
+}

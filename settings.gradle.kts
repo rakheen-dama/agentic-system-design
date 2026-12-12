@@ -21,7 +21,7 @@ dependencyResolutionManagement {
 rootProject.name = "agentic-system-design"
 
 // ── Core concepts ────────────────────────────────────────────────────
-// include(":core-concepts:llm-fundamentals")
+include(":core-concepts:llm-fundamentals")
 
 // ── Problem breakdowns ───────────────────────────────────────────────
 // include(":problem-breakdowns:support-agent")

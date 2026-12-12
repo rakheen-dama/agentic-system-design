@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "decision": { "type": "string", "enum": ["APPROVE", "DENY", "ESCALATE"] },
+    "answer": { "type": "string" },
+    "citedClauseId": { "type": "string" },
+    "quote": { "type": "string" }
+  },
+  "required": ["decision", "answer", "citedClauseId", "quote"],
+  "additionalProperties": false
+}

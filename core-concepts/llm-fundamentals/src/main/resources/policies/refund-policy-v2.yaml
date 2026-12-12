@@ -1,0 +1,15 @@
+# Refund policy in force for orders placed from 2026-06-01 (fictional store).
+# Changes from v1: the window grew from 30 to 45 days, final-sale items got a damage exception,
+# refunds are paid faster.
+version: v2
+effectiveFrom: 2026-06-01
+categories: [electronics, apparel, home]
+clauses:
+  - id: R2-1
+    text: Items in the electronics, apparel and home categories can be returned for a full refund within 45 days of delivery.
+  - id: R2-2
+    text: Items marked final sale cannot be returned or refunded, except as described in R2-3.
+  - id: R2-3
+    text: A final-sale item that arrived damaged or defective is eligible for a full refund if the customer reports the damage within 14 days of delivery.
+  - id: R2-4
+    text: Refunds are paid to the original payment method within 5 business days of receiving the return.
