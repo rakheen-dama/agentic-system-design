@@ -1,0 +1,53 @@
+# Returns policy v4 and nearby clauses. `related` links a rule to its exceptions: a wide search returns them together.
+version: RET-v4
+effective: 2026-06-01
+clauses:
+  - id: RET-1
+    title: Standard returns
+    text: Unused items in their original packaging can be returned within 30 days of delivery for a full refund.
+    related: [RET-2, RET-3]
+  - id: RET-2
+    title: Damaged or faulty on arrival
+    text: >-
+      An item that arrived damaged, or did not work when first used, can be returned within 60 days of delivery.
+      The customer reports it on the damage form; photos help but are not required. Packaging does not matter.
+    related: [RET-1, REP-1]
+  - id: RET-3
+    title: Exclusions
+    text: >-
+      In-ear headphones and earbuds cannot be returned once their hygiene seal is opened, unless RET-2 applies.
+      Gift cards and downloadable software cannot be returned.
+    related: [RET-1, RET-2]
+  - id: RET-4
+    title: Refund timing
+    text: Refunds go to the original payment method within 5 business days of the item reaching our warehouse.
+    related: []
+  - id: RET-5
+    title: Courier pickup
+    text: >-
+      The returns portal books a courier pickup. It can only do so once the customer's pickup address is verified;
+      an unverified address stops the return before it is created. Customers verify their address with the code we
+      send by SMS to the phone number on their account.
+    related: [RET-1, RET-2]
+  - id: REP-1
+    title: Replacements
+    text: >-
+      A faulty item inside its warranty can be replaced instead of refunded if the same variant is in stock in the
+      customer's delivery region. Otherwise the customer chooses a refund or a repair.
+    related: [RET-2]
+  - id: SHP-1
+    title: Delivery times
+    text: Standard delivery takes 2-4 business days in metro areas and up to 7 elsewhere.
+    related: []
+  - id: SHP-2
+    title: Express delivery
+    text: Express delivery arrives the next business day when ordered before 13:00.
+    related: []
+  - id: LOY-1
+    title: Loyalty points
+    text: Loyalty points are valid for 12 months and cannot be exchanged for cash.
+    related: []
+  - id: GFT-1
+    title: Gift cards
+    text: Gift cards are valid for 3 years from purchase.
+    related: [RET-3]

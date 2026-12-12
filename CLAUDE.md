@@ -173,5 +173,16 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - Ollama 0.40's MLX runner ignores `num_ctx` (no truncation: the app must budget),
     `num_predict: 0` means unlimited, and `prompt_eval_cached_count` reports prefix-cache reuse.
   - Schema field order matters: evidence before decision fixed wrong decisions at no cost.
-- Next: agents-and-harnesses, context-engineering, rag, evals, then
-  `problem-breakdowns/support-agent` as the first full assembly.
+- `core-concepts/context-engineering`: a returns assistant across two sessions through 12 components (gateway with
+  tool calling + window/budget/step guards, context ledger, deny-by-default tool loop, preload vs lazy, narrow vs
+  wide tools, ALL vs ON_DEMAND definitions, result limiter + evidence, eligibility-gated write tool, case-note
+  memory, append-only case updates + cache lab, compactor MASK/STATE_RECORD/HANDOFF/PROVIDER + survival check,
+  warranty subagent, live context checks). Model `qwen3.5:4b`; app on port 8082; compose project
+  `asd-context-engineering` (Postgres 18.7 on 127.0.0.1:25432, Flyway). Provider compaction uses Claude's
+  on-demand compaction (beta `compact-2026-09-04`, anthropic-java 3.21.0). Findings worth reusing:
+  - Preload the store's *conclusion* (eligibility), not just its inputs (dates/windows): the 4B picked the open window.
+  - On Ollama's MLX runner, a subagent's calls evict the parent's cached prefix (parent re-prefills, ~7-10 s).
+  - Compaction needs hysteresis: a threshold near the fixed context makes every turn compact and kills the cache.
+  - qwen3.5:4b rarely takes the find_tools discovery step (1 of 6); usable context is far below the window
+    (facts used 3/3 at ~650 tokens failed at ~2,900 with distractors).
+- Next: agents-and-harnesses, rag, evals, then `problem-breakdowns/support-agent` as the first full assembly.
