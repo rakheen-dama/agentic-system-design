@@ -3,12 +3,15 @@
 # Same Spring Boot line as engineering-with-spring-boot, so the two repos read alike.
 spring-boot = "4.2.0"
 # Model-access libraries: check the version against this Spring Boot line before adding (CLAUDE.md "Model access").
-# anthropic-java: official Claude SDK, used only inside llm-fundamentals' opt-in AnthropicModel adapter.
+# anthropic-java: official Claude SDK, used only inside each module's opt-in AnthropicModel adapter
+# (llm-fundamentals, context-engineering).
 # Checked 2026-12-12: 3.21.0 is the latest release on Maven Central. It is built on Jackson 2.19.4 and
 # Kotlin stdlib 1.9; Boot 4.2.0's BOM aligns those to jackson-2-bom 2.21.8 and Kotlin 2.4.21 (minor upgrades).
 # Boot itself runs on Jackson 3 (tools.jackson), which lives beside Jackson 2 without conflict.
 # Java: the SDK requires Java 8+ (its v3.21.0 README); here it runs on the Java 25 toolchain (smoke tests and a
 # live run, 2026-12-12). AnthropicModelTest drives it against a local stub server, so `./gradlew build` catches a break.
+# context-engineering, checked 2026-12-12: 3.21.0 has on-demand compaction (BetaCompactionConfig, beta
+# compact-2026-09-04), which the platform docs list for claude-haiku-5-5.
 anthropic-java = "3.21.0"
 
 [libraries]

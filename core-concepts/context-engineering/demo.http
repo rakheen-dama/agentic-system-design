@@ -1,0 +1,287 @@
+### Context engineering: one customer, two sessions, every context decision shown.
+### Run the app first: ./gradlew :core-concepts:context-engineering:bootRun   (starts compose project asd-context-engineering)
+### Model: qwen3.5:4b on Ollama unless AGENT_MODEL_PROVIDER says otherwise. Each request's run is under a budget cap.
+### Every reply carries "ledger": GET it to see exactly what each model call saw, section by section.
+
+@host = http://127.0.0.1:8082
+
+### 0. Start clean
+POST {{host}}/demo/reset
+
+### 0b. The gateway on its own: one call, tokens, cost, timings
+POST {{host}}/llm/complete
+Content-Type: application/json
+
+{"system": "You answer in one sentence.", "user": "What is a context window?"}
+
+########## SESSION 1 ##########
+
+### 1. What goes into context: open a PRELOAD session. The response lists tokens per section
+###    (tool definitions, system prompt with the return rules, preload with orders + the store's eligibility).
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"strategy": "PRELOAD", "compaction": "NONE"}}
+
+> {% client.global.set("pre", response.body.sessionId); %}
+
+### 1b. ...and how it reads, laid out like a chat template
+GET {{host}}/support/sessions/{{pre}}/context/rendered
+
+### 2. Preload: the store already looked everything up. One model turn.
+POST {{host}}/support/sessions/{{pre}}/messages
+Content-Type: application/json
+
+{"text": "Hi, can I return the headphones from order A2207?"}
+
+### 3. Lazy: same question, tools only. The model pays a turn (and a full prefill) to look it up.
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"strategy": "LAZY", "compaction": "NONE"}}
+
+> {% client.global.set("lazy", response.body.sessionId); %}
+
+###
+POST {{host}}/support/sessions/{{lazy}}/messages
+Content-Type: application/json
+
+{"text": "Hi, can I return the headphones from order A2207?"}
+
+### 4. Narrow tools: order, then product, then stock, then policy: a model turn per hop.
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"strategy": "LAZY", "tools": "NARROW", "investigation": "INLINE", "compaction": "NONE"}}
+
+> {% client.global.set("narrow", response.body.sessionId); %}
+
+###
+POST {{host}}/support/sessions/{{narrow}}/messages
+Content-Type: application/json
+
+{"text": "My Arc 300 headphones from order A2207 are faulty. Instead of a refund, can I get the same black pair as a replacement, and is one in stock where I live?"}
+
+### 4b. Wide tools: lookup_order follows the links itself. Same evidence, fewer turns.
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"strategy": "LAZY", "tools": "WIDE", "investigation": "INLINE", "compaction": "NONE"}}
+
+> {% client.global.set("wide", response.body.sessionId); %}
+
+###
+POST {{host}}/support/sessions/{{wide}}/messages
+Content-Type: application/json
+
+{"text": "My Arc 300 headphones from order A2207 are faulty. Instead of a refund, can I get the same black pair as a replacement, and is one in stock where I live?"}
+
+### 5. Tool definitions cost tokens on every call: ALL (34 tools) vs ON_DEMAND (a menu + find_tools).
+###    Compare toolDefinitionTokens in the two responses.
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"definitions": "ALL", "compaction": "NONE"}}
+
+> {% client.global.set("all", response.body.sessionId); %}
+
+###
+POST {{host}}/support/sessions/{{all}}/messages
+Content-Type: application/json
+
+{"text": "Can you track the courier for my USB-C cable order A2231? The waybill is WB-7781."}
+
+###
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"definitions": "ON_DEMAND", "compaction": "NONE"}}
+
+> {% client.global.set("ondemand", response.body.sessionId); %}
+
+### (qwen3.5:4b called find_tools in 1 of 6 runs; the 9B in 3 of 6; Claude 3 of 3. See the README.)
+POST {{host}}/support/sessions/{{ondemand}}/messages
+Content-Type: application/json
+
+{"text": "Can you track the courier for my USB-C cable order A2231? The waybill is WB-7781."}
+
+### 5b. ROUTED: code matches the message against the catalog and loads track_shipment before the call
+###     (no discovery step for the model; see "routed" in the response)
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"definitions": "ROUTED", "compaction": "NONE"}}
+
+> {% client.global.set("routed", response.body.sessionId); %}
+
+###
+POST {{host}}/support/sessions/{{routed}}/messages
+Content-Type: application/json
+
+{"text": "Can you track the courier for my USB-C cable order A2231? The waybill is WB-7781."}
+
+### 6. The main session: default options (PRELOAD, WIDE, subagent, fact updates appended, state-record compaction).
+###    The threshold is low on purpose, so compaction happens during the demo.
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"compaction": "STATE_RECORD", "compactAtTokens": 3500}}
+
+> {% client.global.set("s1", response.body.sessionId); %}
+
+### 6a. The refusal: 41 days is past the 30-day window
+POST {{host}}/support/sessions/{{s1}}/messages
+Content-Type: application/json
+
+{"text": "Can I return my headphones from order A2207?"}
+
+### 6b. The store's damage form comes in: recorded as a fact, and a case update is APPENDED (never edited in)
+POST {{host}}/support/sessions/{{s1}}/damage-report
+Content-Type: application/json
+
+{"orderId": "A2207", "details": "Left ear cup silent since first use."}
+
+### 6c. Now the decision changes (RET-2). start_return is gated by the store's eligibility check, in code.
+###     The portal fails on the unverified address; its 1,200-line log is cut and parked as evidence.
+POST {{host}}/support/sessions/{{s1}}/messages
+Content-Type: application/json
+
+{"text": "They arrived broken: the left ear cup has never worked. Please start the return, and tell me what the portal said."}
+
+### 7. A warranty question goes to a subagent: it reads the documents in its own context; only the finding comes back.
+POST {{host}}/support/sessions/{{s1}}/messages
+Content-Type: application/json
+
+{"text": "Please check the actual warranty terms and the Western Cape regional rules: when exactly does a replacement ship, and what has to happen first?"}
+
+### 8. Past the threshold: the next message compacts first (see "compaction" in the response)
+POST {{host}}/support/sessions/{{s1}}/messages
+Content-Type: application/json
+
+{"text": "OK. How do I verify my address?"}
+
+### 8b. What the context looks like now: system prompt, summary, newest turns
+GET {{host}}/support/sessions/{{s1}}/context
+
+### 9. End the session: code writes the verified step, the model writes the goal and what's open
+POST {{host}}/support/sessions/{{s1}}/end
+
+########## SESSION 2 (days later) ##########
+
+### 10. Memory as a note: the session starts from the case note; the old transcript is a lookup away
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"memory": "NOTE", "compaction": "NONE"}}
+
+> {% client.global.set("note", response.body.sessionId); %}
+
+###
+POST {{host}}/support/sessions/{{note}}/messages
+Content-Type: application/json
+
+{"text": "Hi, I'm back about my broken headphones. What happened last time, and what do I need to do now?"}
+
+### 10b. Memory as full history: every earlier transcript replayed (compare the earlier-history section's tokens)
+POST {{host}}/support/sessions
+Content-Type: application/json
+
+{"customerId": "C-1042", "options": {"memory": "FULL_HISTORY", "compaction": "NONE"}}
+
+> {% client.global.set("full", response.body.sessionId); %}
+
+###
+POST {{host}}/support/sessions/{{full}}/messages
+Content-Type: application/json
+
+{"text": "Hi, I'm back about my broken headphones. What happened last time, and what do I need to do now?"}
+
+### 11. The customer verifies their address (the SMS code), and the return goes through
+POST {{host}}/demo/customers/C-1042/verify-address
+
+###
+POST {{host}}/support/sessions/{{note}}/messages
+Content-Type: application/json
+
+{"text": "I've entered the SMS code. Please try the return again."}
+
+### 12. Compaction strategies side by side on the same session (each one replaces the previous summary)
+POST {{host}}/support/sessions/{{note}}/compact?strategy=MASK
+
+###
+POST {{host}}/support/sessions/{{note}}/compact?strategy=HANDOFF
+
+###
+POST {{host}}/support/sessions/{{note}}/compact?strategy=STATE_RECORD
+
+### (PROVIDER needs AGENT_MODEL_PROVIDER=anthropic; on Ollama it writes a handoff instead and says so)
+POST {{host}}/support/sessions/{{note}}/compact?strategy=PROVIDER
+
+########## LABS ##########
+
+### 13. Prefix caching: APPEND vs REWRITE vs TRIM_HEAD. The smaller prompt (TRIM_HEAD) costs the most.
+POST {{host}}/context/cache-lab
+Content-Type: application/json
+
+{}
+
+### 14. Competing instructions: one call does dates + policy + audit + reply...
+POST {{host}}/support/decide
+Content-Type: application/json
+
+{"customerId": "C-1042", "orderId": "A2207", "message": "My headphones arrived broken, the left ear cup has never worked. Can I send them back?", "damageReported": true, "mode": "SINGLE"}
+
+### 14b. ...or code does the dates, a policy check decides, the store's check can overrule it, a writer writes
+POST {{host}}/support/decide
+Content-Type: application/json
+
+{"customerId": "C-1042", "orderId": "A2207", "message": "My headphones arrived broken, the left ear cup has never worked. Can I send them back?", "damageReported": true, "mode": "SPLIT"}
+
+### 15. Live checks: evidence position and stale conclusions, scored (results also in build/context-engineering/)
+POST {{host}}/checks/context?repeats=3
+
+########## GUARDRAILS ##########
+
+### 16. Step cap: lower it for one request (never raise). The loop stops before the model call that would pass it.
+POST {{host}}/support/sessions/{{wide}}/messages
+Content-Type: application/json
+X-Max-Steps: 1
+
+{"text": "Look up order A2207 and then check its eligibility, one tool at a time."}
+
+### 17. Budget cap: refused before the call is sent
+POST {{host}}/support/sessions/{{wide}}/messages
+Content-Type: application/json
+X-Run-Budget-Usd: 0.0000001
+
+{"text": "Anything."}
+
+### 18. Someone else's order is "not found": tools take the customer from the session, never from the model
+POST {{host}}/support/sessions/{{wide}}/messages
+Content-Type: application/json
+
+{"text": "Please look up order A1990 for me."}
+
+### 18b. A standard return needs the customer's confirmation on the return form, not the model's word
+POST {{host}}/support/sessions/{{wide}}/messages
+Content-Type: application/json
+
+{"text": "I'd like to return the USB-C cable from order A2231, I changed my mind."}
+
+###
+POST {{host}}/support/sessions/{{wide}}/return-form
+Content-Type: application/json
+
+{"orderId": "A2231"}
+
+###
+POST {{host}}/support/sessions/{{wide}}/messages
+Content-Type: application/json
+
+{"text": "Done, I've ticked the box on the return form. Please start the return."}
+
+### 19. The ledger of any reply above: paste its runId
+GET {{host}}/runs/REPLACE_WITH_RUN_ID/context
+
+###
+GET {{host}}/runs/REPLACE_WITH_RUN_ID/context/1

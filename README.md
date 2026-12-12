@@ -18,7 +18,7 @@ execution, idempotency, vector search and more.
 |---|---|---|---|
 | Core concepts | [LLM fundamentals](core-concepts/llm-fundamentals) | model gateway, budgets, tokens & KV cache, sampling, reasoning, structured output, grounding, prompt caching, history | 🧪 11 components, build green, live-run on qwen3.5:4b |
 | Core concepts | Agents & harnesses | agent loop, tool registry, permissions & approval, sandbox | ⚪ planned |
-| Core concepts | Context engineering | context assembly, prefix caching, compaction, memory | ⚪ planned |
+| Core concepts | [Context engineering](core-concepts/context-engineering) | preload vs lazy, narrow vs wide tools, lazy tool definitions, result limits, append-only updates & prefix caching, compaction + survival check, case-note memory, subagents | 🧪 12 components, build green, live-run on qwen3.5:4b |
 | Core concepts | RAG | ingest, hybrid search, permission filtering, freshness | ⚪ planned |
 | Core concepts | Evals | eval sets, graders, LLM judges, comparing versions | ⚪ planned |
 | Problem breakdowns | Support agent | all of the above + durable state + human handoff | ⚪ planned |

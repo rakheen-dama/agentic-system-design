@@ -1,3 +1,62 @@
+# core-concepts/context-engineering
+
+Plan agreed 2026-12-12 (agent-module skill, Phase 2). Decisions: Postgres for memory (compose `asd-context-engineering`,
+127.0.0.1:25432); provider compaction as a 4th Compactor strategy (Claude on-demand compaction, beta
+`compact-2026-09-04`, checked: anthropic-java 3.21.0 has `BetaCompactionConfig`, Haiku 5.5 is supported);
+ContextChecks kept small (~6 live cases). App port 8082.
+
+## Build
+
+- [x] Skeleton: settings include, build.gradle.kts, application.yaml, compose.yaml, Flyway V1, Testcontainers config
+- [x] 1 ModelGateway with tools: Message/ToolCall/ToolDefinition, scripted + ollama + anthropic (beta API, compaction), budget
+- [x] 2 ContextLedger: exact input per call, tokens per section, rendered view
+- [x] 3 ToolRegistry + ToolSchemaValidator + ToolLoop (deny-by-default, repair limit, step cap)
+- [x] 4 ContextAssembler PRELOAD vs LAZY (store fixtures, preload computed in code)
+- [x] 5 Tool shapes NARROW vs WIDE, dependency following, ToolCatalog + find_tools (ALL vs ON_DEMAND)
+- [x] 6 ResultLimiter + EvidenceStore (+ get_evidence)
+- [x] 7 EligibilityCheck (gates start_return) + SINGLE vs SPLIT calls
+- [x] 8 CaseMemory: case note (code + model fields), archive lookup, NOTE vs FULL_HISTORY
+- [x] 9 PromptLayout (append-only facts updates) + CacheLab (APPEND / REWRITE / TRIM_HEAD)
+- [x] 10 Compactor (MASK / STATE_RECORD / HANDOFF / PROVIDER) + SurvivalCheck
+- [x] 11 WarrantyInvestigator subagent (INLINE vs SUBAGENT)
+- [x] 12 ContextChecks (evidence position, stale conclusion), live only
+- [x] End to end: demo.http, run against Ollama, record numbers
+- [x] Opt-in Anthropic run (claude-haiku-5-5, ~$0.05): every comparison, liveTest 3/3, compaction incl. PROVIDER
+
+## Verify
+
+- [x] `./gradlew build` green (scripted only)
+- [x] liveTest against qwen3.5:4b, pass/fail per test
+- [x] bootRun + full demo once; compose project `asd-context-engineering` started
+- [x] code review pass: 6 findings + 1 minor, all true and fixed with regression tests (44 smoke tests); liveTest 3/3 again
+
+## Docs
+
+- [x] Module README, root README row, CLAUDE.md "Current state"
+
+## Review (2026-12-12)
+
+Built as planned: 12 components, 40 smoke tests (scripted, Testcontainers Postgres), 3 live tests (3/3 on
+qwen3.5:4b), full demo.http replayed once (40 requests). Live runs drove nine code changes, each commented and,
+where behaviour, regression-tested (README "Things the live runs changed in the code"): preload the store's
+conclusion; actionable write refusals; RET-5 procedure; transcripts labelled as what was said; note scoped to its
+own session (bug); compaction hysteresis (thrash); survival check counts the portal reference (false negative) and
+reports a rejected handoff's reasons; cache lab per-run prefix; result cap sized for the wide lookup.
+Code review (feature-dev:code-reviewer): checks' sub-runs escaped the budget; transcripts ignored masks; tool
+history sent without tool definitions (Anthropic 400); handler exceptions left tool calls unanswered; start_return
+not idempotent; compaction reservation < its max_tokens; cache lab ended on an assistant turn (prefill). All fixed.
+Claude run (after the PR opened): five more fixes, all tested (schema additionalProperties, output limits for the
+finding and the handoff, portal_log vs records, portal references only for created returns), plus compaction
+falling back to a state record when the summary call can't fit. Security review: LocalOnlyFilter (Origin + Host).
+Deviation from the plan: none in scope. Follow-up (user asked): ROUTED tool definitions (code loads catalog definitions matching the customer's message;
+ToolRegistry.route, smoke test) - 6/6 on qwen3.5:4b and 9b vs ON_DEMAND 1/6 and 3/6. qwen3.5:9b tried as an
+experiment (pricing entry added; default stays 4b): 10/18 checks, right arithmetic, ~2x slower, liveTest 3/3.
+CodeRabbit review (18 inline comments on c02ab44): all true, all fixed with tests (63 smoke tests). The RET-1
+confirmation started as a tool argument; the 4B set it itself on "I changed my mind", so it became a recorded
+return-form fact. V2 migration: unique index on created attempts, portal log column. liveTest 3/3 on the 4B.
+
+---
+
 # core-concepts/llm-fundamentals
 
 Plan agreed 2026-12-12 (agent-module skill, Phase 2). Decisions: shadow-price local tokens as Claude Haiku 5.5,

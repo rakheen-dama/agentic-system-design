@@ -1,0 +1,82 @@
+# Harbour Electronics: a fictional online store. Dates are relative to agent.demo.today, so answers don't drift.
+customers:
+  - id: C-1042
+    name: Jordan
+    region: ZA-WC
+    pickupAddressVerified: false     # the returns portal can't book a courier until this is verified
+  - id: C-2077
+    name: Priya
+    region: ZA-GP
+    pickupAddressVerified: true
+
+orders:
+  - id: A2207
+    customerId: C-1042
+    productId: P-ARC300
+    variant: black
+    price: 189.00
+    deliveredDaysAgo: 41
+  - id: A2188
+    customerId: C-1042
+    productId: P-PULSE
+    variant: white
+    price: 59.00
+    deliveredDaysAgo: 70
+  - id: A2231
+    customerId: C-1042
+    productId: P-CABLE
+    variant: 2m
+    price: 12.00
+    deliveredDaysAgo: 5
+  - id: A1990
+    customerId: C-2077
+    productId: P-ARC300
+    variant: silver
+    price: 189.00
+    deliveredDaysAgo: 12
+
+products:
+  - id: P-ARC300
+    name: Arc 300 over-ear headphones
+    category: headphones-over-ear
+    sellerId: S-SOUNDLINE
+    warrantyPlanId: W-ARC-2Y
+  - id: P-PULSE
+    name: Pulse wireless earbuds
+    category: headphones-in-ear
+    sellerId: S-HARBOUR
+    warrantyPlanId: W-STD-1Y
+  - id: P-CABLE
+    name: USB-C cable
+    category: accessories
+    sellerId: S-HARBOUR
+    warrantyPlanId: W-STD-1Y
+
+sellers:
+  - id: S-SOUNDLINE
+    name: Soundline Audio (marketplace seller)
+    returnPolicyId: RET-v4
+    termsDocument: seller-soundline-terms
+  - id: S-HARBOUR
+    name: Harbour Electronics
+    returnPolicyId: RET-v4
+    termsDocument: null
+
+warrantyPlans:
+  - id: W-ARC-2Y
+    name: Arc manufacturer warranty, 2 years
+    months: 24
+    remedy: repair or replace; refund if neither is possible
+    termsDocument: warranty-arc-2y
+  - id: W-STD-1Y
+    name: Harbour standard warranty, 1 year
+    months: 12
+    remedy: repair or replace
+    termsDocument: null
+
+# Units in stock per product, variant and delivery region (replacements ship from the customer's region).
+stock:
+  - { productId: P-ARC300, variant: black,  region: ZA-WC, units: 3 }
+  - { productId: P-ARC300, variant: black,  region: ZA-GP, units: 0 }
+  - { productId: P-ARC300, variant: silver, region: ZA-GP, units: 5 }
+  - { productId: P-PULSE,  variant: white,  region: ZA-WC, units: 0 }

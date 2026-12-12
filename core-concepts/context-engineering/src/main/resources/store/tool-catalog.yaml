@@ -1,0 +1,75 @@
+# Extra tool definitions for the definitions demo: ALL sends every one on every call; ON_DEMAND sends a menu
+# of names and loads a definition only when find_tools picks it. Running one returns a canned note.
+tools:
+  - name: track_shipment
+    description: "Track a shipment by its waybill number and return the courier's latest scan events."
+    parameters: {"type": "object", "properties": {"waybill": {"type": "string"}}, "required": ["waybill"], "additionalProperties": false}
+  - name: change_delivery_address
+    description: "Change the delivery address of an order that has not shipped yet."
+    parameters: {"type": "object", "properties": {"order_id": {"type": "string"}, "address": {"type": "string"}}, "required": ["order_id", "address"], "additionalProperties": false}
+  - name: cancel_order
+    description: "Cancel an order that has not shipped yet and refund the payment."
+    parameters: {"type": "object", "properties": {"order_id": {"type": "string"}, "reason": {"type": "string"}}, "required": ["order_id", "reason"], "additionalProperties": false}
+  - name: reschedule_delivery
+    description: "Move a booked delivery slot to another day."
+    parameters: {"type": "object", "properties": {"order_id": {"type": "string"}, "date": {"type": "string"}}, "required": ["order_id", "date"], "additionalProperties": false}
+  - name: list_invoices
+    description: "List the tax invoices for a customer's orders in a date range."
+    parameters: {"type": "object", "properties": {"customer_id": {"type": "string"}, "from": {"type": "string"}, "to": {"type": "string"}}, "required": ["customer_id", "from", "to"], "additionalProperties": false}
+  - name: resend_invoice
+    description: "Email a copy of an order's tax invoice to the customer."
+    parameters: {"type": "object", "properties": {"order_id": {"type": "string"}}, "required": ["order_id"], "additionalProperties": false}
+  - name: loyalty_balance
+    description: "Return a customer's loyalty points balance and the points expiring in the next 30 days."
+    parameters: {"type": "object", "properties": {"customer_id": {"type": "string"}}, "required": ["customer_id"], "additionalProperties": false}
+  - name: redeem_points
+    description: "Apply loyalty points to an open basket."
+    parameters: {"type": "object", "properties": {"customer_id": {"type": "string"}, "points": {"type": "integer"}}, "required": ["customer_id", "points"], "additionalProperties": false}
+  - name: gift_card_balance
+    description: "Return the balance and expiry date of a gift card."
+    parameters: {"type": "object", "properties": {"card_number": {"type": "string"}}, "required": ["card_number"], "additionalProperties": false}
+  - name: price_match_check
+    description: "Check whether a competitor's advertised price qualifies for a price match."
+    parameters: {"type": "object", "properties": {"product_id": {"type": "string"}, "competitor_url": {"type": "string"}}, "required": ["product_id", "competitor_url"], "additionalProperties": false}
+  - name: product_specs
+    description: "Return the technical specifications of a product."
+    parameters: {"type": "object", "properties": {"product_id": {"type": "string"}}, "required": ["product_id"], "additionalProperties": false}
+  - name: compare_products
+    description: "Compare the specifications of two products side by side."
+    parameters: {"type": "object", "properties": {"product_a": {"type": "string"}, "product_b": {"type": "string"}}, "required": ["product_a", "product_b"], "additionalProperties": false}
+  - name: store_hours
+    description: "Return the opening hours of a pickup store."
+    parameters: {"type": "object", "properties": {"store_id": {"type": "string"}}, "required": ["store_id"], "additionalProperties": false}
+  - name: find_drop_off_point
+    description: "Find partner drop-off points near a postal code."
+    parameters: {"type": "object", "properties": {"postal_code": {"type": "string"}}, "required": ["postal_code"], "additionalProperties": false}
+  - name: book_installation
+    description: "Book a technician to install a TV mount or sound bar."
+    parameters: {"type": "object", "properties": {"order_id": {"type": "string"}, "date": {"type": "string"}}, "required": ["order_id", "date"], "additionalProperties": false}
+  - name: extended_warranty_quote
+    description: "Quote an extended warranty for a product the customer owns."
+    parameters: {"type": "object", "properties": {"order_id": {"type": "string"}, "years": {"type": "integer"}}, "required": ["order_id", "years"], "additionalProperties": false}
+  - name: update_marketing_preferences
+    description: "Change which marketing emails and messages a customer receives."
+    parameters: {"type": "object", "properties": {"customer_id": {"type": "string"}, "email": {"type": "boolean"}, "sms": {"type": "boolean"}}, "required": ["customer_id", "email", "sms"], "additionalProperties": false}
+  - name: update_contact_details
+    description: "Change a customer's phone number or email address."
+    parameters: {"type": "object", "properties": {"customer_id": {"type": "string"}, "phone": {"type": "string"}, "email": {"type": "string"}}, "required": ["customer_id", "phone", "email"], "additionalProperties": false}
+  - name: verify_pickup_address
+    description: "Start verification of a customer's pickup address (an SMS code to the phone on file)."
+    parameters: {"type": "object", "properties": {"customer_id": {"type": "string"}, "address": {"type": "string"}}, "required": ["customer_id", "address"], "additionalProperties": false}
+  - name: open_complaint
+    description: "Open a formal complaint with the customer care team."
+    parameters: {"type": "object", "properties": {"customer_id": {"type": "string"}, "summary": {"type": "string"}}, "required": ["customer_id", "summary"], "additionalProperties": false}
+  - name: escalate_to_human
+    description: "Hand the conversation to a human support agent with a short summary."
+    parameters: {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"], "additionalProperties": false}
+  - name: firmware_lookup
+    description: "Return the latest firmware version for a product and its release notes."
+    parameters: {"type": "object", "properties": {"product_id": {"type": "string"}}, "required": ["product_id"], "additionalProperties": false}
+  - name: trade_in_quote
+    description: "Quote a trade-in value for an old device."
+    parameters: {"type": "object", "properties": {"device_model": {"type": "string"}, "condition": {"type": "string"}}, "required": ["device_model", "condition"], "additionalProperties": false}
+  - name: stock_alert_subscribe
+    description: "Notify the customer when a product variant is back in stock in their region."
+    parameters: {"type": "object", "properties": {"customer_id": {"type": "string"}, "product_id": {"type": "string"}, "variant": {"type": "string"}}, "required": ["customer_id", "product_id", "variant"], "additionalProperties": false}

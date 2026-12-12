@@ -1,0 +1,96 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8082                    # llm-fundamentals uses 8081
+
+spring:
+  application:
+    name: context-engineering
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-context-engineering)
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:25432/support
+    username: support
+    password: support
+
+agent:
+  model:
+    # scripted (tests, CI) | ollama (default for demos) | anthropic (opt-in, needs ANTHROPIC_API_KEY)
+    provider: ${AGENT_MODEL_PROVIDER:ollama}
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Ollama's num_ctx. Kept modest so the Mac stays usable (CLAUDE.md "Memory"), and small on purpose here:
+    # an 8K window puts every context decision under pressure. Ollama's MLX runner ignores it (llm-fundamentals),
+    # so the app enforces it itself (ContextWindow).
+    context-window: 8192
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    # The model's window is 1M; the app budgets as if it were 8K, so both providers face the same pressure.
+    context-window: 8192
+  # Hard cap per run in US dollars. A run is one request to the module: one customer message and every model call
+  # it causes (tool turns, a subagent, a compaction).
+  budget-usd: ${AGENT_BUDGET_USD:0.50}
+  # Model calls allowed per run, retries, subagent calls and compaction included.
+  max-steps: 12
+  connect-timeout: 5s
+  idle-timeout: 120s
+  response-timeout: 10m
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so the local model carries a shadow price
+  # (Claude Haiku 5.5's rates for prompts up to 100K tokens, checked 2026-12-12 on
+  # https://platform.claude.com/docs/en/about-claude/pricing) to make the cost lessons concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    # The 9B is an experiment (README: the same module on qwen3.5:9b), not the module's model; same shadow price.
+    "[qwen3.5:9b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+  context:
+    # Compact before the active context passes this share of the window, leaving room for the summary call and
+    # the next reply (the lesson: "trigger compaction before the request is full").
+    compact-at: 0.65
+    # Output room every request reserves inside the window.
+    reply-tokens: 1024
+    # A tool result bigger than this is cut before it enters the conversation; the whole output is parked as
+    # evidence the model can fetch by id. Sized for the widest legitimate result: the wide lookup_order is about
+    # 650 estimated tokens, and a 600 cap cut its warranty and stock lines out (found by the smoke test).
+    tool-result-max-tokens: 900
+    # A tool call with bad arguments goes back to the model with the error; after this many failed calls in a
+    # row, the loop stops and hands over to a person.
+    repair-limit: 2
+  demo:
+    # Order fixtures are dated relative to this day, so the demo's answers don't drift with the calendar.
+    today: 2026-12-12
+    # Lets a request lower its own budget or step cap with X-Run-Budget-Usd / X-Max-Steps (never raise them).
+    allow-lower-limits: true
+
+logging:
+  level:
+    llm.calls: INFO
