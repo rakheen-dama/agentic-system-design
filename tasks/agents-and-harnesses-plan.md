@@ -363,3 +363,43 @@ Recommendation: close PR #3 unmerged, with a comment linking this plan and the r
 - /Users/rakheendama/Projects/agentic-system-design/settings.gradle.kts
 - /Users/rakheendama/Projects/agentic-system-design/core-concepts/agents-and-harnesses/src/main/resources/checks.yaml (and the `issues.yaml`, `workspace-template/`, `billing-service-template/`, `sandbox-probe/` folders beside it, to reuse)
 - /Users/rakheendama/Projects/engineering-with-spring-boot/key-technologies/temporal/README.md (Temporal gotchas: `@WorkflowInit`, non-determinism, namespaces)
+
+## WP0 findings (2026-12-13)
+
+Checked on this Mac (Docker Desktop 28.5.1, `desktop-linux` context), with a throwaway compose project
+(`docker compose -p asd-ah-wp0`, then `down -v`). The archived module's project and volumes were not touched.
+
+1. **Dev-server state survives restarts, but not at `/data`.** `temporalio/temporal:1.10.2` runs as uid 1000 and has
+   no `/data`, so a named volume mounted there is root-owned and the server can't create its database
+   (`touch: /data/x: Permission denied`). Mounting the volume on the user's home (`temporal:/home/temporal`,
+   `--db-filename /home/temporal/temporal.db`) works without root: a fresh named volume takes the image directory's
+   owner. A started workflow (`RUNNING`, history 2) and a registered namespace survived both `docker compose restart
+   temporal` and `down` + `up` (container recreated, volume kept). The UI answers on 28233 and gRPC on 27233.
+   `bootRun` against it (compose support off, throwaway project): Flyway V1 applied, workers poll all three queues,
+   the server reports `RatePerSecond 2` on `model-calls`, and a stub run started from the CLI completed.
+2. **The sandbox can run as uid 65534 on a bind mount.** `docker run --user 65534 --network none --read-only
+   --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -v <dir>:/workspace eclipse-temurin:25-jdk-alpine`
+   read and wrote a bind-mounted directory under `/Users/...` (the module's `build/`) and under `/private/tmp`.
+   Docker Desktop's file sharing shows the files as owned by the container user, and new files land on the host as
+   uid 501. So `agent.sandbox.user: "65534"` stands. On native Linux Docker this would fail without a chmod or
+   running as the host uid (what the first build did); the README should say so.
+3. **Every payload round-trips through Temporal's default converter (Jackson 2).** `HarnessPayloadsHardeningTest`
+   round-trips all 24 contract records (EnumSet scope, nested records, nulls, CRLF in a diff, a JSON-null inside an
+   arguments string) and compares them with `equals`. Bytes in history are plain JSON (`"notes":[]`); the Temporal
+   CLI prints an empty list as `null`, the payload doesn't.
+
+Also checked: a plain bean replaces a `@Fallback` bean under constructor injection (how the skeleton's no-ops step
+aside), and time skipping works when the workers come from the app's own `WorkerFactory` on the test environment's
+client (a 3-day `Workflow.sleep` took 355 ms), so C4 and C13 can use the same `Workers` the app uses.
+
+Deviations from section 7, WP0:
+- `WorkspaceRef(editsRunId, baseRevision, editCount)`: the plan's `(baseRevision, editCount)` can't name a
+  subagent's workspace, whose edits belong to the parent run.
+- `Decision.decidedBy` is a `Requester` (name + role resolved at the edge), so the Update validator can check the role
+  without reading config from workflow code.
+- Added the types the listed interfaces need: `Limits`, `InvestigateSpec`, `RunView`, `TaskRecord`, `RebaseResult`,
+  `Issue`, the model port's `ModelRequest`/`ModelReply`/`ChatMessage`/`ToolDefinition`/`ModelCallException`,
+  `SandboxJob`/`SandboxResult`/`SandboxUnavailableException`, `CodeRevision`/`PublishRequest`, `TraceEvent`, a
+  `ToolDefinitions` port (tools -> context builder), and `TaskQueues`. `RecordActivities` gained `recordTask`
+  (seq 0); `ChangeActivities.publish` takes `approvedBy`; `saveOutcome` takes the `TaskSpec` (run_outcomes needs it).
+- Durations in payloads are seconds or millis (the Jackson 2 rule), not `Duration`.

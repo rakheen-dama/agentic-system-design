@@ -1,3 +1,20 @@
+# core-concepts/agents-and-harnesses (rebuild)
+
+Plan: `tasks/agents-and-harnesses-plan.md` (agreed 2026-12-13; section 7 lists the work packages, "WP0 findings"
+records what WP0 checked). Branch `core-concepts/agents-and-harnesses-rebuild`. App port 8085; compose
+`asd-agents-and-harnesses` (Postgres 127.0.0.1:25434, Temporal dev server gRPC 27233, UI 28233).
+
+- [x] WP0 contracts and skeleton: build, compose, Flyway V1, fixtures, `contracts`, TemporalConfig + Workers, stub
+      workflow, test support (HarnessTestSupport, ScriptedModel); risks checked
+- [ ] WP1 gateway (`gateway/`)
+- [ ] WP2 context (`context/`)
+- [ ] WP3 tools and policy (`policy/`, `tools/`)
+- [ ] WP4 sandbox and verifier (`sandbox/`, `verify/`)
+- [ ] WP5 approval and publish (`publish/`)
+- [ ] WP6 durable run (`run/`)
+- [ ] WP7 integration: real beans, core tests C1-C16, H1, H2, H13; delete `skeleton/`
+- [ ] WP8 live runs, demo.sh / demo.http, README, root README row, CLAUDE.md "Current state"
+
 # core-concepts/context-engineering
 
 Plan agreed 2026-12-12 (agent-module skill, Phase 2). Decisions: Postgres for memory (compose `asd-context-engineering`,

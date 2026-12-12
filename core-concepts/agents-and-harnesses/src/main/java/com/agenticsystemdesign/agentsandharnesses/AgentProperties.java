@@ -1,0 +1,89 @@
+package com.agenticsystemdesign.agentsandharnesses;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * The {@code agent.*} settings in application.yaml. Read at intake and by activities; never by workflow code, which
+ * gets what it needs frozen in its input ({@link com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec}) so a
+ * config change can't make a replay diverge.
+ */
+@ConfigurationProperties("agent")
+public record AgentProperties(
+        Temporal temporal,
+        ModelSettings model,
+        Ollama ollama,
+        Anthropic anthropic,
+        double budgetUsd,
+        Duration connectTimeout,
+        Duration responseTimeout,
+        Retry retry,
+        Map<String, Price> pricing,
+        Limits limits,
+        Context context,
+        Tools tools,
+        Sandbox sandbox,
+        Workspace workspace,
+        Admission admission,
+        Approval approval,
+        People people,
+        Subagent subagent,
+        Evals evals) {
+
+    /**
+     * @param modelCallsPerSecond server-side activity rate limit on the {@code model-calls} task queue
+     * @param startupTimeout      how long the workers wait for the Temporal frontend at startup
+     */
+    public record Temporal(String target, String namespace, boolean workersEnabled, Duration startupTimeout,
+                           double modelCallsPerSecond) { }
+
+    public record ModelSettings(String provider, String name, int contextWindow, boolean think) { }
+
+    public record Ollama(String baseUrl) { }
+
+    public record Anthropic(String model, int contextWindow, double budgetUsd, double suiteBudgetUsd) { }
+
+    /** In-process retries, only for responses that cost nothing (429/529, connection refused). */
+    public record Retry(int maxAttempts, Duration baseDelay, Duration maxDelay) { }
+
+    /** US dollars per million tokens. */
+    public record Price(double input, double output, double cacheRead, double cacheWrite, String note) { }
+
+    /** Defaults for {@link com.agenticsystemdesign.agentsandharnesses.contracts.Limits}, frozen per run at intake. */
+    public record Limits(int maxTurns, Duration softDeadline, Duration hardDeadline, int repeatNudgeAt,
+                         int repeatStopAt, int repairLimit, int replyTokens) { }
+
+    /**
+     * @param compactAt              share of the window the prompt may fill before compaction is considered
+     * @param minTurnsLeftToCompact  compaction only pays if at least this many turns remain
+     * @param minGain                compaction must free at least this share of the window
+     * @param keepRecentExchanges    the newest exchanges always stay verbatim
+     * @param artifactThresholdChars a longer tool result becomes an artifact with an excerpt
+     */
+    public record Context(double compactAt, int minTurnsLeftToCompact, double minGain, int keepRecentExchanges,
+                          int artifactThresholdChars) { }
+
+    public record Tools(int maxParallel) { }
+
+    /** @param runtime runc (shared kernel) or runsc (gVisor) */
+    public record Sandbox(String image, String runtime, String user, Duration timeout, String memory, double cpus,
+                          int pidsLimit) { }
+
+    public record Workspace(Path root) { }
+
+    public record Admission(int slotsPerRequester) { }
+
+    /** @param destination the only branch a change may be published to: policy, never the model's choice */
+    public record Approval(Duration timeout, String destination) { }
+
+    /** Identity is a request header here; production uses OIDC. */
+    public record People(List<String> maintainers, List<String> triagers, String suiteBot) { }
+
+    /** @param budgetShare share of the parent's remaining budget the subagent may spend */
+    public record Subagent(int maxTurns, double budgetShare, int findingsMaxChars) { }
+
+    public record Evals(int repeats, Path outputDir) { }
+}

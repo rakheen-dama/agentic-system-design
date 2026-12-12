@@ -1,0 +1,161 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication (and LocalOnlyFilter)
+  port: 8085                    # this repo: 8081, 8082, 8084 (archived first build); sibling repo: 8083, 8090, 8180
+
+spring:
+  application:
+    name: agents-and-harnesses
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-agents-and-harnesses)
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:25434/harness
+    username: harness
+    password: harness
+
+agent:
+  temporal:
+    target: 127.0.0.1:27233     # compose service `temporal` (the dev server's gRPC frontend)
+    namespace: default          # the dev server creates it
+    workers-enabled: true
+    # Spring Boot doesn't wait for the Temporal container (it has no service connection for it), so the workers do.
+    startup-timeout: 2m
+    # Server-side rate limit on the model-calls task queue: model calls per second across every worker, the
+    # laptop's stand-in for a provider's rate limit. Extra calls wait in the queue, not in a retry loop.
+    model-calls-per-second: 2.0
+
+  model:
+    # scripted (tests, CI) | ollama (default for demos) | anthropic (opt-in, needs ANTHROPIC_API_KEY)
+    provider: ${AGENT_MODEL_PROVIDER:ollama}
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Ollama's num_ctx, kept modest so the Mac stays usable (CLAUDE.md "Memory"). Ollama's MLX runner ignores it
+    # (llm-fundamentals), so the app budgets the window itself.
+    context-window: 8192
+    # Thinking off: tool turns, latency (the plan's section 5).
+    think: false
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    # The model's window is far bigger; the harness budgets as if it were 8K so both providers face the same pressure.
+    context-window: 8192
+    # Opt-in runs are capped harder than the default budget below.
+    budget-usd: 0.50
+    suite-budget-usd: 2.00
+  # Hard cap per run in US dollars, subagent included, retries included (worst-case charging).
+  budget-usd: ${AGENT_BUDGET_USD:0.50}
+  connect-timeout: 5s
+  response-timeout: 5m
+  # In-process retries happen only on responses that cost nothing (429/529, connection refused); everything else
+  # is a Temporal activity attempt.
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so the local model carries a shadow price
+  # (Claude Haiku 5.5's rates for prompts up to 100K tokens, checked 2026-12-12 on
+  # https://platform.claude.com/docs/en/about-claude/pricing) to make the cost lessons concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+
+  # Frozen into each run's TaskSpec at intake (contracts.Limits), so a config change never alters a running workflow.
+  limits:
+    # Model turns per run. 16 was too tight on qwen3.5:4b in the first build (13 turns to a passing test).
+    max-turns: 20
+    # Active time only: a run waiting for approval is not running, so the clock stops.
+    soft-deadline: 3m           # the harness asks the model to wrap up
+    hard-deadline: 4m           # the harness cancels the in-flight call and stops the run
+    # The same tool + arguments + result this many times: nudge, then stop.
+    repeat-nudge-at: 3
+    repeat-stop-at: 5
+    # Failed tool calls in a row (garbled arguments, unknown tool) before the run stops as INCOMPLETE.
+    repair-limit: 3
+    # Output room each model call reserves (its max_tokens, and the output half of the worst-case cost).
+    reply-tokens: 1024
+
+  context:
+    # Compact older exchanges into a progress note when the prompt passes this share of the window...
+    compact-at: 0.6
+    # ...but only if at least this many turns are left: close to the end, the cache is worth more than the savings...
+    min-turns-left-to-compact: 3
+    # ...and only if folding frees at least this share of the window (a small fold costs a cache miss and recurs).
+    min-gain: 0.1
+    # The newest exchanges always stay verbatim.
+    keep-recent-exchanges: 2
+    # A tool result longer than this is stored as an artifact; the model gets an excerpt and a reference.
+    artifact-threshold-chars: 2400
+
+  tools:
+    # Read-only calls in one model turn run as parallel activities, at most this many at once.
+    max-parallel: 4
+
+  sandbox:
+    # Checked 2026-12-12: java 25.0.5.1; `--network none --read-only` blocks DNS and writes outside /workspace.
+    image: eclipse-temurin:25-jdk-alpine
+    # runc (Docker's default, a shared kernel) or runsc (gVisor) if it is installed.
+    runtime: runc
+    # Checked 2026-12-13 on Docker Desktop: uid 65534 can write a bind-mounted host directory (plan, "WP0 findings").
+    user: "65534"
+    timeout: 60s
+    memory: 512m
+    cpus: 1.0
+    pids-limit: 128
+
+  workspace:
+    # Throwaway folders the workspace is materialised into, one per activity. Docker Desktop shares /Users and
+    # /private by default, so the sandbox can bind-mount them.
+    root: build/agent-runs
+
+  admission:
+    # Open runs one requester may have at once; the next one waits for a slot.
+    slots-per-requester: 2
+
+  approval:
+    # How long a proposal waits for a maintainer before the run ends as APPROVAL_EXPIRED.
+    timeout: 7d
+    # The only branch a change may be published to: a system policy, never the model's choice.
+    destination: shop/fixes
+
+  # Who may do what. Identity is a request header here; production uses OIDC.
+  people:
+    maintainers: [ "ana" ]      # may change code and approve proposals
+    triagers: [ "tom" ]         # may investigate, never edit
+    # Approves suite runs; the workflow accepts it only on eval runs.
+    suite-bot: suite-bot
+
+  subagent:
+    max-turns: 6
+    # Share of the parent's remaining budget the subagent may spend.
+    budget-share: 0.3
+    findings-max-chars: 1200
+
+  evals:
+    # Each saved issue runs this many times in the suite; results go to build/evals/.
+    repeats: 3
+    output-dir: build/evals
+
+logging:
+  level:
+    llm.calls: INFO
+    harness: INFO
+    io.temporal: WARN

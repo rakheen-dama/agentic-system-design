@@ -1,0 +1,14 @@
+package com.agenticsystemdesign.agentsandharnesses.contracts;
+
+/**
+ * A run as its query shows it (read from workflow state, so it's there without a database).
+ *
+ * @param activeSeconds   active time used so far (excludes waiting for approval)
+ * @param pendingProposal the proposal waiting on a maintainer, or null
+ * @param outcome         set once the run has ended, else null
+ */
+public record RunView(String runId, Phase phase, int turns, double spendUsd, int activeSeconds, ToolScope scope,
+                      WorkspaceRef workspace, Proposal pendingProposal, RunOutcome outcome) {
+
+    public enum Phase { ADMITTING, RUNNING, VERIFYING, AWAITING_APPROVAL, PUBLISHING, FINISHED }
+}
