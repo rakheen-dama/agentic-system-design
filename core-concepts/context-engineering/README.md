@@ -296,6 +296,20 @@ Each is in a comment next to the change and, where it's behaviour, in a smoke te
 - the tool-result cap fits the widest legitimate result (900, not 600);
 - a model compaction that wouldn't fit the window falls back to a state record (seen on the Claude run).
 
+And from CodeRabbit's review of the PR (18 comments, all true, each with a test): the split decision step must match
+the store on the rule as well as the decision; the context checks split what is *left* of the request's budget and
+charge their spend back to it; the survival check reads negations ("never created a return", "was not damaged") and,
+with several orders, checks each order against the sentences that name it; the limiter and `get_evidence` count lines
+the same way; a call that may have been billed (a timeout) is charged; an unreadable Ollama response is a retryable
+failure; ledger call numbers and session appends are safe under concurrency; ending a session writes its note
+first, and from the records alone if the transcript is too long for the note call; evidence ids retry on a
+collision; repeated words don't crash the search tools; reads open no run, and old idle runs are forgotten; at most
+one created return per order (a per-order lock and a unique index); the portal's log is stored with its attempt.
+One of them changed the design: a standard RET-1 return now needs the customer's confirmation that the item is
+unused and in its packaging. As a tool argument, qwen3.5:4b set it to true on "I changed my mind", before the
+customer had said anything about the item, so it is a fact the store records from its return form (like the damage
+form), never the model's word.
+
 And from a code review, each with a regression test: the context checks split the request's budget across their
 cases (instead of each case getting a fresh one); replayed transcripts keep masked results masked; calls whose
 history has tool calls send the tool definitions (the subagent's finding, the handoff; the Anthropic adapter now
@@ -332,7 +346,7 @@ caching of the conversation tail, cache reads reported as `cachedInputTokens`, a
 
 | Command | What | Model |
 |---|---|---|
-| `./gradlew :core-concepts:context-engineering:test` | 50 smoke tests: budget, window and step caps, retries, the ledger's sections, the scripted prefix cache; the tool loop (unknown tools, bad JSON, schema errors, repair limit, turn cap); adapters' tool wire formats (a stub Ollama, the Anthropic request builder); preload vs lazy, narrow vs wide, ALL vs ON_DEMAND vs ROUTED, the result limiter and evidence, write gating, case updates, the subagent's isolation, memory notes and lookups, every compaction strategy and the survival check, the cache lab, split calls; regressions for each live finding above. Postgres via Testcontainers | scripted |
+| `./gradlew :core-concepts:context-engineering:test` | 63 smoke tests: budget, window and step caps, retries, the ledger's sections, the scripted prefix cache; the tool loop (unknown tools, bad JSON, schema errors, repair limit, turn cap); adapters' tool wire formats (a stub Ollama, the Anthropic request builder); preload vs lazy, narrow vs wide, ALL vs ON_DEMAND vs ROUTED, the result limiter and evidence, write gating, case updates, the subagent's isolation, memory notes and lookups, every compaction strategy and the survival check, the cache lab, split calls; regressions for each live finding above. Postgres via Testcontainers | scripted |
 | `./gradlew :core-concepts:context-engineering:liveTest` | 3 tests against the real model: a preloaded answer that starts no return, the damage flow (a failed attempt, never a claimed return) and a checked handoff, APPEND vs REWRITE in the cache | Ollama |
 
 Live runs, 2026-12-12: `qwen3.5:4b` on an M1 Pro, 3/3 (53 s), before and after the review fixes; `qwen3.5:9b`
@@ -348,6 +362,10 @@ Live runs, 2026-12-12: `qwen3.5:4b` on an M1 Pro, 3/3 (53 s), before and after t
   carries on from them.
 - The returns portal and the address check are fakes (`/demo/customers/{id}/verify-address` stands in for the SMS).
 - `X-Run-Budget-Usd` and `X-Max-Steps` can only lower a run's limits.
+- One return per order is enforced by a lock in the app and a unique index in Postgres. With several app instances
+  the index refuses the second record, but by then the (fake) portal has been called twice: a real portal call would
+  need a reservation first.
+- The return form (`/support/sessions/{id}/return-form`) and the damage form stand in for the store's real forms.
 - No authentication: the app binds to loopback, and `LocalOnlyFilter` refuses requests that name another host
   (DNS rebinding) or come from a page on another origin (a cross-site form POST needs no preflight, and
   `/demo/reset` takes no body). Found by a security review; demo.http and curl send no `Origin` and pass.

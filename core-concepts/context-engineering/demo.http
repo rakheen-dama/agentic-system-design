@@ -262,6 +262,24 @@ Content-Type: application/json
 
 {"text": "Please look up order A1990 for me."}
 
+### 18b. A standard return needs the customer's confirmation on the return form, not the model's word
+POST {{host}}/support/sessions/{{wide}}/messages
+Content-Type: application/json
+
+{"text": "I'd like to return the USB-C cable from order A2231, I changed my mind."}
+
+###
+POST {{host}}/support/sessions/{{wide}}/return-form
+Content-Type: application/json
+
+{"orderId": "A2231"}
+
+###
+POST {{host}}/support/sessions/{{wide}}/messages
+Content-Type: application/json
+
+{"text": "Done, I've ticked the box on the return form. Please start the return."}
+
 ### 19. The ledger of any reply above: paste its runId
 GET {{host}}/runs/REPLACE_WITH_RUN_ID/context
 

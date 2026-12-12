@@ -58,6 +58,9 @@ public class SessionStore {
 
     @Transactional
     public int append(String sessionId, Message m) {
+        // Appends to one session run one at a time (the row lock); different sessions don't wait for each other.
+        jdbc.sql("select id from support_session where id = ? for update").param(sessionId).query(String.class)
+                .optional().orElseThrow(() -> new NoSuchElementException("No session " + sessionId));
         int seq = jdbc.sql("select coalesce(max(seq), 0) + 1 from conversation_turn where session_id = ?")
                 .param(sessionId).query(Integer.class).single();
         jdbc.sql("""

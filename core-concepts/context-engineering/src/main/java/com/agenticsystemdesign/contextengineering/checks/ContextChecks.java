@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.contextengineering.checks;
 
+import com.agenticsystemdesign.contextengineering.budget.BudgetExceededException;
 import com.agenticsystemdesign.contextengineering.budget.RunBudget;
 import com.agenticsystemdesign.contextengineering.gateway.Message;
 import com.agenticsystemdesign.contextengineering.gateway.ModelGateway;
@@ -73,12 +74,18 @@ public class ContextChecks {
     public List<CaseResult> run(String runId, int repeats) {
         List<CaseResult> results = new ArrayList<>();
         List<Case> cases = cases();
-        // Each case runs as its own sub-run (6 cases x repeats calls would pass one run's step cap), but the sub-runs
-        // split this request's own limits between them: together they can't spend more than the request may.
+        // Each case runs as its own sub-run (6 cases x repeats calls would pass one run's step cap). The sub-runs
+        // split what is left of this request's budget, and their spend is charged back to it: a reused run id
+        // can't spend its cap again.
         RunBudget.RunTotals limits = budget.totals(runId).orElseThrow();
+        double remaining = limits.budgetUsd() - limits.costUsd() - limits.inFlightUsd();
+        if (remaining <= 0) {
+            throw new BudgetExceededException(runId, limits.costUsd() + limits.inFlightUsd(), 0, limits.budgetUsd());
+        }
+        String invocation = java.util.UUID.randomUUID().toString().substring(0, 6);
         for (Case c : cases) {
-            String caseRun = runId + ":" + c.name();
-            budget.open(caseRun, limits.budgetUsd() / cases.size(), repeats);
+            String caseRun = runId + ":" + invocation + ":" + c.name();
+            budget.open(caseRun, remaining / cases.size(), repeats);
             List<Run> runs = new ArrayList<>();
             for (int i = 0; i < repeats; i++) {
                 List<Message> context = new ArrayList<>(c.context());
@@ -93,6 +100,7 @@ public class ContextChecks {
                         c.acceptable().contains(decision),
                         r.usage().inputTokens(), r.timings().totalMs()));
             }
+            budget.chargeFromSubRun(runId, budget.totals(caseRun).map(RunBudget.RunTotals::costUsd).orElse(0.0));
             results.add(new CaseResult(c.name(), c.group(), c.acceptable(),
                     gateway.estimateTokens(c.context(), List.of()), (int) runs.stream().filter(Run::passed).count(),
                     runs.size(), runs));

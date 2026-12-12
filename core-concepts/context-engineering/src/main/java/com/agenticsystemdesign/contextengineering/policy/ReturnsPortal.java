@@ -20,8 +20,6 @@ public class ReturnsPortal {
     public record Result(boolean created, String reference, String detail, String log) { }
 
     private final Set<String> verifiedAddresses = ConcurrentHashMap.newKeySet();
-    /** The latest processing log per order. In memory: a restart (or a demo reset) loses it, the attempts don't. */
-    private final java.util.Map<String, String> logs = new ConcurrentHashMap<>();
 
     /** The customer confirmed their address with the SMS code (the demo's stand-in for that flow). */
     public void verifyAddress(String customerId) {
@@ -30,11 +28,6 @@ public class ReturnsPortal {
 
     public void reset() {
         verifiedAddresses.clear();
-        logs.clear();
-    }
-
-    public java.util.Optional<String> lastLog(String orderId) {
-        return java.util.Optional.ofNullable(logs.get(orderId));
     }
 
     public boolean addressVerified(Customer customer) {
@@ -49,9 +42,7 @@ public class ReturnsPortal {
         String detail = ok
                 ? "Return %s created for %s; courier collection booked.".formatted(ref, order.id())
                 : "Pickup address for %s could not be verified. No return was created.".formatted(customer.id());
-        String log = log(order, ref, ok);
-        logs.put(order.id(), log);
-        return new Result(ok, ok ? ref : null, detail, log);
+        return new Result(ok, ok ? ref : null, detail, log(order, ref, ok));
     }
 
     /** About 1,200 lines of routine processing, then the line that matters. */

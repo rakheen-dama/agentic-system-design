@@ -29,6 +29,9 @@ public class RunInterceptor implements HandlerInterceptor {
         if (request.getAttribute(RUN_ID) != null) {
             return true; // an async or error dispatch of a request that already has its run
         }
+        if ("GET".equals(request.getMethod())) {
+            return true; // reads make no model calls, so they get no run (it would sit in memory for nothing)
+        }
         String runId = request.getHeader("X-Run-Id");
         if (runId == null || runId.isBlank() || !runId.matches("[A-Za-z0-9._-]{1,64}")) {
             runId = "run-" + UUID.randomUUID().toString().substring(0, 8);

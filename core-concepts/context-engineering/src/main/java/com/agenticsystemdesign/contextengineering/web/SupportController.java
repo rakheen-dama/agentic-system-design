@@ -58,6 +58,14 @@ class SupportController {
         return agent.reportDamage(id, body.orderId(), body.details());
     }
 
+    record ReturnForm(String orderId) { }
+
+    /** The customer ticked "unused, in its original packaging" on the store's return form. */
+    @PostMapping("/sessions/{id}/return-form")
+    Map<String, Object> returnForm(@PathVariable String id, @RequestBody ReturnForm body) {
+        return agent.confirmUnused(id, body.orderId());
+    }
+
     @PostMapping("/sessions/{id}/compact")
     Compactor.Report compact(@PathVariable String id, @RequestParam CompactionStrategy strategy,
                              @RequestAttribute(RunInterceptor.RUN_ID) String runId) {

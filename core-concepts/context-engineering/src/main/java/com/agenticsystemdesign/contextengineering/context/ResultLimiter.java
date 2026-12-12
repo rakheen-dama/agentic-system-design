@@ -41,7 +41,7 @@ public class ResultLimiter {
             return new Limited(result, null, tokens, tokens);
         }
         String id = records.saveEvidence(sessionId, toolName, result, tokens);
-        String[] lines = result.split("\n", -1);
+        String[] lines = result.split("\n"); // as get_evidence counts them: no empty line after the last newline
         List<String> head = take(lines, 0, 1, maxTokens / 4);
         List<String> tail = take(lines, lines.length - 1, -1, maxTokens * 3 / 4 - 60).reversed();
         int omitted = lines.length - head.size() - tail.size();

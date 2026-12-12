@@ -6,6 +6,7 @@ import com.agenticsystemdesign.contextengineering.gateway.ModelRequest;
 import com.agenticsystemdesign.contextengineering.memory.CaseRecords.CaseNote;
 import com.agenticsystemdesign.contextengineering.memory.CaseRecords.ReturnAttempt;
 import com.agenticsystemdesign.contextengineering.memory.SessionStore.Session;
+import com.agenticsystemdesign.contextengineering.tokens.ContextOverflowException;
 import com.agenticsystemdesign.contextengineering.tools.SupportTools;
 import java.util.List;
 import java.util.Optional;
@@ -57,15 +58,21 @@ public class CaseNoteWriter {
                 : attempts.getLast().render();
 
         String transcript = SupportTools.transcript(sessions.turns(session.id(), 0));
-        var response = gateway.complete(ModelRequest.of(runId, "case-note", List.of(
-                Message.system("You write case notes for a support team. Be brief: one sentence per field."),
-                Message.user("""
-                        Conversation:
-                        %s
-
-                        Write the customer's goal, and what is still open for the next agent.""".formatted(transcript))
-                        .withSection("transcript"))).withMaxOutputTokens(200).withSchema(schema));
-        JsonNode fields = parse(response.content());
+        JsonNode fields;
+        try {
+            var response = gateway.complete(ModelRequest.of(runId, "case-note", List.of(
+                    Message.system("You write case notes for a support team. Be brief: one sentence per field."),
+                    Message.user("Conversation:\n" + transcript
+                            + "\n\nWrite the customer's goal, and what is still open for the next agent.")
+                            .withSection("transcript"))).withMaxOutputTokens(200).withSchema(schema));
+            fields = parse(response.content());
+        } catch (ContextOverflowException e) {
+            // The whole transcript (compaction hides turns from the context, not from the store) can outgrow the
+            // window. The verified fields don't need the model, so the note is still written.
+            fields = json.createObjectNode()
+                    .put("goal", "(not written: the conversation was too long for the note call; see " + session.id() + ")")
+                    .put("still_open", "(not written; the last verified step above is from the store's records)");
+        }
         CaseNote note = new CaseNote(0, session.customerId(), order, session.id(),
                 text(fields, "goal", "(the model gave no goal)"), verified,
                 text(fields, "still_open", "(the model gave nothing)"),

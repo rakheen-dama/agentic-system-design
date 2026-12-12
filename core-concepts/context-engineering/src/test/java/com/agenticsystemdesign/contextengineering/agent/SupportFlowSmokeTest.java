@@ -147,12 +147,16 @@ class SupportFlowSmokeTest extends SpringSmokeTest {
         assertThat(records.attempts("C-1042")).singleElement().satisfies(a -> assertThat(a.outcome()).isEqualTo("FAILED"));
 
         String log = results.get(1);
-        assertThat(log).contains("lines cut", "ADDRESS_NOT_VERIFIED");
+        assertThat(log).contains("lines cut", "of 1203 lines", "ADDRESS_NOT_VERIFIED"); // same count as get_evidence
+        // PR review: the log is stored with its attempt, so a restarted portal (here: a reset) still has it.
+        portal.reset();
         Matcher id = Pattern.compile("E-[0-9a-f]{6}").matcher(log);
         assertThat(id.find()).isTrue();
         model.enqueueToolCall("get_evidence", "{\"evidence_id\":\"" + id.group() + "\",\"from_line\":1,\"max_lines\":3}")
                 .enqueueReply("ok");
         assertThat(toolResults(say(s, "What did the log say at the start?")).getFirst()).contains("lines 1-3 of 1203");
+        model.enqueueToolCall("portal_log", "{\"order_id\":\"A2207\"}").enqueueReply("ok");
+        assertThat(toolResults(say(s, "Show me the portal log again.")).getFirst()).contains("ADDRESS_NOT_VERIFIED");
     }
 
     /** Review finding: a second start_return for an order that already has a return creates nothing. */
@@ -168,6 +172,59 @@ class SupportFlowSmokeTest extends SpringSmokeTest {
         assertThat(toolResults(reply).get(0)).contains("CREATED");
         assertThat(toolResults(reply).get(1)).contains("A return already exists for A2207");
         assertThat(records.attempts("C-1042")).hasSize(1);
+    }
+
+    /**
+     * PR review, then a live run: a standard return needs the customer's confirmation that the item is unused and
+     * packaged, and the model can't supply it (the 4B set a confirmation flag itself on "I changed my mind").
+     */
+    @Test
+    void aStandardReturnWaitsForTheCustomersConfirmationOnTheForm() {
+        portal.verifyAddress("C-1042");
+        String s = open(options(Strategy.PRELOAD, ToolShape.WIDE));
+        model.enqueueToolCall("start_return", "{\"order_id\":\"A2231\",\"reason\":\"changed my mind\"}")
+                .enqueueToolCall("start_return", "{\"order_id\":\"A2231\",\"reason\":\"x\",\"confirmed_unused\":true}")
+                .enqueueReply("Please confirm on the return form.");
+        var reply = say(s, "Please return the cable, I changed my mind.");
+        assertThat(toolResults(reply).get(0)).contains("NEEDS_INFO", "return form").doesNotContain("damage form");
+        assertThat(toolResults(reply).get(1)).contains("unknown argument 'confirmed_unused'");
+        assertThat(records.attempts("C-1042")).isEmpty();
+
+        agent.confirmUnused(s, "A2231");
+        model.enqueueToolCall("start_return", "{\"order_id\":\"A2231\",\"reason\":\"changed my mind\"}")
+                .enqueueReply("Done.");
+        assertThat(toolResults(say(s, "Done, I ticked the box.")).getFirst()).contains("CREATED");
+    }
+
+    /** PR review: the database refuses a second created return for an order, whatever the app does. */
+    @Test
+    void theDatabaseAllowsOneCreatedReturnPerOrder() {
+        records.recordAttempt("s", "C-1042", "A2207", "CREATED", "RET-2", "Return R-AAAAAA created.", null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> records.recordAttempt("s", "C-1042", "A2207",
+                "CREATED", "RET-2", "Return R-BBBBBB created.", null))
+                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+    }
+
+    /** PR review: repeated words in a query don't crash the search tools. */
+    @Test
+    void repeatedWordsInAQueryAreFine() {
+        String s = open(new SessionOptions(null, null, Definitions.ON_DEMAND, null, null, null, null,
+                CompactionStrategy.NONE, null));
+        model.enqueueToolCall("search_cases", "{\"query\":\"return return\"}")
+                .enqueueToolCall("find_tools", "{\"query\":\"track track shipment\"}")
+                .enqueueReply("ok");
+        var reply = say(s, "Anything from before?");
+        assertThat(toolResults(reply)).noneSatisfy(r -> assertThat(r).startsWith("ERROR"));
+        assertThat(toolResults(reply).get(1)).contains("track_shipment");
+    }
+
+    /** PR review: reads make no model calls, so they open no run. */
+    @Test
+    void aReadOpensNoRun() throws Exception {
+        String s = open(SessionOptions.DEFAULTS);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/support/sessions/" + s + "/context"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().doesNotExist("X-Run-Id"));
     }
 
     @Test

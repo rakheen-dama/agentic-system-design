@@ -71,11 +71,13 @@ public class ContextLedger implements CallObserver {
         for (Message m : request.messages()) {
             sections.merge(m.section(), TokenEstimator.estimate(m, charsPerToken), Integer::sum);
         }
-        entries.add(new Entry(entries.size() + 1, request.purpose(), response.model(), request.messages().size(),
-                request.tools().stream().map(ToolDefinition::name).toList(), sections, response.usage(),
-                response.costUsd(), response.timings().totalMs(),
-                response.toolCalls().stream().map(ToolCall::name).toList(), String.valueOf(response.finishReason()),
-                request));
+        synchronized (entries) { // two requests on one run must not take the same call number
+            entries.add(new Entry(entries.size() + 1, request.purpose(), response.model(), request.messages().size(),
+                    request.tools().stream().map(ToolDefinition::name).toList(), sections, response.usage(),
+                    response.costUsd(), response.timings().totalMs(),
+                    response.toolCalls().stream().map(ToolCall::name).toList(),
+                    String.valueOf(response.finishReason()), request));
+        }
     }
 
     public List<Entry> calls(String runId) {

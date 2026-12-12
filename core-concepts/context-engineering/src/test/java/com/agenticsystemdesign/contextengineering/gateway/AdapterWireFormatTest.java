@@ -71,6 +71,30 @@ class AdapterWireFormatTest {
         }
     }
 
+    /** PR review: a 200 whose body isn't JSON is a retryable model failure, not an unhandled exception. */
+    @Test
+    void anUnreadableOllamaResponseIsARetryableModelFailure() throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/chat", exchange -> {
+            byte[] body = "{\"message\":{\"role\":\"assist".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            var model = new OllamaModel(RestClient.builder(), JSON, "http://127.0.0.1:" + server.getAddress().getPort(),
+                    "qwen3.5:4b", 8192, Duration.ofSeconds(2), Duration.ofSeconds(5));
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> model.complete(ModelRequest.of("r", "t", CONVERSATION)))
+                    .isInstanceOfSatisfying(ModelException.class, e -> {
+                        assertThat(e.retryable()).isTrue();
+                        assertThat(e.maybeBilled()).isTrue();
+                    });
+        } finally {
+            server.stop(0);
+        }
+    }
+
     @Test
     void anthropicPairsToolUseWithToolResultAndAddsTheCompactionHeaderWhenABlockIsCarried() {
         var model = new AnthropicModel(AnthropicOkHttpClient.builder().apiKey("test").build(), JSON,

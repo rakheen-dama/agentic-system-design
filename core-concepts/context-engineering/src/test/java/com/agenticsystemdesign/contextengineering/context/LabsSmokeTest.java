@@ -41,6 +41,16 @@ class LabsSmokeTest extends SpringSmokeTest {
         assertThat(text(model.received().getFirst())).contains("closed 11 days ago");
     }
 
+    /** PR review: the right decision under the wrong rule is overruled too (the writer gets the rule's text). */
+    @Test
+    void theRightDecisionUnderTheWrongRuleIsOverruled() {
+        budget.open("rule", null, null);
+        model.enqueueReply("{\"rule\":\"RET-1\",\"decision\":\"ELIGIBLE\",\"facts_used\":[]}").enqueueReply("Yes.");
+        var r = decisions.decide("rule", "C-1042", "A2207", "They arrived broken.", true, DecisionDemo.Mode.SPLIT);
+        assertThat(r.clause()).isEqualTo("RET-2");
+        assertThat(text(model.lastRequest())).contains("RET-2");
+    }
+
     @Test
     void theSingleCallSeesRawDatesAndNoComputedWindows() {
         budget.open("single", null, null);
@@ -52,16 +62,21 @@ class LabsSmokeTest extends SpringSmokeTest {
                 .doesNotContain("days left");
     }
 
-    /** Review finding: the checks' per-case runs share the request's budget instead of each getting a fresh one. */
+    /** Review findings: the checks' sub-runs split what's left of the request's budget, and charge it back. */
     @Test
-    void theChecksSplitTheRequestsBudgetAcrossTheirCases() {
+    void theChecksSpendComesOutOfTheRequestsBudget() {
         budget.open("checks", 0.06, null);
         model.respondWith(r -> com.agenticsystemdesign.contextengineering.gateway.ScriptedModel
                 .reply("{\"decision\":\"ELIGIBLE\",\"rule\":\"RET-2\",\"reason\":\"r\"}"));
-        checks.run("checks", 2);
-        var caseRun = budget.totals("checks:stale-no-update").orElseThrow();
-        assertThat(caseRun.budgetUsd()).isEqualTo(0.01);
-        assertThat(caseRun.maxSteps()).isEqualTo(2);
+        checks.run("checks", 1);
+        assertThat(budget.totals("checks").orElseThrow().costUsd()).isPositive();
+
+        budget.open("spent", 0.001, null);
+        budget.chargeFromSubRun("spent", 0.001);
+        int before = model.received().size();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> checks.run("spent", 1))
+                .isInstanceOf(com.agenticsystemdesign.contextengineering.budget.BudgetExceededException.class);
+        assertThat(model.received()).hasSize(before);
     }
 
     @Test

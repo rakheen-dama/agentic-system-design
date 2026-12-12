@@ -67,7 +67,7 @@ class DemoController {
                 "{\"order_id\":\"A2207\",\"reason\":\"faulty on arrival\"}"), "{\"order_id\":\"A2207\",\"reason\":\"faulty on arrival\"}");
         sessions.append(id, Message.assistant("", List.of(call)));
         ReturnAttempt attempt = records.recordAttempt(id, customer, "A2207", "FAILED", "RET-2",
-                "Pickup address for C-1042 could not be verified. No return was created.");
+                "Pickup address for C-1042 could not be verified. No return was created.", null);
         sessions.append(id, Message.toolResult(call, "Return attempt %d: FAILED. %s".formatted(attempt.id(),
                 attempt.detail())));
         sessions.append(id, Message.assistant("Your headphones qualify under our damaged-on-arrival rule, but the "

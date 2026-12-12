@@ -28,9 +28,12 @@ class GatewaySmokeTest {
     final ContextLedger ledger = new ContextLedger(4.0);
     final List<Duration> slept = new ArrayList<>();
 
+    RunBudget gatewayBudget;
+
     DefaultModelGateway gateway(double budgetUsd, int window) {
         ScriptedModel m = window == 8192 ? model : new ScriptedModel(window);
-        return new DefaultModelGateway(m, new RunBudget(budgetUsd, 10), new PriceTable(Map.of("scripted", PRICE)),
+        gatewayBudget = new RunBudget(budgetUsd, 10);
+        return new DefaultModelGateway(m, gatewayBudget, new PriceTable(Map.of("scripted", PRICE)),
                 new Retry(3, Duration.ofMillis(10), Duration.ofMillis(100)), slept::add, ledger);
     }
 
@@ -57,6 +60,41 @@ class GatewaySmokeTest {
         assertThat(r.content()).isEqualTo("ok");
         assertThat(slept).hasSize(1);
         assertThat(slept.getFirst()).isGreaterThanOrEqualTo(Duration.ofMillis(50));
+    }
+
+    /** PR review: a call that may have been billed (a timeout) is charged; a refused connection is not. */
+    @Test
+    void aTimeoutIsChargedItsWorstCaseARefusedConnectionNothing() {
+        var gateway = gateway(1.0, 8192);
+        model.enqueueFailure(ModelException.network("timed out", new java.net.SocketTimeoutException()))
+                .enqueueReply("ok");
+        gateway.complete(ModelRequest.of("timeout", "t", List.of(Message.user("hi"))));
+        model.enqueueFailure(ModelException.network("refused", new java.net.ConnectException())).enqueueReply("ok");
+        gateway.complete(ModelRequest.of("refused", "t", List.of(Message.user("hi"))));
+        var budget = gatewayBudget;
+        assertThat(budget.totals("timeout").orElseThrow().costUsd())
+                .isGreaterThan(budget.totals("refused").orElseThrow().costUsd());
+    }
+
+    /** PR review: concurrent calls on one run must each get their own call number. */
+    @Test
+    void concurrentCallsOnOneRunGetDistinctLedgerNumbers() {
+        var request = ModelRequest.of("busy", "t", List.of(Message.user("hi")));
+        java.util.stream.IntStream.range(0, 200).parallel()
+                .forEach(i -> ledger.onCall(request, ScriptedModel.reply("ok")));
+        assertThat(ledger.calls("busy")).extracting(ContextLedger.Entry::call).doesNotHaveDuplicates().hasSize(200);
+    }
+
+    /** PR review: runs are bounded, so a long-lived process doesn't keep every request's run forever. */
+    @Test
+    void theOldestIdleRunsAreForgotten() {
+        var budget = new RunBudget(1.0, 10);
+        budget.open("first", null, null);
+        for (int i = 0; i < 10_000; i++) {
+            budget.open("run-" + i, null, null);
+        }
+        assertThat(budget.totals("first")).isEmpty();
+        assertThat(budget.totals("run-9999")).isPresent();
     }
 
     @Test

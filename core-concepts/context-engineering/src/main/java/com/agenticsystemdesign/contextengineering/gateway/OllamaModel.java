@@ -73,6 +73,9 @@ public class OllamaModel implements ModelAdapter {
         } catch (ResourceAccessException e) {
             throw ModelException.network("Ollama is not reachable at " + baseUrl + " (is `ollama serve` running?)",
                     e);
+        } catch (tools.jackson.core.JacksonException e) {
+            // A 200 whose body isn't JSON (cut off mid-response): retryable, and it may have used the model.
+            throw ModelException.network("Ollama's response could not be read: " + e.getOriginalMessage(), e);
         }
     }
 

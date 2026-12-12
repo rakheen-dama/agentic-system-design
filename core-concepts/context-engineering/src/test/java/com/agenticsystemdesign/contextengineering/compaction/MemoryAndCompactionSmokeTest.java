@@ -12,6 +12,7 @@ import com.agenticsystemdesign.contextengineering.gateway.Message;
 import com.agenticsystemdesign.contextengineering.gateway.ModelRequest;
 import com.agenticsystemdesign.contextengineering.gateway.ScriptedModel;
 import com.agenticsystemdesign.contextengineering.memory.CaseRecords.CaseNote;
+import com.agenticsystemdesign.contextengineering.memory.SessionStore;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -68,7 +69,7 @@ class MemoryAndCompactionSmokeTest extends SpringSmokeTest {
         String s = open(SessionOptions.DEFAULTS);
         model.enqueueToolCall("portal_log", "{\"order_id\":\"A2207\"}").enqueueReply("ok");
         var reply = say(s, "What did the portal say last time?");
-        assertThat(reply.added().get(1).content()).contains("no longer available", "FAILED")
+        assertThat(reply.added().get(1).content()).contains("recorded no log", "FAILED")
                 .doesNotContain("No return attempt has been made");
     }
 
@@ -100,12 +101,64 @@ class MemoryAndCompactionSmokeTest extends SpringSmokeTest {
     @Test
     void aCreatedReturnSurvivesWhenTheSummaryNamesItsReference() {
         records.recordAttempt("s-x", "C-1042", "A2207", "CREATED", "RET-2",
-                "Return R-3AE758 created for A2207; courier collection booked.");
+                "Return R-3AE758 created for A2207; courier collection booked.", null);
         var check = survival.check("Order A2207: return ticket R-3AE758 is open, courier booked.", "C-1042",
                 java.util.List.of("A2207"));
         assertThat(check.missing()).isEmpty();
         assertThat(survival.check("Order A2207: the customer asked about a return.", "C-1042",
                 java.util.List.of("A2207")).missing()).contains("return attempt 1 created a return");
+    }
+
+    /** PR review: negated claims and denials aren't preserved facts or contradictions. */
+    @Test
+    void negationsAreReadAsNegations() {
+        String s = open(SessionOptions.DEFAULTS);
+        agent.reportDamage(s, "A2207", "Left ear cup silent.");
+        records.recordAttempt(s, "C-1042", "A2207", "FAILED", "RET-2", "Address not verified.", null);
+        var right = survival.check("Order A2207 arrived damaged. Return attempt failed: the portal never created a return.",
+                "C-1042", java.util.List.of("A2207"));
+        assertThat(right.passed()).isTrue();
+        var denial = survival.check("Order A2207 was not damaged. Return attempt failed: no return was created.",
+                "C-1042", java.util.List.of("A2207"));
+        assertThat(denial.missing()).contains("damage on arrival reported for A2207");
+        assertThat(SurvivalCheck.affirmsDamage("the left ear cup never worked")).isTrue();
+    }
+
+    /** PR review: with two orders, each order's outcome must be stated about that order. */
+    @Test
+    void oneOrdersOutcomeCannotStandInForAnothers() {
+        records.recordAttempt("s-y", "C-1042", "A2207", "FAILED", "RET-2", "Address not verified.", null);
+        records.recordAttempt("s-y", "C-1042", "A2188", "CREATED", "RET-2", "Return R-ABC123 created.", null);
+        var swapped = survival.check("A2207: return created. A2188: address verification failed, no return.",
+                "C-1042", java.util.List.of("A2207", "A2188"));
+        assertThat(swapped.passed()).isFalse();
+        assertThat(swapped.contradictions()).anySatisfy(c -> assertThat(c).contains("for A2207"));
+        var right = survival.check("A2207: return failed, address not verified. A2188: return R-ABC123 created.",
+                "C-1042", java.util.List.of("A2207", "A2188"));
+        assertThat(right.passed()).isTrue();
+    }
+
+    /** PR review: a transcript too long for the note call still gets its note, and the session closes. */
+    @Test
+    void aSessionTooLongForTheNoteCallStillGetsANote() {
+        String s = sessionWithHistory(CompactionStrategy.NONE, null);
+        sessions.append(s, Message.user("word ".repeat(9_000)).withSection("customer"));
+        var end = agent.end("run-end", s);
+        CaseNote note = (CaseNote) end.get("note");
+        assertThat(note.lastVerifiedStep()).contains("FAILED");
+        assertThat(note.goal()).contains("not written");
+        assertThat(sessions.get(s).ended()).isTrue();
+    }
+
+    /** PR review: concurrent appends to one session get distinct sequence numbers. */
+    @Test
+    void concurrentAppendsToOneSessionDontCollide() {
+        String s = open(SessionOptions.DEFAULTS);
+        int before = sessions.turns(s, 0).size();
+        java.util.stream.IntStream.range(0, 20).parallel()
+                .forEach(i -> sessions.append(s, Message.user("m" + i).withSection("customer")));
+        assertThat(sessions.turns(s, 0)).hasSize(before + 20)
+                .extracting(SessionStore.Turn::seq).doesNotHaveDuplicates();
     }
 
     /** Regression (found live): a damage report filed in one session must not earn another session a note. */

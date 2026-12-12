@@ -158,11 +158,34 @@ public class SupportAgent {
         return out;
     }
 
+    /**
+     * The store's return form: the customer confirms the item is unused and in its original packaging (needed for a
+     * standard RET-1 return). Recorded as a fact, never taken from the model.
+     */
+    public Map<String, Object> confirmUnused(String sessionId, String orderId) {
+        Session session = sessions.get(sessionId);
+        Order order = store.order(orderId).filter(o -> o.customerId().equals(session.customerId()))
+                .orElseThrow(() -> new NoSuchElementException("No order " + orderId + " for this customer"));
+        records.recordReport(sessionId, session.customerId(), order.id(), "UNUSED_IN_PACKAGING",
+                "Customer confirmed on the return form: unused, in its original packaging.");
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("recorded", "unused and in its packaging, for " + order.id());
+        if (session.options().factUpdates() == FactUpdates.APPEND) {
+            Message update = Message.user("Case update from the store's systems (current): the customer confirmed on "
+                    + "the return form that " + order.id() + " is unused and in its original packaging.")
+                    .withSection("case-update");
+            sessions.append(sessionId, update);
+            out.put("appended", update.content());
+        }
+        return out;
+    }
+
     /** Ends the session and writes a case note if it earned one. */
     public Map<String, Object> end(String runId, String sessionId) {
         Session session = sessions.get(sessionId);
-        sessions.end(sessionId);
+        // The note first: if writing it fails, the session stays open and ending it can be retried.
         Optional<CaseNote> note = notes.write(runId, session, compactor.ordersDiscussed(session));
+        sessions.end(sessionId);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("sessionId", sessionId);
         out.put("note", note.map(n -> (Object) n).orElse("no note: nothing was attempted or reported in this session"));

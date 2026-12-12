@@ -65,6 +65,35 @@ public class EligibilityCheck {
                 "In the 30-day RET-1 window with %d days left, if unused and in its packaging.".formatted(left));
     }
 
+    /**
+     * Eligibility to start a return now. RET-1's conditions (unused, original packaging; for in-ear products, the
+     * hygiene seal intact) can't be checked by the store, so a RET-1 return starts only once the customer has
+     * confirmed them on the store's return form. Without that it is NEEDS_INFO, like an in-ear product's seal (PR
+     * review: a used item could otherwise get a standard return started). RET-2 doesn't need it.
+     *
+     * <p>A first version took the confirmation as a tool argument. qwen3.5:4b set it to true on "I changed my
+     * mind", before the customer had said anything about the item's state (README, live run): an argument is the
+     * model's word. Now it is a fact the store recorded from the customer, like the damage form.
+     *
+     * @param confirmedUnused whether the customer's confirmation is on file
+     */
+    public Eligibility forReturn(Order order, boolean damagedOnArrival, boolean confirmedUnused) {
+        Eligibility e = evaluate(order, damagedOnArrival);
+        boolean standard = e.rule().equals("RET-1") && e.status() == Status.ELIGIBLE
+                || e.rule().equals("RET-3") && e.status() == Status.NEEDS_INFO;
+        if (!standard) {
+            return e;
+        }
+        if (!confirmedUnused) {
+            return new Eligibility(Status.NEEDS_INFO, e.rule(), e.daysSinceDelivery(), e.daysLeft(),
+                    "A standard return needs the customer to confirm the item is unused and in its original packaging"
+                            + (e.rule().equals("RET-3") ? ", with the hygiene seal intact" : "")
+                            + ". The customer confirms it on the store's return form; then the return can be retried.");
+        }
+        return new Eligibility(Status.ELIGIBLE, "RET-1", e.daysSinceDelivery(), e.daysLeft(),
+                "In the 30-day RET-1 window; the customer confirmed it is unused and in its packaging.");
+    }
+
     /** Both windows for an order, for the preloaded context: the model sees the arithmetic already done. */
     public String windows(Order order) {
         int days = order.deliveredDaysAgo();

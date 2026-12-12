@@ -74,7 +74,9 @@ public class DefaultModelGateway implements ModelGateway {
                 observer.onCall(request, priced);
                 return priced;
             } catch (ModelException e) {
-                budget.fail(request.runId(), worstCase, 0);
+                // A call that may have been billed (it timed out after sending) is charged its worst case, so a
+                // retry can't spend the same allowance again. One refused outright costs nothing.
+                budget.fail(request.runId(), worstCase, e.maybeBilled() ? worstCase : 0);
                 CALLS.warn("run={} purpose={} provider={} attempt={} failed status={} retryable={}: {}",
                         request.runId(), request.purpose(), adapter.provider(), attempt, e.status(),
                         e.retryable(), e.getMessage());

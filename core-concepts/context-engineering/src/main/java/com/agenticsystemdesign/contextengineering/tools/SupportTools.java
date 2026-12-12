@@ -56,6 +56,8 @@ public class SupportTools {
     private final CaseRecords records;
     private final SessionStore sessions;
     private final ReturnsPortal portal;
+    private final java.util.concurrent.ConcurrentHashMap<String, Object> orderLocks =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     public SupportTools(Store store, EligibilityCheck eligibility, CaseRecords records, SessionStore sessions,
                         ReturnsPortal portal) {
@@ -109,30 +111,47 @@ public class SupportTools {
                 {"type":"object","properties":{"order_id":{"type":"string"},"reason":{"type":"string"}},"required":["order_id","reason"],"additionalProperties":false}"""),
                 (args, ctx) -> {
                     Order o = order(args, ctx);
-                    // Idempotent: a model that retries, or a customer who asks twice, must not create a second return.
-                    var existing = records.attempts(ctx.customerId()).stream()
-                            .filter(a -> a.orderId().equals(o.id()) && a.outcome().equals("CREATED")).findFirst();
-                    if (existing.isPresent()) {
-                        throw new ToolException("A return already exists for %s (attempt %d: %s). Nothing new was started."
-                                .formatted(o.id(), existing.get().id(), existing.get().detail()));
+                    // One return attempt per order at a time: two overlapping calls must not both reach the portal
+                    // (PR review). The unique index on created attempts backs this up in the database.
+                    synchronized (orderLocks.computeIfAbsent(o.id(), k -> new Object())) {
+                        return startReturn(args, ctx, o);
                     }
-                    Eligibility e = eligibility.evaluate(o, records.hasDamageReport(ctx.customerId(), o.id()));
-                    if (!e.eligible()) {
-                        // Say what would change the answer: a bare refusal that lists both windows led qwen3.5:4b to
-                        // tell the customer the 60-day window had passed (README, live run).
-                        String next = e.rule().equals("RET-1") && e.daysSinceDelivery() <= EligibilityCheck.DAMAGED_DAYS
-                                ? " No damage report is on file. If the item arrived damaged or faulty, the customer "
-                                + "files the store's damage form; then RET-2 applies and the return can be retried."
-                                : "";
-                        throw new ToolException("Refused by the store's eligibility check: %s under %s. %s No return was started.%s"
-                                .formatted(e.status(), e.rule(), e.reason(), next));
-                    }
-                    ReturnsPortal.Result r = portal.submit(store.customer(ctx.customerId()), o);
-                    ReturnAttempt attempt = records.recordAttempt(ctx.sessionId(), ctx.customerId(), o.id(),
-                            r.created() ? "CREATED" : "FAILED", e.rule(), r.detail());
-                    return "Return attempt %d: %s %s The portal wrote a processing log (portal_log)."
-                            .formatted(attempt.id(), r.created() ? "CREATED." : "FAILED.", r.detail());
                 });
+    }
+
+    private String startReturn(JsonNode args, ToolContext ctx, Order o) {
+        // Idempotent: a model that retries, or a customer who asks twice, must not create a second return.
+        var existing = records.attempts(ctx.customerId()).stream()
+                .filter(a -> a.orderId().equals(o.id()) && a.outcome().equals("CREATED")).findFirst();
+        if (existing.isPresent()) {
+            throw new ToolException("A return already exists for %s (attempt %d: %s). Nothing new was started."
+                    .formatted(o.id(), existing.get().id(), existing.get().detail()));
+        }
+        Eligibility e = eligibility.forReturn(o, records.hasDamageReport(ctx.customerId(), o.id()),
+                records.hasUnusedConfirmation(ctx.customerId(), o.id()));
+        if (!e.eligible()) {
+            // Say what would change the answer: a bare refusal that lists both windows led qwen3.5:4b to tell the
+            // customer the 60-day window had passed (README, live run).
+            String next = e.status() == EligibilityCheck.Status.NOT_ELIGIBLE && e.rule().equals("RET-1")
+                    && e.daysSinceDelivery() <= EligibilityCheck.DAMAGED_DAYS
+                    ? " No damage report is on file. If the item arrived damaged or faulty, the customer files the "
+                    + "store's damage form; then RET-2 applies and the return can be retried."
+                    : "";
+            throw new ToolException("Refused by the store's eligibility check: %s under %s. %s No return was started.%s"
+                    .formatted(e.status(), e.rule(), e.reason(), next));
+        }
+        ReturnsPortal.Result r = portal.submit(store.customer(ctx.customerId()), o);
+        ReturnAttempt attempt;
+        try {
+            attempt = records.recordAttempt(ctx.sessionId(), ctx.customerId(), o.id(),
+                    r.created() ? "CREATED" : "FAILED", e.rule(), r.detail(), r.log());
+        } catch (org.springframework.dao.DuplicateKeyException dup) {
+            // Only possible with a second app instance: the lock is per instance. A real portal would need a
+            // reservation taken before the call, so that it never creates a second return.
+            throw new ToolException("A return already exists for " + o.id() + ". Nothing new was recorded.");
+        }
+        return "Return attempt %d: %s %s The portal wrote a processing log (portal_log)."
+                .formatted(attempt.id(), r.created() ? "CREATED." : "FAILED.", r.detail());
     }
 
     public Tool portalLog() {
@@ -141,17 +160,16 @@ public class SupportTools {
                 {"type":"object","properties":{"order_id":{"type":"string"}},"required":["order_id"],"additionalProperties":false}""",
                 (args, ctx) -> {
                     Order o = order(args, ctx);
-                    String log = portal.lastLog(o.id()).orElse(null);
-                    if (log == null) {
-                        // The attempts are in Postgres, the logs only in memory: after a restart (or for a seeded
-                        // case) "no attempt" contradicted the records, and Claude repeated it (README, Claude run).
-                        var attempts = records.attempts(ctx.customerId()).stream()
-                                .filter(a -> a.orderId().equals(o.id())).toList();
-                        throw new ToolException(attempts.isEmpty() ? "No return attempt has been made for " + o.id()
-                                : "The portal's log for %s is no longer available. The attempt record says: %s"
-                                .formatted(o.id(), attempts.getLast().render()));
+                    // The log is stored with its attempt. An attempt without one (a seeded case) is still an
+                    // attempt: never answer "no attempt" when the records hold one (Claude repeated that once).
+                    var attempts = records.attempts(ctx.customerId()).stream()
+                            .filter(a -> a.orderId().equals(o.id())).toList();
+                    if (attempts.isEmpty()) {
+                        throw new ToolException("No return attempt has been made for " + o.id());
                     }
-                    return log;
+                    return records.latestLog(ctx.customerId(), o.id()).orElseThrow(() -> new ToolException(
+                            "The portal recorded no log for the latest attempt on %s. The attempt record says: %s"
+                                    .formatted(o.id(), attempts.getLast().render())));
                 });
     }
 
@@ -196,7 +214,8 @@ public class SupportTools {
                 """
                 {"type":"object","properties":{"query":{"type":"string"}},"required":["query"],"additionalProperties":false}""",
                 (args, ctx) -> {
-                    Set<String> words = Set.of(args.path("query").asString().toLowerCase().split("\\W+"));
+                    Set<String> words = new java.util.HashSet<>(List.of(args.path("query").asString().toLowerCase()
+                            .split("\\W+"))); // repeated words are fine (Set.of would throw)
                     List<CaseNote> hits = records.notes(ctx.customerId()).stream()
                             .filter(n -> words.stream().anyMatch(w -> w.length() > 2
                                     && (n.goal() + n.lastVerifiedStep() + n.orderId()).toLowerCase().contains(w)))

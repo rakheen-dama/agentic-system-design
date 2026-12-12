@@ -112,7 +112,8 @@ public class DecisionDemo {
             decision = out.path("decision").asString("");
             clause = out.path("rule").asString("");
             steps.add("policy check: %s under %s".formatted(decision, clause));
-            if (!decision.equals(truth.status().name())) {
+            // Both must match: the right decision under the wrong rule would hand the writer the wrong policy text.
+            if (!decision.equals(truth.status().name()) || !clause.equals(truth.rule())) {
                 steps.add("code: the store's check says %s under %s; the store's answer is used".formatted(
                         truth.status(), truth.rule()));
                 decision = truth.status().name();

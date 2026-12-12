@@ -127,7 +127,8 @@ public class ToolRegistry {
                 """
                 {"type":"object","properties":{"query":{"type":"string"}},"required":["query"],"additionalProperties":false}""",
                 (args, ctx) -> {
-                    Set<String> words = Set.of(args.path("query").asString().toLowerCase(Locale.ROOT).split("[^a-z]+"));
+                    Set<String> words = new java.util.HashSet<>(List.of(args.path("query").asString()
+                            .toLowerCase(Locale.ROOT).split("[^a-z]+"))); // repeated words are fine
                     List<Tool> hits = catalog.stream().filter(t -> words.stream().anyMatch(w -> w.length() > 2
                             && (t.name() + " " + t.definition().description()).toLowerCase(Locale.ROOT).contains(w)))
                             .limit(3).toList();

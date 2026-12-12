@@ -47,6 +47,14 @@ public class CaseRecords {
                 .params(sessionId, customerId, orderId, kind, details).update();
     }
 
+    /** Whether the customer confirmed on the store's return form that the item is unused and in its packaging. */
+    public boolean hasUnusedConfirmation(String customerId, String orderId) {
+        return jdbc.sql("""
+                select count(*) from customer_report
+                where customer_id = ? and order_id = ? and kind = 'UNUSED_IN_PACKAGING'""")
+                .params(customerId, orderId).query(Integer.class).single() > 0;
+    }
+
     /** Whether the store has a damage report on file for this order, from any session. */
     public boolean hasDamageReport(String customerId, String orderId) {
         return jdbc.sql("""
@@ -69,13 +77,24 @@ public class CaseRecords {
                 .params(customerId, orderId).query(String.class).list();
     }
 
+    /**
+     * @param log the portal's processing log, or null when there is none
+     * @throws org.springframework.dao.DuplicateKeyException for a second CREATED attempt on one order
+     */
     public ReturnAttempt recordAttempt(String sessionId, String customerId, String orderId, String outcome,
-                                       String rule, String detail) {
+                                       String rule, String detail, String log) {
         long id = jdbc.sql("""
-                insert into return_attempt (session_id, customer_id, order_id, outcome, rule, detail)
-                values (?, ?, ?, ?, ?, ?) returning id""")
-                .params(sessionId, customerId, orderId, outcome, rule, detail).query(Long.class).single();
+                insert into return_attempt (session_id, customer_id, order_id, outcome, rule, detail, log)
+                values (?, ?, ?, ?, ?, ?, ?) returning id""")
+                .params(sessionId, customerId, orderId, outcome, rule, detail, log).query(Long.class).single();
         return new ReturnAttempt(id, sessionId, orderId, outcome, rule, detail);
+    }
+
+    /** The portal's log for an order's latest attempt, if that attempt has one. */
+    public java.util.Optional<String> latestLog(String customerId, String orderId) {
+        return jdbc.sql("""
+                select log from return_attempt where customer_id = ? and order_id = ? order by id desc limit 1""")
+                .params(customerId, orderId).query(String.class).optional();
     }
 
     public List<ReturnAttempt> attempts(String customerId) {
@@ -86,11 +105,18 @@ public class CaseRecords {
                         rs.getString(4), rs.getString(5), rs.getString(6))).list();
     }
 
+    /** Short ids are easy for a model to copy; on the rare collision, draw another. */
     public String saveEvidence(String sessionId, String toolName, String content, int tokens) {
-        String id = "E-" + UUID.randomUUID().toString().substring(0, 6);
-        jdbc.sql("insert into evidence (id, session_id, tool_name, content, tokens) values (?, ?, ?, ?, ?)")
-                .params(id, sessionId, toolName, content, tokens).update();
-        return id;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            String id = "E-" + UUID.randomUUID().toString().substring(0, 6);
+            int inserted = jdbc.sql("insert into evidence (id, session_id, tool_name, content, tokens) "
+                            + "values (?, ?, ?, ?, ?) on conflict (id) do nothing")
+                    .params(id, sessionId, toolName, content, tokens).update();
+            if (inserted == 1) {
+                return id;
+            }
+        }
+        throw new IllegalStateException("could not find a free evidence id");
     }
 
     public Evidence evidence(String id) {

@@ -15,7 +15,11 @@ public class RunBudget {
 
     private final double defaultBudgetUsd;
     private final int defaultMaxSteps;
+    /** The most recent runs only; one with a call in flight is never dropped. */
+    static final int MAX_RUNS = 10_000;
+
     private final Map<String, Run> runs = new ConcurrentHashMap<>();
+    private final java.util.Queue<String> order = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     public RunBudget(double defaultBudgetUsd, int defaultMaxSteps) {
         this.defaultBudgetUsd = defaultBudgetUsd;
@@ -33,7 +37,7 @@ public class RunBudget {
         double budget = budgetUsd != null && Double.isFinite(budgetUsd) && budgetUsd > 0
                 ? Math.min(budgetUsd, defaultBudgetUsd) : defaultBudgetUsd;
         int steps = maxSteps != null && maxSteps > 0 ? Math.min(maxSteps, defaultMaxSteps) : defaultMaxSteps;
-        runs.putIfAbsent(runId, new Run(runId, budget, steps));
+        add(new Run(runId, budget, steps));
     }
 
     /**
@@ -60,12 +64,40 @@ public class RunBudget {
         run(runId).fail(reservedUsd, chargeUsd);
     }
 
+    /** Adds a sub-run's spend to its parent, so the parent's totals and remaining budget include it. */
+    public void chargeFromSubRun(String runId, double costUsd) {
+        run(runId).charge(costUsd);
+    }
+
     public Optional<RunTotals> totals(String runId) {
         return Optional.ofNullable(runs.get(runId)).map(Run::totals);
     }
 
     private Run run(String runId) {
-        return runs.computeIfAbsent(runId, id -> new Run(id, defaultBudgetUsd, defaultMaxSteps));
+        Run existing = runs.get(runId);
+        return existing != null ? existing : add(new Run(runId, defaultBudgetUsd, defaultMaxSteps));
+    }
+
+    /**
+     * Adds a run unless one with its id exists (that one is kept, limits and all), then forgets the oldest idle runs
+     * past {@link #MAX_RUNS}. Eviction happens after the insert, never inside it.
+     */
+    private Run add(Run run) {
+        Run prior = runs.putIfAbsent(run.id, run);
+        if (prior != null) {
+            return prior;
+        }
+        order.add(run.id);
+        for (int i = order.size() - MAX_RUNS; i > 0; i--) {
+            String oldest = order.poll();
+            Run r = oldest == null ? null : runs.get(oldest);
+            if (r != null && r.totals().inFlightUsd() > 0) {
+                order.add(oldest); // busy: keep it
+            } else if (oldest != null) {
+                runs.remove(oldest);
+            }
+        }
+        return run;
     }
 
     /** What a run has used so far, against its limits. */
@@ -117,6 +149,10 @@ public class RunBudget {
             inFlightUsd = Math.max(0, inFlightUsd - reservedUsd);
             failedCalls++;
             costUsd += chargeUsd;
+        }
+
+        synchronized void charge(double usd) {
+            costUsd += usd;
         }
 
         synchronized RunTotals totals() {
