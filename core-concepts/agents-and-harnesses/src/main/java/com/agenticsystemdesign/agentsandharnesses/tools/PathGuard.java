@@ -6,76 +6,79 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.regex.Pattern;
 
 /**
  * Guarantee: a path the model gives names a file inside the workspace, or it is refused with the reason.
  *
  * <ol>
  *   <li>Lexical ({@link #relative}): an absolute path is refused; the rest is normalised, and one that climbs out
- *       ({@code ../billing-service/...}) is refused. What is left is the form edits are recorded in.</li>
+ *       ({@code ../billing-service/...}) is refused. What is left must be a {@linkplain #isPlainPath plain path}:
+ *       the form edits are recorded in, and the only form a diff shows.</li>
  *   <li>On disk ({@link #resolve}): no part of the path, from the workspace root down, may be a symbolic link,
  *       wherever it points. Materialisation never writes links, so this only matters if something else did.</li>
  * </ol>
  * A materialised folder is never shared with code that runs (one call per folder), so nothing can swap a file for a
  * link between this check and the read.
  */
-final class PathGuard {
+public final class PathGuard {
 
     private static final String OUTSIDE = "You may only read and change files inside the workspace; paths are "
             + "relative to its root, e.g. src/shop/Shipping.java. A change anywhere else needs its own task and its "
             + "owner's review.";
 
+    static final int MAX_LENGTH = 200;
+    private static final Pattern PLAIN = Pattern.compile("[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*");
+
     private PathGuard() {
     }
 
-    /** The model's path, normalised and relative with forward slashes, or refused. */
+    /** The model's path, normalised and relative with forward slashes ("" for the root itself), or refused. */
     static String relative(String requested) {
         if (requested == null || requested.isBlank()) {
             throw new ToolError("path is empty: give a path relative to the workspace root, e.g. src/shop/Checkout.java");
         }
-        String unprintable = unprintable(requested);
-        if (unprintable != null) {
-            throw new ToolError("'" + requested.replaceAll("\\p{Cntrl}", "?") + "' holds " + unprintable
-                    + ": a path is one line of printable text, e.g. src/shop/Checkout.java");
-        }
-        String slashes = requested.strip().replace('\\', '/');
+        String slashes = requested.replace('\\', '/');
         if (slashes.startsWith("/") || slashes.matches("^[A-Za-z]:.*") || slashes.startsWith("~")) {
-            throw new ToolError.Refused("'" + requested + "' is an absolute path. " + OUTSIDE);
+            throw new ToolError.Refused("'" + shown(requested) + "' is an absolute path. " + OUTSIDE);
         }
-        Path normalised;
+        String relative;
         try {
-            normalised = Path.of(slashes).normalize();
+            relative = Path.of(slashes).normalize().toString().replace('\\', '/');
         } catch (InvalidPathException e) {
-            throw new ToolError("'" + requested + "' is not a valid path: " + e.getReason());
+            relative = null; // a NUL, say: not plain either
         }
-        String relative = normalised.toString().replace('\\', '/');
-        if (relative.equals("..") || relative.startsWith("../")) {
-            throw new ToolError.Refused("'" + requested + "' is outside the workspace. " + OUTSIDE);
+        if (relative != null && (relative.equals("..") || relative.startsWith("../"))) {
+            throw new ToolError.Refused("'" + shown(requested) + "' is outside the workspace. " + OUTSIDE);
+        }
+        if (relative == null || !relative.isEmpty() && !isPlainPath(relative)) {
+            throw new ToolError("'" + shown(requested) + "' is not a plain path: use only letters, digits, '.', '_' "
+                    + "and '-' between the slashes (at most " + MAX_LENGTH + " characters), e.g. src/shop/Checkout.java");
         }
         return relative;
     }
 
     /**
-     * What makes a path unfit to show, or null. A newline or carriage return could forge the file headers of the
-     * unified diff a maintainer approves; other control characters (C0, DEL, C1), line separators, lone surrogates
-     * and U+FFFD (what bytes that weren't valid UTF-8 decode to) have no place in a path either.
+     * The only paths a workspace holds: ASCII segments of {@code [A-Za-z0-9._-]}, none empty, "." or "..", joined
+     * by "/", at most {@value #MAX_LENGTH} characters. An allow-list, not a deny-list: a newline could forge the
+     * file headers of the unified diff a maintainer approves, and a bidi override (U+202E), a zero-width character
+     * or a BOM could make one path display as another. Public so the snapshot can check every path before hashing.
      */
-    private static String unprintable(String path) {
-        for (int i = 0; i < path.length(); i++) {
-            char c = path.charAt(i);
-            if (Character.isISOControl(c)) {
-                return "a control character (U+%04X)".formatted((int) c);
-            }
-            if (c == ' ' || c == ' ') {
-                return "a line separator";
-            }
-            if (Character.isHighSurrogate(c) && i + 1 < path.length() && Character.isLowSurrogate(path.charAt(i + 1))) {
-                i++; // a valid pair: one character beyond the BMP
-            } else if (c == '�' || Character.isSurrogate(c)) {
-                return "text that isn't valid UTF-8";
+    public static boolean isPlainPath(String path) {
+        if (path == null || path.isEmpty() || path.length() > MAX_LENGTH || !PLAIN.matcher(path).matches()) {
+            return false;
+        }
+        for (String segment : path.split("/")) {
+            if (segment.equals(".") || segment.equals("..")) {
+                return false;
             }
         }
-        return null;
+        return true;
+    }
+
+    /** The path as an error may echo it: printable ASCII only, so the message can't hide anything either. */
+    private static String shown(String path) {
+        return path.replaceAll("[^\\x20-\\x7E]", "?");
     }
 
     /** The file a model's path names under {@code workspace}: inside it, and reached through no link. */
@@ -85,13 +88,13 @@ final class PathGuard {
         for (String part : relative.isEmpty() ? new String[0] : relative.split("/")) {
             file = file.resolve(part);
             if (Files.isSymbolicLink(file)) {
-                throw new ToolError.Refused("'" + requested + "' goes through a link ("
+                throw new ToolError.Refused("'" + shown(requested) + "' goes through a link ("
                         + workspace.relativize(file).toString().replace('\\', '/')
                         + "); links are never followed. " + OUTSIDE);
             }
         }
         if (!realParent(file).startsWith(real(workspace))) { // belt and braces: no part above was a link either
-            throw new ToolError.Refused("'" + requested + "' is outside the workspace. " + OUTSIDE);
+            throw new ToolError.Refused("'" + shown(requested) + "' is outside the workspace. " + OUTSIDE);
         }
         return file;
     }

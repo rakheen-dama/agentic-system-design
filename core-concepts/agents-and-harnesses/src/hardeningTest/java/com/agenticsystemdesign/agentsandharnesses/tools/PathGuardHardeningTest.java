@@ -34,14 +34,27 @@ class PathGuardHardeningTest {
     }
 
     @Test
-    void aPathIsOneLineOfPrintableText() {
+    void aPathIsPlainAsciiSoTheDiffShowsWhatChanges() {
         for (String bad : new String[] {"src/shop/X.java\n+++ b/src/shop/Checkout.java", "src/shop/X.java\r",
                 "src\tshop/X.java", "src/shop/X\0.java", "src/shop/X\u007F.java", "src/shop/X\u0085.java",
-                "src/shop/X .java", "src/shop/X�.java", "src/shop/X\uD800.java"}) {
-            assertThatThrownBy(() -> PathGuard.relative(bad)).as(bad.replaceAll("\\p{Cntrl}", "?"))
-                    .isInstanceOf(ToolError.class).hasMessageContaining("a path is one line of printable text");
+                "src/shop/X\u2028.java", "src/shop/X\uFFFD.java", "src/shop/X\uD800.java",
+                "src/shop/\u202Eavaj.tuokcehC", // bidi override: displays as src/shop/Checkout.java
+                "src/shop/Check\u200Bout.java", // zero-width space
+                "\uFEFFsrc/shop/Checkout.java", "src/shop/Caf\u00e9.java", "src/shop/My File.java",
+                "src/shop/" + "x".repeat(PathGuard.MAX_LENGTH) + ".java"}) {
+            assertThatThrownBy(() -> PathGuard.relative(bad)).as(bad.replaceAll("[^\\x20-\\x7E]", "?"))
+                    .isInstanceOf(ToolError.class).hasMessageContaining("is not a plain path")
+                    .satisfies(e -> assertThat(e.getMessage()).matches("[\\x20-\\x7E]*"));
+            assertThat(PathGuard.isPlainPath(bad)).isFalse();
         }
-        assertThat(PathGuard.relative("src/shop/Café😀.java")).isEqualTo("src/shop/Café😀.java");
+        for (String plain : ClasspathTree.load("workspace-template").keySet()) {
+            assertThat(PathGuard.isPlainPath(plain)).as(plain).isTrue();
+        }
+        assertThat(PathGuard.isPlainPath("src/billing/Shipping.java")).isTrue();
+        assertThat(PathGuard.isPlainPath(".gitignore")).isTrue();
+        for (String notPlain : new String[] {"", "src//shop", "src/./shop", "../x", "/etc/passwd", "src/shop/"}) {
+            assertThat(PathGuard.isPlainPath(notPlain)).as(notPlain).isFalse();
+        }
 
         // Through the activity: a new file whose name would forge the diff's headers is an ERROR, never recorded.
         String runId = "run-" + UUID.randomUUID();
@@ -49,7 +62,7 @@ class PathGuardHardeningTest {
                 {"path": "src/shop/Note.java\\n+++ b/src/shop/Checkout.java", "action": "write", "new_text": "x"}"""),
                 MAINTAINER, new WorkspaceRef(runId, "r1", 0)));
         assertThat(forged.status()).isEqualTo(ToolOutcome.Status.ERROR);
-        assertThat(kit.results.at(runId, 1)).contains("a control character (U+000A)").doesNotContain("\n+++");
+        assertThat(kit.results.at(runId, 1)).contains("is not a plain path").doesNotContain("\n+++");
         assertThat(kit.editRows(runId)).isZero();
     }
 
