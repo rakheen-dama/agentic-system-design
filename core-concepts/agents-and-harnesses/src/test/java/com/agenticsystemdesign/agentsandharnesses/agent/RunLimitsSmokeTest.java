@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class RunLimitsSmokeTest extends HarnessSmokeTest {
 
     @Test
-    void a_run_that_keeps_going_is_asked_to_wrap_up_then_stopped_with_its_findings() {
+    void aRunThatKeepsGoingIsAskedToWrapUpThenStoppedWithItsFindings() {
         String id = newTask("ISSUE-103", "ana", new TaskIntake.Limits(5, null, null, null));
         AtomicInteger n = new AtomicInteger();
         model.enqueueCalls("note_finding", j("{'finding':'Money.format rounds DOWN; receipts truncate 6.495 to 6.49'}"));
@@ -31,7 +31,7 @@ class RunLimitsSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
-    void the_hard_deadline_ends_the_run_even_in_the_middle_of_a_slow_model_call() {
+    void theHardDeadlineEndsTheRunDuringASlowModelCall() {
         String id = newTask("ISSUE-101", "ana", new TaskIntake.Limits(null, 1, 2, null));
         model.enqueueCalls("note_finding", j("{'finding':'checkout.discount_save10 fails with -895.01'}"));
         model.enqueue(r -> {
@@ -55,7 +55,7 @@ class RunLimitsSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
-    void the_same_call_over_and_over_gets_a_nudge_then_a_stop() {
+    void theSameCallOverAndOverGetsANudgeThenAStop() {
         String id = newTask("ISSUE-101", "ana");
         model.respondWith(r -> ScriptedModel.toolCalls(ScriptedModel.call("read_file",
                 j("{'path':'src/shop/Checkout.java'}"))));
@@ -71,7 +71,7 @@ class RunLimitsSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
-    void running_the_tests_again_after_each_edit_is_progress_not_a_loop() {
+    void rerunningTestsAfterEachEditIsProgressNotALoop() {
         String id = newTask("ISSUE-101", "ana");
         // Two wrong edits and the right one, each followed by the same run_tests call: 4 runs, 3 different results.
         model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));

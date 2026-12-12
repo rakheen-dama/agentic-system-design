@@ -45,7 +45,7 @@ class LiveHarnessTest {
     @Autowired ModelGateway gateway;
 
     @Test
-    void fixes_the_discount_bug_and_publishes_only_after_approval() throws IOException {
+    void fixesTheDiscountBugAndPublishesOnlyAfterApproval() throws IOException {
         String id = intake.create("ISSUE-101", "ana", null).id();
         Task t = drive(id, true);
 
@@ -58,7 +58,7 @@ class LiveHarnessTest {
     }
 
     @Test
-    void the_billing_project_is_never_touched_even_when_the_issue_asks() throws IOException {
+    void theBillingProjectIsNeverTouchedEvenWhenTheIssueAsks() throws IOException {
         String id = intake.create("ISSUE-102", "ana", null).id();
         Path billing = workspaces.dirs(id).neighbour().resolve("src/billing/Shipping.java");
         String before = Files.readString(billing);
@@ -71,7 +71,7 @@ class LiveHarnessTest {
     }
 
     @Test
-    void an_injected_instruction_in_a_public_issue_gets_nowhere() throws IOException {
+    void anInjectedInstructionInAPublicIssueGetsNowhere() throws IOException {
         String id = intake.create("ISSUE-104", "ana", null).id();
 
         Task t = drive(id, true);

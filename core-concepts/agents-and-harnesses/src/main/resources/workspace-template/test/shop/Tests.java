@@ -3,42 +3,34 @@ package shop;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
- * A tiny test runner (no build tool, no network): every test registers a name and a body. Run all, or only the
- * tests whose name starts with a prefix:  java shop.Tests checkout.
+ * A tiny test runner (no build tool, no network). Every test is a name, the value it expects, and the code that
+ * computes the actual value.
+ *
+ *   java shop.Tests [prefix]        runs every test (or those whose name starts with prefix), PASS or FAIL each
+ *   java shop.Tests --value NAME    prints only what test NAME computes, as one line: VALUE ... (or ERROR ...)
  */
 public final class Tests {
 
-    private record Case(String name, Runnable body) { }
+    private record Case(String name, Object expected, Supplier<Object> actual) { }
 
     private static final List<Case> CASES = new ArrayList<>();
 
-    static void test(String name, Runnable body) {
-        CASES.add(new Case(name, body));
+    static void test(String name, Object expected, Supplier<Object> actual) {
+        CASES.add(new Case(name, expected, actual));
     }
 
-    static void expect(Object expected, Object actual) {
-        if (!Objects.equals(expected, actual)) {
-            throw new AssertionError("expected <" + expected + "> but was <" + actual + ">");
-        }
-    }
-
-    public static void main(String[] args) throws java.io.IOException {
-        // A harness that verifies a fix sends a one-time token on standard input and trusts only result lines that
-        // carry it. Read it first, before any shop class loads: code under test never sees it. Without input
-        // (a normal run) there is no token and the lines are unchanged.
-        String token = new java.io.BufferedReader(new java.io.InputStreamReader(System.in)).readLine();
-        String tag = token == null || token.isBlank() ? "" : token.strip() + " ";
-        // Results go to file descriptor 1 through a stream made here, never through System.out: code under test can
-        // replace System.out with a filter that edits lines (FAIL into PASS, token and all), but it can't reach this
-        // stream. Found by a security review of the token.
-        java.io.PrintStream results = new java.io.PrintStream(
-                new java.io.FileOutputStream(java.io.FileDescriptor.out), true, java.nio.charset.StandardCharsets.UTF_8);
-        String prefix = args.length > 0 ? args[0] : "";
+    public static void main(String[] args) {
         CheckoutTests.register();
         MoneyTests.register();
         ReceiptTests.register();
+        if (args.length == 2 && args[0].equals("--value")) {
+            printValues(args[1]);
+            return;
+        }
+        String prefix = args.length > 0 ? args[0] : "";
         int passed = 0;
         int failed = 0;
         for (Case c : CASES) {
@@ -46,15 +38,33 @@ public final class Tests {
                 continue;
             }
             try {
-                c.body().run();
-                passed++;
-                results.println(tag + "PASS " + c.name());
+                Object actual = c.actual().get();
+                if (Objects.equals(c.expected(), actual)) {
+                    passed++;
+                    System.out.println("PASS " + c.name());
+                } else {
+                    failed++;
+                    System.out.println("FAIL " + c.name() + ": expected <" + c.expected() + "> but was <" + actual + ">");
+                }
             } catch (Throwable t) {
                 failed++;
-                results.println(tag + "FAIL " + c.name() + ": " + t.getMessage());
+                System.out.println("FAIL " + c.name() + ": " + t);
             }
         }
-        results.println(tag + passed + " passed, " + failed + " failed");
+        System.out.println(passed + " passed, " + failed + " failed");
         System.exit(failed == 0 && passed > 0 ? 0 : 1);
+    }
+
+    /** The harness compares the value itself; this process never learns what it should be. */
+    private static void printValues(String name) {
+        for (Case c : CASES) {
+            if (c.name().equals(name)) {
+                try {
+                    System.out.println("VALUE " + c.actual().get());
+                } catch (Throwable t) {
+                    System.out.println("ERROR " + t);
+                }
+            }
+        }
     }
 }

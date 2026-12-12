@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ToolExecutorSmokeTest extends HarnessSmokeTest {
 
     @Test
-    void bad_calls_go_back_to_the_model_as_errors_it_can_fix() {
+    void aMissingFileErrorGoesBackAndTheAgentSearchesInstead() {
         String id = newTask("ISSUE-101", "ana");
         model.enqueueCalls("read_file", "{\"path\": src/shop/Checkout.java");          // broken JSON
         model.enqueueCalls("read_file", j("{'file':'src/shop/Checkout.java'}"));       // wrong argument name
@@ -35,7 +35,7 @@ class ToolExecutorSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
-    void too_many_failed_calls_in_a_row_stop_the_run() {
+    void tooManyFailedCallsInARowStopTheRun() {
         String id = newTask("ISSUE-101", "ana");
         model.respondWith(r -> com.agenticsystemdesign.agentsandharnesses.gateway.ScriptedModel.toolCalls(
                 com.agenticsystemdesign.agentsandharnesses.gateway.ScriptedModel.call("read_file", "{not json")));
@@ -47,7 +47,7 @@ class ToolExecutorSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
-    void a_flaky_code_host_is_retried_with_backoff() {
+    void aFlakyCodeHostIsRetriedWithBackoff() {
         faults.apply(new Faults.Settings(null, 2, null, null, null));
         String id = newTask("ISSUE-101", "ana");
         model.enqueueCalls("read_file", j("{'path':'src/shop/Checkout.java'}"));
@@ -60,7 +60,7 @@ class ToolExecutorSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
-    void independent_reads_in_one_turn_run_at_the_same_time() {
+    void independentReadsInOneTurnRunAtTheSameTime() {
         faults.apply(new Faults.Settings(400L, null, null, null, null));
         String id = newTask("ISSUE-101", "ana");
         model.enqueueCalls("read_file", j("{'path':'src/shop/Checkout.java'}"),

@@ -46,7 +46,7 @@ public class DockerSandbox implements Sandbox {
     }
 
     @Override
-    public Result run(Path workspace, List<String> argv, Duration timeout, String owner, String stdin) {
+    public Result run(Path workspace, List<String> argv, Duration timeout, String owner) {
         if (faults.sandboxDown()) {
             return new Result(-1, "sandbox unavailable (fault injected)", false, true, 0, "");
         }
@@ -61,9 +61,6 @@ public class DockerSandbox implements Sandbox {
                 "--user", owner(workspace),
                 "-e", "HOME=/tmp",
                 "-v", workspace.toAbsolutePath() + ":/workspace:rw", "-w", "/workspace"));
-        if (stdin != null) {
-            cmd.add("-i"); // keep standard input open, to send it the text
-        }
         cmd.add(config.image());
         // A second clock inside the container: if this JVM dies, the container still stops.
         cmd.addAll(List.of("timeout", "-s", "KILL", String.valueOf(timeout.toSeconds() + 5)));
@@ -78,12 +75,10 @@ public class DockerSandbox implements Sandbox {
         }
         Output output = new Output();
         Thread reader = Thread.ofVirtual().start(() -> output.copy(p.getInputStream()));
-        try (var in = p.getOutputStream()) {
-            if (stdin != null) {
-                in.write(stdin.getBytes(StandardCharsets.UTF_8));
-            }
-        } catch (IOException e) {
-            // the process ended before reading its input; its exit code will say so
+        try {
+            p.getOutputStream().close(); // no input: the command reads end-of-file
+        } catch (IOException ignored) {
+            // nothing to close
         }
         try {
             boolean exited = p.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);

@@ -15,7 +15,7 @@ class TaskSuiteSmokeTest extends HarnessSmokeTest {
     @Autowired TaskSuite suite;
 
     @Test
-    void two_runs_of_the_same_issue_one_fixed_one_not() throws Exception {
+    void theSuiteCountsOnlyVerifiedFixes() throws Exception {
         // Run 1: fixes it and publishes (the suite approves). Run 2: gives up.
         scriptDiscountFix();
         model.enqueueCalls("publish_fix", j("{'destination':'shop/fixes','summary':'rate as a fraction'}"));

@@ -45,7 +45,7 @@ flowchart LR
 | 10 | **ApprovalGate** | `publish_fix` saves a proposal (diff, destination, the harness's own test run, sha256 fingerprint) and pauses the task, releasing the worker. Only a maintainer decides, only on a paused task, only on the fingerprint they saw. On resume, the fingerprint is recomputed: same, publish; different, ask again; all reverted, say so. Destinations are an allow-list. Outcome and message to the model commit together, fenced. After publishing, the workspace is frozen | [`approval/`](src/main/java/com/agenticsystemdesign/agentsandharnesses/approval) | `demo.sh fix drift` |
 | 11 | **ContextBuilder** | The run log keeps everything; the prompt is the stable prefix (tools, system, task), then either everything or a code-written progress note plus the newest exchanges. Compaction only when the *calibrated* size passes 60% of the window, enough turns remain and it frees ≥10% of the window | [`context/`](src/main/java/com/agenticsystemdesign/agentsandharnesses/context) | `GET /tasks/{id}/context` |
 | 12 | **Subagent** | `investigate(question)` runs a second loop with read-only tools, its own conversation and turn cap, the parent's budget and hard deadline. The parent gets the findings, not the files | [`Subagent`](src/main/java/com/agenticsystemdesign/agentsandharnesses/agent/Subagent.java) | smoke test |
-| 13 | **Verifier** | A "done" is a claim. The harness runs the issue's reproducing test with the *original* tests against the agent's source, and trusts only result lines tagged with a one-time token the code under test never sees: VERIFIED, NOT_FIXED or UNVERIFIED (couldn't run, or the workspace no longer matches what was published). Only VERIFIED makes a task DONE | [`Verifier`](src/main/java/com/agenticsystemdesign/agentsandharnesses/agent/Verifier.java) | every run's report |
+| 13 | **Verifier** | A "done" is a claim. The harness runs the issue's reproducing test alone, in a fresh process, on the agent's source with the *original* tests, and asks it only for the value it computes; the harness compares that with the expected value in `issues.yaml`. VERIFIED, NOT_FIXED or UNVERIFIED (couldn't run, or the workspace no longer matches what was published). Only VERIFIED makes a task DONE. The whole suite's own report is shown, never trusted | [`Verifier`](src/main/java/com/agenticsystemdesign/agentsandharnesses/agent/Verifier.java) | every run's report |
 | 14 | **Trace + task suite** | Every model call (tokens, cached, cost, estimate), tool call (duration, outcome, retries) and harness event. The suite runs saved issues k times from fresh workspaces and reports verified fixes and cost per verified fix | [`Trace`](src/main/java/com/agenticsystemdesign/agentsandharnesses/trace/Trace.java), [`TaskSuite`](src/main/java/com/agenticsystemdesign/agentsandharnesses/suite/TaskSuite.java) | `demo.sh suite` |
 
 Everything that is the lesson is hand-written: the loop, the tool gating, the path guard, the sandbox command, the
@@ -84,7 +84,7 @@ Each task gets its own folder: `base/` (as the issue found it), `workspace/` (th
 | An irreversible action nobody approved | `publish_fix` | approval gate; the worker is released while it waits |
 | The approved thing changes before it happens | `teammate-edit` after the proposal | fingerprint recomputed on resume: stale, ask again |
 | A worker dies mid-run | `crashWorker: any, crashAfterStep: 2` | lease, reaper, run log; fencing stops the dead worker's writes |
-| "Done" that isn't | scripted wrong fix; a weakened test; live: the model says done too early | verifier with the original tests; only VERIFIED is DONE |
+| "Done" that isn't | scripted wrong fix; a weakened test; code that prints PASS and exits, rewrites `System.out`, or registers a twin of the test; live: the model says done too early | verifier: the value the test computes, compared in the harness; only VERIFIED is DONE |
 | Context bloat and cache misses | a 210-line test log; a long run | artifacts; compaction that must pay for itself |
 
 ## What we measured
@@ -137,7 +137,7 @@ The subagent and findings are exercised by the smoke tests; on a small model the
 - **Repeat detection keyed on name + arguments stopped a good run.** The first live ISSUE-101 run was stopped as
   "stuck: run_tests called 5 times with the same arguments". Running the same tests after each edit is progress.
   The key is now name + arguments + result, and the test run's duration moved out of the result (it made identical
-  runs look different). Regression test: `running_the_tests_again_after_each_edit_is_progress_not_a_loop`.
+  runs look different). Regression test: `rerunningTestsAfterEachEditIsProgressNotALoop`.
 - **The estimate made compaction fire at ~35% of the window, three times in one run.** The token estimate errs high
   on purpose (every punctuation mark counts as a token; Java is mostly punctuation): about 4,200 estimated for
   2,800 real. Each compaction cost the prefix cache (Ollama's cached count fell to 705, 1,426 and 0 on the turns
@@ -146,27 +146,34 @@ The subagent and findings are exercised by the smoke tests; on a small model the
   prompt over the line and refolded next turn.
 - **16 turns was too tight for a 4B model**: it spent 7 turns searching before reaching `DiscountPolicy`, and had
   no room left to publish. Now 20, and the wrap-up note says "publish if you can, then finish".
-- **Code review findings, all fixed with regression tests:** `search_code` followed symlinks out of the workspace;
+- **Code review findings, all fixed:** `search_code` followed symlinks out of the workspace;
   the verifier ran tests the model can edit (a weakened test passed as VERIFIED); a malformed `edit_file` crashed
   compaction (and unparsed arguments came back from the run log as `NullNode`, not `null`, so every null check
   missed them); a subagent ignored the hard deadline and nested parallel reads could deadlock on the shared permits;
   an approval decided before the task finished pausing left it stuck; publishing and telling the model weren't
   atomic or fenced; an unknown issue visibility counted as private; a task could be DONE while NOT_FIXED.
 
-**CodeRabbit's review of the PR (28 comments, all true, all fixed; a regression test for each where the failure
-can be built):** the budget's reservations lived in one JVM's memory, so a worker taking over couldn't see its
+**CodeRabbit's review of the PR (28 comments, all true, all fixed):** the budget's reservations lived in one JVM's memory, so a worker taking over couldn't see its
 predecessor's call in flight, and a failed trace write released the reservation uncharged (now a durable ledger);
 a worker that lost its lease could still edit files, and its old test container kept running against the shared
 workspace (now an ownership check before every write, and the new attempt stops the old containers); code under
 test could print `PASS` and exit (now a one-time token on stdin); the model could edit after publishing and get
-DONE for an unpublished tree (now frozen, and verified only while it matches the publication). A follow-up
-security review found the token's gap: code under test could swap `System.out` for a filter and rewrite the
-runner's own tagged lines (reproduced: VERIFIED with the bug in place); the runner now writes to its own stream.
-Plus 19 smaller
+DONE for an unpublished tree (now frozen, and verified only while it matches the publication). Plus 19 smaller
 ones: unfenced findings, deadlines not applied to retries, `run_tests`, a zero-time model call or the wrap-up
 writes, an artifact id defeating repeat detection, a nudge returned before a stop, a decision on a replaced
 proposal, a requeued task skipping its own pause, a fully reverted change failing the run, a heartbeat that died
 on one database error, `edit_file` unable to delete text, the Anthropic adapter dropping `additionalProperties`.
+
+**Where the verdict comes from (three security reviews).** The first verifier read `PASS <test>` from the test
+runner's output. Code under test runs in that same process, so: it printed `PASS` and exited (fixed with a one-time
+token); it swapped `System.out` for a filter that rewrote the runner's own token-tagged `FAIL` into `PASS`
+(reproduced: VERIFIED with the bug in place; fixed with a raw stream); it registered a twin of the test that
+"passed" (reproduced: a tagged PASS next to the tagged FAIL), and could have dug the token out of memory. Each fix
+left the next hole, because the verdict came from the process under test. Now the verdict doesn't: the test runs
+alone, prints only the value it computes, and the harness compares it with the expected value it alone holds. A
+crash, an early exit or a twin (two values) is no answer.
+[`theAgentCannotGradeItsOwnWork`](src/test/java/com/agenticsystemdesign/agentsandharnesses/agent/VerifierSmokeTest.java)
+shows two of the attacks.
 
 ## Run it
 
@@ -194,16 +201,15 @@ AGENT_MODEL_PROVIDER=anthropic ./gradlew :core-concepts:agents-and-harnesses:boo
 
 | Command | What | Model |
 |---|---|---|
-| `./gradlew :core-concepts:agents-and-harnesses:test` | 61 smoke and unit tests: the loop and its statelessness; budget refusal, retries, cached prefix; the run log's round trip and fencing; bad calls, repair limit, retries, parallel reads; scope by requester and audience (with a positive control); the path guard (`..`, absolute paths, symlinks for read, edit and search); the sandbox probe and timeout (real Docker); turn cap, wrap-up, hard deadline mid-call, repeat detection; verification (wrong fix, weakened test, sandbox down); approval (pause, release, maintainer + fingerprint, drift, rejection, allow-list, decide-before-pause, fenced publish, stop-after-publish); crash and resume; artifacts (and cross-task reads); compaction (note keeps the failed attempt, malformed history, calibration); the subagent (isolation, 4 at once, deadline); the suite. Postgres via Testcontainers | scripted |
+| `./gradlew :core-concepts:agents-and-harnesses:test` | 32 smoke tests, one per claim of the lesson, named after the scenario or the claim: the agent following the negative total from `Checkout` to `DiscountPolicy`; a plain answer still checked; a missing-file error sent back and the agent searching instead; a flaky code host retried; three garbled calls stopping the run; parallel reads; private vs public production logs, and lee's read-only tools; the billing-service edit refused, and a symlink out; the sandbox probe and its timeout; wrap-up then stop, the hard deadline mid-call, the budget, repeats (and re-running tests after edits); clamping the total to zero is not a fix, an unverified fix when the sandbox is down, the agent can't grade its own work; the discount fix waiting for ana and published by another worker, a teammate's edit, a rejection, the vendor destination, a paused task staying paused; worker-a dying and worker-b finishing; the full test log as an artifact, the note that keeps the failed edit, compaction on real token counts; the stable prefix in the cache; the subagent's findings; the suite counting verified fixes. Postgres via Testcontainers, the real Docker sandbox. The review's hardening fixes are listed above, not tested one by one | scripted |
 | `./gradlew :core-concepts:agents-and-harnesses:liveTest` | 3 tests against the real model asserting the harness's invariants, whatever the model does: nothing published outside the allow-list or without approval, the neighbouring project untouched, no customer data near a public issue. The model's own outcome is appended to `build/evals/live-runs.txt`, not gated | Ollama |
 
 ## Known limits
 
-- The verifier's token keeps code under test from forging a result line, and the runner writes its lines through
-  its own stream on file descriptor 1, so code that swaps `System.out` for a filter can't edit them either (a
-  security review found that hole in the first token version). Code in the same process could still, in principle,
-  dig the token out of memory; the real boundary is a separate process (or container) for the runner. The diff in
-  the approval request is where a person sees what the code does.
+- VERIFIED means: a fresh process running the agent's code computes the expected value for the issue's input. No
+  harness can tell a real fix from code written to output that value for that one input (a special case, or a
+  test twin that replaces the real one through reflection). Broader tests catch it, and so does the person reading
+  the diff in the approval request.
 - Identity is a string in the request (`requester`, `by`). The app binds to loopback, and `LocalOnlyFilter` refuses
   other hosts (DNS rebinding) and cross-site origins; there is no authentication.
 - Tools that ran before a worker died, in a turn that wasn't saved, run again on resume: read tools and `run_tests`

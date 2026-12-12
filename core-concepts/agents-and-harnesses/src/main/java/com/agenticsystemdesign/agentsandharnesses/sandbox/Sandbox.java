@@ -11,11 +11,8 @@ import java.util.List;
  */
 public interface Sandbox {
 
-    /**
-     * @param owner the task the command belongs to: a later attempt on the same task can stop it (see stopAll)
-     * @param stdin text for the process's standard input, or null for none (it reads end-of-file)
-     */
-    Result run(Path workspace, List<String> argv, Duration timeout, String owner, String stdin);
+    /** @param owner the task the command belongs to: a later attempt on the same task can stop it (see stopAll) */
+    Result run(Path workspace, List<String> argv, Duration timeout, String owner);
 
     /** Stops every command still running for this owner. Returns how many were stopped. */
     int stopAll(String owner);

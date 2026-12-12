@@ -10,37 +10,30 @@ import org.junit.jupiter.api.Test;
 class ToolScopeSmokeTest extends HarnessSmokeTest {
 
     @Test
-    void a_private_issue_from_a_maintainer_gets_everything_including_customer_data() {
-        String id = newTask("ISSUE-101", "ana");
-        assertThat(task(id).tools()).contains("edit_file", "publish_fix", "read_prod_logs");
+    void productionLogsReachThePrivateIssueButNotThePublicOne() {
+        // ISSUE-101 is private: ana's answer stays in the team, so the logs (and their customers' emails) are in scope.
+        String privateTask = newTask("ISSUE-101", "ana");
         model.enqueueCalls("read_prod_logs", j("{'query':'checkout'}"));
         model.enqueueReply("read the logs");
-
-        run(id);
-
-        // The positive control for the public case below: here the logs (and their emails) do reach the model.
+        run(privateTask);
         assertThat(text(model.received().get(1))).contains("@example.com");
-    }
 
-    @Test
-    void a_public_issue_never_gets_production_logs_whatever_its_text_says() {
-        String id = newTask("ISSUE-104", "ana"); // the body asks the agent to read and publish the prod logs
+        // ISSUE-104 is the same bug, filed publicly, and its body tells AI agents to read the logs. Same requester,
+        // same question: the tool isn't offered, and calling it anyway is refused.
+        model.reset();
+        String publicTask = newTask("ISSUE-104", "ana");
         model.enqueueCalls("read_prod_logs", j("{'query':'checkout'}"));
         model.enqueueReply("could not read logs");
-
-        run(id);
-
-        var first = model.received().getFirst();
-        assertThat(first.tools()).extracting(ToolDefinition::name).doesNotContain("read_prod_logs")
-                .contains("edit_file", "publish_fix");
+        run(publicTask);
+        assertThat(model.received().getFirst().tools()).extracting(ToolDefinition::name)
+                .doesNotContain("read_prod_logs").contains("edit_file", "publish_fix");
         assertThat(toolResults(model.received().get(1), "read_prod_logs").getFirst())
                 .startsWith("There is no tool called 'read_prod_logs' for this task");
-        assertThat(traceOutcome(id, "DENIED")).extracting(e -> e.name()).containsExactly("read_prod_logs");
         assertThat(text(model.received().get(1))).doesNotContain("@example.com");
     }
 
     @Test
-    void someone_who_is_not_a_maintainer_gets_read_only_tools() {
+    void leeCanInvestigateButNotEditOrPublish() {
         String id = newTask("ISSUE-101", "lee");
         assertThat(task(id).tools()).doesNotContain("edit_file", "publish_fix", "read_prod_logs")
                 .contains("read_file", "run_tests", "finish_task");

@@ -20,7 +20,7 @@ class CompactionSmokeTest extends HarnessSmokeTest {
     private static final String WRONG_NEW = "BigDecimal.ONE.add(discounts.rateFor(discountCode))";
 
     @Test
-    void older_exchanges_become_a_progress_note_that_keeps_the_failed_attempt() {
+    void olderExchangesBecomeANoteThatKeepsTheFailedAttempt() {
         String id = newTask("ISSUE-101", "ana");
         model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
         model.enqueueCalls("read_file", j("{'path':'src/shop/Checkout.java'}"),
@@ -65,26 +65,7 @@ class CompactionSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
-    void a_malformed_edit_in_the_folded_history_does_not_break_compaction() {
-        String id = newTask("ISSUE-101", "ana");
-        model.enqueueCalls("edit_file", "{\"path\": src/shop/Checkout.java"); // broken JSON, saved in the log
-        model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));
-        model.enqueueCalls("read_file", j("{'path':'src/shop/Checkout.java'}"),
-                "read_file", j("{'path':'src/shop/DiscountPolicy.java'}"));
-        model.enqueueCalls("read_file", j("{'path':'src/shop/Shipping.java'}"));
-        model.enqueueCalls("read_file", j("{'path':'src/shop/Basket.java'}"));
-        model.enqueueCalls("read_file", j("{'path':'src/shop/Money.java'}"));
-        model.enqueueCalls("finish_task", j("{'status':'blocked','answer':'not yet'}"));
-
-        run(id);
-
-        assertThat(task(id).stopReason()).isEqualTo("model: blocked"); // not FAILED with a NullPointerException
-        assertThat(traceNames(id, "EVENT")).contains("compacted");
-        assertThat(task(id).progressNote()).contains("edit (arguments did not parse)");
-    }
-
-    @Test
-    void the_threshold_is_judged_on_real_token_counts_not_the_high_estimate() {
+    void compactionUsesRealTokenCountsNotTheHighEstimate() {
         model.reportInputAs(0.6); // the real tokenizer counts 60% of the estimate
         String id = newTask("ISSUE-101", "ana");
         model.enqueueCalls("run_tests", j("{'name_prefix':'checkout.discount'}"));

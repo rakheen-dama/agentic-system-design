@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class ArtifactSmokeTest extends HarnessSmokeTest {
 
     @Test
-    void the_full_test_log_is_stored_and_the_model_gets_the_failures_and_a_reference() {
+    void theFullTestLogIsStoredAndTheAgentGetsTheFailures() {
         String id = newTask("ISSUE-103", "ana");
         model.enqueueCalls("run_tests", "{}"); // every test: 200+ lines, almost all PASS
         // The second call reads the reference the first result gave.

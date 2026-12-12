@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class AgentLoopSmokeTest extends HarnessSmokeTest {
 
     @Test
-    void the_loop_follows_the_bug_through_the_files_and_the_harness_verifies_the_fix() throws Exception {
+    void theAgentFollowsTheNegativeTotalFromCheckoutToDiscountPolicy() throws Exception {
         String id = newTask("ISSUE-101", "ana");
         scriptDiscountInvestigation();
         scriptDiscountFix();
@@ -46,7 +46,7 @@ class AgentLoopSmokeTest extends HarnessSmokeTest {
     }
 
     @Test
-    void an_answer_without_tool_calls_ends_the_run_and_is_still_checked() {
+    void aPlainAnswerEndsTheRunButIsStillChecked() {
         String id = newTask("ISSUE-101", "ana");
         model.enqueueReply("The discount code is probably fine; I think it's a display issue.");
 

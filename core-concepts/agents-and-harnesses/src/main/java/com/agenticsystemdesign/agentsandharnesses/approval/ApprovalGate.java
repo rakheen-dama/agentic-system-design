@@ -89,10 +89,9 @@ public class ApprovalGate {
         if (diff.isBlank()) {
             throw new ToolException("Nothing to publish: the workspace has no changes.");
         }
-        String test = ctx.issue().reproducingTest();
-        TestRunner.Verdict v = tests.runOriginalTests(ctx.dirs(), test, Long.MAX_VALUE);
-        String testLine = test + ": " + (!v.ran() ? "NOT RUN (the sandbox couldn't run it)"
-                : v.passed(test) ? "PASS" : "FAIL");
+        var check = tests.checkValue(ctx.dirs(), ctx.issue().reproducingTest(), ctx.issue().expected(),
+                Long.MAX_VALUE);
+        String testLine = check.status() + ": " + check.detail();
         return new Draft(ctx.task().id(), destination, summary, diff, testLine, fingerprint(destination, diff));
     }
 

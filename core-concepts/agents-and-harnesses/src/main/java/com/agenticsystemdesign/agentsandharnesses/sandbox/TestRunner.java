@@ -11,10 +11,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +26,8 @@ public class TestRunner {
     private static final Pattern PREFIX = Pattern.compile("[A-Za-z0-9_.]{0,80}");
     private static final String SCRIPT = "javac -d /tmp/out $(find src test -name '*.java') "
             + "&& exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp /tmp/out shop.Tests \"$1\"";
+    private static final String VALUE_SCRIPT = "javac -d /tmp/out $(find src test -name '*.java') "
+            + "&& exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp /tmp/out shop.Tests --value \"$1\"";
 
     private final Sandbox sandbox;
     private final AgentProperties.Sandbox config;
@@ -38,28 +37,59 @@ public class TestRunner {
         this.config = props.sandbox();
     }
 
-    /**
-     * The harness's own verdict on a test run. Results count only from lines carrying the one-time token the harness
-     * sent the runner on standard input: code under test shares the runner's process and can print "PASS x" or exit
-     * early, but it never sees the token (the runner reads it before any shop class loads). Found by review.
-     */
-    public record Verdict(Sandbox.Result run, Set<String> passed, String summary) {
+    /** The harness's verdict on one test: VERIFIED, NOT_FIXED or UNVERIFIED, and why. */
+    public record ValueCheck(String status, String detail) {
 
-        public boolean ran() {
-            return !run.unavailable() && !run.timedOut();
-        }
-
-        public boolean passed(String test) {
-            return ran() && passed.contains(test);
+        public boolean verified() {
+            return status.equals("VERIFIED");
         }
     }
 
     /**
-     * The agent's source against the tests as the issue found them. The model can edit any file in its workspace,
-     * tests included; a check that ran the workspace's own tests would accept a weakened test as a fix (found by
-     * code review). The verifier and the approval request both use this.
+     * Runs one test in its own fresh process, against the agent's source and the tests as the issue found them,
+     * and asks it only for the value it computes. The harness compares that value with {@code expected}, which the
+     * process never sees. Code under test shares a process with the test runner, so anything that process reports
+     * about passing can be forged (three security reviews found three ways); the value is the one thing it can
+     * only get right by computing it. Exactly one value line is accepted: two (a forged twin of the test next to
+     * the real one) or none (a crash, an early exit) is not a result.
      */
-    public Verdict runOriginalTests(Workspaces.Dirs dirs, String prefix, long millisLeft) {
+    public ValueCheck checkValue(Workspaces.Dirs dirs, String test, String expected, long millisLeft) {
+        Sandbox.Result r = runOriginal(dirs, List.of("sh", "-c", VALUE_SCRIPT, "sh", checkedName(test)), millisLeft);
+        if (r.unavailable() || r.timedOut()) {
+            return new ValueCheck("UNVERIFIED", "the tests could not run: "
+                    + r.output().lines().findFirst().orElse(r.timedOut() ? "timed out" : "no output"));
+        }
+        List<String> values = r.output().lines().filter(l -> l.startsWith("VALUE ") || l.startsWith("ERROR "))
+                .toList();
+        if (values.size() != 1) {
+            return new ValueCheck("NOT_FIXED", test + " produced " + values.size() + " results, not one"
+                    + (values.isEmpty() ? " (did it compile? did the code exit early?)" : ""));
+        }
+        String line = values.getFirst();
+        if (line.startsWith("ERROR ")) {
+            return new ValueCheck("NOT_FIXED", test + " threw " + line.substring(6));
+        }
+        String actual = line.substring(6);
+        return actual.equals(expected)
+                ? new ValueCheck("VERIFIED", test + " computes " + actual + ", as expected")
+                : new ValueCheck("NOT_FIXED", test + " computes " + actual + ", expected " + expected);
+    }
+
+    /**
+     * The whole suite with the original tests, for the regression picture. Informational: it is the runner's own
+     * report from inside the process under test, so it never decides a verdict.
+     */
+    public String suiteSummary(Workspaces.Dirs dirs, long millisLeft) {
+        Sandbox.Result r = runOriginal(dirs, argv(""), millisLeft);
+        return r.output().lines().filter(l -> l.matches("\\d+ passed, \\d+ failed")).findFirst()
+                .orElse(r.unavailable() || r.timedOut() ? "could not run" : "did not compile");
+    }
+
+    /**
+     * The agent's source against the tests as the issue found them. The model can edit any file in its workspace,
+     * tests included (and a test's input is as important as its expectation); found by code review.
+     */
+    private Sandbox.Result runOriginal(Workspaces.Dirs dirs, List<String> argv, long millisLeft) {
         Path check = dirs.task().resolve("check");
         try {
             deleteTree(check);
@@ -68,20 +98,19 @@ public class TestRunner {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        String token = UUID.randomUUID().toString();
-        Sandbox.Result r = sandbox.run(check, argv(prefix), timeout(millisLeft), owner(dirs), token + "\n");
-        List<String> trusted = r.output().lines().filter(l -> l.startsWith(token + " "))
-                .map(l -> l.substring(token.length() + 1)).toList();
-        Set<String> passed = trusted.stream().filter(l -> l.startsWith("PASS ")).map(l -> l.substring(5))
-                .collect(Collectors.toSet());
-        String summary = trusted.stream().filter(l -> l.matches("\\d+ passed, \\d+ failed")).findFirst()
-                .orElse("no result from the test runner (did it compile?)");
-        return new Verdict(r, passed, summary);
+        return sandbox.run(check, argv, timeout(millisLeft), owner(dirs));
+    }
+
+    private static String checkedName(String test) {
+        if (!PREFIX.matcher(test).matches() || test.isEmpty()) {
+            throw new IllegalArgumentException("not a test name: " + test);
+        }
+        return test;
     }
 
     /** The model's run_tests: the workspace as it is, its output as it is, within the run's remaining time. */
     public Sandbox.Result run(Workspaces.Dirs dirs, String prefix, long millisLeft) {
-        return sandbox.run(dirs.workspace(), argv(prefix), timeout(millisLeft), owner(dirs), null);
+        return sandbox.run(dirs.workspace(), argv(prefix), timeout(millisLeft), owner(dirs));
     }
 
     private List<String> argv(String prefix) {
