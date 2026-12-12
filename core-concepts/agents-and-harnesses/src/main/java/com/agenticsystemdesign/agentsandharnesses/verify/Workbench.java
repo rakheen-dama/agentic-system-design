@@ -1,0 +1,200 @@
+package com.agenticsystemdesign.agentsandharnesses.verify;
+
+import com.agenticsystemdesign.agentsandharnesses.contracts.Sandbox;
+import com.agenticsystemdesign.agentsandharnesses.contracts.SandboxJob;
+import com.agenticsystemdesign.agentsandharnesses.contracts.SandboxResult;
+import com.agenticsystemdesign.agentsandharnesses.verify.Checks.Check;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+
+/**
+ * One verification's scratch folder and the sandbox jobs run in it. Every job is a fresh container over a fresh
+ * copy of only what it needs, so nothing one JVM writes reaches the next.
+ * <ul>
+ *   <li>{@link #compile}: the code on its own, then the probes against only that output, then the original tests
+ *       against it. javac runs no code here (no annotation processing), so its exit codes can be trusted.</li>
+ *   <li>{@link #passes}: one check in its own JVM, with only its own probe class.</li>
+ *   <li>{@link #originals}: the base revision's tests, which the agent can read: they catch mistakes, not malice
+ *       (the hidden checks do that).</li>
+ * </ul>
+ */
+final class Workbench implements AutoCloseable {
+
+    enum Status { COMPILED, CODE_DOES_NOT_COMPILE, CHECKS_DO_NOT_COMPILE, TESTS_DO_NOT_COMPILE }
+
+    /** @param classes holds code/, probe/ and tests/ class folders, as far as compilation got */
+    record Compiled(Status status, Path classes) {
+
+        Path code() {
+            return classes.resolve("code");
+        }
+    }
+
+    /** @param finished false if the run was killed at its time limit */
+    record Originals(Set<String> passing, boolean finished) { }
+
+    /** The checks couldn't run for reasons that aren't the code's: the verdict is UNVERIFIED. */
+    static final class ChecksCouldNotRun extends RuntimeException {
+
+        ChecksCouldNotRun(String reason) {
+            super(reason);
+        }
+    }
+
+    /** javac exits 1 for compile errors; any other failure (killed, crashed, can't write) is not the code's fault. */
+    private static final String COMPILE = """
+            step() { code=$1; shift; javac -proc:none -encoding UTF-8 "$@"; s=$?; [ $s -eq 0 ] && return; \
+                     [ $s -eq 1 ] && exit $code; exit 99; }
+            step 21 -cp code -d out/code $(find code -name '*.java')
+            step 22 -cp out/code -d out/probe $(find probe -name '*.java')
+            step 23 -cp out/code -d out/tests $(find tests -name '*.java')
+            """;
+    private static final List<String> JAVA = List.of("java", "-XX:-UsePerfData", "-XX:TieredStopAtLevel=1");
+
+    private final Sandbox sandbox;
+    private final Path dir;
+    private final String label;
+    private final long timeoutMillis;
+    private int jobs;
+
+    /** @param label the sandbox job label: the same on every attempt, so a retry removes a stale attempt's container */
+    Workbench(Sandbox sandbox, Path root, String label, long timeoutMillis) {
+        this.sandbox = sandbox;
+        this.dir = root.resolve(UUID.randomUUID().toString());
+        this.label = label;
+        this.timeoutMillis = timeoutMillis;
+    }
+
+    /**
+     * @param code  source path below the package root (shop/Checkout.java) to content
+     * @param tests the original tests, the same way
+     */
+    Compiled compile(Map<String, String> code, Map<String, String> tests, List<Check> checks) {
+        Path job = newJob("compile");
+        write(job.resolve("code"), code);
+        write(job.resolve("tests"), tests);
+        for (int i = 0; i < checks.size(); i++) {
+            write(job.resolve("probe"), Map.of(Probe.PACKAGE + "/" + Probe.className(i) + ".java",
+                    Probe.source(i, checks.get(i).expression())));
+        }
+        SandboxResult run = run(job, List.of("sh", "-c", COMPILE));
+        if (run.timedOut()) {
+            throw new ChecksCouldNotRun("compiling took longer than the sandbox's limit");
+        }
+        Status status = switch (run.exitCode()) {
+            case 0 -> Status.COMPILED;
+            case 21 -> Status.CODE_DOES_NOT_COMPILE;
+            case 22 -> Status.CHECKS_DO_NOT_COMPILE;
+            case 23 -> Status.TESTS_DO_NOT_COMPILE;
+            default -> throw new ChecksCouldNotRun("the compile step exited with " + run.exitCode());
+        };
+        return new Compiled(status, job.resolve("out"));
+    }
+
+    /** Runs check {@code index} in its own JVM; the harness, not the probe, compares the value. */
+    boolean passes(Compiled compiled, int index, String expected) {
+        Path job = newJob("check-" + index);
+        copy(compiled.code(), job.resolve("code"));
+        String probe = Probe.className(index);
+        copy(compiled.classes().resolve("probe"), job.resolve("probe"),
+                name -> name.equals(probe + ".class") || name.startsWith(probe + "$"));
+        List<String> command = new ArrayList<>(JAVA);
+        command.addAll(List.of("-cp", "probe:code", Probe.PACKAGE + "." + probe));
+        return Probe.valueIn(run(job, command)).filter(expected::equals).isPresent();
+    }
+
+    /** Runs the original tests; their classes come first, so no class the agent names shop.Tests replaces them. */
+    Originals originals(Compiled compiled) {
+        Path job = newJob("originals");
+        copy(compiled.code(), job.resolve("code"));
+        copy(compiled.classes().resolve("tests"), job.resolve("tests"));
+        List<String> command = new ArrayList<>(JAVA);
+        command.addAll(List.of("-cp", "tests:code", "shop.Tests"));
+        SandboxResult run = run(job, command);
+        Set<String> passing = new HashSet<>();
+        Set<String> failing = new HashSet<>();
+        run.output().lines().forEach(line -> {
+            if (line.startsWith("PASS ")) {
+                passing.add(line.substring(5).strip());
+            } else if (line.startsWith("FAIL ")) {
+                failing.add(line.substring(5).split(":", 2)[0].strip());
+            }
+        });
+        passing.removeAll(failing);
+        return new Originals(Set.copyOf(passing), !run.timedOut());
+    }
+
+    private SandboxResult run(Path job, List<String> command) {
+        return sandbox.run(new SandboxJob(label, job.toString(), command, timeoutMillis));
+    }
+
+    private Path newJob(String name) {
+        try {
+            return Files.createDirectories(dir.resolve("%02d-%s".formatted(++jobs, name)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void write(Path root, Map<String, String> files) {
+        try {
+            Files.createDirectories(root);
+            for (var file : files.entrySet()) {
+                Path target = root.resolve(file.getKey()).normalize();
+                if (!target.startsWith(root)) {
+                    throw new IllegalArgumentException("not a relative path: " + file.getKey());
+                }
+                Files.createDirectories(target.getParent());
+                Files.writeString(target, file.getValue());
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void copy(Path from, Path to) {
+        copy(from, to, name -> true);
+    }
+
+    /** Regular files only: a link the sandbox left in a folder is never followed. */
+    private static void copy(Path from, Path to, Predicate<String> names) {
+        try (Stream<Path> files = Files.walk(from)) {
+            for (Path file : files.filter(f -> Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)).toList()) {
+                if (names.test(file.getFileName().toString())) {
+                    Path target = to.resolve(from.relativize(file).toString());
+                    Files.createDirectories(target.getParent());
+                    Files.copy(file, target);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Best effort: a scratch folder left behind costs disk, never a verdict. */
+    @Override
+    public void close() {
+        if (!Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        try (Stream<Path> files = Files.walk(dir)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(file);
+            }
+        } catch (IOException | UncheckedIOException e) {
+            // left for the next clean of build/
+        }
+    }
+}
