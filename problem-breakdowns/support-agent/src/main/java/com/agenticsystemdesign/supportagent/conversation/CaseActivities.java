@@ -44,9 +44,13 @@ public interface CaseActivities {
     /** Stores the evidence (EvidenceStore, idempotent by its id) and appends {@code evidence.filed}; returns its seq. */
     long fileEvidence(String caseId, CaseWorkflow.EvidenceCommand command);
 
-    ActionUpdate confirm(String caseId, ConfirmCommand command);
+    /** @param repOwnsCase the workflow's owner at the time: a confirmation then waits for the rep's approval */
+    ActionUpdate confirm(String caseId, ConfirmCommand command, boolean repOwnsCase);
 
     ActionUpdate repDecide(String caseId, RepDecision decision);
+
+    /** A rep took the case: a confirmed refund not yet sent now waits for their approval (Resolution's status). */
+    ActionUpdate holdForRep(String caseId, String actionId);
 
     /** Submits a SUBMITTING action (idempotent by its key) and records the result as an {@code action.updated} event. */
     ActionUpdate submit(String caseId, String actionId);
@@ -62,7 +66,15 @@ public interface CaseActivities {
 
     // ── Payloads ────────────────────────────────────────────────────────────────────────────────────────────────
 
-    record CaseSnapshot(String caseId, String customerId, Owner owner, String repId) { }
+    /**
+     * @param limits the harness's limits ({@code agent.case.*}), read by the activity so the workflow never reads
+     *               config: they are in its history, and a config change reaches a case at its next run
+     */
+    record CaseSnapshot(String caseId, String customerId, Owner owner, String repId, Limits limits) { }
+
+    /** {@code agent.case.*}, as workflow state. */
+    record Limits(int maxSteps, long turnTimeoutMillis, int repairLimit, int repeatNudgeAt, int repeatStopAt,
+                  int stalledTurns, int continueAsNewAfter) { }
 
     /** An event to append; {@code type} is the wire name, {@code payloadJson} a JSON object. */
     record NewEvent(String caseId, String type, String author, String dedupeKey, String payloadJson) { }
@@ -86,7 +98,8 @@ public interface CaseActivities {
      * @param calls             the tool calls, in order
      * @param malformedToolCall the provider couldn't parse the model's tool call ({@code error} says why)
      * @param stop              why the step ended: OK, BUDGET (the case's money is spent), OVERFLOW (the context doesn't
-     *                          fit), MODEL_DOWN (the provider kept failing)
+     *                          fit), MODEL_DOWN (the provider kept failing), EMPTY (no reply and no tool call: the
+     *                          model is told, like a malformed call), REP (a rep owns the case: nothing was saved)
      */
     record AgentStep(String text, List<RequestedCall> calls, boolean malformedToolCall, String error, String stop) { }
 

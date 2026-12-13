@@ -24,12 +24,25 @@ public interface Resolution {
 
     /**
      * The customer confirmed the card. Accepted only if {@code bindingHash} matches. Moves the action to SUBMITTING
-     * (exposure reserved) or AWAITING_REP_APPROVAL (HIGH risk, or the monthly exposure is spent).
+     * (exposure reserved) or AWAITING_REP_APPROVAL (HIGH risk, the monthly exposure is spent, or a support specialist
+     * owns the case: then the money waits for them).
      */
-    ActionView confirm(String caseId, String customerId, String actionId, String bindingHash);
+    ActionView confirm(String caseId, String customerId, String actionId, String bindingHash, boolean personOwnsCase);
+
+    /** {@link #confirm(String, String, String, String, boolean)} while the agent handles the case. */
+    default ActionView confirm(String caseId, String customerId, String actionId, String bindingHash) {
+        return confirm(caseId, customerId, actionId, bindingHash, false);
+    }
 
     /** The customer declined the card. */
     ActionView decline(String caseId, String customerId, String actionId);
+
+    /**
+     * A support specialist took the case while this confirmed refund was still waiting to be sent: SUBMITTING (not yet
+     * sent) becomes AWAITING_REP_APPROVAL and its exposure is released, so it moves only if the rep approves. A refund
+     * already sent is left to finish (the rep sees its result). Safe to call again.
+     */
+    ActionView holdForPerson(String actionId);
 
     /**
      * A rep approves (to SUBMITTING; a person decided, so the exposure ledger is skipped, but the refund still counts

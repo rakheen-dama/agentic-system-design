@@ -145,7 +145,7 @@ async function api(subject, role, method, path, body) {
     'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   const data = text ? JSON.parse(text) : {};
-  if (!r.ok) throw new Error(data.error || data.message || r.status);
+  if (!r.ok) throw new Error(data.detail || data.error || data.message || r.status);
   return data;
 }
 const pick = (o, ...names) => names.map(n => o?.[n]).find(v => v !== undefined);

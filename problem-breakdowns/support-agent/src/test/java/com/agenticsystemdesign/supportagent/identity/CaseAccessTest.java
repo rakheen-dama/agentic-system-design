@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.agenticsystemdesign.supportagent.support.SupportTestSupport;
-import com.agenticsystemdesign.supportagent.support.fakes.WebFakes;
 import com.jayway.jsonpath.JsonPath;
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -26,7 +25,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Component 1: the principal comes only from a verified token, and every case read and write is scoped by it. */
-@Import(WebFakes.class)
 class CaseAccessTest extends SupportTestSupport {
 
     @Test

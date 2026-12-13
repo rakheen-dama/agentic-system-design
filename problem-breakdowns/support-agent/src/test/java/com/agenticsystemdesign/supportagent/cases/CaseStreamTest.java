@@ -1,13 +1,10 @@
 package com.agenticsystemdesign.supportagent.cases;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.agenticsystemdesign.supportagent.identity.Role;
 import com.agenticsystemdesign.supportagent.identity.TokenService;
 import com.agenticsystemdesign.supportagent.support.SupportTestSupport;
-import com.agenticsystemdesign.supportagent.support.fakes.WebFakes;
-import com.jayway.jsonpath.JsonPath;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,7 +24,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -35,10 +31,10 @@ import tools.jackson.databind.json.JsonMapper;
  * Component 3: the stream is a view over the case's event log. Event ids are seqs, so a client that drops and
  * reconnects with {@code Last-Event-ID} gets exactly what it missed; reply deltas are a preview with no id.
  */
-@Import(WebFakes.class)
 class CaseStreamTest extends SupportTestSupport {
 
     @Autowired CaseEventLog log;
+    @Autowired CaseStore cases;
     @Autowired LiveStream live;
     @Autowired TokenService tokens;
     @Autowired JsonMapper json;
@@ -49,11 +45,10 @@ class CaseStreamTest extends SupportTestSupport {
         String customer = "Bearer " + tokens.mint(dana.id(), Role.CUSTOMER);
         String rep = "Bearer " + tokens.mint("rep-sam", Role.REP);
 
-        // Seq 1: Dana's message (through the endpoint). Seqs 2-4: an AI turn with one tool call, then the reply.
-        String caseId = JsonPath.read(http().perform(post("/messages").header("Authorization", customer)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"client_message_id\":\"m1\",\"text\":\"My order arrived damaged.\"}"))
-                .andReturn().getResponse().getContentAsString(), "$.case_id");
+        // The log written directly (no workflow behind this case, so the seqs are exactly these). Seq 1: Dana's
+        // message. Seqs 2-4: an AI turn with one tool call, then the reply.
+        String caseId = cases.openOrFind(dana.id(), "m1").caseId();
+        append(caseId, EventType.CUSTOMER_MESSAGE, "msg/m1", Map.of("text", "My order arrived damaged."));
         append(caseId, EventType.TOOL_REQUEST, "t1/s1/call", Map.of("tool", "get_order"));
         append(caseId, EventType.TOOL_RESULT, "t1/s1/result", Map.of("tool", "get_order", "status", "OK"));
         append(caseId, EventType.AGENT_MESSAGE, "t1/reply", Map.of("text", "Which item was damaged?"));
@@ -104,7 +99,7 @@ class CaseStreamTest extends SupportTestSupport {
     }
 
     private void append(String caseId, EventType type, String key, Map<String, String> payload) {
-        log.append(new EventDraft(caseId, type, type == EventType.AGENT_MESSAGE ? "agent" : "system", key,
+        log.append(new EventDraft(caseId, type, type == EventType.AGENT_MESSAGE ? "agent" : type == EventType.CUSTOMER_MESSAGE ? "customer" : "system", key,
                 json.valueToTree(payload)));
     }
 

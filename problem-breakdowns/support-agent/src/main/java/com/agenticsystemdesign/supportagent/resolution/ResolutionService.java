@@ -180,7 +180,8 @@ public class ResolutionService implements Resolution {
     // ── The customer's confirmation, and the rep's ──────────────────────────────────────────────────────────────
 
     @Override
-    public ActionView confirm(String caseId, String customerId, String actionId, String bindingHash) {
+    public ActionView confirm(String caseId, String customerId, String actionId, String bindingHash,
+                              boolean personOwnsCase) {
         ActionView a = scoped(caseId, customerId, actionId);
         boolean matches = BindingHash.matches(a.bindingHash(), bindingHash);
         if (a.status() != ActionStatus.AWAITING_CONFIRMATION) {
@@ -196,6 +197,12 @@ public class ResolutionService implements Resolution {
         tx.executeWithoutResult(s -> {
             actions.lockCustomer(customerId); // the count and the ledger below see every other confirmation
             Instant now = clock.instant();
+            if (personOwnsCase) {
+                // A specialist handles the case now: the AI's refund doesn't move money on the customer's word alone.
+                move(a, ActionStatus.AWAITING_REP_APPROVAL, "customer", "confirmed while a specialist owns the case",
+                        Map.of("risk_reasons", "a support specialist owns the case and approves"), now);
+                return;
+            }
             Assessment risk = RiskTiers.assess(a.amountUsd(),
                     actions.refundsSince(customerId, now.minus(RISK_WINDOW), actionId), limits());
             if (risk.risk() == Risk.HIGH) {
@@ -320,6 +327,22 @@ public class ResolutionService implements Resolution {
         actions.move(a.actionId(), a.status(), to, "system", "commerce operation " + op.operationId(),
                 Map.of("operation_id", op.operationId()), clock.instant());
         return view(a.actionId());
+    }
+
+    @Override
+    public ActionView holdForPerson(String actionId) {
+        Row row = actions.find(actionId).orElseThrow(() -> new IllegalArgumentException("no action " + actionId));
+        if (row.view().status() != ActionStatus.SUBMITTING || row.sentAt() != null) {
+            return row.view();
+        }
+        tx.executeWithoutResult(s -> {
+            if (actions.move(actionId, ActionStatus.SUBMITTING, ActionStatus.AWAITING_REP_APPROVAL, "system",
+                    "a specialist took the case before it was sent", Map.of("risk_reasons",
+                            "a support specialist owns the case and approves"), clock.instant())) {
+                exposure.releaseFor(actionId);
+            }
+        });
+        return view(actionId);
     }
 
     /** FAILED: no money moved, so what the action reserved in the ledger comes back, in the same transaction. */

@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.supportagent.web;
 
+import com.agenticsystemdesign.supportagent.conversation.CaseCommandRefused;
 import io.temporal.client.WorkflowUpdateException;
 import io.temporal.failure.ApplicationFailure;
 import java.util.NoSuchElementException;
@@ -27,7 +28,8 @@ class ApiErrors {
     }
 
     /** A Temporal Update rejected by its validator or failed by its handler, or a refusal from the service behind. */
-    @ExceptionHandler({WorkflowUpdateException.class, ApplicationFailure.class, IllegalStateException.class})
+    @ExceptionHandler({CaseCommandRefused.class, WorkflowUpdateException.class, ApplicationFailure.class,
+            IllegalStateException.class})
     ProblemDetail refused(RuntimeException e) {
         return problem(HttpStatus.CONFLICT, "refused", reason(e));
     }
