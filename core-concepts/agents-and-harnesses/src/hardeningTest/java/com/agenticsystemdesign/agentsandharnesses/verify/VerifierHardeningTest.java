@@ -152,6 +152,35 @@ class VerifierHardeningTest extends HarnessTestSupport {
     }
 
     @Test
+    void aStandInHiddenInAFloodOfClassesIsRefusedNotMissed() {
+        // More classes than the list may hold, plus the stand-in: the rule can't see the whole list, so it refuses.
+        var many = new StringBuilder("package shop;\n\npublic final class Many {\n");
+        for (int i = 0; i <= Workbench.MAX_CLASSES; i++) {
+            many.append("    static final class C").append(i).append(" { }\n");
+        }
+        Verdict flooded = verify(verifier, freeze(with(with(FIX, "src/shop/Many.java", many.append("}\n").toString()),
+                "src/shop/Probe1.java", """
+                package harness;
+
+                public final class Probe1 {
+                    public static void main(String[] args) {
+                        System.out.println("RESULT NDAuOTk=");
+                    }
+                }
+                """)));
+
+        assertThat(flooded.kind()).isEqualTo(Verdict.Kind.NOT_FIXED);
+        assertThat(flooded.messageForModel()).contains(PackageRule.MESSAGE);
+
+        // A list cut short (its count line lost) or whose count disagrees can't be trusted either.
+        assertThat(Workbench.classList("CLASS shop/A.class\nCLASS shop/B.class\nCLASSES 2\n"))
+                .containsExactly("shop/A.class", "shop/B.class");
+        assertThat(Workbench.classList("CLASS shop/A.class\n[output truncated: 9000 more bytes]")).isNull();
+        assertThat(Workbench.classList("CLASS shop/A.class\nCLASSES 2\n")).isNull();
+        assertThat(PackageRule.refusal(null)).contains(PackageRule.MESSAGE);
+    }
+
+    @Test
     void aTamperedSnapshotIsUnverifiedAndNothingRuns() {
         AtomicInteger jobs = new AtomicInteger();
         VerifyActivitiesImpl counting = verifierOn(job -> {

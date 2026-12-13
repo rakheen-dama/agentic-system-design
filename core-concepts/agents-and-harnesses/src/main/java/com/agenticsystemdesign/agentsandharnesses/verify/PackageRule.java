@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 final class PackageRule {
 
     static final String MESSAGE = "every source must declare package shop, and no type may be named java, shop, "
-            + Probe.PACKAGE + " or like a java.lang type";
+            + Probe.PACKAGE + " or like a java.lang type (at most " + Workbench.MAX_CLASSES + " classes)";
 
     private static final Pattern CLASS_FILE = Pattern.compile("shop/([A-Za-z0-9_$]+)\\.class");
     private static final Set<String> RESERVED = Set.of("java", "shop", Probe.PACKAGE);
@@ -27,8 +27,14 @@ final class PackageRule {
     private PackageRule() {
     }
 
-    /** @param classFiles every file javac wrote for the agent's code, compiled on its own (shop/Checkout.class) */
+    /**
+     * @param classFiles every file javac wrote for the agent's code, compiled on its own (shop/Checkout.class), or
+     *                   null if that list couldn't be read whole: then the code is refused (fail closed)
+     */
     static Optional<String> refusal(List<String> classFiles) {
+        if (classFiles == null) {
+            return Optional.of(MESSAGE);
+        }
         for (String path : classFiles) {
             var match = CLASS_FILE.matcher(path);
             if (!match.matches() || !allowed(match.group(1))) {

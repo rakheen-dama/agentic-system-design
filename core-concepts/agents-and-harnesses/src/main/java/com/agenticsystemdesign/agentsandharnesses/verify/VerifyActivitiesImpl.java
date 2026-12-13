@@ -59,6 +59,8 @@ public class VerifyActivitiesImpl implements VerifyActivities {
     /** A Java file's path below src/ or test/, plain enough to put on a command line. */
     private static final Pattern JAVA_FILE = Pattern.compile("(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\\.java");
     private static final TypeReference<TreeMap<String, String>> TREE = new TypeReference<>() { };
+    /** More source files than this aren't compiled: NOT_FIXED. (The compiled classes are capped too: Workbench.) */
+    static final int MAX_SOURCE_FILES = 200;
     /** Per sandbox job beyond its time limit: create, start, kill, inspect, remove. */
     private static final long WORST_CASE_DOCKER_SECONDS_PER_JOB = 15;
     /** Once per verification at most: the first create may pull the image. */
@@ -133,6 +135,9 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         }
         if (code.get().isEmpty()) {
             return notFixed(cases.size(), cases.size(), 0, "there is no source code");
+        }
+        if (code.get().size() > MAX_SOURCE_FILES) {
+            return notFixed(cases.size(), cases.size(), 0, "more than " + MAX_SOURCE_FILES + " source files");
         }
         Map<String, String> originalTests = sources(base.files(), "test/")
                 .orElseThrow(() -> new ChecksCouldNotRun("the base revision has a test file the harness can't use"));

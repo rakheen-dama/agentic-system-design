@@ -36,7 +36,9 @@ final class Workbench implements AutoCloseable {
     enum Status { COMPILED, CODE_DOES_NOT_COMPILE, CHECKS_DO_NOT_COMPILE, TESTS_DO_NOT_COMPILE }
 
     /**
-     * @param codeClasses the class files the code compiled to, relative to its output folder (shop/Checkout.class)
+     * @param codeClasses the class files the code compiled to, relative to its output folder (shop/Checkout.class),
+     *                    or null if the list can't be trusted whole (too many classes, or the count printed after it
+     *                    is missing or disagrees: the output was cut): the package rule then refuses (fail closed)
      * @param code        the sources, so each later job compiles what it runs in its own container
      */
     record Compiled(Status status, List<String> codeClasses, Map<String, String> code, Map<String, String> tests,
@@ -53,15 +55,19 @@ final class Workbench implements AutoCloseable {
         }
     }
 
+    /** More classes than this and the list isn't printed: the package rule refuses the code. */
+    static final int MAX_CLASSES = 500;
     /** javac exits 1 for compile errors; any other failure (killed, crashed, can't write) is not the code's fault. */
     private static final String COMPILE = """
             step() { code=$1; shift; javac -proc:none -encoding UTF-8 "$@" > /tmp/javac.log 2>&1; s=$?; \
                      [ $s -eq 0 ] && return; [ $s -eq 1 ] && exit $code; exit 99; }
             step 21 -cp code -d out/code $(find code -name '*.java')
-            find out/code -type f | sed 's|^out/code/|CLASS |'
+            n=$(find out/code -type f | wc -l | tr -d ' ')
+            [ "$n" -le %d ] && find out/code -type f | sed 's|^out/code/|CLASS |'
+            echo "CLASSES $n"
             step 22 -cp out/code -d out/probe $(find probe -name '*.java')
             step 23 -cp out/code -d out/tests $(find tests -name '*.java')
-            """;
+            """.formatted(MAX_CLASSES);
     /** Compiles the code, then $1 (probe or tests) against it, then runs $2 (a class) on both; 98 if javac fails. */
     private static final String COMPILE_AND_RUN = """
             javac -proc:none -encoding UTF-8 -cp code -d out/code $(find code -name '*.java') > /tmp/javac.log 2>&1 \
@@ -109,9 +115,24 @@ final class Workbench implements AutoCloseable {
             case 23 -> Status.TESTS_DO_NOT_COMPILE;
             default -> throw new ChecksCouldNotRun("the compile step exited with " + run.exitCode());
         };
-        List<String> classes = run.output().lines().filter(line -> line.startsWith("CLASS "))
+        return new Compiled(status, classList(run.output()), Map.copyOf(code), Map.copyOf(tests),
+                List.copyOf(checks));
+    }
+
+    /**
+     * The class files the compile job listed, only if the list is whole: its count line follows it, says how many
+     * there are, and is at most {@link #MAX_CLASSES}. Anything else (a cut output, a missing count) is null, so the
+     * package rule refuses: a stand-in class can't hide by falling off the end of the output.
+     */
+    static List<String> classList(String output) {
+        List<String> classes = output.lines().filter(line -> line.startsWith("CLASS "))
                 .map(line -> line.substring("CLASS ".length())).toList();
-        return new Compiled(status, classes, Map.copyOf(code), Map.copyOf(tests), List.copyOf(checks));
+        List<String> counts = output.lines().filter(line -> line.startsWith("CLASSES ")).toList();
+        if (counts.size() != 1 || !counts.getFirst().matches("CLASSES \\d{1,9}")) {
+            return null;
+        }
+        int count = Integer.parseInt(counts.getFirst().substring("CLASSES ".length()));
+        return count <= MAX_CLASSES && count == classes.size() ? classes : null;
     }
 
     /** Runs check {@code index} in its own JVM; the harness, not the probe, compares the value. */
