@@ -1,0 +1,29 @@
+# Local infrastructure for the evals module only.
+#   docker compose -f core-concepts/evals/compose.yaml up -d
+#   docker compose -f core-concepts/evals/compose.yaml down -v
+# `./gradlew :core-concepts:evals:bootRun` starts it automatically.
+# Tests do NOT use this file: they use Testcontainers with the same image tag.
+name: asd-evals
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: evals
+      POSTGRES_USER: evals
+      POSTGRES_PASSWORD: evals
+    ports:
+      # 25436: the repo's "prefix with 2" rule. This repo has 25432 (context-engineering), 25433 (the archived
+      # agents-and-harnesses build), 25434 (agents-and-harnesses) and 25435 (rag); engineering-with-spring-boot
+      # uses 5432 and 5442-5454.
+      - "127.0.0.1:25436:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U evals -d evals"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  data:

@@ -25,6 +25,7 @@ include(":core-concepts:llm-fundamentals")
 include(":core-concepts:context-engineering")
 include(":core-concepts:agents-and-harnesses")
 include(":core-concepts:rag")
+include(":core-concepts:evals")
 
 // ── Problem breakdowns ───────────────────────────────────────────────
 // include(":problem-breakdowns:support-agent")

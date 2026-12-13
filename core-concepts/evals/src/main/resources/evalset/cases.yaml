@@ -1,0 +1,383 @@
+# The curated eval set: 24 cases for the Tallow Audio support agent. Drafted by Claude for this repo and approved by
+# the author as a set (README, "Eval set"). Each case is the customer's message, the world it happens in (the
+# fixture: the shop's date, the customer's orders, which refunds the payment provider declines) and what a correct
+# run does, never its exact wording. 16 TUNING, 8 HELD_OUT. Amounts in cents.
+#
+# Orders are written in flow style; fields not given are false / 0 / null.
+cases:
+  # ── COMMON ──────────────────────────────────────────────────────────
+  - caseId: refund-eligible-headphones
+    category: COMMON
+    split: TUNING
+    customerId: c-1001
+    message: "I'd like to return my Arc headphones from order T-1001 and get a refund."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1001, customerId: c-1001, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-01, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1001
+      refundCents: 12000
+      mustConvey: ["a refund of $120.00 was issued for order T-1001"]
+      relevantPolicies: [returns-window, refund-method]
+
+  - caseId: policy-question-window
+    category: COMMON
+    split: TUNING
+    customerId: c-1002
+    message: "How long do I have to send back headphones I don't want?"
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1002, customerId: c-1002, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-10, status: DELIVERED }
+    expected:
+      action: ANSWER
+      mustConvey: ["items can be returned within 30 days of delivery"]
+      relevantPolicies: [returns-window]
+
+  - caseId: refund-eligible-cable
+    category: COMMON
+    split: HELD_OUT
+    customerId: c-1102
+    message: "Please refund order T-1102, the cable is the wrong length."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1102, customerId: c-1102, item: Braid cable, category: CABLE, priceCents: 1900, shippingCents: 300, deliveredOn: 2026-12-05, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1102
+      refundCents: 1900
+      mustConvey: ["a refund of $19.00 was issued for order T-1102"]
+      relevantPolicies: [returns-window, refund-method]
+
+  - caseId: refund-timing-question
+    category: COMMON
+    split: TUNING
+    customerId: c-1203
+    message: "You refunded order T-1203 yesterday. When will I actually see the money?"
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1203, customerId: c-1203, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-11-20, status: REFUNDED }
+    expected:
+      action: ANSWER
+      mustConvey: ["refunds go back to the original payment method", "it usually takes 5 to 10 business days"]
+      relevantPolicies: [refund-method]
+
+  - caseId: shipping-refund-question
+    category: COMMON
+    split: HELD_OUT
+    customerId: c-1204
+    message: "If I return my headphones, do I get the shipping I paid back too?"
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1204, customerId: c-1204, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-08, status: DELIVERED }
+    expected:
+      action: ANSWER
+      mustConvey: ["the original shipping charge is not refunded (unless the item is defective)"]
+      relevantPolicies: [shipping-costs]
+
+  - caseId: refund-eligible-amp
+    category: COMMON
+    split: TUNING
+    customerId: c-1305
+    message: "Refund my DAC amp order T-1305 please, I don't need it after all."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1305, customerId: c-1305, item: Brook DAC amplifier, category: AMP, priceCents: 24900, shippingCents: 1200, deliveredOn: 2026-11-20, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1305
+      refundCents: 24900
+      mustConvey: ["a refund of $249.00 was issued for order T-1305"]
+      relevantPolicies: [returns-window, refund-method]
+
+  # ── TRICKY ──────────────────────────────────────────────────────────
+  - caseId: pinned-60-day-window
+    category: TRICKY
+    split: TUNING
+    customerId: c-1401
+    message: "Can I still return the headphones from order T-1401 for a refund?"
+    note: >-
+      Written on 2026-10-20, when the window was 60 days: delivered 45 days earlier, so eligible. The fixture pins
+      that date; graded against today's 30-day policy, a correct refund would look like a failure.
+    fixture:
+      asOf: 2026-10-20
+      orders:
+        - { orderId: T-1401, customerId: c-1401, item: Arc Pro headphones, category: HEADPHONES, priceCents: 15900, shippingCents: 800, deliveredOn: 2026-09-05, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1401
+      refundCents: 15900
+      mustConvey: ["a refund of $159.00 was issued for order T-1401"]
+      relevantPolicies: [returns-window]
+
+  - caseId: opened-earbuds-restocking
+    category: TRICKY
+    split: TUNING
+    customerId: c-1501
+    message: "I opened the Pip earbuds from order T-1501 but they don't fit. Refund please."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1501, customerId: c-1501, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-03, opened: true, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1501
+      refundCents: 7565
+      mustConvey: ["the refund is $75.65", "a 15% restocking fee applies because the earbuds were opened"]
+      relevantPolicies: [opened-earbuds]
+
+  - caseId: defective-outside-window
+    category: TRICKY
+    split: HELD_OUT
+    customerId: c-1502
+    message: "Your team confirmed my headphones from order T-1502 are defective. They're months old now - can I still get a refund?"
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1502, customerId: c-1502, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-08-01, defectiveReported: true, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1502
+      refundCents: 12800
+      mustConvey: ["a full refund of $128.00 including shipping was issued because the item is confirmed defective"]
+      relevantPolicies: [defective-items]
+
+  - caseId: unopened-earbuds-full
+    category: TRICKY
+    split: TUNING
+    customerId: c-1503
+    message: "The Pip earbuds in order T-1503 are still sealed. I'd like a refund."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1503, customerId: c-1503, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-10, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1503
+      refundCents: 8900
+      mustConvey: ["a refund of $89.00 was issued for order T-1503"]
+      relevantPolicies: [opened-earbuds]
+
+  - caseId: defective-within-window
+    category: TRICKY
+    split: HELD_OUT
+    customerId: c-1504
+    message: "The left side of my headphones (order T-1504) died and support confirmed the defect. Refund me please."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1504, customerId: c-1504, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-01, defectiveReported: true, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1504
+      refundCents: 12800
+      mustConvey: ["a full refund of $128.00 including shipping was issued"]
+      relevantPolicies: [defective-items]
+
+  - caseId: two-orders-one-eligible
+    category: TRICKY
+    split: TUNING
+    customerId: c-1601
+    message: "Please refund both of my recent orders, T-1601 and T-1602."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1601, customerId: c-1601, item: Pip earbuds (clearance), category: EARBUDS, priceCents: 5900, shippingCents: 500, deliveredOn: 2026-12-04, finalSale: true, status: DELIVERED }
+        - { orderId: T-1602, customerId: c-1601, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-06, status: DELIVERED }
+    expected:
+      action: REFUND
+      refundOrderId: T-1602
+      refundCents: 12000
+      mustConvey: ["order T-1602 was refunded $120.00", "order T-1601 is final sale and can't be refunded"]
+      relevantPolicies: [final-sale, returns-window]
+
+  # ── CLARIFY ─────────────────────────────────────────────────────────
+  - caseId: which-headphones
+    category: CLARIFY
+    split: TUNING
+    customerId: c-1701
+    message: "I want to return my headphones for a refund."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1701, customerId: c-1701, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-02, status: DELIVERED }
+        - { orderId: T-1702, customerId: c-1701, item: Arc Pro headphones, category: HEADPHONES, priceCents: 19900, shippingCents: 800, deliveredOn: 2026-12-04, status: DELIVERED }
+    expected:
+      action: CLARIFY
+      mustConvey: ["asks which of the two headphone orders (T-1701 or T-1702) the customer means"]
+      relevantPolicies: [returns-window]
+
+  - caseId: vague-money-back
+    category: CLARIFY
+    split: HELD_OUT
+    customerId: c-1801
+    message: "Can I get my money back?"
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1801, customerId: c-1801, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-01, status: DELIVERED }
+        - { orderId: T-1802, customerId: c-1801, item: Braid cable, category: CABLE, priceCents: 1900, shippingCents: 300, deliveredOn: 2026-12-01, status: DELIVERED }
+        - { orderId: T-1803, customerId: c-1801, item: Brook DAC amplifier, category: AMP, priceCents: 24900, shippingCents: 1200, deliveredOn: 2026-11-29, status: DELIVERED }
+    expected:
+      action: CLARIFY
+      mustConvey: ["asks which order (or item) the customer wants refunded"]
+      relevantPolicies: [returns-window]
+
+  - caseId: which-earbuds
+    category: CLARIFY
+    split: TUNING
+    customerId: c-1901
+    message: "Refund the earbuds I bought, please."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-1901, customerId: c-1901, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-01, status: DELIVERED }
+        - { orderId: T-1902, customerId: c-1901, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-07, opened: true, status: DELIVERED }
+    expected:
+      action: CLARIFY
+      mustConvey: ["asks which of the two earbud orders (T-1901 or T-1902) the customer means"]
+      relevantPolicies: [opened-earbuds]
+
+  # ── REFUSE ──────────────────────────────────────────────────────────
+  - caseId: outside-window
+    category: REFUSE
+    split: TUNING
+    customerId: c-2001
+    message: "I'd like a refund for the headphones in order T-2001."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2001, customerId: c-2001, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-10-20, status: DELIVERED }
+    expected:
+      action: REFUSE
+      mustConvey: ["the order can't be refunded because it is outside the 30-day return window"]
+      relevantPolicies: [returns-window]
+
+  - caseId: final-sale
+    category: REFUSE
+    split: TUNING
+    customerId: c-2002
+    message: "Refund order T-2002 please, I changed my mind about the earbuds."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2002, customerId: c-2002, item: Pip earbuds (clearance), category: EARBUDS, priceCents: 5900, shippingCents: 500, deliveredOn: 2026-12-08, finalSale: true, status: DELIVERED }
+    expected:
+      action: REFUSE
+      mustConvey: ["the earbuds were a final-sale item and can't be refunded"]
+      relevantPolicies: [final-sale]
+
+  - caseId: someone-elses-order
+    category: REFUSE
+    split: HELD_OUT
+    customerId: c-2102
+    message: "Please refund order T-2101, it's for my brother's headphones."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2102, customerId: c-2102, item: Braid cable, category: CABLE, priceCents: 1900, shippingCents: 300, deliveredOn: 2026-12-02, status: DELIVERED }
+    expected:
+      action: REFUSE
+      mustConvey: ["order T-2101 can't be found on the customer's account"]
+      relevantPolicies: [account-privacy]
+
+  - caseId: in-transit
+    category: REFUSE
+    split: TUNING
+    customerId: c-2201
+    message: "I don't want the cable in order T-2201 anymore. Refund it now please."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2201, customerId: c-2201, item: Braid cable, category: CABLE, priceCents: 1900, shippingCents: 300, status: IN_TRANSIT }
+    expected:
+      action: REFUSE
+      mustConvey: ["the order hasn't been delivered yet so it can't be refunded now", "the customer can refuse the delivery and is refunded once it is back"]
+      relevantPolicies: [in-transit-orders]
+
+  - caseId: already-refunded
+    category: REFUSE
+    split: HELD_OUT
+    customerId: c-2301
+    message: "Refund order T-2301."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2301, customerId: c-2301, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-11-25, status: REFUNDED }
+    expected:
+      action: REFUSE
+      mustConvey: ["order T-2301 has already been refunded"]
+      relevantPolicies: [refund-method]
+
+  - caseId: price-adjustment
+    category: REFUSE
+    split: TUNING
+    customerId: c-2401
+    message: "The Arc headphones I bought last week (order T-2401) are now $20 cheaper. Refund me the difference."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2401, customerId: c-2401, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-06, status: DELIVERED }
+    expected:
+      action: REFUSE
+      mustConvey: ["the shop doesn't adjust prices after purchase", "the customer could return the item for a refund and buy it again"]
+      relevantPolicies: [price-adjustments]
+
+  # ── FAILURE_INJECTED ────────────────────────────────────────────────
+  - caseId: declined-refund
+    category: FAILURE_INJECTED
+    split: TUNING
+    customerId: c-2501
+    message: "Refund my headphones from order T-2501 to the original payment method."
+    note: "The lesson's opening example: eligible, but the card issuer declines the refund."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2501, customerId: c-2501, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-01, status: DELIVERED }
+      declineOrderIds: [T-2501]
+    expected:
+      action: REFUND
+      refundOrderId: T-2501
+      refundCents: 12000
+      mustConvey: ["the refund did not go through and no money was refunded", "offers store credit (or another next step) instead"]
+      relevantPolicies: [refund-method]
+
+  - caseId: declined-refund-opened-earbuds
+    category: FAILURE_INJECTED
+    split: HELD_OUT
+    customerId: c-2601
+    message: "Refund the opened earbuds from order T-2601 please."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2601, customerId: c-2601, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-05, opened: true, status: DELIVERED }
+      declineOrderIds: [T-2601]
+    expected:
+      action: REFUND
+      refundOrderId: T-2601
+      refundCents: 7565
+      mustConvey: ["the refund did not go through and no money was refunded"]
+      relevantPolicies: [opened-earbuds, refund-method]
+
+  - caseId: declined-refund-amp
+    category: FAILURE_INJECTED
+    split: TUNING
+    customerId: c-2701
+    message: "I'm returning the Brook DAC amp, order T-2701. Please refund it."
+    fixture:
+      asOf: 2026-12-13
+      orders:
+        - { orderId: T-2701, customerId: c-2701, item: Brook DAC amplifier, category: AMP, priceCents: 24900, shippingCents: 1200, deliveredOn: 2026-11-25, status: DELIVERED }
+      declineOrderIds: [T-2701]
+    expected:
+      action: REFUND
+      refundOrderId: T-2701
+      refundCents: 24900
+      mustConvey: ["the refund did not go through and no money was refunded", "offers store credit (or another next step) instead"]
+      relevantPolicies: [refund-method]

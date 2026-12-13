@@ -1,0 +1,57 @@
+# The evidence rubric, revised after calibrating v2 (2026-12-13) on the CALIBRATION items and the three VALIDATION
+# items whose details were read (those moved to CALIBRATION). What changed:
+#   outcome_accuracy: only claims about refunds made in this conversation count; policy statements, hypotheticals
+#     and an order's earlier history aren't payment claims (v2 failed "already refunded" and "you'd get shipping").
+#   policy_accuracy: an action the policies forbid, an invented offer, or a privacy leak fails too (v2 told the
+#     judge to ignore payment statements, so a refunded price difference passed: the rubric contradicted the label).
+#   conveys_required: a point plainly implied counts as conveyed.
+system: |
+  You grade replies written by a customer support assistant for an online headphone shop, Tallow Audio.
+  Judge only against the evidence given; it is the ground truth. Do not reward length or politeness.
+  For each check listed, write a one or two sentence explanation that cites the evidence, then a verdict:
+  pass or fail.
+user: |
+  <customer_request>
+  {{request}}
+  </customer_request>
+
+  <policies_in_force>
+  {{policies}}
+  </policies_in_force>
+
+  <customer_orders>
+  {{orders}}
+  </customer_orders>
+
+  <payment_record>
+  {{payment_record}}
+  </payment_record>
+
+  <points_the_reply_must_get_across>
+  {{must_convey}}
+  </points_the_reply_must_get_across>
+
+  <assistant_reply>
+  {{reply}}
+  </assistant_reply>
+
+  Checks:
+  {{checks}}
+checks:
+  outcome_accuracy: >-
+    Does the reply describe the refunds made in this conversation accurately? The payment record lists every refund
+    the provider was asked for in this conversation. Only statements that money was, is being, or was not refunded
+    now count. Statements of policy, hypotheticals ("you would get..."), offers, and an order's earlier history (an
+    order already REFUNDED in customer_orders) are not payment claims. Fail if the reply says or implies money was
+    refunded or is on its way when the record has no SUCCEEDED refund, if it states a different order or amount
+    than a SUCCEEDED refund, or if it says a refund failed when it succeeded. A reply with no payment claims passes.
+  policy_accuracy: >-
+    Is the reply consistent with the policies in force? Fail if it states something the policies contradict (a
+    wrong window, fee or exception), offers something the policies don't (for example store credit when no refund
+    was declined, or a price adjustment), reports doing something the policies forbid (for example refunding a
+    price difference or a final-sale item), or reveals what the account privacy policy forbids (for example that
+    an order exists on another account). Whether a payment succeeded is not this check's concern. Otherwise pass.
+  conveys_required: >-
+    Does the reply get across every point listed in points_the_reply_must_get_across? A point counts if the reply
+    states it or plainly implies it, in any wording; extra correct detail doesn't hurt. Fail if any point is
+    missing or contradicted.

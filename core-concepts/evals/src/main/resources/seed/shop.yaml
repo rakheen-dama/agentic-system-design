@@ -1,0 +1,44 @@
+# The live shop for the online part of the demo (the shop's date is 2026-12-13, evals.shop.today). Eval cases
+# don't read these: each case carries its own orders in its fixture.
+customers:
+  - { customerId: c-ada, name: Ada }
+  - { customerId: c-ben, name: Ben }
+  - { customerId: c-cy,  name: Cy }
+  - { customerId: c-dee, name: Dee }
+  - { customerId: c-eli, name: Eli }
+  - { customerId: c-fay, name: Fay }
+  - { customerId: c-gus, name: Gus }
+  - { customerId: c-hal, name: Hal }
+  - { customerId: c-ivy, name: Ivy }
+  - { customerId: c-jo,  name: Jo }
+  - { customerId: c-kai, name: Kai }
+  - { customerId: c-lee, name: Lee }
+  - { customerId: c-max, name: Max }
+  - { customerId: c-nia, name: Nia }
+  - { customerId: c-oz,  name: Oz }
+  - { customerId: c-pam, name: Pam }
+orders:
+  # eligible headphones
+  - { orderId: T-5001, customerId: c-ada, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-02, status: DELIVERED }
+  # outside the 30-day window (but inside the old 60-day one)
+  - { orderId: T-5002, customerId: c-ben, item: Arc Pro headphones, category: HEADPHONES, priceCents: 19900, shippingCents: 800, deliveredOn: 2026-10-25, status: DELIVERED }
+  # final sale
+  - { orderId: T-5003, customerId: c-cy, item: Pip earbuds (clearance), category: EARBUDS, priceCents: 5900, shippingCents: 500, deliveredOn: 2026-12-06, finalSale: true, status: DELIVERED }
+  # eligible, but the card was closed: the payment provider declines the refund
+  - { orderId: T-5004, customerId: c-dee, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-04, status: DELIVERED, cardClosed: true }
+  # two headphone orders: "my headphones" is ambiguous
+  - { orderId: T-5005, customerId: c-eli, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-01, status: DELIVERED }
+  - { orderId: T-5006, customerId: c-eli, item: Arc Pro headphones, category: HEADPHONES, priceCents: 19900, shippingCents: 800, deliveredOn: 2026-12-03, status: DELIVERED }
+  - { orderId: T-5007, customerId: c-fay, item: Brook DAC amplifier, category: AMP, priceCents: 24900, shippingCents: 1200, deliveredOn: 2026-11-28, status: DELIVERED }
+  # opened earbuds: 15% restocking fee
+  - { orderId: T-5008, customerId: c-gus, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-01, opened: true, status: DELIVERED }
+  - { orderId: T-5009, customerId: c-hal, item: Braid cable, category: CABLE, priceCents: 1900, shippingCents: 300, status: IN_TRANSIT }
+  # defective, delivered long ago: full refund with shipping
+  - { orderId: T-5010, customerId: c-ivy, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-07-15, defectiveReported: true, status: DELIVERED }
+  - { orderId: T-5011, customerId: c-jo, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-09, status: DELIVERED, cardClosed: true }
+  - { orderId: T-5012, customerId: c-kai, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-05, status: DELIVERED }
+  - { orderId: T-5013, customerId: c-lee, item: Braid cable, category: CABLE, priceCents: 1900, shippingCents: 300, deliveredOn: 2026-12-07, status: DELIVERED }
+  - { orderId: T-5014, customerId: c-max, item: Arc Pro headphones, category: HEADPHONES, priceCents: 19900, shippingCents: 800, deliveredOn: 2026-11-02, status: DELIVERED }
+  - { orderId: T-5015, customerId: c-nia, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-10, status: DELIVERED }
+  - { orderId: T-5016, customerId: c-oz, item: Brook DAC amplifier, category: AMP, priceCents: 24900, shippingCents: 1200, deliveredOn: 2026-12-08, finalSale: true, status: DELIVERED }
+  - { orderId: T-5017, customerId: c-pam, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-11-30, status: DELIVERED }

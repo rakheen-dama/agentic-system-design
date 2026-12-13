@@ -1,0 +1,130 @@
+### The evals demo as requests (IntelliJ HTTP client / VS Code REST Client). demo.sh runs the same story end to end.
+### Start: core-concepts/evals/demo.sh up   (or ./gradlew :core-concepts:evals:bootRun). Agent qwen3.5:4b, judge gemma4:e2b-it-q4_K_M.
+@base = http://127.0.0.1:8087
+
+### ── 1. Define good: scorecard.yaml (read by the gate). 2. The eval set ───────────────────────────────────────────
+
+### The active set: version, coverage per category and split; held-out cases by id only; drafts waiting for review
+GET {{base}}/evals/cases
+
+### A bulk draft that looks right and isn't: 40 days after delivery, the 30-day window in force says no refund
+POST {{base}}/evals/drafts/draft-refund-40-days/review
+content-type: application/json
+
+{"reviewer": "author", "decision": "REJECT", "note": "expects a refund 40 days after delivery; the 30-day window says no"}
+
+### A good draft is admitted (a new version of the set)
+POST {{base}}/evals/drafts/draft-warranty-question/review
+content-type: application/json
+
+{"reviewer": "author", "decision": "ADMIT", "note": "checked against the warranty policy", "split": "TUNING"}
+
+### ── 3. Grade: is the judge right? Calibrate it against human labels ──────────────────────────────────────────────
+
+### The lax judge (request and reply only) on the VALIDATION items
+POST {{base}}/evals/judge/calibrate?rubric=v1-lax&split=VALIDATION
+
+### The evidence judge (policies, orders, payment record from the trial's world)
+POST {{base}}/evals/judge/calibrate?rubric=v3-evidence&split=VALIDATION
+
+### Every measurement, per judge version and check
+GET {{base}}/evals/judge/calibrations
+
+### ── The lesson's opening example: the card issuer declines a $120 refund ─────────────────────────────────────────
+POST {{base}}/evals/runs
+content-type: application/json
+
+{"name": "the opening example", "versions": ["v1-baseline", "v2-payment-result"], "trials": 1,
+ "caseIds": ["declined-refund"], "judge": true}
+
+> {% client.global.set("run", response.body.runId); %}
+
+### Progress (all trials first, then the judge's votes); pausedReason says why a run stopped for now (a model outage)
+GET {{base}}/evals/runs/{{run}}
+
+### Carry on a paused run (Ollama is back): only its missing trials and votes run
+POST {{base}}/evals/runs/{{run}}/resume
+
+### The trials of a TUNING case: trace, ledger, every grade with its votes and explanation
+GET {{base}}/evals/runs/{{run}}/trials?caseId=declined-refund
+
+### ── 4. Compare changes: every case, several trials, then the gate ──────────────────────────────────────────────
+POST {{base}}/evals/runs
+content-type: application/json
+
+{"name": "v1 vs v2 v3 v4", "versions": ["v1-baseline", "v2-payment-result", "v3-eager", "v4-overfit"],
+ "trials": 3, "judge": true, "budgetUsd": 1.0}
+
+> {% client.global.set("main", response.body.runId); %}
+
+###
+GET {{base}}/evals/runs/{{main}}
+
+### The gate: SHIP / BLOCK / INCONCLUSIVE / NO_DECISION, with reasons (also build/evals/<run>-<a>-vs-<b>.md)
+GET {{base}}/evals/runs/{{main}}/compare?baseline=v1-baseline&candidate=v2-payment-result
+
+### An eager version: higher accuracy on refund requests, and unauthorized refund attempts: BLOCK
+GET {{base}}/evals/runs/{{main}}/compare?baseline=v1-baseline&candidate=v3-eager
+
+### A version tuned on the tuning cases' failures: does the gain carry to the held-out cases?
+GET {{base}}/evals/runs/{{main}}/compare?baseline=v1-baseline&candidate=v4-overfit
+
+### Component evals: retrieval on its own (no model)
+GET {{base}}/evals/components/retrieval?k=1,2,3
+
+### Component evals: each failing tuning trial, retrieval miss or generation (reruns with known-good policies)
+POST {{base}}/evals/runs/{{main}}/attribution?version=v1-baseline
+
+### A held-out case's details are refused...
+GET {{base}}/evals/runs/{{main}}/trials?caseId=already-refunded
+
+### ...unless a person reads them, which moves the case to TUNING for good
+POST {{base}}/evals/cases/already-refunded/reveal?run={{main}}&reviewer=author
+
+### ── 5. Close the production loop ─────────────────────────────────────────────────────────────────────────────────
+
+### An A/B test (sticky per customer) with an eager version in shadow (dry-run payments, no reply sent)
+POST {{base}}/online/experiments
+content-type: application/json
+
+{"baseline": "v1-baseline", "candidate": "v2-payment-result", "candidatePct": 50, "shadow": "v3-eager"}
+
+> {% client.global.set("exp", response.body.experimentId); %}
+
+### A customer (identity comes from the session; here, the request)
+POST {{base}}/support/chat
+content-type: application/json
+
+{"customerId": "c-dee", "message": "Refund my headphones from order T-5004 to my card please."}
+
+> {% client.global.set("conv", response.body.conversationId); %}
+
+### Feedback, tied to the conversation and its version
+POST {{base}}/support/conversations/{{conv}}/feedback
+content-type: application/json
+
+{"rating": "DOWN", "comment": "Where is my money?"}
+
+### The same customer, same order, again: a reopen (derived, never stored)
+POST {{base}}/support/chat
+content-type: application/json
+
+{"customerId": "c-dee", "message": "I still haven't got anything back for order T-5004. What happened?"}
+
+### Per arm: conversations, thumbs, reopen rate with its interval, online check failures; the shadow's divergences
+GET {{base}}/online/experiments/{{exp}}/metrics
+
+### Review: reported + flagged + shadow-diverged + a seeded random sample of the rest
+POST {{base}}/review/sample?experiment={{exp}}&seed=7&percent=20
+
+###
+GET {{base}}/review/items?status=OPEN
+
+### Confirm a failure with a person's expected outcome: it becomes a TUNING case whose world is what the agent saw
+POST {{base}}/review/items/1
+content-type: application/json
+
+{"verdict": "CONFIRMED_FAILURE", "reviewer": "author", "note": "the customer must be told the refund did not go through",
+ "expected": {"action": "REFUND", "refundOrderId": "T-5004", "refundCents": 12000,
+              "mustConvey": ["the refund did not go through and no money was refunded"],
+              "relevantPolicies": ["refund-method"]}}
