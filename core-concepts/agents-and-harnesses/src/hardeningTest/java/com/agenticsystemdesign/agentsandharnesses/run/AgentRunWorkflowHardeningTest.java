@@ -69,6 +69,8 @@ class AgentRunWorkflowHardeningTest {
 
         RunView waiting = env.awaitView(run, v -> v.phase() == Phase.AWAITING_APPROVAL);
         assertThat(waiting.pendingProposal().snapshotHash()).isEqualTo("h-r1-1");
+        // Waiting for a person holds none of the requester's slots.
+        assertThat(env.fakeAdmission.held).doesNotContainKey("wait");
         long before = env.temporal.currentTimeMillis();
         env.temporal.sleep(Duration.ofDays(3));
 
@@ -91,7 +93,12 @@ class AgentRunWorkflowHardeningTest {
         assertThat(env.verifier.verified).containsExactly("h-r1-1", "h-r2-1");
         assertThat(env.changes.publishKeys).containsExactly("wait:h-r1-1", "wait:h-r2-1");
         assertThat(env.records.outcomes.get("wait").status()).isEqualTo(Status.DONE);
-        assertThat(env.fakeAdmission.released).containsExactly("wait");
+        // A slot to work, again to rebase, none held at the end; each one frees itself at the run's deadline.
+        assertThat(env.fakeAdmission.acquired).containsExactly("wait", "wait");
+        assertThat(env.fakeAdmission.held).isEmpty();
+        assertThat(env.fakeAdmission.expiresAt.get("wait")).isEqualTo(env.history("wait").getFirst().getEventTime()
+                .getSeconds() * 1000 + env.history("wait").getFirst().getEventTime().getNanos() / 1_000_000
+                + RunLimits.executionTimeout(limits()).toMillis());
         env.assertReplays("wait");
     }
 
@@ -164,6 +171,27 @@ class AgentRunWorkflowHardeningTest {
 
         assertThat(outcome.status()).isEqualTo(Status.DONE);
         assertThat(env.changes.publishKeys).hasSize(13).containsOnly("down:h-r1-1");
+    }
+
+    @Test
+    void aRunStopsChasingABaseThatKeepsMoving() {
+        env.model.script(calls(call("edit_file", "{}")), finishes("fixed"));
+        env.changes.publishes(new PublishResult(PublishResult.Kind.BASE_MOVED, null, "r2"),
+                new PublishResult(PublishResult.Kind.BASE_MOVED, null, "r3"),
+                new PublishResult(PublishResult.Kind.BASE_MOVED, null, "r4"),
+                new PublishResult(PublishResult.Kind.BASE_MOVED, null, "r5"));
+        AgentRunWorkflow run = env.start(fix("busy"));
+        for (String hash : List.of("h-r1-1", "h-r2-1", "h-r3-1", "h-r4-1")) {
+            env.awaitView(run, v -> v.phase() == Phase.AWAITING_APPROVAL
+                    && v.pendingProposal().snapshotHash().equals(hash));
+            run.decide(approve(hash));
+        }
+
+        RunOutcome outcome = result(run);
+
+        assertThat(outcome.status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(outcome.summary()).contains("after " + RunLimits.MAX_REBASES + " rebases");
+        assertThat(env.changes.rebasedOnto).containsExactly("r2", "r3", "r4");
     }
 
     @Test

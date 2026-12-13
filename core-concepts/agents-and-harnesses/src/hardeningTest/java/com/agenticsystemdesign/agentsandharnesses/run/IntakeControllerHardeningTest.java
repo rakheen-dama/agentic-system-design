@@ -151,6 +151,10 @@ class IntakeControllerHardeningTest {
         assertThat(spec.limits()).isEqualTo(new Limits(12, 120, 180, 0.25, 3, 5, 3, 512, 2,
                 Duration.ofDays(7).toSeconds(), new Limits.Subagent(6, 0.3, 1200)));
         assertThat(spec.baseRevision()).isEqualTo("r7");
+        // Temporal closes the run by its longest possible life, so its slot row can expire then.
+        assertThat(env.history(runId).getFirst().getWorkflowExecutionStartedEventAttributes()
+                .getWorkflowExecutionTimeout().getSeconds())
+                .isEqualTo(RunLimits.executionTimeout(spec.limits()).toSeconds());
         assertThat(spec.maintainers()).as("who may approve, frozen like the limits").containsExactly("ana");
         assertThat(spec.suiteBot()).isEqualTo("suite-bot");
         assertThat(spec.eval()).isFalse();

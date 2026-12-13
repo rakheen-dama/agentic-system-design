@@ -17,6 +17,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
 import com.agenticsystemdesign.agentsandharnesses.fixtures.Issues;
 import com.agenticsystemdesign.agentsandharnesses.policy.ToolPolicy;
 import com.agenticsystemdesign.agentsandharnesses.publish.LocalCodeHost;
+import com.agenticsystemdesign.agentsandharnesses.run.RunLimits;
 import com.agenticsystemdesign.agentsandharnesses.trace.Metering;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
@@ -156,7 +157,8 @@ public class TaskSuite {
                 bot.name());
         String runId = RunIds.run(bot.name(), key);
         AgentRunWorkflow run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
-                .setTaskQueue(TaskQueues.AGENT_RUNS).setWorkflowId(runId).build());
+                .setTaskQueue(TaskQueues.AGENT_RUNS).setWorkflowId(runId)
+                .setWorkflowExecutionTimeout(RunLimits.executionTimeout(spec.limits())).build());
         long start = System.nanoTime();
         WorkflowClient.start(run::run, spec);
 

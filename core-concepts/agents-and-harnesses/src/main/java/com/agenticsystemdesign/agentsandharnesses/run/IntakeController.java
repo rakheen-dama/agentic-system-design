@@ -140,6 +140,7 @@ class IntakeController {
         AgentRunWorkflow run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
                 .setTaskQueue(TaskQueues.AGENT_RUNS)
                 .setWorkflowId(runId)
+                .setWorkflowExecutionTimeout(RunLimits.executionTimeout(spec.limits()))
                 .setWorkflowIdConflictPolicy(WorkflowIdConflictPolicy.WORKFLOW_ID_CONFLICT_POLICY_USE_EXISTING)
                 .setWorkflowIdReusePolicy(WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_REJECT_DUPLICATE)
                 .build());

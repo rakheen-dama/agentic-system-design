@@ -100,6 +100,7 @@ final class RunTestEnvironment implements AutoCloseable {
         AgentRunWorkflow run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
                 .setTaskQueue(TaskQueues.AGENT_RUNS)
                 .setWorkflowId(spec.taskId())
+                .setWorkflowExecutionTimeout(RunLimits.executionTimeout(spec.limits())) // as intake sets it
                 .build());
         WorkflowClient.start(run::run, spec);
         return run;

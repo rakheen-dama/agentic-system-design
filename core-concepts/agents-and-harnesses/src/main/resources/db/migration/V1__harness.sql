@@ -107,12 +107,15 @@ create table submissions (
     primary key (requester, idempotency_key)
 );
 
--- Admission: a requester holds at most N slots; a run holds at most one.
+-- Admission: a requester holds at most N slots; a run holds at most one, only while it works (not while it waits
+-- for approval). A row past expires_at (the run's execution deadline, after which Temporal has closed it) is free:
+-- a run killed without its cleanup blocks its slot until then, not for good.
 create table run_slots (
     requester    text        not null,
     slot         int         not null,              -- 0 .. slots-per-requester - 1
     run_id       text        not null unique,
     acquired_at  timestamptz not null default now(),
+    expires_at   timestamptz not null,
     primary key (requester, slot)
 );
 

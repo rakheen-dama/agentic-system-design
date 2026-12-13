@@ -338,11 +338,15 @@ final class RunFakes {
     static final class Admission implements AdmissionActivities {
 
         final Map<String, String> held = new ConcurrentHashMap<>();
+        final List<String> acquired = Collections.synchronizedList(new ArrayList<>());
         final List<String> released = Collections.synchronizedList(new ArrayList<>());
+        final Map<String, Long> expiresAt = new ConcurrentHashMap<>();
 
         @Override
-        public void acquireSlot(String requester, String runId) {
+        public void acquireSlot(String requester, String runId, long expiresAtMillis) {
             held.put(runId, requester);
+            acquired.add(runId);
+            expiresAt.put(runId, expiresAtMillis);
         }
 
         @Override

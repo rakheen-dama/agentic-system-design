@@ -3,6 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.run;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -33,6 +34,15 @@ public final class RunLimits {
 
     public enum Repeat { NONE, NUDGE, STOP }
 
+    /**
+     * Times a run rebases onto a base that moved and asks again. Each time a teammate merged while a maintainer
+     * looked; past this many, the run stops (INCOMPLETE) rather than chase a busy branch for weeks.
+     */
+    public static final int MAX_REBASES = 3;
+
+    /** Room past its active time and its approval waits for a run's publishing, retries and worker outages. */
+    private static final Duration SLACK = Duration.ofDays(1);
+
     private final Limits limits;
 
     public RunLimits(Limits limits) {
@@ -52,6 +62,17 @@ public final class RunLimits {
 
     public Limits limits() {
         return limits;
+    }
+
+    /**
+     * The longest a run can live: its active time, every approval wait it may make (one per proposal, at most
+     * {@link #MAX_REBASES} + 1), and a day of slack. Set as the workflow's execution timeout, so Temporal closes
+     * the run by then whatever happens to it, and a slot row ({@code AdmissionActivities}) can expire at it.
+     */
+    public static Duration executionTimeout(Limits limits) {
+        return Duration.ofSeconds(limits.hardDeadlineSeconds())
+                .plus(Duration.ofSeconds(limits.approvalTimeoutSeconds()).multipliedBy(MAX_REBASES + 1L))
+                .plus(SLACK);
     }
 
     /** Checked before every model turn: the turn cap, then the money the budget has counted. */

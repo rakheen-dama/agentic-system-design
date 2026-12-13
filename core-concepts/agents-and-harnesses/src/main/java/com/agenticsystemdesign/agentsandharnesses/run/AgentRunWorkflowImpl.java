@@ -32,16 +32,18 @@ import java.util.Optional;
  * One agent run, owned by Temporal: its state is its history, so it carries on whatever process dies, and while it
  * waits for a maintainer it holds no worker, only a durable timer.
  * <ol>
- *   <li>Records the task (seq 0) and takes one of the requester's slots.</li>
+ *   <li>Records the task (seq 0) and takes one of the requester's slots. It holds the slot only while it works:
+ *       it gives it back before it waits for a maintainer and takes one again to rebase. The slot row expires at
+ *       the run's execution deadline, so not even a run killed without its cleanup can hold it for good.</li>
  *   <li>Runs the {@link AgentLoop} under the limits frozen in its {@code TaskSpec}: turns, money, repeats, failed
  *       calls, and two deadlines on <i>active</i> time ({@link ActiveClock}).</li>
  *   <li>After {@code finish_task}, on a run that may propose: snapshot, verify on the verifier's own queue, and only
  *       if VERIFIED, propose and wait for a maintainer's {@code decide} Update for that exact hash.</li>
  *   <li>Publishes with the key {@code runId:hash}, onto the approved base only. If the base moved: rebase,
- *       re-verify, propose the new hash and wait again.</li>
- *   <li>However it ends (even cancelled), saves the outcome with its findings and releases the slot, in a detached
- *       scope that a cancellation can't stop. The outcome reports the spend the trace metered, beside what the
- *       budget counted.</li>
+ *       re-verify, propose the new hash and wait again, at most {@link RunLimits#MAX_REBASES} times.</li>
+ *   <li>However it ends (even cancelled, or failed), saves the outcome with its findings and releases the slot, in a
+ *       detached scope that a cancellation can't stop. The outcome reports the spend the trace metered, beside what
+ *       the budget counted.</li>
  * </ol>
  * Deterministic: workflow time and timers only, no randomness, no config reads: every setting it uses is frozen in
  * its {@code TaskSpec}, so a config change can't reach a running (or waiting) run.
@@ -69,6 +71,7 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
     private Proposal pendingProposal;
     private Decision decision;
     private RunOutcome outcome;
+    private long slotExpiresAtMillis;
 
     @Override
     public RunOutcome run(TaskSpec spec) {
@@ -77,11 +80,12 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
         this.workspace = new WorkspaceRef(runId, spec.baseRevision(), 0);
         this.clock = new ActiveClock(spec.limits(), CancellationScope.current());
         this.loop = new AgentLoop(runId, spec.issueId(), spec.scope(), spec.limits(), workspace, false);
+        this.slotExpiresAtMillis = executionDeadlineMillis();
 
         CanceledFailure cancelled = null;
         try {
             records.recordTask(new TaskRecord(runId, spec.issueId(), null, false));
-            admission.acquireSlot(spec.requester().name(), runId);
+            takeSlot();
             runToTheEnd();
         } catch (CanceledFailure | ActivityFailure | ChildWorkflowFailure e) {
             if (!CancellationScope.current().isCancelRequested()) {
@@ -90,16 +94,37 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
                 cancelled = e instanceof CanceledFailure c ? c : new CanceledFailure("run cancelled");
                 end(Status.CANCELLED, "cancelled by request");
             }
+        } finally {
+            if (outcome == null) {
+                end(Status.INCOMPLETE, "the run failed"); // anything else that ends the workflow
+            }
+            RunOutcome last = outcome;
+            Workflow.newDetachedCancellationScope(() -> {
+                outcome = records.saveOutcome(runId, spec, last); // with the spend the trace metered
+                admission.releaseSlot(spec.requester().name(), runId);
+            }).run();
         }
-        RunOutcome last = outcome;
-        Workflow.newDetachedCancellationScope(() -> {
-            outcome = records.saveOutcome(runId, spec, last); // with the spend the trace metered
-            admission.releaseSlot(spec.requester().name(), runId);
-        }).run();
         if (cancelled != null) {
             throw cancelled;
         }
         return outcome;
+    }
+
+    /**
+     * When Temporal closes this run whatever happens to it: its start plus its execution timeout (set at intake from
+     * {@link RunLimits#executionTimeout}; derived the same way for a run started without one).
+     */
+    private long executionDeadlineMillis() {
+        Duration timeout = Workflow.getInfo().getWorkflowExecutionTimeout();
+        if (timeout == null || timeout.isZero()) {
+            timeout = RunLimits.executionTimeout(spec.limits());
+        }
+        return Workflow.getInfo().getRunStartedTimestampMillis() + timeout.toMillis();
+    }
+
+    /** Waits (not active time) for one of the requester's slots; it frees itself at the run's deadline. */
+    private void takeSlot() {
+        admission.acquireSlot(spec.requester().name(), runId, slotExpiresAtMillis);
     }
 
     private void runToTheEnd() {
@@ -120,6 +145,7 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
 
     /** From a finished workspace to a published change, asking a maintainer for every new hash. */
     private void proposeAndPublish() {
+        int rebases = 0;
         while (true) {
             phase = Phase.VERIFYING;
             Optional<Proposal> proposed = clock.runActive(() -> propose(workspace));
@@ -133,6 +159,7 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
                         "verifier: " + proposal.verdict().messageForModel());
                 return;
             }
+            admission.releaseSlot(spec.requester().name(), runId); // waiting for a person uses no slot
             Optional<Decision> decided = awaitDecision(proposal);
             if (decided.isEmpty()) {
                 end(Status.APPROVAL_EXPIRED, "nobody decided within " + spec.limits().approvalTimeoutSeconds()
@@ -155,8 +182,16 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
                         + ", approved by " + decided.get().decidedBy().name());
                 return;
             }
+            if (++rebases > RunLimits.MAX_REBASES) {
+                end(Status.INCOMPLETE, "the base moved again (" + published.currentHead() + ") after "
+                        + RunLimits.MAX_REBASES + " rebases: submit the issue again");
+                return;
+            }
             loop.notes().add("base moved from " + proposal.baseRevision() + " to " + published.currentHead()
                     + "; rebasing and verifying again");
+            phase = Phase.ADMITTING;
+            takeSlot();
+            phase = Phase.VERIFYING;
             Optional<RebaseResult> rebased = clock.runActive(() ->
                     changes.rebase(runId, workspace, published.currentHead()));
             if (rebased.isEmpty()) {
