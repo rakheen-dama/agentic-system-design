@@ -19,7 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * {@code GET /runs/{id}/context}: what the model would see if the run asked for its next turn now. Read-only: it
+ * {@code GET /runs/{id}/record}: the run record as written, every message in seq order, never rewritten.
+ *
+ * <p>{@code GET /runs/{id}/context}: what the model would see if the run asked for its next turn now. Read-only: it
  * builds the same view the model activity would, from the record, the trace and the run's frozen scope and limits
  * (its workflow's query), and writes nothing. A subagent's id shows the subagent's own record and prompt, with the
  * scope and limits its parent gave it. For the run's requester or a maintainer ({@link RunAccess}).
@@ -44,6 +46,13 @@ class ContextController {
         this.contexts = contexts;
         this.client = client;
         this.access = access;
+    }
+
+    @GetMapping("/runs/{id}/record")
+    List<RunRecord.Entry> record(@RequestHeader(name = Identity.HEADER, required = false) String user,
+                                 @PathVariable String id) {
+        access.check(user, id);
+        return record.all(id);
     }
 
     @GetMapping("/runs/{id}/context")

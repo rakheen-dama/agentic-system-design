@@ -26,6 +26,8 @@ import com.agenticsystemdesign.agentsandharnesses.support.Specs;
 import java.time.Duration;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 
 /**
@@ -111,9 +113,17 @@ final class RunTestEnvironment implements AutoCloseable {
         return last[0];
     }
 
-    /** Blocks until the run ends. Time skipping is on while it waits: timers in the way fire at once. */
+    /**
+     * Blocks until the run ends. Time skipping is on while it waits: timers in the way fire at once. A run that never
+     * ends fails the test after 3 minutes rather than hanging the build (as {@code HarnessTestBase.result} does).
+     */
     static RunOutcome result(AgentRunWorkflow run) {
-        return WorkflowStub.fromTyped(run).getResult(RunOutcome.class);
+        WorkflowStub stub = WorkflowStub.fromTyped(run);
+        try {
+            return stub.getResult(3, TimeUnit.MINUTES, RunOutcome.class);
+        } catch (TimeoutException e) {
+            throw new AssertionError("run " + stub.getExecution().getWorkflowId() + " did not end within 3 minutes", e);
+        }
     }
 
     List<HistoryEvent> history(String workflowId) {

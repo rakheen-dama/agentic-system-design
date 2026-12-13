@@ -42,7 +42,7 @@ agent:
     model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
     # The model's window is far bigger; the harness budgets as if it were 8K so both providers face the same pressure.
     context-window: 8192
-    # Opt-in runs are capped harder than the default budget below.
+    # Opt-in runs are capped by these as well as by agent.budget-usd and agent.evals.budget-usd (the lower wins).
     budget-usd: 0.50
     suite-budget-usd: 2.00
   # Hard cap per run in US dollars, subagent included, retries included (worst-case charging).
@@ -158,8 +158,12 @@ agent:
     code-host-failures: 0
 
   evals:
-    # Each saved issue runs this many times in the suite; results go to build/evals/.
+    # The saved issues a suite runs by default (three different bugs), each this many times; results go to build/evals/.
+    issues: [ ISSUE-101, ISSUE-102, ISSUE-103 ]
     repeats: 3
+    # Hard cap per suite in US dollars. Every run gets the full per-run cap, so the suite starts a run only while it
+    # can still afford one; the runs it can't afford are reported as skipped.
+    budget-usd: ${AGENT_SUITE_BUDGET_USD:2.00}
     output-dir: build/evals
 
 logging:

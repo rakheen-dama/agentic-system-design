@@ -46,6 +46,20 @@ public record AgentProperties(
                         subagent.budgetShare(), subagent.findingsMaxChars()));
     }
 
+    /** A run's spend cap: {@code agent.budget-usd}, and never more than the opt-in Claude cap when Claude is the model. */
+    public double runBudgetUsd() {
+        return claude() ? Math.min(budgetUsd, anthropic.budgetUsd()) : budgetUsd;
+    }
+
+    /** A suite's spend cap: {@code agent.evals.budget-usd}, and never more than the opt-in Claude cap for Claude. */
+    public double suiteBudgetUsd() {
+        return claude() ? Math.min(evals.budgetUsd(), anthropic.suiteBudgetUsd()) : evals.budgetUsd();
+    }
+
+    private boolean claude() {
+        return model != null && "anthropic".equals(model.provider());
+    }
+
     /**
      * @param modelCallsPerSecond server-side activity rate limit on the {@code model-calls} task queue
      * @param startupTimeout      how long the workers wait for the Temporal frontend at startup
@@ -101,5 +115,9 @@ public record AgentProperties(
     /** @param budgetShare share of the parent's remaining budget the subagent may spend */
     public record Subagent(int maxTurns, double budgetShare, int findingsMaxChars) { }
 
-    public record Evals(int repeats, Path outputDir) { }
+    /**
+     * @param issues    the saved issues a suite runs by default
+     * @param budgetUsd hard cap on one suite's spend, every run's retries and subagents included
+     */
+    public record Evals(List<String> issues, int repeats, double budgetUsd, Path outputDir) { }
 }
