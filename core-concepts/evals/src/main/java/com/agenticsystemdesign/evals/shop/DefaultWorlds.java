@@ -1,0 +1,46 @@
+package com.agenticsystemdesign.evals.shop;
+
+import com.agenticsystemdesign.evals.EvalsProperties;
+import com.agenticsystemdesign.evals.evalset.Fixture;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionOperations;
+
+/**
+ * Builds the three worlds. Which payments a world gets is decided here, by type: a fixture world keeps its ledger
+ * in memory, a shadow world gets {@link DryRunPayments}, and only {@link #live} builds a {@link LiveWorld}, the one
+ * class whose payments reach the provider.
+ */
+@Component
+public class DefaultWorlds implements Worlds {
+
+    private final ShopStore store;
+    private final JdbcClient jdbc;
+    private final TransactionOperations tx;
+    private final EvalsProperties props;
+
+    public DefaultWorlds(ShopStore store, JdbcClient jdbc, TransactionOperations tx, EvalsProperties props) {
+        this.store = store;
+        this.jdbc = jdbc;
+        this.tx = tx;
+        this.props = props;
+    }
+
+    @Override
+    public World fixture(Fixture fixture) {
+        List<PolicyDoc> library = store.all(); // read once: from here on the trial's world is memory only
+        return new FixtureWorld(fixture, () -> library);
+    }
+
+    @Override
+    public World live(String conversationId) {
+        return new LiveWorld(props.shop().today(), store, jdbc, tx, conversationId);
+    }
+
+    @Override
+    public World shadow(String conversationId, String versionId) {
+        return new ShadowWorld(props.shop().today(), store, new LibraryPolicies(store),
+                new DryRunPayments(store, conversationId, versionId));
+    }
+}
