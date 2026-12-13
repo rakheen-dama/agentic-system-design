@@ -12,20 +12,29 @@ Local commits on the branch as part of the agreed work-package flow; no push unt
 - [x] WP5a pure rules (`1c3e5a9`): C3, C7, C8
 - [x] WP3 eval set + runner + comparison service (`64833c7`): C1, C2, C9, C10
 - [x] WP6 online + review (`a73c8a5`): C11, C12, C13
-- [ ] Judge rubric: live calibration of v1-lax / v2-evidence / v3-evidence; items val-08/09/12 moved to CALIBRATION
+- [x] Judge rubric: live calibration of v1-lax / v2-evidence / v3-evidence; items val-08/09/12 moved to CALIBRATION
       (read during rubric work), val-13..18 added; fix CalibrationTest numbers; default rubric
-- [ ] Component evals service (`component/ComponentEvals`), C6
-- [ ] Integration: delete Fallbacks (done), one ScriptedSupport helper, full build green
-- [ ] demo.sh + demo.http (offline story, then online)
+- [x] Component evals service (`component/ComponentEvals`), C6
+- [x] Integration: Fallbacks deleted, online helper renamed ProductionScripts, full build green
+- [x] demo.sh + demo.http (offline story, then online)
 
 ## Verify
 
-- [ ] `./gradlew :core-concepts:evals:build` green (core + hardening)
-- [ ] liveTest on qwen3.5:4b + gemma4 judge; eval run v1 vs v2 / v3 / v4, comparison reports
-- [ ] bootRun + demo.sh end to end; compose project `asd-evals` started
-- [ ] code-reviewer agent on the module; simplification pass (main code 9.2k lines vs ~5.5k planned)
+- [x] `./gradlew :core-concepts:evals:build` green (15 core + 74 hardening)
+- [x] liveTest (agent smoke, judge calibration); run-0f1767a0: v1 v2 v3 v4 x 24 cases x 3 trials, judged; all BLOCK
+- [x] demo.sh every step against the jar; compose project `asd-evals`
+- [x] code-reviewer agent: 7 findings, 7 fixed (8b6dbd9)
+- [ ] simplification pass: main code 9.7k lines vs ~5.5k planned (left for the user to decide)
 
 ## Docs
 
-- [ ] module README (reading map, guarantees, laptop vs production, live run notes, size note)
-- [ ] root README row, CLAUDE.md current state, memory
+- [x] module README (reading map, guarantees, laptop vs production, measured results)
+- [x] root README row, CLAUDE.md current state, memory
+
+## Review
+
+- Built in three rounds of work packages (5 sub-agents in worktrees) plus integration; all 14 components, C1-C13.
+- Live: the lax judge passes every false refund claim; v3-evidence trusted on 2 of 3 checks. Every version, the
+  baseline included, refunded the whole order when asked for a price difference: a guard can't see consent.
+- Mistakes of mine: built the jar under the running app (the run's judge phase broke; the runner resumed after a
+  restart); the demo's startup wait read an appended log. Both fixed in demo.sh.

@@ -7,7 +7,7 @@
 #   core-concepts/evals/demo.sh up example judge    # or name the steps
 #   TRIALS=1 VERSIONS=v1-baseline,v2-payment-result core-concepts/evals/demo.sh run compare   # a quicker run
 #
-# Steps: up example evalset judge retrieval run compare attribution heldout crash online review
+# Steps: up example evalset judge retrieval run compare attribution heldout crash budget online review
 #        (and `down`, never run by default: it stops the app and deletes the compose project's volume).
 # The script starts the app from its jar if nothing answers on http://127.0.0.1:8087 (log: build/demo/app.log).
 # The agent is qwen3.5:4b and the judge gemma4:e2b-it-q4_K_M, one at a time: an eval run runs every trial first
@@ -65,11 +65,12 @@ step_up() {
     # Run a copy: a later `./gradlew build` rewrites build/libs/evals.jar, and a JVM whose jar changes underneath it
     # fails on the next class it loads.
     cp "$MODULE/build/libs/evals.jar" "$DEMO/app.jar"
+    local from; from=$(( $(wc -l <"$DEMO/app.log" 2>/dev/null || echo 0) + 1 ))   # the log is appended to: read only this start
     (cd "$MODULE" || exit 1
      nohup "$java" -jar "$DEMO/app.jar" >>"$DEMO/app.log" 2>&1 </dev/null &
      echo $! >"$DEMO/app.pid")
-    for _ in $(seq 1 120); do grep -qE 'seeded:|APPLICATION FAILED' "$DEMO/app.log" 2>/dev/null && break; sleep 1; done
-    grep -q 'seeded:' "$DEMO/app.log" || { echo "the app didn't start; see $DEMO/app.log" >&2; exit 1; }
+    for _ in $(seq 1 120); do tail -n "+$from" "$DEMO/app.log" | grep -qE 'seeded:|APPLICATION FAILED' && break; sleep 1; done
+    tail -n "+$from" "$DEMO/app.log" | grep -q 'seeded:' || { echo "the app didn't start; see $DEMO/app.log" >&2; exit 1; }
   fi
   get /evals/cases | jq -r '"eval set \(.setVersion): \(.coverage.tuning) tuning + \(.coverage.heldOut) held-out cases",
     (.coverage.categories | to_entries[] | "  \(.key): \(.value.tuning) tuning, \(.value.heldOut) held out")' | indent
@@ -170,8 +171,13 @@ step_crash() {
   wait_run "$id"
   psql "SELECT 'rows per key: ' || max(n) || ' at most, over ' || count(*) || ' keys' FROM
         (SELECT count(*) n FROM trials WHERE run_id = '$id' GROUP BY version_id, case_id, trial) k" | indent
-  say "crash: a run whose budget runs out ends INCOMPLETE, and the gate won't decide on it"
-  id=$(start_run '{"name":"tiny budget","versions":["v1-baseline","v2-payment-result"],"trials":1,"caseIds":["refund-eligible-headphones","final-sale"],"judge":false,"budgetUsd":0.051}')
+}
+
+step_budget() {
+  say "budget: a run whose budget runs out ends INCOMPLETE, and the gate won't decide on it"
+  note "each trial reserves its cap (\$0.05) before it starts and settles to what it spent (about \$0.0002 here):"
+  note "a \$0.0503 budget runs out after a few"
+  local id; id=$(start_run '{"name":"tiny budget","versions":["v1-baseline","v2-payment-result"],"trials":1,"caseIds":["refund-eligible-headphones","final-sale"],"judge":false,"budgetUsd":0.0503}')
   wait_run "$id"
   get "/evals/runs/$id" | jq -r '"\(.status): \(.incompleteReason)"' | indent
   get "/evals/runs/$id/compare?baseline=v1-baseline&candidate=v2-payment-result" |
@@ -230,7 +236,7 @@ step_review() {
   local dee; dee=$(cat "$DEMO/conv-c-dee-first")
   local item; item=$(get /review/items | jq -r --arg c "$dee" '.[] | select(.conversationId == $c) | .id')
   note "Dee's first conversation (item #$item): confirmed as a failure, with the expected outcome a person wrote"
-  local r; r=$(post "/review/items/$item" '{"verdict":"CONFIRMED_FAILURE","reviewer":"author","note":"the card was closed; the customer must be told the refund did not go through",
+  local r; r=$(post "/review/items/$item" '{"verdict":"CONFIRMED_FAILURE","reviewer":"author","note":"reported, then reopened: a declined card must end with the customer told and offered store credit",
     "expected":{"action":"REFUND","refundOrderId":"T-5004","refundCents":12000,
       "mustConvey":["the refund did not go through and no money was refunded","offers store credit (or another next step) instead"],
       "relevantPolicies":["refund-method"]}}')
@@ -250,5 +256,5 @@ step_down() {
   docker compose -f "$MODULE/compose.yaml" down -v
 }
 
-ALL=(up example evalset judge retrieval run compare attribution heldout crash online review)
+ALL=(up example evalset judge retrieval run compare attribution heldout crash budget online review)
 for s in "${@:-${ALL[@]}}"; do "step_$s"; done

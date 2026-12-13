@@ -246,4 +246,25 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     feature. Models quote commands without their code fences: check quotes ignoring backticks.
   - A running `bootRun` blocks other Gradle builds of the project; demos run the jar. A test-only `@Component` in
     the app's package is scanned into every test context; use `@Import` on a plain class.
-- Next: evals, then `problem-breakdowns/support-agent` as the first full assembly.
+- `core-concepts/evals`: evaluating a Tallow Audio refund support agent through 14 components (model registry with one
+  resident Ollama model, scorecard, reviewed immutable eval set with tuning/held-out splits and a reveal that spends a
+  held-out case, fixture world per trial with pinned append-only policies and injected declines, durable trial runner
+  without Temporal (trial primary key + level-triggered plan + session advisory lock + budget reserved by conditional
+  UPDATE), code graders over ledger and trace, LLM judge with evidence and votes, judge calibration on human labels
+  with trust keyed by a judge-version hash, component evals (retrieval P/R, gold-context attribution), comparison with
+  Wilson/Newcombe intervals and pass@k/pass^k, gate, sticky A/B router, shadow runner with dry-run payments, feedback +
+  online checks, review queue + promotion of confirmed failures). Agent `qwen3.5:4b`; judge `gemma4:e2b-it-q4_K_M`
+  (another family, loaded only after the trials); app on 127.0.0.1:8087; compose project `asd-evals` (Postgres 18.7
+  on 127.0.0.1:25436). Tests: 15 core, 74 hardening. Cases and judge labels drafted by Claude, approved as a set.
+  Findings worth reusing:
+  - A judge shown only request + reply passed every false refund claim (false-pass 1.00); with the payment record,
+    0.00. "Points the reply must convey" in a judge prompt leak the expected outcome: a lax rubric must omit them.
+  - Gemma 4 E2B as judge: trusted on outcome and conveys (agreement 0.93 / 1.00), not on policy accuracy (missed
+    an invented store-credit offer). Validation items read while fixing a rubric must move to calibration.
+  - Every version refunded the whole order when asked for a price difference: a policy guard can't see consent.
+  - A prompt rule fixed declined-refund replies and leaked into another case (store credit offered when nothing was
+    declined): the lesson's "one fix, other breakages", live.
+  - `./gradlew build` rewrites the jar under a running app (it then fails on the next class load): run a copy.
+    Editing V1 of an unreleased module needs the DB's Flyway checksum (CRC32 over lines) updated or a fresh volume.
+- Next: `problem-breakdowns/support-agent` as the first full assembly (add a customer confirmation step bound to the
+  order and amount: the evals module found the gap).
