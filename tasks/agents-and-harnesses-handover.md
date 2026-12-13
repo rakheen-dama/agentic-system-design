@@ -122,6 +122,11 @@ Read this, then `tasks/agents-and-harnesses-plan.md` (the agreed plan, with the 
    - Core tests now: C1 (`AgentLoopTest`), C10 (`SandboxTest`), C11 (`ApprovalAndPublishTest`). 3 core, 101
      hardening.
 
+   **User decisions (2026-12-13, after WP7a):** (1) C11's restart step, C13 and H2 run against the dev server in a
+   Testcontainer (`temporalio/temporal:1.10.2`); C4 stays on the in-memory server. (2) Lost edit: an `edit_file`
+   activity that fails for good ends the run INCOMPLETE with its findings (no reconcile). (3) The suite bot
+   approves in code only (TaskSuite sends the Update via WorkflowClient); `Identity` never resolves it.
+
    **For WP7b:** C2-C9, C12-C16, H1, H2 (H12 and H13 already exist in `AdmissionHardeningTest`). Test
    support: `support/Specs` (limits and specs), `HarnessTestSupport.http()/history()/events()/result()`,
    `PublishCrash` (arm a crash after a publish commits). **Worker restarts need a real server:** the in-memory test
