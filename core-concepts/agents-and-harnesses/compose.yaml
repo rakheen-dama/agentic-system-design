@@ -1,0 +1,55 @@
+# Local infrastructure for the agents-and-harnesses module only.
+#   docker compose -f core-concepts/agents-and-harnesses/compose.yaml up -d
+#   docker compose -f core-concepts/agents-and-harnesses/compose.yaml down -v
+# `./gradlew :core-concepts:agents-and-harnesses:bootRun` starts it automatically.
+# Tests do NOT use this file: they use Testcontainers Postgres with the same image tag and Temporal's in-memory
+# test server. The sandbox is not a service here: the harness starts one throwaway container per test run.
+name: asd-agents-and-harnesses
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: harness
+      POSTGRES_USER: harness
+      POSTGRES_PASSWORD: harness
+    ports:
+      # 25434: the repo's "prefix with 2" rule. This repo has 25432 (context-engineering) and 25433 (the archived
+      # first build); engineering-with-spring-boot uses 5432 and 5442-5454.
+      - "127.0.0.1:25434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U harness -d harness"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Temporal's dev server: frontend, history, matching and the UI in one process, state in one SQLite file.
+  # --db-filename keeps that file on the named volume, so a waiting run survives a restart of this container
+  # (without it the dev server is in-memory). One shard, one process: production runs a cluster (the sibling
+  # repo's key-technologies/temporal shows one on Postgres). The dev server creates the `default` namespace.
+  temporal:
+    image: temporalio/temporal:1.10.2   # Temporal CLI 1.10.2, embeds Temporal Server 1.32.3
+    # The image runs as uid 1000 (temporal) and has no /data: a named volume mounted there is root-owned and the
+    # server can't create its database. Mounted on the user's home instead, a fresh volume takes that directory's
+    # owner, so no root step is needed (checked 2026-12-13, see the plan's "WP0 findings").
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    volumes:
+      - temporal:/home/temporal
+    ports:
+      - "127.0.0.1:27233:7233"   # gRPC frontend (the app). The sibling repo uses 7233 and 7243
+      - "127.0.0.1:28233:8233"   # web UI, http://127.0.0.1:28233. The sibling repo uses 8233 and 8243
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "namespace", "describe", "--namespace", "default"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    labels:
+      # Spring Boot has no service connection for Temporal: it starts the container but doesn't wait for or
+      # connect to it. TemporalConfig waits for the frontend itself.
+      org.springframework.boot.ignore: true
+
+volumes:
+  pgdata:
+  temporal:

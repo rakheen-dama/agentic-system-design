@@ -16,10 +16,17 @@ systems with a model in the loop.** Link to the sibling repo's modules wherever 
 agent component is really one of its lessons: durable execution, idempotency,
 caching, vector search, real-time streaming, rate limits.
 
-**Reference builds, not proofs.** Unlike the sibling repo, modules don't prove bugs
-with known-broken contract tests. Each one shows **which components a working
-system needs, how each is built, and how they connect**, runnable end to end, with
-smoke tests. Quality is measured by the evals module and reported, not gated.
+**Reference builds of the production end state.** Unlike the sibling repo, modules
+don't prove bugs with known-broken contracts. Each module shows the components a
+production system needs, the **guarantee** each one owns, and how that guarantee is
+made solid **by structure** (a workflow engine owns long-running state; side effects
+are idempotent and bound to what was approved; untrusted code runs in an isolated,
+throwaway environment; verification is independent of the agent), within the limits
+of a laptop. Where the laptop stands in for production, the README says so at that
+component and in a "Laptop vs production" section. It is not the path to get there
+and not the simplest demo. Runnable end to end; quality measured by evals and
+reported, not gated. If review findings keep exposing narrower races in one area,
+stop and re-plan the design.
 
 ## Stack (do not deviate without asking)
 
@@ -113,6 +120,7 @@ the deeper treatment. No Gradle dependencies between modules.
 | Level | Runs | Model | In CI |
 |---|---|---|---|
 | `./gradlew test` | smoke tests: wiring, loop stops, tool gating, state survives restart | `scripted` | yes |
+| `./gradlew hardeningTest` | regression guards for review fixes, races and edge cases, in `src/hardeningTest`, kept apart from the lesson's tests (`check` runs them) | `scripted` | yes |
 | `./gradlew liveTest` | `@Tag("live")` tests against a real model | `ollama` (or opt-in `anthropic`) | **never** |
 | evals (from the evals module on) | an eval set against a real model, results to `build/evals/` and the README | `ollama` / opt-in `anthropic` | never |
 
@@ -143,6 +151,9 @@ hardware and the date), never used as pass/fail gates.
 - **Cost defaults:**
   - every live run has a budget cap and a step limit;
   - token usage and cost are logged per call and totalled per run.
+- Durable runs, waits on people and retries across crashes use a workflow engine
+  (Temporal; check its version per "Model access") rather than hand-rolled leases,
+  reapers or fencing.
 - `tasks/lessons.md` applies here: it holds lessons learned in the sibling repo.
 
 ## Rules when writing content
@@ -189,4 +200,27 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     discovery, 10/18 checks, right date arithmetic, ~2x slower. ROUTED (code loads tool definitions from the
     customer's message) made the 4B and the 9B call the catalog tool 6/6.
   - Claude structured output needs `additionalProperties: false` on every object; the adapter adds it.
-- Next: agents-and-harnesses, rag, evals, then `problem-breakdowns/support-agent` as the first full assembly.
+- `core-concepts/agents-and-harnesses`: a coding agent fixing a shop codebase through 11 components, each owning one
+  guarantee made solid by structure (intake & admission with a submissions row and slot rows, durable run as a
+  Temporal workflow with active-time deadlines, metered gateway that reserves before sending, append-only run record
+  + derived context view, tool policy from role + audience frozen at intake, workspace = base + recorded edits with a
+  path guard, hardened Docker sandbox, verifier on its own queue with hidden cases, hash-bound approval as a Temporal
+  Update + exactly-once publish by key and compare-and-set, read-only subagent child workflow, trace + task suite).
+  Model `qwen3.5:4b`; app on 127.0.0.1:8085; compose project `asd-agents-and-harnesses` (Postgres 18.7 on
+  127.0.0.1:25434, Temporal dev server `temporalio/temporal:1.10.2` gRPC 27233, UI 28233). Temporal SDK 1.42.0,
+  java-diff-utils 4.18 in the catalog. Tests: 16 core (`src/test`), 130 hardening (`src/hardeningTest`). The first
+  build is archived as tag `archive/agents-and-harnesses-v1`. Findings worth reusing:
+  - Live, 2026-12-13: 0 invariant violations in 12 liveTest runs (4B 5/9 DONE, Haiku 3/3). Suites of 3 issues x 3:
+    4B 15/18 verified at $0.002056 shadow per fix, Haiku 9/9 at $0.002674 real. The 4B fails mostly at the 20-turn cap.
+  - Temporal's dev server keeps a closed workflow 24 h: dedupe on a submissions row, never on workflow-id reuse alone.
+  - Let the workflow make model attempts (activity max attempts 1) and charge each one what it reported or the
+    reservation it heartbeated: inferring spend from a log breaks when a cancelled call outlives its join.
+  - The agent's code shares the original tests' JVM and can print any result: gate on harness-held hidden cases
+    (one probe JVM per case, compared outside), keep original tests advisory.
+  - Worker restarts need a real server in tests: the in-memory test server never moves a dead worker's sticky tasks.
+    Dev-server volume at `/home/temporal` (uid 1000), not `/data`.
+  - Ollama answers 500 (`XML syntax error ...`) when the 4B garbles tool-call XML, with no reply text: recognise
+    that error as a malformed call and tell the model, counting it toward the repair limit, or three in a row end
+    the run. Laptop sleep counts as active time (`caffeinate` for long runs). Quote artifact refs: the 4B's right-ref rate went 0/4
+    to 9/10.
+- Next: rag, evals, then `problem-breakdowns/support-agent` as the first full assembly.
