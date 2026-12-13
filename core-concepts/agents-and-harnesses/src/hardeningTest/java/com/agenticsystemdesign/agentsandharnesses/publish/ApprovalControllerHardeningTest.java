@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
@@ -123,7 +124,7 @@ class ApprovalControllerHardeningTest {
 
         decide(runId, null, PENDING_HASH).andExpect(status().isForbidden());
         decide(runId, "mallory", PENDING_HASH).andExpect(status().isForbidden());
-        decide(runId, "tom", PENDING_HASH).andExpect(status().isConflict())
+        decide(runId, "tom", PENDING_HASH).andExpect(status().isForbidden())   // the live config: a triager
                 .andExpect(jsonPath("$.detail").value("tom is not a maintainer"));
         decide(runId, "ana", "ffff0000").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("not the pending proposal: the run waits on " + PENDING_HASH));
@@ -136,8 +137,32 @@ class ApprovalControllerHardeningTest {
                 .isEqualTo(RunOutcome.Status.DONE);
         decide("no-such-run", "ana", PENDING_HASH).andExpect(status().isNotFound());
         // The run has finished: a new decision finds no open run; the same one, retried, gets its first answer.
-        decide(runId, "tom", PENDING_HASH).andExpect(status().isNotFound());
+        decide(runId, "ana", PENDING_HASH, false).andExpect(status().isNotFound());
         decide(runId, "ana", PENDING_HASH).andExpect(status().isOk()).andExpect(jsonPath("$.next").value("publishing"));
+    }
+
+    @Test
+    void aMaintainerRemovedFromConfigAfterIntakeCanNoLongerApprove() throws Exception {
+        String runId = "task-revoked";
+        var run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
+                .setTaskQueue(TaskQueues.AGENT_RUNS).setWorkflowId(runId).build());
+        WorkflowClient.start(run::run, (TaskSpec) null); // the run froze ana as a maintainer at intake
+
+        // Config changed since: ana is a triager now. The edge reads the live config, so her approval stops there.
+        var p = parts.properties;
+        var now = new AgentProperties(p.temporal(), p.model(), p.ollama(), p.anthropic(), p.budgetUsd(),
+                p.connectTimeout(), p.responseTimeout(), p.retry(), p.pricing(), p.limits(), p.context(), p.tools(),
+                p.sandbox(), p.workspace(), p.admission(), p.approval(),
+                new AgentProperties.People(List.of("bea"), List.of("ana", "tom"), p.people().suiteBot()),
+                p.subagent(), p.evals());
+        MockMvc revoked = MockMvcBuilders.standaloneSetup(new ApprovalController(parts.proposals, new Identity(now),
+                new RunAccess(new Identity(now)), client)).build();
+
+        revoked.perform(post("/runs/{id}/decision", runId).header(Identity.HEADER, "ana")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"snapshotHash\":\"" + PENDING_HASH + "\",\"approved\":true}"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.detail").value("ana is not a maintainer"));
+        assertThat(updateEvents(runId)).isEmpty();
     }
 
     @Test
@@ -183,8 +208,13 @@ class ApprovalControllerHardeningTest {
     }
 
     private ResultActions decide(String runId, String user, String hash) throws Exception {
+        return decide(runId, user, hash, true);
+    }
+
+    private ResultActions decide(String runId, String user, String hash, boolean approved) throws Exception {
         var request = post("/runs/{id}/decision", runId).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"snapshotHash\":\"" + hash + "\",\"approved\":true,\"comment\":\"looks right\"}");
+                .content("{\"snapshotHash\":\"" + hash + "\",\"approved\":" + approved
+                        + ",\"comment\":\"looks right\"}");
         if (user != null) {
             request.header(Identity.HEADER, user);
         }

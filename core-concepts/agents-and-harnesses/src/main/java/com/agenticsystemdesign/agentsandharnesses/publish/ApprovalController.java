@@ -3,6 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.publish;
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Requester;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
 import com.agenticsystemdesign.agentsandharnesses.web.Identity;
 import com.agenticsystemdesign.agentsandharnesses.web.RunAccess;
 import io.temporal.client.UpdateOptions;
@@ -26,15 +27,20 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Where a maintainer reads a proposal and decides on it.
  *
- * <p><b>Guarantee:</b> nothing here decides whether a decision counts. The caller's identity is resolved at the edge
- * ({@link Identity}; someone it doesn't know gets 403), and the decision goes to the run as a Temporal Update. The
- * run's validator accepts it only for the hash it is waiting on and only from a name on the maintainer list frozen
- * into the run at intake (whatever role the Update claims); a refused Update is never written to history and comes
- * back here as 409 with the validator's reason. The Update's id is the hash, the decider and the answer, so a retried
- * POST gets the first one's result back instead of a 409.
+ * <p><b>Guarantee:</b> a decision counts only if two checks pass, and either one can only narrow the other. Here, at
+ * the edge: the caller is resolved from the <i>live</i> config ({@link Identity}) and must be a maintainer now
+ * (someone unknown, or no longer a maintainer, gets 403), so removing a name from {@code agent.people.maintainers}
+ * revokes it at once, open runs included. Then the decision goes to the run as a Temporal Update, whose validator
+ * accepts it only for the hash it is waiting on and only from a name on the maintainer list frozen into the run at
+ * intake (whatever role the Update claims), so someone made a maintainer later can't decide on it either. A refused
+ * Update is never written to history and comes back here as 409 with the validator's reason. The Update's id is the
+ * hash, the decider and the answer, so a retried POST gets the first one's result back instead of a 409. (The suite
+ * bot decides in code, never over HTTP.)
  *
- * <p>Laptop gap: anyone who can reach Temporal can send the Update under any name. Production checks a signed
- * approval token against the identity provider's key and limits UpdateWorkflowExecution with a Temporal authorizer.
+ * <p>Gap: an Update sent to Temporal directly skips this edge, so it meets only the frozen list (and on the laptop,
+ * anyone who can reach Temporal can send one under any name). Production closes it with a Temporal authorizer that
+ * limits UpdateWorkflowExecution to this service, and a signed approval token checked against the identity
+ * provider's key.
  */
 @RestController
 @RequestMapping("/runs/{runId}")
@@ -74,6 +80,9 @@ public class ApprovalController {
         Requester decider = identity.resolve(user).orElse(null);
         if (decider == null) {
             return problem(HttpStatus.FORBIDDEN, "unknown caller: send " + Identity.HEADER + " with a known name");
+        }
+        if (decider.role() != Role.MAINTAINER) {
+            return problem(HttpStatus.FORBIDDEN, decider.name() + " is not a maintainer");
         }
         if (request.snapshotHash() == null || request.snapshotHash().isBlank()) {
             return problem(HttpStatus.BAD_REQUEST, "snapshotHash is required: the hash you reviewed");
