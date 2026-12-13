@@ -35,6 +35,11 @@ public class Identity {
         return Optional.empty();
     }
 
+    /** True only for a maintainer the harness knows. */
+    public boolean isMaintainer(String name) {
+        return resolve(name).filter(r -> r.role() == Role.MAINTAINER).isPresent();
+    }
+
     /** The suite's approver: accepted by a run's decision validator only when the run is an eval run. */
     public String suiteBot() {
         return people.suiteBot();

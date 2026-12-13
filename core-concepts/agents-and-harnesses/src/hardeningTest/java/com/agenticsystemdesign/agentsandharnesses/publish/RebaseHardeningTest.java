@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Proposal;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RebaseResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
+import com.agenticsystemdesign.agentsandharnesses.web.Identity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -23,7 +24,7 @@ class RebaseHardeningTest {
     @BeforeEach
     void freshDatabase() {
         parts = PublishParts.fresh();
-        teammate = new TeammateMergeController(parts.codeHost, parts.properties);
+        teammate = new TeammateMergeController(parts.codeHost, new Identity(parts.properties), parts.properties);
     }
 
     @Test
@@ -47,7 +48,7 @@ class RebaseHardeningTest {
         assertThat(conflict.kind()).isEqualTo(RebaseResult.Kind.CONFLICT);
         assertThat(conflict.workspace()).isEqualTo(clean.workspace());
         assertThat(conflict.conflict()).contains("src/shop/DiscountPolicy.java");
-        assertThat(teammate.merge("same-text").getStatusCode()).isEqualTo(HttpStatus.CONFLICT); // already merged
+        assertThat(teammate.merge("ana", "same-text").getStatusCode()).isEqualTo(HttpStatus.CONFLICT); // already merged
     }
 
     @Test
@@ -65,7 +66,7 @@ class RebaseHardeningTest {
     }
 
     private String mergedHead(String touch) {
-        assertThat(teammate.merge(touch).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(teammate.merge("ana", touch).getStatusCode()).isEqualTo(HttpStatus.OK);
         return parts.codeHost.head(DESTINATION);
     }
 

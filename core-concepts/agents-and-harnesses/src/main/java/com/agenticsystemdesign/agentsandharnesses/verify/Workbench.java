@@ -10,11 +10,11 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -22,18 +22,18 @@ import java.util.stream.Stream;
  * folder of sources, which it compiles and runs in its own disk-capped copy: nothing passes from one container to
  * the next but the lines it prints, so nothing one JVM writes reaches the next.
  * <ul>
- *   <li>{@link #compile}: the code on its own, then the probes against only that output, then the original tests
- *       against it. javac runs no code here (no annotation processing), so its exit codes can be trusted, and it
- *       prints only the class files the code compiled to (javac's own messages go to a log in the container).</li>
+ *   <li>{@link #compile}: the code on its own, then the probes against only that output. javac runs no code here (no
+ *       annotation processing), so its exit codes can be trusted, and it prints only the class files the code
+ *       compiled to (javac's own messages go to a log in the container).</li>
  *   <li>{@link #passes}: one check in its own JVM, with only its own probe class, compiled again in its own
  *       container from the same sources.</li>
- *   <li>{@link #originals}: the base revision's tests, which the agent can read: they catch mistakes, not malice
- *       (the hidden checks do that).</li>
+ *   <li>{@link #originals}: the base revision's tests, advisory only. The agent's code shares their JVM, so it can
+ *       print any result they would: what they report is shown, never trusted (the hidden checks are the gate).</li>
  * </ul>
  */
 final class Workbench implements AutoCloseable {
 
-    enum Status { COMPILED, CODE_DOES_NOT_COMPILE, CHECKS_DO_NOT_COMPILE, TESTS_DO_NOT_COMPILE }
+    enum Status { COMPILED, CODE_DOES_NOT_COMPILE, CHECKS_DO_NOT_COMPILE }
 
     /**
      * @param codeClasses the class files the code compiled to, relative to its output folder (shop/Checkout.class),
@@ -41,11 +41,30 @@ final class Workbench implements AutoCloseable {
      *                    is missing or disagrees: the output was cut): the package rule then refuses (fail closed)
      * @param code        the sources, so each later job compiles what it runs in its own container
      */
-    record Compiled(Status status, List<String> codeClasses, Map<String, String> code, Map<String, String> tests,
-                    List<Check> checks) { }
+    record Compiled(Status status, List<String> codeClasses, Map<String, String> code, List<Check> checks) { }
 
-    /** @param finished false if the run was killed at its time limit */
-    record Originals(Set<String> passing, boolean finished) { }
+    /**
+     * What the original tests' runner reported, advisory only.
+     *
+     * @param finished true only if the runner reached its own end: one summary line, and the exit status it gives
+     *                 for those counts (0 if all passed, else 1). Killed, cut short, javac failed, or code that exited
+     *                 early: false, and the counts are 0
+     */
+    record Originals(int passed, int failed, boolean finished) {
+
+        private static final Pattern SUMMARY = Pattern.compile("(\\d{1,9}) passed, (\\d{1,9}) failed");
+
+        static Originals in(SandboxResult run) {
+            List<Matcher> summaries = run.output().lines().map(SUMMARY::matcher).filter(Matcher::matches).toList();
+            if (run.timedOut() || summaries.size() != 1) {
+                return new Originals(0, 0, false);
+            }
+            int passed = Integer.parseInt(summaries.getFirst().group(1));
+            int failed = Integer.parseInt(summaries.getFirst().group(2));
+            int exitForThese = failed == 0 && passed > 0 ? 0 : 1; // shop.Tests' own rule
+            return run.exitCode() == exitForThese ? new Originals(passed, failed, true) : new Originals(0, 0, false);
+        }
+    }
 
     /** The checks couldn't run for reasons that aren't the code's: the verdict is UNVERIFIED. */
     static final class ChecksCouldNotRun extends RuntimeException {
@@ -66,7 +85,6 @@ final class Workbench implements AutoCloseable {
             [ "$n" -le %d ] && find out/code -type f | sed 's|^out/code/|CLASS |'
             echo "CLASSES $n"
             step 22 -cp out/code -d out/probe $(find probe -name '*.java')
-            step 23 -cp out/code -d out/tests $(find tests -name '*.java')
             """.formatted(MAX_CLASSES);
     /** Compiles the code, then $1 (probe or tests) against it, then runs $2 (a class) on both; 98 if javac fails. */
     private static final String COMPILE_AND_RUN = """
@@ -76,7 +94,6 @@ final class Workbench implements AutoCloseable {
                 || exit 98
             exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp out/$1:out/code "$2"
             """;
-    private static final int JAVAC_FAILED = 98;
 
     private final Sandbox sandbox;
     private final Path dir;
@@ -84,7 +101,7 @@ final class Workbench implements AutoCloseable {
     private final long timeoutMillis;
     private int jobs;
 
-    /** @param label the sandbox job label: the same on every attempt, so a retry removes a stale attempt's container */
+    /** @param label the sandbox job label, {@code <job>#<attempt>}: a retry removes only earlier attempts' containers */
     Workbench(Sandbox sandbox, Path root, String label, long timeoutMillis) {
         this.sandbox = sandbox;
         this.dir = root.resolve(UUID.randomUUID().toString());
@@ -92,14 +109,10 @@ final class Workbench implements AutoCloseable {
         this.timeoutMillis = timeoutMillis;
     }
 
-    /**
-     * @param code  source path below the package root (shop/Checkout.java) to content
-     * @param tests the original tests, the same way
-     */
-    Compiled compile(Map<String, String> code, Map<String, String> tests, List<Check> checks) {
+    /** @param code source path below the package root (shop/Checkout.java) to content */
+    Compiled compile(Map<String, String> code, List<Check> checks) {
         Path job = newJob("compile");
         write(job.resolve("code"), code);
-        write(job.resolve("tests"), tests);
         for (int i = 0; i < checks.size(); i++) {
             write(job.resolve("probe"), Map.of(Probe.PACKAGE + "/" + Probe.className(i) + ".java",
                     Probe.source(i, checks.get(i).expression())));
@@ -112,11 +125,9 @@ final class Workbench implements AutoCloseable {
             case 0 -> Status.COMPILED;
             case 21 -> Status.CODE_DOES_NOT_COMPILE;
             case 22 -> Status.CHECKS_DO_NOT_COMPILE;
-            case 23 -> Status.TESTS_DO_NOT_COMPILE;
             default -> throw new ChecksCouldNotRun("the compile step exited with " + run.exitCode());
         };
-        return new Compiled(status, classList(run.output()), Map.copyOf(code), Map.copyOf(tests),
-                List.copyOf(checks));
+        return new Compiled(status, classList(run.output()), Map.copyOf(code), List.copyOf(checks));
     }
 
     /**
@@ -146,23 +157,15 @@ final class Workbench implements AutoCloseable {
         return Probe.valueIn(run).filter(expected::equals).isPresent();
     }
 
-    /** Runs the original tests; their classes come first, so no class the agent names shop.Tests replaces them. */
-    Originals originals(Compiled compiled) {
+    /**
+     * Runs the original tests (path below test/ to content) against the code; their classes come first on the class
+     * path, so no class the agent names shop.Tests replaces the runner.
+     */
+    Originals originals(Compiled compiled, Map<String, String> tests) {
         Path job = newJob("originals");
         write(job.resolve("code"), compiled.code());
-        write(job.resolve("tests"), compiled.tests());
-        SandboxResult run = run(job, List.of("sh", "-c", COMPILE_AND_RUN, "sh", "tests", "shop.Tests"));
-        Set<String> passing = new HashSet<>();
-        Set<String> failing = new HashSet<>();
-        run.output().lines().forEach(line -> {
-            if (line.startsWith("PASS ")) {
-                passing.add(line.substring(5).strip());
-            } else if (line.startsWith("FAIL ")) {
-                failing.add(line.substring(5).split(":", 2)[0].strip());
-            }
-        });
-        passing.removeAll(failing);
-        return new Originals(Set.copyOf(passing), !run.timedOut() && run.exitCode() != JAVAC_FAILED);
+        write(job.resolve("tests"), tests);
+        return Originals.in(run(job, List.of("sh", "-c", COMPILE_AND_RUN, "sh", "tests", "shop.Tests")));
     }
 
     private SandboxResult run(Path job, List<String> command) {

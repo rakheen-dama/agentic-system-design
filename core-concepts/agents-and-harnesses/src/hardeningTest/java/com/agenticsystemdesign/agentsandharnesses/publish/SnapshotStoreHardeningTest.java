@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.agentsandharnesses.publish;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.SnapshotHash;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
@@ -60,5 +61,15 @@ class SnapshotStoreHardeningTest {
         // ...and a deleted file as a deletion.
         assertThat(deleted.diff()).contains("--- a/src/shop/Invoice.java", "+++ /dev/null");
         assertThat(parts.snapshots.files(deleted.hash())).doesNotContainKey("src/shop/Invoice.java");
+    }
+
+    @Test
+    void aTreeWithTwoPathsThatDifferOnlyInCaseIsNeverFrozen() {
+        // On a case-insensitive disk these are one file: what is verified or checked out wouldn't be what is approved.
+        WorkspaceRef twins = parts.edit("run-a", "r1", "src/shop/checkout.java", null, "package shop;\n");
+
+        assertThatThrownBy(() -> parts.snapshots.freeze("run-a", twins)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("differ only in case").hasMessageContaining("src/shop/Checkout.java");
+        assertThat(parts.count("select count(*) from snapshots")).isZero();
     }
 }

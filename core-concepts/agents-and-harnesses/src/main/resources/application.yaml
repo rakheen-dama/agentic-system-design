@@ -152,6 +152,10 @@ agent:
     budget-share: 0.3
     findings-max-chars: 1200
 
+  # The demo's own endpoints (POST /sandbox/probe, POST /demo/code-host/merge): absent unless on, and then for
+  # maintainers only. demo.sh turns them on.
+  demo-endpoints: false
+
   # Injected faults for the demo and the tests, off by default. code-host-failures: the next N code-host reads fail
   # with a transient error, so the tool activity is retried (demo.sh flaky).
   faults:

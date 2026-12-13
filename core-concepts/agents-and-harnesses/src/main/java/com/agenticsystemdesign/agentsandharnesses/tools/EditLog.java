@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 class EditLog {
 
-    private static final String SELECT = "select path, op, old_text, new_text from workspace_edits";
+    private static final String SELECT = "select path, op, old_text, new_text, prior_hash from workspace_edits";
 
     private final JdbcClient jdbc;
 
@@ -27,11 +27,11 @@ class EditLog {
      */
     void record(String runId, int editSeq, Edit edit) {
         jdbc.sql("""
-                insert into workspace_edits (run_id, edit_seq, path, op, old_text, new_text)
-                values (:run, :seq, :path, :op, :old, :new)
+                insert into workspace_edits (run_id, edit_seq, path, op, old_text, new_text, prior_hash)
+                values (:run, :seq, :path, :op, :old, :new, :prior)
                 on conflict (run_id, edit_seq) do nothing""")
                 .param("run", runId).param("seq", editSeq).param("path", edit.path()).param("op", edit.op().name())
-                .param("old", edit.oldText()).param("new", edit.newText())
+                .param("old", edit.oldText()).param("new", edit.newText()).param("prior", edit.prior())
                 .update();
         Edit recorded = jdbc.sql(SELECT + " where run_id = :run and edit_seq = :seq")
                 .param("run", runId).param("seq", editSeq).query(EditLog::edit).single();
@@ -48,6 +48,6 @@ class EditLog {
 
     private static Edit edit(ResultSet rs, int row) throws SQLException {
         return new Edit(rs.getString("path"), Edit.Op.valueOf(rs.getString("op")), rs.getString("old_text"),
-                rs.getString("new_text"));
+                rs.getString("new_text"), rs.getString("prior_hash"));
     }
 }

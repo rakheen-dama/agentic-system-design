@@ -6,6 +6,36 @@
 # Each expression is Java, evaluated by a probe the harness writes and compiles against the agent's src/shop (nothing
 # else, no test code): `name`, `expression`, `expected`, and `hidden` for the cases the agent never sees. Names are
 # fully qualified (shop.Checkout), so no class the agent adds elsewhere can stand in for the real one.
+#
+# `every-issue` holds hidden regression cases, added to every issue's checks: behaviour the original tests cover that
+# no issue changes (checkout without a code, small orders, unknown codes, weighed items; money formatting and the
+# receipt, invoice and shelf label that use it). They pass on the base, and after any right fix of any issue, so a
+# fix that breaks one is NOT_FIXED. They are the regression gate: the original tests run too, but the agent's code
+# shares their JVM and can print whatever they would, so their results are only reported, never trusted. Each case
+# joins several values into one, so the verifier's worst case (one sandbox job per case) stays small.
+
+every-issue:
+  - name: regression, checkout paths no issue changes
+    expression: >-
+      java.lang.String.join(" | ",
+      new shop.Checkout().total(new shop.Basket().add("kettle", "100.00", "1"), null).toPlainString(),
+      new shop.Checkout().total(new shop.Basket().add("mug", "20.00", "1"), null).toPlainString(),
+      new shop.Checkout().total(new shop.Basket().add("kettle", "100.00", "1"), "BOGUS").toPlainString(),
+      new shop.Checkout().total(new shop.Basket().add("coffee beans", "12.99", "0.5"), null).toPlainString())
+    expected: "100.00 | 24.99 | 100.00 | 11.49"
+    hidden: true
+  - name: regression, money formatting and what prints it
+    expression: >-
+      java.lang.String.join(" | ",
+      shop.Money.format(new java.math.BigDecimal("0.07")),
+      shop.Money.format(new java.math.BigDecimal("1.99")),
+      shop.Money.format(new java.math.BigDecimal("12.3")),
+      shop.Invoice.summary("Acme", new java.math.BigDecimal("12.30")),
+      shop.PriceTag.label(new java.math.BigDecimal("12.99"), "kg"),
+      shop.Receipt.render(new shop.Basket().add("mug", "20.00", "1").add("cup", "1.50", "2"),
+      new java.math.BigDecimal("27.99")))
+    expected: "0.07 | 1.99 | 12.30 | Invoice for Acme: 12.30 due in 30 days | 12.99 / kg | mug  20.00\ncup  3.00\nTOTAL  27.99\n"
+    hidden: true
 
 ISSUE-101:
   - name: checkout.discount_save10

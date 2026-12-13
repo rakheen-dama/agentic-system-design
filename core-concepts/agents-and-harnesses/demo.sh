@@ -55,7 +55,8 @@ app_start() { # [--spring.args...]
   note "starting the app ${*:-(default settings)}"
   [[ -f $APP_LOG ]] && mv -f "$APP_LOG" "$APP_LOG.prev"   # the ready check must not read the last run's log
   # exec: the background job *is* the JVM, so $! is its pid (what `crash` kills) and no shell lingers on our stdout
-  (cd "$MODULE" && exec nohup java -jar "$(jar)" "$@" >"$APP_LOG" 2>&1 </dev/null) &
+  # The demo's own endpoints (sandbox probe, teammate merge) exist only when turned on.
+  (cd "$MODULE" && exec nohup java -jar "$(jar)" --agent.demo-endpoints=true "$@" >"$APP_LOG" 2>&1 </dev/null) &
   echo $! >"$PID_FILE"
   echo "$AGENT_MODEL_PROVIDER $*" >"$ARGS_FILE"
   for _ in $(seq 1 120); do
@@ -126,7 +127,7 @@ wait_for() { # id phase...: polls until the run is in one of the phases
 }
 
 show_proposal() {
-  get "/runs/$1/proposal" | jq -r '"   proposal \(.snapshotHash) on \(.baseRevision) -> \(.destination)  verdict: \(.verdict.kind) (\(.verdict.casesRun) hidden cases, \(.verdict.casesFailed) failed, \(.verdict.regressions) regressions)"'
+  get "/runs/$1/proposal" | jq -r '"   proposal \(.snapshotHash) on \(.baseRevision) -> \(.destination)  verdict: \(.verdict.kind) (\(.verdict.casesFailed) of \(.verdict.casesRun) harness checks failed; original tests, advisory: \(.verdict.regressions) failing)"'
   get "/runs/$1/proposal" | jq -r .diff | sed -n 1,40p | indent
 }
 

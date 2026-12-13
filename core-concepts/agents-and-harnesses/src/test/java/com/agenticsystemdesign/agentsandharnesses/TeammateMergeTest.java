@@ -54,7 +54,7 @@ class TeammateMergeTest extends HarnessTestSupport {
         Proposal first = awaitProposal(run, p -> true);
 
         // While it waits, a teammate merges an unrelated change: the branch's head is no longer ana's base.
-        http.perform(post("/demo/code-host/merge").param("touch", "unrelated")).andExpect(status().isOk())
+        http.perform(post("/demo/code-host/merge").header("X-User", "ana").param("touch", "unrelated")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.previousHead").value(first.baseRevision()));
         String teammatesHead = codeHost.head("shop/fixes");
 

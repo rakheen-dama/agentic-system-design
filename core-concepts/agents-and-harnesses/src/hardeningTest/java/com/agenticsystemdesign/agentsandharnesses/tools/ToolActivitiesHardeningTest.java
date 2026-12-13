@@ -158,7 +158,7 @@ class ToolActivitiesHardeningTest {
         assertThat(kit.results.at(runId, 1)).startsWith("exit code 1\n").doesNotContain("900");
         var job = kit.sandbox.jobs.getLast();
         assertThat(job.command()).endsWith("sh", "checkout"); // an argument, never spliced into the script
-        assertThat(job.label()).isEqualTo("tool-" + runId + "-1");
+        assertThat(job.label()).startsWith("tool-" + runId + "-1#"); // the activity, then its attempt
         assertThat(Path.of(job.hostDirectory())).doesNotExist();
         assertThat(planted.status()).isEqualTo(Status.ERROR);
     }

@@ -1,7 +1,6 @@
 package com.agenticsystemdesign.agentsandharnesses.suite;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
-import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
 import com.agenticsystemdesign.agentsandharnesses.web.Identity;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -16,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
  * {@code POST /suite}: runs the task suite on the app's own workers and model, and answers with the report when the
  * last run has ended (minutes on a local model: call it with no client timeout). The report is also saved to
  * {@code agent.evals.output-dir}, so a dropped connection loses nothing. Maintainers only: a suite spends money.
+ * One suite at a time: a second request while one runs gets 409, so the suite cap holds across requests.
  * An endpoint rather than a separate CLI so the suite runs on exactly what the demo runs (one app, one config, one
  * set of workers) and goes through the same identity check as every other request.
  */
@@ -40,8 +40,7 @@ class SuiteController {
     @PostMapping("/suite")
     TaskSuite.Report run(@RequestHeader(name = Identity.HEADER, required = false) String user,
                          @RequestBody(required = false) SuiteRequest request) {
-        boolean maintainer = identity.resolve(user).filter(r -> r.role() == Role.MAINTAINER).isPresent();
-        if (!maintainer) {
+        if (!identity.isMaintainer(user)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "only a maintainer may run the suite");
         }
         List<String> issues = request == null || request.issues() == null || request.issues().isEmpty()
@@ -54,6 +53,8 @@ class SuiteController {
             return suite.run(issues, repeats);
         } catch (NoSuchElementException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+        } catch (TaskSuite.SuiteAlreadyRunning e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
     }
 }

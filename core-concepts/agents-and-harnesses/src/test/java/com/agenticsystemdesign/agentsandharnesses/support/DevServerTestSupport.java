@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Import;
  * container ({@link #devServer}), and a real Postgres. Real time: no time skipping here. Every run must end before
  * its test does, or it keeps holding its requester's admission slot for the next test.
  */
-@SpringBootTest(properties = "agent.model.provider=scripted")
+@SpringBootTest(properties = {"agent.model.provider=scripted", "agent.demo-endpoints=true"})
 @Import({HarnessTestConfiguration.class, DevServerTemporal.class})
 public abstract class DevServerTestSupport extends HarnessTestBase {
 

@@ -12,6 +12,7 @@ import com.agenticsystemdesign.agentsandharnesses.temporal.Heartbeat;
 import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTools.Reply;
 import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTrees.EditConflictException;
 import com.agenticsystemdesign.agentsandharnesses.tools.Workspaces.Materialised;
+import io.temporal.activity.Activity;
 import io.temporal.failure.ApplicationFailure;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -56,8 +57,9 @@ class ToolActivitiesImpl implements ToolActivities {
     @Override
     public ToolOutcome run(ToolRequest request) {
         ToolCall call = request.call();
+        int attempt = Activity.getExecutionContext().getInfo().getAttempt();
         Outcome outcome = Heartbeat.whileRunning("tool-" + request.runId() + "-" + request.seq(),
-                () -> outcome(request));
+                () -> outcome(request, attempt));
         results.record(request.runId(), request.seq(), call.id(), call.name(), outcome.text());
         return new ToolOutcome(call.id(), outcome.status(), hash(call, outcome.text()), !outcome.editApplied(),
                 outcome.editApplied(), outcome.note());
@@ -74,7 +76,7 @@ class ToolActivitiesImpl implements ToolActivities {
         }
     }
 
-    private Outcome outcome(ToolRequest request) {
+    private Outcome outcome(ToolRequest request, int attempt) {
         ToolCall call = request.call();
         ToolName tool = ToolName.fromWire(call.name()).orElse(null);
         if (tool == null) {
@@ -85,7 +87,7 @@ class ToolActivitiesImpl implements ToolActivities {
             return Outcome.of(Status.REFUSED, call, call.name() + " is not available in this run.");
         }
         try {
-            Reply reply = execute(tool, Arguments.parse(tool, call.argumentsJson()), request);
+            Reply reply = execute(tool, Arguments.parse(tool, call.argumentsJson()), request, attempt);
             return new Outcome(Status.OK, reply.text(), reply.note(), reply.editApplied());
         } catch (ToolError.Refused e) {
             return Outcome.of(Status.REFUSED, call, e.getMessage());
@@ -96,9 +98,9 @@ class ToolActivitiesImpl implements ToolActivities {
         }
     }
 
-    private Reply execute(ToolName tool, Arguments args, ToolRequest request) {
+    private Reply execute(ToolName tool, Arguments args, ToolRequest request, int attempt) {
         return switch (tool) {
-            case LIST_FILES, READ_FILE, SEARCH_CODE, EDIT_FILE, RUN_TESTS -> inWorkspace(tool, args, request);
+            case LIST_FILES, READ_FILE, SEARCH_CODE, EDIT_FILE, RUN_TESTS -> inWorkspace(tool, args, request, attempt);
             case READ_ARTIFACT -> readArtifact(request.runId(), args);
             case READ_PROD_LOGS -> {
                 String query = args.text("query");
@@ -121,9 +123,10 @@ class ToolActivitiesImpl implements ToolActivities {
 
     /**
      * A fresh folder for this one call, deleted when it returns. Its label ({@code tool-<run>-<seq>}) is unique to
-     * this activity and the same on every attempt, so a retry's sandbox removes a stale attempt's container.
+     * this activity; the sandbox job adds the attempt ({@code #<attempt>}), so a retry's sandbox removes a stale
+     * attempt's container and a stale attempt never removes the retry's.
      */
-    private Reply inWorkspace(ToolName tool, Arguments args, ToolRequest request) {
+    private Reply inWorkspace(ToolName tool, Arguments args, ToolRequest request, int attempt) {
         String label = ("tool-" + request.runId() + "-" + request.seq()).replaceAll("[^A-Za-z0-9_.-]", "_");
         try (Materialised ws = workspaces.materialise(request.workspace(), label)) {
             return switch (tool) {
@@ -131,7 +134,7 @@ class ToolActivitiesImpl implements ToolActivities {
                 case READ_FILE -> files.readFile(ws, args);
                 case SEARCH_CODE -> files.searchCode(ws, args);
                 case EDIT_FILE -> files.editFile(ws, args, request.workspace());
-                case RUN_TESTS -> files.runTests(ws, args, label);
+                case RUN_TESTS -> files.runTests(ws, args, label + "#" + attempt);
                 default -> throw new IllegalStateException(tool + " doesn't use the workspace");
             };
         }
