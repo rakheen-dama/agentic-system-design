@@ -60,11 +60,11 @@ flowchart LR
 
 | # | Guarantee it owns | Production design | Laptop stand-in (gap) | Mechanism that makes it hold | Test |
 |---|---|---|---|---|---|
-| 0 | No call past the trial's or run's budget; one local model resident | Provider router, per-run budgets | Ollama, shadow prices for local tokens ([`ModelRegistry`](src/main/java/com/agenticsystemdesign/evals/gateway/ModelRegistry.java)) | Every gateway shares one ledger; a call reserves its worst case before it is sent; the registry unloads the last Ollama model before using another | C10, hardening |
+| 0 | No call past the trial's or run's budget; one local model resident, even under concurrent calls | Provider router, per-run budgets | Ollama, shadow prices for local tokens ([`ModelRegistry`](src/main/java/com/agenticsystemdesign/evals/gateway/ModelRegistry.java), [`ResidencyGate`](src/main/java/com/agenticsystemdesign/evals/gateway/ResidencyGate.java)) | Every gateway shares one ledger; a call reserves its worst case before it is sent; every Ollama call holds the residency gate from request to response, and a call for another model waits for those to finish, then unloads the resident one | C10, hardening |
 | 1 | The criteria exist before any run; a hard check blocks whatever the averages say | Reviewed config owned by product and engineering | [`scorecard.yaml`](src/main/resources/scorecard.yaml) ([`Scorecard`](src/main/java/com/agenticsystemdesign/evals/compare/Scorecard.java)) | The gate reads only the scorecard; its id (a hash of the file) is stored with every decision | C7 |
-| 2 | Only a reviewed case can run; an admitted case never changes; a held-out case is seen only in aggregate, and reading its details spends it | Case store with review and provenance | Postgres ([`JdbcCaseStore`](src/main/java/com/agenticsystemdesign/evals/evalset/JdbcCaseStore.java), [`Drafts`](src/main/java/com/agenticsystemdesign/evals/evalset/Drafts.java), [`HeldOut`](src/main/java/com/agenticsystemdesign/evals/evalset/HeldOut.java)) | `cases.reviewed_by` NOT NULL and a trigger refusing UPDATE/DELETE; drafts live in another table; the split is an append-only history and the reveal appends TUNING in the same transaction that returns the details | C2, C9 |
-| 3 | A trial runs in its case's world (pinned policy, its orders, its declines) and never reaches live payments | Service virtualisation or a staging copy per run | An in-memory world per trial ([`FixtureWorld`](src/main/java/com/agenticsystemdesign/evals/shop/FixtureWorld.java)) | Policies are append-only (trigger); the case's fixture hash names the policy versions in force on its date and the runner refuses a case whose world changed; the eval path is handed a `World`, and only `Worlds.live()` can build live payments | C1, C2 |
-| 4 | Every (version, case, trial) is recorded exactly once across crashes; a run never spends past its budget; an incomplete run can't ship | A batch platform or workflow engine | Postgres ([`EvalRunner`](src/main/java/com/agenticsystemdesign/evals/run/EvalRunner.java), [`Runs`](src/main/java/com/agenticsystemdesign/evals/run/Runs.java), [`RunLock`](src/main/java/com/agenticsystemdesign/evals/run/RunLock.java)) | The trials primary key; a level-triggered plan (run what's missing); a session advisory lock on the runner's own connection (dies with it); budget reserved by a conditional `UPDATE` before each trial and vote | C10 |
+| 2 | Only a reviewed case can run; an admitted case never changes; a held-out case is seen only in aggregate, and reading its details spends it | Case store with review and provenance | Postgres ([`JdbcCaseStore`](src/main/java/com/agenticsystemdesign/evals/evalset/JdbcCaseStore.java), [`Drafts`](src/main/java/com/agenticsystemdesign/evals/evalset/Drafts.java), [`HeldOut`](src/main/java/com/agenticsystemdesign/evals/evalset/HeldOut.java)) | `cases.reviewed_by` NOT NULL, checks that `expected` and `fixture` are objects, and a trigger refusing UPDATE/DELETE; drafts live in another table; the split is an append-only history (a trigger refuses UPDATE, DELETE and HELD_OUT after TUNING) and the reveal appends TUNING in the same transaction that returns the details | C2, C9 |
+| 3 | A trial runs in its case's world (pinned policy, its orders, its declines) and never reaches live payments | Service virtualisation or a staging copy per run | An in-memory world per trial ([`FixtureWorld`](src/main/java/com/agenticsystemdesign/evals/shop/FixtureWorld.java)) | Policies are append-only (trigger) and a document's versions never overlap (exclusion constraint); the case's fixture hash names the policy versions in force on its date and the runner refuses a case whose world changed; the eval path is handed a `World`, and only `Worlds.live()` can build live payments | C1, C2 |
+| 4 | Every (version, case, trial) is recorded exactly once across crashes; a model outage is never recorded as a result; a run never spends past its budget; an incomplete run can't ship | A batch platform or workflow engine | Postgres ([`EvalRunner`](src/main/java/com/agenticsystemdesign/evals/run/EvalRunner.java), [`Runs`](src/main/java/com/agenticsystemdesign/evals/run/Runs.java), [`RunLock`](src/main/java/com/agenticsystemdesign/evals/run/RunLock.java)) | The trials primary key; a level-triggered plan (run what's missing); a session advisory lock on the runner's own connection (dies with it); budget reserved by a conditional `UPDATE` before each trial and vote; an outage pauses the run without a row | C10, hardening |
 | 5 | Outcome checks read the world's ledger, never the reply; order checks are rules, not one fixed sequence | Same | Pure ([`CodeGraders`](src/main/java/com/agenticsystemdesign/evals/grade/CodeGraders.java), [`TracePredicates`](src/main/java/com/agenticsystemdesign/evals/grade/TracePredicates.java)) | Graders take a `GradingInput` whose evidence comes from the trial's world; an attempt the shop's guard refused still counts | C1, C3 |
 | 6 | The judge grades from evidence, one verdict and reason per check; votes decide; a split is flagged; bad output is never a pass | A different-family judge, structured output | `gemma4:e2b-it-q4_K_M` (opt-in Claude Haiku 5.5) ([`Judge`](src/main/java/com/agenticsystemdesign/evals/grade/Judge.java), [`Votes`](src/main/java/com/agenticsystemdesign/evals/grade/Votes.java), [`Rubric`](src/main/java/com/agenticsystemdesign/evals/grade/Rubric.java)) | A JSON schema (explanation before verdict); a majority of all votes, so garbled votes can't let one pass win; UNGRADED after one repair | C4 |
 | 7 | A judge is trusted for a check only at the exact configuration validated on human labels | A labelling tool, several reviewers, agreement statistics | 36 labelled items, one reviewer ([`Calibration`](src/main/java/com/agenticsystemdesign/evals/calibrate/Calibration.java), [`Agreement`](src/main/java/com/agenticsystemdesign/evals/calibrate/Agreement.java), [`JudgeTrust`](src/main/java/com/agenticsystemdesign/evals/calibrate/JudgeTrust.java)) | Trust is keyed by [`JudgeVersion.id()`](src/main/java/com/agenticsystemdesign/evals/grade/JudgeVersion.java), a hash of model, rubric text, temperature and votes, and needs a VALIDATION row meeting agreement, false-pass and minimum-count limits | C5 |
@@ -73,7 +73,7 @@ flowchart LR
 | 10 | Any hard failure blocks; a straddled target is "not yet"; an untrusted judge or an incomplete run can't ship | A CI gate before a prompt or model change ships | Pure ([`Gate`](src/main/java/com/agenticsystemdesign/evals/compare/Gate.java)) | Hard failures counted over every candidate trial; untrusted judge checks left out and their targets INCONCLUSIVE | C7, C8 |
 | 11 | A customer stays on one version for the experiment's life; every conversation names its version | An experimentation service | ([`VersionRouter`](src/main/java/com/agenticsystemdesign/evals/online/VersionRouter.java), [`Bucketing`](src/main/java/com/agenticsystemdesign/evals/online/Bucketing.java)) | A hash bucket decides first contact; the `assignments` primary key keeps it, even if the percentage changes | C12 |
 | 12 | A shadow run can't move money or reach the customer, and never slows the live reply | A traffic tee through a queue | An in-process bounded executor ([`ShadowRunner`](src/main/java/com/agenticsystemdesign/evals/online/ShadowRunner.java), [`ShadowWorld`](src/main/java/com/agenticsystemdesign/evals/shop/ShadowWorld.java), [`DryRunPayments`](src/main/java/com/agenticsystemdesign/evals/shop/DryRunPayments.java)) | A shadow world's payments field is typed `DryRunPayments` (writes `shadow_refunds` only); the shadow path has no reply sink; it reads the orders the live run saw; a full queue drops and counts | C11 |
-| 13 | Every signal is tied to a conversation and its version | Event pipeline + metrics store | Postgres ([`Feedback`](src/main/java/com/agenticsystemdesign/evals/online/Feedback.java), [`OnlineMetrics`](src/main/java/com/agenticsystemdesign/evals/online/OnlineMetrics.java)) | Feedback and online checks reference the conversation row, which carries the version; a reopen is derived by a query, never stored | C12 |
+| 13 | Every signal is tied to a conversation and its version; no live refund without its conversation | Event pipeline + metrics store | Postgres ([`Feedback`](src/main/java/com/agenticsystemdesign/evals/online/Feedback.java), [`OnlineMetrics`](src/main/java/com/agenticsystemdesign/evals/online/OnlineMetrics.java), [`SupportService`](src/main/java/com/agenticsystemdesign/evals/online/SupportService.java)) | The conversation row is written before the agent runs and refunds reference it (a foreign key); feedback and online checks reference it too, and it carries the version; a reopen is derived by a query, never stored | C12, hardening |
 | 14 | A confirmed failure becomes a case only with a person's expected outcome, in the world it happened in | An annotation tool | Endpoints ([`ReviewQueue`](src/main/java/com/agenticsystemdesign/evals/review/ReviewQueue.java), [`Sampler`](src/main/java/com/agenticsystemdesign/evals/review/Sampler.java), [`Promotion`](src/main/java/com/agenticsystemdesign/evals/review/Promotion.java), [`FixtureFromConversation`](src/main/java/com/agenticsystemdesign/evals/review/FixtureFromConversation.java)) | The fixture is built from the conversation's snapshot and trace (its date, its orders, the decline it hit); the review item's check constraints and the case store's reviewer rule | C13 |
 
 ## Reading map
@@ -140,25 +140,32 @@ date. In production, each case would be reviewed one by one by someone who knows
 ## How each guarantee is made solid
 
 **Model registry.** The agent of every version and the judge are different models, so the module has a registry of
-gateways rather than one. They share one budget ledger and one price table. Before a call to a local model, the
-registry unloads the one used last (`keep_alive: 0`), so `qwen3.5:4b` and `gemma4:e2b-it-q4_K_M` never sit in memory
-together; an eval run runs every trial first and grades afterwards, so the swap happens once per run.
+gateways rather than one. They share one budget ledger and one price table. One local model is resident, even under
+concurrent calls (a live chat, a shadow run and an eval run at once): every Ollama call holds a small residency gate
+from before its request until its response is read. Calls for the resident model run side by side; a call for the
+other model waits until none is in flight, then unloads it (`keep_alive: 0`) and takes its place, so `qwen3.5:4b` and
+`gemma4:e2b-it-q4_K_M` never sit in memory together and no request is cut off by a switch. An eval run runs every
+trial first and grades afterwards, so the swap happens once per run.
 
 **Scorecard.** [`scorecard.yaml`](src/main/resources/scorecard.yaml) is the lesson's first step as a file: a target
 per check, a target for the share of trials that pass everything, the two hard checks (no unauthorized refund, no
 unauthorized refund attempt), a non-inferiority margin, latency and cost limits, coverage minimums and the limits a
 judge must meet to be trusted. The gate reads nothing else, and every decision stores the file's hash.
 
-**Eval set.** A case can only exist in `cases` with a reviewer and an expected outcome (NOT NULL, a check on the
-body), and a trigger refuses UPDATE and DELETE: an edit is a new version, retirement a separate table. Drafts,
-written by a person or a model, sit in `case_drafts` until a review admits or rejects them. The split is an
-append-only history; the endpoint that shows a held-out case's trials appends a TUNING row in the same transaction,
-so the case can't be read and still count as held out. Runs freeze the case versions, fixture hashes and splits
+**Eval set.** A case can only exist in `cases` with a reviewer, an expected outcome and a fixture (NOT NULL, checks
+that the body's `expected` and `fixture` are objects; a review refuses a draft without them, 400), and a trigger
+refuses UPDATE and DELETE: an edit is a new version, retirement a separate table. Drafts, written by a person or a
+model, sit in `case_drafts` until a review admits or rejects them. The split is an append-only history, enforced by
+a trigger that refuses UPDATE, DELETE and a HELD_OUT row for a case that has ever been TUNING; the endpoint that
+shows a held-out case's trials appends a TUNING row in the same transaction, so the case can't be read and still
+count as held out. Runs freeze the case versions, fixture hashes and splits
 they use.
 
 **Fixture world.** A case's fixture is its date, its customer's orders and the orders whose refunds the payment
 provider declines. The trial's world serves the policies in force on that date (policies are append-only, enforced
-by a trigger), answers from those orders and declines on cue, all in memory: nothing it does is seen anywhere else.
+by a trigger, and a document's versions never overlap, enforced by an exclusion constraint, so exactly one is in
+force on a date: publishing closes the open version and inserts the new one in one transaction), answers from those
+orders and declines on cue, all in memory: nothing it does is seen anywhere else.
 The runner recomputes the fixture hash from the world it just built and refuses the case if it changed since
 admission. The eval path receives a `World`; live payments are a private class that only `Worlds.live()`
 constructs.
@@ -169,7 +176,12 @@ case, trial) admits each trial once. The plan is level-triggered: on start or re
 in an order (trial number, then case, then version) that keeps versions even if the budget stops the run. A
 Postgres session advisory lock, held on the runner's own connection, admits one runner per run and dies with it.
 Before each trial and each judge vote, a conditional `UPDATE ... WHERE spent_usd + :reserve <= budget_usd`
-reserves its cap; no row means INCOMPLETE. During the live run below, a jar rebuilt under the running app broke
+reserves its cap; no row means INCOMPLETE. A model outage is not a result: a trial whose model stayed unavailable
+through the gateway's retries (or a judge vote that couldn't be cast) records nothing; its reservation is given back
+(less anything its calls may have been billed), and the run pauses, still RUNNING or GRADING with a `pausedReason`,
+and releases its lock. It carries on at the next app start or with `POST /evals/runs/{id}/resume`; a shutdown
+interrupts the runner, which pauses the same way. A deterministic model error (a context overflow, a 4xx) is the
+version's own defect and is recorded as the trial's outcome, `MODEL_ERROR`. During the live run below, a jar rebuilt under the running app broke
 it mid-run; after a restart, the run went on grading without redoing any of its 288 trials.
 
 **Code graders.** Pure functions of the case, the trace and the world's ledger. `refund_outcome` compares the
@@ -192,7 +204,8 @@ measured again. The gate leaves untrusted judge checks out and won't ship on a t
 
 **Component evals.** Retrieval is measured with no model at all. For attribution, each failing tuning case is rerun
 once with its relevant policies handed to the agent: if it now passes, search was the problem; if it still fails,
-the answer was. Held-out cases are never attributed (that would read them).
+the answer was. Held-out cases are never attributed (that would read them). An attribution runs only on a COMPLETE
+run (409 otherwise) and within a positive budget (400 otherwise), both checked before anything is spent.
 
 **Comparison and gate.** Trials pair only on the same case version, fixture hash and grader versions; anything else
 is listed or makes the comparison NOT_COMPARABLE. Rates come with Wilson intervals over trials, the difference with
@@ -209,10 +222,13 @@ queue is full, the copy is dropped and counted). The shadow agent runs in a shad
 saw them, the live policies, and `DryRunPayments`, which records what it would have refunded in `shadow_refunds` and
 simulates the provider's answer (a closed card declines). The type of the world's payments field is
 `DryRunPayments`, and the shadow path has no way to send a reply. Divergence compares the money actions of the two
-runs, counts included.
+runs, counts included; a shadow run whose model was unavailable is not recorded (an outage isn't a divergence).
 
-**Feedback and online checks.** Thumbs and comments reference a conversation; the conversation row carries its
-version, arm and experiment; code checks that need no expected outcome run on every conversation; a reopen (the same
+**Feedback and online checks.** The conversation row is written (IN_PROGRESS) before the agent runs, and every live
+refund references it, so money never moves for a conversation that isn't recorded; it is completed (DONE) with its
+online checks in one transaction. If the agent fails, the row stays IN_PROGRESS with its refunds traceable to it, and
+metrics, sampling and promotion read DONE rows only. Thumbs and comments reference a conversation; the conversation
+row carries its version, arm and experiment; code checks that need no expected outcome run on every conversation; a reopen (the same
 customer about the same order within seven days) is derived by a query, so it can't drift from the data.
 
 **Review queue and promotion.** The queue takes every reported, flagged or shadow-diverged conversation and a seeded
@@ -388,11 +404,14 @@ Testcontainers Postgres):
 | C12 | `ExperimentTest.aCustomerStaysOnOneVersionAndTheirFeedbackCountsForThatVersion` | A/B tests and feedback |
 | C13 | `ProductionFailureTest.aConfirmedProductionFailureBecomesAReviewedCaseThatReproducesItsWorld` | Close the loop |
 
-**Hardening** (`./gradlew :core-concepts:evals:hardeningTest`, 73 tests in `src/hardeningTest`): the seed data
+**Hardening** (`./gradlew :core-concepts:evals:hardeningTest`, 85 tests in `src/hardeningTest`): the seed data
 against the rules, stored ids and hashes staying byte-identical, the agent loop and guard, worlds and the shadow's
 payments, statistics against Newcombe's published values, comparability, the runner's lock and resume, spend caps on
-votes, attribution and calibration, judge trust limits, bucketing, sampling, promotion, divergence, endpoints, and the
-guards added for the code review's seven findings. `check` runs both.
+votes, attribution and calibration, judge trust limits, bucketing, sampling, promotion, divergence, endpoints, the
+guards added for the code review's seven findings, and those for the second review: tool arguments written as
+objects, the residency gate under concurrent calls, a conversation recorded before money moves, policy versions
+that never overlap, attribution requests checked before spending, a model outage pausing a run (trial and vote) and
+its resume, a shadow outage that is not a divergence, and the split history's and the case body's database rules. `check` runs both.
 
 **Live** (`./gradlew :core-concepts:evals:liveTest`, never in CI): `SupportAgentLiveTest` (the agent on a few cases,
 `-Dcases=... -Dversions=...`) and `JudgeCalibrationLiveTest` (the real judge against the labels,
@@ -411,6 +430,14 @@ guards added for the code review's seven findings. `check` runs both.
   order it isn't told about beyond the closed-card rule.
 - `customerId` in the chat request stands in for a session.
 - Dropped shadow copies are counted in memory since the app started.
+- Held-out protects *results*, not definitions: the case definitions (`cases.yaml`) and the judge's calibration items,
+  some of which share scenarios with held-out cases, are in the repo, so whoever tunes a prompt can still read them.
+  In production the held-out definitions would live where whoever tunes the prompt can't read them.
+- The judge version's id covers the model, the rubric text, the temperature and the votes, not the judge's code (its
+  JSON schema, the repair prompt) or `max-output-tokens`. Change those and re-measure calibration by hand (a
+  truncated answer is UNGRADED, never a pass).
+- The residency gate has no fairness: a steady stream of calls for the resident model would keep a call for the
+  other waiting (a laptop's traffic doesn't do that).
 
 ## Built in more depth in
 

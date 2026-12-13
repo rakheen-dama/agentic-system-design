@@ -39,8 +39,11 @@ content-type: application/json
 
 > {% client.global.set("run", response.body.runId); %}
 
-### Progress (all trials first, then the judge's votes)
+### Progress (all trials first, then the judge's votes); pausedReason says why a run stopped for now (a model outage)
 GET {{base}}/evals/runs/{{run}}
+
+### Carry on a paused run (Ollama is back): only its missing trials and votes run
+POST {{base}}/evals/runs/{{run}}/resume
 
 ### The trials of a TUNING case: trace, ledger, every grade with its votes and explanation
 GET {{base}}/evals/runs/{{run}}/trials?caseId=declined-refund

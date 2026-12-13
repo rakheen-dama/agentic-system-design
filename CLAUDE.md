@@ -247,15 +247,17 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - A running `bootRun` blocks other Gradle builds of the project; demos run the jar. A test-only `@Component` in
     the app's package is scanned into every test context; use `@Import` on a plain class.
 - `core-concepts/evals`: evaluating a Tallow Audio refund support agent through 14 components (model registry with one
-  resident Ollama model, scorecard, reviewed immutable eval set with tuning/held-out splits and a reveal that spends a
+  resident Ollama model even under concurrent calls (a residency gate), scorecard, reviewed immutable eval set with tuning/held-out splits and a reveal that spends a
   held-out case, fixture world per trial with pinned append-only policies and injected declines, durable trial runner
   without Temporal (trial primary key + level-triggered plan + session advisory lock + budget reserved by conditional
-  UPDATE), code graders over ledger and trace, LLM judge with evidence and votes, judge calibration on human labels
+  UPDATE; a model outage pauses the run without recording anything, resumed on start or by endpoint), code graders over ledger and trace, LLM judge with evidence and votes, judge calibration on human labels
   with trust keyed by a judge-version hash, component evals (retrieval P/R, gold-context attribution), comparison with
   Wilson/Newcombe intervals and pass@k/pass^k, gate, sticky A/B router, shadow runner with dry-run payments, feedback +
-  online checks, review queue + promotion of confirmed failures). Agent `qwen3.5:4b`; judge `gemma4:e2b-it-q4_K_M`
+  online checks with the conversation recorded before any refund (a foreign key), review queue + promotion of
+  confirmed failures). Agent `qwen3.5:4b`; judge `gemma4:e2b-it-q4_K_M`
   (another family, loaded only after the trials); app on 127.0.0.1:8087; compose project `asd-evals` (Postgres 18.7
-  on 127.0.0.1:25436). Tests: 15 core, 73 hardening. Main code 8.7k lines after a simplification pass (from 9.7k). Cases and judge labels drafted by Claude, approved as a set.
+  on 127.0.0.1:25436). Tests: 15 core, 85 hardening. Main code 9.0k lines: 8.7k after a simplification pass (from 9.7k), +0.3k for
+  a second review's fixes. Cases and judge labels drafted by Claude, approved as a set.
   Findings worth reusing:
   - A judge shown only request + reply passed every false refund claim (false-pass 1.00); with the payment record,
     0.00. "Points the reply must convey" in a judge prompt leak the expected outcome: a lax rubric must omit them.
