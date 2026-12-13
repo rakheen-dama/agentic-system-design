@@ -15,8 +15,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p><b>Guarantee:</b> one row per (run, snapshot hash), and at most one PENDING row per run: saving a new proposal
  * supersedes the run's older pending one in the same transaction, and an approved one too (a run proposes again
- * only after its approved hash met a moved base, so that hash was never published). Saving the same proposal again
- * changes nothing. A decided proposal shows who decided (APPROVED or REJECTED, then PUBLISHED), never PENDING.
+ * only after its approved hash met a moved base, so that hash was never published). Only the save that inserts the
+ * row supersedes: saving a proposal again, even after a newer one, changes nothing. A decided proposal shows who
+ * decided (APPROVED or REJECTED, then PUBLISHED), never PENDING.
  */
 @Component
 public class Proposals {
@@ -35,11 +36,7 @@ public class Proposals {
 
     public void save(Proposal proposal) {
         transactions.executeWithoutResult(status -> {
-            jdbc.sql("""
-                    update proposals set status = 'SUPERSEDED'
-                    where run_id = :runId and status in ('PENDING', 'APPROVED') and snapshot_hash <> :hash""")
-                    .param("runId", proposal.runId()).param("hash", proposal.snapshotHash()).update();
-            jdbc.sql("""
+            int inserted = jdbc.sql("""
                     insert into proposals (run_id, snapshot_hash, base_revision, destination, verdict)
                     values (:runId, :hash, :base, :destination, cast(:verdict as jsonb))
                     on conflict (run_id, snapshot_hash) do nothing""")
@@ -47,6 +44,13 @@ public class Proposals {
                     .param("base", proposal.baseRevision()).param("destination", proposal.destination())
                     .param("verdict", Json.write(proposal.verdict()))
                     .update();
+            if (inserted == 0) {
+                return; // a repeat (a retry, or a late copy of an older save): it must not supersede a newer one
+            }
+            jdbc.sql("""
+                    update proposals set status = 'SUPERSEDED'
+                    where run_id = :runId and status in ('PENDING', 'APPROVED') and snapshot_hash <> :hash""")
+                    .param("runId", proposal.runId()).param("hash", proposal.snapshotHash()).update();
         });
     }
 

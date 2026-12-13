@@ -165,7 +165,9 @@ timers and reads no config, so every replay makes the same decisions; H1 replays
 current code. `ActiveClock` arms the soft and hard deadline timers only while a segment of work runs, so waiting
 costs no active time. The hard timer cancels the work's scope, which interrupts the model call in flight (its
 activity heartbeats, and `Heartbeat` interrupts its thread). However the run ends, a detached scope that a
-cancellation can't stop saves the outcome and findings and releases the slot.
+cancellation can't stop releases the slot and then saves the outcome and findings (a save that keeps failing can't
+hold the slot; a release that keeps failing is given up after five attempts, since the row expires at the run's
+deadline, and the outcome is saved anyway).
 
 **3 Model gateway.** `MeteredModelGateway.reserve` prices an attempt before anything is sent. One try's worst case
 is the estimated input plus the full reply allowance (1,024 tokens). Tries are min(3, what the money left covers).
@@ -219,7 +221,8 @@ verifies it, and only if VERIFIED saves a proposal and waits on `Workflow.await`
 with two checks. At the edge, `ApprovalController` requires a maintainer in the live config. In the workflow, the
 validator requires the pending hash and a name on the list frozen at intake. A refused Update is never written to
 history and comes back as 409. The Update id is hash + decider + answer, so a retried POST gets the first answer.
-Publishing runs in a detached scope and retries without limit. In one transaction, `LocalCodeHost.publish` claims the
+Once an approval is accepted (the maintainer is told "publishing"), recording it and publishing run in a detached
+scope that a cancellation can't stop, and publishing retries without limit. In one transaction, `LocalCodeHost.publish` claims the
 key `runId:hash` (a primary key) and moves the branch only if its head is still the approved base. If the base moved,
 the run rebases (replays its edits), re-verifies and asks again, at most 3 times.
 
@@ -387,7 +390,7 @@ there. In the recorded run only `wait-restart` needed a second try.
 | Command | What | Model |
 |---|---|---|
 | `./gradlew :core-concepts:agents-and-harnesses:test` | 16 core tests: the lesson's path, C1-C16 | scripted |
-| `./gradlew :core-concepts:agents-and-harnesses:hardeningTest` | 130 hardening tests (1 skipped: the history recorder, `RECORD_HISTORIES=true`). `check` and `build` run them | scripted |
+| `./gradlew :core-concepts:agents-and-harnesses:hardeningTest` | 138 hardening tests (1 skipped: the history recorder, `RECORD_HISTORIES=true`). `check` and `build` run them | scripted |
 | `./gradlew :core-concepts:agents-and-harnesses:liveTest` | `harnessInvariantsHoldWhateverTheModelDoes`, `LIVE_ROUNDS` rounds of ISSUE-101/102/104; outcomes to `build/evals/live-runs.txt`, never gated | Ollama, or `AGENT_MODEL_PROVIDER=anthropic` |
 
 The tests use Testcontainers Postgres, the real Docker sandbox, and Temporal's in-memory test server with time
@@ -435,12 +438,21 @@ and ways to fake a verdict, including the review-fix guards above. Among them: `
   needs `Workflow.getVersion` or Temporal's worker versioning. H1 catches an unguarded change in CI; it doesn't
   migrate waiting runs.
 - **The budget cap rests on the input estimate.** The estimate is calibrated and errs high. If it is low, one call can
-  overshoot by its own underestimate, logged as a warning. Claude's token-counting endpoint would remove the guess.
+  overshoot by its own underestimate, logged as a warning. That includes a dense code turn after eight prose turns:
+  the estimator keeps the highest ratio of its last 8 calls only, so it may under-reserve that turn. Claude's
+  token-counting endpoint would remove the guess.
+- **A hidden case's input is readable by the code under test.** The probe's expression (the call it makes) is written
+  into the sandbox the agent's code runs in, so that code could read it. The expected value never enters the sandbox
+  (the harness compares), the sandbox has no network, and the model sees only counts of passed and failed cases.
+- **A timed-out slot-acquire attempt can re-insert a released slot.** Temporal may retry an attempt that is still
+  running; if the stale one inserts after the run released its slot, the row stays until its expiry (the run's
+  execution deadline), and the requester has one slot fewer until then.
 - **Identity and the approval path** are laptop stand-ins: see "Laptop vs production". A direct Temporal Update meets
   only the validator's frozen maintainer list.
 - **Call ids in harness notes are echoed as the provider or gateway sent them**, not passed through `PathGuard.shown`.
 - **The suite** answers `POST /suite` synchronously when the last run ends (the report is also saved), runs one run
-  at a time, and allows one suite per app. With several app instances the suite's cap would need to live in the
+  at a time, and allows one suite per app. If a failed run can't be confirmed stopped, the suite stops (503) and
+  no new suite starts until Temporal reports that run closed. With several app instances the suite's cap would need to live in the
   database.
 - **`demo.sh` resets `shop/fixes` with `psql`** between steps; the app has no endpoint for it.
 - **The `deadline` step may not show the hard stop**: a run that finishes within 40 s of active time shows only the

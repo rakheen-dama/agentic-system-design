@@ -7,6 +7,7 @@ import com.github.dockerjava.api.model.Ports;
 import com.github.dockerjava.api.model.Volume;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.HashMap;
@@ -33,7 +34,7 @@ public final class TemporalDevServer implements AutoCloseable {
     /** The image runs as uid 1000 and has no /data: the volume goes on its home (plan, "WP0 findings"). */
     private static final String HOME = "/home/temporal";
 
-    private final int port = freePort();
+    private int port = freePort();
     private final String volume = "asd-ah-test-temporal-" + UUID.randomUUID().toString().substring(0, 8);
     private GenericContainer<?> container;
 
@@ -43,8 +44,31 @@ public final class TemporalDevServer implements AutoCloseable {
                     .withLabels(sessionLabels()) // Ryuk removes it with the session's containers if close() never runs
                     .exec();
             container = newContainer();
-            container.start();
+            for (int attempt = 1; ; attempt++) {
+                try {
+                    container.start();
+                    return;
+                } catch (RuntimeException e) {
+                    // The port was free when we looked, then another process took it: look again, start again.
+                    if (attempt == 3 || !portTaken(e)) {
+                        throw e;
+                    }
+                    port = freePort();
+                    container = newContainer();
+                }
+            }
         }
+    }
+
+    private static boolean portTaken(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            String message = t.getMessage();
+            if (message != null && (message.contains("address already in use") // the OS
+                    || message.contains("port is already allocated"))) {         // Docker's port binding
+                return true;
+            }
+        }
+        return false;
     }
 
     /** host:port of the gRPC frontend: what {@code agent.temporal.target} points at. */
@@ -92,7 +116,9 @@ public final class TemporalDevServer implements AutoCloseable {
     }
 
     private static int freePort() {
-        try (var socket = new ServerSocket(0)) {
+        // Probe the address Docker binds (127.0.0.1), not the wildcard: on macOS a wildcard probe succeeds on a port
+        // another process already holds on 127.0.0.1, and Docker's bind then fails.
+        try (var socket = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             return socket.getLocalPort();
         } catch (IOException e) {
             throw new UncheckedIOException(e);

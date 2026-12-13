@@ -58,6 +58,7 @@ class RebaseHardeningTest {
         Proposal old = parts.propose("run-1", onR1);
         Proposal rebased = parts.propose("run-1", parts.changes.rebase("run-1", onR1, mergedHead("unrelated")).workspace());
         parts.changes.saveProposal(rebased);                         // a retried activity
+        parts.changes.saveProposal(old);                             // a late repeat of the older save
 
         assertThat(status(old)).isEqualTo("SUPERSEDED");
         assertThat(status(rebased)).isEqualTo("PENDING");

@@ -118,23 +118,9 @@ public class MeteredModelGateway implements ModelGateway {
             String model = adapter.model();
             for (int attemptTry = 1; ; attemptTry++) {
                 long start = System.nanoTime();
+                ModelReply reply;
                 try {
-                    ModelReply reply = adapter.complete(request);
-                    Usage reported = reply.usage() == null ? Usage.NONE : reply.usage();
-                    Usage usage = new Usage(reported.inputTokens(), reported.outputTokens(),
-                            reported.cachedInputTokens(), reported.cacheWriteTokens(), estimated, millisSince(start));
-                    double cost = prices.cost(model, usage);
-                    charged += cost;
-                    calls.record(request.runId(), model, seq, attempt, attemptTry, tries, CallLog.OK, usage, cost,
-                            worstCase, null);
-                    estimator.calibrate(raw, usage.inputTokens());
-                    if (cost > worstCase) {
-                        log.warn("run={} seq={}: the input estimate was low ({} estimated, {} real): this call cost "
-                                + "${} against a reservation of ${}", request.runId(), seq, estimated,
-                                usage.inputTokens(), cost, worstCase);
-                    }
-                    return new ModelTurn(seq, withIds(reply.toolCalls(), seq), reply.text(), usage, charged,
-                            worstCase, attempt);
+                    reply = adapter.complete(request);
                 } catch (RuntimeException failure) {
                     charged += worstCase;
                     long delay = inProcessDelay(failure, attemptTry);
@@ -150,7 +136,25 @@ public class MeteredModelGateway implements ModelGateway {
                         throw failure;
                     }
                     pause(delay, failure);
+                    continue;
                 }
+                // A reply: charged at its real cost. If its trace row can't be written, that failure ends the
+                // attempt as it is (the charge stays the real cost, not a worst case on top of it).
+                Usage reported = reply.usage() == null ? Usage.NONE : reply.usage();
+                Usage usage = new Usage(reported.inputTokens(), reported.outputTokens(),
+                        reported.cachedInputTokens(), reported.cacheWriteTokens(), estimated, millisSince(start));
+                double cost = prices.cost(model, usage);
+                charged += cost;
+                calls.record(request.runId(), model, seq, attempt, attemptTry, tries, CallLog.OK, usage, cost,
+                        worstCase, null);
+                estimator.calibrate(raw, usage.inputTokens());
+                if (cost > worstCase) {
+                    log.warn("run={} seq={}: the input estimate was low ({} estimated, {} real): this call cost "
+                            + "${} against a reservation of ${}", request.runId(), seq, estimated,
+                            usage.inputTokens(), cost, worstCase);
+                }
+                return new ModelTurn(seq, withIds(reply.toolCalls(), seq), reply.text(), usage, charged, worstCase,
+                        attempt);
             }
         }
     }

@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
@@ -146,20 +148,47 @@ class MeteredModelGatewayHardeningTest {
         };
         var gateway = new MeteredModelGateway(fake, PRICES, new TokenEstimator(), interruptAware, RETRY);
         ModelGateway.Attempt attempt = gateway.reserve(REQUEST, 1.0);
+        var unexpected = new AtomicReference<Throwable>();
         var call = new Thread(() -> {
             try {
                 attempt.call(3, 1);
             } catch (ModelCallException expected) {
                 // the cancelled try
+            } catch (Throwable t) {
+                unexpected.set(t);
             }
         });
         call.start();
-        started.await();
-        call.interrupt();
-        call.join(10_000);
+        try {
+            assertThat(started.await(10, TimeUnit.SECONDS)).as("the call reached the provider (worker failure: %s)",
+                    unexpected.get()).isTrue();
+            call.interrupt();
+            call.join(10_000);
+            assertThat(call.isAlive()).as("the call stopped once interrupted").isFalse();
+        } finally {
+            call.interrupt();
+            call.join(10_000);
+        }
 
+        assertThat(unexpected.get()).isNull();
         assertThat(rows).extracting(TraceEvent::status).containsExactly(CallLog.FAILED);
         assertThat(rows.getFirst().costUsd()).isEqualTo(attempt.chargedUsd()).isPositive();
+    }
+
+    @Test
+    void aReplyWhoseTraceRowFailsIsChargedItsRealCostAndTheFailureEndsTheAttempt() {
+        replies.add(replies(List.of()));
+        Trace down = new Trace() {
+            public void record(TraceEvent event) { throw new IllegalStateException("the trace database is down"); }
+            public List<TraceEvent> events(String runId) { return List.of(); }
+        };
+        var gateway = new MeteredModelGateway(fake, PRICES, new TokenEstimator(), down, RETRY);
+        ModelGateway.Attempt attempt = gateway.reserve(REQUEST, 1.0);
+
+        assertThatThrownBy(() -> attempt.call(4, 1)).hasMessage("the trace database is down");
+        assertThat(calls).isEqualTo(1);
+        // The reply's own cost (30 in + 10 out at $1 per million), not a worst case on top of it.
+        assertThat(attempt.chargedUsd()).isCloseTo(40e-6, within(1e-12));
     }
 
     @Test

@@ -35,11 +35,12 @@ public record AgentProperties(
 
     /**
      * The limits a new run is given, frozen into its {@code TaskSpec} (at intake and by the task suite): a later
-     * config change never reaches a run that has started. (Fully qualified: {@link Limits} here is the config's.)
+     * config change never reaches a run that has started. Its budget is {@link #runBudgetUsd()}, so a Claude run is
+     * capped by the lower of the two caps. (Fully qualified: {@link Limits} here is the config's.)
      */
     public com.agenticsystemdesign.agentsandharnesses.contracts.Limits runLimits() {
         return new com.agenticsystemdesign.agentsandharnesses.contracts.Limits(limits.maxTurns(),
-                (int) limits.softDeadline().toSeconds(), (int) limits.hardDeadline().toSeconds(), budgetUsd,
+                (int) limits.softDeadline().toSeconds(), (int) limits.hardDeadline().toSeconds(), runBudgetUsd(),
                 limits.repeatNudgeAt(), limits.repeatStopAt(), limits.repairLimit(), limits.replyTokens(),
                 tools.maxParallel(), approval.timeout().toSeconds(),
                 new com.agenticsystemdesign.agentsandharnesses.contracts.Limits.Subagent(subagent.maxTurns(),
@@ -93,7 +94,14 @@ public record AgentProperties(
     public record Context(double compactAt, int minTurnsLeftToCompact, double minGain, int keepRecentExchanges,
                           int artifactThresholdChars) { }
 
-    public record Tools(int maxParallel) { }
+    /** @param maxParallel read-only calls of one turn run at once: at least 1, checked at startup */
+    public record Tools(int maxParallel) {
+        public Tools {
+            if (maxParallel < 1) {
+                throw new IllegalArgumentException("agent.tools.max-parallel must be at least 1, not " + maxParallel);
+            }
+        }
+    }
 
     /**
      * @param runtime runc (shared kernel) or runsc (gVisor)
