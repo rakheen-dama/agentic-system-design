@@ -136,7 +136,9 @@ create table trace_events (
     cached_tokens     int         not null default 0, -- read from the provider's prompt cache
     cache_write_tokens int        not null default 0, -- written to it (priced apart on Anthropic)
     estimated_tokens  int         not null default 0,
-    cost_usd          numeric(12, 6) not null default 0,
+    -- Unrounded per call (a local call costs ~$0.0001): rows rounded to the micro-dollar drift from the budget's own
+    -- sum by up to half a micro-dollar per call, and a run's metered spend would no longer match what it reserved.
+    cost_usd          numeric(18, 12) not null default 0,
     detail            text,
     created_at        timestamptz not null default now()
 );

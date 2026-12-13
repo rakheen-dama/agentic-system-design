@@ -13,13 +13,14 @@ import org.springframework.stereotype.Component;
  * The metering log on {@code trace_events}: one row per model or tool call, in the order recorded.
  *
  * <p>Guarantee: a recorded row is committed before {@link #record} returns and is never changed, so any process can
- * read back what a run's calls cost. Costs are rounded up to the column's micro-dollar, so a sum read back is never
- * below what was charged.
+ * read back what a run's calls cost. Costs are rounded up to the column's scale, so a sum read back is never below
+ * what was charged; the scale is far below a cent's fraction, so the sum is also what the budget counted (rows rounded
+ * to the micro-dollar drifted by up to half of one per call: $0.000007 over a 14-call local run).
  */
 @Component
 public class JdbcTrace implements Trace {
 
-    private static final int COST_SCALE = 6; // numeric(12, 6)
+    private static final int COST_SCALE = 12; // numeric(18, 12)
 
     private final JdbcClient jdbc;
 

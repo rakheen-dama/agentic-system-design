@@ -31,6 +31,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
 import com.agenticsystemdesign.agentsandharnesses.fixtures.Issues;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
 import com.agenticsystemdesign.agentsandharnesses.support.Specs;
+import com.agenticsystemdesign.agentsandharnesses.trace.JdbcTrace;
 import com.agenticsystemdesign.agentsandharnesses.trace.Metering;
 import io.temporal.activity.ActivityOptions;
 import io.temporal.common.RetryOptions;
@@ -313,5 +314,27 @@ class ModelActivitiesHardeningTest {
                 });
         assertThat(gatewayCalls).as("one attempt each, though three are allowed; none for the missing task")
                 .hasValue(2);
+    }
+
+    /**
+     * Seen live (WP8c): 14 local calls of ~$0.0001 each, every trace row rounded up to the micro-dollar, metered
+     * $0.000007 more than the budget had counted, so a run that lost nothing showed a "reserved" figure below its spend.
+     */
+    @Test
+    void meteredSpendIsWhatTheBudgetCountedNotMicroDollarRoundings() {
+        String runId = newRunId();
+        var trace = new JdbcTrace(JDBC);
+        double counted = 0;
+        for (int seq = 1; seq <= 14; seq++) {
+            double cost = 0.0001 + seq * 0.0000013; // what the gateway charged each call (not micro-dollars)
+            trace.record(new TraceEvent(runId, TraceEvent.Kind.MODEL_CALL, "qwen3.5:4b", seq, 1, "ok",
+                    new Usage(1_000, 50, 900, 0, 1_000, 1_000), cost, null));
+            counted += cost;
+        }
+
+        double metered = new Metering(JDBC).totals(runId).costUsd();
+
+        assertThat(metered).as("never below what was charged").isGreaterThanOrEqualTo(counted);
+        assertThat(metered - counted).as("and no rounding drift a report would show").isLessThan(1e-9);
     }
 }
