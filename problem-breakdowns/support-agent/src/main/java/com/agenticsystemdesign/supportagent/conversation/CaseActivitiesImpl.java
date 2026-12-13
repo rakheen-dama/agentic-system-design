@@ -67,7 +67,10 @@ class CaseActivitiesImpl implements CaseActivities {
     public CaseSnapshot load(String caseId) {
         CaseRef ref = cases.find(caseId).orElseThrow(() -> new IllegalArgumentException("no case " + caseId));
         CaseLimits l = properties.caseLimits();
-        budgets.open(caseId, l.budgetUsd()); // the case's cap, set once: a restart doesn't refill it
+        // The case's cap, set once (a restart doesn't refill it). On Claude the opt-in cap applies too; the lower wins.
+        var cap = "anthropic".equals(properties.model().provider())
+                ? l.budgetUsd().min(properties.anthropic().caseBudgetUsd()) : l.budgetUsd();
+        budgets.open(caseId, cap);
         return new CaseSnapshot(ref.caseId(), ref.customerId(), ref.owner(), ref.repId(),
                 new Limits(l.maxSteps(), l.turnTimeout().toMillis(), l.repairLimit(), l.repeatNudgeAt(),
                         l.repeatStopAt(), l.stalledTurns(), l.continueAsNewAfter()));
@@ -127,6 +130,11 @@ class CaseActivitiesImpl implements CaseActivities {
     public ActionUpdate repDecide(String caseId, RepDecision d) {
         return recorded(caseId, "", () -> resolution.repDecide(caseId, d.repId(), d.actionId(), d.approve(),
                 d.note()));
+    }
+
+    @Override
+    public ActionUpdate review(String caseId, String actionId, String detail) {
+        return recorded(caseId, "", () -> resolution.markForReview(actionId, detail));
     }
 
     @Override

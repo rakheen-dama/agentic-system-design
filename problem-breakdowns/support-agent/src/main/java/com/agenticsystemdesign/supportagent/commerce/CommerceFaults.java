@@ -38,7 +38,6 @@ public class CommerceFaults {
         crashAfterCommit.set(true);
     }
 
-    /** Refunds stay PENDING this long before they settle. */
     /**
      * Runs {@code hook} on the submitting thread right after the next refund commits (tests: kill the worker there,
      * the in-process version of {@link #crashAfterNextCommit()}).
@@ -47,6 +46,7 @@ public class CommerceFaults {
         afterCommit.set(hook);
     }
 
+    /** Refunds stay PENDING this long before they settle. */
     public void pendingFor(Duration duration) {
         pendingFor = duration;
     }

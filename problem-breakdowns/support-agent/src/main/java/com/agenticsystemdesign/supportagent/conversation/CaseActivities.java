@@ -52,6 +52,9 @@ public interface CaseActivities {
     /** A rep took the case: a confirmed refund not yet sent now waits for their approval (Resolution's status). */
     ActionUpdate holdForRep(String caseId, String actionId);
 
+    /** The harness gave up submitting: the action goes to REVIEW (a person checks commerce first). */
+    ActionUpdate review(String caseId, String actionId, String detail);
+
     /** Submits a SUBMITTING action (idempotent by its key) and records the result as an {@code action.updated} event. */
     ActionUpdate submit(String caseId, String actionId);
 

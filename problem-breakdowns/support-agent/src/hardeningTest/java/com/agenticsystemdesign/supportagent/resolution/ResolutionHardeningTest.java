@@ -92,6 +92,48 @@ class ResolutionHardeningTest extends ResolutionTestSupport {
     }
 
     @Test
+    void anUnconfirmedCardExpiresAndStopsHoldingTheItem() {
+        TestCustomer customer = newCustomer();
+        String first = openCase(customer);
+        String order = customer.order("O-1001");
+        String item = customer.item("I-1001-1");
+        ActionView card = resolution.requestIssue(first, customer.id(),
+                check(first, customer, order, item, Reason.DAMAGED_ON_ARRIVAL).actionId());
+        jdbc.sql("update actions set expires_at = now() - interval '1 minute' where action_id = :id")
+                .param("id", card.actionId()).update();
+
+        // A confirmation after the check expired is refused and the card expires: nothing moves on old terms.
+        assertThatThrownBy(() -> resolution.confirm(first, customer.id(), card.actionId(), card.bindingHash()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("expired");
+        assertThat(resolution.view(card.actionId()).status()).isEqualTo(ActionStatus.EXPIRED);
+
+        // An abandoned card in one chat doesn't block the item for the next chat.
+        String abandoned = resolution.requestIssue(first, customer.id(),
+                check(first, customer, order, item, Reason.DAMAGED_ON_ARRIVAL).actionId()).actionId();
+        jdbc.sql("update actions set expires_at = now() - interval '1 minute' where action_id = :id")
+                .param("id", abandoned).update();
+        String second = openCase(customer);
+        ActionView fresh = resolution.requestIssue(second, customer.id(),
+                check(second, customer, order, item, Reason.DAMAGED_ON_ARRIVAL).actionId());
+        assertThat(fresh.status()).isEqualTo(ActionStatus.AWAITING_CONFIRMATION);
+        assertThat(resolution.view(abandoned).status()).isEqualTo(ActionStatus.EXPIRED);
+        assertThat(commerceRefunds(item).count()).isZero();
+    }
+
+    @Test
+    void aSubmissionTheHarnessGaveUpOnGoesToReviewAndKeepsItsReservation() {
+        TestCustomer customer = newCustomer();
+        String caseId = openCase(customer);
+        ActionView confirmed = checkedIssuedAndConfirmed(caseId, customer, customer.order("O-1001"),
+                customer.item("I-1001-1"), Reason.DAMAGED_ON_ARRIVAL);
+        String period = YearMonth.now(ZoneOffset.UTC).toString();
+        ActionView review = resolution.markForReview(confirmed.actionId(), "submission didn't complete");
+        assertThat(review.status()).isEqualTo(ActionStatus.REVIEW);
+        assertThat(used(customer, period)).isEqualByComparingTo("49.99"); // money may have moved: still counted
+        assertThat(resolution.submit(confirmed.actionId()).status()).isEqualTo(ActionStatus.REVIEW); // nothing resent
+    }
+
+    @Test
     void anExpiredCheckCannotBeIssued() {
         TestCustomer customer = newCustomer();
         String caseId = openCase(customer);

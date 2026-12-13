@@ -45,6 +45,12 @@ public interface Resolution {
     ActionView holdForPerson(String actionId);
 
     /**
+     * The harness couldn't finish submitting this action (its retries ran out): SUBMITTING or PENDING becomes REVIEW,
+     * so a person checks commerce before anything else happens. The exposure stays reserved: money may have moved.
+     */
+    ActionView markForReview(String actionId, String detail);
+
+    /**
      * A rep approves (to SUBMITTING; a person decided, so the exposure ledger is skipped, but the refund still counts
      * toward the 30-day count) or rejects a held action.
      */

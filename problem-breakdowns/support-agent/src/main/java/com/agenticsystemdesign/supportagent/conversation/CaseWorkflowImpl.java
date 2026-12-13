@@ -30,7 +30,9 @@ import org.slf4j.Logger;
  *       changed only by Updates, which run between steps (workflow code is single-threaded). The claim sets REP before
  *       anything else, so the turn stops at its next step boundary; it waits for a running tool to finish before the
  *       support platform assigns the rep, so nothing the AI started lands after the assignment. A refund confirmed
- *       meanwhile, or confirmed but not yet sent, waits in AWAITING_REP_APPROVAL until the rep decides.</li>
+ *       meanwhile, or confirmed but not yet sent, waits in AWAITING_REP_APPROVAL until the rep decides. One already
+ *       being sent when the rep claims (the customer confirmed it while the AI owned the case) finishes; the rep sees
+ *       its result.</li>
  *   <li><b>Money moves once, after the customer's confirmation.</b> Only the confirm Update (or a rep's approval) puts
  *       an action in the execution queue; submission carries the action id as its idempotency key; a PENDING refund
  *       is polled on durable timers, in its own workflow thread so the conversation goes on meanwhile.</li>
@@ -65,6 +67,8 @@ public class CaseWorkflowImpl implements CaseWorkflow {
     private final List<String> notesForNextTurn = new ArrayList<>();
     private final List<String> actionsToExecute = new ArrayList<>();
     private final Set<String> approvedByRep = new LinkedHashSet<>();
+    /** The last status the workflow acted on, per action: a repeated confirm or decline changes nothing, does nothing. */
+    private final java.util.Map<String, String> knownStatus = new java.util.HashMap<>();
     private String executing;
 
     /** Runs before any Update is handled (also one that came with the start), so handlers know the case. */
@@ -209,6 +213,8 @@ public class CaseWorkflowImpl implements CaseWorkflow {
             }
             tellTheCustomer(Prompts.actionResult(actionId, update.status(), update.detail()));
         } catch (ActivityFailure failure) {
+            // Not left SUBMITTING: REVIEW tells everyone (the rep console too) that a person checks commerce first.
+            records.review(caseId, actionId, "submission didn't complete: " + reason(failure));
             handOffByHarness(turns, "harness-submit-" + actionId, "Refund " + actionId + " could not be submitted ("
                     + reason(failure) + "). Check its status in commerce before doing anything else.");
             tellTheCustomer(Prompts.actionResult(actionId, "waiting for a specialist", "it could not be completed"));
@@ -224,6 +230,11 @@ public class CaseWorkflowImpl implements CaseWorkflow {
             notesForNextTurn.add(note);
             turnPending = true;
         }
+    }
+
+    /** Records the status the workflow now acts on; false if it already knew it (a repeated command). */
+    private boolean changed(ActionUpdate update) {
+        return !update.status().equals(knownStatus.put(update.actionId(), update.status()));
     }
 
     private void queueExecution(String actionId) {
@@ -267,8 +278,8 @@ public class CaseWorkflowImpl implements CaseWorkflow {
 
     @Override
     public void validateConfirmAction(ConfirmCommand command) {
-        require(command != null && notBlank(command.actionId()) && notBlank(command.bindingHash()),
-                "a confirmation needs the action id and its binding hash");
+        require(command != null && notBlank(command.actionId()), "a confirmation needs the action id");
+        require(!command.accept() || notBlank(command.bindingHash()), "a confirmation needs the card's binding hash");
         require(customerId.equals(command.customerId()), "not this customer's case");
     }
 
@@ -278,8 +289,19 @@ public class CaseWorkflowImpl implements CaseWorkflow {
         // While a rep owns the case, the confirmation moves the action to AWAITING_REP_APPROVAL (the service's
         // status, not a hold in here): the rep's approval is then the only way on.
         ActionUpdate update = refusable(() -> records.confirm(caseId, command, owner == Owner.REP));
+        if (!changed(update)) {
+            return update; // the same confirmation (or decline) again: nothing new to tell anyone
+        }
         switch (update.status()) {
-            case "SUBMITTING" -> queueExecution(update.actionId());
+            case "SUBMITTING" -> {
+                if (owner == Owner.REP) {
+                    // A rep claimed the case while this confirmation was being recorded: it waits for them.
+                    update = records.holdForRep(caseId, update.actionId());
+                    knownStatus.put(update.actionId(), update.status());
+                } else {
+                    queueExecution(update.actionId());
+                }
+            }
             case "AWAITING_REP_APPROVAL" -> {
                 handOffByHarness(turns, "harness-approval-" + update.actionId(), "Refund " + update.actionId()
                         + " was confirmed by the customer and needs a specialist's approval.");
@@ -354,6 +376,9 @@ public class CaseWorkflowImpl implements CaseWorkflow {
             requireOwningRep(decision.repId());
         }
         ActionUpdate update = refusable(() -> records.repDecide(caseId, decision));
+        if (!changed(update)) {
+            return update;
+        }
         switch (update.status()) {
             case "SUBMITTING" -> {
                 queueExecution(update.actionId());

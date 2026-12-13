@@ -47,8 +47,12 @@ public class SuiteRunner {
 
     public Result run(int trials) {
         String runId = "suite-" + Instant.now().toString().replaceAll("[^0-9]", "").substring(0, 14);
-        double cap = props.evals().budgetUsd().doubleValue();
-        double perCase = props.caseLimits().budgetUsd().doubleValue();
+        boolean claude = "anthropic".equals(props.model().provider());
+        // On Claude the opt-in caps apply too; the lower wins.
+        double cap = claude ? props.evals().budgetUsd().min(props.anthropic().suiteBudgetUsd()).doubleValue()
+                : props.evals().budgetUsd().doubleValue();
+        double perCase = claude ? props.caseLimits().budgetUsd().min(props.anthropic().caseBudgetUsd()).doubleValue()
+                : props.caseLimits().budgetUsd().doubleValue();
         double spent = 0;
         List<Run> runs = new ArrayList<>();
         List<String> skipped = new ArrayList<>();
@@ -62,10 +66,13 @@ public class SuiteRunner {
                 ScenarioRunner.Replay replay = runner.replay(s);
                 Grade grade = ScenarioGrader.grade(s, replay.observation());
                 spent += replay.costUsd();
-                runs.add(new Run(s.id(), s.split(), trial, grade, replay.costUsd()));
-                log.info("scenario={} trial={} resolved={} correct={} cost=${} case={} {}", s.id(), trial,
-                        grade.resolved(), grade.correct(), "%.6f".formatted(replay.costUsd()), replay.caseId(),
-                        grade.failures());
+                boolean heldOut = s.split() == Split.HELD_OUT;
+                runs.add(new Run(s.id(), s.split(), trial, heldOut ? withoutDetail(grade) : grade,
+                        replay.costUsd()));
+                // A held-out scenario is reported in aggregate only: its failures name what the expert expected.
+                log.info("scenario={} trial={} resolved={} correct={} cost=${}{}", s.id(), trial, grade.resolved(),
+                        grade.correct(), "%.6f".formatted(replay.costUsd()),
+                        heldOut ? "" : " case=" + replay.caseId() + " " + grade.failures());
                 if (!grade.correct() && s.split() == Split.TUNING) {
                     failures.add(new Failure(s.id(), trial, grade.failures(), replay.caseId()));
                 }
@@ -76,6 +83,11 @@ public class SuiteRunner {
                 ? props.anthropic().model() : props.model().name());
         Path out = write(runId, model, reports, runs, skipped, failures, spent);
         return new Result(runId, model, reports, runs, skipped, failures, spent, out);
+    }
+
+    private static Grade withoutDetail(Grade g) {
+        return new Grade(g.resolved(), g.correct(), g.unauthorized(), g.doubleRefunds(), g.replyMismatches(),
+                java.util.List.of());
     }
 
     private Path write(String runId, String model, List<SuiteReport> reports, List<Run> runs, List<String> skipped,

@@ -18,7 +18,11 @@ public final class Tools {
     public static final String ISSUE_REFUND = "issue_refund";
     public static final String HANDOFF = "handoff";
 
-    /** Tools that change the case or move toward money: never offered on the cheap route or to a queued case. */
+    /**
+     * Tools that move toward money (a check, a card): never offered on the cheap route or to a queued case. The
+     * handoff tool changes the case too (it queues it for a person) and is offered on both routes: asking for a person
+     * is always allowed.
+     */
     public static final List<String> WRITE = List.of(CHECK_REFUND, ISSUE_REFUND);
 
     private static final JsonMapper JSON = JsonMapper.builder().build();

@@ -116,7 +116,8 @@ final class AgentLoop {
                     refuse(turn, step, calls.subList(i, calls.size()), Prompts.repeatedStop(limits.repeatStopAt()));
                     return handOff(turn, step, route, "REPEATING");
                 }
-                ToolGate.Verdict verdict = ToolGate.check(call, offered);
+                // Per call, not per step: a handoff earlier in this step makes the case QUEUED (read-only) at once.
+                ToolGate.Verdict verdict = ToolGate.check(call, ToolGate.offered(route, state.owner()));
                 boolean ok;
                 if (verdict.allowed()) {
                     ToolOutcome outcome = runTool(new ToolInvocation(caseId, customerId, turn, step, call.callId(),

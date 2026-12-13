@@ -166,6 +166,11 @@ public class ResolutionService implements Resolution {
             throw new IllegalArgumentException("the item has %s left to refund, less than the check's %s; check again"
                     .formatted(RefundRules.usd(refundable), RefundRules.usd(a.amountUsd())));
         }
+        // A card nobody confirmed before it expired doesn't hold the item for ever: it expires here.
+        for (String stale : actions.staleCards(a.orderId(), a.itemId(), now)) {
+            actions.move(stale, ActionStatus.AWAITING_CONFIRMATION, ActionStatus.EXPIRED, "system",
+                    "card expired unconfirmed", Map.of("status_detail", "card expired unconfirmed"), now);
+        }
         String hash = BindingHash.of(a.actionId(), a.orderId(), a.itemId(), a.amountUsd(), a.policyId(),
                 a.policyVersion());
         try {
@@ -193,6 +198,17 @@ public class ResolutionService implements Resolution {
         if (!matches) {
             throw new IllegalArgumentException("the confirmation doesn't match refund " + actionId
                     + " (the card may be out of date); nothing was moved");
+        }
+        // A card is good only while its check is: past the check's expiry, or once the item has less left to refund
+        // than the card says, it expires and the agent checks again (under whatever policy governs now).
+        Instant at = clock.instant();
+        BigDecimal refundable = commerce.order(a.orderId()).flatMap(o -> o.line(a.itemId()))
+                .map(Order.Line::refundableUsd).orElse(BigDecimal.ZERO);
+        if (at.isAfter(a.expiresAt()) || refundable.compareTo(a.amountUsd()) < 0) {
+            String why = at.isAfter(a.expiresAt()) ? "the card expired" : "the item has less left to refund";
+            actions.move(actionId, ActionStatus.AWAITING_CONFIRMATION, ActionStatus.EXPIRED, "system", why,
+                    Map.of("status_detail", why), at);
+            throw new IllegalArgumentException(why + "; ask the assistant to check the refund again");
         }
         tx.executeWithoutResult(s -> {
             actions.lockCustomer(customerId); // the count and the ledger below see every other confirmation
@@ -343,6 +359,15 @@ public class ResolutionService implements Resolution {
             }
         });
         return view(actionId);
+    }
+
+    @Override
+    public ActionView markForReview(String actionId, String detail) {
+        ActionView a = view(actionId);
+        if (a.status() == ActionStatus.SUBMITTING || a.status() == ActionStatus.PENDING) {
+            return review(a, detail);
+        }
+        return a;
     }
 
     /** FAILED: no money moved, so what the action reserved in the ledger comes back, in the same transaction. */

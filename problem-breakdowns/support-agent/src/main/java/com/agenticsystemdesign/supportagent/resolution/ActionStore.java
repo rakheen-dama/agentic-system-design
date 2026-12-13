@@ -103,6 +103,15 @@ class ActionStore {
                 .param("since", Timestamp.from(since)).query(Integer.class).single();
     }
 
+    /** Cards (AWAITING_CONFIRMATION) for this item whose check expired before anyone confirmed them. */
+    List<String> staleCards(String orderId, String itemId, Instant now) {
+        return jdbc.sql("""
+                        select action_id from actions where order_id = :o and item_id = :i
+                        and status = 'AWAITING_CONFIRMATION' and expires_at < :now""")
+                .param("o", orderId).param("i", itemId).param("now", java.sql.Timestamp.from(now))
+                .query(String.class).list();
+    }
+
     /** Serialises this customer's confirmations until the transaction ends: the 30-day count and the ledger agree. */
     void lockCustomer(String customerId) {
         jdbc.sql("select pg_advisory_xact_lock(hashtext(:k))").param("k", "refunds/" + customerId).query().singleRow();
