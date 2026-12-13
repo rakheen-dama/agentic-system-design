@@ -69,7 +69,7 @@ public abstract class HarnessTestSupport {
      * next test's base. Revisions are immutable and kept; only the branch pointer goes back.
      */
     @BeforeEach
-    void freshCodeHost() {
+    protected void freshCodeHost() {
         jdbc.sql("update branches set head = :first where name = :branch")
                 .param("first", LocalCodeHost.FIRST_REVISION)
                 .param("branch", "shop/fixes") // agent.approval.destination

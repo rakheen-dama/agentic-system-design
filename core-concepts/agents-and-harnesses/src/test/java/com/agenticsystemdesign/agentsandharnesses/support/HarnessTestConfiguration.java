@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.agentsandharnesses.support;
 
 import com.agenticsystemdesign.agentsandharnesses.publish.ChangeActivitiesImpl;
+import com.agenticsystemdesign.agentsandharnesses.sandbox.DockerSandbox;
 import io.temporal.client.WorkflowClient;
 import io.temporal.testing.TestWorkflowEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -44,6 +45,13 @@ public class HarnessTestConfiguration {
     @Primary
     ScriptedModel scriptedModel() {
         return new ScriptedModel();
+    }
+
+    /** The real Docker sandbox, with an outage a test can switch on. */
+    @Bean
+    @Primary
+    SandboxOutage sandboxOutage(DockerSandbox docker) {
+        return new SandboxOutage(docker);
     }
 
     /** The real change activities on the workers, with a publish crash a test can arm. */
