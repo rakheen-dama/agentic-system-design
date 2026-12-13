@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.agentsandharnesses.support;
 
+import com.agenticsystemdesign.agentsandharnesses.publish.ChangeActivitiesImpl;
 import io.temporal.client.WorkflowClient;
 import io.temporal.testing.TestWorkflowEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -38,10 +39,17 @@ public class HarnessTestConfiguration {
         return environment.getWorkflowClient();
     }
 
-    /** Wins over whatever adapter the gateway selects, and over the skeleton's fallback. */
+    /** The model every core test talks to (the app selects none with {@code agent.model.provider=scripted}). */
     @Bean
     @Primary
     ScriptedModel scriptedModel() {
         return new ScriptedModel();
+    }
+
+    /** The real change activities on the workers, with a publish crash a test can arm. */
+    @Bean
+    @Primary
+    PublishCrash publishCrash(ChangeActivitiesImpl changes) {
+        return new PublishCrash(changes);
     }
 }
