@@ -214,7 +214,7 @@ text, which can't go stale because a build never changes and whether it is live 
 | Concern | Here | Production | The gap that matters |
 |---|---|---|---|
 | Keyword index | ParadeDB pg_search (Tantivy BM25) in the same Postgres | The same, or Elasticsearch/OpenSearch | In a separate engine the ACL must be copied onto every chunk and kept in sync; here it is joined |
-| Vector index | pgvector HNSW, 270 chunks | pgvector/Qdrant at millions of chunks, filtered ANN | At scale, the ACL filter needs a filtered or partitioned index (sibling vector-databases ep. 5) |
+| Vector index | pgvector HNSW, 271 chunks | pgvector/Qdrant at millions of chunks, filtered ANN | At scale, the ACL filter needs a filtered or partitioned index (sibling vector-databases ep. 5) |
 | BM25 statistics | Computed over every row, including other users' documents and a build mid-publish | Same, per shard | A small scoring side channel and skew; the result *set* is always filtered |
 | Embedding model | bge-small-en-v1.5 in the JVM (384 dims, 512 tokens) | A larger hosted or GPU model | Recall; changing it means re-embedding (sibling vector-databases ep. 8) |
 | Reranker | ms-marco-MiniLM-L6-v2 cross-encoder on CPU, ~0.7–1 s for 50 pairs | Hosted reranker or GPU | Latency: it is the slowest retrieval stage here |
@@ -234,7 +234,7 @@ Hardware: Apple M1 Pro, 32 GB. Model: `qwen3.5:4b` on Ollama 0.40.22, `num_ctx` 
 cross-encoder/ms-marco-MiniLM-L6-v2 (pinned commit `233902d`). Date: 2026-12-13. Costs are shadow prices at Claude
 Haiku 5.5's rates; local tokens are free.
 
-**Ingest.** 42 documents, 170 structured chunks and 100 fixed windows, indexed in 27.6 s, of which the 8 context
+**Ingest.** 42 documents, 170 structured chunks and 101 fixed windows, indexed in 27.6 s, of which the 8 context
 sentences (two postmortems) took about 13 s. Editing one runbook command recomputed 3 embeddings and reused 4.
 
 **Retrieval eval** (17 questions, the running app's index, the real cross-encoder; `POST /evals/retrieval`):
