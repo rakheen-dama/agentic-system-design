@@ -21,6 +21,7 @@ import com.agenticsystemdesign.agentsandharnesses.run.RunLimits;
 import com.agenticsystemdesign.agentsandharnesses.trace.Metering;
 import io.temporal.api.enums.v1.WorkflowExecutionStatus;
 import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowNotFoundException;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
 import java.io.IOException;
@@ -64,8 +65,9 @@ import tools.jackson.databind.json.JsonMapper;
  * concurrent requests too (one app on the laptop; several instances would need the cap in the database).
  *
  * <p>A run that fails as a workflow (terminated, or stuck past {@link #GIVE_UP_AFTER} and cancelled) is reported
- * with no status, charged its whole cap, and stopped if it is still open; the suite goes on with the next run. An
- * interrupted suite stops at once.
+ * with no status, charged its whole cap, and stopped if it is still open; the suite goes on with the next run. If
+ * Temporal can't confirm the run is closed, the suite stops ({@link RunNotStopped}) rather than start another run
+ * beside it. An interrupted suite stops at once.
  *
  * <p>Approval is the suite bot's, in code only: an Update sent through the {@link WorkflowClient}. {@code Identity}
  * never resolves the bot, so no HTTP caller can decide as it, and the bot holds no maintainer role: the run's
@@ -110,6 +112,15 @@ public class TaskSuite {
 
         SuiteAlreadyRunning() {
             super("a suite is already running: one at a time, so its cap holds");
+        }
+    }
+
+    /** A failed run could not be confirmed closed: the suite stops rather than start another run beside it. */
+    public static final class RunNotStopped extends RuntimeException {
+
+        RunNotStopped(String runId, RuntimeException cause) {
+            super("could not stop suite run " + runId + " (" + cause.getMessage() + "): the suite stopped so that no "
+                    + "other run starts beside it", cause);
         }
     }
 
@@ -192,7 +203,7 @@ public class TaskSuite {
                     outcome.reservedUsd(), metering.totals(runId),
                     TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start), outcome.summary());
         } catch (RuntimeException e) {
-            stopQuietly(runId);
+            stop(client.newUntypedWorkflowStub(runId), runId);
             if (Thread.currentThread().isInterrupted()) {
                 throw e; // the suite itself is being stopped
             }
@@ -202,12 +213,17 @@ public class TaskSuite {
         }
     }
 
-    /** Terminates the run if it is still open, so it neither spends nor holds the model; it may never have started. */
-    private void stopQuietly(String runId) {
+    /**
+     * Terminates the run if it is still open, so it neither spends nor holds the model. Only Temporal's "not found"
+     * (already closed, or never started) counts as closed; any other failure is {@link RunNotStopped}.
+     */
+    static void stop(WorkflowStub run, String runId) {
         try {
-            client.newUntypedWorkflowStub(runId).terminate("the suite gave up on this run");
-        } catch (RuntimeException alreadyClosedOrNeverStarted) {
+            run.terminate("the suite gave up on this run");
+        } catch (WorkflowNotFoundException alreadyClosedOrNeverStarted) {
             // nothing to stop
+        } catch (RuntimeException e) {
+            throw new RunNotStopped(runId, e);
         }
     }
 
@@ -251,8 +267,9 @@ public class TaskSuite {
     }
 
     /**
-     * The hash of a proposal the bot hasn't approved yet, once the run waits on one; empty once the run has ended,
-     * or closed any other way (terminated, failed): then its result says how.
+     * The hash of a proposal the bot hasn't approved yet, once the run waits on one; empty once Temporal reports the
+     * run closed (ended, terminated, failed): then its result is there and says how. A FINISHED run is still saving
+     * its outcome, so it is polled until it closes, within the same deadline.
      */
     private static Optional<String> nextProposal(AgentRunWorkflow run, String alreadyApproved) {
         WorkflowStub stub = WorkflowStub.fromTyped(run);
@@ -262,9 +279,6 @@ public class TaskSuite {
                 return Optional.empty();
             }
             RunView view = run.view();
-            if (view.phase() == RunView.Phase.FINISHED) {
-                return Optional.empty();
-            }
             if (view.phase() == RunView.Phase.AWAITING_APPROVAL && view.pendingProposal() != null
                     && !view.pendingProposal().snapshotHash().equals(alreadyApproved)) {
                 return Optional.of(view.pendingProposal().snapshotHash());
@@ -277,7 +291,7 @@ public class TaskSuite {
             }
         }
         stub.cancel();
-        throw new IllegalStateException("a suite run neither finished nor asked for approval in " + GIVE_UP_AFTER
+        throw new IllegalStateException("a suite run neither closed nor asked for approval in " + GIVE_UP_AFTER
                 + "; cancelled it");
     }
 

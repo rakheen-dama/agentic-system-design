@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.agentsandharnesses.suite;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,6 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.support.HarnessTestSupport;
 import com.agenticsystemdesign.agentsandharnesses.support.ScriptedModel;
+import io.temporal.api.common.v1.WorkflowExecution;
+import io.temporal.client.WorkflowNotFoundException;
+import io.temporal.client.WorkflowServiceException;
+import io.temporal.client.WorkflowStub;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -67,6 +73,29 @@ class SuiteBudgetHardeningTest extends HarnessTestSupport {
         assertThat(report.spendUsd()).isGreaterThanOrEqualTo(2 * runCap); // each failed run at its whole cap
         assertThat(Files.readString(Path.of(report.savedTo()).resolveSibling(report.suiteId() + ".txt")))
                 .contains("FAILED");
+    }
+
+    @Test
+    void aFailedRunThatCannotBeConfirmedClosedStopsTheSuite() {
+        var execution = WorkflowExecution.newBuilder().setWorkflowId("run-x").build();
+        RuntimeException[] terminateFails = new RuntimeException[1];
+        WorkflowStub run = (WorkflowStub) Proxy.newProxyInstance(WorkflowStub.class.getClassLoader(),
+                new Class<?>[] {WorkflowStub.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("terminate") && terminateFails[0] != null) {
+                        throw terminateFails[0];
+                    }
+                    return null;
+                });
+
+        // Closed already, or never started: nothing to stop, the suite goes on.
+        terminateFails[0] = new WorkflowNotFoundException(execution, "AgentRunWorkflow", null);
+        TaskSuite.stop(run, "run-x");
+
+        // Anything else (Temporal unreachable, say): the run may still be open, so no other run may start.
+        terminateFails[0] = new WorkflowServiceException(execution, "AgentRunWorkflow",
+                new IllegalStateException("UNAVAILABLE: io exception"));
+        assertThatThrownBy(() -> TaskSuite.stop(run, "run-x")).isInstanceOf(TaskSuite.RunNotStopped.class)
+                .hasMessageContaining("run-x");
     }
 
     @Test
