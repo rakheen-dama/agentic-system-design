@@ -16,7 +16,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p><b>Guarantee:</b> one row per (run, snapshot hash), and at most one PENDING row per run: saving a new proposal
  * supersedes the run's older pending one in the same transaction, and an approved one too (a run proposes again
  * only after its approved hash met a moved base, so that hash was never published). Only the save that inserts the
- * row supersedes: saving a proposal again, even after a newer one, changes nothing. A decided proposal shows who decided (APPROVED or REJECTED, then PUBLISHED), never PENDING.
+ * row supersedes: saving a proposal again, even after a newer one, changes nothing. A decided proposal shows who
+ * decided (APPROVED or REJECTED, then PUBLISHED), never PENDING.
  */
 @Component
 public class Proposals {
