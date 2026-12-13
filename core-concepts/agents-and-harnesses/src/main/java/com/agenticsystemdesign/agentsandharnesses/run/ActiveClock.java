@@ -87,7 +87,7 @@ final class ActiveClock {
     private CancellationScope start(CancellationScope work) {
         segmentStart = Workflow.currentTimeMillis();
         CancellationScope timers = Workflow.newCancellationScope(() -> {
-            if (!softPassed) {
+            if (!softPassed && softMillis < hardMillis) { // a soft deadline at or past the hard one can't matter
                 arm(softMillis - usedMillis, "soft deadline", () -> softPassed = true);
             }
             arm(hardMillis - usedMillis, "hard deadline", () -> {

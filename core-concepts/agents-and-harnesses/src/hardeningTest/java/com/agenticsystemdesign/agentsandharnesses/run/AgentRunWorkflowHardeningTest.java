@@ -267,6 +267,11 @@ class AgentRunWorkflowHardeningTest {
                 ToolName.FINISH_TASK)));
         assertThat(cut.summary()).isEqualTo("stopped: HARD_DEADLINE");
         assertThat(cut.findings().notes()).noneMatch(n -> n.contains("EDIT_LOST") || n.contains("failed for good"));
+        // A soft deadline at the hard one can't matter, so it arms no timer. Two timers due at the same instant
+        // once wedged this run: the first one's workflow task cancelled the second as it fired, and Temporal's
+        // in-memory server (1.42.0) refuses that CancelTimer and loses the fired event (the real server retries
+        // the workflow task).
+        assertThat(env.events("cut-edit", EventType.EVENT_TYPE_TIMER_STARTED)).hasSize(1);
     }
 
     @Test
