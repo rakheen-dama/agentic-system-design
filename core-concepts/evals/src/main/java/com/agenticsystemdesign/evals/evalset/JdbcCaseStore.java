@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.evals.evalset;
 
+import com.agenticsystemdesign.evals.seed.Hashes;
 import com.agenticsystemdesign.evals.shop.PolicyLibrary;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -111,7 +112,7 @@ public class JdbcCaseStore implements CaseStore {
     public String setVersion(List<StoredCase> cases) {
         String ids = cases.stream().map(c -> c.caseId() + ":" + c.version()).sorted()
                 .collect(Collectors.joining("\n"));
-        return "set@" + FixtureHash.sha256(ids).substring(0, 10);
+        return "set@" + Hashes.sha256(ids).substring(0, 10);
     }
 
     private static StoredCase row(ResultSet rs, int i) throws SQLException {

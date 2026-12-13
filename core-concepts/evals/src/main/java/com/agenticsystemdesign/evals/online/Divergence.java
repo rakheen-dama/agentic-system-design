@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.evals.online;
 
+import com.agenticsystemdesign.evals.agent.Dollars;
 import com.agenticsystemdesign.evals.agent.TraceEvent;
 import com.agenticsystemdesign.evals.grade.TracePredicates;
 import java.util.List;
@@ -24,7 +25,7 @@ public record Divergence(boolean diverged, String description) {
 
         @Override
         public String toString() {
-            return orderId + " " + TracePredicates.dollars(cents);
+            return orderId + " " + Dollars.format(cents);
         }
     }
 

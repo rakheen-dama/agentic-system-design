@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.evals.grade;
 
 import com.agenticsystemdesign.evals.seed.Yaml;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -43,12 +44,16 @@ public record Rubric(String id, String text, String system, String userTemplate,
         checks = List.copyOf(checks);
     }
 
-    /** Reads {@code rubrics/<id>.yaml} from the classpath. */
+    /** Reads {@code rubrics/<id>.yaml} from the classpath; an unknown id is an IllegalArgumentException. */
     public static Rubric load(String id) {
         if (id == null || !ID.matcher(id).matches()) {
             throw new IllegalArgumentException("a rubric id is lowercase letters, digits and dashes, not " + id);
         }
-        return parse(id, Yaml.text("rubrics/" + id + ".yaml"));
+        try {
+            return parse(id, Yaml.text("rubrics/" + id + ".yaml"));
+        } catch (UncheckedIOException e) {
+            throw new IllegalArgumentException("no rubric " + id, e);
+        }
     }
 
     /** Parses a rubric's text; refuses unknown placeholders and checks that aren't judge checks. */

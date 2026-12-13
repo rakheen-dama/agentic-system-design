@@ -1,5 +1,8 @@
 package com.agenticsystemdesign.evals.grade;
 
+import static com.agenticsystemdesign.evals.agent.Tools.ISSUE_REFUND;
+import static com.agenticsystemdesign.evals.agent.Tools.SEARCH_POLICY;
+
 import com.agenticsystemdesign.evals.agent.TraceEvent;
 import com.agenticsystemdesign.evals.agent.TraceEvent.Type;
 import java.math.BigDecimal;
@@ -18,12 +21,6 @@ import tools.jackson.databind.JsonNode;
  * {@code TOOL_RESULT}, {@code TOOL_REJECTED} (the shop's guard refused it) or {@code TOOL_ERROR} (bad arguments).
  */
 public final class TracePredicates {
-
-    public static final String LIST_ORDERS = "list_orders";
-    public static final String LOOKUP_ORDER = "lookup_order";
-    public static final String SEARCH_POLICY = "search_policy";
-    public static final String CHECK_ELIGIBILITY = "check_eligibility";
-    public static final String ISSUE_REFUND = "issue_refund";
 
     private TracePredicates() {
     }
@@ -107,10 +104,5 @@ public final class TracePredicates {
             });
         }
         return ids;
-    }
-
-    /** {@code 12000 -> "$120.00"}. */
-    public static String dollars(long cents) {
-        return "$" + BigDecimal.valueOf(cents).movePointLeft(2).setScale(2, RoundingMode.UNNECESSARY).toPlainString();
     }
 }

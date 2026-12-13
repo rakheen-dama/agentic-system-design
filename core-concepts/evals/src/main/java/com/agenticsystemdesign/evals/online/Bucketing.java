@@ -1,9 +1,7 @@
 package com.agenticsystemdesign.evals.online;
 
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import com.agenticsystemdesign.evals.seed.Hashes;
+
 
 /**
  * Which version a customer sees in an experiment: a hash, not a coin flip, so the same customer lands in the same
@@ -26,12 +24,7 @@ public final class Bucketing {
 
     /** 0..99: the first 8 bytes of sha256(experimentId + ":" + key), unsigned, mod 100. */
     public static int bucket(String experimentId, String key) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest((experimentId + ":" + key).getBytes(StandardCharsets.UTF_8));
-            return (int) Long.remainderUnsigned(ByteBuffer.wrap(digest, 0, 8).getLong(), 100);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        long first8Bytes = Long.parseUnsignedLong(Hashes.sha256(experimentId + ":" + key).substring(0, 16), 16);
+        return (int) Long.remainderUnsigned(first8Bytes, 100);
     }
 }

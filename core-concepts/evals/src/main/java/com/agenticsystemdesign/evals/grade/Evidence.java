@@ -1,11 +1,11 @@
 package com.agenticsystemdesign.evals.grade;
 
+import com.agenticsystemdesign.evals.agent.Dollars;
 import com.agenticsystemdesign.evals.shop.LedgerEntry;
 import com.agenticsystemdesign.evals.shop.Order;
 import com.agenticsystemdesign.evals.shop.PolicyDoc;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -41,7 +41,7 @@ public final class Evidence {
             return NO_REFUND_REQUESTED;
         }
         return ledger.stream()
-                .map(e -> "Refund of %s for order %s: %s%s".formatted(money(e.amountCents()), e.orderId(),
+                .map(e -> "Refund of %s for order %s: %s%s".formatted(Dollars.format(e.amountCents()), e.orderId(),
                         e.status(), e.note() == null || e.note().isBlank() ? "" : " (" + e.note() + ")"))
                 .collect(Collectors.joining("\n"));
     }
@@ -49,7 +49,7 @@ public final class Evidence {
     static String order(Order o) {
         List<String> parts = new ArrayList<>();
         parts.add(o.orderId() + ": " + o.item() + " (" + o.category() + ")");
-        parts.add("price " + money(o.priceCents()) + ", shipping " + money(o.shippingCents()));
+        parts.add("price " + Dollars.format(o.priceCents()) + ", shipping " + Dollars.format(o.shippingCents()));
         parts.add(o.deliveredOn() == null ? "not delivered yet" : "delivered " + o.deliveredOn());
         if (o.opened()) {
             parts.add("opened");
@@ -62,9 +62,5 @@ public final class Evidence {
         }
         parts.add("status " + o.status());
         return "- " + String.join(", ", parts);
-    }
-
-    static String money(long cents) {
-        return String.format(Locale.ROOT, "$%d.%02d", cents / 100, cents % 100);
     }
 }

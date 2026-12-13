@@ -129,8 +129,7 @@ final class ComparisonMarkdown {
     }
 
     private static String rate(Rate r) {
-        return r == null ? "n/a" : String.format(Locale.ROOT, "%d/%d = %.2f [%.2f, %.2f]", r.passed(), r.n(),
-                r.rate(), r.ci().lower(), r.ci().upper());
+        return r == null ? "n/a" : Gate.format(r);
     }
 
     private static String diff(Stats.Interval i) {

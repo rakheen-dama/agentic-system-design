@@ -3,16 +3,12 @@ package com.agenticsystemdesign.evals.calibrate;
 import com.agenticsystemdesign.evals.grade.Judge;
 import com.agenticsystemdesign.evals.grade.JudgeVersion;
 import com.agenticsystemdesign.evals.grade.Rubric;
-import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -53,11 +49,5 @@ class CalibrationController {
     @GetMapping("/evals/judge/calibrations")
     Map<String, List<Calibration.Row>> calibrations() {
         return calibration.rows();
-    }
-
-    @ExceptionHandler({IllegalArgumentException.class, UncheckedIOException.class})
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    Map<String, String> badRubric(RuntimeException e) {
-        return Map.of("error", e.getMessage());
     }
 }

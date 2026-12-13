@@ -149,5 +149,23 @@ public class Judge {
         public Vote(Map<String, Verdict> verdicts, Map<String, String> explanations, double costUsd) {
             this(verdicts, explanations, costUsd, false);
         }
+
+        /** The stored shape (judge_votes, calibration_votes): {@code {check: {verdict, explanation}}}. */
+        public String toJson() {
+            ObjectNode node = JSON.createObjectNode();
+            verdicts.forEach((check, verdict) -> node.putObject(check).put("verdict", verdict.name())
+                    .put("explanation", explanations.get(check)));
+            return JSON.writeValueAsString(node);
+        }
+
+        public static Vote fromJson(String json, double costUsd) {
+            Map<String, Verdict> verdicts = new LinkedHashMap<>();
+            Map<String, String> explanations = new LinkedHashMap<>();
+            JSON.readTree(json).properties().forEach(e -> {
+                verdicts.put(e.getKey(), Verdict.valueOf(e.getValue().path("verdict").asString()));
+                explanations.put(e.getKey(), e.getValue().path("explanation").asString());
+            });
+            return new Vote(verdicts, explanations, costUsd);
+        }
     }
 }

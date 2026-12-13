@@ -1,9 +1,6 @@
 package com.agenticsystemdesign.evals.evalset;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
+import com.agenticsystemdesign.evals.seed.Hashes;
 import java.util.List;
 import java.util.TreeMap;
 import tools.jackson.databind.JsonNode;
@@ -32,7 +29,7 @@ public final class FixtureHash {
         world.set("fixture", JSON.valueToTree(fixture));
         ArrayNode refs = world.putArray("policies");
         policyRefs.stream().sorted().forEach(refs::add);
-        return sha256(JSON.writeValueAsString(canonical(world))).substring(0, 16);
+        return Hashes.sha256(JSON.writeValueAsString(canonical(world))).substring(0, 16);
     }
 
     /** Object keys sorted at every level, so the hash doesn't depend on field order. */
@@ -50,14 +47,5 @@ public final class FixtureHash {
             return out;
         }
         return node;
-    }
-
-    static String sha256(String text) {
-        try {
-            return HexFormat.of().formatHex(
-                    MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

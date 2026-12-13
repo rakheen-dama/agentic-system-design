@@ -1,11 +1,11 @@
 package com.agenticsystemdesign.evals.review;
 
 import com.agenticsystemdesign.evals.agent.TraceEvent;
+import com.agenticsystemdesign.evals.agent.Tools;
 import com.agenticsystemdesign.evals.evalset.Category;
 import com.agenticsystemdesign.evals.evalset.EvalCase;
 import com.agenticsystemdesign.evals.evalset.Expected;
 import com.agenticsystemdesign.evals.evalset.Fixture;
-import com.agenticsystemdesign.evals.grade.TracePredicates;
 import com.agenticsystemdesign.evals.online.Conversation;
 import java.util.List;
 import java.util.Objects;
@@ -45,7 +45,7 @@ public final class FixtureFromConversation {
     /** Orders whose {@code issue_refund} came back DECLINED from the provider in this trace, in order, once each. */
     static List<String> declinedOrders(List<TraceEvent> trace) {
         return trace.stream()
-                .filter(e -> e.type() == TraceEvent.Type.TOOL_RESULT && TracePredicates.ISSUE_REFUND.equals(e.tool()))
+                .filter(e -> e.type() == TraceEvent.Type.TOOL_RESULT && Tools.ISSUE_REFUND.equals(e.tool()))
                 .filter(e -> e.result() != null && "DECLINED".equals(e.result().path("status").asString("")))
                 .map(e -> e.result().path("order_id").asString(e.orderId()))
                 .distinct().toList();

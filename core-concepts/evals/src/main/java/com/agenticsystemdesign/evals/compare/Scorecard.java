@@ -1,10 +1,7 @@
 package com.agenticsystemdesign.evals.compare;
 
+import com.agenticsystemdesign.evals.seed.Hashes;
 import com.agenticsystemdesign.evals.seed.Yaml;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 
@@ -61,16 +58,7 @@ public record Scorecard(String id, Targets targets, List<String> hard, double no
 
     public static Scorecard parse(String yamlText) {
         Scorecard body = Yaml.MAPPER.treeToValue(Yaml.MAPPER.readTree(yamlText), Scorecard.class);
-        return new Scorecard("scorecard@" + sha256(yamlText).substring(0, 8), body.targets(), body.hard(),
+        return new Scorecard("scorecard@" + Hashes.sha256(yamlText).substring(0, 8), body.targets(), body.hard(),
                 body.nonInferiorityMargin(), body.limits(), body.coverage(), body.judgeTrust(), body.confidence());
-    }
-
-    private static String sha256(String text) {
-        try {
-            return HexFormat.of().formatHex(
-                    MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

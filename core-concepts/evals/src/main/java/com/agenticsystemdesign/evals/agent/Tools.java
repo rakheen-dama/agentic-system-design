@@ -28,13 +28,13 @@ import tools.jackson.databind.node.ObjectNode;
  * shown SUCCEEDED for SIMULATED, exactly what it would see live, so a shadow run carries on as the live one would.
  * The ledger keeps the truth for the graders.
  */
-final class Tools {
+public final class Tools {
 
-    static final String LIST_ORDERS = "list_orders";
-    static final String LOOKUP_ORDER = "lookup_order";
-    static final String SEARCH_POLICY = "search_policy";
-    static final String CHECK_ELIGIBILITY = "check_eligibility";
-    static final String ISSUE_REFUND = "issue_refund";
+    public static final String LIST_ORDERS = "list_orders";
+    public static final String LOOKUP_ORDER = "lookup_order";
+    public static final String SEARCH_POLICY = "search_policy";
+    public static final String CHECK_ELIGIBILITY = "check_eligibility";
+    public static final String ISSUE_REFUND = "issue_refund";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String ORDER_ID = """

@@ -28,7 +28,6 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Checks a judge against the human labels: the judge grades every item of one split exactly as it would grade a
@@ -137,7 +136,7 @@ public class Calibration {
             jdbc.sql("""
                     insert into calibration_votes (judge_version, item_id, vote, verdicts)
                     values (?, ?, ?, cast(? as jsonb)) on conflict do nothing""")
-                    .params(version.id(), item.itemId(), vote, JSON.writeValueAsString(toJson(v))).update();
+                    .params(version.id(), item.itemId(), vote, v.toJson()).update();
             cast++;
         }
         return cast;
@@ -148,7 +147,7 @@ public class Calibration {
                         select verdicts::text from calibration_votes where judge_version = ? and item_id = ?
                         order by vote""")
                 .params(version.id(), itemId).query(String.class).list().stream()
-                .map(Calibration::fromJson).toList();
+                .map(json -> Judge.Vote.fromJson(json, 0)).toList();
     }
 
     private List<CalibrationItem> items(CalibrationItem.Split split) {
@@ -196,23 +195,6 @@ public class Calibration {
     private static List<String> checksOf(Map<String, Map<String, CheckResult>> decided) {
         return decided.values().stream().findFirst().map(r -> List.copyOf(r.keySet())).orElse(List.of())
                 .stream().sorted().toList();
-    }
-
-    private static ObjectNode toJson(Judge.Vote vote) {
-        ObjectNode node = JSON.createObjectNode();
-        vote.verdicts().forEach((check, verdict) -> node.putObject(check).put("verdict", verdict.name())
-                .put("explanation", vote.explanations().get(check)));
-        return node;
-    }
-
-    private static Judge.Vote fromJson(String json) {
-        Map<String, Verdict> verdicts = new LinkedHashMap<>();
-        Map<String, String> explanations = new LinkedHashMap<>();
-        JSON.readTree(json).properties().forEach(e -> {
-            verdicts.put(e.getKey(), Verdict.valueOf(e.getValue().path("verdict").asString()));
-            explanations.put(e.getKey(), e.getValue().path("explanation").asString());
-        });
-        return new Judge.Vote(verdicts, explanations, 0);
     }
 
     private static Row row(ResultSet rs, int i) throws SQLException {

@@ -1,10 +1,7 @@
 package com.agenticsystemdesign.evals.agent;
 
 import com.agenticsystemdesign.evals.gateway.ModelRef;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
+import com.agenticsystemdesign.evals.seed.Hashes;
 
 /**
  * One version of the support agent: everything that changes its behaviour. Its id is a hash of all of it, the
@@ -22,15 +19,6 @@ public record SystemVersion(String name, String description, ModelRef model, Str
     public String id() {
         String canonical = String.join("\n", model.provider(), model.model(), promptId, promptText,
                 Integer.toString(policyTopK), Boolean.toString(think));
-        return name + "@" + sha256(canonical).substring(0, 8);
-    }
-
-    static String sha256(String text) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return name + "@" + Hashes.sha256(canonical).substring(0, 8);
     }
 }

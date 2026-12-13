@@ -1,10 +1,7 @@
 package com.agenticsystemdesign.evals.grade;
 
 import com.agenticsystemdesign.evals.gateway.ModelRef;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
+import com.agenticsystemdesign.evals.seed.Hashes;
 import java.util.Locale;
 
 /**
@@ -19,11 +16,6 @@ public record JudgeVersion(ModelRef model, String rubricId, String rubricText, d
     public String id() {
         String canonical = String.join("\n", model.provider(), model.model(), rubricId, rubricText,
                 String.format(Locale.ROOT, "%.3f", temperature), Integer.toString(votes));
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8));
-            return "judge:" + rubricId + "@" + HexFormat.of().formatHex(d).substring(0, 8);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return "judge:" + rubricId + "@" + Hashes.sha256(canonical).substring(0, 8);
     }
 }

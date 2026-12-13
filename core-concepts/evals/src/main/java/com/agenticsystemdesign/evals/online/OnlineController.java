@@ -1,9 +1,7 @@
 package com.agenticsystemdesign.evals.online;
 
-import java.util.Map;
 import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -69,17 +67,5 @@ class OnlineController {
     @GetMapping("/online/experiments/{id}/metrics")
     OnlineMetrics.Metrics metrics(@PathVariable String id) {
         return metrics.of(id);
-    }
-
-    @ExceptionHandler(NoSuchElementException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    Map<String, String> notFound(NoSuchElementException e) {
-        return Map.of("error", e.getMessage());
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    Map<String, String> badRequest(IllegalArgumentException e) {
-        return Map.of("error", e.getMessage());
     }
 }

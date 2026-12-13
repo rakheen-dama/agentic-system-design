@@ -181,7 +181,7 @@ public final class Gate {
         return overfit ? Set.of(Flag.OVERFIT_SUSPECTED) : Set.of();
     }
 
-    private static String format(Rate r) {
+    static String format(Rate r) {
         return String.format(Locale.ROOT, "%d/%d = %.2f [%.2f, %.2f]", r.passed(), r.n(), r.rate(), r.ci().lower(),
                 r.ci().upper());
     }

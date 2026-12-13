@@ -16,7 +16,6 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,7 +26,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The eval_runs, trials, judge_votes and grades tables, for the runner. Two rules live here:
@@ -182,16 +180,13 @@ public class Runs {
 
     /** One judge vote and the settled spend, in one transaction. */
     void recordVote(TrialKey key, String judgeVersionId, int vote, Judge.Vote cast, double reservedUsd) {
-        ObjectNode verdicts = JSON.createObjectNode();
-        cast.verdicts().forEach((check, verdict) -> verdicts.putObject(check).put("verdict", verdict.name())
-                .put("explanation", cast.explanations().get(check)));
         tx.executeWithoutResult(status -> {
             jdbc.sql("""
                             insert into judge_votes (run_id, version_id, case_id, trial, judge_version, vote, verdicts,
                                                      cost_usd)
                             values (?, ?, ?, ?, ?, ?, cast(? as jsonb), ?)""")
                     .params(key.runId(), key.versionId(), key.caseId(), key.trial(), judgeVersionId, vote,
-                            JSON.writeValueAsString(verdicts), cast.costUsd())
+                            cast.toJson(), cast.costUsd())
                     .update();
             settle(key.runId(), reservedUsd, cast.costUsd());
         });
@@ -203,7 +198,7 @@ public class Runs {
                         where run_id = ? and version_id = ? and case_id = ? and trial = ? and judge_version = ?
                         order by vote""")
                 .params(key.runId(), key.versionId(), key.caseId(), key.trial(), judgeVersionId)
-                .query((rs, i) -> vote(rs.getString(1), rs.getDouble(2))).list();
+                .query((rs, i) -> Judge.Vote.fromJson(rs.getString(1), rs.getDouble(2))).list();
     }
 
     boolean judged(TrialKey key, String judgeVersionId) {
@@ -265,16 +260,6 @@ public class Runs {
                             g.verdict().name(), g.hard(), g.explanation(), JSON.writeValueAsString(g.votes()))
                     .update();
         }
-    }
-
-    private static Judge.Vote vote(String verdictsJson, double cost) {
-        Map<String, Verdict> verdicts = new LinkedHashMap<>();
-        Map<String, String> explanations = new LinkedHashMap<>();
-        JSON.readTree(verdictsJson).properties().forEach(e -> {
-            verdicts.put(e.getKey(), Verdict.valueOf(e.getValue().path("verdict").asString()));
-            explanations.put(e.getKey(), e.getValue().path("explanation").asString());
-        });
-        return new Judge.Vote(verdicts, explanations, cost);
     }
 
     private static EvalRun run(ResultSet rs, int i) throws SQLException {

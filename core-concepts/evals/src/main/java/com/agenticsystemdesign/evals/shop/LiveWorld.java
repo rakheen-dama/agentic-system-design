@@ -81,10 +81,7 @@ public final class LiveWorld implements World {
         @Override
         public List<LedgerEntry> ledger() {
             return jdbc.sql("select order_id, amount_cents, status from refunds where conversation_id = ? order by id")
-                    .param(conversationId)
-                    .query((rs, n) -> entry(rs.getString(1), rs.getLong(2),
-                            LedgerEntry.Status.valueOf(rs.getString(3))))
-                    .list();
+                    .param(conversationId).query(ShopStore::ledgerEntry).list();
         }
 
         private static LedgerEntry entry(String orderId, long amountCents, LedgerEntry.Status status) {

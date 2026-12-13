@@ -4,16 +4,11 @@ import com.agenticsystemdesign.evals.EvalsProperties;
 import com.agenticsystemdesign.evals.evalset.Category;
 import com.agenticsystemdesign.evals.evalset.Expected;
 import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -60,23 +55,5 @@ class ReviewController {
         }
         promotion.confirmFailure(id, r.reviewer(), r.note(), r.expected(), r.category());
         return queue.item(id);
-    }
-
-    @ExceptionHandler(NoSuchElementException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    Map<String, String> notFound(NoSuchElementException e) {
-        return Map.of("error", e.getMessage());
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    Map<String, String> badRequest(IllegalArgumentException e) {
-        return Map.of("error", e.getMessage());
-    }
-
-    @ExceptionHandler(IllegalStateException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    Map<String, String> conflict(IllegalStateException e) {
-        return Map.of("error", e.getMessage());
     }
 }

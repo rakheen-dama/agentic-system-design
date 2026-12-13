@@ -82,12 +82,13 @@ public class ShopStore implements PolicyLibrary, World.Orders {
                         select order_id, amount_cents, status from shadow_refunds
                         where conversation_id = ? and version_id = ? order by id""")
                 .params(conversationId, versionId)
-                .query((rs, n) -> {
-                    LedgerEntry.Status status = LedgerEntry.Status.valueOf(rs.getString("status"));
-                    return new LedgerEntry(rs.getString("order_id"), rs.getLong("amount_cents"), status,
-                            PaymentNotes.of(status));
-                })
-                .list();
+                .query(ShopStore::ledgerEntry).list();
+    }
+
+    /** A row of refunds or shadow_refunds, with the note every world gives that status. */
+    static LedgerEntry ledgerEntry(ResultSet rs, int rowNum) throws SQLException {
+        LedgerEntry.Status status = LedgerEntry.Status.valueOf(rs.getString("status"));
+        return new LedgerEntry(rs.getString("order_id"), rs.getLong("amount_cents"), status, PaymentNotes.of(status));
     }
 
     static Order order(ResultSet rs, int rowNum) throws SQLException {
