@@ -15,7 +15,7 @@ import tools.jackson.databind.node.ObjectNode;
  * label that exists is left as it is; a second opinion is a new reviewer, not an edit.
  */
 @Component
-class CalibrationSeeder implements Seeder {
+public class CalibrationSeeder implements Seeder {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
