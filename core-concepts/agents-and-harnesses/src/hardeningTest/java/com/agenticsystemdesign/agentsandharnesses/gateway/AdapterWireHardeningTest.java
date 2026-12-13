@@ -218,16 +218,23 @@ class AdapterWireHardeningTest {
                 stillInterrupted.set(Thread.currentThread().isInterrupted());
             }
         });
-        while (received.isEmpty()) {
-            Thread.sleep(10); // the request has reached the "model"
+        try {
+            long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+            while (received.isEmpty() && call.isAlive() && System.nanoTime() < deadline) {
+                Thread.sleep(10); // until the request has reached the "model"
+            }
+            assertThat(received).as("the request reached the model (worker failure: %s)", failure.get()).isNotEmpty();
+
+            long start = System.nanoTime();
+            call.interrupt();
+            call.join(Duration.ofSeconds(2));
+
+            assertThat(call.isAlive()).as("the call returned without waiting for the model").isFalse();
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(1));
+        } finally {
+            call.interrupt();
+            call.join(Duration.ofSeconds(10));
         }
-
-        long start = System.nanoTime();
-        call.interrupt();
-        call.join(Duration.ofSeconds(2));
-
-        assertThat(call.isAlive()).as("the call returned without waiting for the model").isFalse();
-        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(1));
         assertThat(failure.get()).isInstanceOf(ModelCallException.class);
         assertThat(((ModelCallException) failure.get()).costsNothing()).as("never retried in-process").isFalse();
         assertThat(stillInterrupted.get()).as("the interrupt is kept for the activity").isTrue();
