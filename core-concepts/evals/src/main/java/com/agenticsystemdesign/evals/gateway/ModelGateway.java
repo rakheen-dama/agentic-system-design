@@ -8,7 +8,6 @@ import com.agenticsystemdesign.evals.tokens.TokenEstimator;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,11 +18,9 @@ import org.slf4j.LoggerFactory;
  *   <li>reserve a step and the call's worst-case cost against the run (refuse before sending);</li>
  *   <li>call the adapter;</li>
  *   <li>on a retryable failure, back off (exponential, with jitter, at least Retry-After) and go to 1;</li>
- *   <li>price the usage, add it to the run, write one log line, and hand the exact request and response to the
- *       observer (the trace).</li>
+ *   <li>price the usage, add it to the run, write one log line.</li>
  * </ol>
- * The log line has sizes, tokens, cost and timings, never the prompt: it can hold customer data. The trace keeps
- * what each answer was built from.
+ * The log line has sizes, tokens, cost and timings, never the prompt: it can hold customer data.
  */
 public class ModelGateway {
 
@@ -33,24 +30,15 @@ public class ModelGateway {
     private final RunBudget budget;
     private final PriceTable prices;
     private final Retry retry;
-    private final Sleeper sleeper;
-    private final CallObserver observer;
 
-    public ModelGateway(ModelAdapter adapter, RunBudget budget, PriceTable prices, Retry retry,
-                               Sleeper sleeper, CallObserver observer) {
+    public ModelGateway(ModelAdapter adapter, RunBudget budget, PriceTable prices, Retry retry) {
         this.adapter = adapter;
         this.budget = budget;
         this.prices = prices;
         this.retry = retry;
-        this.sleeper = sleeper;
-        this.observer = observer;
     }
 
     public ModelResponse complete(ModelRequest request) {
-        return call(request, () -> adapter.complete(request));
-    }
-
-    private ModelResponse call(ModelRequest request, Supplier<ModelResponse> send) {
         int estimatedInput = estimateTokens(request.messages(), request.tools());
         if (estimatedInput + request.maxOutputTokens() > adapter.contextWindow()) {
             throw new ContextOverflowException(request.purpose(), estimatedInput, request.maxOutputTokens(),
@@ -62,7 +50,7 @@ public class ModelGateway {
             budget.reserve(request.runId(), worstCase);
             ModelResponse priced;
             try {
-                ModelResponse response = send.get();
+                ModelResponse response = adapter.complete(request);
                 priced = response.withCost(prices.cost(response.model(), response.usage()));
                 budget.settle(request.runId(), worstCase, priced.usage(), priced.costUsd());
             } catch (ModelException e) {
@@ -76,21 +64,19 @@ public class ModelGateway {
                     throw new ModelUnavailableException("%s gave up after %d attempt(s): %s"
                             .formatted(adapter.provider(), attempt, e.getMessage()), e);
                 }
-                sleeper.sleep(backoff(attempt, e.retryAfter()));
+                sleep(backoff(attempt, e.retryAfter()));
                 continue;
             } catch (RuntimeException e) {
                 budget.fail(request.runId(), worstCase, 0);
                 throw e;
             }
-            // Settled: from here a failure (an observer that throws) must not release the reservation twice.
             log(request, priced, attempt);
-            observer.onCall(request, priced);
             return priced;
         }
     }
 
     /** base x 2^(attempt-1), capped, plus up to half the base as jitter; never less than Retry-After. */
-    Duration backoff(int attempt, Duration retryAfter) {
+    private Duration backoff(int attempt, Duration retryAfter) {
         long base = retry.baseDelay().toMillis();
         long exponential = Math.min(retry.maxDelay().toMillis(), base << (attempt - 1));
         long jitter = base <= 1 ? 0 : ThreadLocalRandom.current().nextLong(base / 2 + 1);
@@ -116,19 +102,12 @@ public class ModelGateway {
                 + TokenEstimator.estimateTools(tools, adapter.charsPerToken());
     }
 
-    /** Waits between retries; tests pass one that records the delay instead of sleeping. */
-    @FunctionalInterface
-    public interface Sleeper {
-
-        Sleeper REAL = d -> {
-            try {
-                Thread.sleep(d);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new ModelUnavailableException("interrupted while backing off", e);
-            }
-        };
-
-        void sleep(Duration duration);
+    private static void sleep(Duration wait) {
+        try {
+            Thread.sleep(wait);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ModelUnavailableException("interrupted while backing off", e);
+        }
     }
 }

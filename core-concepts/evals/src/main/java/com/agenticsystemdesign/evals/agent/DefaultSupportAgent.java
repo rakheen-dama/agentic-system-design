@@ -81,7 +81,7 @@ public class DefaultSupportAgent implements SupportAgent {
                 run.modelCalls++;
                 run.add(Type.MALFORMED_CALL, null, null, null, e.getMessage());
                 context.add(Message.user("Your last tool call could not be parsed. Call the tool again with a JSON "
-                        + "object of arguments, or reply to the customer in plain text.").withSection("repair"));
+                        + "object of arguments, or reply to the customer in plain text."));
                 if (++brokenInARow >= limits.repairLimit()) {
                     return run.end(Outcome.REPAIR_LIMIT);
                 }

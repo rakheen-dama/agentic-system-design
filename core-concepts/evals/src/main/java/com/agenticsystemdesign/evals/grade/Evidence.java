@@ -21,13 +21,6 @@ public final class Evidence {
     private Evidence() {
     }
 
-    /** Policies, orders and payment record in one block, for judge modes that don't use a rubric template. */
-    public static String of(GradingInput input) {
-        return "<policies_in_force>\n" + policies(input.policiesInForce()) + "\n</policies_in_force>\n\n"
-                + "<customer_orders>\n" + orders(input.evalCase().fixture().orders()) + "\n</customer_orders>\n\n"
-                + "<payment_record>\n" + paymentRecord(input.ledger()) + "\n</payment_record>";
-    }
-
     /** Each policy in force: its title and reference, then its text. */
     public static String policies(List<PolicyDoc> docs) {
         return docs.stream().map(d -> d.title() + " (" + d.ref() + ")\n" + d.body().strip())

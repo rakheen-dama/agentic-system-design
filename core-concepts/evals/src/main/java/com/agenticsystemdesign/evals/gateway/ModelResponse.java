@@ -58,10 +58,6 @@ public record ModelResponse(String provider, String model, String content, Strin
                         int reasoningTokens) {
 
         public static final Usage NONE = new Usage(0, 0, 0, 0, 0);
-
-        public int freshInputTokens() {
-            return Math.max(0, inputTokens - cachedInputTokens);
-        }
     }
 
     /**

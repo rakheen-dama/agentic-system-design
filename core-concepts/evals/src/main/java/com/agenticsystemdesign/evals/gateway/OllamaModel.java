@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import org.springframework.http.HttpHeaders;
+import java.util.function.Consumer;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
@@ -46,9 +46,11 @@ public class OllamaModel implements ModelAdapter {
     private final String baseUrl;
     private final String model;
     private final int numCtx;
+    private final Consumer<OllamaModel> beforeCall;
 
+    /** @param beforeCall runs before every call with this model (the registry unloads the other local model) */
     public OllamaModel(RestClient.Builder builder, JsonMapper json, String baseUrl, String model, int numCtx,
-                       Duration connectTimeout, Duration responseTimeout) {
+                       Duration connectTimeout, Duration responseTimeout, Consumer<OllamaModel> beforeCall) {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
         factory.setReadTimeout(responseTimeout);
@@ -57,10 +59,12 @@ public class OllamaModel implements ModelAdapter {
         this.baseUrl = baseUrl;
         this.model = model;
         this.numCtx = numCtx;
+        this.beforeCall = beforeCall;
     }
 
     @Override
     public ModelResponse complete(ModelRequest request) {
+        beforeCall.accept(this);
         Map<String, Object> body = chatBody(request);
         long start = System.nanoTime();
         try {
@@ -74,7 +78,6 @@ public class OllamaModel implements ModelAdapter {
                         }
                         if (response.getStatusCode().isError()) {
                             throw ModelException.forStatus(response.getStatusCode().value(),
-                                    retryAfter(response.getHeaders()),
                                     "Ollama returned " + response.getStatusCode().value() + ": " + text);
                         }
                         return json.readTree(text);
@@ -129,7 +132,7 @@ public class OllamaModel implements ModelAdapter {
 
     private ModelResponse parse(JsonNode res, long totalMs) {
         if (res.has("error")) {
-            throw ModelException.forStatus(500, null, "Ollama error: " + res.get("error").asString());
+            throw ModelException.forStatus(500, "Ollama error: " + res.get("error").asString());
         }
         JsonNode msg = res.path("message");
         String content = msg.path("content").asString("");
@@ -173,24 +176,6 @@ public class OllamaModel implements ModelAdapter {
                     ? java.util.Optional.of(error) : java.util.Optional.empty();
         } catch (tools.jackson.core.JacksonException e) {
             return java.util.Optional.empty();
-        }
-    }
-
-    private static Duration retryAfter(HttpHeaders headers) {
-        String value = headers.getFirst(HttpHeaders.RETRY_AFTER);
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Duration.ofSeconds(Long.parseLong(value.trim()));
-        } catch (NumberFormatException e) {
-            try { // RFC 9110 also allows an HTTP-date
-                var at = java.time.ZonedDateTime.parse(value.trim(), java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME);
-                Duration wait = Duration.between(java.time.Instant.now(), at.toInstant());
-                return wait.isNegative() ? Duration.ZERO : wait;
-            } catch (java.time.format.DateTimeParseException notADate) {
-                return null;
-            }
         }
     }
 

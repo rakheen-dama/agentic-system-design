@@ -27,20 +27,18 @@ public class ModelRegistry {
     private final JsonMapper json;
     private final RunBudget budget;
     private final PriceTable prices;
-    private final CallObserver observer;
     private final Map<ModelRef, ModelGateway> gateways = new ConcurrentHashMap<>();
     private final Map<String, ScriptedModel> scripted = new ConcurrentHashMap<>();
     private final Object residencyLock = new Object();
     private OllamaModel resident;
 
     public ModelRegistry(AgentProperties props, RestClient.Builder restClient, JsonMapper json, RunBudget budget,
-                         PriceTable prices, CallObserver observer) {
+                         PriceTable prices) {
         this.props = props;
         this.restClient = restClient;
         this.json = json;
         this.budget = budget;
         this.prices = prices;
-        this.observer = observer;
     }
 
     public ModelGateway gateway(ModelRef ref) {
@@ -63,61 +61,25 @@ public class ModelRegistry {
     private ModelGateway create(ModelRef ref) {
         ModelAdapter adapter = switch (ref.provider()) {
             case "scripted" -> scripted(ref.model());
-            case "ollama" -> new TakingTurns(new OllamaModel(restClient, json, props.ollama().baseUrl(), ref.model(),
-                    props.model().contextWindow(), props.connectTimeout(), props.responseTimeout()));
+            case "ollama" -> new OllamaModel(restClient, json, props.ollama().baseUrl(), ref.model(),
+                    props.model().contextWindow(), props.connectTimeout(), props.responseTimeout(),
+                    this::makeResident);
             case "anthropic" -> AnthropicModel.fromEnv(ref.model(), props.anthropic().contextWindow(),
                     props.responseTimeout(), json);
             default -> throw new IllegalStateException(
                     "provider must be scripted, ollama or anthropic, not " + ref.provider());
         };
         prices.priceOf(adapter.model()); // fail on first use, not mid-run, if the model has no price
-        return new ModelGateway(adapter, budget, prices, props.retry(), ModelGateway.Sleeper.REAL,
-                observer);
+        return new ModelGateway(adapter, budget, prices, props.retry());
     }
 
-    /** Unloads whichever local model was used last if it isn't {@code next}. */
+    /** Before each Ollama call: unloads whichever local model was used last if it isn't {@code next}. */
     private void makeResident(OllamaModel next) {
         synchronized (residencyLock) {
             if (resident != null && resident != next) {
                 resident.unload();
             }
             resident = next;
-        }
-    }
-
-    /** An Ollama adapter that makes itself the one resident local model before each call. */
-    private final class TakingTurns implements ModelAdapter {
-
-        private final OllamaModel ollama;
-
-        TakingTurns(OllamaModel ollama) {
-            this.ollama = ollama;
-        }
-
-        @Override
-        public ModelResponse complete(ModelRequest request) {
-            makeResident(ollama);
-            return ollama.complete(request);
-        }
-
-        @Override
-        public String provider() {
-            return ollama.provider();
-        }
-
-        @Override
-        public String model() {
-            return ollama.model();
-        }
-
-        @Override
-        public int contextWindow() {
-            return ollama.contextWindow();
-        }
-
-        @Override
-        public double charsPerToken() {
-            return ollama.charsPerToken();
         }
     }
 }

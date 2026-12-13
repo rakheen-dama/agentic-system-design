@@ -26,32 +26,8 @@ public record ModelRequest(String runId, String purpose, List<Message> messages,
         }
     }
 
-    public static ModelRequest of(String runId, String purpose, List<Message> messages) {
-        return new ModelRequest(runId, purpose, messages, List.of(), 1024, false, null, null);
-    }
-
-    public ModelRequest withTools(List<ToolDefinition> t) {
-        return new ModelRequest(runId, purpose, messages, t, maxOutputTokens, think, responseSchema, temperature);
-    }
-
     public ModelRequest withMessages(List<Message> m) {
         return new ModelRequest(runId, purpose, m, tools, maxOutputTokens, think, responseSchema, temperature);
-    }
-
-    public ModelRequest withMaxOutputTokens(int max) {
-        return new ModelRequest(runId, purpose, messages, tools, max, think, responseSchema, temperature);
-    }
-
-    public ModelRequest withThink(boolean t) {
-        return new ModelRequest(runId, purpose, messages, tools, maxOutputTokens, t, responseSchema, temperature);
-    }
-
-    public ModelRequest withSchema(JsonNode schema) {
-        return new ModelRequest(runId, purpose, messages, tools, maxOutputTokens, think, schema, temperature);
-    }
-
-    public ModelRequest withTemperature(Double t) {
-        return new ModelRequest(runId, purpose, messages, tools, maxOutputTokens, think, responseSchema, t);
     }
 
     public ModelRequest withPurpose(String p) {

@@ -28,14 +28,9 @@ public class ModelException extends RuntimeException {
         this.malformedToolCall = malformedToolCall;
     }
 
-    public ModelException(int status, boolean retryable, String message) {
-        this(status, retryable, null, message, null);
-    }
-
     /** Status 429 or 5xx can be retried; anything else is the request's own fault. */
-    public static ModelException forStatus(int status, Duration retryAfter, String message) {
-        boolean retryable = status == 429 || status >= 500;
-        return new ModelException(status, retryable, retryAfter, message, null);
+    public static ModelException forStatus(int status, String message) {
+        return new ModelException(status, status == 429 || status >= 500, null, message, null);
     }
 
     /**
