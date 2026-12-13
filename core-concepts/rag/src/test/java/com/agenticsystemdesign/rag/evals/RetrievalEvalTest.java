@@ -39,15 +39,17 @@ class RetrievalEvalTest {
         RetrievalEval.Row production = report.row("hybrid + rerank");
         assertThat(production.complete()).isEqualTo(production.questions());
 
-        // Keyword search alone misses the postmortem timeline (its words never name the service)...
+        // Each search alone misses what the other finds: keywords miss the postmortem timeline (its words never
+        // name the service), vectors miss a bare incident number.
         assertThat(report.row("keyword only").missed()).contains("q-skip-drain-incidents");
-        // ...and fusion keeps what each search finds.
-        assertThat(report.row("hybrid (RRF)").missed()).isEmpty();
+        assertThat(report.row("vector only").missed()).contains("q-incident-number");
+        // Fusion keeps the timeline but ranks the incident just outside the cutoff; the rerank lifts it in.
+        assertThat(report.row("hybrid (RRF)").missed()).containsExactly("q-incident-number");
 
         // Fixed windows lose the rollback warning; searching small chunks without their parents loses more.
         assertThat(report.row("  ...with fixed-size chunks").missed()).contains("q-rollback-keyword");
         assertThat(report.row("  ...without parent sections").complete()).isLessThan(production.complete());
 
-        assertThat(Files.readString(file)).contains("| hybrid + rerank | 16/16 |");
+        assertThat(Files.readString(file)).contains("| hybrid + rerank | 17/17 |");
     }
 }

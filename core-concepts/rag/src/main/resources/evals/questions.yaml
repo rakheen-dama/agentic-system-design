@@ -36,6 +36,18 @@
   answer_must_mention: ["migration"]
   kind: exact-code
 
+# A bare incident number carries no meaning for an embedding (measured 2026-12-13: vector search ranks pm-1902
+# 44th, BM25 2nd, RRF 9th, the cross-encoder 1st).
+- id: q-incident-number
+  user: ana
+  question: "What did we learn from 1902?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: pm-1902, phrase: "shipped with a stale config bundle"}
+  answer_must_mention: ["config"]
+  kind: exact-code
+
 - id: q-followup-migration
   user: ana
   question: "What if a migration is pending?"
