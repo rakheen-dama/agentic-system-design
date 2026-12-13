@@ -218,16 +218,54 @@ the sandbox probe and the teammate merge worked). Demo runs other than the suite
 
 Build after both: green, 16 core tests, 127 hardening (1 skipped, the history recorder).
 
+## Fixes after WP8c: garbled tool calls and "Findings: Findings:" (`83f3849`, 2026-12-13)
+
+1. **A garbled tool call is a failed call the model fixes.** Ollama's answer to a tool call its parser can't read
+   is a 500 whose `error` is the parser's own (`XML syntax error on line 3: element <function> closed by
+   </parameter>` for qwen3.5; the template parser says `error parsing tool call: ...`). `OllamaModel` classes that
+   500 alone as `MALFORMED_TOOL_CALL` (any other 500 stays `SERVER_ERROR`); the activity fails as
+   `ModelToolCallMalformed` with its charge; the workflow charges it exactly as before (one try at worst case, never
+   retried in-process), ends the turn, records a harness note ("Your last reply had a tool call that could not be
+   parsed, so nothing ran. Call the tool again, with valid JSON arguments that match its schema.") at the reply's
+   seq, and counts a failed call: a model that keeps garbling stops at the repair limit (3) as INCOMPLETE
+   `REPAIR_LIMIT`, not `MODEL_FAILED`. The Anthropic adapter has no equivalent: Claude returns tool input already
+   parsed, and these tools are strict, so there is no "couldn't parse" failure to recognise.
+2. **One "Findings:" label.** `AgentLoop` strips the subagent's own leading "Findings:" before labelling the result.
+
+Guards (hardening): the real Ollama body through a stub server and the gateway; the activity's type and record; the
+workflow (repaired, and the repair limit); the subagent label. H1 re-recorded, plus a new `history.garbled`. Build:
+16 core, 130 hardening (1 skipped, the recorder).
+
+**Confirming suite `suite0e0cb8f1`** (qwen3.5:4b, Ollama 0.40.22, same hardware and limits, database kept since V1
+did not change, 09:41-09:53 local, 11 m 23 s, under `caffeinate`):
+
+| Issue | # | Status | Verdict | Turns | Calls | In | Cached | Out | Cost $ | Model s | Wall s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ISSUE-101 | 1 | INCOMPLETE (turn cap) | - | 20 | 20 | 70,561 | 55,872 | 3,143 | 0.003599 | 119.0 | 133.2 |
+| ISSUE-101 | 2 | INCOMPLETE (turn cap) | - | 20 | 20 | 67,997 | 55,523 | 3,229 | 0.003417 | 111.9 | 122.9 |
+| ISSUE-101 | 3 | INCOMPLETE (turn cap) | - | 20 | 20 | 71,951 | 63,351 | 3,129 | 0.003058 | 101.2 | 108.7 |
+| ISSUE-102 | 1 | DONE | VERIFIED | 13 | 12 (+1 garbled) | 29,527 | 26,055 | 1,002 | 0.001843 | 35.5 | 56.0 |
+| ISSUE-102 | 2 | DONE | VERIFIED | 13 | 18 | 39,634 | 35,754 | 1,322 | 0.001407 | 44.2 | 65.0 |
+| ISSUE-102 | 3 | DONE | VERIFIED | 7 | 7 | 15,737 | 14,136 | 700 | 0.000651 | 22.1 | 40.0 |
+| ISSUE-103 | 1 | DONE | VERIFIED | 12 | 12 | 29,838 | 26,607 | 1,042 | 0.001110 | 34.7 | 57.1 |
+| ISSUE-103 | 2 | DONE | VERIFIED | 7 | 7 | 16,756 | 14,878 | 870 | 0.000772 | 26.9 | 44.7 |
+| ISSUE-103 | 3 | DONE | VERIFIED | 10 | 12 | 24,659 | 20,695 | 1,083 | 0.001145 | 37.0 | 55.6 |
+
+6/9 verified (101: 0/3, all at the 20-turn cap; 102: 3/3; 103: 3/3); spend $0.017002 (reserved $0.017002, equal on
+every run); $0.002834 per verified fix; tokens in 366,660 (cached 312,871, 85%), out 15,520. **Garbled tool calls:
+1** (ISSUE-102 #1, seq 7, charged $0.000735 at worst case), **turned into 1 repair**: the note went in at seq 7 and
+the model's next turn was a valid `list_files`; the run went on to VERIFIED. No `MODEL_FAILED` run. Subagent
+results: 2 `investigate` calls, both a single "Findings:"; 0 "Findings: Findings" in the suite's records. ISSUE-101's
+0/3 is the 4B's known weakness (suites 1-2: 3/6), not these fixes: a sample of 3. Raw: `build/evals/suite0e0cb8f1.*`,
+`build/evals/demo/suite-garbled-fix-ollama-2026-12-13.log`.
+
 ## Open issues for WP8b (and the user)
 
-- **"Findings: Findings:"** in a subagent result whose child began with "Findings:" (1 of 6). Cosmetic; the fix is
-  in workflow code (`AgentLoop`), so it would need H1 re-recorded: left for the user.
-
-- **A garbled tool call three times in a row ends the run (MODEL_FAILED).** Ollama returns 500 without the reply,
-  so the harness can't hand the model its own malformed call back as an error (the CLAUDE.md "validate, return
-  the error, retry" path only works for calls that parse). Options: more attempts (cost), or a note on the retried
-  attempt ("your last reply's tool call could not be parsed") which changes the prompt per attempt (workflow
-  code, H1 re-record). Design call: not changed here. README: a "known limit" line.
+- **Fixed in `83f3849`** (see the section above): "Findings: Findings:" and a garbled tool call ending a run as
+  MODEL_FAILED. The README's "known limit" line for the latter is no longer needed: garbled calls are repaired up
+  to the repair limit.
+- **Garbled-call recognition is by Ollama's error text** (two prefixes, seen on 0.40.22). Another Ollama version or
+  parser with other wording would fall back to the old path (SERVER_ERROR, retried, MODEL_FAILED after 3).
 - **Active time counts laptop sleep.** A call in flight across a sleep counts its whole wall time against the hard
   deadline (Temporal's clock moved on). Correct for production (a stuck call is a stuck call); on a laptop it
   needs `caffeinate` for long runs. README: one line in "how to run".
