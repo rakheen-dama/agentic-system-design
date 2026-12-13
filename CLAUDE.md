@@ -223,4 +223,27 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     that error as a malformed call and tell the model, counting it toward the repair limit, or three in a row end
     the run. Laptop sleep counts as active time (`caffeinate` for long runs). Quote artifact refs: the 4B's right-ref rate went 0/4
     to 9/10.
-- Next: rag, evals, then `problem-breakdowns/support-agent` as the first full assembly.
+- `core-concepts/rag`: a Fernway engineering assistant over a 42-doc wiki through 14 components (source wiki + change
+  feed, level-triggered reconciler with one-transaction compare-and-set publish of a build, structure-aware chunks
+  in parent sections vs fixed windows, contextual retrieval cached by content, BM25 (ParadeDB pg_search) + pgvector
+  in one Postgres, access scope minted only by the directory and joined in the search SQL, follow-up rewrite, RRF,
+  cross-encoder rerank, budgeted context selector, grounded answers with server-resolved citations, bounded
+  investigator with per-call scope and SSE progress, traces + caches, retrieval eval). Model `qwen3.5:4b`; app on
+  127.0.0.1:8086; compose project `asd-rag` (`paradedb/paradedb:0.28.0-pg18` on 127.0.0.1:25435). In-process
+  bge-small-en-v1.5 and cross-encoder/ms-marco-MiniLM-L6-v2 (langchain4j 1.25.0-beta35; the reranker file comes from
+  `downloadReranker`, pinned by commit and SHA-256). No Temporal: ingest is idempotent by content and publishes one
+  row. Tests: 13 core, 16 hardening. Findings worth reusing:
+  - ParadeDB 0.28: `USING paradedb (id, (col::pdb.unicode_words('stemmer=english')), ...)`, `col ||| 'q'`,
+    `pdb.score(id)`; `unicode_words` keeps `ERR_LEDGER_LOCK` whole (`pdb.simple` splits it). `SET LOCAL
+    paradedb.enable_join_custom_scan = off` stops the per-query "JoinScan not used" warning.
+  - Two connections can read one snapshot: `pg_export_snapshot()` + `SET TRANSACTION SNAPSHOT` (parallel BM25 and
+    vector search, parents from the same view).
+  - On a small corpus bge-small finds error codes by meaning; a bare incident number is the honest exact-ID case
+    (vector 44th, BM25 2nd, RRF 9th, cross-encoder 1st). The cross-encoder is ~0.7-1 s for 50 pairs on CPU.
+  - Contextualizing with the document first and the chunk last: Ollama's prefix cache served ~85 % of later chunks'
+    prompts. Enrichment as separate BM25 fields improves findability but can hurt ranking on broad queries.
+  - The 4B offered an outdated runbook as an equal alternative until it was retired: freshness is a correctness
+    feature. Models quote commands without their code fences: check quotes ignoring backticks.
+  - A running `bootRun` blocks other Gradle builds of the project; demos run the jar. A test-only `@Component` in
+    the app's package is scanned into every test context; use `@Import` on a plain class.
+- Next: evals, then `problem-breakdowns/support-agent` as the first full assembly.

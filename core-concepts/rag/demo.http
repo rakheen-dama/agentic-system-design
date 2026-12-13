@@ -1,0 +1,133 @@
+### The rag demo, one request at a time (demo.sh runs the same story end to end).
+### Start: ./gradlew :core-concepts:rag:bootRun   (compose project asd-rag, qwen3.5:4b on Ollama)
+@base = http://127.0.0.1:8086
+
+### 1. What the offline pipeline indexed: per document, source revision vs indexed revision, build, chunk counts
+GET {{base}}/ingest/status
+
+### 2. Chunking: fixed windows. Is "while a schema migration is pending" in any passage?
+POST {{base}}/search
+X-User: sam
+Content-Type: application/json
+
+{"question": "roll back ledger deploy", "options": {"scheme": "fixed"}}
+
+### 2b. The same question on structure-aware chunks with parent sections
+POST {{base}}/search
+X-User: sam
+Content-Type: application/json
+
+{"question": "roll back ledger deploy", "options": {"scheme": "structured"}}
+
+### 3. Context: which chunks can BM25 match for "ledger"? Try enrichment none, headings, context
+POST {{base}}/search
+X-User: ana
+Content-Type: application/json
+
+{"question": "ledger", "options": {"vector": false, "rerank": false, "enrichment": "none", "candidates": 200}}
+
+### 4. Hybrid: a bare incident number. Compare keyword only, vector only, both, both + rerank
+POST {{base}}/search
+X-User: ana
+Content-Type: application/json
+
+{"question": "What did we learn from 1902?", "options": {"keyword": false, "vector": true, "rerank": false}}
+
+### 4b. The same with both searches and the reranker (the production path)
+POST {{base}}/search
+X-User: ana
+Content-Type: application/json
+
+{"question": "What did we learn from 1902?"}
+
+### 5. A follow-up, rewritten into a standalone search (set "rewrite": false to compare)
+POST {{base}}/search
+X-User: ana
+Content-Type: application/json
+
+{"question": "What if a migration is pending?",
+ "history": [{"role": "user", "text": "How do I roll back the ledger service?"},
+             {"role": "assistant", "text": "Check the live release with shipctl status, then run shipctl rollback --service ledger --to <tag>."}],
+ "options": {"rewrite": true}}
+
+### 6. Rerank: top 2 without the cross-encoder (then set "rerank": true)
+POST {{base}}/search
+X-User: ana
+Content-Type: application/json
+
+{"question": "ledger rollback health checks still red, what now?", "options": {"rerank": false, "topK": 2}}
+
+### 7. Ask: the answer, citations resolved by the server, the trace id
+POST {{base}}/ask
+X-User: ana
+Content-Type: application/json
+
+{"question": "How do I undo a bad ledger deploy?"}
+
+### 7b. A follow-up in the same conversation (paste the conversationId from 7)
+POST {{base}}/ask
+X-User: ana
+Content-Type: application/json
+
+{"conversationId": "conv-...", "question": "What if a migration is pending?"}
+
+### 8. Freshness: retire the outdated runbook (the wiki's own action; the webhook is a hint)
+DELETE {{base}}/wiki/docs/ledger-rollback-legacy
+
+### 8b. Replay a webhook: the reconciler reads the latest source and decides NOTHING
+POST {{base}}/ingest/webhook/ledger-rollback
+
+### 9. Permissions: Sam leaves the ledger on-call team (nothing in the index changes)
+PUT {{base}}/directory/users/sam/groups
+Content-Type: application/json
+
+{"groups": ["engineering"]}
+
+### 9b. Sam asks again: the restricted runbook doesn't match any more
+POST {{base}}/search
+X-User: sam
+Content-Type: application/json
+
+{"question": "How do I roll back a ledger deploy?"}
+
+### 9c. Put Sam back
+PUT {{base}}/directory/users/sam/groups
+Content-Type: application/json
+
+{"groups": ["engineering", "ledger-oncall"]}
+
+### 9d. Share a runbook with all engineers: same content, so ACL_ONLY, same build (see /ingest/status)
+PUT {{base}}/wiki/docs/schema-recovery/groups
+Content-Type: application/json
+
+{"groups": ["ledger-oncall", "engineering"]}
+
+### 10. Investigate, streamed as Server-Sent Events
+POST {{base}}/investigations
+X-User: ana
+Content-Type: application/json
+Accept: text/event-stream
+
+{"question": "A customer was charged but invoice INV-88412 still shows pending. Why?"}
+
+### 10b. The same as Lee, who isn't on payments on-call: the delivery lookup is refused
+POST {{base}}/investigations?wait=true
+X-User: lee
+Content-Type: application/json
+
+{"question": "A customer was charged but invoice INV-88412 still shows pending. Why?"}
+
+### 10c. A lower step cap for one investigation (a request can't raise it)
+POST {{base}}/investigations?wait=true
+X-User: ana
+Content-Type: application/json
+
+{"question": "A customer was charged but invoice INV-88412 still shows pending. Why?", "maxSteps": 1}
+
+### 11. Where an answer's time went (paste a traceId from 7; another user gets 404)
+GET {{base}}/traces/ask-...
+X-User: ana
+
+### 12. The retrieval eval on the live index
+POST {{base}}/evals/retrieval
+Accept: text/markdown

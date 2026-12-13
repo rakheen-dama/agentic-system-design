@@ -10,14 +10,12 @@ import com.agenticsystemdesign.rag.ingest.Reconciler;
 import com.agenticsystemdesign.rag.investigate.LiveDataLoader;
 import com.agenticsystemdesign.rag.source.CorpusLoader;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Component;
 
 /**
  * The whole demo world, built the production way: the directory, the live data, every corpus document through the
  * real ingest (both chunkings, real embeddings). Context sentences come from the scripted model: the document's
  * title and its first sentence, the kind of sentence a real model writes, so the eval and the tests need no model.
  */
-@Component
 public class SeededWorld {
 
     private final JdbcClient jdbc;
