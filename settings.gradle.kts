@@ -24,6 +24,7 @@ rootProject.name = "agentic-system-design"
 include(":core-concepts:llm-fundamentals")
 include(":core-concepts:context-engineering")
 include(":core-concepts:agents-and-harnesses")
+include(":core-concepts:rag")
 
 // ── Problem breakdowns ───────────────────────────────────────────────
 // include(":problem-breakdowns:support-agent")

@@ -1,0 +1,10 @@
+package com.agenticsystemdesign.rag.gateway;
+
+/** Sees every call the gateway completes: the exact request and what came back (the trace). */
+@FunctionalInterface
+public interface CallObserver {
+
+    CallObserver NONE = (request, response) -> { };
+
+    void onCall(ModelRequest request, ModelResponse response);
+}

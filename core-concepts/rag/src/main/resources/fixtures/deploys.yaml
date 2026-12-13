@@ -1,0 +1,21 @@
+# Deploy history the investigator's deploy tool reads. Newest last per service.
+deploys:
+  - {service: ledger, tag: ledger-2026.12.09-1, deployed_at: "2026-12-09T10:12:00Z", health: passed, migration: none}
+  - {service: ledger, tag: ledger-2026.12.10-3, deployed_at: "2026-12-10T15:40:00Z", health: passed, migration: done}
+  - {service: ledger, tag: ledger-2026.12.11-1, deployed_at: "2026-12-11T09:05:00Z", health: failed, migration: none}
+  - {service: ledger, tag: ledger-2026.12.11-2, deployed_at: "2026-12-11T13:58:00Z", health: failed, migration: running}
+
+  - {service: billing, tag: billing-2026.12.07-1, deployed_at: "2026-12-07T11:20:00Z", health: passed, migration: none}
+  - {service: billing, tag: billing-2026.12.08-2, deployed_at: "2026-12-08T16:02:00Z", health: passed, migration: done}
+  - {service: billing, tag: billing-2026.12.09-1, deployed_at: "2026-12-09T14:30:00Z", health: passed, migration: none}
+  - {service: billing, tag: billing-2026.12.11-1, deployed_at: "2026-12-11T10:47:00Z", health: passed, migration: none}
+
+  - {service: payments, tag: payments-2026.12.04-1, deployed_at: "2026-12-04T09:15:00Z", health: passed, migration: none}
+  - {service: payments, tag: payments-2026.12.08-1, deployed_at: "2026-12-08T13:00:00Z", health: failed, migration: none}
+  - {service: payments, tag: payments-2026.12.08-2, deployed_at: "2026-12-08T14:10:00Z", health: passed, migration: none}
+  - {service: payments, tag: payments-2026.12.10-1, deployed_at: "2026-12-10T11:25:00Z", health: passed, migration: done}
+
+  - {service: search, tag: search-2026.12.02-1, deployed_at: "2026-12-02T10:00:00Z", health: passed, migration: none}
+  - {service: search, tag: search-2026.12.06-1, deployed_at: "2026-12-06T12:40:00Z", health: passed, migration: none}
+  - {service: search, tag: search-2026.12.08-1, deployed_at: "2026-12-08T09:30:00Z", health: failed, migration: none}
+  - {service: search, tag: search-2026.12.08-2, deployed_at: "2026-12-08T11:05:00Z", health: passed, migration: none}

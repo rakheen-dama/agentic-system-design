@@ -19,7 +19,7 @@ execution, idempotency, vector search and more.
 | Core concepts | [LLM fundamentals](core-concepts/llm-fundamentals) | model gateway, budgets, tokens & KV cache, sampling, reasoning, structured output, grounding, prompt caching, history | 🧪 11 components, build green, live-run on qwen3.5:4b |
 | Core concepts | [Agents & harnesses](core-concepts/agents-and-harnesses) | durable run (Temporal), agent loop & run limits, metered gateway, run record & context, tool policy, workspace & path guard, sandbox, verifier, hash-bound approval & exactly-once publish, subagent, task suite | 🧪 11 components, build green, live-run on qwen3.5:4b and Claude Haiku 5.5 |
 | Core concepts | [Context engineering](core-concepts/context-engineering) | preload vs lazy, narrow vs wide tools, lazy tool definitions, result limits, append-only updates & prefix caching, compaction + survival check, case-note memory, subagents | 🧪 12 components, build green, live-run on qwen3.5:4b |
-| Core concepts | RAG | ingest, hybrid search, permission filtering, freshness | ⚪ planned |
+| Core concepts | [RAG](core-concepts/rag) | source wiki & reconciler (compare-and-set publish), structure-aware chunks & parents, contextual retrieval, BM25 + vectors in ParadeDB, RRF, cross-encoder rerank, budgeted context, permissions at query time, grounded citations, agentic investigator, traces, retrieval eval | 🧪 14 components, build green, live-run on qwen3.5:4b |
 | Core concepts | Evals | eval sets, graders, LLM judges, comparing versions | ⚪ planned |
 | Problem breakdowns | Support agent | all of the above + durable state + human handoff | ⚪ planned |
 | Problem breakdowns | Incident investigation agent | subagents, evidence tracking, synthetic incidents | ⚪ planned |

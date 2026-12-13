@@ -28,10 +28,23 @@ temporal = "1.42.0"
 # No runtime dependencies (its pom has only test-scoped JUnit and AssertJ); built for Java 8 bytecode, runs on the
 # Java 25 toolchain. Independent of Spring Boot, so a Boot upgrade can't break it.
 java-diff-utils = "4.18"
+# langchain4j in-process models (rag): an embedding model and a cross-encoder reranker run in the JVM with ONNX
+# Runtime, so Ollama keeps one model loaded (CLAUDE.md "Memory"). Only these two artifacts, never langchain4j's
+# RAG or AI-service layers: retrieval, ranking and context assembly are the lesson and are hand-written.
+# Checked 2026-12-13: 1.25.0-beta35 (2026-12-11) is the latest release of both on Maven Central. Both depend on
+# langchain4j-core 1.25.0, onnxruntime 1.23.2 and ai.djl tokenizers 0.40.0 (the same versions, so no conflict),
+# built for Java 17 (langchain4j-parent: java.version 17); they run on the Java 25 toolchain. Neither depends on
+# Spring, so a Boot upgrade can't break them. engineering-with-spring-boot's vector-databases runs the same
+# embedding artifacts (1.24.1-beta34) on Spring Boot 4.2.0. Their dependencies bring jackson-bom 2.23.0, which
+# lifts Jackson 2 (com.fasterxml; Boot's BOM says 2.21.8) by a minor version for the whole rag module; Boot runs on
+# Jackson 3 and the Anthropic SDK (built on 2.19.4) is exercised by the build and the opt-in live run.
+langchain4j-in-process = "1.25.0-beta35"
 
 [libraries]
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic-java" }
 temporal-sdk = { module = "io.temporal:temporal-sdk", version.ref = "temporal" }
 temporal-testing = { module = "io.temporal:temporal-testing", version.ref = "temporal" }
 java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
+langchain4j-embeddings-bge-small = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15", version.ref = "langchain4j-in-process" }
+langchain4j-onnx-scoring = { module = "dev.langchain4j:langchain4j-onnx-scoring", version.ref = "langchain4j-in-process" }
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
