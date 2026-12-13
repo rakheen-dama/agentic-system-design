@@ -72,9 +72,13 @@ public final class CitationResolver {
         return new Resolved(tidy(text.toString()), citations, List.copyOf(dropped), unverified);
     }
 
-    /** Whitespace runs as one space, case ignored: the model may re-wrap a line, but not change a word. */
+    /**
+     * Whitespace runs as one space, Markdown's code marks (backticks, fences, emphasis stars) dropped, case ignored:
+     * the model may re-wrap a line or quote a command without its code block, but not change a word. Found in the
+     * first live run, where every true quote of a runbook step was flagged because its fence was left out.
+     */
     static String normalise(String s) {
-        return s.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return s.replaceAll("[`*]", "").strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     /** Removing a label can leave " ." or a double space behind. */
