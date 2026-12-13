@@ -1,7 +1,8 @@
 package com.agenticsystemdesign.agentsandharnesses.context;
 
-import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.context.RunRecord.Entry;
+import com.agenticsystemdesign.agentsandharnesses.contracts.HarnessResult;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelCallException;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelRequest;
@@ -11,16 +12,11 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Trace;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TraceEvent;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
+import com.agenticsystemdesign.agentsandharnesses.temporal.Heartbeat;
 import io.temporal.activity.Activity;
-import io.temporal.activity.ActivityExecutionContext;
 import io.temporal.failure.ApplicationFailure;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -28,58 +24,71 @@ import org.springframework.stereotype.Component;
  *
  * <p>Guarantees:
  * <ul>
+ *   <li><b>Every call answered before the model is asked again.</b> The results the workflow carries for calls no
+ *       tool activity answered (refused, failed for good, the subagent's findings) are recorded as tool results
+ *       first, then the harness notes, then the reply: the seq layout in {@link ModelTurnRequest}.</li>
  *   <li><b>One reply per seq.</b> A retry that finds the reply recorded returns it without calling the model (its
  *       cost and usage come back from the trace). If two attempts race, the first recorded reply wins and both
  *       return it.</li>
- *   <li><b>A cancelled run stops paying.</b> The call runs on its own thread while this one heartbeats; when
- *       Temporal cancels the activity (the hard deadline) or the worker dies, the call's thread is interrupted.</li>
+ *   <li><b>A cancelled run stops paying.</b> The call runs on its own thread while this one heartbeats
+ *       ({@link Heartbeat}); when Temporal cancels the activity (the hard deadline) or the worker dies, the call's
+ *       thread is interrupted.</li>
  *   <li><b>No retry that can't help.</b> An exhausted budget and a bad request fail the activity for good.</li>
  * </ul>
+ * It reads no limits from config: the reply size and the turn cap travel in the request, frozen with the run.
  */
 @Component
 public class ModelActivitiesImpl implements ModelActivities {
 
-    /** The SDK throttles heartbeats to 0.8 x the heartbeat timeout; checking every second keeps cancellation prompt. */
-    private static final long HEARTBEAT_EVERY_MILLIS = 1_000;
     static final String BAD_REQUEST = "ModelBadRequest";
     static final String RECORD_CONFLICT = "RunRecordConflict";
 
     private final RunRecord record;
+    private final ToolResults results;
     private final ContextBuilder contexts;
     private final ModelGateway gateway;
     private final Trace trace;
-    private final int replyTokens;
 
-    public ModelActivitiesImpl(RunRecord record, ContextBuilder contexts, ModelGateway gateway, Trace trace,
-                               AgentProperties properties) {
+    public ModelActivitiesImpl(RunRecord record, ToolResults results, ContextBuilder contexts, ModelGateway gateway,
+                               Trace trace) {
         this.record = record;
+        this.results = results;
         this.contexts = contexts;
         this.gateway = gateway;
         this.trace = trace;
-        this.replyTokens = properties.limits().replyTokens();
     }
 
     @Override
     public ModelTurn nextTurn(ModelTurnRequest request) {
-        ActivityExecutionContext activity = Activity.getExecutionContext();
-        int attempt = activity.getInfo().getAttempt();
+        int attempt = Activity.getExecutionContext().getInfo().getAttempt();
         String runId = request.runId();
-        int replySeq = request.seq();
+        int seq = request.seq();
+        for (HarnessResult result : request.toolResults()) {
+            results.record(runId, seq, result.callId(), result.toolName(), result.text());
+            expect(RunRecord.Role.TOOL, record.at(runId, seq).orElseThrow());
+            seq++;
+        }
         if (!request.harnessNotes().isEmpty()) {
             expect(RunRecord.Role.HARNESS, record.append(runId,
-                    Entry.harness(request.seq(), String.join("\n", request.harnessNotes()))));
-            replySeq++;
+                    Entry.harness(seq, String.join("\n", request.harnessNotes()))));
+            seq++;
         }
+        int replySeq = seq;
         Optional<Entry> recorded = record.at(runId, replySeq);
         if (recorded.isPresent()) {
             return recovered(runId, expect(RunRecord.Role.ASSISTANT, recorded.get()), attempt);
         }
 
-        ModelRequest call = contexts.build(runId, replySeq, request.scope(), request.subagent())
-                .request(runId, request.subagent(), replyTokens);
-        int seq = replySeq;
-        ModelTurn turn = whileHeartbeating(activity,
-                () -> gateway.call(call, seq, attempt, request.maxCostUsd()));
+        Limits limits = request.limits();
+        ModelRequest call = contexts.build(runId, replySeq, request.scope(), request.subagent(), limits.maxTurns())
+                .request(runId, request.subagent(), limits.replyTokens());
+        ModelTurn turn;
+        try {
+            turn = Heartbeat.whileRunning("model-call-" + runId + "-" + replySeq,
+                    () -> gateway.call(call, replySeq, attempt, request.maxCostUsd()));
+        } catch (RuntimeException e) {
+            throw failure(e);
+        }
 
         Entry kept = expect(RunRecord.Role.ASSISTANT,
                 record.append(runId, Entry.assistant(replySeq, turn.text(), turn.toolCalls())));
@@ -87,37 +96,13 @@ public class ModelActivitiesImpl implements ModelActivities {
         return ours ? turn : recovered(runId, kept, attempt);
     }
 
-    /** Runs the call on its own thread and heartbeats until it returns; interrupts it if the activity must stop. */
-    private static ModelTurn whileHeartbeating(ActivityExecutionContext activity, Callable<ModelTurn> work) {
-        var call = new FutureTask<>(work);
-        Thread.ofVirtual().name("model-call-" + activity.getInfo().getActivityId()).start(call);
-        try {
-            while (true) {
-                try {
-                    return call.get(HEARTBEAT_EVERY_MILLIS, TimeUnit.MILLISECONDS);
-                } catch (TimeoutException stillRunning) {
-                    activity.heartbeat(null); // throws ActivityCanceledException once Temporal cancels the activity
-                }
-            }
-        } catch (ExecutionException e) {
-            throw failure(e.getCause());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt(); // the worker is shutting down now
-            throw Activity.wrap(e);
-        } finally {
-            call.cancel(true); // a no-op if the call returned; otherwise it interrupts the provider call
-        }
-    }
-
-    private static RuntimeException failure(Throwable cause) {
+    private static RuntimeException failure(RuntimeException cause) {
         return switch (cause) {
             case ModelGateway.BudgetExhaustedException e ->
                     ApplicationFailure.newNonRetryableFailureWithCause(e.getMessage(), ModelGateway.BUDGET_EXHAUSTED, e);
             case ModelCallException e when !e.retryable() ->
                     ApplicationFailure.newNonRetryableFailureWithCause(e.getMessage(), BAD_REQUEST, e);
-            case RuntimeException e -> e;
-            case Error e -> throw e;
-            default -> Activity.wrap(cause);
+            default -> cause;
         };
     }
 

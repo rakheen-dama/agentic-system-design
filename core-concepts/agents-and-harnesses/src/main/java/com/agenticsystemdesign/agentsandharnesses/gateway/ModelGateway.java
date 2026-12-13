@@ -4,7 +4,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.ModelRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurn;
 
 /**
- * Seam between the model activity (context package, WP2) and the gateway (WP1): one model call for one run-record
+ * Seam between the model activity (context package) and the gateway: one model call for one run-record
  * seq, metered, logged and held within a cost cap, retries included.
  *
  * <p>Charging: before each attempt the gateway reserves its worst case (estimated input + {@code maxOutputTokens}

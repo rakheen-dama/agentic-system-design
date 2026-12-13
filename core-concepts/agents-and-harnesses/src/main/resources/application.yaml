@@ -110,7 +110,7 @@ agent:
     max-parallel: 4
 
   sandbox:
-    # Checked 2026-12-12: java 25.0.5.1; `--network none --read-only` blocks DNS and writes outside /workspace.
+    # Checked 2026-12-12: java 25.0.5.1; `--network none --read-only` blocks DNS and writes outside the job's tmpfs.
     image: eclipse-temurin:25-jdk-alpine
     # runc (Docker's default, a shared kernel) or runsc (gVisor) if it is installed.
     runtime: runc
@@ -120,6 +120,9 @@ agent:
     memory: 512m
     cpus: 1.0
     pids-limit: 128
+    # A job runs on a copy of its folder in a tmpfs of this size (it counts against memory): its disk cap. The host
+    # folder is mounted read-only, so nothing a job writes reaches the host disk.
+    disk: 64m
 
   workspace:
     # Throwaway folders the workspace is materialised into, one per activity. Docker Desktop shares /Users and
@@ -148,6 +151,11 @@ agent:
     # Share of the parent's remaining budget the subagent may spend.
     budget-share: 0.3
     findings-max-chars: 1200
+
+  # Injected faults for the demo and the tests, off by default. code-host-failures: the next N code-host reads fail
+  # with a transient error, so the tool activity is retried (demo.sh flaky).
+  faults:
+    code-host-failures: 0
 
   evals:
     # Each saved issue runs this many times in the suite; results go to build/evals/.

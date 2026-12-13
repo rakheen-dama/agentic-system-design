@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -49,8 +50,10 @@ public class MeteredModelGateway implements ModelGateway {
     private final AgentProperties.Retry retry;
 
     @Autowired
-    public MeteredModelGateway(ModelAdapter adapter, AgentProperties properties, Trace trace) {
-        this(adapter, new PriceTable(properties.pricing()), new TokenEstimator(), trace, properties.retry());
+    public MeteredModelGateway(ObjectProvider<ModelAdapter> adapters, TokenEstimator estimator,
+                               AgentProperties properties, Trace trace) {
+        this(adapter(adapters, properties), new PriceTable(properties.pricing()), estimator, trace,
+                properties.retry());
     }
 
     MeteredModelGateway(ModelAdapter adapter, PriceTable prices, TokenEstimator estimator, Trace trace,
@@ -84,7 +87,7 @@ public class MeteredModelGateway implements ModelGateway {
                 ModelReply reply = adapter.complete(request);
                 Usage reported = reply.usage() == null ? Usage.NONE : reply.usage();
                 Usage usage = new Usage(reported.inputTokens(), reported.outputTokens(),
-                        reported.cachedInputTokens(), estimated, millisSince(start));
+                        reported.cachedInputTokens(), reported.cacheWriteTokens(), estimated, millisSince(start));
                 double cost = prices.cost(model, usage);
                 calls.record(request.runId(), model, seq, activityAttempt, attemptTry, tries, CallLog.OK, usage, cost,
                         worstCase, null);
@@ -101,7 +104,7 @@ public class MeteredModelGateway implements ModelGateway {
                 long delay = inProcessDelay(failure, attemptTry);
                 boolean retryHere = delay >= 0 && attemptTry < tries;
                 calls.record(request.runId(), model, seq, activityAttempt, attemptTry, tries,
-                        retryHere ? CallLog.RETRIED : CallLog.FAILED, new Usage(0, 0, 0, estimated, millisSince(start)),
+                        retryHere ? CallLog.RETRIED : CallLog.FAILED, new Usage(0, 0, 0, 0, estimated, millisSince(start)),
                         worstCase, worstCase, failure.getMessage());
                 if (!retryHere) {
                     if (delay >= 0 && tries < retry.maxAttempts()) {
@@ -112,6 +115,20 @@ public class MeteredModelGateway implements ModelGateway {
                 pause(delay, failure);
             }
         }
+    }
+
+    /**
+     * The adapter {@code agent.model.provider} selected. {@code scripted} has none in the app (the tests bring their
+     * own), so starting the app with it fails here, saying so, rather than at the first model call.
+     */
+    private static ModelAdapter adapter(ObjectProvider<ModelAdapter> adapters, AgentProperties properties) {
+        ModelAdapter adapter = adapters.getIfUnique();
+        if (adapter == null) {
+            throw new IllegalStateException("agent.model.provider=" + properties.model().provider() + " gives no "
+                    + "model adapter: the scripted model exists only in the tests. Run the app with ollama (the "
+                    + "default) or anthropic.");
+        }
+        return adapter;
     }
 
     /** How long to wait before retrying in-process, or -1 if this failure must not be retried here. */

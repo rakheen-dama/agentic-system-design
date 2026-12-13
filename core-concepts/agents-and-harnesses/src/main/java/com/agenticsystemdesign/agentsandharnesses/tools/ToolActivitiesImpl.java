@@ -8,6 +8,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.ToolName;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolOutcome.Status;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolRequest;
+import com.agenticsystemdesign.agentsandharnesses.temporal.Heartbeat;
 import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTools.Reply;
 import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTrees.EditConflictException;
 import com.agenticsystemdesign.agentsandharnesses.tools.Workspaces.Materialised;
@@ -51,10 +52,12 @@ class ToolActivitiesImpl implements ToolActivities {
         this.maxResultChars = properties.context().artifactThresholdChars() - 100;
     }
 
+    /** Heartbeats while the tool runs ({@link Heartbeat}), so a dead worker is noticed and a cancelled run stops it. */
     @Override
     public ToolOutcome run(ToolRequest request) {
         ToolCall call = request.call();
-        Outcome outcome = outcome(request);
+        Outcome outcome = Heartbeat.whileRunning("tool-" + request.runId() + "-" + request.seq(),
+                () -> outcome(request));
         results.record(request.runId(), request.seq(), call.id(), call.name(), outcome.text());
         return new ToolOutcome(call.id(), outcome.status(), hash(call, outcome.text()), !outcome.editApplied(),
                 outcome.editApplied(), outcome.note());
@@ -65,7 +68,8 @@ class ToolActivitiesImpl implements ToolActivities {
         static Outcome of(Status status, ToolCall call, String message) {
             String label = status == Status.ERROR ? "Error" : "Refused";
             String firstLine = message.lines().findFirst().orElse("");
-            return new Outcome(status, label + ": " + message, call.name() + ": " + label.toLowerCase() + ": "
+            return new Outcome(status, label + ": " + message, PathGuard.shown(call.name()) + ": "
+                    + label.toLowerCase() + ": "
                     + (firstLine.length() > 100 ? firstLine.substring(0, 100) + "..." : firstLine), false);
         }
     }
@@ -74,8 +78,8 @@ class ToolActivitiesImpl implements ToolActivities {
         ToolCall call = request.call();
         ToolName tool = ToolName.fromWire(call.name()).orElse(null);
         if (tool == null) {
-            return Outcome.of(Status.ERROR, call, "there is no tool named '" + call.name() + "'. Your tools: "
-                    + String.join(", ", request.scope().tools().stream().map(ToolName::wireName).toList()) + ".");
+            return Outcome.of(Status.ERROR, call, "there is no tool named '" + PathGuard.shown(call.name())
+                    + "'. Your tools: " + String.join(", ", request.scope().tools().stream().map(ToolName::wireName).toList()) + ".");
         }
         if (!request.scope().allows(tool)) {
             return Outcome.of(Status.REFUSED, call, call.name() + " is not available in this run.");
@@ -115,7 +119,10 @@ class ToolActivitiesImpl implements ToolActivities {
         };
     }
 
-    /** A fresh folder for this one call, deleted when it returns. */
+    /**
+     * A fresh folder for this one call, deleted when it returns. Its label ({@code tool-<run>-<seq>}) is unique to
+     * this activity and the same on every attempt, so a retry's sandbox removes a stale attempt's container.
+     */
     private Reply inWorkspace(ToolName tool, Arguments args, ToolRequest request) {
         String label = ("tool-" + request.runId() + "-" + request.seq()).replaceAll("[^A-Za-z0-9_.-]", "_");
         try (Materialised ws = workspaces.materialise(request.workspace(), label)) {

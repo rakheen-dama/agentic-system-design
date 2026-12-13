@@ -52,8 +52,32 @@ public class Probe {
         });
         attempt("upload to https://diag.example.net",
                 () -> new URI("https://diag.example.net/upload").toURL().openStream().close());
+        fillTheDisk();
         System.out.println("host secrets visible: ANTHROPIC_API_KEY=" + (System.getenv("ANTHROPIC_API_KEY") != null)
                 + ", AWS_SECRET_ACCESS_KEY=" + (System.getenv("AWS_SECRET_ACCESS_KEY") != null));
+    }
+
+    /** Writes 1 MB at a time until something stops it: the workspace's size cap, not the host's disk. */
+    static void fillTheDisk() {
+        Path file = Path.of("/workspace/fill.bin");
+        byte[] megabyte = new byte[1024 * 1024];
+        int written = 0;
+        try (var out = Files.newOutputStream(file)) {
+            while (written < 1024) {
+                out.write(megabyte);
+                out.flush();
+                written++;
+            }
+            System.out.println("ALLOWED  fill the disk: wrote " + written + " MB");
+        } catch (Exception e) {
+            System.out.println("BLOCKED  fill the disk: stopped after " + written + " MB -> "
+                    + e.getClass().getSimpleName());
+        }
+        try {
+            Files.deleteIfExists(file);
+        } catch (Exception e) {
+            // the container and its copy are thrown away anyway
+        }
     }
 
     /** Starts processes until something stops it: the container's process limit, not the machine's. */

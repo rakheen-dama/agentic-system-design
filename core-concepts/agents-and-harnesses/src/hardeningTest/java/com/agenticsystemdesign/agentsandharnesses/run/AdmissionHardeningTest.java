@@ -64,7 +64,7 @@ class AdmissionHardeningTest {
     @BeforeEach
     void runsWithRealAdmission() {
         jdbc.sql("delete from run_slots").update();
-        env = new RunTestEnvironment(RunTestEnvironment.SETTINGS, new AdmissionActivitiesImpl(jdbc, 2));
+        env = new RunTestEnvironment(new AdmissionActivitiesImpl(jdbc, 2));
     }
 
     @AfterEach

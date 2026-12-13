@@ -7,8 +7,6 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.SandboxResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
 import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTrees.EditConflictException;
 import com.agenticsystemdesign.agentsandharnesses.tools.Workspaces.Materialised;
-import io.temporal.activity.Activity;
-import io.temporal.activity.ActivityExecutionContext;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -19,10 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TreeMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
@@ -143,7 +137,7 @@ class WorkspaceTools {
         if (!TEST_PREFIX.matcher(prefix).matches()) {
             throw new ToolError("name_prefix may only hold letters, digits, '_' and '.', e.g. checkout.discount");
         }
-        SandboxResult result = heartbeating(new SandboxJob(label, ws.workspace().toString(),
+        SandboxResult result = sandbox.run(new SandboxJob(label, ws.workspace().toString(),
                 List.of("sh", "-c", TEST_SCRIPT, "sh", prefix), testTimeoutMillis));
         String summary = result.output().lines().filter(l -> TEST_SUMMARY.matcher(l).matches()).reduce((a, b) -> b)
                 .orElse(result.timedOut() ? "timed out" : "did not compile");
@@ -153,36 +147,13 @@ class WorkspaceTools {
                 "run_tests " + (prefix.isEmpty() ? "(all)" : prefix) + ": " + summary);
     }
 
-    /**
-     * Runs the sandbox while heartbeating, so a cancelled run (hard deadline) or a dying worker stops the test run
-     * instead of waiting for it, and a lost worker is noticed at the heartbeat timeout.
-     */
-    private SandboxResult heartbeating(SandboxJob job) {
-        ActivityExecutionContext activity = Activity.getExecutionContext();
-        var task = new FutureTask<>(() -> sandbox.run(job));
-        Thread.ofVirtual().name("sandbox-" + job.label()).start(task);
-        try {
-            while (true) {
-                try {
-                    return task.get(1, TimeUnit.SECONDS);
-                } catch (TimeoutException stillRunning) {
-                    activity.heartbeat(null); // throws once the activity is cancelled
-                }
-            }
-        } catch (ExecutionException e) {
-            throw Activity.wrap(e.getCause());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw Activity.wrap(e);
-        } finally {
-            task.cancel(true); // stops the sandbox call if we leave early; a no-op once it has finished
-        }
-    }
-
     private static String required(Arguments args, String name, String action) {
         String value = args.text(name);
         if (value == null) {
             throw new ToolError("action " + action + " needs " + name + ".");
+        }
+        if (value.indexOf('\0') >= 0) { // the edit log, snapshots and the code host can't store a NUL
+            throw new ToolError(name + " holds a NUL character: source files are text.");
         }
         return value;
     }

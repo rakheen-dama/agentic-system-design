@@ -7,10 +7,9 @@ import java.util.Map;
 /**
  * Turns tokens into dollars, from {@code agent.pricing} (US dollars per million tokens).
  *
- * <p>Guarantee: it never under-prices. A model with no price is refused (a zero price would switch the cap off).
- * {@link Usage} doesn't separate cache writes from plain input, so every uncached input token is charged at the
- * dearer of the input and cache-write rates: on Anthropic that is exact for cache writes and up to 25% high for the
- * rest; on Ollama's shadow price it is 25% high.
+ * <p>Guarantees: a call is charged exactly what its tokens cost, each kind at its own rate (plain input, cache
+ * read, cache write, output), and a try's worst case is never below what it can cost. A model with no price is
+ * refused (a zero price would switch the cap off).
  */
 public class PriceTable {
 
@@ -31,21 +30,24 @@ public class PriceTable {
         return price;
     }
 
-    /** What a call that used {@code usage} cost. */
+    /**
+     * What a call that used {@code usage} cost: plain input at the input rate, cache reads and cache writes at theirs
+     * (both are part of {@code inputTokens}), and the reply at the output rate.
+     */
     public double cost(String model, Usage usage) {
         Price p = priceOf(model);
-        int uncached = Math.max(0, usage.inputTokens() - usage.cachedInputTokens());
-        return (uncached * uncachedRate(p) + usage.cachedInputTokens() * p.cacheRead()
-                + usage.outputTokens() * p.output()) / PER_MILLION;
+        int plain = Math.max(0, usage.inputTokens() - usage.cachedInputTokens() - usage.cacheWriteTokens());
+        return (plain * p.input() + usage.cachedInputTokens() * p.cacheRead()
+                + usage.cacheWriteTokens() * p.cacheWrite() + usage.outputTokens() * p.output()) / PER_MILLION;
     }
 
-    /** The most one try can cost before it is sent: every input token uncached, the whole reply allowance used. */
+    /**
+     * The most one try can cost before it is sent: every input token at the dearest input rate (a try may write the
+     * whole prompt to the cache), and the whole reply allowance used.
+     */
     public double worstCase(String model, int estimatedInputTokens, int maxOutputTokens) {
         Price p = priceOf(model);
-        return (estimatedInputTokens * uncachedRate(p) + maxOutputTokens * p.output()) / PER_MILLION;
-    }
-
-    private static double uncachedRate(Price p) {
-        return Math.max(p.input(), p.cacheWrite());
+        return (estimatedInputTokens * Math.max(p.input(), p.cacheWrite()) + maxOutputTokens * p.output())
+                / PER_MILLION;
     }
 }

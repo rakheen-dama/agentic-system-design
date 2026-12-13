@@ -1,7 +1,6 @@
 package com.agenticsystemdesign.agentsandharnesses.run;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
-import com.agenticsystemdesign.agentsandharnesses.contracts.InvestigateSpec;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import java.util.ArrayDeque;
@@ -32,21 +31,21 @@ public final class RunLimits {
 
     public enum Repeat { NONE, NUDGE, STOP }
 
-    /** A subagent's repeat and repair limits: {@code InvestigateSpec} doesn't carry them, so the plan's defaults. */
-    static final int SUBAGENT_REPEAT_NUDGE_AT = 3;
-    static final int SUBAGENT_REPEAT_STOP_AT = 5;
-    static final int SUBAGENT_REPAIR_LIMIT = 3;
-
     private final Limits limits;
 
     public RunLimits(Limits limits) {
         this.limits = limits;
     }
 
-    /** The subagent's limits: its own turns and budget slice, one deadline (no wrap-up) at its time limit. */
-    public static RunLimits forSubagent(InvestigateSpec spec) {
-        return new RunLimits(new Limits(spec.maxTurns(), spec.timeLimitSeconds(), spec.timeLimitSeconds(),
-                spec.budgetUsd(), SUBAGENT_REPEAT_NUDGE_AT, SUBAGENT_REPEAT_STOP_AT, SUBAGENT_REPAIR_LIMIT, 0));
+    /**
+     * The limits of a subagent the run {@code parent} starts: its own turn cap, its budget slice, one deadline (no
+     * wrap-up) at the parent's remaining active time, and the parent's repeat, repair, reply and parallel limits. It
+     * may start no subagent of its own and waits for no approval.
+     */
+    public static Limits forSubagent(Limits parent, double sliceUsd, int secondsLeft) {
+        return new Limits(parent.subagent().maxTurns(), secondsLeft, secondsLeft, sliceUsd, parent.repeatNudgeAt(),
+                parent.repeatStopAt(), parent.repairLimit(), parent.replyTokens(), parent.maxParallelTools(), 0,
+                null);
     }
 
     public Limits limits() {
@@ -100,9 +99,9 @@ public final class RunLimits {
 
     /**
      * Findings that fit in {@code maxChars}: the last text first (truncated if it must be), then the newest notes
-     * that still fit, in their original order.
+     * that still fit, in their original order. The spend is reported whole: the parent is charged it.
      */
-    public static Findings capFindings(List<String> notes, String lastText, int maxChars) {
+    public static Findings capFindings(List<String> notes, String lastText, int maxChars, double spentUsd) {
         String text = lastText == null ? "" : lastText;
         if (text.length() > maxChars) {
             text = text.substring(0, maxChars);
@@ -113,6 +112,6 @@ public final class RunLimits {
             kept.addFirst(notes.get(i));
             left -= notes.get(i).length();
         }
-        return new Findings(List.copyOf(kept), text, null);
+        return new Findings(List.copyOf(kept), text, null, spentUsd);
     }
 }

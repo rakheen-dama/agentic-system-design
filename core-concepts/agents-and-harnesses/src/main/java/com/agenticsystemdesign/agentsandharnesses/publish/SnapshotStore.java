@@ -3,6 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.publish;
 import com.agenticsystemdesign.agentsandharnesses.contracts.CodeHost;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Snapshot;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
+import com.agenticsystemdesign.agentsandharnesses.tools.PathGuard;
 import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTrees;
 import java.util.NoSuchElementException;
 import java.util.SortedMap;
@@ -30,8 +31,20 @@ public class SnapshotStore {
         this.jdbc = jdbc;
     }
 
+    /**
+     * @throws IllegalArgumentException if a path in the tree isn't {@linkplain PathGuard#isPlainPath plain}: a newline
+     *                                  or an invisible character in a path could forge or disguise the diff a
+     *                                  maintainer approves, so such a tree is never frozen (a harness bug: edits are
+     *                                  only recorded at plain paths)
+     */
     public Snapshot freeze(String runId, WorkspaceRef workspace) {
         SortedMap<String, String> tree = trees.tree(workspace);
+        for (String path : tree.keySet()) {
+            if (!PathGuard.isPlainPath(path)) {
+                throw new IllegalArgumentException("the workspace holds a path that isn't plain: "
+                        + PathGuard.shown(path));
+            }
+        }
         String hash = SnapshotHash.of(workspace.baseRevision(), tree);
         String diff = UnifiedDiff.between(codeHost.revision(workspace.baseRevision()).files(), tree);
         jdbc.sql("""

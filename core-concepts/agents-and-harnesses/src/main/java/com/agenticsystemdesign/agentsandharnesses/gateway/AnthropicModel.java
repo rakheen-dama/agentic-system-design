@@ -225,7 +225,7 @@ public class AnthropicModel implements ModelAdapter {
         long cacheWrite = u.cacheCreationInputTokens().orElse(0L);
         // Usage counts every prompt token; the provider reports uncached, cache-read and cache-write apart.
         var usage = new Usage((int) (u.inputTokens() + cacheRead + cacheWrite), (int) u.outputTokens(),
-                (int) cacheRead, 0, 0);
+                (int) cacheRead, (int) cacheWrite, 0, 0);
         return new ModelReply(text.toString(), calls, usage, message.stopReason().map(Object::toString).orElse(""));
     }
 

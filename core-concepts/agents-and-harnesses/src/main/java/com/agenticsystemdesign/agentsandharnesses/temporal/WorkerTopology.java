@@ -14,9 +14,8 @@ import java.util.function.BiFunction;
 import org.springframework.stereotype.Component;
 
 /**
- * What runs on which task queue, in one place. Each activity interface resolves to one Spring bean: the skeleton's
- * no-op ({@code @Fallback}) until a package provides the real one. The same topology is registered on the app's
- * {@code WorkerFactory} and on the tests' {@code TestWorkflowEnvironment}.
+ * What runs on which task queue, in one place. Each activity interface resolves to one Spring bean. The same
+ * topology is registered on the app's {@code WorkerFactory} and on the tests' {@code TestWorkflowEnvironment}.
  */
 @Component
 public class WorkerTopology {

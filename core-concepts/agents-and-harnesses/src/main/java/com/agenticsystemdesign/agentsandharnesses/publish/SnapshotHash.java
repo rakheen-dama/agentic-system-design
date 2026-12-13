@@ -7,7 +7,7 @@ import java.util.HexFormat;
 import java.util.SortedMap;
 
 /**
- * The one definition of a snapshot's hash, shared by the snapshot store (WP5) and the verifier (WP4), which
+ * The one definition of a snapshot's hash, shared by the snapshot store and the verifier, which
  * recomputes it before it trusts a snapshot. Each field is length-prefixed, so no two trees share a hash by
  * concatenation.
  */

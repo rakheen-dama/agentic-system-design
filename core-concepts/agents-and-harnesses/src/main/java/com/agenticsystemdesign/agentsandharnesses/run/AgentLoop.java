@@ -1,19 +1,23 @@
 package com.agenticsystemdesign.agentsandharnesses.run;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
+import com.agenticsystemdesign.agentsandharnesses.contracts.HarnessResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.InvestigateSpec;
 import com.agenticsystemdesign.agentsandharnesses.contracts.InvestigateWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurn;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurnRequest;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunIds;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolCall;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolName;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolScope;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
 import com.agenticsystemdesign.agentsandharnesses.policy.ToolPolicy;
+import com.agenticsystemdesign.agentsandharnesses.tools.PathGuard;
 import com.agenticsystemdesign.agentsandharnesses.run.RunLimits.Stop;
 import io.temporal.failure.ActivityFailure;
 import io.temporal.failure.ChildWorkflowFailure;
@@ -34,13 +38,16 @@ import tools.jackson.databind.json.JsonMapper;
  * <ul>
  *   <li>the model is offered the run's scope only, and a call outside it is refused here, before anything is
  *       scheduled: a refused call leaves no activity in the history;</li>
+ *   <li>every call the model makes gets one tool result, linked by its id: from its tool activity, or, for a call
+ *       refused here, failed for good or answered by the subagent, a {@link HarnessResult} the next model turn
+ *       records before it asks the model again;</li>
  *   <li>read-only calls of one turn run as parallel activities, at most {@code maxParallelTools} at once; an edit
  *       runs alone, and moves the workspace on by one recorded edit;</li>
  *   <li>the turn cap, the budget, repeats and failed calls in a row stop it, decided by {@link RunLimits}.</li>
  * </ul>
- * Run-record seqs: the task is 0; each model turn takes one seq (two with harness notes), each scheduled tool call
- * the next one. Refused calls, {@code finish_task} and {@code investigate} take none: the model hears about them in
- * the next turn's harness notes.
+ * Run-record seqs are laid out in one place, {@link ModelTurnRequest}: each model turn returns its reply's seq, and
+ * each tool activity scheduled after it takes the next one. Calls with a {@code HarnessResult} take theirs in the
+ * next model turn. {@code finish_task} ends the loop and takes none.
  */
 final class AgentLoop {
 
@@ -49,8 +56,8 @@ final class AgentLoop {
     private final String runId;
     private final String issueId;
     private final ToolScope scope;
+    private final Limits frozen;
     private final RunLimits limits;
-    private final RunSettings settings;
     private final boolean subagent;
     private final ModelActivities model = Workflow.newActivityStub(ModelActivities.class, ActivityPolicies.model());
     private final ToolActivities tools = Workflow.newActivityStub(ToolActivities.class, ActivityPolicies.tools());
@@ -67,14 +74,15 @@ final class AgentLoop {
     private final Map<String, Integer> seen = new HashMap<>();
     private final List<String> notes = new ArrayList<>();
     private final List<String> nextNotes = new ArrayList<>();
+    private final List<HarnessResult> nextResults = new ArrayList<>();
 
-    AgentLoop(String runId, String issueId, ToolScope scope, RunLimits limits, RunSettings settings,
-              WorkspaceRef workspace, boolean subagent) {
+    AgentLoop(String runId, String issueId, ToolScope scope, Limits limits, WorkspaceRef workspace,
+              boolean subagent) {
         this.runId = runId;
         this.issueId = issueId;
         this.scope = scope;
-        this.limits = limits;
-        this.settings = settings;
+        this.frozen = limits;
+        this.limits = new RunLimits(limits);
         this.workspace = workspace;
         this.subagent = subagent;
     }
@@ -107,8 +115,8 @@ final class AgentLoop {
         double allowance = limits.allowance(spentUsd);
         ModelTurn turn;
         try {
-            turn = model.nextTurn(new ModelTurnRequest(runId, turns + 1, nextSeq, allowance, nextNotes, scope,
-                    subagent));
+            turn = model.nextTurn(new ModelTurnRequest(runId, turns + 1, nextSeq, allowance, nextResults, nextNotes,
+                    scope, frozen, subagent));
         } catch (ActivityFailure e) {
             // The call was scheduled and never came back (failed for good, or cancelled mid-flight by the hard
             // deadline or a cancelled run): nobody can say what it spent, so charge all it could.
@@ -124,6 +132,7 @@ final class AgentLoop {
         turns++;
         spentUsd += turn.costUsd();
         nextSeq = turn.seq() + 1;
+        nextResults.clear();
         nextNotes.clear();
         if (!turn.text().isBlank()) {
             lastText = turn.text();
@@ -144,7 +153,7 @@ final class AgentLoop {
             ToolCall call = calls.get(i);
             Optional<ToolName> tool = ToolName.fromWire(call.name()).filter(scope::allows);
             if (tool.isEmpty()) {
-                tell(call.id() + " " + call.name() + ": refused, not a tool of this run");
+                answer(call, "Refused: " + PathGuard.shown(call.name()) + " is not a tool of this run.");
                 if (failed()) {
                     return Stop.REPAIR_LIMIT;
                 }
@@ -188,7 +197,7 @@ final class AgentLoop {
             return List.of(calls.get(start));
         }
         int end = start;
-        while (end < calls.size() && end - start < settings.maxParallelTools() && plainRead(calls.get(end))) {
+        while (end < calls.size() && end - start < frozen.maxParallelTools() && plainRead(calls.get(end))) {
             end++;
         }
         return calls.subList(start, end);
@@ -215,9 +224,11 @@ final class AgentLoop {
                     throw e;
                 }
                 ToolCall call = batch.get(k);
-                String line = call.id() + " " + call.name() + ": failed after retries (" + Failures.reason(e) + ")";
-                nextNotes.add(line);
-                outcomes.add(new ToolOutcome(call.id(), ToolOutcome.Status.ERROR, null, true, false, line));
+                String reason = "failed after retries (" + Failures.reason(e) + ")";
+                nextResults.add(new HarnessResult(call.id(), call.name(), "Error: the call " + reason
+                        + ". Try again later, or carry on without it."));
+                outcomes.add(new ToolOutcome(call.id(), ToolOutcome.Status.ERROR, null, true, false,
+                        call.name() + ": " + reason));
             }
         }
         return outcomes;
@@ -252,37 +263,46 @@ final class AgentLoop {
     }
 
     /**
-     * Starts the read-only subagent as a child workflow, with a slice of what is left and the active time left. The
-     * slice is charged up front: the parent never counts on hearing what the child really spent.
+     * Starts the read-only subagent as a child workflow, with a slice of what is left and the active time left, and
+     * answers the call with its findings. The slice is the child's budget, so its gateway holds it there; the parent
+     * is charged what the child reports it spent, or, if the child doesn't come back (failed, cut off by the
+     * deadline), its whole slice, since nobody can say what it spent.
      *
      * @return false if the repair limit was reached
      */
     private boolean investigate(ToolCall call, ActiveClock clock) {
         Optional<String> question = argument(call, "question");
         if (question.isEmpty()) {
-            tell(call.id() + " investigate: needs {\"question\": \"...\"}");
+            answer(call, "Error: investigate needs {\"question\": \"...\"}.");
             return !failed();
         }
-        double slice = RunLimits.subagentSlice(limits.allowance(spentUsd), settings.subagentBudgetShare());
+        if (frozen.subagent() == null) {
+            answer(call, "Refused: this run may not start a subagent.");
+            return !failed();
+        }
+        double slice = RunLimits.subagentSlice(limits.allowance(spentUsd), frozen.subagent().budgetShare());
         var spec = new InvestigateSpec(runId, issueId, question.get(), workspace, ToolPolicy.forSubagent(scope),
-                settings.subagentMaxTurns(), slice, clock.hardSecondsLeft(), settings.subagentFindingsMaxChars());
+                RunLimits.forSubagent(frozen, slice, clock.hardSecondsLeft()), frozen.subagent().findingsMaxChars());
         InvestigateWorkflow child = Workflow.newChildWorkflowStub(InvestigateWorkflow.class,
-                ActivityPolicies.subagent(runId + "-investigate-" + (++investigations)));
-        spentUsd += slice;
+                ActivityPolicies.subagent(RunIds.subagent(runId, ++investigations)));
+        double charge = slice;
         try {
             Findings findings = child.investigate(spec);
+            charge = findings.spentUsd();
             failuresInARow = 0;
-            String text = findings.lastText() + (findings.notes().isEmpty() ? "" : " | " + String.join("; ",
+            String text = findings.lastText() + (findings.notes().isEmpty() ? "" : "\nNotes: " + String.join("; ",
                     findings.notes()));
-            tell(call.id() + " investigate findings: " + text);
+            nextResults.add(new HarnessResult(call.id(), call.name(), "Findings: " + text));
             notes.add("investigate: " + question.get() + " -> " + findings.lastText());
             return true;
         } catch (ChildWorkflowFailure e) {
             if (Failures.cancelled(e)) {
                 throw e;
             }
-            tell(call.id() + " investigate failed: " + Failures.reason(e));
+            answer(call, "Error: investigate failed (" + Failures.reason(e) + ").");
             return !failed();
+        } finally {
+            spentUsd += charge;
         }
     }
 
@@ -295,6 +315,12 @@ final class AgentLoop {
     private void tell(String line) {
         nextNotes.add(line);
         notes.add(line);
+    }
+
+    /** The call's tool result, written by the harness (recorded by the next model turn), also kept in the findings. */
+    private void answer(ToolCall call, String text) {
+        nextResults.add(new HarnessResult(call.id(), call.name(), text));
+        notes.add(call.id() + " " + text);
     }
 
     private static Optional<String> argument(ToolCall call, String field) {

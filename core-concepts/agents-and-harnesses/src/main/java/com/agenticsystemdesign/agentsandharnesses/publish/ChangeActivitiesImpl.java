@@ -2,6 +2,7 @@ package com.agenticsystemdesign.agentsandharnesses.publish;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.ChangeActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.CodeHost;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Proposal;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult;
@@ -45,6 +46,11 @@ public class ChangeActivitiesImpl implements ChangeActivities {
     @Override
     public void saveProposal(Proposal proposal) {
         proposals.save(proposal);
+    }
+
+    @Override
+    public void recordDecision(Proposal proposal, Decision decision) {
+        proposals.recordDecision(proposal, decision);
     }
 
     @Override

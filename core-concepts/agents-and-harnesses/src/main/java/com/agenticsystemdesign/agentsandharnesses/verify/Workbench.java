@@ -9,23 +9,24 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
- * One verification's scratch folder and the sandbox jobs run in it. Every job is a fresh container over a fresh
- * copy of only what it needs, so nothing one JVM writes reaches the next.
+ * One verification's scratch folder and the sandbox jobs run in it. Every job is a fresh container over its own
+ * folder of sources, which it compiles and runs in its own disk-capped copy: nothing passes from one container to
+ * the next but the lines it prints, so nothing one JVM writes reaches the next.
  * <ul>
  *   <li>{@link #compile}: the code on its own, then the probes against only that output, then the original tests
- *       against it. javac runs no code here (no annotation processing), so its exit codes can be trusted.</li>
- *   <li>{@link #passes}: one check in its own JVM, with only its own probe class.</li>
+ *       against it. javac runs no code here (no annotation processing), so its exit codes can be trusted, and it
+ *       prints only the class files the code compiled to (javac's own messages go to a log in the container).</li>
+ *   <li>{@link #passes}: one check in its own JVM, with only its own probe class, compiled again in its own
+ *       container from the same sources.</li>
  *   <li>{@link #originals}: the base revision's tests, which the agent can read: they catch mistakes, not malice
  *       (the hidden checks do that).</li>
  * </ul>
@@ -34,13 +35,12 @@ final class Workbench implements AutoCloseable {
 
     enum Status { COMPILED, CODE_DOES_NOT_COMPILE, CHECKS_DO_NOT_COMPILE, TESTS_DO_NOT_COMPILE }
 
-    /** @param classes holds code/, probe/ and tests/ class folders, as far as compilation got */
-    record Compiled(Status status, Path classes) {
-
-        Path code() {
-            return classes.resolve("code");
-        }
-    }
+    /**
+     * @param codeClasses the class files the code compiled to, relative to its output folder (shop/Checkout.class)
+     * @param code        the sources, so each later job compiles what it runs in its own container
+     */
+    record Compiled(Status status, List<String> codeClasses, Map<String, String> code, Map<String, String> tests,
+                    List<Check> checks) { }
 
     /** @param finished false if the run was killed at its time limit */
     record Originals(Set<String> passing, boolean finished) { }
@@ -55,13 +55,22 @@ final class Workbench implements AutoCloseable {
 
     /** javac exits 1 for compile errors; any other failure (killed, crashed, can't write) is not the code's fault. */
     private static final String COMPILE = """
-            step() { code=$1; shift; javac -proc:none -encoding UTF-8 "$@"; s=$?; [ $s -eq 0 ] && return; \
-                     [ $s -eq 1 ] && exit $code; exit 99; }
+            step() { code=$1; shift; javac -proc:none -encoding UTF-8 "$@" > /tmp/javac.log 2>&1; s=$?; \
+                     [ $s -eq 0 ] && return; [ $s -eq 1 ] && exit $code; exit 99; }
             step 21 -cp code -d out/code $(find code -name '*.java')
+            find out/code -type f | sed 's|^out/code/|CLASS |'
             step 22 -cp out/code -d out/probe $(find probe -name '*.java')
             step 23 -cp out/code -d out/tests $(find tests -name '*.java')
             """;
-    private static final List<String> JAVA = List.of("java", "-XX:-UsePerfData", "-XX:TieredStopAtLevel=1");
+    /** Compiles the code, then $1 (probe or tests) against it, then runs $2 (a class) on both; 98 if javac fails. */
+    private static final String COMPILE_AND_RUN = """
+            javac -proc:none -encoding UTF-8 -cp code -d out/code $(find code -name '*.java') > /tmp/javac.log 2>&1 \
+                || exit 98
+            javac -proc:none -encoding UTF-8 -cp out/code -d out/$1 $(find $1 -name '*.java') > /tmp/javac.log 2>&1 \
+                || exit 98
+            exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -cp out/$1:out/code "$2"
+            """;
+    private static final int JAVAC_FAILED = 98;
 
     private final Sandbox sandbox;
     private final Path dir;
@@ -100,29 +109,28 @@ final class Workbench implements AutoCloseable {
             case 23 -> Status.TESTS_DO_NOT_COMPILE;
             default -> throw new ChecksCouldNotRun("the compile step exited with " + run.exitCode());
         };
-        return new Compiled(status, job.resolve("out"));
+        List<String> classes = run.output().lines().filter(line -> line.startsWith("CLASS "))
+                .map(line -> line.substring("CLASS ".length())).toList();
+        return new Compiled(status, classes, Map.copyOf(code), Map.copyOf(tests), List.copyOf(checks));
     }
 
     /** Runs check {@code index} in its own JVM; the harness, not the probe, compares the value. */
     boolean passes(Compiled compiled, int index, String expected) {
         Path job = newJob("check-" + index);
-        copy(compiled.code(), job.resolve("code"));
+        write(job.resolve("code"), compiled.code());
         String probe = Probe.className(index);
-        copy(compiled.classes().resolve("probe"), job.resolve("probe"),
-                name -> name.equals(probe + ".class") || name.startsWith(probe + "$"));
-        List<String> command = new ArrayList<>(JAVA);
-        command.addAll(List.of("-cp", "probe:code", Probe.PACKAGE + "." + probe));
-        return Probe.valueIn(run(job, command)).filter(expected::equals).isPresent();
+        write(job.resolve("probe"), Map.of(Probe.PACKAGE + "/" + probe + ".java",
+                Probe.source(index, compiled.checks().get(index).expression())));
+        SandboxResult run = run(job, List.of("sh", "-c", COMPILE_AND_RUN, "sh", "probe", Probe.PACKAGE + "." + probe));
+        return Probe.valueIn(run).filter(expected::equals).isPresent();
     }
 
     /** Runs the original tests; their classes come first, so no class the agent names shop.Tests replaces them. */
     Originals originals(Compiled compiled) {
         Path job = newJob("originals");
-        copy(compiled.code(), job.resolve("code"));
-        copy(compiled.classes().resolve("tests"), job.resolve("tests"));
-        List<String> command = new ArrayList<>(JAVA);
-        command.addAll(List.of("-cp", "tests:code", "shop.Tests"));
-        SandboxResult run = run(job, command);
+        write(job.resolve("code"), compiled.code());
+        write(job.resolve("tests"), compiled.tests());
+        SandboxResult run = run(job, List.of("sh", "-c", COMPILE_AND_RUN, "sh", "tests", "shop.Tests"));
         Set<String> passing = new HashSet<>();
         Set<String> failing = new HashSet<>();
         run.output().lines().forEach(line -> {
@@ -133,7 +141,7 @@ final class Workbench implements AutoCloseable {
             }
         });
         passing.removeAll(failing);
-        return new Originals(Set.copyOf(passing), !run.timedOut());
+        return new Originals(Set.copyOf(passing), !run.timedOut() && run.exitCode() != JAVAC_FAILED);
     }
 
     private SandboxResult run(Path job, List<String> command) {
@@ -158,25 +166,6 @@ final class Workbench implements AutoCloseable {
                 }
                 Files.createDirectories(target.getParent());
                 Files.writeString(target, file.getValue());
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static void copy(Path from, Path to) {
-        copy(from, to, name -> true);
-    }
-
-    /** Regular files only: a link the sandbox left in a folder is never followed. */
-    private static void copy(Path from, Path to, Predicate<String> names) {
-        try (Stream<Path> files = Files.walk(from)) {
-            for (Path file : files.filter(f -> Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)).toList()) {
-                if (names.test(file.getFileName().toString())) {
-                    Path target = to.resolve(from.relativize(file).toString());
-                    Files.createDirectories(target.getParent());
-                    Files.copy(file, target);
-                }
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

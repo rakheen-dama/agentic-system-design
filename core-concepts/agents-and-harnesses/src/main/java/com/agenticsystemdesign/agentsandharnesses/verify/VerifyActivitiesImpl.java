@@ -8,6 +8,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.SandboxUnavailableEx
 import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
 import com.agenticsystemdesign.agentsandharnesses.contracts.VerifyActivities;
 import com.agenticsystemdesign.agentsandharnesses.publish.SnapshotHash;
+import com.agenticsystemdesign.agentsandharnesses.temporal.Heartbeat;
 import com.agenticsystemdesign.agentsandharnesses.verify.Checks.Check;
 import com.agenticsystemdesign.agentsandharnesses.verify.Workbench.ChecksCouldNotRun;
 import com.agenticsystemdesign.agentsandharnesses.verify.Workbench.Compiled;
@@ -58,6 +59,10 @@ public class VerifyActivitiesImpl implements VerifyActivities {
     /** A Java file's path below src/ or test/, plain enough to put on a command line. */
     private static final Pattern JAVA_FILE = Pattern.compile("(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\\.java");
     private static final TypeReference<TreeMap<String, String>> TREE = new TypeReference<>() { };
+    /** Per sandbox job beyond its time limit: create, start, kill, inspect, remove. */
+    private static final long WORST_CASE_DOCKER_SECONDS_PER_JOB = 15;
+    /** Once per verification at most: the first create may pull the image. */
+    private static final long WORST_CASE_PULL_SECONDS = 300;
 
     private final JdbcClient jdbc;
     private final CodeHost codeHost;
@@ -75,12 +80,23 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         this.checks = checks;
         this.scratch = properties.workspace().root().toAbsolutePath().normalize().resolve("verify");
         this.jobTimeoutMillis = properties.sandbox().timeout().toMillis();
+        long worstCase = WORST_CASE_PULL_SECONDS + (4L + checks.mostForOneIssue())
+                * (properties.sandbox().timeout().toSeconds() + WORST_CASE_DOCKER_SECONDS_PER_JOB);
+        if (worstCase > START_TO_CLOSE_SECONDS) {
+            throw new IllegalStateException("a verification could take " + worstCase + " s, more than the "
+                    + START_TO_CLOSE_SECONDS + " s its activity is given: lower agent.sandbox.timeout or the checks");
+        }
     }
 
+    /**
+     * Heartbeats while the checks run, so a dead worker is noticed in seconds and a cancelled run stops the sandbox.
+     * The job label is the activity's own id, the same on every attempt and unique to this activity.
+     */
     @Override
     public Verdict verify(String issueId, String snapshotHash) {
         ActivityInfo activity = Activity.getExecutionContext().getInfo();
-        return verify(issueId, snapshotHash, activity.getWorkflowId() + ":" + activity.getActivityId());
+        String label = activity.getWorkflowId() + ":" + activity.getActivityId();
+        return Heartbeat.whileRunning("verify-" + label, () -> verify(issueId, snapshotHash, label));
     }
 
     /** @param jobLabel the same on every attempt of this activity, so a retry removes a stale attempt's containers */
@@ -131,7 +147,7 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         if (compiled.status() == Status.CODE_DOES_NOT_COMPILE) {
             return notFixed(n, n, 0, "the code does not compile");
         }
-        Optional<String> refusal = PackageRule.refusal(compiled.code());
+        Optional<String> refusal = PackageRule.refusal(compiled.codeClasses());
         if (refusal.isPresent()) {
             return notFixed(n, n, 0, refusal.get());
         }

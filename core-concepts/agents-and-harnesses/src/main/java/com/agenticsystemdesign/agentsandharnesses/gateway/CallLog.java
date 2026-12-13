@@ -47,9 +47,10 @@ class CallLog {
         String detail = "try " + tryNumber + "/" + triesAllowed + (reason == null ? "" : ": " + shorten(reason));
         trace.record(new TraceEvent(runId, TraceEvent.Kind.MODEL_CALL, model, seq, attempt, status, usage, costUsd,
                 detail));
-        log.info("run={} seq={} attempt={} try={}/{} model={} status={} in={} cached={} est={} out={} cost=${} "
-                        + "worst=${} latency={}ms{}", runId, seq, attempt, tryNumber, triesAllowed, model, status,
-                usage.inputTokens(), usage.cachedInputTokens(), usage.estimatedInputTokens(), usage.outputTokens(),
+        log.info("run={} seq={} attempt={} try={}/{} model={} status={} in={} cached={} cacheWrite={} est={} out={} "
+                        + "cost=${} worst=${} latency={}ms{}", runId, seq, attempt, tryNumber, triesAllowed, model,
+                status, usage.inputTokens(), usage.cachedInputTokens(), usage.cacheWriteTokens(),
+                usage.estimatedInputTokens(), usage.outputTokens(),
                 dollars(costUsd), dollars(worstCaseUsd), usage.latencyMs(),
                 reason == null ? "" : " reason=" + shorten(reason));
     }

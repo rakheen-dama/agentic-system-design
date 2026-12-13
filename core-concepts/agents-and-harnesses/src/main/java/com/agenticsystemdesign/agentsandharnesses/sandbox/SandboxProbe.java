@@ -20,9 +20,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * The demo of what the sandbox stops (POST /sandbox/probe). A probe program tries what a hostile or careless test
- * might: write outside its workspace, reach the network, fork without end, run forever. Each attempt runs the way a
- * test does: a fresh container over a fresh throwaway copy, so the report also shows that nothing one run wrote is
- * there for the next.
+ * might: write outside its workspace, fill the disk, reach the network, fork without end, run forever. Each attempt
+ * runs the way a test does: a fresh container over its own copy of the job's folder, so the report also shows that
+ * nothing a run wrote reaches the host folder or the next run.
  */
 @Component
 public class SandboxProbe {
@@ -32,7 +32,7 @@ public class SandboxProbe {
 
     /**
      * @param output         what the probe printed, line by line (kept even when it was killed)
-     * @param workspaceAfter the files in this step's throwaway copy after it ran
+     * @param workspaceAfter the files in this step's host folder after it ran: the probe wrote only its own copy
      */
     public record Step(String name, int exitCode, boolean timedOut, long durationMs, List<String> output,
                        List<String> workspaceAfter) { }

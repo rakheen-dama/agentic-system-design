@@ -43,13 +43,11 @@ import java.util.Optional;
  *   <li>However it ends (even cancelled), saves the outcome with its findings and releases the slot, in a detached
  *       scope that a cancellation can't stop.</li>
  * </ol>
- * Deterministic: workflow time and timers only, no randomness, no config reads (settings the {@code TaskSpec}
- * doesn't carry come from a local activity, recorded in the history, see {@link RunSettings}).
+ * Deterministic: workflow time and timers only, no randomness, no config reads: every setting it uses is frozen in
+ * its {@code TaskSpec}, so a config change can't reach a running (or waiting) run.
  */
 public class AgentRunWorkflowImpl implements AgentRunWorkflow {
 
-    private final RunSettings.Source settingsSource = Workflow.newLocalActivityStub(RunSettings.Source.class,
-            ActivityPolicies.settings());
     private final RecordActivities records = Workflow.newActivityStub(RecordActivities.class,
             ActivityPolicies.records());
     private final AdmissionActivities admission = Workflow.newActivityStub(AdmissionActivities.class,
@@ -61,7 +59,6 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
 
     private TaskSpec spec;
     private String runId;
-    private RunSettings settings;
     private ActiveClock clock;
     private AgentLoop loop;
     private Phase phase = Phase.ADMITTING;
@@ -75,11 +72,9 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
     public RunOutcome run(TaskSpec spec) {
         this.spec = spec;
         this.runId = Workflow.getInfo().getWorkflowId();
-        this.settings = settingsSource.settings();
         this.workspace = new WorkspaceRef(runId, spec.baseRevision(), 0);
         this.clock = new ActiveClock(spec.limits(), CancellationScope.current());
-        this.loop = new AgentLoop(runId, spec.issueId(), spec.scope(), new RunLimits(spec.limits()), settings,
-                workspace, false);
+        this.loop = new AgentLoop(runId, spec.issueId(), spec.scope(), spec.limits(), workspace, false);
 
         CanceledFailure cancelled = null;
         try {
@@ -138,9 +133,14 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
             }
             Optional<Decision> decided = awaitDecision(proposal);
             if (decided.isEmpty()) {
-                end(Status.APPROVAL_EXPIRED, "nobody decided within " + settings.approvalTimeoutSeconds() + " s");
+                end(Status.APPROVAL_EXPIRED, "nobody decided within " + spec.limits().approvalTimeoutSeconds()
+                        + " s");
                 return;
             }
+            clock.countActive(() -> {
+                changes.recordDecision(proposal, decided.get());
+                return null;
+            });
             if (!decided.get().approved()) {
                 end(Status.REJECTED, "rejected by " + decided.get().decidedBy().name() + ": "
                         + decided.get().comment());
@@ -195,7 +195,7 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
         decision = null;
         pendingProposal = proposal;
         phase = Phase.AWAITING_APPROVAL;
-        Workflow.await(Duration.ofSeconds(settings.approvalTimeoutSeconds()), () -> decision != null);
+        Workflow.await(Duration.ofSeconds(spec.limits().approvalTimeoutSeconds()), () -> decision != null);
         pendingProposal = null;
         return Optional.ofNullable(decision);
     }
@@ -222,7 +222,7 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
                     + decision.snapshotHash());
         }
         boolean maintainer = decision.decidedBy().role() == Role.MAINTAINER;
-        boolean suiteBotOnAnEvalRun = spec.eval() && decision.decidedBy().name().equals(settings.suiteBot());
+        boolean suiteBotOnAnEvalRun = spec.eval() && decision.decidedBy().name().equals(spec.suiteBot());
         if (!maintainer && !suiteBotOnAnEvalRun) {
             throw new IllegalArgumentException(decision.decidedBy().name() + " may not decide this proposal");
         }
@@ -238,14 +238,15 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
     @Override
     public RunView view() {
         if (spec == null) {
-            return new RunView(Workflow.getInfo().getWorkflowId(), Phase.ADMITTING, 0, 0, 0, null, null, null, null);
+            return new RunView(Workflow.getInfo().getWorkflowId(), Phase.ADMITTING, 0, 0, 0, null, null, null, null,
+                    null);
         }
         return new RunView(runId, phase, loop.turns(), loop.spentUsd(), clock.activeSeconds(), spec.scope(),
-                phase == Phase.RUNNING ? loop.workspace() : workspace, pendingProposal, outcome);
+                spec.limits(), phase == Phase.RUNNING ? loop.workspace() : workspace, pendingProposal, outcome);
     }
 
     private void end(Status status, String summary) {
-        var findings = new Findings(loop.notes(), loop.lastText(), verdict);
+        var findings = new Findings(loop.notes(), loop.lastText(), verdict, loop.spentUsd());
         outcome = new RunOutcome(status, summary, findings, loop.spentUsd(), loop.turns());
         phase = Phase.FINISHED;
         pendingProposal = null; // a run that ended (even cancelled mid-wait) accepts no decision

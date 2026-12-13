@@ -9,6 +9,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.ToolDefinitions;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolScope;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Trace;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TraceEvent;
+import com.agenticsystemdesign.agentsandharnesses.gateway.TokenEstimator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -28,9 +29,9 @@ import org.springframework.stereotype.Component;
  *   <li><b>Every tool call is followed by its results</b>, never split by a fold; a call with no recorded result
  *       (refused before it ran) gets one saying so.</li>
  *   <li><b>Hysteresis without stored state</b>: the fold is never saved. It is replayed from the record, turn by
- *       turn, with the same rule and each turn's real token count from the trace, so every worker derives the same
- *       fold, and the note changes only on the turn the rule fires again. Like the workspace, the view is derived
- *       state.</li>
+ *       turn, with the same rule and each turn's real token count from the trace ({@link TokenEstimator#ratio}, never
+ *       a process's own calibration), so every worker derives the same fold, and the note changes only on the turn
+ *       the rule fires again. Like the workspace, the view is derived state.</li>
  * </ul>
  */
 @Component
@@ -48,8 +49,12 @@ public class ContextBuilder {
         this.properties = properties;
     }
 
-    /** The view for a model reply to be recorded at {@code replySeq}: built from the record before it. */
-    public ContextView build(String runId, int replySeq, ToolScope scope, boolean subagent) {
+    /**
+     * The view for a model reply to be recorded at {@code replySeq}: built from the record before it.
+     *
+     * @param maxTurns the run's turn cap (frozen with the run): compaction only pays with turns left to earn it back
+     */
+    public ContextView build(String runId, int replySeq, ToolScope scope, boolean subagent, int maxTurns) {
         List<Entry> entries = record.before(runId, replySeq);
         if (entries.isEmpty() || entries.getFirst().seq() != 0) {
             throw new IllegalStateException("run " + runId + " has no task at seq 0");
@@ -58,7 +63,7 @@ public class ContextBuilder {
         List<ChatMessage> prefix = List.of(ChatMessage.system(SystemPrompts.of(subagent)),
                 entries.getFirst().toChatMessage());
         List<Entry> history = entries.subList(1, entries.size());
-        FoldRule rule = foldRule(subagent);
+        FoldRule rule = foldRule(maxTurns);
         Map<Integer, Integer> realInput = realInputBySeq(runId);
 
         // Each earlier reply marks a call that was made; replySeq is the one about to be made.
@@ -84,7 +89,7 @@ public class ContextBuilder {
             }
             Integer real = realInput.get(seq);
             if (real != null) {
-                calibration = TokenEstimate.calibration(real, view.estimatedTokens());
+                calibration = TokenEstimator.ratio(real, view.estimatedTokens());
                 lastReal = real;
             }
         }
@@ -97,9 +102,8 @@ public class ContextBuilder {
                 ? properties.anthropic().contextWindow() : properties.model().contextWindow();
     }
 
-    private FoldRule foldRule(boolean subagent) {
+    private FoldRule foldRule(int maxTurns) {
         AgentProperties.Context context = properties.context();
-        int maxTurns = subagent ? properties.subagent().maxTurns() : properties.limits().maxTurns();
         return new FoldRule(context.compactAt(), context.minTurnsLeftToCompact(), context.minGain(),
                 context.keepRecentExchanges(), window(), maxTurns);
     }
@@ -114,7 +118,7 @@ public class ContextBuilder {
             messages.add(ChatMessage.user(note));
         }
         messages.addAll(history);
-        return new ContextView(tools, prefix, note, foldedThrough, history, TokenEstimate.of(tools, messages),
+        return new ContextView(tools, prefix, note, foldedThrough, history, TokenEstimator.raw(tools, messages),
                 calibration, lastReal);
     }
 

@@ -86,9 +86,13 @@ public final class PathGuard {
         return true;
     }
 
-    /** The path as an error may echo it: printable ASCII only, so the message can't hide anything either. */
-    private static String shown(String path) {
-        return path.replaceAll("[^\\x20-\\x7E]", "?");
+    /**
+     * A path, or any name the model chose, as a message may echo it: printable ASCII only and at most
+     * {@value #MAX_LENGTH} characters, so the message can't hide anything either.
+     */
+    public static String shown(String text) {
+        String printable = String.valueOf(text).replaceAll("[^\\x20-\\x7E]", "?");
+        return printable.length() <= MAX_LENGTH ? printable : printable.substring(0, MAX_LENGTH) + "...";
     }
 
     /** The file a model's path names under {@code workspace}: inside it, and reached through no link. */

@@ -4,6 +4,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Requester;
 import com.agenticsystemdesign.agentsandharnesses.web.Identity;
+import com.agenticsystemdesign.agentsandharnesses.web.RunAccess;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowNotFoundException;
 import io.temporal.client.WorkflowUpdateException;
@@ -37,16 +38,21 @@ public class ApprovalController {
 
     private final Proposals proposals;
     private final Identity identity;
+    private final RunAccess access;
     private final WorkflowClient client;
 
-    public ApprovalController(Proposals proposals, Identity identity, WorkflowClient client) {
+    public ApprovalController(Proposals proposals, Identity identity, RunAccess access, WorkflowClient client) {
         this.proposals = proposals;
         this.identity = identity;
+        this.access = access;
         this.client = client;
     }
 
+    /** The run's pending proposal (or its latest), for the run's requester or a maintainer ({@link RunAccess}). */
     @GetMapping("/proposal")
-    public ResponseEntity<?> proposal(@PathVariable String runId) {
+    public ResponseEntity<?> proposal(@PathVariable String runId,
+                                      @RequestHeader(name = Identity.HEADER, required = false) String user) {
+        access.check(user, runId);
         return proposals.latest(runId).<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElseGet(() -> problem(HttpStatus.NOT_FOUND, "run " + runId + " has no proposal"));
     }

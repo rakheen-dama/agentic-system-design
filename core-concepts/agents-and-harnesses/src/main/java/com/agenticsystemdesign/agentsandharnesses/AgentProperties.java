@@ -68,9 +68,12 @@ public record AgentProperties(
 
     public record Tools(int maxParallel) { }
 
-    /** @param runtime runc (shared kernel) or runsc (gVisor) */
+    /**
+     * @param runtime runc (shared kernel) or runsc (gVisor)
+     * @param disk    the size of the tmpfs a job runs its copy in (its disk cap), e.g. 64m
+     */
     public record Sandbox(String image, String runtime, String user, Duration timeout, String memory, double cpus,
-                          int pidsLimit) { }
+                          int pidsLimit, String disk) { }
 
     public record Workspace(Path root) { }
 

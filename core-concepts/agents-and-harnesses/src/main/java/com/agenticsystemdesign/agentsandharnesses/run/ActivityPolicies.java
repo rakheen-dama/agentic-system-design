@@ -1,15 +1,16 @@
 package com.agenticsystemdesign.agentsandharnesses.run;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskQueues;
+import com.agenticsystemdesign.agentsandharnesses.contracts.VerifyActivities;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
 import io.temporal.activity.ActivityCancellationType;
 import io.temporal.activity.ActivityOptions;
-import io.temporal.activity.LocalActivityOptions;
 import io.temporal.api.enums.v1.ParentClosePolicy;
 import io.temporal.common.RetryOptions;
 import io.temporal.workflow.ChildWorkflowCancellationType;
 import io.temporal.workflow.ChildWorkflowOptions;
 import java.time.Duration;
+import java.util.NoSuchElementException;
 
 /**
  * Every timeout, retry policy and task queue the run's workflows use, in one place. Each one says what happens when
@@ -44,12 +45,16 @@ final class ActivityPolicies {
 
     /**
      * Tool calls. A mistake the model can fix comes back as a result, so only transient failures (code host down,
-     * sandbox busy) reach this policy: retried with backoff, then reported to the model as a failed call.
+     * sandbox down) reach this policy: retried with backoff, five attempts in about 15 s, then answered to the model
+     * as a failed call (an ERROR result). A sandbox that stays down doesn't end the run here: the model can still
+     * read and edit, the verifier needs the sandbox too and says UNVERIFIED (never DONE), and the repair limit and
+     * the turn cap stop a model that keeps calling. Every tool heartbeats, so a dead worker is noticed in 10 s.
      */
     static ActivityOptions tools() {
         return ActivityOptions.newBuilder()
                 .setTaskQueue(TaskQueues.AGENT_RUNS)
                 .setStartToCloseTimeout(Duration.ofMinutes(2))     // the sandbox's own limit is 60 s
+                .setHeartbeatTimeout(Duration.ofSeconds(10))
                 .setRetryOptions(RetryOptions.newBuilder()
                         .setInitialInterval(Duration.ofSeconds(1))
                         .setBackoffCoefficient(2)
@@ -59,11 +64,17 @@ final class ActivityPolicies {
                 .build();
     }
 
-    /** The verifier, on its own queue and worker. A verifier that can't run gives UNVERIFIED, never a pass. */
+    /**
+     * The verifier, on its own queue and worker. Its start-to-close comes from its worst case
+     * ({@link VerifyActivities#START_TO_CLOSE_SECONDS}); it heartbeats, so a dead worker is noticed in 10 s. A sandbox
+     * that is down gives UNVERIFIED at once (no retry), and a verify that fails for good is UNVERIFIED too: never a
+     * pass.
+     */
     static ActivityOptions verify() {
         return ActivityOptions.newBuilder()
                 .setTaskQueue(TaskQueues.VERIFICATION)
-                .setStartToCloseTimeout(Duration.ofMinutes(5))
+                .setStartToCloseTimeout(Duration.ofSeconds(VerifyActivities.START_TO_CLOSE_SECONDS))
+                .setHeartbeatTimeout(Duration.ofSeconds(10))
                 .setRetryOptions(RetryOptions.newBuilder()
                         .setInitialInterval(Duration.ofSeconds(2))
                         .setMaximumInterval(Duration.ofSeconds(30))
@@ -75,7 +86,8 @@ final class ActivityPolicies {
     /**
      * Snapshot, proposal, publish, rebase. Each is idempotent (by content hash or by the publish key
      * {@code runId:hash}), so they may be retried many times: a publish that committed and then crashed finds its
-     * own publication on the next attempt.
+     * own publication on the next attempt. A harness bug (a snapshot or revision that doesn't exist, a tree that
+     * can't be rebuilt, a path that isn't plain) fails the same way on every attempt, so it is not retried.
      */
     static ActivityOptions changes() {
         return ActivityOptions.newBuilder()
@@ -86,6 +98,8 @@ final class ActivityPolicies {
                         .setBackoffCoefficient(2)
                         .setMaximumInterval(Duration.ofSeconds(30))
                         .setMaximumAttempts(10)
+                        .setDoNotRetry(NoSuchElementException.class.getName(), IllegalStateException.class.getName(),
+                                IllegalArgumentException.class.getName())
                         .build())
                 .build();
     }
@@ -117,13 +131,6 @@ final class ActivityPolicies {
                         .setInitialInterval(Duration.ofSeconds(1))
                         .setMaximumInterval(Duration.ofSeconds(30))
                         .build())
-                .build();
-    }
-
-    /** The settings read on a run's first step: a local activity, recorded in the history as a marker. */
-    static LocalActivityOptions settings() {
-        return LocalActivityOptions.newBuilder()
-                .setStartToCloseTimeout(Duration.ofSeconds(5))
                 .build();
     }
 

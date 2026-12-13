@@ -51,14 +51,14 @@ class ContextViewHardeningTest {
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false)); // a retried activity
         var writer = new RecordWriter(record, runId, "ignored: seq 0 is taken");
 
-        ContextView first = contexts.build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView first = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
         writer.read("src/shop/Checkout.java", text(1_500));
-        ContextView second = contexts.build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView second = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
         for (int i = 0; i < 12; i++) {
             writer.read("src/shop/File" + i + ".java", text(2_000));
         }
-        ContextView folded = contexts.build(runId, writer.nextSeq(), SCOPE, false);
-        ContextView onAnotherWorker = builder(properties()).build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView folded = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
+        ContextView onAnotherWorker = builder(properties()).build(runId, writer.nextSeq(), SCOPE, false, 20);
 
         assertThat(folded.progressNote()).as("the long run was compacted").isNotNull();
         assertThat(List.of(second.prefixBytes(), folded.prefixBytes(), onAnotherWorker.prefixBytes()))
@@ -82,7 +82,7 @@ class ContextViewHardeningTest {
             writer.read("src/shop/File" + i + ".java", text(400));
         }
 
-        ContextView view = contexts.build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView view = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
 
         assertThat(view.progressNote()).isNull();
         assertThat(view.history()).hasSize(6);
@@ -97,7 +97,7 @@ class ContextViewHardeningTest {
         }
         writer.parallelReads(5, 2_300).parallelReads(5, 2_300); // the newest two exchanges hold the bulk
 
-        ContextView view = contexts.build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView view = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
 
         assertThat(view.calibratedTokens()).as("over the threshold").isGreaterThan((int) THRESHOLD_TOKENS);
         assertThat(view.progressNote()).as("folding three small reads isn't worth a cache miss").isNull();
@@ -110,11 +110,11 @@ class ContextViewHardeningTest {
         for (int i = 0; i < 16; i++) {
             writer.read("src/shop/File" + i + ".java", text(600));
         }
-        writer.parallelReads(4, 1_400).parallelReads(4, 1_400); // only the last turn crosses the threshold
+        writer.parallelReads(4, 900).parallelReads(4, 900); // only the last turn crosses the threshold
         assertThat(writer.turns()).isEqualTo(18);
 
-        ContextView turn19Of20 = contexts.build(runId, writer.nextSeq(), SCOPE, false);
-        ContextView turn19Of21 = builder(properties(21)).build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView turn19Of20 = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
+        ContextView turn19Of21 = contexts.build(runId, writer.nextSeq(), SCOPE, false, 21);
 
         assertThat(turn19Of20.calibratedTokens()).isGreaterThan((int) THRESHOLD_TOKENS);
         assertThat(turn19Of20.progressNote()).as("2 turns left can't earn back a cache miss").isNull();
@@ -135,13 +135,13 @@ class ContextViewHardeningTest {
                 List.of("3 passed, 1 failed\nok   money.rounding\nFAIL checkout.discount_save10: expected 90.00 but was -895.01"));
         writer.harness("You called read_file with the same arguments 3 times. Try something else.");
         for (int i = 0; i < 7; i++) {
-            writer.read("src/shop/File" + i + ".java", text(2_000));
+            writer.read("src/shop/File" + i + ".java", text(1_750));
         }
-        ContextView before = contexts.build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView before = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
         writer.read("src/shop/Invoice.java", text(2_000));
         List<RunRecord.Entry> recordBefore = record.all(runId);
 
-        ContextView folded = contexts.build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView folded = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
 
         assertThat(before.progressNote()).as("turn 11 is still under the threshold").isNull();
         assertThat(folded.progressNote()).as("turn 12 is over it").isNotNull()
@@ -158,7 +158,7 @@ class ContextViewHardeningTest {
 
         // Hysteresis: next turn, the same note (and so the same cached bytes up to it), not a new fold.
         writer.read("src/shop/Receipt.java", text(200));
-        ContextView next = contexts.build(runId, writer.nextSeq(), SCOPE, false);
+        ContextView next = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20);
         assertThat(next.progressNote()).isEqualTo(folded.progressNote());
         assertThat(next.foldedThroughSeq()).isEqualTo(folded.foldedThroughSeq());
         assertThat(next.messages().subList(0, folded.messages().size())).isEqualTo(folded.messages());
@@ -175,12 +175,12 @@ class ContextViewHardeningTest {
             }
         }
         int lastReplySeq = 15;
-        ContextView lastTurn = contexts.build(calibratedRunId, lastReplySeq, SCOPE, false);
+        ContextView lastTurn = contexts.build(calibratedRunId, lastReplySeq, SCOPE, false, 20);
         trace.record(new TraceEvent(calibratedRunId, TraceEvent.Kind.MODEL_CALL, "scripted", lastReplySeq, 1, "ok",
-                new Usage((int) (lastTurn.estimatedTokens() * 1.5), 30, 0, 0, 900), 0.001, ""));
+                new Usage((int) (lastTurn.estimatedTokens() * 1.5), 30, 0, 0, 0, 900), 0.001, ""));
 
-        ContextView estimated = contexts.build(runId, 17, SCOPE, false);
-        ContextView calibrated = contexts.build(calibratedRunId, 17, SCOPE, false);
+        ContextView estimated = contexts.build(runId, 17, SCOPE, false, 20);
+        ContextView calibrated = contexts.build(calibratedRunId, 17, SCOPE, false, 20);
 
         assertThat(estimated.estimatedTokens()).isLessThan((int) THRESHOLD_TOKENS);
         assertThat(estimated.progressNote()).isNull();
@@ -198,7 +198,7 @@ class ContextViewHardeningTest {
         writer.turn("", List.of(read, logs), List.of("class Checkout {}"));
         writer.harness("read_prod_logs is not available to this run.");
 
-        List<ChatMessage> messages = contexts.build(runId, writer.nextSeq(), SCOPE, false).messages();
+        List<ChatMessage> messages = contexts.build(runId, writer.nextSeq(), SCOPE, false, 20).messages();
 
         assertEveryCallIsAnswered(messages);
         assertThat(messages.get(4).content()).isEqualTo("No result: the harness did not run this call.");

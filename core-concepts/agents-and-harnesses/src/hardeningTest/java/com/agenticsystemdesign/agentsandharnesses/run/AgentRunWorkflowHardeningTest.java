@@ -18,6 +18,7 @@ import static org.assertj.core.data.Offset.offset;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
+import com.agenticsystemdesign.agentsandharnesses.contracts.HarnessResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurnRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult;
@@ -29,6 +30,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolName;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
+import com.agenticsystemdesign.agentsandharnesses.support.Specs;
 import io.temporal.api.enums.v1.EventType;
 import io.temporal.api.enums.v1.ParentClosePolicy;
 import io.temporal.client.WorkflowUpdateException;
@@ -113,7 +115,7 @@ class AgentRunWorkflowHardeningTest {
         // On an eval run, the suite bot's approval is the one that counts.
         TaskSpec eval = fix("eval");
         eval = new TaskSpec(eval.taskId(), eval.issueId(), eval.requester(), eval.audience(), eval.scope(),
-                eval.limits(), eval.baseRevision(), true);
+                eval.limits(), eval.baseRevision(), true, eval.suiteBot());
         AgentRunWorkflow evalRun = env.start(eval);
         env.awaitView(evalRun, v -> v.phase() == Phase.AWAITING_APPROVAL);
         evalRun.decide(new Decision("h-r1-1", SUITE_BOT, true, "suite"));
@@ -157,7 +159,7 @@ class AgentRunWorkflowHardeningTest {
     @Test
     void theHardDeadlineCancelsTheModelCallInFlightAndTheFindingsAreKept() {
         // Real seconds: time skipping stands still while an activity runs.
-        Limits limits = new Limits(20, 1, 3, 0.50, 3, 5, 3, 1024);
+        Limits limits = Specs.limits(20, 1, 3, 0.50);
         env.tools.delay(1500);
         env.model.script(calls(call("read_file", "{\"path\":\"src/shop/Checkout.java\"}")), new RunFakes.Slow());
         AgentRunWorkflow run = env.start(investigation("deadline", limits, ToolName.READ_FILE,
@@ -187,7 +189,7 @@ class AgentRunWorkflowHardeningTest {
 
     @Test
     void theRunStopsWhenItsBudgetIsSpentAndACallThatNeverReturnedIsChargedAllItCouldSpend() {
-        Limits budget = new Limits(20, 180, 240, 0.10, 3, 5, 3, 1024);
+        Limits budget = Specs.limits(20, 180, 240, 0.10);
         env.model.script(calls(0.06, call("read_file", "{\"path\":\"a\"}")),
                 calls(0.05, call("read_file", "{\"path\":\"b\"}")));
         RunOutcome spent = result(env.start(investigation("spent", budget, ToolName.READ_FILE)));
@@ -250,13 +252,17 @@ class AgentRunWorkflowHardeningTest {
         // Three refusals in a row hit the repair limit.
         assertThat(outcome.status()).isEqualTo(Status.INCOMPLETE);
         assertThat(outcome.summary()).contains("REPAIR_LIMIT");
-        // Only the call in scope was ever scheduled; the refusals are notes to the model, not activities.
+        // Only the call in scope was ever scheduled; each refusal is a tool result the next model turn records.
         assertThat(env.scheduledActivities("scope")).filteredOn(t -> t.startsWith("Model") || t.startsWith("Tool"))
                 .containsExactly("ModelNextTurn", "ToolRun", "ModelNextTurn", "ModelNextTurn", "ModelNextTurn");
         assertThat(env.tools.requests).extracting(r -> r.call().name()).containsExactly("read_file");
         List<ModelTurnRequest> requests = env.model.requests("scope");
-        assertThat(requests.get(1).harnessNotes()).containsExactly("call_1_1 read_prod_logs: refused, not a tool"
-                + " of this run");
+        assertThat(requests.get(1).toolResults()).containsExactly(new HarnessResult("call_1_1", "read_prod_logs",
+                "Refused: read_prod_logs is not a tool of this run."));
+        assertThat(requests.get(1).harnessNotes()).isEmpty();
+        // Seqs: reply 1, the read 2; the refusal's result 3, then the reply 4.
+        assertThat(requests.get(1).seq()).isEqualTo(3);
+        assertThat(requests.get(2).seq()).isEqualTo(5);
         // The model is only ever offered the scope fixed at intake.
         assertThat(requests).allMatch(r -> r.scope().tools().equals(java.util.Set.of(ToolName.READ_FILE,
                 ToolName.FINISH_TASK)) && r.scope().destination() == null);
@@ -264,9 +270,6 @@ class AgentRunWorkflowHardeningTest {
 
     @Test
     void readOnlyCallsOfOneTurnRunAsParallelActivitiesAndAnEditRunsAlone() {
-        env.close();
-        env = new RunTestEnvironment(new RunSettings(2, Duration.ofDays(7).toSeconds(), "suite-bot", 6, 0.3,
-                1200));
         env.tools.delay(200);
         env.model.script(
                 calls(call("read_file", "{\"path\":\"a\"}"), call("read_file", "{\"path\":\"b\"}"),
@@ -274,7 +277,8 @@ class AgentRunWorkflowHardeningTest {
                 calls(call("read_file", "{\"path\":\"a\"}"), call("edit_file", "{\"path\":\"a\"}"),
                         call("read_file", "{\"path\":\"a\"}")),
                 finishes("done"));
-        RunOutcome outcome = result(env.start(investigation("parallel", limits(), ToolName.READ_FILE,
+        RunOutcome outcome = result(env.start(investigation("parallel", RunTestEnvironment.with(limits(), 2, 1200),
+                ToolName.READ_FILE,
                 ToolName.SEARCH_CODE, ToolName.EDIT_FILE, ToolName.FINISH_TASK)));
 
         assertThat(outcome.status()).isEqualTo(Status.DONE);
@@ -295,18 +299,17 @@ class AgentRunWorkflowHardeningTest {
 
     @Test
     void theSubagentAnswersReadOnlyWithinItsSliceAndItsFindingsAreCapped() {
-        env.close();
-        env = new RunTestEnvironment(new RunSettings(4, Duration.ofDays(7).toSeconds(), "suite-bot", 6, 0.3, 60));
         env.model.script(calls(0.10, call("investigate", "{\"question\":\"who calls apply?\"}")),
                 finishes("found it"));
         env.model.scriptSubagent(
                 calls(call("read_file", "{\"path\":\"src/shop/Checkout.java\"}"), call("edit_file", "{}")),
                 says("Checkout calls DiscountPolicy.apply twice, so the discount is taken twice from the total"));
-        RunOutcome outcome = result(env.start(investigation("parent", limits(), ToolName.READ_FILE,
+        RunOutcome outcome = result(env.start(investigation("parent", RunTestEnvironment.with(limits(), 4, 60),
+                ToolName.READ_FILE,
                 ToolName.INVESTIGATE, ToolName.FINISH_TASK)));
 
         assertThat(outcome.status()).isEqualTo(Status.DONE);
-        String child = "parent-investigate-1";
+        String child = "parent~investigate-1";
         List<ModelTurnRequest> childTurns = env.model.requests(child);
         // Read-only tools, no destination, a 30% slice of what was left (0.40), its own record.
         assertThat(childTurns).allMatch(r -> r.subagent() && r.scope().tools().equals(java.util.Set.of(
@@ -317,11 +320,15 @@ class AgentRunWorkflowHardeningTest {
         // It read the parent's workspace and could not edit it.
         assertThat(env.tools.requests).filteredOn(r -> r.runId().equals(child))
                 .allMatch(r -> r.workspace().editsRunId().equals("parent") && r.call().name().equals("read_file"));
-        // Its findings reached the parent's next turn, capped; the slice was charged to the parent.
-        String findings = env.model.requests("parent").get(1).harnessNotes().getFirst();
-        assertThat(findings).startsWith("call_1_1 investigate findings: Checkout calls DiscountPolicy.apply twice");
-        assertThat(findings.length()).isLessThan(60 + 60);
-        assertThat(outcome.spendUsd()).isCloseTo(0.10 + 0.12 + 0.001, offset(1e-9));
+        // Its refused edit was answered with a tool result too, on its own next turn.
+        assertThat(childTurns.get(1).toolResults()).extracting(HarnessResult::callId).containsExactly("call_1_2");
+        // Its findings reached the parent's next turn as the investigate call's result, capped; the parent was
+        // charged what the child spent (two turns at 0.001), not its whole 0.12 slice.
+        HarnessResult findings = env.model.requests("parent").get(1).toolResults().getFirst();
+        assertThat(findings.callId()).isEqualTo("call_1_1");
+        assertThat(findings.text()).startsWith("Findings: Checkout calls DiscountPolicy.apply twice");
+        assertThat(findings.text().length()).isLessThan(60 + 60);
+        assertThat(outcome.spendUsd()).isCloseTo(0.10 + 0.002 + 0.001, offset(1e-9));
         var started = env.events("parent", EventType.EVENT_TYPE_START_CHILD_WORKFLOW_EXECUTION_INITIATED);
         assertThat(started).hasSize(1);
         assertThat(started.getFirst().getStartChildWorkflowExecutionInitiatedEventAttributes().getParentClosePolicy())

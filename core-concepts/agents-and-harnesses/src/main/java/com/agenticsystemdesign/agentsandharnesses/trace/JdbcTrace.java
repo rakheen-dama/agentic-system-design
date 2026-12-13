@@ -32,10 +32,12 @@ public class JdbcTrace implements Trace {
         Usage u = e.usage() == null ? Usage.NONE : e.usage();
         jdbc.sql("""
                         insert into trace_events (run_id, kind, name, seq, attempt, status, latency_ms, input_tokens,
-                                                  output_tokens, cached_tokens, estimated_tokens, cost_usd, detail)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                                                  output_tokens, cached_tokens, cache_write_tokens, estimated_tokens,
+                                                  cost_usd, detail)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(e.runId(), e.kind().name(), e.name(), e.seq(), e.attempt(), e.status(), u.latencyMs(),
-                        u.inputTokens(), u.outputTokens(), u.cachedInputTokens(), u.estimatedInputTokens(),
+                        u.inputTokens(), u.outputTokens(), u.cachedInputTokens(), u.cacheWriteTokens(),
+                        u.estimatedInputTokens(),
                         BigDecimal.valueOf(e.costUsd()).setScale(COST_SCALE, RoundingMode.CEILING), e.detail())
                 .update();
     }
@@ -44,13 +46,14 @@ public class JdbcTrace implements Trace {
     public List<TraceEvent> events(String runId) {
         return jdbc.sql("""
                         select run_id, kind, name, seq, attempt, status, latency_ms, input_tokens, output_tokens,
-                               cached_tokens, estimated_tokens, cost_usd, detail
+                               cached_tokens, cache_write_tokens, estimated_tokens, cost_usd, detail
                         from trace_events where run_id = ? order by id""")
                 .param(runId)
                 .query((rs, n) -> new TraceEvent(rs.getString("run_id"), TraceEvent.Kind.valueOf(rs.getString("kind")),
                         rs.getString("name"), rs.getInt("seq"), rs.getInt("attempt"), rs.getString("status"),
                         new Usage(rs.getInt("input_tokens"), rs.getInt("output_tokens"), rs.getInt("cached_tokens"),
-                                rs.getInt("estimated_tokens"), rs.getLong("latency_ms")),
+                                rs.getInt("cache_write_tokens"), rs.getInt("estimated_tokens"),
+                                rs.getLong("latency_ms")),
                         rs.getBigDecimal("cost_usd").doubleValue(), rs.getString("detail")))
                 .list();
     }

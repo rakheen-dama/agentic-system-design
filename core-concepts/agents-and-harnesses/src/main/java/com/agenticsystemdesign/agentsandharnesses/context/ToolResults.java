@@ -3,7 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.context;
 import java.util.Optional;
 
 /**
- * Seam between the tool activity (tools package, WP3) and the run record (WP2): where tool results go. Results never
+ * Seam between the tool activity (tools package) and the run record: where tool results go. Results never
  * travel through workflow history; the workflow only sees a {@code ToolOutcome}.
  */
 public interface ToolResults {

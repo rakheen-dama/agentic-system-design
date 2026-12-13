@@ -145,7 +145,7 @@ public class OllamaModel implements ModelAdapter {
             calls.add(new ToolCall(id.isBlank() ? null : id, function.path("name").asString(""), argumentsJson));
         }
         var usage = new Usage(reply.path("prompt_eval_count").asInt(0), reply.path("eval_count").asInt(0),
-                reply.path("prompt_eval_cached_count").asInt(0), 0, 0);
+                reply.path("prompt_eval_cached_count").asInt(0), 0, 0, 0); // Ollama reports no cache writes
         return new ModelReply(message.path("content").asString(""), calls, usage,
                 reply.path("done_reason").asString(""));
     }

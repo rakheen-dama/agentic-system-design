@@ -24,14 +24,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Guarantee: code the agent wrote runs with no network, no host access beyond its throwaway copy, no persistence,
- * and is killed at its time limit. Each job is a fresh container, made with the docker CLI so the whole policy is
- * on screen:
+ * Guarantee: code the agent wrote runs with no network, no host access, no persistence and a capped disk, and is
+ * killed at its time limit. Each job is a fresh container, made with the docker CLI so the whole policy is on screen:
  * <pre>
  * docker create --label asd.sandbox.job=&lt;job&gt; --network none --read-only --tmpfs /tmp
- *     --cap-drop ALL --security-opt no-new-privileges --pids-limit --memory --memory-swap --cpus
- *     --user 65534 --runtime runc --mount type=bind,src=&lt;copy&gt;,dst=/workspace
- *     eclipse-temurin:25-jdk-alpine timeout -s KILL &lt;limit + 5s&gt; &lt;command&gt;
+ *     --tmpfs /workspace:size=&lt;disk&gt; --cap-drop ALL --security-opt no-new-privileges --pids-limit --memory
+ *     --memory-swap --cpus --user 65534 --runtime runc --mount type=bind,src=&lt;job dir&gt;,dst=/job,readonly
+ *     eclipse-temurin:25-jdk-alpine sh -c 'cp -R /job/. /workspace/ &amp;&amp; exec "$@"' sh
+ *     timeout -s KILL &lt;limit + 5s&gt; &lt;command&gt;
  * docker start --attach &lt;container&gt;
  * docker inspect &lt;container&gt;; docker rm --force &lt;container&gt;
  * </pre>
@@ -45,11 +45,13 @@ import org.springframework.stereotype.Component;
  *       the backstop if this JVM dies first.</li>
  *   <li>Every job's container is removed when it ends, however it ends. Every container carries its job's label;
  *       before a job starts, any container with the same label is removed: a crashed or retried attempt's.</li>
+ *   <li>The job's directory is mounted read-only; the command runs on a copy of it in a tmpfs capped at
+ *       {@code agent.sandbox.disk} (which also counts against the container's memory). A job that writes past the
+ *       cap gets "no space left on device", and nothing it writes reaches the host: its only output is what it
+ *       prints.</li>
  * </ul>
- * Laptop gaps: runc shares the host's kernel, so a kernel exploit escapes; and the bind-mounted copy has no disk
- * quota, so a job can write to the host disk until its time limit. Production runs each job in a microVM
- * (Firecracker) or gVisor ({@code agent.sandbox.runtime=runsc}) with egress denied. On native Linux, uid 65534 can't
- * write a bind mount owned by the host user; Docker Desktop maps it (plan, "WP0 findings").
+ * Laptop gap: runc shares the host's kernel, so a kernel exploit escapes. Production runs each job in a microVM
+ * (Firecracker) or gVisor ({@code agent.sandbox.runtime=runsc}) with egress denied.
  */
 @Component
 public class DockerSandbox implements Sandbox {
@@ -90,15 +92,17 @@ public class DockerSandbox implements Sandbox {
         List<String> args = new ArrayList<>(List.of("create", "--name", container,
                 "--label", JOB_LABEL + "=" + label,
                 "--network", "none",                                     // no DNS, no sockets out
-                "--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=64m", // only /workspace and /tmp are writable
+                "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m", // only /tmp and the copy are writable
+                "--tmpfs", "/workspace:rw,noexec,nosuid,nodev,mode=1777,size=" + config.disk(), // the disk cap
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                 "--pids-limit", String.valueOf(config.pidsLimit()),      // a fork bomb hits the cap
                 "--memory", memory, "--memory-swap", memory, "--cpus", String.valueOf(config.cpus()),
                 "--user", config.user(),
                 "--runtime", config.runtime(),
                 "--env", "HOME=/tmp",
-                "--mount", "type=bind,src=" + copy + ",dst=/workspace", "--workdir", "/workspace",
+                "--mount", "type=bind,src=" + copy + ",dst=/job,readonly", "--workdir", "/workspace",
                 config.image(),
+                "sh", "-c", "cp -R /job/. /workspace/ && exec \"$@\"", "sh", // run on a copy inside the cap
                 "timeout", "-s", "KILL", String.valueOf(Math.ceilDiv(job.timeoutMillis(), 1000) + 5)));
         args.addAll(job.command());
         Call created;

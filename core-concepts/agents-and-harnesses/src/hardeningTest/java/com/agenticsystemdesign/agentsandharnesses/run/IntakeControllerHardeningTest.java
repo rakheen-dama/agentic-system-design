@@ -20,7 +20,9 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.ToolName;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolScope;
 import com.agenticsystemdesign.agentsandharnesses.fixtures.Issues;
 import com.agenticsystemdesign.agentsandharnesses.policy.ToolPolicy;
+import com.agenticsystemdesign.agentsandharnesses.contracts.RunIds;
 import com.agenticsystemdesign.agentsandharnesses.web.Identity;
+import com.agenticsystemdesign.agentsandharnesses.web.RunAccess;
 import io.temporal.api.enums.v1.EventType;
 import io.temporal.common.converter.GlobalDataConverter;
 import java.time.Duration;
@@ -41,8 +43,10 @@ class IntakeControllerHardeningTest {
 
     private final AgentProperties properties = new AgentProperties(null, null, null, null, 0.25, null, null, null,
             null, new AgentProperties.Limits(12, Duration.ofMinutes(2), Duration.ofMinutes(3), 3, 5, 3, 512),
-            null, null, null, null, null, new AgentProperties.Approval(Duration.ofDays(7), "shop/fixes"),
-            new AgentProperties.People(List.of("ana"), List.of("tom"), "suite-bot"), null, null);
+            null, new AgentProperties.Tools(2), null, null, null,
+            new AgentProperties.Approval(Duration.ofDays(7), "shop/fixes"),
+            new AgentProperties.People(List.of("ana"), List.of("tom"), "suite-bot"),
+            new AgentProperties.Subagent(6, 0.3, 1200), null);
 
     /** Maintainers on a private issue may edit; anything else reads. No proposals here, so a run ends at once. */
     private final ToolPolicy policy = (requester, audience) -> new ToolScope(
@@ -68,7 +72,8 @@ class IntakeControllerHardeningTest {
     };
 
     private final MockMvc http = MockMvcBuilders.standaloneSetup(new IntakeController(env.client,
-            new Identity(properties), new Issues(), policy, codeHost, properties)).build();
+            new Identity(properties), new RunAccess(new Identity(properties)), new Issues(), policy, codeHost,
+            properties)).build();
 
     @AfterEach
     void close() {
@@ -96,7 +101,7 @@ class IntakeControllerHardeningTest {
         submit("ana", "k1", "ISSUE-101").andExpect(status().isAccepted())      // while it runs: the same run
                 .andExpect(jsonPath("$.runId").value("run-ana-k1"));
         await().atMost(Duration.ofSeconds(20)).until(() -> env.model.inFlight() == 1);
-        http.perform(get("/runs/run-ana-k1")).andExpect(status().isOk())
+        http.perform(get("/runs/run-ana-k1").header(Identity.HEADER, "ana")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("RUNNING"))
                 .andExpect(jsonPath("$.workspace.baseRevision").value("r7"));
 
@@ -113,8 +118,11 @@ class IntakeControllerHardeningTest {
                 TaskSpec.class);
         assertThat(spec.requester().role()).isEqualTo(Role.MAINTAINER);
         assertThat(spec.scope().tools()).contains(ToolName.EDIT_FILE);
-        assertThat(spec.limits()).isEqualTo(new Limits(12, 120, 180, 0.25, 3, 5, 3, 512));
+        assertThat(spec.limits()).isEqualTo(new Limits(12, 120, 180, 0.25, 3, 5, 3, 512, 2,
+                Duration.ofDays(7).toSeconds(), new Limits.Subagent(6, 0.3, 1200)));
         assertThat(spec.baseRevision()).isEqualTo("r7");
+        assertThat(spec.suiteBot()).isEqualTo("suite-bot");
+        assertThat(spec.eval()).isFalse();
     }
 
     @Test
@@ -125,12 +133,18 @@ class IntakeControllerHardeningTest {
         submit("ana", "has spaces", "ISSUE-101").andExpect(status().isBadRequest());
         submit("ana", "ops-x", "ISSUE-101").andExpect(status().isBadRequest());  // run-ana-ops-x would be ambiguous
         submit("ana", "k2", "ISSUE-999").andExpect(status().isNotFound());
-        http.perform(get("/runs/run-nobody")).andExpect(status().isNotFound());
-        // Only the run's requester or a maintainer may cancel it.
+        http.perform(get("/runs/run-nobody-k1").header(Identity.HEADER, "ana")).andExpect(status().isNotFound());
+        // Only the run's requester or a maintainer may see or cancel it; a subagent counts as its parent run.
+        http.perform(get("/runs/run-ana-k1")).andExpect(status().isForbidden());
+        http.perform(get("/runs/run-ana-k1").header(Identity.HEADER, "tom")).andExpect(status().isForbidden());
+        http.perform(get("/runs/run-ana-k1~investigate-1").header(Identity.HEADER, "tom"))
+                .andExpect(status().isForbidden());
+        http.perform(get("/runs/run-tom-k1").header(Identity.HEADER, "tom")).andExpect(status().isNotFound());
         http.perform(post("/runs/run-ana-k1/cancel").header(Identity.HEADER, "tom"))
                 .andExpect(status().isForbidden());
         http.perform(post("/runs/run-tom-k1/cancel").header(Identity.HEADER, "tom"))
                 .andExpect(status().isNotFound());  // allowed; there is just no such run
-        assertThat(IntakeController.requesterOf("run-dana-ops-k1")).isEqualTo("dana-ops");
+        assertThat(RunIds.requesterOf("run-dana-ops-k1")).isEqualTo("dana-ops");
+        assertThat(RunIds.requesterOf("run-dana-ops-k1~investigate-2")).isEqualTo("dana-ops");
     }
 }

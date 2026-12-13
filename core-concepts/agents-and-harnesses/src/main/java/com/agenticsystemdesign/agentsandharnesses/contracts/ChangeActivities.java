@@ -13,6 +13,12 @@ public interface ChangeActivities {
     void saveProposal(Proposal proposal);
 
     /**
+     * Records a maintainer's accepted decision on the proposal (APPROVED or REJECTED, by whom, why), so the proposal
+     * a reader is shown never stays PENDING after it was decided. Idempotent per (run, hash).
+     */
+    void recordDecision(Proposal proposal, Decision decision);
+
+    /**
      * Publishes the approved snapshot to the proposal's destination, only if the destination is still at the
      * approved base (compare-and-set), at most once per {@code idempotencyKey} ({@code runId:snapshotHash}).
      *

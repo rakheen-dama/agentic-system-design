@@ -7,7 +7,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.ToolScope;
 import java.util.EnumSet;
 
 /**
- * Seam between the policy (WP3) and intake (WP6): which tools a run gets, decided by code from who asked and who can
+ * Seam between the policy and intake: which tools a run gets, decided by code from who asked and who can
  * read the issue, once, at intake. Nothing the model reads can change it.
  */
 public interface ToolPolicy {

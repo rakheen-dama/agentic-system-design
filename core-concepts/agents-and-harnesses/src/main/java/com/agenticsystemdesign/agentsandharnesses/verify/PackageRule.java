@@ -1,14 +1,9 @@
 package com.agenticsystemdesign.agentsandharnesses.verify;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * javac doesn't tie a file's folder to its package: a file under src/shop can declare {@code package harness;} and
@@ -32,21 +27,15 @@ final class PackageRule {
     private PackageRule() {
     }
 
-    /** @param classes the output directory of the agent's code, compiled on its own */
-    static Optional<String> refusal(Path classes) {
-        try (Stream<Path> files = Files.walk(classes)) {
-            List<String> paths = files.filter(Files::isRegularFile)
-                    .map(f -> classes.relativize(f).toString().replace('\\', '/')).toList();
-            for (String path : paths) {
-                var match = CLASS_FILE.matcher(path);
-                if (!match.matches() || !allowed(match.group(1))) {
-                    return Optional.of(MESSAGE);
-                }
+    /** @param classFiles every file javac wrote for the agent's code, compiled on its own (shop/Checkout.class) */
+    static Optional<String> refusal(List<String> classFiles) {
+        for (String path : classFiles) {
+            var match = CLASS_FILE.matcher(path);
+            if (!match.matches() || !allowed(match.group(1))) {
+                return Optional.of(MESSAGE);
             }
-            return Optional.empty();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
+        return Optional.empty();
     }
 
     private static boolean allowed(String binaryName) {

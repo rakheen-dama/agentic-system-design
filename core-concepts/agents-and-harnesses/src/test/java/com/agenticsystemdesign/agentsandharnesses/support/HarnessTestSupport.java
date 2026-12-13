@@ -1,19 +1,11 @@
 package com.agenticsystemdesign.agentsandharnesses.support;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
-import com.agenticsystemdesign.agentsandharnesses.contracts.Audience;
-import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
-import com.agenticsystemdesign.agentsandharnesses.contracts.Requester;
-import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskQueues;
-import com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec;
-import com.agenticsystemdesign.agentsandharnesses.contracts.ToolName;
-import com.agenticsystemdesign.agentsandharnesses.contracts.ToolScope;
 import com.agenticsystemdesign.agentsandharnesses.temporal.Workers;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.testing.TestWorkflowEnvironment;
-import java.util.EnumSet;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,15 +46,5 @@ public abstract class HarnessTestSupport {
                 .setTaskQueue(TaskQueues.AGENT_RUNS)
                 .setWorkflowId(taskId)
                 .build());
-    }
-
-    /** ana (a maintainer) on a private issue, with the plan's default limits and every tool a maintainer gets. */
-    protected static TaskSpec maintainerTask(String taskId, String issueId) {
-        return new TaskSpec(taskId, issueId, new Requester("ana", Role.MAINTAINER), Audience.PRIVATE,
-                new ToolScope(EnumSet.allOf(ToolName.class), "shop/fixes"), defaultLimits(), "r1", false);
-    }
-
-    protected static Limits defaultLimits() {
-        return new Limits(20, 180, 240, 0.50, 3, 5, 3, 1024);
     }
 }

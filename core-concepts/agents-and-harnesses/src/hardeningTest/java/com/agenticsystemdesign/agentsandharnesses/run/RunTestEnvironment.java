@@ -22,6 +22,7 @@ import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
 import io.temporal.testing.TestWorkflowEnvironment;
 import io.temporal.testing.WorkflowReplayer;
+import com.agenticsystemdesign.agentsandharnesses.support.Specs;
 import java.time.Duration;
 import java.util.EnumSet;
 import java.util.List;
@@ -33,9 +34,6 @@ import java.util.function.Predicate;
  */
 final class RunTestEnvironment implements AutoCloseable {
 
-    static final RunSettings SETTINGS = new RunSettings(4, Duration.ofDays(7).toSeconds(), "suite-bot", 6, 0.3,
-            1200);
-
     final TestWorkflowEnvironment temporal = TestWorkflowEnvironment.newInstance();
     final WorkflowClient client = temporal.getWorkflowClient();
     final RunFakes.Model model = new RunFakes.Model();
@@ -46,17 +44,13 @@ final class RunTestEnvironment implements AutoCloseable {
     final RunFakes.Admission fakeAdmission = new RunFakes.Admission();
 
     RunTestEnvironment() {
-        this(SETTINGS, null);
-    }
-
-    RunTestEnvironment(RunSettings settings) {
-        this(settings, null);
+        this(null);
     }
 
     /** @param admission a real admission (Postgres), or null for the in-memory fake */
-    RunTestEnvironment(RunSettings settings, AdmissionActivities admission) {
+    RunTestEnvironment(AdmissionActivities admission) {
         var runs = temporal.newWorker(TaskQueues.AGENT_RUNS);
-        new RunWorkflows(settings).registerOn(runs);
+        new RunWorkflows().registerOn(runs);
         runs.registerActivitiesImplementations(tools, changes, records,
                 admission != null ? admission : fakeAdmission);
         temporal.newWorker(TaskQueues.MODEL_CALLS).registerActivitiesImplementations(model);
@@ -70,21 +64,29 @@ final class RunTestEnvironment implements AutoCloseable {
     static final Requester TOM = new Requester("tom", Role.TRIAGER);
     static final Requester SUITE_BOT = new Requester("suite-bot", Role.TRIAGER);
 
-    /** The plan's defaults: 20 turns, 3 / 4 minutes, $0.50, nudge 3, stop 5, repair 3. */
+    /** The plan's defaults ({@link Specs#limits()}): 20 turns, 3 / 4 minutes, $0.50, nudge 3, stop 5, repair 3. */
     static Limits limits() {
-        return new Limits(20, 180, 240, 0.50, 3, 5, 3, 1024);
+        return Specs.limits();
     }
 
     /** ana fixing a private issue: every tool, may propose to shop/fixes. */
     static TaskSpec fix(String taskId) {
         return new TaskSpec(taskId, "ISSUE-101", ANA, Audience.PRIVATE,
-                new ToolScope(EnumSet.allOf(ToolName.class), "shop/fixes"), limits(), "r1", false);
+                new ToolScope(EnumSet.allOf(ToolName.class), "shop/fixes"), limits(), "r1", false, "suite-bot");
     }
 
     /** A run that may not propose: these tools, no destination. */
     static TaskSpec investigation(String taskId, Limits limits, ToolName... tools) {
         return new TaskSpec(taskId, "ISSUE-101", TOM, Audience.PUBLIC,
-                new ToolScope(EnumSet.copyOf(List.of(tools)), null), limits, "r1", false);
+                new ToolScope(EnumSet.copyOf(List.of(tools)), null), limits, "r1", false, "suite-bot");
+    }
+
+    /** {@code limits} with another parallel-read cap and findings size. */
+    static Limits with(Limits limits, int maxParallelTools, int findingsMaxChars) {
+        return new Limits(limits.maxTurns(), limits.softDeadlineSeconds(), limits.hardDeadlineSeconds(),
+                limits.budgetUsd(), limits.repeatNudgeAt(), limits.repeatStopAt(), limits.repairLimit(),
+                limits.replyTokens(), maxParallelTools, limits.approvalTimeoutSeconds(),
+                new Limits.Subagent(limits.subagent().maxTurns(), limits.subagent().budgetShare(), findingsMaxChars));
     }
 
     // ── Running.

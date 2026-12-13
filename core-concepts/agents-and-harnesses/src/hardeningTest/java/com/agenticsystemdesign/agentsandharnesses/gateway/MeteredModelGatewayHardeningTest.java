@@ -64,7 +64,7 @@ class MeteredModelGatewayHardeningTest {
     }
 
     private static Supplier<ModelReply> replies(List<ToolCall> calls) {
-        return () -> new ModelReply("", calls, new Usage(30, 10, 0, 0, 0), "tool_use");
+        return () -> new ModelReply("", calls, new Usage(30, 10, 0, 0, 0, 0), "tool_use");
     }
 
     @Test

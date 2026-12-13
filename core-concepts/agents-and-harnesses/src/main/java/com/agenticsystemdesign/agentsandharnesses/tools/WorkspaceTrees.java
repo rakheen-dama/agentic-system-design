@@ -4,7 +4,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
 import java.util.SortedMap;
 
 /**
- * Seam between the workspace (tools package, WP3) and its readers (snapshot and rebase, WP5): the tree a
+ * Seam between the workspace (tools package) and its readers (snapshot and rebase, publish package): the tree a
  * {@link WorkspaceRef} names, computed from the base revision plus the recorded edits. Pure derived state: the same
  * ref gives the same tree on any worker.
  */

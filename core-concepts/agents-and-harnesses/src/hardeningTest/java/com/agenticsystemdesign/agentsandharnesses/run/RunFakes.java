@@ -2,6 +2,7 @@ package com.agenticsystemdesign.agentsandharnesses.run;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.AdmissionActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ChangeActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurn;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurnRequest;
@@ -125,7 +126,7 @@ final class RunFakes {
                 throw ApplicationFailure.newNonRetryableFailure("the script has " + turns.size() + " turns",
                         "ScriptOver");
             }
-            int seq = request.harnessNotes().isEmpty() ? request.seq() : request.seq() + 1;
+            int seq = request.seq() + request.toolResults().size() + (request.harnessNotes().isEmpty() ? 0 : 1);
             return switch (turns.get(index)) {
                 case Reply reply -> turn(seq, request.turn(), reply);
                 case Fail fail -> throw ApplicationFailure.newNonRetryableFailure("scripted failure", fail.type());
@@ -207,6 +208,7 @@ final class RunFakes {
     static final class Changes implements ChangeActivities {
 
         final List<Proposal> proposals = Collections.synchronizedList(new ArrayList<>());
+        final List<Decision> decisions = Collections.synchronizedList(new ArrayList<>());
         final List<String> publishKeys = Collections.synchronizedList(new ArrayList<>());
         final List<String> rebasedOnto = Collections.synchronizedList(new ArrayList<>());
         private final Queue<PublishResult> publishResults = new ConcurrentLinkedQueue<>();
@@ -234,6 +236,11 @@ final class RunFakes {
         @Override
         public void saveProposal(Proposal proposal) {
             proposals.add(proposal);
+        }
+
+        @Override
+        public void recordDecision(Proposal proposal, Decision decision) {
+            decisions.add(decision);
         }
 
         @Override

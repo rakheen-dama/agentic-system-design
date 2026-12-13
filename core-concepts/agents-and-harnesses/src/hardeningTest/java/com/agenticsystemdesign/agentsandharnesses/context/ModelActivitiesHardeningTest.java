@@ -7,12 +7,13 @@ import static com.agenticsystemdesign.agentsandharnesses.context.ContextFixture.
 import static com.agenticsystemdesign.agentsandharnesses.context.ContextFixture.properties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.agenticsystemdesign.agentsandharnesses.context.ContextFixture.FakeTrace;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Audience;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ChatMessage;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
-import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
+import com.agenticsystemdesign.agentsandharnesses.contracts.HarnessResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelCallException;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelRequest;
@@ -28,6 +29,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.TraceEvent;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
 import com.agenticsystemdesign.agentsandharnesses.fixtures.Issues;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
+import com.agenticsystemdesign.agentsandharnesses.support.Specs;
 import io.temporal.activity.ActivityOptions;
 import io.temporal.common.RetryOptions;
 import io.temporal.failure.CanceledFailure;
@@ -72,15 +74,21 @@ class ModelActivitiesHardeningTest {
 
     private ModelActivities activities(ModelGateway gateway) {
         temporal.registerActivitiesImplementations(
-                new ModelActivitiesImpl(record, contexts, gateway, trace, properties()));
+                new ModelActivitiesImpl(record, new RecordedToolResults(record, new ArtifactStore(JDBC), properties()),
+                        contexts, gateway, trace));
         return temporal.newActivityStub(ModelActivities.class, OPTIONS);
+    }
+
+    private static ModelTurnRequest turn(String runId, int turn, int seq, List<HarnessResult> results,
+                                         List<String> notes) {
+        return new ModelTurnRequest(runId, turn, seq, 0.50, results, notes, SCOPE, Specs.limits(), false);
     }
 
     /** Answers with one read_file call, metered in the trace the way the real gateway does. */
     private ModelTurn answer(ModelRequest request, int seq, int attempt) {
         gatewayCalls.incrementAndGet();
         requests.add(request);
-        var usage = new Usage(812, 24, 0, 790, 950);
+        var usage = new Usage(812, 24, 0, 0, 790, 950);
         trace.record(new TraceEvent(request.runId(), TraceEvent.Kind.MODEL_CALL, "scripted", seq, attempt, "ok",
                 usage, 0.0021, "1 tool call"));
         return new ModelTurn(seq, List.of(new ToolCall("call_1_1", "read_file", "{\"path\":\"src/shop/Checkout.java\"}")),
@@ -91,7 +99,7 @@ class ModelActivitiesHardeningTest {
     void aRetriedActivityReturnsWhatWasRecordedWithoutCallingTheModelAgain() {
         String runId = newRunId();
         ModelActivities model = activities((request, seq, attempt, max) -> answer(request, seq, attempt));
-        var turn = new ModelTurnRequest(runId, 1, 1, 0.50, List.of("You have 19 turns left."), SCOPE, false);
+        var turn = turn(runId, 1, 1, List.of(), List.of("You have 19 turns left."));
 
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
@@ -118,14 +126,42 @@ class ModelActivitiesHardeningTest {
         assertThat(results.record(runId, 3, "call_1_1", "read_file", "class Checkout {}"))
                 .isEqualTo(results.record(runId, 3, "call_1_1", "read_file", "class Checkout { }"));
         var spec = new TaskSpec(runId, "ISSUE-101", new Requester("ana", Role.MAINTAINER), Audience.PRIVATE, SCOPE,
-                new Limits(20, 180, 240, 0.50, 3, 5, 3, 1024), "r1", false);
+                Specs.limits(), "r1", false, "suite-bot");
         var outcome = new RunOutcome(RunOutcome.Status.CANCELLED, "hard deadline",
-                new Findings(List.of("read_file src/shop/Checkout.java: ok"), "Reading Checkout first.", null),
-                0.0021, 1);
+                new Findings(List.of("read_file src/shop/Checkout.java: ok"), "Reading Checkout first.", null,
+                        0.0021), 0.0021, 1);
         records.saveOutcome(runId, spec, outcome);
         records.saveOutcome(runId, spec, outcome);
         assertThat(JDBC.sql("select count(*) from run_outcomes where run_id = ?").param(runId)
                 .query(Integer.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void aCallTheHarnessAnsweredIsRecordedAsItsToolResultBeforeTheModelIsAskedAgain() {
+        String runId = newRunId();
+        ModelActivities model = activities((request, seq, attempt, max) -> answer(request, seq, attempt));
+        records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
+        model.nextTurn(turn(runId, 1, 1, List.of(), List.of())); // reply at 1: call_1_1
+
+        // The workflow refused call_1_1 itself: its result travels in the next turn, before the notes and the reply.
+        var refused = new HarnessResult("call_1_1", "read_file", "Refused: read_file is not a tool of this run.");
+        var next = turn(runId, 2, 2, List.of(refused), List.of("Time is nearly up."));
+        ModelTurn second = model.nextTurn(next);
+        ModelTurn retried = model.nextTurn(next);
+
+        assertThat(second.seq()).as("result at 2, notes at 3, reply at 4").isEqualTo(4);
+        assertThat(retried.seq()).isEqualTo(4);
+        assertThat(gatewayCalls).hasValue(2);
+        assertThat(record.all(runId)).extracting(RunRecord.Entry::seq, RunRecord.Entry::role).containsExactly(
+                tuple(0, RunRecord.Role.USER), tuple(1, RunRecord.Role.ASSISTANT), tuple(2, RunRecord.Role.TOOL),
+                tuple(3, RunRecord.Role.HARNESS), tuple(4, RunRecord.Role.ASSISTANT));
+        // The model saw its call answered, by id, then the harness's note.
+        List<ChatMessage> sent = requests.getLast().messages();
+        assertThat(sent.subList(sent.size() - 3, sent.size())).containsExactly(
+                ChatMessage.assistant("Reading Checkout first.", List.of(new ToolCall("call_1_1", "read_file",
+                        "{\"path\":\"src/shop/Checkout.java\"}"))),
+                ChatMessage.toolResult("call_1_1", "Refused: read_file is not a tool of this run."),
+                ChatMessage.user("Harness: Time is nearly up."));
     }
 
     @Test
@@ -146,7 +182,7 @@ class ModelActivitiesHardeningTest {
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
 
         var call = CompletableFuture.supplyAsync(
-                () -> model.nextTurn(new ModelTurnRequest(runId, 1, 1, 0.50, List.of(), SCOPE, false)));
+                () -> model.nextTurn(turn(runId, 1, 1, List.of(), List.of())));
         assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
         temporal.requestCancelActivity();
 
@@ -169,12 +205,13 @@ class ModelActivitiesHardeningTest {
         records.recordTask(new TaskRecord(budgetRun, "ISSUE-101", null, false));
         records.recordTask(new TaskRecord(badRun, "ISSUE-101", null, false));
 
-        assertThatThrownBy(() -> model.nextTurn(new ModelTurnRequest(budgetRun, 1, 1, 0.0004, List.of(), SCOPE, false)))
+        assertThatThrownBy(() -> model.nextTurn(new ModelTurnRequest(budgetRun, 1, 1, 0.0004, List.of(), List.of(),
+                SCOPE, Specs.limits(), false)))
                 .cause().isInstanceOfSatisfying(ApplicationFailure.class, failure -> {
                     assertThat(failure.getType()).isEqualTo(ModelGateway.BUDGET_EXHAUSTED);
                     assertThat(failure.isNonRetryable()).isTrue();
                 });
-        assertThatThrownBy(() -> model.nextTurn(new ModelTurnRequest(badRun, 1, 1, 0.50, List.of(), SCOPE, false)))
+        assertThatThrownBy(() -> model.nextTurn(turn(badRun, 1, 1, List.of(), List.of())))
                 .cause().isInstanceOfSatisfying(ApplicationFailure.class, failure -> {
                     assertThat(failure.getType()).isEqualTo(ModelActivitiesImpl.BAD_REQUEST);
                     assertThat(failure.isNonRetryable()).isTrue();

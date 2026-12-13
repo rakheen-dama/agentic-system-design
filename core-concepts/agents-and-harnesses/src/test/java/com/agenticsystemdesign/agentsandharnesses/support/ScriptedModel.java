@@ -216,7 +216,7 @@ public class ScriptedModel implements ModelAdapter {
         }
         int inputChars = request.messages().stream().mapToInt(m -> m.content().length()).sum();
         int outputChars = reply.text().length() + calls.stream().mapToInt(c -> c.argumentsJson().length()).sum();
-        var usage = new Usage(inputChars / 4 + 1, outputChars / 4 + 1, 0, 0, 1);
+        var usage = new Usage(inputChars / 4 + 1, outputChars / 4 + 1, 0, 0, 0, 1);
         return new ModelReply(reply.text(), calls, usage, calls.isEmpty() ? "end_turn" : "tool_use");
     }
 

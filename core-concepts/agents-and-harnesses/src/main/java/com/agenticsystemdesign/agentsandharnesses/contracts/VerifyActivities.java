@@ -7,6 +7,14 @@ import io.temporal.activity.ActivityInterface;
 public interface VerifyActivities {
 
     /**
+     * The most one verification may take: its worst case is (4 + the issue's checks) sandbox jobs (compile and run
+     * the original tests on the base, compile the snapshot, one JVM per check, the original tests again), each up to
+     * the sandbox's time limit plus its docker calls, and one image pull. With a 60 s limit and at most 4 checks that
+     * is 8 x 75 s + 300 s = 15 min. The verifier refuses to start with settings whose worst case is longer.
+     */
+    long START_TO_CLOSE_SECONDS = 900;
+
+    /**
      * Runs the harness's checks for the issue (hidden cases and the base revision's original tests) against the
      * snapshot with this hash, in the sandbox. If the checks can't run, the verdict is UNVERIFIED, never VERIFIED.
      */

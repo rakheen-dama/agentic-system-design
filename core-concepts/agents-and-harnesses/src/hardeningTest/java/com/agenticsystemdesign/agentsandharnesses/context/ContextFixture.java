@@ -147,12 +147,15 @@ final class ContextFixture {
         }
     }
 
-    /** Java-looking filler of exactly {@code chars} characters. */
+    /**
+     * Filler of exactly {@code chars} characters, in words, so its raw token count stays near chars / 4 and the
+     * fixtures' sizes say where the compaction thresholds fall. (Code counts about twice as high before the first
+     * real count calibrates it; {@code aLowEstimateIsCorrectedByTheLastRealCount} shows the calibration.)
+     */
     static String text(int chars) {
         var out = new StringBuilder();
-        int line = 1;
         while (out.length() < chars) {
-            out.append("    total = total.add(item.price().times(").append(line++).append("));\n");
+            out.append("the total adds each item price times its count\n");
         }
         return out.substring(0, chars);
     }

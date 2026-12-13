@@ -115,7 +115,8 @@ create table trace_events (
     latency_ms        bigint      not null default 0,
     input_tokens      int         not null default 0,
     output_tokens     int         not null default 0,
-    cached_tokens     int         not null default 0,
+    cached_tokens     int         not null default 0, -- read from the provider's prompt cache
+    cache_write_tokens int        not null default 0, -- written to it (priced apart on Anthropic)
     estimated_tokens  int         not null default 0,
     cost_usd          numeric(12, 6) not null default 0,
     detail            text,

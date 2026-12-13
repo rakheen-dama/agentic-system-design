@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
 class DockerSandboxHardeningTest {
 
     private static final AgentProperties.Sandbox CONFIG = new AgentProperties.Sandbox(
-            "eclipse-temurin:25-jdk-alpine", "runc", "65534", Duration.ofSeconds(60), "512m", 1.0, 128);
+            "eclipse-temurin:25-jdk-alpine", "runc", "65534", Duration.ofSeconds(60), "512m", 1.0, 128,
+            "16m");
 
     private final DockerSandbox sandbox = new DockerSandbox(CONFIG, List.of("docker"));
     private final String label = "hardening-" + UUID.randomUUID().toString().substring(0, 8);
@@ -67,6 +68,22 @@ class DockerSandboxHardeningTest {
         assertThatThrownBy(() -> earlier.get(20, TimeUnit.SECONDS))
                 .hasCauseInstanceOf(SandboxUnavailableException.class);
         await().atMost(Duration.ofSeconds(10)).until(() -> sandbox.containers(label).isEmpty());
+    }
+
+    @Test
+    void aJobThatWritesPastItsDiskCapFailsInsideItsCopyAndTheHostFolderIsUntouched() throws Exception {
+        Files.writeString(copy.resolve("input.txt"), "from the host");
+
+        SandboxResult result = sandbox.run(job("cat input.txt; echo changed > input.txt; "
+                + "dd if=/dev/zero of=fill.bin bs=1M count=64 2>&1; echo dd-exit=$?", Duration.ofSeconds(30)));
+
+        assertThat(result.output()).contains("from the host").contains("No space left on device")
+                .contains("dd-exit=1");
+        // The job ran on its own capped copy: the host folder has the input, unchanged, and nothing else.
+        assertThat(Files.readString(copy.resolve("input.txt"))).isEqualTo("from the host");
+        try (var files = Files.list(copy)) {
+            assertThat(files.map(f -> f.getFileName().toString())).containsExactly("input.txt");
+        }
     }
 
     @Test

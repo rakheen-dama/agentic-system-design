@@ -40,6 +40,11 @@ public class Checks {
         }
     }
 
+    /** The most checks any issue has: what the verifier's worst case is sized by. */
+    public int mostForOneIssue() {
+        return byIssue.values().stream().mapToInt(List::size).max().orElse(0);
+    }
+
     /** The issue's checks, or none if the harness has none for it (then nothing can be verified). */
     public List<Check> forIssue(String issueId) {
         return byIssue.getOrDefault(issueId, List.of());

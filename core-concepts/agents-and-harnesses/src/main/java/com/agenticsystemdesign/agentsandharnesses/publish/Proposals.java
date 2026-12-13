@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.agentsandharnesses.publish;
 
+import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Proposal;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
 import java.util.Optional;
@@ -14,13 +15,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p><b>Guarantee:</b> one row per (run, snapshot hash), and at most one PENDING row per run: saving a new proposal
  * supersedes the run's older pending one in the same transaction. Saving the same proposal again changes nothing.
+ * A decided proposal shows who decided (APPROVED or REJECTED, then PUBLISHED), never PENDING.
  */
 @Component
 public class Proposals {
 
     /** A proposal as {@code GET /runs/{id}/proposal} shows it. */
     public record View(String runId, String snapshotHash, String baseRevision, String destination, String status,
-                       Verdict verdict, String diff, String decidedBy) { }
+                       Verdict verdict, String diff, String decidedBy, String comment) { }
 
     private final JdbcClient jdbc;
     private final TransactionTemplate transactions;
@@ -47,6 +49,21 @@ public class Proposals {
         });
     }
 
+    /**
+     * The maintainer's accepted decision: APPROVED or REJECTED, by whom, with their comment. Only a PENDING row
+     * changes, so a retry changes nothing and a published row stays PUBLISHED.
+     */
+    public void recordDecision(Proposal proposal, Decision decision) {
+        jdbc.sql("""
+                update proposals set status = :status, decided_by = :decidedBy, comment = :comment,
+                                     decided_at = coalesce(decided_at, now())
+                where run_id = :runId and snapshot_hash = :hash and status = 'PENDING'""")
+                .param("status", decision.approved() ? "APPROVED" : "REJECTED")
+                .param("decidedBy", decision.decidedBy().name()).param("comment", decision.comment())
+                .param("runId", proposal.runId()).param("hash", proposal.snapshotHash())
+                .update();
+    }
+
     /** Idempotent: a retried publish marks the same row again. */
     public void markPublished(Proposal proposal, String approvedBy) {
         jdbc.sql("""
@@ -62,7 +79,7 @@ public class Proposals {
     public Optional<View> latest(String runId) {
         return jdbc.sql("""
                 select p.run_id, p.snapshot_hash, p.base_revision, p.destination, p.status, p.verdict::text as verdict,
-                       s.diff, p.decided_by
+                       s.diff, p.decided_by, p.comment
                 from proposals p join snapshots s on s.hash = p.snapshot_hash
                 where p.run_id = :runId
                 order by (p.status = 'PENDING') desc, p.created_at desc
@@ -71,7 +88,7 @@ public class Proposals {
                 .query((rs, row) -> new View(rs.getString("run_id"), rs.getString("snapshot_hash"),
                         rs.getString("base_revision"), rs.getString("destination"), rs.getString("status"),
                         Json.read(rs.getString("verdict"), Verdict.class), rs.getString("diff"),
-                        rs.getString("decided_by")))
+                        rs.getString("decided_by"), rs.getString("comment")))
                 .optional();
     }
 }

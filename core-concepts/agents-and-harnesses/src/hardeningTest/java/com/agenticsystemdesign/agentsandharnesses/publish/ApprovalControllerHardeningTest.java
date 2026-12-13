@@ -11,12 +11,14 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Proposal;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Requester;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskQueues;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec;
 import com.agenticsystemdesign.agentsandharnesses.web.Identity;
+import com.agenticsystemdesign.agentsandharnesses.web.RunAccess;
 import io.temporal.api.history.v1.HistoryEvent;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
@@ -39,7 +41,7 @@ class ApprovalControllerHardeningTest {
 
     static final String PENDING_HASH = "a1b2c3d4e5f6";
 
-    /** Stand-in for the run (WP6): waits for a maintainer's decision on {@link #PENDING_HASH}. */
+    /** Stand-in for the run: waits for a maintainer's decision on {@link #PENDING_HASH}. */
     public static class WaitingRun implements AgentRunWorkflow {
 
         private Decision decision;
@@ -48,7 +50,7 @@ class ApprovalControllerHardeningTest {
         public RunOutcome run(TaskSpec spec) {
             Workflow.await(() -> decision != null);
             return new RunOutcome(decision.approved() ? RunOutcome.Status.DONE : RunOutcome.Status.REJECTED, "",
-                    new Findings(List.of(), "", null), 0, 0);
+                    new Findings(List.of(), "", null, 0), 0, 0);
         }
 
         @Override
@@ -89,7 +91,8 @@ class ApprovalControllerHardeningTest {
         temporal.start();
         client = temporal.getWorkflowClient();
         http = MockMvcBuilders.standaloneSetup(
-                new ApprovalController(parts.proposals, new Identity(parts.properties), client)).build();
+                new ApprovalController(parts.proposals, new Identity(parts.properties),
+                        new RunAccess(new Identity(parts.properties)), client)).build();
     }
 
     @AfterEach
@@ -126,14 +129,27 @@ class ApprovalControllerHardeningTest {
         Proposal proposal = parts.propose("run-1", parts.edit("run-1", "r1", "src/shop/DiscountPolicy.java",
                 "new BigDecimal(\"10\")", "new BigDecimal(\"0.10\")"));
 
-        http.perform(get("/runs/run-1/proposal")).andExpect(status().isOk())
+        http.perform(get("/runs/run-1/proposal").header(Identity.HEADER, "ana")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.snapshotHash").value(proposal.snapshotHash()))
                 .andExpect(jsonPath("$.baseRevision").value("r1"))
                 .andExpect(jsonPath("$.destination").value(PublishParts.DESTINATION))
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.verdict.kind").value("VERIFIED"))
                 .andExpect(jsonPath("$.diff").value(containsString("+++ b/src/shop/DiscountPolicy.java")));
-        http.perform(get("/runs/run-9/proposal")).andExpect(status().isNotFound());
+        http.perform(get("/runs/run-9/proposal").header(Identity.HEADER, "ana")).andExpect(status().isNotFound());
+        // Nobody unnamed, and nobody who is neither the run's requester nor a maintainer, reads it.
+        http.perform(get("/runs/run-1/proposal")).andExpect(status().isForbidden());
+        http.perform(get("/runs/run-1/proposal").header(Identity.HEADER, "tom")).andExpect(status().isForbidden());
+
+        // Once rejected, it shows who rejected it and why, not PENDING; a retried record changes nothing.
+        var rejection = new Decision(proposal.snapshotHash(), new Requester("ana", Role.MAINTAINER), false,
+                "clamps instead of fixing");
+        parts.changes.recordDecision(proposal, rejection);
+        parts.changes.recordDecision(proposal, rejection);
+        http.perform(get("/runs/run-1/proposal").header(Identity.HEADER, "ana")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJECTED"))
+                .andExpect(jsonPath("$.decidedBy").value("ana"))
+                .andExpect(jsonPath("$.comment").value("clamps instead of fixing"));
     }
 
     private ResultActions decide(String runId, String user, String hash) throws Exception {
