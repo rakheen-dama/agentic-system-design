@@ -55,6 +55,31 @@ public abstract class HarnessTestBase {
                 .map(e -> e.getActivityTaskScheduledEventAttributes().getActivityType().getName()).toList();
     }
 
+    /** Durable timers started and not yet fired or cancelled. */
+    protected long openTimers(String workflowId) {
+        return events(workflowId, EventType.EVENT_TYPE_TIMER_STARTED).size()
+                - events(workflowId, EventType.EVENT_TYPE_TIMER_FIRED).size()
+                - events(workflowId, EventType.EVENT_TYPE_TIMER_CANCELED).size();
+    }
+
+    /**
+     * For each activity of this type, in schedule order, the attempt that ended it (the history records only the
+     * last attempt's start), or 0 for one still running.
+     */
+    protected List<Integer> attempts(String workflowId, String activityType) {
+        List<HistoryEvent> history = history(workflowId);
+        return history.stream()
+                .filter(e -> e.getEventType() == EventType.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED
+                        && e.getActivityTaskScheduledEventAttributes().getActivityType().getName().equals(activityType))
+                .map(scheduled -> history.stream()
+                        .filter(e -> e.getEventType() == EventType.EVENT_TYPE_ACTIVITY_TASK_STARTED
+                                && e.getActivityTaskStartedEventAttributes().getScheduledEventId()
+                                == scheduled.getEventId())
+                        .map(e -> e.getActivityTaskStartedEventAttributes().getAttempt())
+                        .findFirst().orElse(0))
+                .toList();
+    }
+
     /** The activities running or waiting to be retried, as the server sees them now. */
     protected List<PendingActivityInfo> pendingActivities(String workflowId) {
         return client.getWorkflowServiceStubs().blockingStub().describeWorkflowExecution(

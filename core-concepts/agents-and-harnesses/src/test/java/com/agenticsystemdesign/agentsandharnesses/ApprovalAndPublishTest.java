@@ -17,7 +17,6 @@ import com.agenticsystemdesign.agentsandharnesses.support.DevServerTestSupport;
 import com.agenticsystemdesign.agentsandharnesses.support.PublishCrash;
 import com.agenticsystemdesign.agentsandharnesses.support.ScriptedModel;
 import io.temporal.api.enums.v1.EventType;
-import io.temporal.api.history.v1.HistoryEvent;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -91,7 +90,7 @@ class ApprovalAndPublishTest extends DevServerTestSupport {
         assertThat(outcome.summary()).contains("published " + hash).contains("approved by ana");
         assertThat(events(runId, EventType.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED)).hasSize(1);
         // Retried after the crash (attempt 2), and still exactly one publication, now the branch's head.
-        assertThat(publishAttempt(runId)).isEqualTo(2);
+        assertThat(attempts(runId, "ChangePublish")).containsExactly(2);
         List<String> revisions = jdbc.sql("select revision from publications where run_id = ?").param(runId)
                 .query(String.class).list();
         assertThat(revisions).hasSize(1);
@@ -106,22 +105,5 @@ class ApprovalAndPublishTest extends DevServerTestSupport {
     private static String edit(String oldText, String newText) {
         return "{\"path\":\"src/shop/DiscountPolicy.java\",\"old_text\":\"" + oldText + "\",\"new_text\":\""
                 + newText + "\"}";
-    }
-
-    private long openTimers(String runId) {
-        return events(runId, EventType.EVENT_TYPE_TIMER_STARTED).size()
-                - events(runId, EventType.EVENT_TYPE_TIMER_FIRED).size()
-                - events(runId, EventType.EVENT_TYPE_TIMER_CANCELED).size();
-    }
-
-    /** The attempt that completed the publish activity (the history records the last attempt's start). */
-    private int publishAttempt(String runId) {
-        long scheduled = events(runId, EventType.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED).stream()
-                .filter(e -> e.getActivityTaskScheduledEventAttributes().getActivityType().getName()
-                        .equals("ChangePublish"))
-                .mapToLong(HistoryEvent::getEventId).findFirst().orElseThrow();
-        return events(runId, EventType.EVENT_TYPE_ACTIVITY_TASK_STARTED).stream()
-                .filter(e -> e.getActivityTaskStartedEventAttributes().getScheduledEventId() == scheduled)
-                .findFirst().orElseThrow().getActivityTaskStartedEventAttributes().getAttempt();
     }
 }
