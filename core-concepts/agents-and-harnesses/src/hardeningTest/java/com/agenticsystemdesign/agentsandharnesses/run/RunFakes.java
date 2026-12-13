@@ -360,6 +360,9 @@ final class RunFakes {
         final List<String> acquired = Collections.synchronizedList(new ArrayList<>());
         final List<String> released = Collections.synchronizedList(new ArrayList<>());
         final Map<String, Long> expiresAt = new ConcurrentHashMap<>();
+        final AtomicInteger releaseAttempts = new AtomicInteger();
+        /** While set, every release fails as a database that is down would (retryable). */
+        volatile boolean releasesFail;
 
         @Override
         public void acquireSlot(String requester, String runId, long expiresAtMillis) {
@@ -370,6 +373,10 @@ final class RunFakes {
 
         @Override
         public void releaseSlot(String requester, String runId) {
+            releaseAttempts.incrementAndGet();
+            if (releasesFail) {
+                throw ApplicationFailure.newFailure("the database is down", "DatabaseDown");
+            }
             held.remove(runId);
             released.add(runId);
         }

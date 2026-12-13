@@ -42,9 +42,9 @@ import java.util.Optional;
  *   <li>Once an approval is accepted, records it and publishes with the key {@code runId:hash}, onto the approved
  *       base only, in a scope a cancellation can't stop. If the base moved: rebase, re-verify, propose the new hash
  *       and wait again, at most {@link RunLimits#MAX_REBASES} times.</li>
- *   <li>However it ends (even cancelled, or failed), releases the slot and then saves the outcome with its findings,
- *       in a detached scope that a cancellation can't stop. The outcome reports the spend the trace metered, beside
- *       what the budget counted.</li>
+ *   <li>However it ends (even cancelled, or failed), releases the slot (a few attempts: the row expires anyway) and
+ *       then saves the outcome with its findings, in a detached scope that a cancellation can't stop. The outcome
+ *       reports the spend the trace metered, beside what the budget counted.</li>
  * </ol>
  * Deterministic: workflow time and timers only, no randomness, no config reads: every setting it uses is frozen in
  * its {@code TaskSpec}, so a config change can't reach a running (or waiting) run.
@@ -55,6 +55,8 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
             ActivityPolicies.records());
     private final AdmissionActivities admission = Workflow.newActivityStub(AdmissionActivities.class,
             ActivityPolicies.admission());
+    private final AdmissionActivities slotRelease = Workflow.newActivityStub(AdmissionActivities.class,
+            ActivityPolicies.slotRelease());
     private final ChangeActivities changes = Workflow.newActivityStub(ChangeActivities.class,
             ActivityPolicies.changes());
     private final ChangeActivities publisher = Workflow.newActivityStub(ChangeActivities.class,
@@ -102,7 +104,9 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
             RunOutcome last = outcome;
             Workflow.newDetachedCancellationScope(() -> {
                 try {
-                    admission.releaseSlot(spec.requester().name(), runId); // first: a failing save can't hold it
+                    slotRelease.releaseSlot(spec.requester().name(), runId); // first: a failing save can't hold it
+                } catch (ActivityFailure gaveUp) {
+                    // a few attempts only: the slot row expires at the run's deadline anyway, the outcome must be saved
                 } finally {
                     outcome = records.saveOutcome(runId, spec, last); // with the spend the trace metered
                 }

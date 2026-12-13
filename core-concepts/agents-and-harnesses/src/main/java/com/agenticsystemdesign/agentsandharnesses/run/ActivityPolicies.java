@@ -142,6 +142,25 @@ final class ActivityPolicies {
                 .build();
     }
 
+    /**
+     * Giving the slot back as the run ends: a few attempts (about a minute at most), then the run goes on to save its
+     * outcome without it. Giving up can't hold the slot for longer than it would be held anyway: the slot row expires
+     * at the run's execution deadline. (Not {@link #admission()}: its unlimited attempts would keep the outcome
+     * unsaved until that deadline.)
+     */
+    static ActivityOptions slotRelease() {
+        return ActivityOptions.newBuilder()
+                .setTaskQueue(TaskQueues.AGENT_RUNS)
+                .setStartToCloseTimeout(Duration.ofSeconds(10))
+                .setRetryOptions(RetryOptions.newBuilder()
+                        .setInitialInterval(Duration.ofSeconds(1))
+                        .setBackoffCoefficient(2)
+                        .setMaximumInterval(Duration.ofSeconds(5))
+                        .setMaximumAttempts(5)
+                        .build())
+                .build();
+    }
+
     /** The run record's first and last entries. Idempotent per run, retried until the database answers. */
     static ActivityOptions records() {
         return ActivityOptions.newBuilder()

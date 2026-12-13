@@ -191,6 +191,20 @@ class AgentRunWorkflowHardeningTest {
     }
 
     @Test
+    void aSlotThatCannotBeReleasedStillLetsTheRunSaveItsOutcome() {
+        env.model.script(finishes("nothing to change"));
+        env.fakeAdmission.releasesFail = true;
+        AgentRunWorkflow run = env.start(investigation("release-fails", limits(), ToolName.FINISH_TASK));
+
+        // A few attempts at the release, then the outcome is saved; the slot row expires at the run's deadline.
+        assertThat(result(run).status()).isEqualTo(Status.DONE);
+        assertThat(env.records.outcomes).containsKey("release-fails");
+        assertThat(env.fakeAdmission.releaseAttempts).hasValue(ActivityPolicies.slotRelease().getRetryOptions()
+                .getMaximumAttempts());
+        assertThat(env.fakeAdmission.expiresAt).containsKey("release-fails");
+    }
+
+    @Test
     void aRebaseThatNoLongerAppliesEndsTheRunWithItsFindingsAndAnExpiredWaitEndsItToo() {
         env.model.script(calls(call("edit_file", "{}")), finishes("fixed"));
         env.changes.publishes(new PublishResult(PublishResult.Kind.BASE_MOVED, null, "r2"));
