@@ -22,11 +22,8 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * The agent's five tools for one conversation, run against whatever world it was given: the customer comes from
  * the session (never from an argument), arguments are checked before anything runs, and a refund goes through the
- * {@link RefundGuard} before the world's payments see it. Results are compact JSON with money as "$75.65".
- *
- * <p>A shadow world's refund comes back SIMULATED (or DECLINED, where the live provider would decline); the model is
- * shown SUCCEEDED for SIMULATED, exactly what it would see live, so a shadow run carries on as the live one would.
- * The ledger keeps the truth for the graders.
+ * {@link RefundGuard} before the world's payments see it. A shadow world's SIMULATED refund is shown to the model as
+ * SUCCEEDED, what it would see live; the ledger keeps the truth for the graders.
  */
 public final class Tools {
 
@@ -75,9 +72,7 @@ public final class Tools {
         return List.copyOf(offered.values());
     }
 
-    /**
-     * What one call produced: a TOOL_RESULT with its result, or a TOOL_REJECTED / TOOL_ERROR with the reason.
-     */
+    /** What one call produced: a TOOL_RESULT with its result, or a TOOL_REJECTED / TOOL_ERROR with the reason. */
     record Outcome(TraceEvent.Type type, JsonNode result, String error) {
 
         /** What goes back to the model as the tool's answer. */

@@ -13,13 +13,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * An experiment's numbers, per arm: conversations, thumbs, the reopen rate, online-check failures, latency and
- * cost, and what the shadow saw. Every rate carries a 95% Wilson interval: with a handful of conversations the
- * interval is wide, and it says so instead of a confident 0% or 100%.
- *
- * <p>A conversation is <em>reopened</em> when it ended with a reply (the customer was told it was resolved) and the
- * same customer started another conversation about the same order within {@code evals.online.reopen-window}. It is
- * derived here from the conversations, never stored, and counts against the arm that served the first one.
+ * An experiment's numbers, per arm, each rate with a 95% Wilson interval. A conversation is <em>reopened</em> when
+ * it ended with a reply and the same customer wrote again about the same order within
+ * {@code evals.online.reopen-window}: derived here, never stored, counted against the arm that served the first.
  */
 @Component
 public class OnlineMetrics {

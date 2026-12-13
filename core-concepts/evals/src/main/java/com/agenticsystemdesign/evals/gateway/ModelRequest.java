@@ -7,7 +7,7 @@ import tools.jackson.databind.JsonNode;
  * Everything one model call needs, in one provider-neutral shape.
  *
  * @param runId           which run pays for this call (budget and step cap are per run)
- * @param purpose         a short label for the call log and the ledger, e.g. "support-turn", "handoff"
+ * @param purpose         a short label for the call log, e.g. "support-turn"
  * @param messages        the context, system message first
  * @param tools           the tool definitions offered on this call (each one costs input tokens)
  * @param maxOutputTokens the length limit; reasoning tokens count against it too

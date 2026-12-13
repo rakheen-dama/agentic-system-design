@@ -6,10 +6,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * The live shop, for one real customer conversation: the shop's date, the database's orders and policies, and the
- * payment provider. Guarantee: this is the only place money moves. The provider is {@link LivePayments}, a private
- * class only this constructor builds, and only {@link Worlds#live} calls it, so a fixture or a shadow world
- * has no way to get one.
+ * The live shop, for one real customer conversation. Guarantee: this is the only place money moves. The provider
+ * is {@link LivePayments}, a private class only this constructor builds, and only {@link Worlds#live} calls it.
  */
 public final class LiveWorld implements World {
 

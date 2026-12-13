@@ -9,16 +9,9 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Hands out one gateway per model: the agent model of each system version and the judge model. Every gateway
- * shares the run budget ledger and the price table, so an eval run's agent calls and judge calls count against
- * the same caps.
- *
- * <p>When {@code agent.model.provider} is {@code scripted} (tests, CI), every model resolves to a scripted one,
- * keyed by its name, so a test can script the agent and the judge separately and no real model is ever called.
- *
- * <p>Ollama models take turns: before a call to one local model, the one used last is unloaded. The laptop never
- * holds the agent and the judge at once (CLAUDE.md "Memory"); an eval run therefore runs every trial first and
- * grades afterwards, so the swap happens once per phase, not once per trial.
+ * Hands out one gateway per model (each version's agent model, the judge model), all sharing one budget ledger and
+ * one price table. With {@code agent.model.provider=scripted} (tests, CI) every model is a scripted one, keyed by
+ * name. Guarantee: one local model resident: before a call to an Ollama model, the one used last is unloaded.
  */
 public class ModelRegistry {
 

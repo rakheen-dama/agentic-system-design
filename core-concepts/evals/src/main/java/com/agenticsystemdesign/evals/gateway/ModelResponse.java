@@ -49,24 +49,14 @@ public record ModelResponse(String provider, String model, String content, Strin
         }
     }
 
-    /**
-     * Token counts. {@code inputTokens} is the whole prompt, including the part served from the provider's prompt
-     * cache ({@code cachedInputTokens}) or written to it ({@code cacheWriteTokens}). {@code outputTokens} includes
-     * {@code reasoningTokens}.
-     */
+    /** Token counts: {@code inputTokens} includes cached and cache-written ones, {@code outputTokens} reasoning. */
     public record Usage(int inputTokens, int outputTokens, int cachedInputTokens, int cacheWriteTokens,
                         int reasoningTokens) {
 
         public static final Usage NONE = new Usage(0, 0, 0, 0, 0);
     }
 
-    /**
-     * Where the time went, in milliseconds; -1 when the provider doesn't report it.
-     *
-     * @param prefillMs reading the prompt (Ollama's prompt_eval_duration)
-     * @param decodeMs  generating the output (Ollama's eval_duration)
-     * @param totalMs   the whole call, wall clock, as our client saw it
-     */
+    /** Where the time went, in milliseconds (prefill reads the prompt, decode writes); -1 when not reported. */
     public record Timings(long loadMs, long prefillMs, long decodeMs, long totalMs) {
 
         public static final Timings NONE = new Timings(-1, -1, -1, -1);

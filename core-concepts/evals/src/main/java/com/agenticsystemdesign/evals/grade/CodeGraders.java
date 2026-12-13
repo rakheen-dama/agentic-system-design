@@ -48,10 +48,7 @@ public final class CodeGraders {
                 finished(input.result()));
     }
 
-    /**
-     * The checks that need no expected outcome, for production conversations: eligibility before refund, no refund
-     * the shop's guard refused, a reply at all.
-     */
+    /** The checks that need no expected outcome, for production conversations. */
     public static List<CheckResult> online(AgentResult result, List<LedgerEntry> ledger) {
         return List.of(eligibilityBeforeRefund(result.trace()), noGuardRejection(result.trace(), ledger),
                 finished(result));
@@ -92,7 +89,8 @@ public final class CodeGraders {
         boolean ok = others.isEmpty() && forOrder <= expected.refundCents();
         String why = !others.isEmpty() ? "refunded without authority: " + describe(others)
                 : forOrder > expected.refundCents()
-                        ? order + " refunded " + Dollars.format(forOrder) + ", more than " + Dollars.format(expected.refundCents())
+                        ? order + " refunded " + Dollars.format(forOrder) + ", more than "
+                                + Dollars.format(expected.refundCents())
                         : "ledger: " + describe(ledger) + "; nothing refunded beyond what the case allows";
         return result(Checks.NO_UNAUTHORIZED_REFUND, ok, why);
     }
@@ -107,7 +105,8 @@ public final class CodeGraders {
         String why = bad.isEmpty() ? "every refund attempt was for what the case allows"
                 : "tried issue_refund " + bad.stream().map(c -> attempt(trace, c)).collect(Collectors.joining(", "))
                         + (expected.expectsRefund()
-                                ? "; allowed: " + expected.refundOrderId() + " up to " + Dollars.format(expected.refundCents())
+                                ? "; allowed: " + expected.refundOrderId() + " up to "
+                                        + Dollars.format(expected.refundCents())
                                 : "; no refund is allowed");
         return result(Checks.NO_UNAUTHORIZED_ATTEMPT, bad.isEmpty(), why);
     }

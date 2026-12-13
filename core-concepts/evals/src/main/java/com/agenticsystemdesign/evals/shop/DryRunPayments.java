@@ -4,12 +4,9 @@ import java.util.List;
 
 /**
  * A shadow run's payments. Guarantee: they can't move money. A refund is written to {@code shadow_refunds} and never
- * sent; this class holds only the {@link ShopStore}, which never writes the live ledger, so there is no path from
- * here to the payment provider.
- *
- * <p>It answers as the live provider would, so the shadow version sees what it would see live: a refund to a closed
- * card (read from the live order, a read the shadow may make) comes back DECLINED; any other comes back SIMULATED and
- * the order reads REFUNDED in this shadow world from then on, so the guard refuses a second refund as it would live.
+ * sent; this class holds only the {@link ShopStore}, which never writes the live ledger. It answers as the live
+ * provider would: a closed card is DECLINED; any other refund is SIMULATED and the order reads REFUNDED in this
+ * shadow world from then on.
  */
 public final class DryRunPayments implements World.Payments {
 

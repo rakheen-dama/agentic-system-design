@@ -25,11 +25,7 @@ public class RunBudget {
         this.defaultMaxSteps = defaultMaxSteps;
     }
 
-    /**
-     * Starts a run, optionally with lower limits than the defaults. A run can never raise its own limits:
-     * the caller is not the one who pays. Opening a run that exists already keeps it as it is, so several
-     * requests can share one run and its totals.
-     */
+    /** Starts a run, optionally with lower limits than the defaults (never higher); an existing run is kept. */
     public void open(String runId, Double budgetUsd, Integer maxSteps) {
         // Anything but a finite positive number (NaN, 0, negative) falls back to the default: Math.min(NaN, x) is NaN,
         // and no spend is ever "greater than NaN", which would switch the cap off.
@@ -85,10 +81,7 @@ public class RunBudget {
         return Optional.ofNullable(runs.get(runId)).map(Run::totals);
     }
 
-    /**
-     * Adds a run unless one with its id exists (that one is kept, limits and all), then forgets the oldest idle runs
-     * past {@link #MAX_RUNS}. Eviction happens after the insert, never inside it.
-     */
+    /** Adds a run unless one with its id exists, then evicts (after the insert, never inside it). */
     private void add(Run run) {
         if (runs.putIfAbsent(run.id, run) == null) {
             order.add(run.id);

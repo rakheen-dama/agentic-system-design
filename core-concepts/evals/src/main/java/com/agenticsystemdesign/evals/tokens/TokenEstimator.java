@@ -7,13 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * A quick token estimate for decisions made before a call (does it fit? what could it cost? which section is
- * biggest?). It errs high on purpose: undercounting is the mistake that overflows a window or a budget. The real
- * count comes back in each call's usage.
- *
- * <p>Built and measured in llm-fundamentals (its README has the numbers): runs of letters at the model's
- * letters-per-token ratio, every digit and punctuation mark as one token, non-ASCII text by its UTF-8 bytes.
- * Here it also counts what tools add: the JSON of each definition, and the arguments of each call.
+ * A quick token estimate for decisions made before a call (does it fit? what could it cost?). It errs high on
+ * purpose: undercounting overflows a window or a budget. Built and measured in llm-fundamentals.
  */
 public final class TokenEstimator {
 

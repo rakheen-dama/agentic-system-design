@@ -4,12 +4,9 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * One budget over many gateway runs: an attribution, or a calibration measurement. Each model call (an agent rerun,
- * a judge vote) gets its own gateway run, opened at what is left of the allowance, so the gateway enforces the cap
- * call by call (and each run keeps the gateway's per-run limits too). What a run spent is charged here when it ends,
- * so the total never passes {@code limitUsd}. Once it is used up or stopped, nothing more is opened.
- *
- * <p>For one thread: the work it pays for runs one call at a time.
+ * One budget over many gateway runs (an attribution, a calibration measurement): each model call gets its own
+ * gateway run opened at what is left, so the gateway enforces the cap call by call and the total never passes
+ * {@code limitUsd}. Once used up or stopped, nothing more is opened. For one thread.
  */
 public final class Allowance {
 

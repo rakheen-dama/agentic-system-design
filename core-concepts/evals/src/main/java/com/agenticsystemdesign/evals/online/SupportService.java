@@ -17,12 +17,9 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * One live customer message, end to end: route to a version, snapshot what the agent will see, run it in the live
- * shop, record the conversation with its online checks, reply, and only then hand a copy to the shadow.
- *
- * <p>Guarantees: every conversation is stored with the exact version that served it (id and full definition) and
- * its arm; the cheap code checks run on every conversation, in the request path; the shadow gets its copy only
- * after the conversation is committed, and can neither delay nor change the reply.
+ * One live customer message, end to end: route, snapshot what the agent will see, run it in the live shop, record
+ * the conversation (with the exact version that served it, its arm and its online checks), reply, and only then
+ * hand a copy to the shadow.
  */
 @Component
 public class SupportService {

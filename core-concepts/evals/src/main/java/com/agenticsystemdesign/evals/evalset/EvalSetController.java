@@ -10,14 +10,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The eval set over HTTP:
- * <ul>
- *   <li>{@code GET /evals/cases}: the active set, its version and coverage. TUNING cases in full; HELD_OUT cases by
- *       id and category only;</li>
- *   <li>{@code POST /evals/drafts/{id}/review}: admit or reject a drafted case;</li>
- *   <li>{@code POST /evals/cases/{id}/reveal?run=&reviewer=}: a held-out case's trials in a run, which moves the
- *       case to TUNING for good.</li>
- * </ul>
+ * The eval set over HTTP: the active set (HELD_OUT cases by id and category only), draft review, and the reveal of
+ * a held-out case's trials, which moves the case to TUNING for good.
  */
 @RestController
 class EvalSetController {

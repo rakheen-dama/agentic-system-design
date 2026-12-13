@@ -5,11 +5,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * {@code GET /evals/runs/{id}/compare?baseline=&candidate=}: two versions of a run, side by side, and the gate's
- * decision. {@code baselineRun=} takes the baseline from another run (compared only on cases run at the same version
- * in the same world).
- */
+/** Two versions side by side and the gate's decision; {@code baselineRun=} takes the baseline from another run. */
 @RestController
 class CompareController {
 

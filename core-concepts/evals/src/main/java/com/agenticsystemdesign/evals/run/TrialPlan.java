@@ -7,12 +7,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Every trial a run must record, in a stable order. The runner is level-triggered: it never remembers where it
- * was, it asks which planned keys have no row yet and runs those. A crash mid-trial leaves no row, so that trial
- * runs again; a recorded trial is never redone.
- *
- * <p>The order is trial number first, then case, then version: if the budget stops a run early, every version
- * has run the same cases the same number of times so far.
+ * Every trial a run must record. Level-triggered: the runner runs the planned keys with no row, so a crash
+ * mid-trial reruns that trial and a recorded one is never redone. Ordered trial number, case, version: a run the
+ * budget stops early has run every version on the same cases the same number of times.
  */
 public record TrialPlan(List<TrialKey> keys) {
 

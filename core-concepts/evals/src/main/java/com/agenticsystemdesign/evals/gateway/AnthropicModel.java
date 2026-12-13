@@ -36,16 +36,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Claude through the official Java SDK's beta Messages API. Opt in with {@code agent.model.provider=anthropic}
- * and an {@code ANTHROPIC_API_KEY}; every run stays under {@code agent.budget-usd}.
- *
- * <p>What it adds to this lesson that Ollama can't:
- * <ul>
- *   <li><b>Prompt-cache accounting.</b> A breakpoint on the system prompt plus top-level automatic caching (the
- *       conversation tail), and usage that reports cache reads and writes, at their own prices.</li>
- * </ul>
- * Claude Haiku 5.5 rejects non-default sampling, so temperature is never sent. Thinking is off unless asked for
- * (allowed at the default effort). The SDK's own retries are off: retrying is the gateway's job.
+ * Claude through the official Java SDK's beta Messages API (opt in, with {@code ANTHROPIC_API_KEY}). A cache
+ * breakpoint on the system prompt plus automatic caching; usage reports cache reads and writes. Claude Haiku 5.5
+ * rejects non-default sampling, so temperature is never sent. The SDK's retries are off: retrying is the gateway's.
  */
 public class AnthropicModel implements ModelAdapter {
 

@@ -11,11 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * {@code POST /evals/judge/calibrate?rubric=&split=}: measures the configured judge (optionally with another
- * rubric) against the human labels of one split, and says whether each check is now trusted.
- * {@code GET /evals/judge/calibrations}: every measurement, per judge version.
- */
+/** Measures the judge (optionally with another rubric) against one split's human labels; lists measurements. */
 @RestController
 class CalibrationController {
 

@@ -11,21 +11,10 @@ public record EvalsProperties(boolean seedOnStartup, Shop shop, Agent agent, Jud
     /** @param today the shop's date for live conversations; fixed so the demo reads the same every day */
     public record Shop(LocalDate today) { }
 
-    /**
-     * The support agent's own limits (the system under test).
-     *
-     * @param maxTurns        model turns per conversation before it stops with STEP_LIMIT
-     * @param repairLimit     malformed tool calls in a row before it gives up
-     * @param maxOutputTokens per model call
-     */
+    /** The support agent's own limits: turns per conversation, malformed calls in a row, output tokens per call. */
     public record Agent(int maxTurns, int repairLimit, int maxOutputTokens) { }
 
-    /**
-     * The LLM judge, from another model family than the agent (self-preference: README, "LLM judge").
-     *
-     * @param rubric      the rubric resource under {@code rubrics/}, e.g. {@code v2-evidence}
-     * @param votes       independent gradings per check; the majority decides and a split is flagged
-     */
+    /** The LLM judge, from another model family than the agent; {@code rubric} names {@code rubrics/<id>.yaml}. */
     public record Judge(String provider, String model, String rubric, double temperature, int votes,
                         int maxOutputTokens) { }
 

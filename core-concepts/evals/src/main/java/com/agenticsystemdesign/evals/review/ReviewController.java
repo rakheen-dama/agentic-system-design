@@ -11,12 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The review queue. {@code POST /review/sample?experiment=&seed=&percent=} queues a sample;
- * {@code GET /review/items?status=} lists the queue; {@code POST /review/items/{id}} records a verdict:
- * {@code {verdict: CONFIRMED_FAILURE|OK, reviewer, note, expected?, category?}}. A confirmed failure becomes an eval
- * case ({@link Promotion}).
- */
+/** The review queue: queue a sample, list it, record a verdict; a confirmed failure becomes a case. */
 @RestController
 class ReviewController {
 

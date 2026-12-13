@@ -17,13 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Eval runs over HTTP:
- * <ul>
- *   <li>{@code POST /evals/runs}: create a run and start it in the background (202);</li>
- *   <li>{@code GET /evals/runs/{id}}: its status, spend and progress;</li>
- *   <li>{@code GET /evals/runs/{id}/trials?caseId=}: trials of TUNING cases. A HELD_OUT case is 403: its details
- *       are read only through the reveal endpoint, which spends it.</li>
- * </ul>
+ * Eval runs over HTTP: start one (202), read its progress, read its trials. Trials of a HELD_OUT case are 403: its
+ * details are read only through the reveal endpoint, which spends it.
  */
 @RestController
 class RunController {

@@ -12,10 +12,8 @@ import org.springframework.stereotype.Component;
 /**
  * Exactly one runner per eval run: a Postgres session advisory lock on the run's id, held on a connection of its
  * own for the run's whole execution. Postgres releases a session lock when its connection ends, however it ends
- * (closed, the process killed, the network gone), so there is no lease to renew, no expiry to tune and no reaper.
- *
- * <p>The connection is opened directly, not borrowed from the pool: a pooled connection outlives {@code close()},
- * and its lock would outlive the runner.
+ * (closed, the process killed, the network gone), so there is no lease to renew and no reaper. The connection is
+ * opened directly, not from the pool: a pooled connection, and its lock, would outlive the runner.
  */
 @Component
 public class RunLock {

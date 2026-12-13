@@ -43,40 +43,23 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Runs an eval run to the end, across crashes, within its budget.
- *
- * <p>Guarantees:
+ * Runs an eval run to the end, across crashes, within its budget, one run at a time on a background thread:
  * <ul>
- *   <li><b>one runner per run:</b> execution holds the run's {@link RunLock} (a Postgres session advisory lock) for
- *       its whole length; a second runner doesn't get it and returns;</li>
- *   <li><b>every planned trial is recorded exactly once:</b> the {@link TrialPlan} is level-triggered (missing keys
- *       run, recorded ones never do) and a trial's row is written only once it finished, keyed by
- *       (run, version, case, trial);</li>
- *   <li><b>the run's budget is a cap:</b> each trial and each judge vote reserves its cap from the run before it
- *       starts and runs in its own gateway run opened at that cap, so the gateway holds it to what it reserved;
- *       when a reservation doesn't fit, the run ends INCOMPLETE, and an incomplete run can't ship;</li>
- *   <li><b>a trial runs in the world its case was admitted with:</b> before each trial the case's fixture hash is
- *       recomputed from the world the trial would get; if it differs from the hash frozen at admission (the
- *       policies in force on the case's date changed), the run stops INCOMPLETE instead of running the case;</li>
- *   <li><b>one model resident:</b> every trial runs before any judging, so the laptop swaps from the agent's model
- *       to the judge's once.</li>
+ *   <li>one runner per run: execution holds the run's {@link RunLock} throughout;</li>
+ *   <li>each planned trial is recorded once: the {@link TrialPlan} runs only the keys without a row;</li>
+ *   <li>the budget is a cap: each trial and vote reserves its cap ({@link Runs#reserve}) and runs in a gateway run
+ *       opened at that cap; a reservation that doesn't fit ends the run INCOMPLETE;</li>
+ *   <li>a trial runs in its case's admitted world: a recomputed fixture hash that differs stops the run;</li>
+ *   <li>one model resident: every trial runs before any judging.</li>
  * </ul>
- * Runs execute one at a time on a single background thread.
  */
 @Component
 public class EvalRunner implements DisposableBean {
 
     private static final Logger log = LoggerFactory.getLogger(EvalRunner.class);
 
-    /** What one execution did. */
-    public enum Execution {
-        /** It held the lock and took the run as far as it could. */
-        RAN,
-        /** Another runner holds the run's lock: this one did nothing. */
-        LOCKED_ELSEWHERE,
-        /** The run was already COMPLETE or INCOMPLETE. */
-        ALREADY_FINISHED
-    }
+    /** What one execution did: took the run as far as it could, found another runner, or found it finished. */
+    public enum Execution { RAN, LOCKED_ELSEWHERE, ALREADY_FINISHED }
 
     private final Runs runs;
     private final RunLock lock;
@@ -119,8 +102,8 @@ public class EvalRunner implements DisposableBean {
             try {
                 execute(runId);
             } catch (RuntimeException e) {
-                // The run keeps its status; resuming it later carries on from its recorded trials.
-                log.error("eval run {} stopped; resume it to carry on", runId, e);
+                // The run keeps its status: the app resumes it from its recorded trials when it next starts.
+                log.error("eval run {} stopped; restarting the app carries it on", runId, e);
             }
         });
     }
@@ -200,10 +183,7 @@ public class EvalRunner implements DisposableBean {
         }
     }
 
-    /**
-     * Phase 1: every planned trial without a row. False if the run stopped (budget, a changed world, or the lock was
-     * lost).
-     */
+    /** Phase 1: every planned trial without a row. False if the run stopped (budget, changed world, lost lock). */
     private boolean runTrials(EvalRun run, TrialPlan plan, RunLock.Held held) {
         double reserve = config.trialBudgetUsd();
         List<TrialKey> missing = plan.missing(runs.recordedTrials(run.runId()));
@@ -230,10 +210,7 @@ public class EvalRunner implements DisposableBean {
         return true;
     }
 
-    /**
-     * The case's fixture hash, recomputed from the policies the trial's world actually holds for the case's date,
-     * against the hash frozen at admission. A difference means the world changed since a person reviewed the case.
-     */
+    /** The fixture hash of the world the trial would get, against the one frozen when a person admitted the case. */
     private static Optional<String> worldChanged(FrozenCase frozen, EvalCase evalCase, World world) {
         LocalDate asOf = evalCase.fixture().asOf();
         String now = FixtureHash.of(evalCase.fixture(),
@@ -286,10 +263,7 @@ public class EvalRunner implements DisposableBean {
         return true;
     }
 
-    /**
-     * One vote in its own gateway run, capped at what it reserved. A call the gateway refuses comes back as a refused
-     * vote, UNGRADED on every check (never a pass), carrying what the vote spent before the refusal.
-     */
+    /** One vote in its own gateway run, capped at what it reserved (a refusal comes back as a refused vote). */
     private Judge.Vote vote(GradingInput input, JudgeVersion version, TrialKey key, int vote, double reservedUsd) {
         String gatewayRunId = key.gatewayRunId() + "/judge/" + vote;
         gatewayBudget.open(gatewayRunId, reservedUsd, null);

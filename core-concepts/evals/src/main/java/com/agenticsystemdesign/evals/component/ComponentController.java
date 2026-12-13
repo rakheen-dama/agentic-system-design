@@ -8,11 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * {@code GET /evals/components/retrieval?k=1,2,3}: policy search on its own, precision and recall at k.
- * {@code POST /evals/runs/{id}/attribution?version=&budgetUsd=}: each failing tuning trial, retrieval miss or
- * generation, spending at most {@code budgetUsd} (default {@code evals.run.budget-usd}) on reruns and judge votes.
- */
+/** Retrieval precision and recall at k; attribution of a run's failing tuning trials, within {@code budgetUsd}. */
 @RestController
 class ComponentController {
 

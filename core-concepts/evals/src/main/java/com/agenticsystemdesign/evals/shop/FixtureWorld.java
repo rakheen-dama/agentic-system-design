@@ -11,12 +11,9 @@ import java.util.Set;
 
 /**
  * One eval trial's own world, built from its case's fixture and thrown away afterwards. Guarantee: a trial runs
- * against exactly its case's pinned date, orders, policies and payment behaviour, and nothing it does reaches
- * anything else. It holds no database and no payment provider, only memory: an eval can't move real money because
- * there is nothing here that could.
- *
- * <p>Payments imitate the provider, failures included: an order in {@code declineOrderIds} is DECLINED; any other
- * refund SUCCEEDS and the order becomes REFUNDED in this world, so a second refund of it is refused like live.
+ * against exactly its case's pinned date, orders, policies and payment behaviour, in memory only: there is nothing
+ * here that could move real money. An order in {@code declineOrderIds} is DECLINED; any other refund SUCCEEDS and
+ * the order reads REFUNDED from then on.
  */
 public final class FixtureWorld implements World {
 

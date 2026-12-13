@@ -19,19 +19,10 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The LLM judge, for the checks that need interpretation ({@link Checks#JUDGE}). One vote is one call to the judge
- * model (another family than the agent's) with the rubric's prompt, which carries the evidence from the trial's
- * world; a trial gets several votes per check.
- *
- * <p>Guarantees:
- * <ul>
- *   <li>the answer is constrained to a JSON schema with, per check, an explanation <em>before</em> a pass/fail
- *       verdict (no 1-5 score: a threshold on a score is a verdict nobody wrote down);</li>
- *   <li>thinking is off and the temperature is the judge version's, so a vote costs one short call;</li>
- *   <li>an answer that doesn't parse, or lacks a check, is sent back once with the problem; what is still missing
- *       after that is UNGRADED, never a pass;</li>
- *   <li>a call the gateway refuses for the run's budget or step cap ends the vote as refused, UNGRADED on every
- *       check, and the vote still carries what its first call cost, so the spend is never lost.</li>
- * </ul>
+ * model with the rubric's prompt, which carries the evidence from the trial's world. Guarantees: the answer is
+ * constrained to a JSON schema with an explanation <em>before</em> each pass/fail verdict; an answer that doesn't
+ * parse or lacks a check is sent back once, and what is still missing is UNGRADED, never a pass; a call refused for
+ * the budget or step cap makes a refused vote, UNGRADED on every check, that still carries what it spent.
  */
 @Component
 public class Judge {
@@ -53,12 +44,7 @@ public class Judge {
                 config.temperature(), config.votes());
     }
 
-    /**
-     * One vote: every judge check, graded once. Votes are separate calls so a resumed grading phase can skip the
-     * votes it already has. Other model failures than a refusal propagate.
-     *
-     * @param runId the gateway run that pays for the call (and caps it)
-     */
+    /** One vote: every judge check, graded once, paid for (and capped) by gateway run {@code runId}. */
     public Vote vote(GradingInput input, JudgeVersion version, String runId) {
         Rubric rubric = Rubric.parse(version.rubricId(), version.rubricText());
         List<String> checks = rubric.checkNames();

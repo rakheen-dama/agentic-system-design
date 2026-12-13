@@ -8,12 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The customer-facing side. {@code POST /support/chat {customerId, message}} answers one message;
- * {@code POST /support/conversations/{id}/feedback {rating: UP|DOWN, comment?}} records a thumbs up or down.
- * The customer id is a request field because this is a demo (README, "Laptop vs production": a real app takes it
- * from the session).
- */
+/** The customer-facing side: chat and feedback. The customer id is a request field only because this is a demo. */
 @RestController
 class SupportController {
 

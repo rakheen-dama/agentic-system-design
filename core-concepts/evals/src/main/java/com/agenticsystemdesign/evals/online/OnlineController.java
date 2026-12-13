@@ -9,11 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Running experiments. {@code POST /online/experiments {baseline, candidate, candidatePct, shadow?}} starts one
- * (and stops the one before); {@code PATCH /online/experiments/{id} {candidatePct}} changes the share for
- * customers not yet assigned; {@code POST /online/experiments/{id}/stop}; {@code GET /online/experiments/{id}/metrics}.
- */
+/** Running experiments: start one (stopping the one before), change the candidate's share, read the metrics. */
 @RestController
 class OnlineController {
 

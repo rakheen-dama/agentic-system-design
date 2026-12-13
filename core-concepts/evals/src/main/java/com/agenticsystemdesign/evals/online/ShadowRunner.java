@@ -20,22 +20,10 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Runs a candidate version on a copy of a live conversation, after the live reply has been sent, and records what
- * it would have done.
- *
- * <p>Guarantees:
- * <ul>
- *   <li>It can't move money: the shadow world's payments are {@code DryRunPayments}, by type, and only record in
- *       {@code shadow_refunds}.</li>
- *   <li>It can't reach the customer: its reply goes into {@code shadow_runs} and nowhere else; nothing here holds
- *       a way to answer a request.</li>
- *   <li>It never delays or breaks the live reply: work is handed to one background thread through a bounded queue
- *       ({@code evals.online.shadow-queue}); when the queue is full the copy is dropped and counted, and a shadow
- *       failure is logged, never thrown to the caller.</li>
- *   <li>It sees what live saw: the conversation's snapshot of the customer's orders and the shop's date.</li>
- * </ul>
- * Laptop note: dropped copies are counted in memory (since the app started); production would export the counter
- * as a metric. On one laptop the shadow's model calls share the local model with live ones.
+ * Runs a candidate version on a copy of a live conversation, after the live reply has been sent, in a shadow world
+ * (its payments are {@code DryRunPayments}). It can't reach the customer: its reply goes into {@code shadow_runs}
+ * and nothing here holds a way to answer a request. It never delays or breaks the live reply: one background thread
+ * behind a bounded queue; a full queue drops the copy and counts it (in memory), a failure is logged, never thrown.
  */
 @Component
 public class ShadowRunner {

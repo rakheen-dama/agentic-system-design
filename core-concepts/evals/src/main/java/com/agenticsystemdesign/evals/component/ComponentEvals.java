@@ -35,19 +35,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Component evals: when an end-to-end case fails, which part failed? Two measurements, each of one part alone.
- * <ul>
- *   <li><b>Retrieval</b>: search the policies in force on each case's date with the customer's message and measure
- *       precision and recall at k against the case's relevant policies. No model call.</li>
- *   <li><b>Generation with known-good context</b>: run a failing case again with its relevant policies handed to
- *       the agent (no search), grade it the same way, and let {@link Attribution} say whether the failure was a
- *       retrieval miss (it passes with the right policies) or generation (it fails even with them).</li>
- * </ul>
- * Only TUNING cases are itemised or attributed: reading a held-out case's details would spend it.
- *
- * <p>Guarantee: an attribution never spends more than its budget. Every gold rerun and judge vote runs in its own
- * gateway run under one {@link Allowance}, opened at what is left of it; when a call is refused, it stops and
- * reports only the cases it finished, marked incomplete.
+ * Component evals: retrieval alone (precision and recall at k, no model call), and generation with known-good
+ * context: a failing TUNING case rerun with its relevant policies handed over, so {@link Attribution} can say
+ * retrieval miss or generation. Guarantee: an attribution never spends more than its budget: every rerun and vote
+ * runs under one {@link Allowance}; a refused call stops it, reporting only the cases it finished.
  */
 @Component
 public class ComponentEvals {
@@ -135,9 +126,7 @@ public class ComponentEvals {
     }
 
     /**
-     * Attributes every failing TUNING trial of one version in a run. Each failing case is rerun once with
-     * known-good context; the agent runs for all of them first and the judge grades afterwards, so a laptop swaps
-     * models once, not once per case.
+     * Attributes every failing TUNING trial of one version in a run: all reruns first, then the judge (one swap).
      *
      * @param budgetUsd the most the whole attribution may spend (null: {@code evals.run.budget-usd})
      */

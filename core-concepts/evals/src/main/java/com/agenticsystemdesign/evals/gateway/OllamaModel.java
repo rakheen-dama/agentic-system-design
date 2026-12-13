@@ -23,19 +23,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * A local model through Ollama's REST API ({@code POST /api/chat}), with tools.
- *
- * <p>The wire format, per Ollama's tool-calling docs: tool definitions go in {@code tools} as
- * {@code {type: function, function: {name, description, parameters}}}; the model's requests come back in
- * {@code message.tool_calls} with the arguments already parsed into an object; a result goes back as a
- * {@code {role: tool, tool_name, content}} message. Ollama gives tool calls no id, so this adapter makes one: the
- * harness needs it to pair each result with its call.
- *
- * <p>A tool call the model garbled so badly Ollama's parser can't read it comes back as a 500 with the parser's
- * error and no reply: that 500 is {@link ModelException#malformedToolCall}, a mistake the model can fix.
- *
- * <p>Ollama reports prefill ({@code prompt_eval_duration}) and decode ({@code eval_duration}) separately, and how
- * much of the prompt its prefix cache supplied ({@code prompt_eval_cached_count}): the numbers the cache lab needs.
+ * A local model through Ollama's REST API ({@code POST /api/chat}), with tools. Ollama gives tool calls no id, so
+ * this adapter makes one to pair each result with its call. A tool call so garbled that Ollama's parser can't read
+ * it comes back as a 500 with the parser's error: that is {@link ModelException#malformedToolCall}, a mistake the
+ * model can fix.
  */
 public class OllamaModel implements ModelAdapter {
 

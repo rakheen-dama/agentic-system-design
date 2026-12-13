@@ -9,10 +9,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * Builds the three worlds the agent can run in (see {@link World}). Which payments a world gets is decided here, by
- * type: a fixture world keeps its ledger in memory, a shadow world gets {@link DryRunPayments} (with
- * {@link ShadowOrders}, so its simulated refunds show in the orders it reads), and only {@link #live} builds a
- * {@link LiveWorld}, the one class whose payments reach the provider.
+ * Builds the three worlds. Which payments a world gets is decided here, by type: a fixture world's are in memory, a
+ * shadow world's are {@link DryRunPayments}, and only {@link #live} builds a {@link LiveWorld}, the one class whose
+ * payments reach the provider.
  */
 @Component
 public class Worlds {

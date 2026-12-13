@@ -27,15 +27,10 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The eval_runs, trials, judge_votes and grades tables, for the runner. Two rules live here:
- * <ul>
- *   <li><b>the budget is reserved before money is spent:</b> {@link #reserve} adds a trial's (or a vote's) cap to
- *       {@code spent_usd} only if the total stays within {@code budget_usd}, in one conditional UPDATE, and the
- *       result is settled to the actual cost in the same transaction that records it. A trial that crashed keeps
- *       its reservation: it may have spent up to it, so the cap still holds;</li>
- *   <li><b>a result is recorded once:</b> every row is keyed by its trial (and vote), and a trial's row and its
- *       code grades are written in one transaction, so a trial either fully exists or doesn't.</li>
- * </ul>
+ * The eval_runs, trials, judge_votes and grades tables. A trial's or vote's cap is reserved by one conditional
+ * UPDATE before it runs ({@link #reserve}) and settled to its cost in the transaction that records it; a trial that
+ * crashed keeps its reservation, so the cap still holds. Every row is keyed by its trial (and vote), and a trial's
+ * row and code grades are written together, so a trial either fully exists or doesn't.
  */
 @Component
 public class Runs {

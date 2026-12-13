@@ -34,13 +34,7 @@ public class Experiments {
         this.versions = versions;
     }
 
-    /**
-     * Starts an experiment by version names (from versions.yaml) and makes it the active one: the one before it
-     * stops, in the same transaction.
-     *
-     * @param shadow a version to run on a copy of every request, or null
-     * @throws IllegalArgumentException for an unknown version name or a percentage outside 0..100
-     */
+    /** Starts an experiment by version names and makes it the active one, stopping the one before. */
     public Experiment start(String baseline, String candidate, int candidatePct, String shadow) {
         requirePct(candidatePct);
         Experiment e = new Experiment("exp-" + UUID.randomUUID().toString().substring(0, 8), versions.get(baseline),
@@ -59,12 +53,7 @@ public class Experiments {
         return e;
     }
 
-    /**
-     * Changes the candidate's share for customers not yet assigned. Customers already assigned keep their arm
-     * (see {@link VersionRouter}).
-     *
-     * @throws java.util.NoSuchElementException for an unknown experiment
-     */
+    /** Changes the candidate's share for customers not yet assigned (assigned ones keep their arm). */
     public Experiment setCandidatePct(String experimentId, int candidatePct) {
         requirePct(candidatePct);
         int n = jdbc.sql("update experiments set candidate_pct = ? where experiment_id = ?")

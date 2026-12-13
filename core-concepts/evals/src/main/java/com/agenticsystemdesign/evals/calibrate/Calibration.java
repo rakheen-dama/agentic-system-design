@@ -31,14 +31,10 @@ import tools.jackson.databind.node.ArrayNode;
 
 /**
  * Checks a judge against the human labels: the judge grades every item of one split exactly as it would grade a
- * trial (same evidence, same votes, same majority), and its decided verdicts are compared with the people's.
- *
- * <p>Guarantees: the measurement is recorded against the exact {@link JudgeVersion#id()} (model, rubric text,
- * temperature, votes), so changing any of them needs a new measurement; votes are stored as they are cast, keyed
- * (judge version, item, vote), so a measurement interrupted half-way resumes without paying for a vote twice; one
- * measurement spends at most {@code evals.run.budget-usd}: every vote runs in its own gateway run under one
- * {@link Allowance}, and when a vote is refused the measurement stops and stores nothing (a partial measurement
- * must never become a calibration row). Measuring again resumes from the votes already cast.
+ * trial, and its decided verdicts are compared with the people's. Guarantees: the measurement is keyed by the exact
+ * {@link JudgeVersion#id()}; votes are stored as cast, so an interrupted measurement resumes without paying twice;
+ * one measurement spends at most {@code evals.run.budget-usd} (one {@link Allowance}), and a refused vote stops it
+ * storing nothing: a partial measurement never becomes a calibration row.
  */
 @Component
 public class Calibration {

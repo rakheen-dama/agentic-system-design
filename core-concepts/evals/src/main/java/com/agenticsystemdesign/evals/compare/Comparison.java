@@ -25,10 +25,7 @@ import java.util.stream.Collectors;
  * Hard failures are the exception to "like with like": zero tolerance applies to every trial, so they are counted
  * over all of a side's trials, matched or not, and a hard failure is a FAIL on a check in the scorecard's
  * {@code hard} list (not the grader's own label). Candidate cases with no comparable baseline are listed in
- * {@link #candidateOnly()}.
- * <p>
- * The unit is the trial. Trials of one case are correlated, so the intervals are somewhat optimistic; a laptop-sized
- * set has too few cases to cluster by case.
+ * {@link #candidateOnly()}. The unit is the trial (README, "Known limits").
  *
  * @param candidateOnly candidate cases with no comparable baseline: their trials count for hard failures only
  * @param leftOut       checks not counted towards a trial passing (judge checks whose judge isn't trusted); their

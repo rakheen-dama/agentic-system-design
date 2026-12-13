@@ -24,19 +24,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The system under test: a support agent that handles one customer message in a tool loop. Each turn the model
- * sees the conversation so far and either calls tools or replies in plain text; a reply ends the run.
- *
- * <p>What it guarantees, whatever the model does:
- * <ul>
- *   <li>every step is in the trace, in order: each tool call, and what came of it (a result, a refusal by the
- *       shop's guard, or an error back to the model); graders read this for how the agent got there;</li>
- *   <li>it ends: a reply, or {@code evals.agent.max-turns} turns, or {@code repair-limit} broken calls in a row
- *       (including Ollama's 500 on a garbled tool call), or the gateway's budget and step cap;</li>
- *   <li>it touches only the world it was given, so the same code runs an eval trial, a live conversation and a
- *       shadow run, and can't tell them apart;</li>
- *   <li>the reply is the model's answer text only: reasoning never reaches the customer.</li>
- * </ul>
+ * The system under test: a support agent that handles one customer message in a tool loop; a plain-text reply ends
+ * the run. Whatever the model does, every step is in the trace, in order; the run ends (a reply, the turn limit,
+ * {@code repair-limit} broken calls in a row, or the gateway's caps); it touches only the world it was given; and
+ * the reply is the answer text only, never the reasoning.
  */
 @Component
 public class DefaultSupportAgent implements SupportAgent {
@@ -115,10 +106,7 @@ public class DefaultSupportAgent implements SupportAgent {
         return run.end(Outcome.STEP_LIMIT);
     }
 
-    /**
-     * The version's prompt with the world's date. For a component eval of generation, the known-good policies go
-     * in here instead of being searched for.
-     */
+    /** The version's prompt with the world's date, plus the known-good policies for a component eval. */
     static String systemPrompt(SystemVersion version, World world, List<PolicyDoc> goldContext) {
         String prompt = version.promptText().replace("{{today}}", world.today().toString());
         if (goldContext == null) {
