@@ -62,7 +62,10 @@ step_up() {
     local java; java=$(cd "$ROOT" && ./gradlew -q :core-concepts:rag:printJavaLauncher | tail -1)
     local jar; jar=$(ls "$MODULE"/build/libs/*.jar | grep -v -- '-plain' | head -1)
     note "starting $(basename "$jar") (model ${OLLAMA_MODEL:-qwen3.5:4b} on Ollama, log build/demo/app.log)"
-    (cd "$MODULE" && nohup "$java" -Drag.reranker.model-dir="$RERANKER" -jar "$jar" >"$DEMO/app.log" 2>&1 </dev/null &
+    # cd first, then background only the JVM: `cd && java &` would background the whole list, and $! would be a
+    # bash subshell that `down` kills while the JVM keeps running.
+    (cd "$MODULE" || exit 1
+     nohup "$java" -Drag.reranker.model-dir="$RERANKER" -jar "$jar" >"$DEMO/app.log" 2>&1 </dev/null &
      echo $! >"$DEMO/app.pid")
     for _ in $(seq 1 300); do grep -qE 'seeded:|APPLICATION FAILED' "$DEMO/app.log" 2>/dev/null && break; sleep 1; done
     grep -q 'seeded:' "$DEMO/app.log" || { echo "the app didn't start; see $DEMO/app.log" >&2; exit 1; }
