@@ -71,8 +71,10 @@ rag:
     # Structure-aware chunking, measured with the embedder's own tokenizer (bge-small reads at most 512 tokens).
     child-max-tokens: 220       # a section bigger than this is split on paragraphs, never mid-paragraph
     parent-max-tokens: 900      # neighbouring sections are grouped into one parent up to this size
-    # The contrast strategy: fixed windows with a small overlap, blind to headings.
-    fixed-tokens: 160
+    # The contrast strategy: fixed windows with a small overlap, blind to headings. Measured on the corpus: the
+    # window holding the ledger rollback steps ends 34 tokens after the --skip-drain retry and 44 before the
+    # warning, so the cut doesn't hang on a word either way (PreparingDocumentsTest).
+    fixed-tokens: 184
     fixed-overlap: 24
     # The reconciler compares every source revision with the index this often (webhooks are only hints).
     sweep-interval: 30s

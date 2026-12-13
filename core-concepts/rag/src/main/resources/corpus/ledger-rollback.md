@@ -30,10 +30,10 @@ This runbook is for the ledger on-call engineer, or whoever the incident lead ha
 
 If health checks are still failing two minutes after the rollback, run it again with `--skip-drain`, which skips the graceful drain of open connections.
 
-## Exceptions
-
-Never pass `--skip-drain` while a schema migration is pending. Skipping the drain cuts open connections mid-request, so journal writes that are in flight are dropped instead of committed. The entries they carried are lost and the books stop balancing: debits no longer match credits, and every affected account must be reconciled by hand. If health checks stay red, page the database owner and wait.
-
 ## After the rollback
 
 Post the tag you moved to, and the time, in the incident channel, and confirm the health checks are green on the ledger dashboard. If customers saw wrong balances, failed payments or errors, open a postmortem within two working days and link the deploy log. Hand the release back to its owner before you close the channel.
+
+## Exceptions
+
+Never pass `--skip-drain` while a schema migration is pending. Skipping the drain cuts open connections mid-request, so journal writes that are in flight are dropped instead of committed. The entries they carried are lost and the books stop balancing: debits no longer match credits, and every affected account must be reconciled by hand. If health checks stay red, page the database owner and wait.

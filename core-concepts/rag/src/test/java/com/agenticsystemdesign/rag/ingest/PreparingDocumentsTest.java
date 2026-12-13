@@ -21,15 +21,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @RagTest
 class PreparingDocumentsTest {
 
-    // The sizes in application.yaml (rag.ingest), except the fixed overlap. With the yaml's 24 the window that
-    // starts just before the step runs on past the warning, so one window happens to hold both (measured; the
-    // two are ~25 tokens apart). TODO(integration): set rag.ingest.fixed-overlap to 0 or settle the contrast.
+    // The sizes in application.yaml (rag.ingest).
     static final int CHILD_MAX = 220;
     static final int PARENT_MAX = 900;
-    static final int FIXED_TOKENS = 160;
-    static final int FIXED_OVERLAP = 0;
+    static final int FIXED_TOKENS = 184;
+    static final int FIXED_OVERLAP = 24;
 
-    static final String STEP = "run it again with `--skip-drain`";
+    static final String STEP = "run it again with `--skip-drain`, which skips the graceful drain";
     static final String WARNING = "Never pass `--skip-drain` while a schema migration is pending";
 
     @Autowired
@@ -69,10 +67,16 @@ class PreparingDocumentsTest {
         var structured = new StructureAwareChunker(embedder::countTokens, CHILD_MAX, PARENT_MAX).split(runbook);
         var fixed = new FixedSizeChunker(embedder::countTokens, FIXED_TOKENS, FIXED_OVERLAP).split(runbook);
 
-        // Fixed windows cut where the count runs out: the window with the step lacks the warning.
-        ParentSection stepWindow = fixed.parents().stream().filter(p -> p.text().contains(STEP)).findFirst()
-                .orElseThrow();
-        assertThat(stepWindow.text()).doesNotContain(WARNING);
+        // Fixed windows cut where the count runs out. The window a rollback question finds holds the steps and
+        // the --skip-drain retry, and not the warning, which lands in a later window.
+        ParentSection stepsWindow = fixed.parents().stream()
+                .filter(p -> p.text().contains("shipctl rollback --service ledger") && p.text().contains(STEP))
+                .findFirst().orElseThrow();
+        assertThat(stepsWindow.text()).doesNotContain(WARNING);
+        assertThat(fixed.parents()).anySatisfy(p -> {
+            assertThat(p.ordinal()).isGreaterThan(stepsWindow.ordinal());
+            assertThat(p.text()).contains(WARNING);
+        });
 
         // Structure-aware: the step and the warning are separate chunks, but the step's parent holds both.
         ChildChunk step = structured.chunks().stream().filter(c -> c.text().contains(STEP)).findFirst().orElseThrow();
