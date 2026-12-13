@@ -147,17 +147,11 @@ class InvestigationTools {
         if (found.passages().isEmpty()) {
             return Result.ok("No passages you may read match \"" + query + "\".", "No passages found", null);
         }
-        List<String> blocks = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        for (Passage p : found.passages()) {
-            EvidenceLedger.Filed filed = ctx.ledger().file(p);
-            labels.add(filed.passage().label());
-            blocks.add(filed.seenBefore() ? "[" + filed.passage().label() + " again: shown above]"
-                    : Source.wrap(filed.passage()));
-        }
-        return Result.ok(String.join("\n", blocks), "Found " + found.passages().stream()
+        // Files only what is shown; the 60 tokens are room for the cut note ResultLimiter would otherwise add.
+        EvidenceLedger.Shown shown = ctx.ledger().show(found.passages(), resultMaxTokens - 60);
+        return Result.ok(shown.text(), "Found " + found.passages().stream()
                 .map(p -> p.title() + " › " + p.heading()).distinct().collect(Collectors.joining("; ")),
-                String.join(", ", labels));
+                String.join(", ", shown.labels()));
     }
 
     private Result readDocument(JsonNode args, AccessScope scope, Context ctx) {

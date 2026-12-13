@@ -246,13 +246,30 @@ hybrid + rerank 17/17, fixed windows 16/17 (the warning), without parents 11/17.
 
 **Answers** (`RagLiveTest`, every eval question through the real rewrite, retrieval, cross-encoder and qwen3.5:4b):
 
-ANSWER-EVAL-LIVE
+| Verdict | Questions | Which |
+|---|---|---|
+| Pass: the evidence reached the prompt and the answer used it | 14 | all others |
+| Generation ignored it: the evidence was in the prompt, the answer left it out | 3 | `q-rollback-plain` (left out `--skip-drain` or the migration), `q-skip-drain-incidents` (didn't name incident 2291), `q-healthy-release` (no `--healthy` flag) |
+| Retrieval missed: the evidence never reached the prompt | 0 | |
+
+So on this corpus the next change belongs in generation (the prompt, or a bigger model), not retrieval: that is the
+distinction the lesson says the eval is for. No question leaked a document, and every citation resolved to a
+passage in its prompt (the live test asserts both). 0 dropped labels; 2 unverified quotes in 17 answers. Follow-ups
+were rewritten to standalone searches ("What to do if a schema migration is pending when rolling back the ledger
+service?"). 17 questions cost $0.0069 shadow (2,000–2,600 input tokens each, 9–25 s per answer). The
+not-in-corpus question "passes" vacuously: it has nothing it must mention, and the 4B cited two loosely related
+documents rather than saying nothing covers it. Report: `build/evals/answers-*.md`.
 
 **Latency.** One `/ask` on qwen3.5:4b: embed 5 ms, vector 6 ms, keyword 9 ms, fuse < 1 ms, parents < 1 ms,
 rerank 805 ms, select < 1 ms, generate 15.6 s. Retrieval is under a second and the cross-encoder is most of it; the
 model is 95 % of the wait, which is what the investigator's progress events are for.
 
-**Investigation.** INVESTIGATION-LIVE
+**Investigation.** "A customer was charged but invoice INV-88412 still shows pending. Why?" As Ana, the 4B went
+straight to `get_payment_delivery` (the question names the invoice, so it skipped the docs) and answered in 2
+turns, 6 s, $0.00015 shadow: the `payment.confirmed` event was dead-lettered after five 503s from
+`billing-webhooks`. As Lee the lookup was refused; the answer said it couldn't be checked and who can. With a step
+cap of 1 the run stops after the tool call with the cap named. The second turn's prompt was served almost entirely
+from Ollama's prefix cache (714 of 815 tokens).
 
 ## Run it
 

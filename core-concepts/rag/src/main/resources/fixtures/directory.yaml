@@ -11,3 +11,7 @@ users:
   - id: rio
     name: Rio
     groups: [engineering, sre]
+  # Administers the directory (group changes); reads no documents.
+  - id: kai
+    name: Kai
+    groups: [directory-admins]

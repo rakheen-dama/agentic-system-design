@@ -56,6 +56,8 @@ step_up() {
   say "up: the app, its own compose project (ParadeDB), the corpus indexed by the offline pipeline"
   if ! curl -s -o /dev/null "$BASE/wiki/docs"; then
     # The app runs from its jar, not bootRun: a running Gradle build would block every other build of the project.
+    # The jar doesn't carry Spring Boot's compose support (developmentOnly), so the script starts ParadeDB itself.
+    docker compose -f "$MODULE/compose.yaml" up -d --wait 2>&1 | tail -1 | indent
     (cd "$ROOT" && ./gradlew -q :core-concepts:rag:bootJar)
     local java; java=$(cd "$ROOT" && ./gradlew -q :core-concepts:rag:printJavaLauncher | tail -1)
     local jar; jar=$(ls "$MODULE"/build/libs/*.jar | grep -v -- '-plain' | head -1)
@@ -174,9 +176,11 @@ step_permissions() {
   local q="How do I roll back a ledger deploy?"
   note "sam, on-call:      ledger-rollback $(AS=sam search "$q" | rank_of ledger-rollback)"
   local before; before=$(status_of ledger-rollback | jq -c '{buildId, structuredChunks}')
-  send PUT /directory/users/sam/groups '{"groups":["engineering"]}' >/dev/null
+  AS=kai send PUT /directory/users/sam/groups '{"groups":["engineering"]}' >/dev/null   # a directory admin
   note "sam, off on-call:  ledger-rollback $(AS=sam search "$q" | rank_of ledger-rollback)   index: $before -> $(status_of ledger-rollback | jq -c '{buildId, structuredChunks}')"
-  send PUT /directory/users/sam/groups '{"groups":["engineering","ledger-oncall"]}' >/dev/null
+  AS=kai send PUT /directory/users/sam/groups '{"groups":["engineering","ledger-oncall"]}' >/dev/null
+  note "lee adding himself to ledger-oncall: HTTP $(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'X-User: lee' \
+    -H 'content-type: application/json' "$BASE/directory/users/lee/groups" -d '{"groups":["engineering","ledger-oncall"]}')"
 
   q="How do I recover from a stuck schema migration?"
   note "lee before sharing: schema-recovery $(AS=lee search "$q" | rank_of schema-recovery)"

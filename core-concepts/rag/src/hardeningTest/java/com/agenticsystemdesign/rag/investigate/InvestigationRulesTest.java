@@ -55,4 +55,27 @@ class InvestigationRulesTest {
         assertThat(ledger.fileDocument("invoice-status", 3, "How invoice status changes", "...")).isEqualTo("S2");
         assertThat(ledger.sources()).hasSize(3);
     }
+
+    @Test
+    void aPassageLeftOutForLengthGetsNoLabelAndIsShownInFullWhenItFitsLater() {
+        EvidenceLedger ledger = new EvidenceLedger();
+        var small = new com.agenticsystemdesign.rag.retrieve.Passage("", "invoice-status", 1, 1, 0, "Invoices",
+                "Status", "An invoice is paid when the confirmation arrives.", 12, java.util.List.of());
+        var big = new com.agenticsystemdesign.rag.retrieve.Passage("", "payment-events", 1, 2, 0, "Events",
+                "Delivery", "retried ".repeat(400), 400, java.util.List.of());
+
+        EvidenceLedger.Shown first = ledger.show(java.util.List.of(big, small), 200);
+
+        // The big passage didn't fit: it isn't filed, so it has no label the model could cite.
+        assertThat(first.labels()).containsExactly("S1");
+        assertThat(first.leftOut()).isEqualTo(1);
+        assertThat(first.text()).contains("invoice-status").doesNotContain("payment-events")
+                .contains("1 more passage(s) left out");
+        assertThat(ledger.sources()).hasSize(1);
+
+        // Found again with room to spare, it is shown in full under a new label, not as "seen before".
+        EvidenceLedger.Shown second = ledger.show(java.util.List.of(big), 2_000);
+        assertThat(second.labels()).containsExactly("S2");
+        assertThat(second.text()).contains("payment-events").doesNotContain("again: shown above");
+    }
 }

@@ -77,8 +77,9 @@ DELETE {{base}}/wiki/docs/ledger-rollback-legacy
 ### 8b. Replay a webhook: the reconciler reads the latest source and decides NOTHING
 POST {{base}}/ingest/webhook/ledger-rollback
 
-### 9. Permissions: Sam leaves the ledger on-call team (nothing in the index changes)
+### 9. Permissions: Sam leaves the ledger on-call team (nothing in the index changes); only a directory admin may
 PUT {{base}}/directory/users/sam/groups
+X-User: kai
 Content-Type: application/json
 
 {"groups": ["engineering"]}
@@ -92,6 +93,7 @@ Content-Type: application/json
 
 ### 9c. Put Sam back
 PUT {{base}}/directory/users/sam/groups
+X-User: kai
 Content-Type: application/json
 
 {"groups": ["engineering", "ledger-oncall"]}

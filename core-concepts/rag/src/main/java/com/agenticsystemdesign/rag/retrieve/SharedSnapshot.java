@@ -48,13 +48,15 @@ final class SharedSnapshot implements AutoCloseable {
         Connection a = null;
         Connection b = null;
         try {
-            a = readOnlyRepeatableRead(dataSource.getConnection());
+            a = dataSource.getConnection(); // assigned before it is configured, so a failure still closes it
+            readOnlyRepeatableRead(a);
             String id = JdbcClient.create(single(a)).sql("SELECT pg_export_snapshot()").query(String.class).single();
             if (!SNAPSHOT_ID.matcher(id).matches()) {
                 throw new IllegalStateException("unexpected snapshot id: " + id);
             }
             afterExport.run();
-            b = readOnlyRepeatableRead(dataSource.getConnection());
+            b = dataSource.getConnection();
+            readOnlyRepeatableRead(b);
             try (Statement s = b.createStatement()) {
                 s.execute("SET TRANSACTION SNAPSHOT '" + id + "'");
             }

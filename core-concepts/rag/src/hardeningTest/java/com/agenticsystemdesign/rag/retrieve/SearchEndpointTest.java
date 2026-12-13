@@ -36,7 +36,12 @@ class SearchEndpointTest extends IndexedCorpusTest {
                 .andExpect(jsonPath("$.stages[*].name").value(org.hamcrest.Matchers.hasItems(
                         "embed", "keyword", "vector", "fuse", "parents", "select")));
 
+        // Nobody widens their own scope: only a directory admin changes groups.
+        mvc.perform(put("/directory/users/lee/groups").header("X-User", "lee").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"groups\": [\"engineering\", \"ledger-oncall\"]}")).andExpect(status().isForbidden());
         mvc.perform(put("/directory/users/sam/groups").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"groups\": [\"engineering\"]}")).andExpect(status().isForbidden());
+        mvc.perform(put("/directory/users/sam/groups").header("X-User", "kai").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"groups\": [\"engineering\"]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.groups").value(org.hamcrest.Matchers.contains("engineering")));
@@ -46,9 +51,9 @@ class SearchEndpointTest extends IndexedCorpusTest {
 
         mvc.perform(post("/search").header("X-User", "mallory").contentType(MediaType.APPLICATION_JSON)
                 .content(body)).andExpect(status().isForbidden());
-        mvc.perform(put("/directory/users/mallory/groups").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/directory/users/mallory/groups").header("X-User", "kai").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"groups\": [\"ledger-oncall\"]}")).andExpect(status().isNotFound());
-        mvc.perform(get("/directory/users")).andExpect(jsonPath("$.length()").value(4));
+        mvc.perform(get("/directory/users")).andExpect(jsonPath("$.length()").value(5));
         mvc.perform(post("/search").header("X-User", "sam").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\": \"x\", \"options\": {\"keyword\": false, \"vector\": false}}"))
                 .andExpect(status().isBadRequest());
