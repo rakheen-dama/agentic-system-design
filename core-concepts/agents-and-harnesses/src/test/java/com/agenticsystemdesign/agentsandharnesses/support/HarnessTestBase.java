@@ -15,6 +15,8 @@ import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,6 +36,7 @@ public abstract class HarnessTestBase {
     @Autowired protected ScriptedModel model;
     @Autowired protected JdbcClient jdbc;
     @Autowired protected WebApplicationContext web;
+    @Autowired protected PublishCrash publishCrash;
 
     /** The app's HTTP endpoints, in process. */
     protected MockMvc http() {
@@ -90,9 +93,16 @@ public abstract class HarnessTestBase {
                 .getPendingActivitiesList();
     }
 
-    /** The run's result, waiting for it (on the in-memory server, time skipping runs while the test waits). */
+    /**
+     * The run's result, waiting for it (on the in-memory server, time skipping runs while the test waits). A run that
+     * never ends fails the test after 3 minutes rather than hanging the build.
+     */
     protected RunOutcome result(String runId) {
-        return client.newUntypedWorkflowStub(runId).getResult(RunOutcome.class);
+        try {
+            return client.newUntypedWorkflowStub(runId).getResult(3, TimeUnit.MINUTES, RunOutcome.class);
+        } catch (TimeoutException e) {
+            throw new AssertionError("run " + runId + " did not end within 3 minutes", e);
+        }
     }
 
     @BeforeEach
@@ -104,6 +114,9 @@ public abstract class HarnessTestBase {
         // Every test starts from the same shop: a fix published by an earlier test is not on the branch.
         jdbc.sql("update branches set head = :first where name = :branch")
                 .param("first", LocalCodeHost.FIRST_REVISION).param("branch", Specs.DESTINATION).update();
+        // ...and with nothing left over from a test that failed half-way: no slot held, no crash armed.
+        jdbc.sql("delete from run_slots").update();
+        publishCrash.disarm();
     }
 
     /** A fresh task id (also a valid Idempotency-Key: no '-'). */

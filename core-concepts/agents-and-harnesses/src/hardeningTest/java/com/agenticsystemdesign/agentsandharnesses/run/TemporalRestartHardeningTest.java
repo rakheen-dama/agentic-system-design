@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * H2: the dev server keeps its state in a SQLite file on a volume ({@code --db-filename}), so a run waiting for a
- * maintainer survives Temporal itself going away: the container is removed and a new one started on the same volume
- * (as {@code docker compose down} and {@code up} would). The app stays up; its client and workers reconnect.
+ * maintainer survives Temporal itself going away: the container is killed and removed, and a new one started on the
+ * same volume. The app stays up; its client and workers reconnect.
  */
 class TemporalRestartHardeningTest extends DevServerTestSupport {
 

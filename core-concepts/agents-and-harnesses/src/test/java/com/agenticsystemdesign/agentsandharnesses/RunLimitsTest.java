@@ -41,7 +41,7 @@ class RunLimitsTest extends HarnessTestSupport {
                 .call("read_file", "{\"path\":\"src/shop/Checkout.java\"}").takes(Duration.ofMillis(1500))
                 .slowUntilCancelled());
         String runId = newTaskId();
-        AgentRunWorkflow run = start(Specs.maintainerTask(runId, "ISSUE-101", Specs.limits(20, 1, 3, 0.50)));
+        AgentRunWorkflow run = start(Specs.maintainerTask(runId, "ISSUE-101", Specs.limits(20, 1, 5, 0.50)));
 
         RunOutcome outcome = awaitEnd(run, runId);
 
@@ -110,6 +110,7 @@ class RunLimitsTest extends HarnessTestSupport {
     /** C5. */
     @Test
     void theRunNeverSpendsMoreThanItsBudgetEvenWhenACallIsRetried() {
+        // About 2.5 worst cases: a try reserves its estimated input plus 1,024 reply tokens, $0.0006-0.0008 here.
         double budget = 0.0016;
         model.use(ScriptedModel.script()
                 .fails(ModelCallException.Kind.SERVER_ERROR)       // may have been billed: Temporal retries it
@@ -148,7 +149,9 @@ class RunLimitsTest extends HarnessTestSupport {
         assertThat(calls.stream().mapToDouble(TraceEvent::costUsd).sum()).isLessThanOrEqualTo(budget);
         // The call that no longer fitted was never sent: the run stopped at its budget, charged up to it, not past.
         assertThat(outcome.spendUsd()).isCloseTo(budget, offset(1e-9));
-        assertThat(outcome.turns()).isEqualTo(model.requests(runId).size());
+        long answered = calls.stream().filter(c -> c.status().equals("ok")).count();
+        assertThat(outcome.turns()).as("every answered turn, plus the one the gateway refused to send")
+                .isEqualTo(answered + 1);
         // Its findings were saved: what it read before the money ran out.
         assertThat(savedOutcome(runId)).startsWith("BUDGET stopped: BUDGET").contains("read_file src/shop/Checkout.java");
     }

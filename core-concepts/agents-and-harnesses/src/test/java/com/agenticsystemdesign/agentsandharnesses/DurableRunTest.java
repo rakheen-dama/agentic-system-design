@@ -52,6 +52,7 @@ class DurableRunTest extends DevServerTestSupport {
         workers.start();  // a new worker process, with nothing cached
 
         RunView waiting = await().atMost(Duration.ofMinutes(3)).pollInterval(Duration.ofMillis(200))
+                .ignoreExceptions()   // the first queries may still go to the dead worker
                 .until(run::view, v -> v.phase() == RunView.Phase.AWAITING_APPROVAL
                         || v.phase() == RunView.Phase.FINISHED);
         assertThat(waiting.phase()).as("ended early: %s", waiting.outcome()).isEqualTo(RunView.Phase.AWAITING_APPROVAL);

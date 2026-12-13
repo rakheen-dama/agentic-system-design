@@ -53,8 +53,9 @@ public final class TemporalDevServer implements AutoCloseable {
     }
 
     /**
-     * Stops and removes the container, then starts a new one on the same volume and port: all that carries over is
-     * the database file, as with {@code docker compose down} and {@code up}.
+     * Kills and removes the container, then starts a new one on the same volume and port: all that carries over is
+     * the database file. A harder stop than {@code docker compose down}: the server gets no chance to shut down
+     * cleanly.
      */
     public synchronized void restart() {
         container.stop();

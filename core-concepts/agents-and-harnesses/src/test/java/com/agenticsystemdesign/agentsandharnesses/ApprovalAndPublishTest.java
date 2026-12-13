@@ -14,7 +14,6 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.CodeHost;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
 import com.agenticsystemdesign.agentsandharnesses.support.DevServerTestSupport;
-import com.agenticsystemdesign.agentsandharnesses.support.PublishCrash;
 import com.agenticsystemdesign.agentsandharnesses.support.ScriptedModel;
 import io.temporal.api.enums.v1.EventType;
 import java.time.Duration;
@@ -33,7 +32,6 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 class ApprovalAndPublishTest extends DevServerTestSupport {
 
-    @Autowired PublishCrash publishCrash;
     @Autowired CodeHost codeHost;
 
     @Test
@@ -73,7 +71,8 @@ class ApprovalAndPublishTest extends DevServerTestSupport {
         // So the workers can die while it waits. New ones replay its history and find it waiting for the same hash.
         workers.kill();
         workers.start();
-        RunView afterRestart = run.view();
+        RunView afterRestart = await().atMost(Duration.ofMinutes(1)).ignoreExceptions().until(run::view,
+                v -> v.phase() != RunView.Phase.RUNNING);   // the first queries may still go to the dead worker
         assertThat(afterRestart.phase()).isEqualTo(RunView.Phase.AWAITING_APPROVAL);
         assertThat(afterRestart.pendingProposal().snapshotHash()).isEqualTo(hash);
 

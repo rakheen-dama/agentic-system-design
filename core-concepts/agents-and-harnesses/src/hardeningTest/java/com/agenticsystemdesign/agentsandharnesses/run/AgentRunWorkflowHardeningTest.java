@@ -259,6 +259,14 @@ class AgentRunWorkflowHardeningTest {
         assertThat(env.records.outcomes.get("lost-edit").status()).isEqualTo(Status.INCOMPLETE);
         assertThat(env.fakeAdmission.released).containsExactly("lost-edit");
         env.assertReplays("lost-edit");
+
+        // An edit cut off by the hard deadline is not a lost edit: the run stopped, it didn't lose track.
+        env.tools.delay(3000);
+        env.model.script(calls(call("edit_file", "{\"path\":\"a\"}")), finishes("never reached"));
+        RunOutcome cut = result(env.start(investigation("cut-edit", Specs.limits(20, 1, 1, 0.50), ToolName.EDIT_FILE,
+                ToolName.FINISH_TASK)));
+        assertThat(cut.summary()).isEqualTo("stopped: HARD_DEADLINE");
+        assertThat(cut.findings().notes()).noneMatch(n -> n.contains("EDIT_LOST") || n.contains("failed for good"));
     }
 
     @Test

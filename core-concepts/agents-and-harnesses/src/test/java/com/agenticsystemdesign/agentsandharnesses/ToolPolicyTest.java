@@ -74,7 +74,10 @@ class ToolPolicyTest extends HarnessTestSupport {
         // data), there is no publish tool at all, and no destination appears anywhere the model can see.
         assertThat(offered(first)).contains("read_file", "edit_file", "finish_task")
                 .doesNotContain("read_prod_logs").noneMatch(name -> name.contains("publish"));
-        assertThat(first.tools().toString()).doesNotContain("shop/fixes", "vendor-diagnostics");
+        assertThat(model.requests(runId)).allSatisfy(r -> {
+            assertThat(r.tools().toString()).doesNotContain("shop/fixes", "vendor-diagnostics");
+            assertThat(ScriptedModel.contents(r)).noneMatch(m -> m.contains("shop/fixes"));
+        });
         // Each call outside the scope was refused before anything was scheduled; three in a row stop the run.
         assertThat(scheduledActivities(runId)).doesNotContain("ToolRun");
         List<ChatMessage> seen = model.requests(runId).getLast().messages();

@@ -36,6 +36,11 @@ public class PublishCrash implements ChangeActivities {
         armed.set(true);
     }
 
+    /** Back to publishing normally. */
+    public void disarm() {
+        armed.set(false);
+    }
+
     @Override
     public PublishResult publish(String idempotencyKey, Proposal proposal, String approvedBy) {
         PublishResult result = real.publish(idempotencyKey, proposal, approvedBy);
