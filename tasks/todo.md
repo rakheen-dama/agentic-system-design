@@ -2,18 +2,62 @@
 
 Plan: `tasks/agents-and-harnesses-plan.md` (agreed 2026-12-13; section 7 lists the work packages, "WP0 findings"
 records what WP0 checked). Branch `core-concepts/agents-and-harnesses-rebuild`. App port 8085; compose
-`asd-agents-and-harnesses` (Postgres 127.0.0.1:25434, Temporal dev server gRPC 27233, UI 28233).
+`asd-agents-and-harnesses` (Postgres 127.0.0.1:25434, Temporal dev server gRPC 27233, UI 28233). Handover:
+`tasks/agents-and-harnesses-handover.md`; review: `tasks/agents-and-harnesses-review.md`; numbers:
+`tasks/agents-and-harnesses-results.md`.
+
+## Build
 
 - [x] WP0 contracts and skeleton: build, compose, Flyway V1, fixtures, `contracts`, TemporalConfig + Workers, stub
       workflow, test support (HarnessTestSupport, ScriptedModel); risks checked
-- [ ] WP1 gateway (`gateway/`)
-- [ ] WP2 context (`context/`)
-- [ ] WP3 tools and policy (`policy/`, `tools/`)
-- [ ] WP4 sandbox and verifier (`sandbox/`, `verify/`)
-- [ ] WP5 approval and publish (`publish/`)
-- [ ] WP6 durable run (`run/`)
-- [ ] WP7 integration: real beans, core tests C1-C16, H1, H2, H13; delete `skeleton/`
-- [ ] WP8 live runs, demo.sh / demo.http, README, root README row, CLAUDE.md "Current state"
+- [x] WP1 gateway (`gateway/`)
+- [x] WP2 context (`context/`)
+- [x] WP3 tools and policy (`policy/`, `tools/`)
+- [x] WP4 sandbox and verifier (`sandbox/`, `verify/`)
+- [x] WP5 approval and publish (`publish/`)
+- [x] WP6 durable run (`run/`)
+- [x] WP7 integration: real beans, core tests C1-C16, H1, H2, H13; `skeleton/` deleted
+- [x] WP8a live runs, suite cap and `POST /suite`, trace/record endpoints, `LiveHarnessTest`, demo.sh / demo.http
+- [x] Review (architect + two engineering reviews): D1-D6 and B1-B7 fixed, cheap minor items done
+- [x] WP8c live runs on the review-fixed code (demo.sh end to end, liveTest 3 rounds Ollama + 1 Claude, suites)
+
+## Verify
+
+- [x] `./gradlew :core-concepts:agents-and-harnesses:build` green: 16 core, 127 hardening (1 skipped, the recorder)
+- [x] liveTest: qwen3.5:4b 3 rounds, Claude Haiku 5.5 1 round; 0 invariant violations
+- [x] demo.sh end to end once on qwen3.5:4b (27 m 19 s), including `crash` and `wait-restart`
+
+## Docs
+
+- [x] WP8b: module README (guarantees table, review fixes and guards, reading map, laptop vs production, numbers),
+      root README row, CLAUDE.md "Current state" + the plan's section 8 wording (approved), agent-module skill
+      (Phase 2 columns, structure check, work packages, core vs hardening tests, README reading map and "Laptop vs
+      production")
+
+## Review (2026-12-13)
+
+Rebuilt from the plan after the first build (a demo patched towards production) was judged unusable; archived as
+tag `archive/agents-and-harnesses-v1`. Built by sub-agents in work packages: contracts first (WP0), six packages in
+parallel worktrees (WP1-WP6), then integration (WP7) and live/docs (WP8). 11 components, each owning one guarantee
+made solid by structure (Temporal owns the run, the workspace is derived state, no publish tool, approval bound to
+a content hash, a verifier outside the agent's reach).
+
+The review of the first full build found six guarantees that rested on trust or inference (approval role from the
+payload, dedupe only while Temporal kept the history, inferred spend, a forgeable regression check, leaking slots, an
+abandonable publish) and seven bugs. All were fixed in one pass, each with a hardening guard, then the live side was
+re-run. On the fixed code: 4B suites 15/18 verified (was 12/18), $0.002056 shadow per verified fix; Haiku 9/9 at
+$0.002674 real; liveTest 5/9 (4B) and 3/3 (Haiku); 0 invariant violations; cancelled runs now report metered spend.
+WP8c fixed one more thing: trace costs kept to 12 places, so metered spend equals reserved.
+
+Deviations from the plan: H-numbers were renamed and joined by review-fix guards (127 hardening tests, not 13); C17
+merged into C16; contracts grew (`WorkspaceRef.editsRunId`, `Decision.decidedBy` as a `Requester`,
+`TaskSpec.maintainers`, `Limits` carrying every setting a run uses).
+
+Open (README "Known limits"): garbled tool calls from the 4B can end a run as MODEL_FAILED (design call pending);
+"Findings: Findings:" cosmetic; no workflow versioning for code changes under 7-day waits; the X-User and direct
+Temporal Update gaps; laptop sleep counts as active time.
+
+---
 
 # core-concepts/context-engineering
 
