@@ -97,7 +97,7 @@ class HistoryRecorder extends HarnessTestSupport {
         model.use(FIX);
         String baseMoved = start("base-moved", Specs.maintainerTask("x", "ISSUE-101"));
         String first = awaitProposal(baseMoved, null);
-        http().perform(post("/demo/code-host/merge").param("touch", "unrelated")).andExpect(status().isOk());
+        http().perform(post("/demo/code-host/merge").header("X-User", "ana").param("touch", "unrelated")).andExpect(status().isOk());
         approve(baseMoved, first);
         approve(baseMoved, awaitProposal(baseMoved, first));
         assertThat(result(baseMoved).status()).isEqualTo(RunOutcome.Status.DONE);

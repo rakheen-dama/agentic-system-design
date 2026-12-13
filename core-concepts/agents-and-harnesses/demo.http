@@ -1,5 +1,6 @@
 ### agents-and-harnesses: one request per component (IntelliJ HTTP client; or copy them into curl).
-# The app runs on 127.0.0.1:8085 (demo.sh up, or ./gradlew :core-concepts:agents-and-harnesses:bootRun).
+# The app runs on 127.0.0.1:8085 (demo.sh up, or ./gradlew :core-concepts:agents-and-harnesses:bootRun
+# --args='--agent.demo-endpoints=true': requests 7 and 9b use demo-only endpoints, off by default).
 # Every request names who is asking (X-User): ana is a maintainer, tom a triager. Anyone else gets 403.
 # Temporal UI: http://127.0.0.1:28233
 

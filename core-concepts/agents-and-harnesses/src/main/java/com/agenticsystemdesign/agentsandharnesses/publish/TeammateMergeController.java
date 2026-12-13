@@ -1,13 +1,16 @@
 package com.agenticsystemdesign.agentsandharnesses.publish;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
+import com.agenticsystemdesign.agentsandharnesses.web.Identity;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,9 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>{@code touch=unrelated} (default) edits a comment in {@code Invoice.java}: the agent's edits replay cleanly.</li>
  *   <li>{@code touch=same-text} renames the discount table the fix for ISSUE-101 edits: the replay conflicts.</li>
  * </ul>
- * Behaviour is unchanged by both, so the verifier's hidden regression cases still pass on the new base.
+ * Behaviour is unchanged by both, so the verifier's hidden regression cases still pass on the new base. It exists
+ * only when {@code agent.demo-endpoints} is on (demo.sh turns it on; off by default), and only a maintainer may
+ * call it: it moves the destination branch.
  */
 @RestController
+@ConditionalOnBooleanProperty("agent.demo-endpoints")
 public class TeammateMergeController {
 
     /** One find-and-replace on one file. */
@@ -39,15 +45,21 @@ public class TeammateMergeController {
                             "\"SAVE25\", new BigDecimal(\"25.0\")")));
 
     private final LocalCodeHost codeHost;
+    private final Identity identity;
     private final String destination;
 
-    public TeammateMergeController(LocalCodeHost codeHost, AgentProperties properties) {
+    public TeammateMergeController(LocalCodeHost codeHost, Identity identity, AgentProperties properties) {
         this.codeHost = codeHost;
+        this.identity = identity;
         this.destination = properties.approval().destination();
     }
 
     @PostMapping("/demo/code-host/merge")
-    public ResponseEntity<?> merge(@RequestParam(defaultValue = "unrelated") String touch) {
+    public ResponseEntity<?> merge(@RequestHeader(name = Identity.HEADER, required = false) String user,
+                                   @RequestParam(defaultValue = "unrelated") String touch) {
+        if (!identity.isMaintainer(user)) {
+            return problem(HttpStatus.FORBIDDEN, "only a maintainer may merge as the teammate");
+        }
         List<Change> changes = MERGES.get(touch);
         if (changes == null) {
             return problem(HttpStatus.BAD_REQUEST, "touch must be one of " + MERGES.keySet());
