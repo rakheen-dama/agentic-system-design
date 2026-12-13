@@ -69,7 +69,7 @@ Content-Type: application/json
 POST {{base}}/sandbox/probe
 X-User: ana
 
-### 8 Verifier: the proposal carries the harness's verdict (hidden cases, original tests) and the diff
+### 8 Verifier: the proposal carries the harness's verdict (hidden cases decide; original tests advise) and the diff
 GET {{base}}/runs/{{run}}/proposal
 X-User: ana
 

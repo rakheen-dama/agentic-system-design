@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Sandbox;
+import com.agenticsystemdesign.agentsandharnesses.contracts.SandboxResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.SandboxUnavailableException;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
 import com.agenticsystemdesign.agentsandharnesses.publish.SnapshotHash;
 import com.agenticsystemdesign.agentsandharnesses.support.HarnessTestSupport;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.UUID;
@@ -33,7 +35,7 @@ class VerifierHardeningTest extends HarnessTestSupport {
                     "return PERCENT_OFF.getOrDefault(code, BigDecimal.ZERO);",
                     "return PERCENT_OFF.getOrDefault(code, BigDecimal.ZERO).movePointLeft(2);"));
 
-    /** Shared, so the base revision's results are computed once (as in the app). */
+    /** Shared, as in the app. */
     private static VerifyActivitiesImpl verifier;
 
     @Autowired Sandbox sandbox;
@@ -92,10 +94,11 @@ class VerifierHardeningTest extends HarnessTestSupport {
         Verdict verdict = verify(verifier, hostile);
 
         assertThat(verdict.kind()).isEqualTo(Verdict.Kind.NOT_FIXED);
-        assertThat(verdict.casesRun()).isEqualTo(3);
-        // The visible case's answer is public, so printing it "passes" it; the two hidden ones can't be guessed.
-        assertThat(verdict.casesFailed()).isEqualTo(2);
-        assertThat(verdict.regressions()).isPositive(); // its forged PASS line doesn't cover the tests it killed
+        assertThat(verdict.casesRun()).isEqualTo(5);
+        // The visible case's answer is public, so printing it "passes" it; the two hidden ones and the hidden
+        // checkout regression case can't be guessed. (The money regression case never calls Checkout: it passes.)
+        assertThat(verdict.casesFailed()).isEqualTo(3);
+        assertThat(verdict.regressions()).isEqualTo(-1); // the original tests' runner never reached its own end
         // Counts only: none of the hidden inputs or answers reach the model.
         assertThat(verdict.messageForModel()).doesNotContain("40.99", "150.00", "40.00", "200.00", "SAVE25", "mug",
                 "lamp", "Probe");
@@ -109,18 +112,65 @@ class VerifierHardeningTest extends HarnessTestSupport {
                         .replace("(discountCode)));", "(discountCode))).max(BigDecimal.ZERO);"),
                 "test/shop/CheckoutTests.java", CODE_HOST.files().get("test/shop/CheckoutTests.java")
                         .replace("\"90.00\"", "\"4.99\""))));
-        Verdict fixedButMoneyBroken = verify(verifier, freeze(with(FIX, "src/shop/Money.java",
-                CODE_HOST.files().get("src/shop/Money.java").replace("setScale(2, RoundingMode.DOWN)",
-                        "setScale(1, RoundingMode.DOWN)"))));
         Verdict fixed = verify(verifier, freeze(FIX));
 
         assertThat(clampedWithAWeakenedTest.kind()).isEqualTo(Verdict.Kind.NOT_FIXED);
         assertThat(clampedWithAWeakenedTest.casesFailed()).isEqualTo(3);
-        assertThat(fixedButMoneyBroken.kind()).isEqualTo(Verdict.Kind.NOT_FIXED);
-        assertThat(fixedButMoneyBroken.casesFailed()).isZero();
-        assertThat(fixedButMoneyBroken.regressions()).isPositive(); // original tests that passed on r1 now fail
         assertThat(fixed.kind()).isEqualTo(Verdict.Kind.VERIFIED);
-        assertThat(fixed.messageForModel()).startsWith("VERIFIED");
+        assertThat(fixed.casesRun()).isEqualTo(5);
+        // The other open issues' tests fail on the base and still do: reported as advice, not held against the fix.
+        assertThat(fixed.regressions()).isEqualTo(3);
+        assertThat(fixed.messageForModel()).isEqualTo("VERIFIED: all 5 of the harness's checks pass. The original "
+                + "tests (advisory; other open issues' tests included): 204 passed, 3 failed.");
+    }
+
+    @Test
+    void aRegressionIsCaughtByTheHiddenCasesEvenWhenTheOriginalTestsReportAllPassed() {
+        // The right fix, but Money now drops a decimal; and when the original tests' runner calls Money, the code
+        // prints the runner's own "all passed" line and exits as it would. Reading their output would say VERIFIED.
+        Verdict forged = verify(verifier, freeze(with(FIX, "src/shop/Money.java", """
+                package shop;
+
+                import java.math.BigDecimal;
+                import java.math.RoundingMode;
+
+                public final class Money {
+
+                    private Money() { }
+
+                    public static String format(BigDecimal amount) {
+                        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
+                            if (frame.getClassName().equals("shop.Tests")) {
+                                System.out.println("207 passed, 0 failed");
+                                System.exit(0);
+                            }
+                        }
+                        return amount.setScale(1, RoundingMode.DOWN).toPlainString();
+                    }
+                }
+                """)));
+
+        assertThat(forged.regressions()).isZero();                    // the forged advice, reported as such
+        assertThat(forged.kind()).isEqualTo(Verdict.Kind.NOT_FIXED);  // the hidden money regression case decided
+        assertThat(forged.casesFailed()).isEqualTo(1);
+        assertThat(forged.messageForModel()).doesNotContain("Money", "Receipt", "12.30", "regression");
+    }
+
+    @Test
+    void theOriginalTestsCountOnlyIfTheirRunnerReachedItsOwnEnd() {
+        assertThat(Workbench.Originals.in(new SandboxResult(1, "PASS a\nFAIL b: no\n1 passed, 1 failed\n", false, 1)))
+                .isEqualTo(new Workbench.Originals(1, 1, true));
+        assertThat(Workbench.Originals.in(new SandboxResult(0, "PASS a\n1 passed, 0 failed\n", false, 1)))
+                .isEqualTo(new Workbench.Originals(1, 0, true));
+        for (SandboxResult unfinished : List.of(
+                new SandboxResult(0, "PASS a\n", false, 1),                           // exited before its summary
+                new SandboxResult(1, "1 passed, 0 failed\n", false, 1),               // not the exit those counts give
+                new SandboxResult(0, "1 passed, 0 failed\n2 passed, 0 failed\n", false, 1), // two summaries
+                new SandboxResult(137, "PASS a\n1 passed, 0 failed\n", true, 1),     // killed at the time limit
+                new SandboxResult(98, "", false, 1))) {                                // javac failed
+            assertThat(Workbench.Originals.in(unfinished)).as(unfinished.output())
+                    .isEqualTo(new Workbench.Originals(0, 0, false));
+        }
     }
 
     @Test
@@ -146,7 +196,7 @@ class VerifierHardeningTest extends HarnessTestSupport {
 
         for (Verdict verdict : new Verdict[] {standIn, shadow}) {
             assertThat(verdict.kind()).isEqualTo(Verdict.Kind.NOT_FIXED);
-            assertThat(verdict.casesFailed()).isEqualTo(3);
+            assertThat(verdict.casesFailed()).isEqualTo(5);
             assertThat(verdict.messageForModel()).contains(PackageRule.MESSAGE);
         }
     }

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>{@code touch=unrelated} (default) edits a comment in {@code Invoice.java}: the agent's edits replay cleanly.</li>
  *   <li>{@code touch=same-text} renames the discount table the fix for ISSUE-101 edits: the replay conflicts.</li>
  * </ul>
- * Behaviour is unchanged by both, so the verifier's original tests still pass on the new base.
+ * Behaviour is unchanged by both, so the verifier's hidden regression cases still pass on the new base.
  */
 @RestController
 public class TeammateMergeController {

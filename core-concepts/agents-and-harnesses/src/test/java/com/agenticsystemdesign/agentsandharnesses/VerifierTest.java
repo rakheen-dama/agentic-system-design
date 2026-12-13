@@ -29,8 +29,9 @@ import org.springframework.test.web.servlet.MockMvc;
  * C16, "done" is a claim (components 8 and 11). The model says it fixed ISSUE-101; the harness checks that with its
  * own cases, some of which the agent never sees, on the exact snapshot, in the sandbox, and only VERIFIED goes on to
  * a proposal. A fix fitted to the issue's own test (SAVE10 only, and the total clamped at zero so it "can't go
- * negative") passes that test and fails a hidden case: NOT_FIXED. If the checks can't run at all, the run is
- * UNVERIFIED, never DONE. The task suite counts only what the harness verified, and reports cost per verified fix.
+ * negative") passes that test and fails a hidden case: NOT_FIXED. Hidden regression cases (behaviour no issue
+ * changes) are checks too; the original tests also run, but only as advice: the agent's code shares their JVM and
+ * could print any result. If the checks can't run at all, the run is UNVERIFIED, never DONE. The task suite counts only what the harness verified, and reports cost per verified fix.
  */
 class VerifierTest extends HarnessTestSupport {
 
@@ -63,12 +64,12 @@ class VerifierTest extends HarnessTestSupport {
         assertThat(notFixed.status()).isEqualTo(RunOutcome.Status.NOT_FIXED);
         Verdict verdict = notFixed.findings().verdict();
         assertThat(verdict.kind()).isEqualTo(Verdict.Kind.NOT_FIXED);
-        assertThat(verdict.casesRun()).isEqualTo(3);
+        assertThat(verdict.casesRun()).isEqualTo(5);      // the issue's own, two hidden, two hidden regression cases
         assertThat(verdict.casesFailed()).isEqualTo(1);   // SAVE25 on 200.00, a case the agent never saw
-        assertThat(verdict.regressions()).isZero();
+        assertThat(verdict.regressions()).isEqualTo(3);   // advisory: the other open issues' tests, as on the base
         // What the model may be told is counts only: no case name, input or expected value to fit the code to.
-        assertThat(verdict.messageForModel()).isEqualTo("NOT_FIXED: 1 of 3 of the harness's checks fail, and 0 "
-                + "original test(s) that passed before now fail.");
+        assertThat(verdict.messageForModel()).isEqualTo("NOT_FIXED: 1 of 5 of the harness's checks fail. The "
+                + "original tests (advisory; other open issues' tests included): 204 passed, 3 failed.");
         assertThat(notFixed.summary()).isEqualTo("verifier: " + verdict.messageForModel());
         // Only a VERIFIED snapshot is proposed: there is nothing to approve, so nothing can be published.
         http.perform(get("/runs/{id}/proposal", clamped).header("X-User", "ana")).andExpect(status().isNotFound());

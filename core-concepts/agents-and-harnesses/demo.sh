@@ -126,7 +126,7 @@ wait_for() { # id phase...: polls until the run is in one of the phases
 }
 
 show_proposal() {
-  get "/runs/$1/proposal" | jq -r '"   proposal \(.snapshotHash) on \(.baseRevision) -> \(.destination)  verdict: \(.verdict.kind) (\(.verdict.casesRun) hidden cases, \(.verdict.casesFailed) failed, \(.verdict.regressions) regressions)"'
+  get "/runs/$1/proposal" | jq -r '"   proposal \(.snapshotHash) on \(.baseRevision) -> \(.destination)  verdict: \(.verdict.kind) (\(.verdict.casesFailed) of \(.verdict.casesRun) harness checks failed; original tests, advisory: \(.verdict.regressions) failing)"'
   get "/runs/$1/proposal" | jq -r .diff | sed -n 1,40p | indent
 }
 
