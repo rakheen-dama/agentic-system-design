@@ -355,8 +355,10 @@ Flyway's `V1__harness.sql` was edited in place during the build. If you ran an e
 volumes: `docker compose -f core-concepts/agents-and-harnesses/compose.yaml down -v`. This also clears Temporal's
 state. `demo.sh down` keeps the volumes.
 
-Sandbox user: uid 65534 was checked on Docker Desktop for macOS. On native Linux Docker, that user must be able to
-read the bind-mounted job folders (`agent.sandbox.user`).
+Sandbox user: uid 65534 (`agent.sandbox.user`) runs on Docker Desktop for macOS and on native Linux Docker (GitHub
+Actions' Ubuntu runner runs C10 and the verifier tests, 2026-12-13). It only reads the bind-mounted job folder, which
+is mounted read-only; the job writes to its tmpfs. A host whose folders aren't world-readable needs that user to be
+able to read them.
 
 ### Demo steps (`demo.sh`, qwen3.5:4b, 2026-12-13, 27 m 19 s end to end)
 
