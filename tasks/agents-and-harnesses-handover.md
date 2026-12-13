@@ -136,6 +136,14 @@ Read this, then `tasks/agents-and-harnesses-plan.md` (the agreed plan, with the 
    server (a Testcontainers `temporalio/temporal:1.10.2 start-dev`, as H2 needs anyway; time skipping is then
    unavailable, so C4 stays on the test server).
 
+   **WP7 done (2026-12-13, `6ba0ec1`).** WP7b-1 (dev-server support `support/TemporalDevServer`,
+   `HarnessTestBase`, C2-C8, C11 restart step, C13, H2, `EDIT_LOST` rule) and WP7b-2 (C9, C12, C14-C16, H1,
+   `suite/TaskSuite` with in-code suite-bot approval, Proposals supersede APPROVED on BASE_MOVED) merged; build green:
+   16 core tests, 105 hardening (1 skipped: the history recorder, `RECORD_HISTORIES=true`). Dev-server tests add
+   ~85 s. Left for WP8: suite budget cap (`suite-budget-usd` unused), a suite endpoint/CLI, runs sequential (C16
+   ~72 s); C14's calibration assert is weak (ScriptedModel counts chars/4); `/demo/code-host/merge` has no identity
+   check (demo endpoint); call ids in notes not passed through `shown`. Re-record H1 if workflow code changes.
+
 3. **WP4 (sandbox & verifier) must also do this**, from a security review of the archived build: javac doesn't
    tie a file's folder to its package, so a file under `src/shop` can declare `package harness;` and put a
    stand-in class beside the probe, or obscure `java.lang.System` and `shop.Checkout`.
