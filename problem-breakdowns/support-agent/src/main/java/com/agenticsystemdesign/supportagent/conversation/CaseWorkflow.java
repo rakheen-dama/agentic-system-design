@@ -69,7 +69,12 @@ public interface CaseWorkflow {
      */
     record CaseStart(String caseId, String customerId, Carried carried) { }
 
-    record Carried(int turns, boolean turnPending, List<String> actionsToExecute, int stalledTurns) { }
+    /**
+     * @param lastCustomerSeq the seq of the newest customer message that queued a turn: a retried post returns an
+     *                        older seq and queues nothing, also across continue-as-new
+     */
+    record Carried(int turns, boolean turnPending, List<String> actionsToExecute, int stalledTurns,
+                   long lastCustomerSeq) { }
 
     record CustomerMessage(String clientMessageId, String text) { }
 
