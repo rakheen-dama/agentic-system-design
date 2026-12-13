@@ -39,11 +39,12 @@ import java.util.Optional;
  *       calls, and two deadlines on <i>active</i> time ({@link ActiveClock}).</li>
  *   <li>After {@code finish_task}, on a run that may propose: snapshot, verify on the verifier's own queue, and only
  *       if VERIFIED, propose and wait for a maintainer's {@code decide} Update for that exact hash.</li>
- *   <li>Publishes with the key {@code runId:hash}, onto the approved base only. If the base moved: rebase,
- *       re-verify, propose the new hash and wait again, at most {@link RunLimits#MAX_REBASES} times.</li>
- *   <li>However it ends (even cancelled, or failed), saves the outcome with its findings and releases the slot, in a
- *       detached scope that a cancellation can't stop. The outcome reports the spend the trace metered, beside what
- *       the budget counted.</li>
+ *   <li>Once an approval is accepted, records it and publishes with the key {@code runId:hash}, onto the approved
+ *       base only, in a scope a cancellation can't stop. If the base moved: rebase, re-verify, propose the new hash
+ *       and wait again, at most {@link RunLimits#MAX_REBASES} times.</li>
+ *   <li>However it ends (even cancelled, or failed), releases the slot and then saves the outcome with its findings,
+ *       in a detached scope that a cancellation can't stop. The outcome reports the spend the trace metered, beside
+ *       what the budget counted.</li>
  * </ol>
  * Deterministic: workflow time and timers only, no randomness, no config reads: every setting it uses is frozen in
  * its {@code TaskSpec}, so a config change can't reach a running (or waiting) run.
@@ -100,8 +101,8 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
             }
             RunOutcome last = outcome;
             Workflow.newDetachedCancellationScope(() -> {
+                admission.releaseSlot(spec.requester().name(), runId); // first: a save that keeps failing can't hold it
                 outcome = records.saveOutcome(runId, spec, last); // with the spend the trace metered
-                admission.releaseSlot(spec.requester().name(), runId);
             }).run();
         }
         if (cancelled != null) {
@@ -166,17 +167,17 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
                         + " s");
                 return;
             }
-            clock.countActive(() -> {
-                changes.recordDecision(proposal, decided.get());
-                return null;
-            });
             if (!decided.get().approved()) {
+                clock.countActive(() -> {
+                    changes.recordDecision(proposal, decided.get());
+                    return null;
+                });
                 end(Status.REJECTED, "rejected by " + decided.get().decidedBy().name() + ": "
                         + decided.get().comment());
                 return;
             }
             phase = Phase.PUBLISHING;
-            PublishResult published = clock.countActive(() -> publish(proposal, decided.get()));
+            PublishResult published = clock.countActive(() -> recordAndPublish(proposal, decided.get()));
             if (published.kind() != PublishResult.Kind.BASE_MOVED) {
                 end(Status.DONE, "published " + proposal.snapshotHash() + " as " + published.revision()
                         + ", approved by " + decided.get().decidedBy().name());
@@ -232,19 +233,30 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
         decision = null;
         pendingProposal = proposal;
         phase = Phase.AWAITING_APPROVAL;
-        Workflow.await(Duration.ofSeconds(spec.limits().approvalTimeoutSeconds()), () -> decision != null);
-        pendingProposal = null;
+        try {
+            Workflow.await(Duration.ofSeconds(spec.limits().approvalTimeoutSeconds()), () -> decision != null);
+        } catch (CanceledFailure cancelled) {
+            if (decision == null || !decision.approved()) {
+                throw cancelled;
+            }
+            // An approval accepted in the same moment as the cancel: its maintainer was told "publishing".
+        } finally {
+            pendingProposal = null;
+        }
         return Optional.ofNullable(decision);
     }
 
     /**
-     * Once approved, a publish runs to its end: neither the deadline nor a cancellation stops it halfway, and a code
-     * host that is down is waited out ({@link ActivityPolicies#publish()}).
+     * Once an approval is accepted (its maintainer was told "publishing"), recording it and publishing run to their
+     * end: neither the deadline nor a cancellation stops them halfway, and a code host that is down is waited out
+     * ({@link ActivityPolicies#publish()}).
      */
-    private PublishResult publish(Proposal proposal, Decision approved) {
+    private PublishResult recordAndPublish(Proposal proposal, Decision approved) {
         PublishResult[] result = new PublishResult[1];
-        Workflow.newDetachedCancellationScope(() -> result[0] = publisher.publish(
-                runId + ":" + proposal.snapshotHash(), proposal, approved.decidedBy().name())).run();
+        Workflow.newDetachedCancellationScope(() -> {
+            changes.recordDecision(proposal, approved);
+            result[0] = publisher.publish(runId + ":" + proposal.snapshotHash(), proposal, approved.decidedBy().name());
+        }).run();
         return result[0];
     }
 

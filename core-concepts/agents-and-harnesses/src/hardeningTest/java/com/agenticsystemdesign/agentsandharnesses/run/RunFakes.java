@@ -257,6 +257,9 @@ final class RunFakes {
         private final Queue<PublishResult> publishResults = new ConcurrentLinkedQueue<>();
         private final AtomicInteger publishFailures = new AtomicInteger();
         private volatile String conflict;
+        /** While set, {@code recordDecision} counts down {@code decisionEntered} and blocks until this opens. */
+        private volatile CountDownLatch decisionGate;
+        final CountDownLatch decisionEntered = new CountDownLatch(1);
 
         static String hash(WorkspaceRef ref) {
             return "h-" + ref.baseRevision() + "-" + ref.editCount();
@@ -270,6 +273,12 @@ final class RunFakes {
         /** The next {@code times} publish attempts fail as a code host that is down would (retryable). */
         void failPublishes(int times) {
             publishFailures.set(times);
+        }
+
+        /** Holds every {@code recordDecision} until the returned latch is counted down. */
+        CountDownLatch holdDecisions() {
+            decisionGate = new CountDownLatch(1);
+            return decisionGate;
         }
 
         /** Every rebase finds this conflict. */
@@ -289,6 +298,16 @@ final class RunFakes {
 
         @Override
         public void recordDecision(Proposal proposal, Decision decision) {
+            CountDownLatch gate = decisionGate;
+            if (gate != null) {
+                decisionEntered.countDown();
+                try {
+                    gate.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                }
+            }
             decisions.add(decision);
         }
 
@@ -360,6 +379,9 @@ final class RunFakes {
 
         final List<TaskRecord> tasks = Collections.synchronizedList(new ArrayList<>());
         final Map<String, RunOutcome> outcomes = new ConcurrentHashMap<>();
+        final AtomicInteger saveAttempts = new AtomicInteger();
+        /** While set, every save fails as a database that is down would (retryable). */
+        volatile boolean savesFail;
 
         @Override
         public void recordTask(TaskRecord task) {
@@ -368,6 +390,10 @@ final class RunFakes {
 
         @Override
         public RunOutcome saveOutcome(String runId, TaskSpec spec, RunOutcome outcome) {
+            saveAttempts.incrementAndGet();
+            if (savesFail) {
+                throw ApplicationFailure.newFailure("the database is down", "DatabaseDown");
+            }
             outcomes.putIfAbsent(runId, outcome);
             return outcomes.get(runId);
         }

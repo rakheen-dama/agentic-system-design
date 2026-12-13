@@ -15,6 +15,7 @@ import static com.agenticsystemdesign.agentsandharnesses.run.RunTestEnvironment.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Offset.offset;
+import static org.awaitility.Awaitility.await;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
@@ -36,10 +37,14 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
 import com.agenticsystemdesign.agentsandharnesses.support.Specs;
 import io.temporal.api.enums.v1.EventType;
 import io.temporal.api.enums.v1.ParentClosePolicy;
+import io.temporal.client.WorkflowFailedException;
+import io.temporal.client.WorkflowStub;
 import io.temporal.client.WorkflowUpdateException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -138,6 +143,51 @@ class AgentRunWorkflowHardeningTest {
         env.awaitView(evalRun, v -> v.phase() == Phase.AWAITING_APPROVAL);
         evalRun.decide(new Decision("h-r1-1", SUITE_BOT, true, "suite"));
         assertThat(result(evalRun).status()).isEqualTo(Status.DONE);
+    }
+
+    @Test
+    void aCancelThatArrivesWhileAnApprovalIsRecordedStillPublishesItOnce() throws Exception {
+        env.model.script(calls(call("edit_file", "{}")), finishes("fixed"));
+        CountDownLatch release = env.changes.holdDecisions();
+        AgentRunWorkflow run = env.start(fix("cancel-on-approve"));
+        env.awaitView(run, v -> v.phase() == Phase.AWAITING_APPROVAL);
+        try {
+            assertThat(run.decide(approve("h-r1-1"))).isEqualTo("publishing");
+            assertThat(env.changes.decisionEntered.await(30, TimeUnit.SECONDS)).isTrue();
+
+            // ana was told "publishing"; a cancel now, while the decision is written, must not take that back.
+            WorkflowStub.fromTyped(run).cancel();
+            await().atMost(Duration.ofSeconds(30)).until(() -> taskCompletedAfterTheCancel("cancel-on-approve"));
+        } finally {
+            release.countDown();
+        }
+
+        // Temporal closes a workflow whose cancel was requested as cancelled; the run's own outcome says what it did.
+        assertThatThrownBy(() -> result(run)).isInstanceOf(WorkflowFailedException.class);
+        assertThat(env.changes.decisions).hasSize(1);
+        assertThat(env.changes.publishKeys).containsExactly("cancel-on-approve:h-r1-1");
+        assertThat(env.records.outcomes.get("cancel-on-approve").status()).isEqualTo(Status.DONE);
+        env.assertReplays("cancel-on-approve");
+    }
+
+    /** The workflow has handled the cancel request: a workflow task completed after it. */
+    private boolean taskCompletedAfterTheCancel(String workflowId) {
+        List<EventType> types = env.history(workflowId).stream().map(e -> e.getEventType()).toList();
+        int cancel = types.indexOf(EventType.EVENT_TYPE_WORKFLOW_EXECUTION_CANCEL_REQUESTED);
+        return cancel >= 0 && types.subList(cancel, types.size())
+                .contains(EventType.EVENT_TYPE_WORKFLOW_TASK_COMPLETED);
+    }
+
+    @Test
+    void anOutcomeThatCannotBeSavedNeverHoldsTheSlot() {
+        env.model.script(finishes("nothing to change"));
+        env.records.savesFail = true;
+        env.start(investigation("save-fails", limits(), ToolName.FINISH_TASK));
+
+        // The save is retried until the database answers; the slot was given back before it.
+        await().atMost(Duration.ofSeconds(30)).until(() -> env.records.saveAttempts.get() >= 2);
+        assertThat(env.fakeAdmission.released).contains("save-fails");
+        assertThat(env.fakeAdmission.held).doesNotContainKey("save-fails");
     }
 
     @Test
