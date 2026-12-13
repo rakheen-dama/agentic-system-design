@@ -23,9 +23,10 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
 import com.agenticsystemdesign.agentsandharnesses.contracts.VerifyActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
-import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
+import com.agenticsystemdesign.agentsandharnesses.contracts.FailureTypes;
 import io.temporal.activity.Activity;
 import io.temporal.failure.ApplicationFailure;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -48,7 +49,7 @@ final class RunFakes {
 
     // ── Model: a script of turns, walked per run (and per subagent).
 
-    sealed interface Turn permits Reply, Slow, Hold, Fail { }
+    sealed interface Turn permits Reply, Slow, Hold, Fail, Dies { }
 
     record Reply(String text, List<ToolCall> calls, double costUsd) implements Turn { }
 
@@ -58,8 +59,23 @@ final class RunFakes {
     /** Blocks, heartbeating, until {@link Model#release()}; then finishes the task. */
     record Hold() implements Turn { }
 
-    /** The activity fails for good with this {@code ApplicationFailure} type. */
-    record Fail(String type) implements Turn { }
+    /**
+     * The activity fails with this {@code ApplicationFailure} type; {@code chargedUsd} (or none) is what it reports it
+     * was charged, as the real model activity does.
+     */
+    record Fail(String type, boolean retryable, Double chargedUsd) implements Turn {
+
+        /** Fails for good, reporting nothing. */
+        Fail(String type) {
+            this(type, false, null);
+        }
+    }
+
+    /**
+     * The worker dies mid-call: the activity heartbeats {@code declaredUsd} (its reservation), then never again, so
+     * the heartbeat timeout fails it.
+     */
+    record Dies(double declaredUsd) implements Turn { }
 
     static ToolCall call(String tool, String argumentsJson) {
         return new ToolCall(null, tool, argumentsJson);
@@ -82,7 +98,7 @@ final class RunFakes {
     }
 
     static Fail budgetExhausted() {
-        return new Fail(ModelGateway.BUDGET_EXHAUSTED);
+        return new Fail(FailureTypes.BUDGET_EXHAUSTED, false, 0.0);
     }
 
     static final class Model implements ModelActivities {
@@ -128,15 +144,27 @@ final class RunFakes {
             }
             int seq = request.seq() + request.toolResults().size() + (request.harnessNotes().isEmpty() ? 0 : 1);
             return switch (turns.get(index)) {
-                case Reply reply -> turn(seq, request.turn(), reply);
-                case Fail fail -> throw ApplicationFailure.newNonRetryableFailure("scripted failure", fail.type());
+                case Reply reply -> turn(seq, request, reply);
+                case Fail fail -> throw fail(fail);
+                case Dies dies -> {
+                    Activity.getExecutionContext().heartbeat(dies.declaredUsd());
+                    inFlight.incrementAndGet();
+                    try {
+                        Thread.sleep(Duration.ofSeconds(30)); // past the heartbeat timeout: the attempt is lost
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    } finally {
+                        inFlight.decrementAndGet();
+                    }
+                    throw new IllegalStateException("a dead worker's result is never seen");
+                }
                 case Slow ignored -> {
                     heartbeatWhile(() -> true);
                     throw new IllegalStateException("unreachable");
                 }
                 case Hold ignored -> {
                     heartbeatWhile(() -> released.getCount() > 0);
-                    yield turn(seq, request.turn(), finishes("held, then done"));
+                    yield turn(seq, request, finishes("held, then done"));
                 }
             };
         }
@@ -156,14 +184,20 @@ final class RunFakes {
             }
         }
 
-        private static ModelTurn turn(int seq, int turn, Reply reply) {
+        private static ApplicationFailure fail(Fail fail) {
+            Object[] details = fail.chargedUsd() == null ? new Object[0] : new Object[] {fail.chargedUsd()};
+            return fail.retryable() ? ApplicationFailure.newFailure("scripted failure", fail.type(), details)
+                    : ApplicationFailure.newNonRetryableFailure("scripted failure", fail.type(), details);
+        }
+
+        private static ModelTurn turn(int seq, ModelTurnRequest request, Reply reply) {
             List<ToolCall> calls = new ArrayList<>();
             for (int i = 0; i < reply.calls().size(); i++) {
                 ToolCall c = reply.calls().get(i);
-                calls.add(new ToolCall("call_" + turn + "_" + (i + 1), c.name(), c.argumentsJson()));
+                calls.add(new ToolCall("call_" + request.turn() + "_" + (i + 1), c.name(), c.argumentsJson()));
             }
-            int attempt = Activity.getExecutionContext().getInfo().getAttempt();
-            return new ModelTurn(seq, calls, reply.text(), Usage.NONE, reply.costUsd(), reply.costUsd(), attempt);
+            return new ModelTurn(seq, calls, reply.text(), Usage.NONE, reply.costUsd(), reply.costUsd(),
+                    request.attempt());
         }
     }
 
@@ -221,6 +255,7 @@ final class RunFakes {
         final List<String> publishKeys = Collections.synchronizedList(new ArrayList<>());
         final List<String> rebasedOnto = Collections.synchronizedList(new ArrayList<>());
         private final Queue<PublishResult> publishResults = new ConcurrentLinkedQueue<>();
+        private final AtomicInteger publishFailures = new AtomicInteger();
         private volatile String conflict;
 
         static String hash(WorkspaceRef ref) {
@@ -230,6 +265,11 @@ final class RunFakes {
         /** The next publishes return these, then PUBLISHED. */
         void publishes(PublishResult... results) {
             publishResults.addAll(List.of(results));
+        }
+
+        /** The next {@code times} publish attempts fail as a code host that is down would (retryable). */
+        void failPublishes(int times) {
+            publishFailures.set(times);
         }
 
         /** Every rebase finds this conflict. */
@@ -255,6 +295,9 @@ final class RunFakes {
         @Override
         public PublishResult publish(String idempotencyKey, Proposal proposal, String approvedBy) {
             publishKeys.add(idempotencyKey);
+            if (publishFailures.getAndDecrement() > 0) {
+                throw ApplicationFailure.newFailure("the code host is down", "CodeHostDown");
+            }
             PublishResult next = publishResults.poll();
             return next != null ? next
                     : new PublishResult(PublishResult.Kind.PUBLISHED, "rev-" + proposal.snapshotHash(), null);
@@ -295,11 +338,15 @@ final class RunFakes {
     static final class Admission implements AdmissionActivities {
 
         final Map<String, String> held = new ConcurrentHashMap<>();
+        final List<String> acquired = Collections.synchronizedList(new ArrayList<>());
         final List<String> released = Collections.synchronizedList(new ArrayList<>());
+        final Map<String, Long> expiresAt = new ConcurrentHashMap<>();
 
         @Override
-        public void acquireSlot(String requester, String runId) {
+        public void acquireSlot(String requester, String runId, long expiresAtMillis) {
             held.put(runId, requester);
+            acquired.add(runId);
+            expiresAt.put(runId, expiresAtMillis);
         }
 
         @Override
@@ -320,8 +367,9 @@ final class RunFakes {
         }
 
         @Override
-        public void saveOutcome(String runId, TaskSpec spec, RunOutcome outcome) {
-            outcomes.put(runId, outcome);
+        public RunOutcome saveOutcome(String runId, TaskSpec spec, RunOutcome outcome) {
+            outcomes.putIfAbsent(runId, outcome);
+            return outcomes.get(runId);
         }
     }
 }

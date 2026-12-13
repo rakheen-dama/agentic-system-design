@@ -2,6 +2,7 @@ package com.agenticsystemdesign.agentsandharnesses;
 
 import static com.agenticsystemdesign.agentsandharnesses.support.ScriptedModel.call;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -45,7 +46,7 @@ class AgentLoopTest extends HarnessTestSupport {
 
         // Intake: one run per submission. The same POST again finds the same run.
         String runId = submit(http, "tom", key).andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.runId").value("run-tom-" + key)).andReturn().getResponse()
+                .andExpect(jsonPath("$.runId").value(startsWith("run-tom-" + key + "."))).andReturn().getResponse()
                 .getHeader("Location").substring("/runs/".length());
         submit(http, "tom", key).andExpect(status().isAccepted()).andExpect(jsonPath("$.runId").value(runId));
 

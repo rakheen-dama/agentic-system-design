@@ -32,6 +32,7 @@ public class InvestigateWorkflowImpl implements InvestigateWorkflow {
         if (clock.runActive(() -> loop.run(clock)).isEmpty()) {
             loop.stoppedAtHardDeadline();
         }
-        return RunLimits.capFindings(loop.notes(), loop.lastText(), spec.findingsMaxChars(), loop.spentUsd());
+        return RunLimits.capFindings(loop.notes(), loop.lastText(), spec.findingsMaxChars(), loop.spentUsd(),
+                loop.reservedUsd());
     }
 }

@@ -2,6 +2,7 @@ package com.agenticsystemdesign.agentsandharnesses.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ChatMessage;
@@ -74,14 +75,18 @@ class MeteredModelGatewayHardeningTest {
         replies.add(fails(Kind.OVERLOADED, 0));
         replies.add(replies(List.of()));
 
-        // Room for two worst cases: the retry limit (3) would allow a third try, the money doesn't.
-        assertThatThrownBy(() -> gateway.call(REQUEST, 7, 1, 2.5 * worstCase))
-                .isInstanceOf(BudgetExhaustedException.class);
+        // Room for two worst cases: the retry limit (3) would allow a third try, the money doesn't. The attempt is
+        // priced before anything is sent, and never charged past that reservation.
+        ModelGateway.Attempt attempt = gateway.reserve(REQUEST, 2.5 * worstCase);
+        assertThat(attempt.reservedUsd()).isCloseTo(2 * worstCase, within(1e-12));
+        assertThat(calls).isZero();
+        assertThatThrownBy(() -> attempt.call(7, 1)).isInstanceOf(BudgetExhaustedException.class);
         assertThat(calls).isEqualTo(2);
         assertThat(rows).extracting(TraceEvent::status).containsExactly(CallLog.RETRIED, CallLog.FAILED);
+        assertThat(attempt.chargedUsd()).isCloseTo(2 * worstCase, within(1e-12));
 
-        // Temporal's next attempt reads both charges back: not one worst case is left, so no call is made.
-        assertThatThrownBy(() -> gateway.call(REQUEST, 7, 2, 2.5 * worstCase))
+        // The workflow's next attempt gets what is left: not one worst case, so no call is made.
+        assertThatThrownBy(() -> gateway.reserve(REQUEST, 2.5 * worstCase - attempt.chargedUsd()))
                 .isInstanceOf(BudgetExhaustedException.class);
         assertThat(calls).isEqualTo(2);
     }
@@ -92,14 +97,14 @@ class MeteredModelGatewayHardeningTest {
         replies.add(replies(List.of()));
         long start = System.nanoTime();
 
-        ModelTurn turn = gateway.call(REQUEST, 1, 1, 1.0);
+        ModelTurn turn = gateway.reserve(REQUEST, 1.0).call(1, 1);
 
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(60));
         assertThat(calls).isEqualTo(2);
         assertThat(turn.costUsd()).isGreaterThan(turn.worstCaseUsd()); // the 429 was charged at worst case
 
         replies.add(fails(Kind.RATE_LIMITED, 60_000)); // more than agent.retry.max-delay: don't hold the worker
-        assertThatThrownBy(() -> gateway.call(REQUEST, 2, 1, 1.0)).isInstanceOf(ModelCallException.class);
+        assertThatThrownBy(() -> gateway.reserve(REQUEST, 1.0).call(2, 1)).isInstanceOf(ModelCallException.class);
         assertThat(calls).isEqualTo(3);
     }
 
@@ -110,7 +115,7 @@ class MeteredModelGatewayHardeningTest {
                 new ToolCall("", "list_files", "{}"));
         replies.add(replies(noIds));
 
-        ModelTurn turn = gateway.call(REQUEST, 12, 1, 1.0);
+        ModelTurn turn = gateway.reserve(REQUEST, 1.0).call(12, 1);
 
         assertThat(turn.toolCalls()).extracting(ToolCall::id).containsExactly("call_12_1", "toolu_9", "call_12_3");
         assertThat(turn.usage().estimatedInputTokens()).isPositive();
@@ -118,10 +123,50 @@ class MeteredModelGatewayHardeningTest {
     }
 
     @Test
+    void aCancelledTryIsStillLoggedAtItsWorstCase() throws Exception {
+        var started = new java.util.concurrent.CountDownLatch(1);
+        replies.add(() -> {
+            started.countDown();
+            try {
+                Thread.sleep(Duration.ofMinutes(5));
+                throw new AssertionError("never interrupted");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt(); // as an adapter does: the interrupt stays set
+                throw new ModelCallException(Kind.SERVER_ERROR, "cancelled", 0, e);
+            }
+        });
+        Trace interruptAware = new Trace() {
+            public void record(TraceEvent event) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new IllegalStateException("interrupted: the pool refuses the connection");
+                }
+                rows.add(event);
+            }
+            public List<TraceEvent> events(String runId) { return List.copyOf(rows); }
+        };
+        var gateway = new MeteredModelGateway(fake, PRICES, new TokenEstimator(), interruptAware, RETRY);
+        ModelGateway.Attempt attempt = gateway.reserve(REQUEST, 1.0);
+        var call = new Thread(() -> {
+            try {
+                attempt.call(3, 1);
+            } catch (ModelCallException expected) {
+                // the cancelled try
+            }
+        });
+        call.start();
+        started.await();
+        call.interrupt();
+        call.join(10_000);
+
+        assertThat(rows).extracting(TraceEvent::status).containsExactly(CallLog.FAILED);
+        assertThat(rows.getFirst().costUsd()).isEqualTo(attempt.chargedUsd()).isPositive();
+    }
+
+    @Test
     void anUnboundedReplyIsRefusedBeforeAnyCall() {
         var unbounded = new ModelRequest("run-1", false, REQUEST.messages(), List.of(), 0, 2);
 
-        assertThatThrownBy(() -> gateway.call(unbounded, 1, 1, 1.0)).isInstanceOf(ModelCallException.class)
+        assertThatThrownBy(() -> gateway.reserve(unbounded, 1.0)).isInstanceOf(ModelCallException.class)
                 .extracting(e -> ((ModelCallException) e).kind()).isEqualTo(Kind.BAD_REQUEST);
         assertThat(calls).isZero();
     }

@@ -60,7 +60,7 @@ class TeammateMergeTest extends HarnessTestSupport {
 
         // Ana approves what she reviewed. The publish finds the base moved, and the run asks again: the same edits
         // replayed on the teammate's head, verified again, under a new hash.
-        decide(http, runId, first.snapshotHash()).andExpect(status().isOk());
+        decide(http, runId, first.snapshotHash(), true).andExpect(status().isOk());
         Proposal second = awaitProposal(run, p -> !p.snapshotHash().equals(first.snapshotHash()));
         assertThat(second.baseRevision()).isEqualTo(teammatesHead);
         assertThat(second.verdict().verified()).isTrue();
@@ -68,13 +68,16 @@ class TeammateMergeTest extends HarnessTestSupport {
         assertThat(jdbc.sql("select count(*) from publications where run_id = ?").param(runId).query(Integer.class)
                 .single()).isZero();
 
-        // Approving the old hash again is refused by the validator, with the reason, and never reaches the history.
-        decide(http, runId, first.snapshotHash()).andExpect(status().isConflict())
+        // The same approval sent again is a retry (the Update's id is hash, decider and answer): it gets its first
+        // answer back and changes nothing. Any other decision on the old hash is refused by the validator, with the
+        // reason, and never reaches the history.
+        decide(http, runId, first.snapshotHash(), true).andExpect(status().isOk());
+        decide(http, runId, first.snapshotHash(), false).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(containsString("the pending proposal is "
                         + second.snapshotHash() + ", not " + first.snapshotHash())));
         assertThat(events(runId, EventType.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED)).hasSize(1);
 
-        decide(http, runId, second.snapshotHash()).andExpect(status().isOk());
+        decide(http, runId, second.snapshotHash(), true).andExpect(status().isOk());
         RunOutcome outcome = result(runId);
 
         assertThat(outcome.status()).isEqualTo(RunOutcome.Status.DONE);
@@ -105,10 +108,11 @@ class TeammateMergeTest extends HarnessTestSupport {
         return view.pendingProposal();
     }
 
-    private static ResultActions decide(MockMvc http, String runId, String hash) throws Exception {
+    private static ResultActions decide(MockMvc http, String runId, String hash, boolean approved) throws Exception {
         return http.perform(post("/runs/{id}/decision", runId).header("X-User", "ana")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"snapshotHash\":\"" + hash + "\",\"approved\":true,\"comment\":\"ship it\"}"));
+                .content("{\"snapshotHash\":\"" + hash + "\",\"approved\":" + approved
+                        + ",\"comment\":\"ship it\"}"));
     }
 
     private Map<String, Long> activityCounts(String runId) {

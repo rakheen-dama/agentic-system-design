@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Audience;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
+import com.agenticsystemdesign.agentsandharnesses.contracts.ModelCallException;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Requester;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
@@ -37,7 +38,9 @@ import org.springframework.beans.factory.annotation.Autowired;
  * written as JSON to {@code src/hardeningTest/resources/histories/}. Off unless {@code RECORD_HISTORIES=true} (see
  * that test for the command). Together the scenarios walk every path of the workflow code: parallel reads and a
  * refused call, a subagent (parent and child), verification NOT_FIXED, approval with a publish retried after a crash,
- * a base that moved (rebase, re-verify, a second approval), and a cancellation while waiting.
+ * a base that moved (rebase, re-verify, a second approval), a cancellation while waiting, the hard deadline cutting
+ * a model call short, the budget stopping a run after a model attempt the workflow retried, and a run that waited
+ * for a slot and was cancelled during its model call.
  */
 @EnabledIfEnvironmentVariable(named = "RECORD_HISTORIES", matches = "true")
 class HistoryRecorder extends HarnessTestSupport {
@@ -46,7 +49,8 @@ class HistoryRecorder extends HarnessTestSupport {
     /** The workflow id of each recorded history; each file is named after its workflow id. */
     static final List<String> WORKFLOW_IDS = List.of("history.investigation", "history.subagent",
             "history.subagent~investigate-1", "history.not-fixed", "history.published-after-a-crash",
-            "history.base-moved", "history.cancelled-while-waiting");
+            "history.base-moved", "history.cancelled-while-waiting", "history.deadline", "history.budget",
+            "history.waited-for-a-slot");
 
     private static final Path OUT = Path.of("src/hardeningTest/resources", FOLDER);
     private static final ScriptedModel.Script FIX = ScriptedModel.script()
@@ -115,13 +119,58 @@ class HistoryRecorder extends HarnessTestSupport {
             // a cancelled run ends with its outcome saved and its slot released, then reports the cancellation
         }
         save(cancelled);
+
+        // Real seconds: the hard deadline cancels the model call in flight.
+        model.use(ScriptedModel.script()
+                .call("read_file", "{\"path\":\"src/shop/Checkout.java\"}").takes(Duration.ofMillis(1500))
+                .slowUntilCancelled());
+        String deadline = start("deadline", Specs.maintainerTask("x", "ISSUE-101", Specs.limits(20, 1, 3, 0.50)));
+        assertThat(result(deadline).summary()).isEqualTo("stopped: HARD_DEADLINE");
+        save(deadline);
+
+        // A model attempt fails after it may have been billed: the workflow pauses and tries again with what is left,
+        // then the budget stops the run.
+        ScriptedModel.Script reads = ScriptedModel.script().fails(ModelCallException.Kind.SERVER_ERROR);
+        for (String file : List.of("Checkout", "DiscountPolicy", "Basket", "Money", "Receipt", "Invoice")) {
+            reads.call("read_file", "{\"path\":\"src/shop/" + file + ".java\"}");
+        }
+        model.use(reads);
+        String budget = start("budget", Specs.maintainerTask("x", "ISSUE-101", Specs.limits(20, 180, 240, 0.0016)));
+        assertThat(result(budget).status()).isEqualTo(RunOutcome.Status.BUDGET);
+        save(budget);
+
+        // Both of ana's slots are taken (agent.admission.slots-per-requester: 2): the third run waits, retrying,
+        // gets a slot when the others are cancelled, and is itself cancelled during its model call.
+        model.use(ScriptedModel.script().slowUntilCancelled());
+        String blockerA = start("blocker-a", Specs.maintainerTask("x", "ISSUE-101"));
+        String blockerB = start("blocker-b", Specs.maintainerTask("x", "ISSUE-101"));
+        await().atMost(Duration.ofMinutes(1)).until(() -> model.requests(blockerA).size() == 1
+                && model.requests(blockerB).size() == 1);
+        String waiter = start("waited-for-a-slot", Specs.maintainerTask("x", "ISSUE-101"));
+        await().atMost(Duration.ofMinutes(1)).until(() -> pendingActivities(waiter).stream()
+                .anyMatch(a -> a.getActivityType().getName().equals("AdmissionAcquireSlot") && a.getAttempt() >= 2));
+        cancel(blockerA);
+        cancel(blockerB);
+        await().atMost(Duration.ofMinutes(1)).until(() -> model.requests(waiter).size() == 1);
+        cancel(waiter);
+        save(waiter);
+    }
+
+    private void cancel(String runId) {
+        WorkflowStub stub = client.newUntypedWorkflowStub(runId);
+        stub.cancel();
+        try {
+            stub.getResult(RunOutcome.class);
+        } catch (WorkflowFailedException expected) {
+            // cancelled: outcome saved, slot released
+        }
     }
 
     /** Starts the run with the scenario's workflow id (and task id) in place of the spec's. */
     private String start(String scenario, TaskSpec spec) {
         String runId = workflowId(scenario);
         var withId = new TaskSpec(runId, spec.issueId(), spec.requester(), spec.audience(), spec.scope(),
-                spec.limits(), spec.baseRevision(), spec.eval(), spec.suiteBot());
+                spec.limits(), spec.baseRevision(), spec.maintainers(), spec.eval(), spec.suiteBot());
         AgentRunWorkflow run = newRun(runId);
         WorkflowClient.start(run::run, withId);
         return runId;
@@ -144,7 +193,8 @@ class HistoryRecorder extends HarnessTestSupport {
     /** tom (a triager) on ISSUE-101 with these tools and no destination: the run ends with findings. */
     private static TaskSpec triagerTask(ToolName... tools) {
         return new TaskSpec("x", "ISSUE-101", new Requester("tom", Role.TRIAGER), Audience.PRIVATE,
-                new ToolScope(EnumSet.copyOf(List.of(tools)), null), Specs.limits(), "r1", false, Specs.SUITE_BOT);
+                new ToolScope(EnumSet.copyOf(List.of(tools)), null), Specs.limits(), "r1", Specs.MAINTAINERS, false,
+                Specs.SUITE_BOT);
     }
 
     private static String workflowId(String scenario) {

@@ -35,10 +35,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Intake: where a submission becomes a run, and everything the run may do is decided by code, once. Who asked
- * (resolved at the edge), the tools for that person on that issue (policy), the limits (config, frozen into the
- * {@code TaskSpec}) and the base revision (the destination's head now). One run per submission: the workflow id
- * comes from the requester and the {@code Idempotency-Key}, so a retried POST finds the run that already exists,
- * running or finished. Reading or cancelling a run is for its requester or a maintainer ({@link RunAccess}).
+ * (resolved at the edge), the tools for that person on that issue (policy), the limits and who may approve (config,
+ * frozen into the {@code TaskSpec}) and the base revision (the destination's head now). One run per submission, by
+ * {@link Submissions}, the dedupe of record: a retried POST (same requester, {@code Idempotency-Key} and request)
+ * finds the run that already exists, running or finished, however long ago; the same key for another request is
+ * 409. Reading or cancelling a run is for its requester or a maintainer ({@link RunAccess}).
  */
 @RestController
 class IntakeController {
@@ -48,6 +49,7 @@ class IntakeController {
     private static final Pattern KEY = Pattern.compile("[A-Za-z0-9._:]{1,64}");
 
     private final WorkflowClient client;
+    private final Submissions submissions;
     private final Identity identity;
     private final Issues issues;
     private final ToolPolicy policy;
@@ -55,9 +57,10 @@ class IntakeController {
     private final RunAccess access;
     private final AgentProperties properties;
 
-    IntakeController(WorkflowClient client, Identity identity, RunAccess access, Issues issues, ToolPolicy policy,
-                     CodeHost codeHost, AgentProperties properties) {
+    IntakeController(WorkflowClient client, Submissions submissions, Identity identity, RunAccess access, Issues issues,
+                     ToolPolicy policy, CodeHost codeHost, AgentProperties properties) {
         this.client = client;
+        this.submissions = submissions;
         this.identity = identity;
         this.access = access;
         this.issues = issues;
@@ -80,11 +83,20 @@ class IntakeController {
                     IDEMPOTENCY_KEY + " is required: 1-64 letters, digits or . _ :");
         }
         Issue issue = issue(request.issueId());
-        String runId = RunIds.run(requester.name(), key);
-        var spec = new TaskSpec(key, issue.id(), requester, issue.audience(),
-                policy.scopeFor(requester, issue.audience()), properties.runLimits(),
-                codeHost.head(properties.approval().destination()), false, properties.people().suiteBot());
-        start(runId, spec);
+        Submissions.Submission submission;
+        try {
+            submission = submissions.claim(requester.name(), key, Submissions.requestHash(issue.id()));
+        } catch (Submissions.Conflict e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+        }
+        String runId = submission.runId();
+        if (submission.execution() == null) {
+            var spec = new TaskSpec(key, issue.id(), requester, issue.audience(),
+                    policy.scopeFor(requester, issue.audience()), properties.runLimits(),
+                    codeHost.head(properties.approval().destination()), properties.people().maintainers(), false,
+                    properties.people().suiteBot());
+            submissions.started(runId, start(runId, spec));
+        }
         return ResponseEntity.accepted().location(URI.create("/runs/" + runId)).body(new Submitted(runId));
     }
 
@@ -118,20 +130,24 @@ class IntakeController {
     }
 
     /**
-     * Starts the run, or finds it: a running run with this id is reused ({@code USE_EXISTING}), and a closed one
-     * is never started again ({@code REJECT_DUPLICATE}), so the duplicate gets the same run either way.
+     * Starts the run, or finds it (a POST that died between starting it and recording it): a running run with this
+     * id is reused ({@code USE_EXISTING}) and a closed one that Temporal still knows is never started again
+     * ({@code REJECT_DUPLICATE}).
+     *
+     * @return Temporal's run id of the execution, for {@link Submissions#started}
      */
-    private void start(String runId, TaskSpec spec) {
+    private String start(String runId, TaskSpec spec) {
         AgentRunWorkflow run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
                 .setTaskQueue(TaskQueues.AGENT_RUNS)
                 .setWorkflowId(runId)
+                .setWorkflowExecutionTimeout(RunLimits.executionTimeout(spec.limits()))
                 .setWorkflowIdConflictPolicy(WorkflowIdConflictPolicy.WORKFLOW_ID_CONFLICT_POLICY_USE_EXISTING)
                 .setWorkflowIdReusePolicy(WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_REJECT_DUPLICATE)
                 .build());
         try {
-            WorkflowClient.start(run::run, spec);
+            return WorkflowClient.start(run::run, spec).getRunId();
         } catch (WorkflowExecutionAlreadyStarted finished) {
-            // the run for this key already ended: it is still the run of this submission
+            return finished.getExecution().getRunId(); // it already ended: still this submission's run
         }
     }
 

@@ -17,6 +17,10 @@ import tools.jackson.databind.json.JsonMapper;
  * seq, and a write is insert-if-absent, so a retried activity writes the same (run, seq) again and changes nothing:
  * the first write wins and {@link #append} returns it. Compaction and artifacts change what the model is shown
  * ({@link ContextBuilder}), never this record.
+ *
+ * <p>Every entry can be stored, whoever wrote it: Postgres text and jsonb can't hold a NUL, so an {@link Entry} replaces
+ * it ({@link #storable}) in its content and its tool calls, the moment it is made. A model reply with a NUL is
+ * recorded (and paid for) once, never failed and bought again.
  */
 @Component
 public class RunRecord {
@@ -32,8 +36,11 @@ public class RunRecord {
                         String artifactId) {
 
         public Entry {
-            content = content == null ? "" : content;
-            toolCalls = toolCalls == null ? List.of() : List.copyOf(toolCalls);
+            content = storable(content == null ? "" : content);
+            toolCalls = toolCalls == null ? List.of() : toolCalls.stream()
+                    .map(c -> new ToolCall(storable(c.id()), storable(c.name()), storable(c.argumentsJson())))
+                    .toList();
+            toolCallId = storable(toolCallId);
         }
 
         public static Entry task(String text) {
@@ -64,6 +71,11 @@ public class RunRecord {
     }
 
     private final JdbcClient db;
+
+    /** {@code text} as Postgres can store it: each NUL becomes U+FFFD (a binary file read, a model's stray byte). */
+    public static String storable(String text) {
+        return text == null ? null : text.replace('\0', '\uFFFD');
+    }
 
     public RunRecord(JdbcClient db) {
         this.db = db;

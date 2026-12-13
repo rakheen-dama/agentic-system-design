@@ -9,10 +9,12 @@ import java.util.List;
  * @param notes    the harness's note lines (tool outcomes, decisions, failed attempts)
  * @param lastText the model's last text
  * @param verdict  the last verdict, or null if nothing was verified
- * @param spentUsd what the run spent on model calls, failed attempts included: a parent charges a subagent this,
- *                 never more than the slice it gave it
+ * @param spentUsd    what its model calls were metered at, as far as the run knows (the replies, and failed tries
+ *                    at their worst case): a call that never came back is missing until the trace is read
+ * @param reservedUsd what its budget counted: {@code spentUsd} plus, for each call that never came back, all that
+ *                    call could have spent. A parent charges a subagent this, never more than the slice it gave it
  */
-public record Findings(List<String> notes, String lastText, Verdict verdict, double spentUsd) {
+public record Findings(List<String> notes, String lastText, Verdict verdict, double spentUsd, double reservedUsd) {
 
     public Findings {
         notes = notes == null ? List.of() : List.copyOf(notes);

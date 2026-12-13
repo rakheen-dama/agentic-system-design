@@ -34,7 +34,19 @@ public final class Heartbeat {
      *                          cancelled
      */
     public static <T> T whileRunning(String name, Callable<T> work) {
+        return whileRunning(name, null, work);
+    }
+
+    /**
+     * As {@link #whileRunning(String, Callable)}, declaring {@code details} with every heartbeat, the first one sent
+     * (synchronously) before the work starts. If the worker dies, the workflow finds them in the heartbeat timeout's
+     * failure ({@code TimeoutFailure.getLastHeartbeatDetails()}): what the activity declared before it did anything.
+     */
+    public static <T> T whileRunning(String name, Object details, Callable<T> work) {
         ActivityExecutionContext activity = Activity.getExecutionContext();
+        if (details != null) {
+            activity.heartbeat(details);
+        }
         var task = new FutureTask<>(work);
         Thread worker = Thread.ofVirtual().name(name).start(task);
         try {
@@ -42,7 +54,7 @@ public final class Heartbeat {
                 try {
                     return task.get(EVERY_MILLIS, TimeUnit.MILLISECONDS);
                 } catch (TimeoutException stillRunning) {
-                    activity.heartbeat(null); // throws ActivityCanceledException once Temporal cancels the activity
+                    activity.heartbeat(details); // throws ActivityCanceledException once Temporal cancels it
                 }
             }
         } catch (ExecutionException e) {

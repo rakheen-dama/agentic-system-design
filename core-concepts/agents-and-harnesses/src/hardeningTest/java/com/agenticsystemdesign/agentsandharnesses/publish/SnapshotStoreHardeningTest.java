@@ -2,6 +2,7 @@ package com.agenticsystemdesign.agentsandharnesses.publish;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agenticsystemdesign.agentsandharnesses.contracts.SnapshotHash;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;

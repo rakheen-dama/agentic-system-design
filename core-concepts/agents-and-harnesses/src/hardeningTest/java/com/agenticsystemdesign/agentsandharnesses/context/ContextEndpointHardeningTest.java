@@ -14,6 +14,7 @@ import com.agenticsystemdesign.agentsandharnesses.support.ScriptedModel;
 import com.agenticsystemdesign.agentsandharnesses.support.Specs;
 import com.agenticsystemdesign.agentsandharnesses.web.Identity;
 import java.util.EnumSet;
+import java.util.List;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +32,8 @@ class ContextEndpointHardeningTest extends HarnessTestSupport {
         String taskId = newTaskId();
         model.use(ScriptedModel.script().finishes("nothing to change"));
         newRun(taskId).run(new TaskSpec(taskId, "ISSUE-101", Specs.ANA, Audience.PRIVATE,
-                new ToolScope(EnumSet.allOf(ToolName.class), null), Specs.limits(), "r1", false, "suite-bot"));
+                new ToolScope(EnumSet.allOf(ToolName.class), null), Specs.limits(), "r1", List.of("ana"), false,
+                "suite-bot"));
         MockMvc http = MockMvcBuilders.standaloneSetup(controller).build();
 
         http.perform(get("/runs/{id}/context", taskId).header(Identity.HEADER, "ana"))

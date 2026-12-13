@@ -103,12 +103,13 @@ class ContextTest extends HarnessTestSupport {
 
         // The note keeps the decision and the failed edit (with why it failed), so the model won't try it again.
         String note = folded.progressNote();
-        assertThat(note).contains("Files touched: src/shop/Money.java")
+        // What the model and the tools wrote is quoted as JSON strings: data, never the harness's own words.
+        assertThat(note).contains("Files touched: \"src/shop/Money.java\"")
                 .contains("you wrote: \"Money.format rounds the wrong way; switching it to HALF_UP.\"")
-                .contains("edit_file path=src/shop/Money.java, old_text=setScale(2, RoundingMode.FLOOR), "
-                        + "new_text=setScale(2, RoundingMode.HALF_UP) -> Error: old_text was not found in "
+                .contains("edit_file \"path\"=\"src/shop/Money.java\", \"old_text\"=\"setScale(2, RoundingMode.FLOOR)\", "
+                        + "\"new_text\"=\"setScale(2, RoundingMode.HALF_UP)\" -> \"Error: old_text was not found in "
                         + "src/shop/Money.java.")
-                .contains("run_tests -> [artifact ref=\"" + log)
+                .contains("run_tests -> \"[artifact ref=\\\"" + log)
                 .doesNotContain("PASS money.format_cents_100");
         // Hysteresis: later turns, back under the threshold, keep the same note, so their prefix stays cached.
         assertThat(requests.subList(foldTurn, requests.size())).allSatisfy(r ->

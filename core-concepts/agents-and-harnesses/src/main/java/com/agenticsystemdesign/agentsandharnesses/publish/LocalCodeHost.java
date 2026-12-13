@@ -5,6 +5,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.CodeHost;
 import com.agenticsystemdesign.agentsandharnesses.contracts.CodeRevision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult;
+import com.agenticsystemdesign.agentsandharnesses.contracts.SnapshotHash;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;

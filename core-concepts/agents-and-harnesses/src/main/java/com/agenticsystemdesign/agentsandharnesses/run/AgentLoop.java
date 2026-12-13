@@ -27,6 +27,7 @@ import io.temporal.workflow.Workflow;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import tools.jackson.core.JacksonException;
@@ -44,7 +45,10 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>read-only calls of one turn run as parallel activities, at most {@code maxParallelTools} at once; an edit
  *       runs alone, and moves the workspace on by one recorded edit. An edit whose activity fails for good stops
  *       the run: whether it was recorded is unknown, and the harness never guesses the workspace;</li>
- *   <li>the turn cap, the budget, repeats and failed calls in a row stop it, decided by {@link RunLimits}.</li>
+ *   <li>the turn cap, the budget, repeats and failed calls in a row stop it, decided by {@link RunLimits};</li>
+ *   <li>the budget is counted by reservation: every model attempt is charged what it reported, or, if it never
+ *       came back, what it declared before it spent anything (or, failing that, all it was allowed). The workflow
+ *       makes the attempts, each with what is left, so the cap holds whatever dies, and nothing is inferred.</li>
  * </ul>
  * Run-record seqs are laid out in one place, {@link ModelTurnRequest}: each model turn returns its reply's seq, and
  * each tool activity scheduled after it takes the next one. Calls with a {@code HarnessResult} take theirs in the
@@ -66,6 +70,7 @@ final class AgentLoop {
     private WorkspaceRef workspace;
     private int turns;
     private double spentUsd;
+    private double reservedUsd;
     private int nextSeq = 1;
     private int failuresInARow;
     private int investigations;
@@ -92,7 +97,7 @@ final class AgentLoop {
     Stop run(ActiveClock clock) {
         Stop stop = null;
         while (stop == null) {
-            stop = limits.beforeTurn(turns, spentUsd).orElse(null);
+            stop = limits.beforeTurn(turns, reservedUsd).orElse(null);
             if (stop == null) {
                 if (clock.softPassed() && !wrapUpSent) {
                     wrapUpSent = true;
@@ -113,25 +118,23 @@ final class AgentLoop {
     }
 
     private Stop takeTurn(ActiveClock clock) {
-        double allowance = limits.allowance(spentUsd);
-        ModelTurn turn;
-        try {
-            turn = model.nextTurn(new ModelTurnRequest(runId, turns + 1, nextSeq, allowance, nextResults, nextNotes,
-                    scope, frozen, subagent));
-        } catch (ActivityFailure e) {
-            // The call was scheduled and never came back (failed for good, or cancelled mid-flight by the hard
-            // deadline or a cancelled run): nobody can say what it spent, so charge all it could.
-            turns++;
-            spentUsd += allowance;
-            if (Failures.cancelled(e)) {
-                notes.add("model call cancelled in flight; charged its whole allowance");
-                throw e;
+        ModelTurn turn = null;
+        for (int attempt = 1; turn == null; attempt++) {
+            double allowance = limits.allowance(reservedUsd);
+            try {
+                turn = model.nextTurn(new ModelTurnRequest(runId, turns + 1, nextSeq, attempt, allowance, nextResults,
+                        nextNotes, scope, frozen, subagent));
+            } catch (ActivityFailure e) {
+                Stop stop = attemptFailed(e, attempt, allowance);
+                if (stop != null) {
+                    return stop;
+                }
+                Workflow.sleep(ActivityPolicies.modelRetryDelay(attempt));
             }
-            notes.add("model call failed for good (" + Failures.reason(e) + "); charged its whole allowance");
-            return Failures.budgetExhausted(e) ? Stop.BUDGET : Stop.MODEL_FAILED;
         }
         turns++;
         spentUsd += turn.costUsd();
+        reservedUsd += turn.costUsd();
         nextSeq = turn.seq() + 1;
         nextResults.clear();
         nextNotes.clear();
@@ -146,6 +149,40 @@ final class AgentLoop {
             return null;
         }
         return runCalls(turn.toolCalls(), clock);
+    }
+
+    /**
+     * Charges a model attempt that failed or never came back, and decides: another attempt (null), or a stop. An
+     * attempt is charged what it reported; one that never came back, the reservation it declared, or failing that
+     * all it was allowed, since nobody can say what it spent. A cancelled attempt (hard deadline, cancelled run) is
+     * rethrown: the run is ending.
+     */
+    private Stop attemptFailed(ActivityFailure e, int attempt, double allowance) {
+        Optional<Double> reported = Failures.reported(e);
+        double charge = reported.or(() -> Failures.declared(e)).orElse(allowance);
+        reservedUsd += charge;
+        spentUsd += reported.orElse(0.0);
+        String charged = String.format(Locale.ROOT, "charged $%.6f", charge);
+        if (Failures.cancelled(e)) {
+            turns++;
+            notes.add("model call cancelled in flight; " + charged + " (all it was allowed)");
+            throw e;
+        }
+        Stop stop;
+        if (Failures.budgetExhausted(e)) {
+            stop = Stop.BUDGET;
+        } else if (!Failures.retryable(e) || attempt >= ActivityPolicies.MODEL_ATTEMPTS) {
+            stop = Stop.MODEL_FAILED;
+        } else if (limits.allowance(reservedUsd) <= 0) {
+            stop = Stop.BUDGET;
+        } else {
+            notes.add("model call attempt " + attempt + " failed (" + Failures.reason(e) + "); " + charged
+                    + "; trying again");
+            return null;
+        }
+        turns++;
+        notes.add("model call failed for good (" + Failures.reason(e) + "); " + charged);
+        return stop;
     }
 
     private Stop runCalls(List<ToolCall> calls, ActiveClock clock) {
@@ -293,9 +330,9 @@ final class AgentLoop {
 
     /**
      * Starts the read-only subagent as a child workflow, with a slice of what is left and the active time left, and
-     * answers the call with its findings. The slice is the child's budget, so its gateway holds it there; the parent
-     * is charged what the child reports it spent, or, if the child doesn't come back (failed, cut off by the
-     * deadline), its whole slice, since nobody can say what it spent.
+     * answers the call with its findings. The slice is the child's budget, so its own loop holds it there; the
+     * parent's budget is charged what the child's counted ({@link Findings#reservedUsd()}), or, if the child doesn't
+     * come back (failed, cut off by the deadline), its whole slice, since nobody can say what it spent.
      *
      * @return false if the repair limit was reached
      */
@@ -309,7 +346,7 @@ final class AgentLoop {
             answer(call, "Refused: this run may not start a subagent.");
             return !failed();
         }
-        double slice = RunLimits.subagentSlice(limits.allowance(spentUsd), frozen.subagent().budgetShare());
+        double slice = RunLimits.subagentSlice(limits.allowance(reservedUsd), frozen.subagent().budgetShare());
         var spec = new InvestigateSpec(runId, issueId, question.get(), workspace, ToolPolicy.forSubagent(scope),
                 RunLimits.forSubagent(frozen, slice, clock.hardSecondsLeft()), frozen.subagent().findingsMaxChars());
         InvestigateWorkflow child = Workflow.newChildWorkflowStub(InvestigateWorkflow.class,
@@ -317,7 +354,8 @@ final class AgentLoop {
         double charge = slice;
         try {
             Findings findings = child.investigate(spec);
-            charge = findings.spentUsd();
+            charge = findings.reservedUsd();
+            spentUsd += findings.spentUsd();
             failuresInARow = 0;
             String text = findings.lastText() + (findings.notes().isEmpty() ? "" : "\nNotes: " + String.join("; ",
                     findings.notes()));
@@ -331,7 +369,7 @@ final class AgentLoop {
             answer(call, "Error: investigate failed (" + Failures.reason(e) + ").");
             return !failed();
         } finally {
-            spentUsd += charge;
+            reservedUsd += charge;
         }
     }
 
@@ -366,8 +404,14 @@ final class AgentLoop {
         return turns;
     }
 
+    /** Spend metered as far as the run knows: replies, failed tries, the subagents' own. */
     double spentUsd() {
         return spentUsd;
+    }
+
+    /** What the budget has counted: {@link #spentUsd()} plus all a call that never came back could have spent. */
+    double reservedUsd() {
+        return reservedUsd;
     }
 
     WorkspaceRef workspace() {

@@ -127,6 +127,26 @@ class AdmissionHardeningTest {
     }
 
     @Test
+    void aSlotIsHeldOnlyWhileARunWorksAndFreesItselfAtItsHoldersDeadline() {
+        env.model.script(calls(call("edit_file", "{}")), RunFakes.finishes("fixed"));
+        AgentRunWorkflow run = env.start(fix("waiting"));
+        await().atMost(Duration.ofSeconds(20)).until(() -> run.view().phase() == Phase.AWAITING_APPROVAL);
+        assertThat(slotsHeld("ana")).as("waiting for a person holds no slot").isZero();
+        WorkflowStub.fromTyped(run).cancel();
+
+        // Two runs died without their cleanup (terminated): their rows outlive them, but only to their deadline.
+        jdbc.sql("insert into run_slots (requester, slot, run_id, expires_at) values "
+                + "('bob', 0, 'ghost-1', now() - interval '1 second'), ('bob', 1, 'ghost-2', now() + interval '1 day')")
+                .update();
+        var admission = new AdmissionActivitiesImpl(jdbc, 2);
+        admission.acquireSlot("bob", "next", System.currentTimeMillis() + 60_000);
+        assertThat(jdbc.sql("select run_id from run_slots where requester = 'bob' order by slot")
+                .query(String.class).list()).containsExactly("next", "ghost-2");
+        assertThatThrownBy(() -> admission.acquireSlot("bob", "after", System.currentTimeMillis() + 60_000))
+                .hasMessageContaining("slots of bob are taken");
+    }
+
+    @Test
     void aCancelledRunReleasesItsSlotAndSavesItsFindings() {
         env.model.script(calls(call("read_file", "{\"path\":\"src/shop/Checkout.java\"}")), new RunFakes.Slow());
         AgentRunWorkflow run = env.start(fix("cancel-me"));

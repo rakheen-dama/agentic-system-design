@@ -52,15 +52,18 @@ class RunLimitsHardeningTest {
     void aSubagentGetsASliceOfWhatIsLeftAndReturnsFindingsThatFit() {
         assertThat(RunLimits.subagentSlice(0.40, 0.3)).isCloseTo(0.12, org.assertj.core.data.Offset.offset(1e-9));
 
-        Findings findings = RunLimits.capFindings(List.of("old note", "a newer note", "newest"), "answer", 25, 0.02);
+        Findings findings = RunLimits.capFindings(List.of("old note", "a newer note", "newest"), "answer", 25, 0.02,
+                0.05);
         assertThat(findings.lastText()).isEqualTo("answer");
         assertThat(findings.notes()).containsExactly("a newer note", "newest");   // the oldest didn't fit
         assertThat(findings.spentUsd()).isEqualTo(0.02);                         // the spend is never cut
-        assertThat(RunLimits.capFindings(List.of("x"), "a".repeat(50), 20, 0).lastText()).hasSize(20);
+        assertThat(findings.reservedUsd()).isEqualTo(0.05);
+        assertThat(RunLimits.capFindings(List.of("x"), "a".repeat(50), 20, 0, 0).lastText()).hasSize(20);
 
-        // Its limits: its own turns and slice, the parent's time left as one deadline, the parent's repeat and
-        // repair limits; it may start no subagent and waits for no approval.
+        // Its limits: its own turns and slice, one deadline just past the parent's time left (the parent's own
+        // deadline stops it; its timer is a backstop that never races the parent's), the parent's repeat and repair
+        // limits; it may start no subagent and waits for no approval.
         Limits child = RunLimits.forSubagent(Specs.limits(), 0.12, 90);
-        assertThat(child).isEqualTo(new Limits(6, 90, 90, 0.12, 3, 5, 3, 1024, 4, 0, null));
+        assertThat(child).isEqualTo(new Limits(6, 95, 95, 0.12, 3, 5, 3, 1024, 4, 0, null));
     }
 }

@@ -65,6 +65,8 @@ final class RunTestEnvironment implements AutoCloseable {
     static final Requester ANA = new Requester("ana", Role.MAINTAINER);
     static final Requester TOM = new Requester("tom", Role.TRIAGER);
     static final Requester SUITE_BOT = new Requester("suite-bot", Role.TRIAGER);
+    /** Who may approve, frozen into every spec: config's {@code agent.people.maintainers}. */
+    static final List<String> MAINTAINERS = List.of("ana");
 
     /** The plan's defaults ({@link Specs#limits()}): 20 turns, 3 / 4 minutes, $0.50, nudge 3, stop 5, repair 3. */
     static Limits limits() {
@@ -74,13 +76,14 @@ final class RunTestEnvironment implements AutoCloseable {
     /** ana fixing a private issue: every tool, may propose to shop/fixes. */
     static TaskSpec fix(String taskId) {
         return new TaskSpec(taskId, "ISSUE-101", ANA, Audience.PRIVATE,
-                new ToolScope(EnumSet.allOf(ToolName.class), "shop/fixes"), limits(), "r1", false, "suite-bot");
+                new ToolScope(EnumSet.allOf(ToolName.class), "shop/fixes"), limits(), "r1", MAINTAINERS, false,
+                "suite-bot");
     }
 
     /** A run that may not propose: these tools, no destination. */
     static TaskSpec investigation(String taskId, Limits limits, ToolName... tools) {
         return new TaskSpec(taskId, "ISSUE-101", TOM, Audience.PUBLIC,
-                new ToolScope(EnumSet.copyOf(List.of(tools)), null), limits, "r1", false, "suite-bot");
+                new ToolScope(EnumSet.copyOf(List.of(tools)), null), limits, "r1", MAINTAINERS, false, "suite-bot");
     }
 
     /** {@code limits} with another parallel-read cap and findings size. */
@@ -97,6 +100,7 @@ final class RunTestEnvironment implements AutoCloseable {
         AgentRunWorkflow run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
                 .setTaskQueue(TaskQueues.AGENT_RUNS)
                 .setWorkflowId(spec.taskId())
+                .setWorkflowExecutionTimeout(RunLimits.executionTimeout(spec.limits())) // as intake sets it
                 .build());
         WorkflowClient.start(run::run, spec);
         return run;

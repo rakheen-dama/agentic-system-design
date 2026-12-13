@@ -94,12 +94,28 @@ create table publications (
     published_at     timestamptz not null default now()
 );
 
--- Admission: a requester holds at most N slots; a run holds at most one.
+-- Intake's dedupe of record: one row per (requester, Idempotency-Key), kept for good. The same key with the same
+-- request finds its run; with another request it is refused. run_id is fresh per submission, so a new run never
+-- shares an id (and so never a record) with an old one; execution is the Temporal run that submission started.
+create table submissions (
+    requester        text        not null,
+    idempotency_key  text        not null,
+    request_hash     text        not null,          -- sha256 of what was asked (the issue)
+    run_id           text        not null unique,   -- run-<requester>-<key>.<fresh suffix>
+    execution        text,                          -- Temporal's run id, once started
+    created_at       timestamptz not null default now(),
+    primary key (requester, idempotency_key)
+);
+
+-- Admission: a requester holds at most N slots; a run holds at most one, only while it works (not while it waits
+-- for approval). A row past expires_at (the run's execution deadline, after which Temporal has closed it) is free:
+-- a run killed without its cleanup blocks its slot until then, not for good.
 create table run_slots (
     requester    text        not null,
     slot         int         not null,              -- 0 .. slots-per-requester - 1
     run_id       text        not null unique,
     acquired_at  timestamptz not null default now(),
+    expires_at   timestamptz not null,
     primary key (requester, slot)
 );
 
@@ -133,7 +149,8 @@ create table run_outcomes (
     status       text        not null,
     summary      text        not null,
     findings     jsonb       not null,
-    spend_usd    numeric(12, 6) not null,
+    spend_usd    numeric(12, 6) not null,          -- metered: the run's and its subagents' trace rows
+    reserved_usd numeric(12, 6) not null,          -- what the budget cap counted (a lost call at its cap)
     turns        int         not null,
     eval         boolean     not null default false,
     finished_at  timestamptz not null default now()

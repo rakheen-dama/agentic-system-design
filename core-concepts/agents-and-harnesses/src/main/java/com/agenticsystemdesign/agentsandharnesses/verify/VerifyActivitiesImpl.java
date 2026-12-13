@@ -7,7 +7,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Sandbox;
 import com.agenticsystemdesign.agentsandharnesses.contracts.SandboxUnavailableException;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
 import com.agenticsystemdesign.agentsandharnesses.contracts.VerifyActivities;
-import com.agenticsystemdesign.agentsandharnesses.publish.SnapshotHash;
+import com.agenticsystemdesign.agentsandharnesses.contracts.SnapshotHash;
 import com.agenticsystemdesign.agentsandharnesses.temporal.Heartbeat;
 import com.agenticsystemdesign.agentsandharnesses.verify.Checks.Check;
 import com.agenticsystemdesign.agentsandharnesses.verify.Workbench.ChecksCouldNotRun;

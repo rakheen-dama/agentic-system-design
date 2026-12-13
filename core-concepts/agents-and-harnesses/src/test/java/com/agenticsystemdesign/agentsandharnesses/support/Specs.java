@@ -16,6 +16,8 @@ public final class Specs {
 
     public static final Requester ANA = new Requester("ana", Role.MAINTAINER);
     public static final String SUITE_BOT = "suite-bot";
+    /** Who may approve, as intake freezes it from {@code agent.people.maintainers}. */
+    public static final List<String> MAINTAINERS = List.of("ana");
     /** The one branch policy lets a fix be published to ({@code agent.approval.destination}). */
     public static final String DESTINATION = "shop/fixes";
 
@@ -39,12 +41,13 @@ public final class Specs {
 
     public static TaskSpec maintainerTask(String taskId, String issueId, Limits limits) {
         return new TaskSpec(taskId, issueId, ANA, Audience.PRIVATE,
-                new ToolScope(EnumSet.allOf(ToolName.class), DESTINATION), limits, "r1", false, SUITE_BOT);
+                new ToolScope(EnumSet.allOf(ToolName.class), DESTINATION), limits, "r1", MAINTAINERS, false,
+                SUITE_BOT);
     }
 
     /** ana on {@code issueId} with only {@code tools}, and no destination: the run ends with findings, never proposes. */
     public static TaskSpec findingsOnly(String taskId, String issueId, Limits limits, ToolName... tools) {
         return new TaskSpec(taskId, issueId, ANA, Audience.PRIVATE, new ToolScope(EnumSet.copyOf(List.of(tools)), null),
-                limits, "r1", false, SUITE_BOT);
+                limits, "r1", MAINTAINERS, false, SUITE_BOT);
     }
 }

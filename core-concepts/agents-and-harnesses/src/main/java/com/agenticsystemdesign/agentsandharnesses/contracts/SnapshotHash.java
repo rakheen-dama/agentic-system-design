@@ -1,4 +1,4 @@
-package com.agenticsystemdesign.agentsandharnesses.publish;
+package com.agenticsystemdesign.agentsandharnesses.contracts;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

@@ -2,10 +2,13 @@ package com.agenticsystemdesign.agentsandharnesses.publish;
 
 import static com.agenticsystemdesign.agentsandharnesses.publish.PublishParts.DESTINATION;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agenticsystemdesign.agentsandharnesses.contracts.FailureTypes;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Proposal;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult.Kind;
+import io.temporal.failure.ApplicationFailure;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
@@ -119,5 +122,19 @@ class PublishHardeningTest {
         } catch (Exception e) {
             throw new AssertionError(e);
         }
+    }
+
+    @Test
+    void aSnapshotThatIsNotThereIsAHarnessBugNoRetryCanFix() {
+        Proposal proposal = parts.propose("run-1", parts.edit("run-1", "r1", DISCOUNTS,
+                "new BigDecimal(\"10\")", "new BigDecimal(\"0.10\")"));
+        var missing = new Proposal("run-1", "0".repeat(64), "r1", DESTINATION, proposal.verdict());
+
+        assertThatThrownBy(() -> parts.changes.publish("run-1:missing", missing, "ana"))
+                .isInstanceOfSatisfying(ApplicationFailure.class, failure -> {
+                    assertThat(failure.getType()).isEqualTo(FailureTypes.HARNESS_BUG);
+                    assertThat(failure.isNonRetryable()).isTrue();
+                });
+        assertThat(parts.count("select count(*) from publications")).isZero();
     }
 }
