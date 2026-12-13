@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -121,7 +122,7 @@ public class ComparisonService {
     }
 
     private EvalRun load(String runId) {
-        return runs.load(runId).orElseThrow(() -> new IllegalArgumentException("no run " + runId));
+        return runs.load(runId).orElseThrow(() -> new NoSuchElementException("no run " + runId));
     }
 
     private static void write(Path file, String text) {

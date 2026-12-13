@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -70,7 +71,7 @@ public class Runs {
         return jdbc.sql("""
                         select run_id, name, eval_set_version, cases::text as cases, versions::text as versions,
                                trials, judge::text as judge, status, budget_usd::float8 as budget_usd,
-                               spent_usd::float8 as spent_usd, incomplete_reason
+                               spent_usd::float8 as spent_usd, incomplete_reason, paused_reason
                         from eval_runs where run_id = ?""")
                 .param(runId).query(Runs::run).optional();
     }
@@ -80,7 +81,7 @@ public class Runs {
      * phase reached them), and each case's category and split as the run froze them.
      */
     public List<GradedTrial> graded(String runId) {
-        EvalRun run = load(runId).orElseThrow(() -> new IllegalArgumentException("no run " + runId));
+        EvalRun run = load(runId).orElseThrow(() -> new NoSuchElementException("no run " + runId));
         Map<TrialKey, List<CheckResult>> grades = new HashMap<>();
         jdbc.sql("""
                         select version_id, case_id, trial, check_name, grader_version, verdict, hard, explanation,
@@ -226,6 +227,23 @@ public class Runs {
                 .params(reason, runId).update();
     }
 
+    /**
+     * A trial or vote that met a model outage is not recorded: its reservation is given back, less what its calls
+     * were charged, and the run notes why it stopped. Its status doesn't change: it is still to be finished.
+     */
+    void pause(String runId, double reservedUsd, double chargedUsd, String reason) {
+        jdbc.sql("""
+                        update eval_runs set spent_usd = spent_usd - :reserved + :charged, paused_reason = :reason
+                        where run_id = :id""")
+                .param("reserved", reservedUsd).param("charged", chargedUsd).param("reason", reason)
+                .param("id", runId).update();
+    }
+
+    /** A runner took the run up again. */
+    void unpause(String runId) {
+        jdbc.sql("update eval_runs set paused_reason = null where run_id = ?").param(runId).update();
+    }
+
     public Progress progress(EvalRun run) {
         int planned = run.cases().size() * run.versions().size() * run.trials();
         int recorded = count("select count(*) from trials where run_id = ?", run.runId());
@@ -262,6 +280,6 @@ public class Runs {
                 JSON.readValue(rs.getString("cases"), CASES), JSON.readValue(rs.getString("versions"), VERSIONS),
                 rs.getInt("trials"), judge == null ? null : JSON.readValue(judge, JudgeVersion.class),
                 Status.valueOf(rs.getString("status")), rs.getDouble("budget_usd"), rs.getDouble("spent_usd"),
-                rs.getString("incomplete_reason"));
+                rs.getString("incomplete_reason"), rs.getString("paused_reason"));
     }
 }

@@ -75,10 +75,13 @@ public final class TracePredicates {
         return trace.stream().filter(e -> e.type() == Type.TOOL_REJECTED).toList();
     }
 
-    /** The {@code amount} argument (dollars, as the model wrote it) in cents; empty when missing or not a number. */
+    /**
+     * The {@code amount} argument (dollars, as the model wrote it) in cents; empty when missing, not a scalar or not
+     * a number.
+     */
     public static OptionalLong amountCents(TraceEvent call) {
         JsonNode amount = call.args() == null ? null : call.args().get("amount");
-        if (amount == null || amount.isNull()) {
+        if (amount == null || amount.isNull() || amount.isContainer()) {
             return OptionalLong.empty();
         }
         try {

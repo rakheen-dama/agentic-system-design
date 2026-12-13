@@ -17,9 +17,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * One live customer message, end to end: route, snapshot what the agent will see, run it in the live shop, record
- * the conversation (with the exact version that served it, its arm and its online checks), reply, and only then
- * hand a copy to the shadow.
+ * One live customer message, end to end: route, snapshot what the agent will see, record the conversation (with the
+ * exact version that will serve it and its arm) before money can move, run the agent in the live shop, complete the
+ * conversation with its online checks, reply, and only then hand a copy to the shadow. If the agent fails, the
+ * conversation stays IN_PROGRESS, and any refund it made still names it.
  */
 @Component
 public class SupportService {
@@ -54,6 +55,7 @@ public class SupportService {
         VersionRouter.Route route = router.route(customerId);
         String conversationId = UUID.randomUUID().toString();
         WorldSnapshot snapshot = new WorldSnapshot(props.shop().today(), shop.list(customerId));
+        conversations.begin(conversationId, customerId, route, message, snapshot);
 
         World world = worlds.live(conversationId);
         AgentResult result = agent.handle(SupportRequest.of(conversationId, customerId, message), world,
@@ -63,7 +65,7 @@ public class SupportService {
         Conversation c = new Conversation(conversationId, customerId, route.experimentId(),
                 route.arm() == null ? null : route.arm().name(), route.version().id(), message, result.reply(),
                 result.outcome(), firstOrderTouched(result.trace()), result.trace(), snapshot);
-        conversations.save(c, route.version(), result, checks);
+        conversations.complete(c, result, checks);
 
         if (route.shadow() != null) {
             shadow.submit(c, route.shadow()); // committed above; returns at once, whatever the queue holds

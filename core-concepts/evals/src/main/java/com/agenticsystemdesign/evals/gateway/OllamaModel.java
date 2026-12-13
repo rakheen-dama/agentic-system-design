@@ -14,7 +14,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
@@ -37,11 +36,11 @@ public class OllamaModel implements ModelAdapter {
     private final String baseUrl;
     private final String model;
     private final int numCtx;
-    private final Consumer<OllamaModel> beforeCall;
+    private final ResidencyGate<OllamaModel> residency;
 
-    /** @param beforeCall runs before every call with this model (the registry unloads the other local model) */
+    /** @param residency every call holds it from before its request until its response is read */
     public OllamaModel(RestClient.Builder builder, JsonMapper json, String baseUrl, String model, int numCtx,
-                       Duration connectTimeout, Duration responseTimeout, Consumer<OllamaModel> beforeCall) {
+                       Duration connectTimeout, Duration responseTimeout, ResidencyGate<OllamaModel> residency) {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
         factory.setReadTimeout(responseTimeout);
@@ -50,12 +49,25 @@ public class OllamaModel implements ModelAdapter {
         this.baseUrl = baseUrl;
         this.model = model;
         this.numCtx = numCtx;
-        this.beforeCall = beforeCall;
+        this.residency = residency;
     }
 
     @Override
     public ModelResponse complete(ModelRequest request) {
-        beforeCall.accept(this);
+        try {
+            residency.enter(this);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ModelUnavailableException("interrupted while waiting for " + model + " to be loaded", e);
+        }
+        try {
+            return send(request);
+        } finally {
+            residency.exit();
+        }
+    }
+
+    private ModelResponse send(ModelRequest request) {
         Map<String, Object> body = chatBody(request);
         long start = System.nanoTime();
         try {
@@ -179,8 +191,8 @@ public class OllamaModel implements ModelAdapter {
     }
 
     /**
-     * Asks Ollama to drop this model from memory now (a request with {@code keep_alive: 0}). The registry calls it
-     * before another local model is used, so the laptop never holds two (CLAUDE.md "Memory").
+     * Asks Ollama to drop this model from memory now (a request with {@code keep_alive: 0}). The residency gate calls
+     * it before another local model is used, so the laptop never holds two (CLAUDE.md "Memory").
      */
     public void unload() {
         try {

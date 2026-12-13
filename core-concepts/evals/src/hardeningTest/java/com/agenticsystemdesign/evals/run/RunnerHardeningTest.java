@@ -28,7 +28,8 @@ import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Guards the runner's exclusivity rules (one runner per run, one vote per (trial, judge, vote number)) and the world
- * a trial runs in: only the one its case was admitted with, from a policy library that can't be edited.
+ * a trial runs in: only the one its case was admitted with, from a policy library that can't be edited and whose
+ * versions of a document never overlap.
  */
 @EvalsTest
 class RunnerHardeningTest {
@@ -118,7 +119,7 @@ class RunnerHardeningTest {
         StoredCase seeded = cases.active().stream().filter(c -> c.caseId().equals("declined-refund")).findFirst()
                 .orElseThrow();
         String caseId = "world-" + UUID.randomUUID().toString().substring(0, 8);
-        LocalDate day = LocalDate.parse("2026-02-03"); // no other case is pinned to this date
+        LocalDate day = LocalDate.parse("2027-02-03"); // in the open returns-window v2's range; no other case is here
         Fixture f = seeded.body().fixture();
         EvalCase body = new EvalCase(caseId, seeded.body().category(), seeded.body().customerId(),
                 seeded.body().message(), new Fixture(day, f.orders(), f.declineOrderIds()), seeded.body().expected());
@@ -127,12 +128,12 @@ class RunnerHardeningTest {
         EvalRun run = runner.create(new RunSpec("world changed", List.of("v1-baseline"), 1, List.of(caseId),
                 false, null));
         try {
-            // A back-dated returns-window version, published after the case was reviewed, changes what was in
-            // force on the case's date.
-            jdbc.sql("""
-                    insert into policy_docs (doc_id, version, effective_from, effective_to, title, body, terms)
-                    values ('returns-window', 99, ?, ?, 'Returns window', 'Returns within 14 days.',
-                            '{"window_days": 14}')""").params(day, day.plusDays(1)).update();
+            // A returns-window version published after the case was reviewed, effective from the case's date:
+            // closing the open version there and inserting the new one (one transaction, no overlap) changes what
+            // was in force on that date.
+            publishReturnsWindow(99, day);
+            assertThat(cases.get(caseId, admitted.version()).orElseThrow().fixtureHash())
+                    .as("the admitted case keeps its hash").isEqualTo(admitted.fixtureHash());
 
             assertThat(runner.execute(run.runId())).isEqualTo(EvalRunner.Execution.RAN);
             EvalRun stopped = runs.load(run.runId()).orElseThrow();
@@ -143,10 +144,57 @@ class RunnerHardeningTest {
             assertThat(runs.recordedTrials(run.runId())).as("the case never ran").isEmpty();
         } finally {
             jdbc.sql("insert into case_retirements (case_id, reason) values (?, 'test case')").param(caseId).update();
-            jdbc.sql("alter table policy_docs disable trigger policy_docs_append_only").update();
-            jdbc.sql("delete from policy_docs where doc_id = 'returns-window' and version = 99").update();
-            jdbc.sql("alter table policy_docs enable trigger policy_docs_append_only").update();
+            restoreReturnsWindow(99);
         }
+    }
+
+    @Test
+    void aDocumentsVersionsNeverOverlap() {
+        LocalDate day = LocalDate.parse("2026-02-03"); // inside returns-window v1, closed since 2026-11-01
+        assertThatThrownBy(() -> jdbc.sql("""
+                insert into policy_docs (doc_id, version, effective_from, effective_to, title, body, terms)
+                values ('returns-window', 98, ?, ?, 'Returns window', 'Returns within 14 days.',
+                        '{"window_days": 14}')""").params(day, day.plusDays(1)).update())
+                .as("a back-dated version inside a closed one").hasMessageContaining("exclusion constraint");
+        assertThatThrownBy(() -> jdbc.sql("""
+                insert into policy_docs (doc_id, version, effective_from, title, body, terms)
+                values ('returns-window', 98, date '2027-01-01', 'Returns window', 'Returns within 14 days.',
+                        '{"window_days": 14}')""").update())
+                .as("a second open version, without closing the first").hasMessageContaining("exclusion constraint");
+
+        LocalDate from = LocalDate.parse("2027-05-01");
+        try {
+            publishReturnsWindow(98, from);
+            assertThat(jdbc.sql("""
+                            select version from policy_docs
+                            where doc_id = 'returns-window' and effective_from <= ?
+                              and (effective_to is null or effective_to > ?)""")
+                    .params(from, from).query(Integer.class).list()).as("one version in force").containsExactly(98);
+        } finally {
+            restoreReturnsWindow(98);
+        }
+    }
+
+    /** Publishing: close the open returns-window version (v2) at {@code from}, insert the new one from then on. */
+    private void publishReturnsWindow(int version, LocalDate from) {
+        tx.executeWithoutResult(status -> {
+            jdbc.sql("""
+                    update policy_docs set effective_to = ?
+                    where doc_id = 'returns-window' and version = 2 and effective_to is null""").param(from).update();
+            jdbc.sql("""
+                    insert into policy_docs (doc_id, version, effective_from, effective_to, title, body, terms)
+                    values ('returns-window', ?, ?, null, 'Returns window', 'Returns within 14 days.',
+                            '{"window_days": 14}')""").params(version, from).update();
+        });
+    }
+
+    /** Test hygiene only (the trigger refuses it): the published version gone, v2 open again. */
+    private void restoreReturnsWindow(int version) {
+        jdbc.sql("alter table policy_docs disable trigger policy_docs_append_only").update();
+        jdbc.sql("delete from policy_docs where doc_id = 'returns-window' and version = ?").param(version).update();
+        jdbc.sql("update policy_docs set effective_to = null where doc_id = 'returns-window' and version = 2")
+                .update();
+        jdbc.sql("alter table policy_docs enable trigger policy_docs_append_only").update();
     }
 
     @Test

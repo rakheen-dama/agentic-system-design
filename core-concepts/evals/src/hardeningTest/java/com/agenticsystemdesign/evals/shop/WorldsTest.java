@@ -149,7 +149,7 @@ class WorldsTest {
     void liveRefundsMoveMoneyOnceAndAClosedCardIsDeclined() {
         String ok = liveOrder("c-kai", false);
         String closedCard = liveOrder("c-kai", true);
-        String conversation = "conv-" + UUID.randomUUID();
+        String conversation = liveConversation("c-kai");
         World live = worlds.live(conversation);
         assertThat(live.today()).isEqualTo(LocalDate.parse("2026-12-13"));
         assertThat(live.orders().find("c-kai", ok)).isPresent();
@@ -165,12 +165,23 @@ class WorldsTest {
                 tuple(closedCard, Status.DECLINED), tuple(ok, Status.SUCCEEDED), tuple(ok, Status.DECLINED));
     }
 
-    /** A live order of this test's own: delivered 2026-12-02, $120.00, within today's window. */
     /** The live order as a conversation would snapshot it when it starts: what a shadow run reads. */
     private List<Order> snapshot(String customerId, String orderId) {
         return List.of(worlds.live("probe").orders().find(customerId, orderId).orElseThrow());
     }
 
+    /** A live conversation row, IN_PROGRESS, as SupportService writes it before its agent runs: refunds name it. */
+    private String liveConversation(String customerId) {
+        String conversationId = "conv-" + UUID.randomUUID();
+        jdbc.sql("""
+                        insert into conversations (conversation_id, status, customer_id, version_id, version, message,
+                                                   world_snapshot, as_of)
+                        values (?, 'IN_PROGRESS', ?, 'v-test', '{}', 'probe', '{}', ?)""")
+                .params(conversationId, customerId, TODAY).update();
+        return conversationId;
+    }
+
+    /** A live order of this test's own: delivered 2026-12-02, $120.00, within today's window. */
     private String liveOrder(String customerId, boolean cardClosed) {
         String orderId = "X-" + UUID.randomUUID().toString().substring(0, 8);
         jdbc.sql("""

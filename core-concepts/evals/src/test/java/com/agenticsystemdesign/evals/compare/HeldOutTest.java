@@ -152,10 +152,15 @@ class HeldOutTest {
                 "held-out has 5 < 6: too few unseen cases to tell a real gain from overfitting");
     }
 
-    /** Test hygiene only (the app never does this): put the seeded splits back for the tests that follow. */
+    /**
+     * Test hygiene only (the app never does this, and the split history's trigger refuses it): put the seeded splits
+     * back for the tests that follow.
+     */
     @AfterEach
     void restoreSeededSplits() {
+        jdbc.sql("alter table case_splits disable trigger case_splits_history").update();
         revealed.forEach(id -> jdbc.sql("insert into case_splits (case_id, split, reason) values (?, 'HELD_OUT', ?)")
                 .params(id, "test cleanup: restore the seeded split").update());
+        jdbc.sql("alter table case_splits enable trigger case_splits_history").update();
     }
 }

@@ -6,8 +6,12 @@
 
 -- ── The shop ─────────────────────────────────────────────────────────
 
+create extension if not exists btree_gist; -- for the exclusion constraint on policy_docs
+
 -- Append-only: a policy change is a new version with a later effective_from, never an edit, so the policy in force
--- on any past date can be found again (an eval case pins its date). The trigger below enforces it.
+-- on any past date can be found again (an eval case pins its date). The trigger below enforces it. A document's
+-- versions never overlap (the exclusion constraint), so exactly one is in force on a date: publishing a new version
+-- closes the open one at the new one's effective_from and inserts the new one, in one transaction.
 create table policy_docs (
     doc_id         text not null,
     version        int  not null,
@@ -17,7 +21,8 @@ create table policy_docs (
     body           text not null,
     terms          jsonb not null default '{}',
     primary key (doc_id, version),
-    check (effective_to is null or effective_to > effective_from)
+    check (effective_to is null or effective_to > effective_from),
+    exclude using gist (doc_id with =, daterange(effective_from, effective_to, '[)') with &&)
 );
 
 -- Refuses DELETE, and every UPDATE but one: closing an open version (effective_to from null to a date, every other
@@ -57,7 +62,8 @@ create table orders (
     card_closed        boolean not null default false
 );
 
--- The live ledger: refunds the payment provider was really asked for.
+-- The live ledger: refunds the payment provider was really asked for. Each names its conversation (a foreign key,
+-- added after the conversations table below), which is written before the agent runs.
 create table refunds (
     id              bigserial primary key,
     conversation_id text not null,
@@ -92,13 +98,14 @@ create table case_drafts (
     created_at  timestamptz not null default now()
 );
 
--- Admitted cases. A row can't exist without a reviewer and an expected outcome, and is never changed: an edit is
--- a new version (the trigger below refuses UPDATE and DELETE).
+-- Admitted cases. A row can't exist without a reviewer, an expected outcome and a fixture (objects, not nulls), and
+-- is never changed: an edit is a new version (the trigger below refuses UPDATE and DELETE).
 create table cases (
     case_id      text not null,
     version      int  not null check (version > 0),
     category     text not null check (category in ('COMMON', 'TRICKY', 'CLARIFY', 'REFUSE', 'FAILURE_INJECTED')),
-    body         jsonb not null check (body ? 'expected' and body ? 'fixture'),
+    body         jsonb not null check (jsonb_typeof(body -> 'expected') = 'object'
+                                       and jsonb_typeof(body -> 'fixture') = 'object'),
     fixture_hash text not null,
     source       text not null,
     drafted_by   text not null,
@@ -127,6 +134,24 @@ create table case_splits (
 );
 create index case_splits_latest on case_splits (case_id, id desc);
 
+-- Refuses UPDATE and DELETE, and a HELD_OUT row for a case that has ever been TUNING: once a case's details could
+-- have guided a change, it is never unseen again. The transaction lock on the case makes the check and the insert
+-- one step for concurrent writers.
+create function case_splits_history() returns trigger language plpgsql as $$
+begin
+    if tg_op <> 'INSERT' then
+        raise exception 'case_splits is append-only: add a row instead';
+    end if;
+    perform pg_advisory_xact_lock(hashtext('case_splits:' || new.case_id));
+    if new.split = 'HELD_OUT' and exists (select 1 from case_splits where case_id = new.case_id and split = 'TUNING') then
+        raise exception 'case % has been TUNING: it can''t be held out again', new.case_id;
+    end if;
+    return new;
+end $$;
+
+create trigger case_splits_history before insert or update or delete on case_splits
+    for each row execute function case_splits_history();
+
 -- A case leaves the active set by retirement, never by deletion (old runs still name it).
 create table case_retirements (
     case_id    text primary key,
@@ -148,6 +173,7 @@ create table eval_runs (
     budget_usd        numeric(12, 6) not null,
     spent_usd         numeric(12, 6) not null default 0,
     incomplete_reason text,
+    paused_reason     text,             -- why a RUNNING/GRADING run stopped for now (a model outage); null once resumed
     created_at        timestamptz not null default now(),
     finished_at       timestamptz
 );
@@ -279,26 +305,35 @@ create table assignments (
     primary key (experiment_id, customer_id)
 );
 
+-- Written IN_PROGRESS before the agent runs (so every live refund has its conversation), completed to DONE with the
+-- reply, the trace and the online checks in one transaction. Metrics, sampling and promotion read DONE rows only;
+-- a row left IN_PROGRESS is a conversation whose agent failed, with its refunds still traceable to it.
 create table conversations (
     conversation_id text primary key,
+    status          text not null check (status in ('IN_PROGRESS', 'DONE')),
     customer_id     text not null references customers,
     experiment_id   text references experiments,
     arm             text,
     version_id      text not null,
     version         jsonb not null,
     message         text not null,
-    reply           text not null,
-    outcome         text not null,
-    order_id        text,              -- the order the conversation was about (first one the agent touched)
-    trace           jsonb not null,
     world_snapshot  jsonb not null,    -- the customer's orders and the shop's date when the agent started
     as_of           date not null,
-    latency_ms      bigint not null,
-    cost_usd        numeric(12, 6) not null,
-    resolved        boolean not null,  -- the agent replied (didn't stop on a limit)
-    created_at      timestamptz not null default now()
+    reply           text,
+    outcome         text,
+    order_id        text,              -- the order the conversation was about (first one the agent touched)
+    trace           jsonb,
+    latency_ms      bigint,
+    cost_usd        numeric(12, 6),
+    resolved        boolean,           -- the agent replied (didn't stop on a limit)
+    created_at      timestamptz not null default now(),
+    check (status = 'IN_PROGRESS' or (reply is not null and outcome is not null and trace is not null
+                                      and latency_ms is not null and cost_usd is not null and resolved is not null))
 );
 create index conversations_customer on conversations (customer_id, created_at);
+
+-- No path can commit a live refund whose conversation doesn't exist.
+alter table refunds add foreign key (conversation_id) references conversations;
 
 create table shadow_runs (
     conversation_id text not null references conversations,

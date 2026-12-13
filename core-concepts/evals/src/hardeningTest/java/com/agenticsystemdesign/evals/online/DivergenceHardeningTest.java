@@ -28,6 +28,13 @@ class DivergenceHardeningTest {
         assertThat(Divergence.between(live, trace(REFUND)).diverged()).isFalse();
     }
 
+    @Test
+    void anOrderIdWrittenAsAnObjectComparesAsNoOrder() {
+        Divergence d = Divergence.between(trace(REFUND), trace("{\"order_id\": {}, \"amount\": 120.00}"));
+        assertThat(d.diverged()).isTrue();
+        assertThat(d.description()).isEqualTo("live tried T-1001 $120.00; shadow would have tried null $120.00");
+    }
+
     /** One issue_refund call per argument, the first executed and the rest refused by the guard. */
     private static List<TraceEvent> trace(String... refunds) {
         List<TraceEvent> events = new ArrayList<>();

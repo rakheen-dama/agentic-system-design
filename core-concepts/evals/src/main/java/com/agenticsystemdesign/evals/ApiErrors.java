@@ -9,8 +9,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Every endpoint's errors as {@code {"error": ...}}: a bad request is 400, something that doesn't exist 404, and a
- * request the current state refuses (a reviewed draft, a run already going) 409.
+ * Every endpoint's errors as {@code {"error": ...}}: a bad request ({@link IllegalArgumentException}) is 400,
+ * something that doesn't exist ({@link NoSuchElementException}) 404, and a request the current state refuses
+ * ({@link Conflict}: a reviewed draft, a run that isn't COMPLETE) 409. Anything else, a plain
+ * {@link IllegalStateException} included (a model with no price, say), is the server's fault: Spring's 500.
  */
 @RestControllerAdvice
 class ApiErrors {
@@ -27,7 +29,7 @@ class ApiErrors {
         return error(e);
     }
 
-    @ExceptionHandler(IllegalStateException.class)
+    @ExceptionHandler(Conflict.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     Map<String, String> conflict(RuntimeException e) {
         return error(e);

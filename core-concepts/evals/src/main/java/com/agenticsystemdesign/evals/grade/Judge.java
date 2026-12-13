@@ -4,11 +4,14 @@ import com.agenticsystemdesign.evals.EvalsProperties;
 import com.agenticsystemdesign.evals.budget.BudgetExceededException;
 import com.agenticsystemdesign.evals.budget.StepLimitExceededException;
 import com.agenticsystemdesign.evals.gateway.Message;
+import com.agenticsystemdesign.evals.gateway.ModelException;
 import com.agenticsystemdesign.evals.gateway.ModelGateway;
 import com.agenticsystemdesign.evals.gateway.ModelRef;
 import com.agenticsystemdesign.evals.gateway.ModelRegistry;
 import com.agenticsystemdesign.evals.gateway.ModelRequest;
 import com.agenticsystemdesign.evals.gateway.ModelResponse;
+import com.agenticsystemdesign.evals.gateway.ModelUnavailableException;
+import com.agenticsystemdesign.evals.tokens.ContextOverflowException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +25,9 @@ import tools.jackson.databind.node.ObjectNode;
  * model with the rubric's prompt, which carries the evidence from the trial's world. Guarantees: the answer is
  * constrained to a JSON schema with an explanation <em>before</em> each pass/fail verdict; an answer that doesn't
  * parse or lacks a check is sent back once, and what is still missing is UNGRADED, never a pass; a call refused for
- * the budget or step cap makes a refused vote, UNGRADED on every check, that still carries what it spent.
+ * the budget or step cap makes a refused vote, UNGRADED on every check, that still carries what it spent; a call the
+ * model can never answer (a context overflow, a 4xx) makes an UNGRADED vote too. A model outage is not a vote: it
+ * propagates as {@link ModelUnavailableException}, so the caller can pause and vote again later.
  */
 @Component
 public class Judge {
@@ -44,7 +49,12 @@ public class Judge {
                 config.temperature(), config.votes());
     }
 
-    /** One vote: every judge check, graded once, paid for (and capped) by gateway run {@code runId}. */
+    /**
+     * One vote: every judge check, graded once, paid for (and capped) by gateway run {@code runId}.
+     *
+     * @throws ModelUnavailableException when the judge model is unavailable ({@link ModelException#isOutage}) or the
+     *                                   thread was interrupted: no vote was cast
+     */
     public Vote vote(GradingInput input, JudgeVersion version, String runId) {
         Rubric rubric = Rubric.parse(version.rubricId(), version.rubricText());
         List<String> checks = rubric.checkNames();
@@ -67,19 +77,25 @@ public class Judge {
             }
             return toVote(reply, checks, cost);
         } catch (BudgetExceededException | StepLimitExceededException e) {
-            return refused(checks, e.getMessage(), cost);
+            return ungraded(checks, "the judge's call was refused: " + e.getMessage(), cost, true);
+        } catch (ModelUnavailableException | ContextOverflowException e) {
+            if (ModelException.isOutage(e)) {
+                throw e instanceof ModelUnavailableException outage ? outage
+                        : new ModelUnavailableException("interrupted while judging", e);
+            }
+            return ungraded(checks, "the judge's call failed: " + e.getMessage(), cost, false);
         }
     }
 
-    /** UNGRADED on every check, never a pass, with what the vote spent before the gateway refused it. */
-    private static Vote refused(List<String> checks, String why, double cost) {
+    /** UNGRADED on every check, never a pass, with what the vote spent before its call was refused or failed. */
+    private static Vote ungraded(List<String> checks, String why, double cost, boolean refused) {
         Map<String, Verdict> verdicts = new LinkedHashMap<>();
         Map<String, String> explanations = new LinkedHashMap<>();
         for (String check : checks) {
             verdicts.put(check, Verdict.UNGRADED);
-            explanations.put(check, "the judge's call was refused: " + why);
+            explanations.put(check, why);
         }
-        return new Vote(verdicts, explanations, cost, true);
+        return new Vote(verdicts, explanations, cost, refused);
     }
 
     /** Combines a trial's votes into one result per check: the majority decides, a split is kept for review. */

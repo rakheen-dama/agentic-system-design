@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
  * An experiment's numbers, per arm, each rate with a 95% Wilson interval. A conversation is <em>reopened</em> when
  * it ended with a reply and the same customer wrote again about the same order within
  * {@code evals.online.reopen-window}: derived here, never stored, counted against the arm that served the first.
+ * Only DONE conversations count: one still in progress (or whose agent failed) has no outcome yet.
  */
 @Component
 public class OnlineMetrics {
@@ -75,12 +76,13 @@ public class OnlineMetrics {
                                count(*) filter (where c.resolved) as resolved,
                                count(*) filter (where c.resolved and exists (
                                    select 1 from conversations later
-                                   where later.customer_id = c.customer_id and later.order_id = c.order_id
+                                   where later.status = 'DONE' and later.customer_id = c.customer_id
+                                     and later.order_id = c.order_id
                                      and later.created_at > c.created_at
                                      and later.created_at <= c.created_at
                                          + make_interval(secs => cast(? as double precision)))) as reopened,
                                coalesce(avg(c.latency_ms), 0) as latency, coalesce(avg(c.cost_usd), 0) as cost
-                        from conversations c where c.experiment_id = ? and c.arm = ?""")
+                        from conversations c where c.status = 'DONE' and c.experiment_id = ? and c.arm = ?""")
                 .params(props.online().reopenWindow().toSeconds(), experimentId, arm)
                 .query((rs, n) -> new Totals(rs.getInt("conversations"), rs.getInt("resolved"),
                         rs.getInt("reopened"), rs.getDouble("latency"), rs.getDouble("cost")))
@@ -89,7 +91,7 @@ public class OnlineMetrics {
         Map<String, Integer> thumbs = new LinkedHashMap<>(Map.of("UP", 0, "DOWN", 0));
         jdbc.sql("""
                         select f.rating, count(*) as n from feedback f join conversations c using (conversation_id)
-                        where c.experiment_id = ? and c.arm = ? group by f.rating""")
+                        where c.status = 'DONE' and c.experiment_id = ? and c.arm = ? group by f.rating""")
                 .params(experimentId, arm)
                 .query(rs -> {
                     thumbs.put(rs.getString("rating"), rs.getInt("n"));
@@ -100,7 +102,7 @@ public class OnlineMetrics {
                         select o.check_name, count(*) filter (where o.verdict = 'FAIL') as failed,
                                count(*) filter (where o.verdict in ('PASS', 'FAIL')) as graded
                         from online_checks o join conversations c using (conversation_id)
-                        where c.experiment_id = ? and c.arm = ? group by o.check_name""")
+                        where c.status = 'DONE' and c.experiment_id = ? and c.arm = ? group by o.check_name""")
                 .params(experimentId, arm)
                 .query(rs -> {
                     failures.put(rs.getString("check_name"), Rate.of(rs.getInt("failed"), rs.getInt("graded")));
@@ -115,7 +117,7 @@ public class OnlineMetrics {
         Row r = jdbc.sql("""
                         select count(*) as runs, count(*) filter (where s.diverged) as diverged
                         from shadow_runs s join conversations c using (conversation_id)
-                        where c.experiment_id = ? and s.version_id = ?""")
+                        where c.status = 'DONE' and c.experiment_id = ? and s.version_id = ?""")
                 .params(experimentId, versionId)
                 .query((rs, n) -> new Row(rs.getInt("runs"), rs.getInt("diverged"))).single();
         return new ShadowMetrics(versionId, r.runs(), Rate.of(r.diverged(), r.runs()),

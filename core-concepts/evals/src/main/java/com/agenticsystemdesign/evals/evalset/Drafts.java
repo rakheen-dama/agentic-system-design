@@ -1,8 +1,10 @@
 package com.agenticsystemdesign.evals.evalset;
 
-import java.time.Instant;
+import com.agenticsystemdesign.evals.Conflict;
 import com.agenticsystemdesign.evals.seed.Yaml;
+import java.time.Instant;
 import java.util.List;
+import java.util.NoSuchElementException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
@@ -56,8 +58,10 @@ public class Drafts {
     /**
      * Admits (into {@code split}, default TUNING) or rejects a pending draft, in one transaction.
      *
-     * @throws IllegalArgumentException without a reviewer, or a rejection without a reason
-     * @throws IllegalStateException    when the draft doesn't exist or was already reviewed
+     * @throws IllegalArgumentException without a reviewer, a rejection without a reason, or an admission of a draft
+     *                                  without a fixture or an expected outcome (it stays pending: reject it)
+     * @throws NoSuchElementException   when the draft doesn't exist
+     * @throws Conflict                 when it was already reviewed
      */
     public Review review(String draftId, String reviewer, Decision decision, String note, Split split) {
         if (reviewer == null || reviewer.isBlank()) {
@@ -75,12 +79,16 @@ public class Drafts {
                     .params(outcome, note, draftId)
                     .query((rs, i) -> new Claimed(rs.getString("body"), rs.getString("drafted_by"))).list();
             if (claimed.isEmpty()) {
-                throw new IllegalStateException("no pending draft " + draftId + ": it doesn't exist or was reviewed");
+                String reviewed = jdbc.sql("select status from case_drafts where draft_id = ?").param(draftId)
+                        .query(String.class).optional()
+                        .orElseThrow(() -> new NoSuchElementException("no draft " + draftId));
+                throw new Conflict("draft " + draftId + " was reviewed already: " + reviewed);
             }
             if (decision == Decision.REJECT) {
                 return new Review(draftId, outcome, reviewer, note, null);
             }
             EvalCase body = body(claimed.getFirst().body());
+            body.requireAdmissible(); // throws: the transaction rolls back and the draft stays pending
             StoredCase admitted = cases.admit(body, new Provenance("draft:" + draftId, claimed.getFirst().draftedBy(),
                     reviewer, Instant.now(), note), split == null ? Split.TUNING : split);
             return new Review(draftId, outcome, reviewer, note, admitted);

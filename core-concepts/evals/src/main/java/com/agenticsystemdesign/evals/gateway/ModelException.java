@@ -61,6 +61,26 @@ public class ModelException extends RuntimeException {
         return false;
     }
 
+    /**
+     * Whether a failure is an outage rather than the request's fault: the thread was interrupted, or the last provider
+     * error was retryable (429, 5xx, the network) and the gateway gave up on it. Trying again later may succeed.
+     * False for a request that never will: a 4xx, a malformed tool call, a context overflow.
+     */
+    public static boolean isOutage(Throwable e) {
+        if (Thread.currentThread().isInterrupted()) {
+            return true;
+        }
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof InterruptedException) {
+                return true;
+            }
+            if (t instanceof ModelException m) {
+                return m.retryable;
+            }
+        }
+        return false;
+    }
+
     private static boolean refusedConnection(Throwable cause) {
         for (Throwable t = cause; t != null; t = t.getCause()) {
             if (t instanceof java.net.ConnectException) {

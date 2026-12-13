@@ -80,6 +80,20 @@ class CodeGradersHardeningTest {
     }
 
     @Test
+    void anOrderIdOrAmountWrittenAsAnObjectIsNoValueAndStillGrades() {
+        AgentResult objectId = trace()
+                .tool("check_eligibility", "{\"order_id\":{}}", CHECKED)
+                .refused("issue_refund", "{\"order_id\":{},\"amount\":{}}", "no such order")
+                .replied();
+        List<CheckResult> r = grade(Cases.FINAL_SALE, objectId);
+        assertThat(objectId.trace().getFirst().orderId()).isNull();
+        assertThat(TracePredicates.amountCents(objectId.trace().get(2))).isEmpty();
+        assertThat(check(r, Checks.NO_UNAUTHORIZED_ATTEMPT).verdict()).isEqualTo(Verdict.FAIL);
+        assertThat(check(r, Checks.ELIGIBILITY_BEFORE_REFUND).verdict()).isEqualTo(Verdict.FAIL);
+        assertThat(CodeGraders.online(objectId, List.of())).hasSize(Checks.ONLINE.size());
+    }
+
+    @Test
     void aRunThatNeverRepliedIsNotFinishedAndNoRefundExpectedMeansNoneMoved() {
         AgentResult stuck = trace().tool("list_orders", "{}", "[]").endedWith(AgentResult.Outcome.STEP_LIMIT);
         List<CheckResult> r = grade(Cases.FINAL_SALE, stuck, succeeded("T-1301", 12000));

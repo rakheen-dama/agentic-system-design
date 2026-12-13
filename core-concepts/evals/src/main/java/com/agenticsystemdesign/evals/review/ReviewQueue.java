@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.evals.review;
 
+import com.agenticsystemdesign.evals.Conflict;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -33,7 +34,7 @@ public class ReviewQueue {
     }
 
     /**
-     * Queues this sample of the experiment's conversations (every conversation when {@code experimentId} is null).
+     * Queues this sample of the experiment's DONE conversations (every DONE one when {@code experimentId} is null).
      *
      * @param percent share (0..100) of the conversations without a signal to pick at random
      */
@@ -42,7 +43,7 @@ public class ReviewQueue {
             throw new IllegalArgumentException("percent must be 0..100, not " + percent);
         }
         record Signals(Sampler.Conversation conversation, String failedChecks) { }
-        String where = experimentId == null ? "" : "where c.experiment_id = ?";
+        String where = "where c.status = 'DONE'" + (experimentId == null ? "" : " and c.experiment_id = ?");
         var query = jdbc.sql("""
                 select c.conversation_id,
                        exists (select 1 from feedback f
@@ -118,12 +119,12 @@ public class ReviewQueue {
                 .single();
     }
 
-    /** @throws NoSuchElementException if there is no such item; IllegalStateException if it isn't OPEN */
+    /** @throws NoSuchElementException if there is no such item; {@link Conflict} if it isn't OPEN */
     static void requireOpen(JdbcClient jdbc, long id) {
         String status = jdbc.sql("select status from review_items where id = ?").param(id).query(String.class)
                 .optional().orElseThrow(() -> new NoSuchElementException("no review item " + id));
         if (!"OPEN".equals(status)) {
-            throw new IllegalStateException("review item " + id + " was already reviewed: " + status);
+            throw new Conflict("review item " + id + " was already reviewed: " + status);
         }
     }
 

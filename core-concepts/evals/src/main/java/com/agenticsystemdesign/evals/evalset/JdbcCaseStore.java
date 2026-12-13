@@ -19,11 +19,13 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Guarantees:
  * <ul>
- *   <li>a case exists only with a reviewer (checked here, and by the table's {@code check}); an admitted version is
- *       never changed (a trigger refuses UPDATE and DELETE): an edit is a new version;</li>
+ *   <li>a case exists only with a reviewer, a fixture and an expected outcome (checked here, and by the table's
+ *       {@code check}s); an admitted version is never changed (a trigger refuses UPDATE and DELETE): an edit is a
+ *       new version;</li>
  *   <li>its fixture hash is computed at admission from the fixture and the policy versions in force on its date, so
  *       the case keeps the policy it was written for whatever the live shop says later;</li>
- *   <li>a case's split is an append-only history; once a case has been TUNING it never goes back to HELD_OUT.</li>
+ *   <li>a case's split is an append-only history; once a case has been TUNING it never goes back to HELD_OUT
+ *       (checked here, and by a trigger on {@code case_splits}).</li>
  * </ul>
  */
 @Component
@@ -73,6 +75,7 @@ public class JdbcCaseStore implements CaseStore {
         if (provenance.reviewedBy() == null || provenance.reviewedBy().isBlank()) {
             throw new IllegalArgumentException("case " + body.caseId() + " has no reviewer: only reviewed cases run");
         }
+        body.requireAdmissible();
         List<String> refs = policies.refsInForce(body.fixture().asOf());
         if (refs.isEmpty()) {
             throw new IllegalStateException("no policy is in force on " + body.fixture().asOf()

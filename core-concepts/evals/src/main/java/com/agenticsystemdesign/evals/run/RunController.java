@@ -1,11 +1,13 @@
 package com.agenticsystemdesign.evals.run;
 
+import com.agenticsystemdesign.evals.Conflict;
 import com.agenticsystemdesign.evals.agent.SystemVersion;
 import com.agenticsystemdesign.evals.evalset.JdbcCaseStore;
 import com.agenticsystemdesign.evals.evalset.Split;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,11 +16,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Eval runs over HTTP: start one (202), read its progress, read its trials. Trials of a HELD_OUT case are 403: its
- * details are read only through the reveal endpoint, which spends it.
+ * Eval runs over HTTP: start one (202), resume a paused one (202), read its progress, read its trials. Trials of a
+ * HELD_OUT case are 403: its details are read only through the reveal endpoint, which spends it.
  */
 @RestController
 class RunController {
@@ -34,12 +35,13 @@ class RunController {
     }
 
     /** A run without its frozen prompts' text: the version ids hash them. */
-    record RunView(String runId, String name, EvalRun.Status status, String incompleteReason, String evalSetVersion,
-                   List<String> versions, int cases, int trials, String judge, double budgetUsd, double spentUsd,
-                   Runs.Progress progress) {
+    record RunView(String runId, String name, EvalRun.Status status, String incompleteReason, String pausedReason,
+                   String evalSetVersion, List<String> versions, int cases, int trials, String judge,
+                   double budgetUsd, double spentUsd, Runs.Progress progress) {
 
         static RunView of(EvalRun run, Runs.Progress progress) {
-            return new RunView(run.runId(), run.name(), run.status(), run.incompleteReason(), run.evalSetVersion(),
+            return new RunView(run.runId(), run.name(), run.status(), run.incompleteReason(), run.pausedReason(),
+                    run.evalSetVersion(),
                     run.versions().stream().map(SystemVersion::id).toList(), run.cases().size(), run.trials(),
                     run.judge() == null ? null : run.judge().id(), run.budgetUsd(), run.spentUsd(), progress);
         }
@@ -51,6 +53,17 @@ class RunController {
     @PostMapping("/evals/runs")
     ResponseEntity<RunView> start(@RequestBody RunSpec spec) {
         EvalRun run = runner.start(spec);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(RunView.of(run, runs.progress(run)));
+    }
+
+    /** Carries on a run a model outage paused (or a crash cut off): only its missing trials and votes run. */
+    @PostMapping("/evals/runs/{runId}/resume")
+    ResponseEntity<RunView> resume(@PathVariable String runId) {
+        EvalRun run = load(runId);
+        if (run.finished()) {
+            throw new Conflict("run " + runId + " is " + run.status() + ": there is nothing to resume");
+        }
+        runner.resume(runId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(RunView.of(run, runs.progress(run)));
     }
 
@@ -78,7 +91,6 @@ class RunController {
     }
 
     private EvalRun load(String runId) {
-        return runs.load(runId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "no run " + runId));
+        return runs.load(runId).orElseThrow(() -> new NoSuchElementException("no run " + runId));
     }
 }

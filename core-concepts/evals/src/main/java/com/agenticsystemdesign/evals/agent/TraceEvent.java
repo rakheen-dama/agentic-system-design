@@ -26,12 +26,10 @@ public record TraceEvent(int seq, Type type, String tool, JsonNode args, JsonNod
         REPLY
     }
 
-    /** The {@code order_id} argument, or null. */
+    /** The {@code order_id} argument as text, or null when it is missing or not a scalar (the model wrote {@code {}}). */
     public String orderId() {
-        if (args == null || !args.has("order_id")) {
-            return null;
-        }
-        return args.get("order_id").asString();
+        JsonNode orderId = args == null ? null : args.get("order_id");
+        return orderId == null || orderId.isContainer() ? null : orderId.asString();
     }
 
     public boolean isCallOf(String toolName) {

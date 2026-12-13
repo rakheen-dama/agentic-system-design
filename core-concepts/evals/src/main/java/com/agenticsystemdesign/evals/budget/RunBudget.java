@@ -77,6 +77,12 @@ public class RunBudget {
         settle(runId, reservedUsd, chargeUsd);
     }
 
+    /** Drops a run's ledger, so a new attempt under its id starts from nothing. Only for a run with no call in flight. */
+    public void forget(String runId) {
+        runs.remove(runId);
+        order.remove(runId);
+    }
+
     public Optional<RunTotals> totals(String runId) {
         return Optional.ofNullable(runs.get(runId)).map(Run::totals);
     }

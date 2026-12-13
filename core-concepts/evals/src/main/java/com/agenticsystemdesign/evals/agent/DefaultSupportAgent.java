@@ -26,8 +26,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The system under test: a support agent that handles one customer message in a tool loop; a plain-text reply ends
  * the run. Whatever the model does, every step is in the trace, in order; the run ends (a reply, the turn limit,
- * {@code repair-limit} broken calls in a row, or the gateway's caps); it touches only the world it was given; and
- * the reply is the answer text only, never the reasoning.
+ * {@code repair-limit} broken calls in a row, the gateway's caps, or a model failure, told apart as the version's
+ * own error or an outage); it touches only the world it was given; and the reply is the answer text only, never
+ * the reasoning.
  */
 @Component
 public class DefaultSupportAgent implements SupportAgent {
@@ -59,12 +60,18 @@ public class DefaultSupportAgent implements SupportAgent {
         int brokenInARow = 0;
 
         for (int turns = 0; turns < limits.maxTurns(); turns++) {
+            if (Thread.currentThread().isInterrupted()) {
+                return run.end(Outcome.MODEL_UNAVAILABLE); // shutting down: stop before the next call
+            }
             ModelResponse response;
             try {
                 response = model.complete(turn.withMessages(context));
             } catch (BudgetExceededException | StepLimitExceededException e) {
                 return run.end(Outcome.BUDGET);
             } catch (ModelUnavailableException | ModelException | ContextOverflowException e) {
+                if (ModelException.isOutage(e)) {
+                    return run.end(Outcome.MODEL_UNAVAILABLE);
+                }
                 if (!ModelException.isMalformedToolCall(e)) {
                     return run.end(Outcome.MODEL_ERROR);
                 }

@@ -3,6 +3,7 @@ package com.agenticsystemdesign.evals.evalset;
 import com.agenticsystemdesign.evals.run.GradedTrial;
 import com.agenticsystemdesign.evals.run.Runs;
 import java.util.List;
+import java.util.NoSuchElementException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
@@ -40,7 +41,7 @@ public class HeldOut {
             List<GradedTrial> details = runs.graded(runId).stream()
                     .filter(t -> t.key().caseId().equals(caseId)).toList();
             if (details.isEmpty()) {
-                throw new IllegalArgumentException("run " + runId + " has no trial of case " + caseId);
+                throw new NoSuchElementException("run " + runId + " has no trial of case " + caseId);
             }
             boolean heldOut = cases.currentSplit(caseId).orElse(Split.TUNING) == Split.HELD_OUT;
             if (heldOut) {

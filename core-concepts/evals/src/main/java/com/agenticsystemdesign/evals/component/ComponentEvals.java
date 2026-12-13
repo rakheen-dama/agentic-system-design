@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.evals.component;
 
+import com.agenticsystemdesign.evals.Conflict;
 import com.agenticsystemdesign.evals.EvalsProperties;
 import com.agenticsystemdesign.evals.agent.AgentResult;
 import com.agenticsystemdesign.evals.agent.SupportAgent;
@@ -11,6 +12,7 @@ import com.agenticsystemdesign.evals.evalset.CaseStore;
 import com.agenticsystemdesign.evals.evalset.EvalCase;
 import com.agenticsystemdesign.evals.evalset.Split;
 import com.agenticsystemdesign.evals.evalset.StoredCase;
+import com.agenticsystemdesign.evals.gateway.ModelUnavailableException;
 import com.agenticsystemdesign.evals.grade.CheckResult;
 import com.agenticsystemdesign.evals.grade.CodeGraders;
 import com.agenticsystemdesign.evals.grade.GradingInput;
@@ -30,6 +32,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -38,7 +41,8 @@ import org.springframework.stereotype.Component;
  * Component evals: retrieval alone (precision and recall at k, no model call), and generation with known-good
  * context: a failing TUNING case rerun with its relevant policies handed over, so {@link Attribution} can say
  * retrieval miss or generation. Guarantee: an attribution never spends more than its budget: every rerun and vote
- * runs under one {@link Allowance}; a refused call stops it, reporting only the cases it finished.
+ * runs under one {@link Allowance}; a refused call (or a model outage) stops it, reporting only the cases it
+ * finished.
  */
 @Component
 public class ComponentEvals {
@@ -127,17 +131,27 @@ public class ComponentEvals {
 
     /**
      * Attributes every failing TUNING trial of one version in a run: all reruns first, then the judge (one swap).
+     * Only a COMPLETE run: a run still going (or stopped) has trials without their judge grades.
      *
      * @param budgetUsd the most the whole attribution may spend (null: {@code evals.run.budget-usd})
+     * @throws IllegalArgumentException for a budget that isn't positive, before anything is spent
+     * @throws NoSuchElementException   for an unknown run, or a version the run didn't run
+     * @throws Conflict                 when the run isn't COMPLETE
      */
     public AttributionReport attribute(String runId, String versionName, Double budgetUsd) {
-        EvalRun run = runs.load(runId).orElseThrow(() -> new IllegalArgumentException("no run " + runId));
+        if (budgetUsd != null && !(budgetUsd > 0)) {
+            throw new IllegalArgumentException("budgetUsd must be positive, not " + budgetUsd);
+        }
+        double limit = budgetUsd != null ? budgetUsd : defaultBudgetUsd;
+        EvalRun run = runs.load(runId).orElseThrow(() -> new NoSuchElementException("no run " + runId));
+        if (run.status() != EvalRun.Status.COMPLETE) {
+            throw new Conflict("run " + runId + " is " + run.status() + ": attribute its failures once it is COMPLETE");
+        }
         SystemVersion version = run.versionNamed(versionName);
         List<GradedTrial> failing = runs.graded(runId).stream()
                 .filter(t -> t.key().versionId().equals(version.id()))
                 .filter(t -> t.split() == Split.TUNING && !t.passed())
                 .toList();
-        double limit = budgetUsd != null && budgetUsd > 0 ? budgetUsd : defaultBudgetUsd;
         Allowance allowance = new Allowance(budget,
                 runId + "/attribution/" + UUID.randomUUID().toString().substring(0, 8), limit);
 
@@ -207,6 +221,10 @@ public class ComponentEvals {
             allowance.stop("budget: the gold rerun of " + c.caseId() + " was refused a call by its cap");
             return Optional.empty();
         }
+        if (result.outcome() == AgentResult.Outcome.MODEL_UNAVAILABLE) {
+            allowance.stop("model unavailable: the gold rerun of " + c.caseId() + " couldn't reach its model");
+            return Optional.empty();
+        }
         GradingInput input = new GradingInput(c, result, world.payments().ledger(), inForce);
         return Optional.of(new GoldRun(name, input, new ArrayList<>(CodeGraders.grade(input))));
     }
@@ -219,7 +237,15 @@ public class ComponentEvals {
             if (voteRun.isEmpty()) {
                 return Optional.empty();
             }
-            Judge.Vote vote = judge.vote(g.input, run.judge(), voteRun.get());
+            Judge.Vote vote;
+            try {
+                vote = judge.vote(g.input, run.judge(), voteRun.get());
+            } catch (ModelUnavailableException e) {
+                allowance.close(voteRun.get());
+                allowance.stop("model unavailable: the judge couldn't vote on the gold rerun of "
+                        + g.input.evalCase().caseId() + ": " + e.getMessage());
+                return Optional.empty();
+            }
             allowance.close(voteRun.get());
             if (vote.refused()) {
                 allowance.stop("budget: a judge vote on the gold rerun of " + g.input.evalCase().caseId()

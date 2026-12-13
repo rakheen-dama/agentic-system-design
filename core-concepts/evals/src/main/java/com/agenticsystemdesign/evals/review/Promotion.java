@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.evals.review;
 
+import com.agenticsystemdesign.evals.Conflict;
 import com.agenticsystemdesign.evals.evalset.CaseStore;
 import com.agenticsystemdesign.evals.evalset.Category;
 import com.agenticsystemdesign.evals.evalset.EvalCase;
@@ -38,7 +39,8 @@ public class Promotion {
     /**
      * @param category null for {@link FixtureFromConversation}'s default
      * @throws IllegalArgumentException without a reviewer or an expected outcome
-     * @throws IllegalStateException    if the item was already reviewed
+     * @throws java.util.NoSuchElementException if there is no such item
+     * @throws Conflict                 if the item was already reviewed
      */
     public StoredCase confirmFailure(long itemId, String reviewer, String note, Expected expected,
                                      Category category) {
@@ -52,7 +54,7 @@ public class Promotion {
                     .param(itemId).query(String.class).optional().orElse(null);
             if (conversationId == null) {
                 ReviewQueue.requireOpen(jdbc, itemId); // throws: there is no such item, or it was reviewed
-                throw new IllegalStateException("review item " + itemId + " is not open");
+                throw new Conflict("review item " + itemId + " is not open");
             }
             Conversation c = conversations.find(conversationId).orElseThrow();
             EvalCase evalCase = FixtureFromConversation.evalCase(c, expected, category);

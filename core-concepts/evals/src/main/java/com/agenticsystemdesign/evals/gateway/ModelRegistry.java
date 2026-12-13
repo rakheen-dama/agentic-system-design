@@ -11,7 +11,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Hands out one gateway per model (each version's agent model, the judge model), all sharing one budget ledger and
  * one price table. With {@code agent.model.provider=scripted} (tests, CI) every model is a scripted one, keyed by
- * name. Guarantee: one local model resident: before a call to an Ollama model, the one used last is unloaded.
+ * name. Guarantee: one local model resident, even under concurrent calls: every Ollama call holds the
+ * {@link ResidencyGate} while it is in flight, and a call for another model waits for those to finish, then unloads.
  */
 public class ModelRegistry {
 
@@ -22,8 +23,7 @@ public class ModelRegistry {
     private final PriceTable prices;
     private final Map<ModelRef, ModelGateway> gateways = new ConcurrentHashMap<>();
     private final Map<String, ScriptedModel> scripted = new ConcurrentHashMap<>();
-    private final Object residencyLock = new Object();
-    private OllamaModel resident;
+    private final ResidencyGate<OllamaModel> residency = new ResidencyGate<>(OllamaModel::unload);
 
     public ModelRegistry(AgentProperties props, RestClient.Builder restClient, JsonMapper json, RunBudget budget,
                          PriceTable prices) {
@@ -55,8 +55,7 @@ public class ModelRegistry {
         ModelAdapter adapter = switch (ref.provider()) {
             case "scripted" -> scripted(ref.model());
             case "ollama" -> new OllamaModel(restClient, json, props.ollama().baseUrl(), ref.model(),
-                    props.model().contextWindow(), props.connectTimeout(), props.responseTimeout(),
-                    this::makeResident);
+                    props.model().contextWindow(), props.connectTimeout(), props.responseTimeout(), residency);
             case "anthropic" -> AnthropicModel.fromEnv(ref.model(), props.anthropic().contextWindow(),
                     props.responseTimeout(), json);
             default -> throw new IllegalStateException(
@@ -64,15 +63,5 @@ public class ModelRegistry {
         };
         prices.priceOf(adapter.model()); // fail on first use, not mid-run, if the model has no price
         return new ModelGateway(adapter, budget, prices, props.retry());
-    }
-
-    /** Before each Ollama call: unloads whichever local model was used last if it isn't {@code next}. */
-    private void makeResident(OllamaModel next) {
-        synchronized (residencyLock) {
-            if (resident != null && resident != next) {
-                resident.unload();
-            }
-            resident = next;
-        }
     }
 }

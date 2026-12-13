@@ -11,6 +11,7 @@ import com.agenticsystemdesign.evals.evalset.CaseStore;
 import com.agenticsystemdesign.evals.evalset.EvalCase;
 import com.agenticsystemdesign.evals.evalset.FixtureHash;
 import com.agenticsystemdesign.evals.evalset.StoredCase;
+import com.agenticsystemdesign.evals.gateway.ModelUnavailableException;
 import com.agenticsystemdesign.evals.grade.CheckResult;
 import com.agenticsystemdesign.evals.grade.CodeGraders;
 import com.agenticsystemdesign.evals.grade.GradingInput;
@@ -28,11 +29,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -50,6 +53,9 @@ import org.springframework.stereotype.Component;
  *   <li>the budget is a cap: each trial and vote reserves its cap ({@link Runs#reserve}) and runs in a gateway run
  *       opened at that cap; a reservation that doesn't fit ends the run INCOMPLETE;</li>
  *   <li>a trial runs in its case's admitted world: a recomputed fixture hash that differs stops the run;</li>
+ *   <li>an outage is not a result: a trial that ended MODEL_UNAVAILABLE, or a vote the judge model couldn't cast, is
+ *       never recorded; the run pauses (still RUNNING or GRADING, with its {@code pausedReason}), releases its lock,
+ *       and carries on at the next app start or {@code POST /evals/runs/{id}/resume}; an interrupt pauses it too;</li>
  *   <li>one model resident: every trial runs before any judging.</li>
  * </ul>
  */
@@ -131,7 +137,7 @@ public class EvalRunner implements DisposableBean {
         JudgeVersion judgeVersion = spec.judge() ? judge.current() : null;
         String name = spec.name() == null || spec.name().isBlank() ? "eval run" : spec.name();
         EvalRun run = new EvalRun(newRunId(), name, cases.setVersion(chosen), frozen, versions, trials,
-                judgeVersion, Status.RUNNING, budget, 0, null);
+                judgeVersion, Status.RUNNING, budget, 0, null, null);
         runs.create(run);
         return run;
     }
@@ -163,10 +169,11 @@ public class EvalRunner implements DisposableBean {
             return Execution.LOCKED_ELSEWHERE;
         }
         try (RunLock.Held held = acquired.get()) {
-            EvalRun run = runs.load(runId).orElseThrow(() -> new IllegalArgumentException("no run " + runId));
+            EvalRun run = runs.load(runId).orElseThrow(() -> new NoSuchElementException("no run " + runId));
             if (run.finished()) {
                 return Execution.ALREADY_FINISHED;
             }
+            runs.unpause(runId);
             TrialPlan plan = TrialPlan.of(run);
             if (!runTrials(run, plan, held)) {
                 return Execution.RAN;
@@ -183,12 +190,12 @@ public class EvalRunner implements DisposableBean {
         }
     }
 
-    /** Phase 1: every planned trial without a row. False if the run stopped (budget, changed world, lost lock). */
+    /** Phase 1: every planned trial without a row. False if the run stopped or paused. */
     private boolean runTrials(EvalRun run, TrialPlan plan, RunLock.Held held) {
         double reserve = config.trialBudgetUsd();
         List<TrialKey> missing = plan.missing(runs.recordedTrials(run.runId()));
         for (TrialKey key : missing) {
-            if (!held.stillHeld()) {
+            if (!held.stillHeld() || pausedByInterrupt(run)) {
                 return false;
             }
             FrozenCase frozen = run.frozenCase(key.caseId());
@@ -205,7 +212,9 @@ public class EvalRunner implements DisposableBean {
                                 + " trials not run"));
                 return false;
             }
-            runTrial(run, key, frozen, evalCase, world, reserve);
+            if (!runTrial(run, key, frozen, evalCase, world, reserve)) {
+                return false;
+            }
         }
         return true;
     }
@@ -219,19 +228,25 @@ public class EvalRunner implements DisposableBean {
                 + ": its world changed since admission (fixture hash " + frozen.fixtureHash() + " → " + now + ")");
     }
 
-    /** One trial in its own throwaway world, graded by code, recorded in one transaction. */
-    private void runTrial(EvalRun run, TrialKey key, FrozenCase frozen, EvalCase evalCase, World world,
-                          double reservedUsd) {
-        gatewayBudget.open(key.gatewayRunId(), reservedUsd, null); // the gateway holds the trial to what it reserved
+    /** One trial in its own throwaway world, graded by code, recorded in one transaction. False if it paused. */
+    private boolean runTrial(EvalRun run, TrialKey key, FrozenCase frozen, EvalCase evalCase, World world,
+                             double reservedUsd) {
+        openAttempt(key.gatewayRunId(), reservedUsd);
         AgentResult result = agent.handle(SupportRequest.of(key.gatewayRunId(), evalCase.customerId(),
                 evalCase.message()), world, run.versionById(key.versionId()));
+        if (result.outcome() == AgentResult.Outcome.MODEL_UNAVAILABLE) {
+            pause(run, key.gatewayRunId(), reservedUsd, "trial " + key.gatewayRunId()
+                    + ": the agent's model was unavailable (the llm.calls log has the error)");
+            return false;
+        }
         List<LedgerEntry> ledger = world.payments().ledger();
         List<CheckResult> grades = CodeGraders.grade(new GradingInput(evalCase, result, ledger,
                 world.policies().inForce(evalCase.fixture().asOf())));
         runs.recordTrial(key, frozen, result, ledger, grades, reservedUsd);
+        return true;
     }
 
-    /** Phase 2: every missing vote of every trial, then each trial's verdicts. False if the run stopped. */
+    /** Phase 2: every missing vote of every trial, then each trial's verdicts. False if the run stopped or paused. */
     private boolean judgeTrials(EvalRun run, TrialPlan plan, RunLock.Held held) {
         JudgeVersion version = run.judge();
         double perVote = config.trialBudgetUsd() / version.votes();
@@ -244,7 +259,7 @@ public class EvalRunner implements DisposableBean {
                 if (cast.contains(vote)) {
                     continue;
                 }
-                if (!held.stillHeld()) {
+                if (!held.stillHeld() || pausedByInterrupt(run)) {
                     return false;
                 }
                 if (!runs.reserve(run.runId(), perVote)) {
@@ -252,7 +267,17 @@ public class EvalRunner implements DisposableBean {
                             "trial " + key.gatewayRunId() + " not fully judged"));
                     return false;
                 }
-                runs.recordVote(key, version.id(), vote, vote(input, version, key, vote, perVote), perVote);
+                String gatewayRunId = key.gatewayRunId() + "/judge/" + vote;
+                openAttempt(gatewayRunId, perVote);
+                Judge.Vote ballot;
+                try {
+                    ballot = judge.vote(input, version, gatewayRunId);
+                } catch (ModelUnavailableException e) {
+                    pause(run, gatewayRunId, perVote, "vote " + vote + " of trial " + key.gatewayRunId()
+                            + ": the judge's model was unavailable: " + e.getMessage());
+                    return false;
+                }
+                runs.recordVote(key, version.id(), vote, ballot, perVote);
             }
         }
         for (TrialKey key : plan.keys()) {
@@ -263,11 +288,35 @@ public class EvalRunner implements DisposableBean {
         return true;
     }
 
-    /** One vote in its own gateway run, capped at what it reserved (a refusal comes back as a refused vote). */
-    private Judge.Vote vote(GradingInput input, JudgeVersion version, TrialKey key, int vote, double reservedUsd) {
-        String gatewayRunId = key.gatewayRunId() + "/judge/" + vote;
+    /**
+     * A fresh gateway run for one attempt at a trial or vote, capped at what it reserved: whatever an earlier attempt
+     * under the same id (paused, or cut off by a crash) left in the ledger, steps included, is dropped first.
+     */
+    private void openAttempt(String gatewayRunId, double reservedUsd) {
+        gatewayBudget.forget(gatewayRunId);
         gatewayBudget.open(gatewayRunId, reservedUsd, null);
-        return judge.vote(input, version, gatewayRunId);
+    }
+
+    /**
+     * Stops the phase without recording the trial or vote that met the outage. Its reservation is settled to what its
+     * gateway run charged (nothing, unless a call may have been billed or had already answered); the run keeps its
+     * status, with the reason, and the caller's return releases the lock.
+     */
+    private void pause(EvalRun run, String gatewayRunId, double reservedUsd, String why) {
+        double charged = gatewayBudget.totals(gatewayRunId).map(RunBudget.RunTotals::costUsd).orElse(0.0);
+        runs.pause(run.runId(), reservedUsd, charged, "paused: " + why + "; resumes at the next app start or with"
+                + " POST /evals/runs/" + run.runId() + "/resume");
+        log.warn("eval run {} paused: {}", run.runId(), why);
+    }
+
+    /** The app is stopping (or someone interrupted the runner): pause between trials or votes, nothing half-done. */
+    private boolean pausedByInterrupt(EvalRun run) {
+        if (!Thread.currentThread().isInterrupted()) {
+            return false;
+        }
+        runs.pause(run.runId(), 0, 0, "paused: the runner was interrupted (the app is stopping); resumes at the next"
+                + " app start or with POST /evals/runs/" + run.runId() + "/resume");
+        return true;
     }
 
     private GradingInput input(EvalRun run, GradedTrial trial) {
@@ -291,8 +340,12 @@ public class EvalRunner implements DisposableBean {
         return "run-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
+    /** Interrupts the runner (it pauses at its next step) and gives it a few seconds to release its run. */
     @Override
-    public void destroy() {
+    public void destroy() throws InterruptedException {
         executor.shutdownNow();
+        if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+            log.warn("the eval runner didn't stop within 5 s; its run resumes at the next start");
+        }
     }
 }
