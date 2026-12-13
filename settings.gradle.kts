@@ -28,4 +28,4 @@ include(":core-concepts:rag")
 include(":core-concepts:evals")
 
 // ── Problem breakdowns ───────────────────────────────────────────────
-// include(":problem-breakdowns:support-agent")
+include(":problem-breakdowns:support-agent")

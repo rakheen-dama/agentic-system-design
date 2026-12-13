@@ -1,0 +1,213 @@
+# Larkfield Home's support policies (fictional), as published by its policy team. The source of truth: the search
+# index is derived from these on publish. Dates are days relative to the day the world is seeded (purchase dates a
+# version governs: [effective_from, effective_to)). `rule` is the structured part the Resolution Service decides
+# with; prose-only policies have none. Bodies are split into passages at each "## " heading.
+policies:
+
+  - id: damaged-on-arrival
+    title: Items damaged on arrival
+    author: policy-team
+    categories: [small-appliance, kitchenware, cookware]
+    regions: ["*"]
+    effective_from: -400
+    effective_to: -45
+    rule: { reason: DAMAGED_ON_ARRIVAL, report_within_days: 14, refund_without_return_max_usd: 40, over_max: RETURN_REQUIRED }
+    body: |
+      ## Reporting damage
+      If an item arrives broken, cracked, dented or otherwise damaged in transit, tell us within 14 days of delivery.
+      ## Refund or return
+      For items that cost $40 or less we refund the price paid without asking for the item back. Above $40 we send a
+      prepaid return label and refund the item when it reaches our warehouse.
+
+  - id: damaged-on-arrival
+    title: Items damaged on arrival
+    author: policy-team
+    categories: [small-appliance, kitchenware, cookware]
+    regions: ["*"]
+    effective_from: -45
+    rule: { reason: DAMAGED_ON_ARRIVAL, report_within_days: 7, refund_without_return_max_usd: 75, over_max: RETURN_REQUIRED }
+    body: |
+      ## Reporting damage
+      If an item arrives broken, cracked, crushed, dented or otherwise damaged in transit, tell us within 7 days of
+      delivery. A photo helps but is not required.
+      ## Refund without a return
+      For damaged items that cost $75 or less we refund the price paid and you keep or recycle the item: no return is
+      needed.
+      ## Refund after a return
+      For damaged items over $75 we email a prepaid return label and refund the price paid once the carrier scans the
+      parcel.
+
+  - id: heavy-item-damage
+    title: Large appliances damaged on arrival
+    author: policy-team
+    categories: [large-appliance]
+    regions: ["*"]
+    effective_from: -400
+    rule: { reason: DAMAGED_ON_ARRIVAL, report_within_days: 7, refund_without_return_max_usd: 1000, over_max: NEEDS_PERSON }
+    body: |
+      ## Large appliances
+      Espresso machines, stand mixers and other large appliances that arrive damaged are refunded in full without a
+      return: we arrange collection of the damaged unit ourselves. Report the damage within 7 days of delivery.
+      ## Collection
+      A courier contacts you to collect the damaged appliance within two weeks of the refund.
+
+  - id: not-as-described
+    title: Items that differ from their description
+    author: policy-team
+    categories: ["*"]
+    regions: ["*"]
+    effective_from: -400
+    rule:
+      reason: NOT_AS_DESCRIBED
+      report_within_days: 30
+      judgment_condition: >-
+        The item materially differs from its listing description: a different material, size, capacity or function
+        than the listing states. Differences of taste, colour shade or minor finish do not count.
+      refund_without_return_max_usd: 75
+      over_max: RETURN_REQUIRED
+    body: |
+      ## Materially different items
+      If an item materially differs from its listing description (a different material, size, capacity or function
+      than the listing states) we refund it. Report it within 30 days of delivery and describe what differs.
+      ## What does not count
+      Differences of taste, colour shade, packaging or minor finish are not a material difference. Those items can be
+      returned under the standard return window instead.
+      ## Refund
+      Up to $75 we refund without a return; above $75 after the item comes back on a prepaid label.
+
+  - id: return-window
+    title: Standard return window
+    author: policy-team
+    categories: ["*"]
+    regions: [US]
+    effective_from: -1000
+    rule: { reason: CHANGED_MIND, report_within_days: 30, outcome: RETURN_REQUIRED }
+    body: |
+      ## Changed your mind
+      Unused items in their original packaging can be returned within 30 days of delivery for a refund of the price
+      paid. Start a return and we email a prepaid label; the refund follows once the item reaches us.
+      ## Exclusions
+      Gift cards, opened coffee and opened food items cannot be returned.
+
+  - id: return-window-eu
+    title: Return window for EU orders
+    author: policy-team
+    categories: ["*"]
+    regions: [EU]
+    effective_from: -1000
+    rule: { reason: CHANGED_MIND, report_within_days: 45, outcome: RETURN_REQUIRED }
+    body: |
+      ## EU orders
+      Orders shipped to the EU can be returned within 45 days of delivery. Return shipping is free and the refund
+      includes the original delivery charge.
+
+  - id: warranty
+    title: Faults after use and the one-year warranty
+    author: policy-team
+    categories: [small-appliance, large-appliance]
+    regions: ["*"]
+    effective_from: -1000
+    rule: { reason: DEFECTIVE, outcome: NEEDS_PERSON }
+    body: |
+      ## One-year warranty
+      Appliances that stop working within a year of delivery are repaired or replaced under our warranty. A support
+      specialist arranges the repair or replacement after a short troubleshooting call.
+      ## Normal wear
+      Wear and tear from normal use (scratches, worn coatings, limescale) is not a fault and is not covered.
+
+  - id: lost-package
+    title: Parcels that never arrived
+    author: policy-team
+    categories: ["*"]
+    regions: ["*"]
+    effective_from: -1000
+    rule: { reason: NEVER_ARRIVED, outcome: NEEDS_PERSON }
+    body: |
+      ## Missing parcels
+      If tracking shows a parcel as delivered but it never reached you, a specialist opens a trace with the carrier.
+      Traces take up to 5 business days; if the parcel isn't found we send a replacement or refund it.
+
+  - id: promo-brew-bundle-25
+    title: BREW-BUNDLE-25 promotion terms
+    author: marketing-team
+    categories: ["*"]
+    regions: ["*"]
+    promo_code: BREW-BUNDLE-25
+    effective_from: -60
+    effective_to: -5
+    rule: { reason: "*", cash_refund: true }
+    body: |
+      ## Refunds on bundle purchases
+      Items bought with the BREW-BUNDLE-25 code (25% off a grinder bought with any coffee maker or kettle) are refunded
+      at the price actually paid after the discount. Items from the bundle may be returned individually; the rest of
+      the bundle keeps its discount.
+
+  - id: promo-brew-bundle-25
+    title: BREW-BUNDLE-25 promotion terms
+    author: marketing-team
+    categories: ["*"]
+    regions: ["*"]
+    promo_code: BREW-BUNDLE-25
+    effective_from: -5
+    rule: { reason: "*", cash_refund: false }
+    body: |
+      ## Refunds on bundle purchases
+      For bundles bought with BREW-BUNDLE-25 from this date, returns are refunded as store credit only, at the
+      discounted price. A support specialist issues the credit.
+
+  - id: high-value-refunds
+    title: Refunds above $100
+    author: policy-team
+    categories: ["*"]
+    regions: ["*"]
+    effective_from: -1000
+    body: |
+      ## Specialist review
+      Refunds above $100, and a third refund within 30 days, are reviewed by a support specialist before they are
+      issued. Most reviews finish within one business day.
+
+  - id: gift-cards
+    title: Gift cards
+    author: policy-team
+    categories: [gift-card]
+    regions: ["*"]
+    effective_from: -1000
+    body: |
+      ## Gift cards
+      Gift cards cannot be refunded or exchanged for cash. A lost card can be replaced with its remaining balance if
+      you have the order number.
+
+  - id: coffee-subscription
+    title: Coffee subscriptions
+    author: policy-team
+    categories: [subscription]
+    regions: ["*"]
+    effective_from: -1000
+    body: |
+      ## Cancelling
+      A coffee subscription can be paused or cancelled at any time before the next box ships. Boxes already shipped
+      are not refunded.
+
+  - id: delivery-times
+    title: Delivery times and tracking
+    author: policy-team
+    categories: ["*"]
+    regions: ["*"]
+    effective_from: -1000
+    body: |
+      ## Standard delivery
+      Standard delivery takes 3 to 5 business days from dispatch. The tracking link is in the dispatch email and in
+      the order page.
+      ## Delays
+      If tracking hasn't changed for 4 business days, contact us and we will chase the carrier.
+
+  - id: price-adjustment
+    title: Price drops after purchase
+    author: policy-team
+    categories: ["*"]
+    regions: ["*"]
+    effective_from: -1000
+    body: |
+      ## Price adjustments
+      If an item's price drops within 14 days of your purchase, a support specialist can refund the difference once.
+      Price adjustments are not available for items bought on promotion.
