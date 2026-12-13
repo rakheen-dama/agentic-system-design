@@ -144,6 +144,14 @@ Read this, then `tasks/agents-and-harnesses-plan.md` (the agreed plan, with the 
    ~72 s); C14's calibration assert is weak (ScriptedModel counts chars/4); `/demo/code-host/merge` has no identity
    check (demo endpoint); call ids in notes not passed through `shown`. Re-record H1 if workflow code changes.
 
+   **WP8a done (2026-12-13).** Suite cap (`agent.evals.budget-usd`, Claude caps via `runBudgetUsd()`/
+   `suiteBudgetUsd()`), `POST /suite` (maintainers), `GET /runs/{id}/trace` and `/record`, `LiveHarnessTest`,
+   `demo.sh` (owns the app jar and compose; ran end to end on qwen3.5:4b) and `demo.http`, artifact refs quoted in
+   excerpts. Build green: 16 core, 107 hardening. Every measured number, demo-step result and open issue is in
+   `tasks/agents-and-harnesses-results.md`: **WP8b writes the README and docs from it.** The shell here exports
+   `AGENT_MODEL_PROVIDER=anthropic`: set `ollama` explicitly for local runs. The demo database volume is kept
+   (`docker compose -p asd-agents-and-harnesses down` without `-v`).
+
 3. **WP4 (sandbox & verifier) must also do this**, from a security review of the archived build: javac doesn't
    tie a file's folder to its package, so a file under `src/shop` can declare `package harness;` and put a
    stand-in class beside the probe, or obscure `java.lang.System` and `shop.Checkout`.
