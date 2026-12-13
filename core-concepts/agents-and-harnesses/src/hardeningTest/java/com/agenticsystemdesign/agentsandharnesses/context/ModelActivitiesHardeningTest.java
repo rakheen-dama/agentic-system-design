@@ -219,6 +219,28 @@ class ModelActivitiesHardeningTest {
     }
 
     @Test
+    void aReplyWithANulIsRecordedOnceNotFailedAndBoughtAgain() {
+        String runId = newRunId();
+        ModelActivities model = activities(gateway((request, seq, attempt, charges) -> {
+            gatewayCalls.incrementAndGet();
+            charges.usd += 0.001;
+            return new ModelTurn(seq, List.of(new ToolCall("call_1_1", "read_file", "{\"path\":\"a\\u0000b\u0000\"}")),
+                    "binary\u0000junk", Usage.NONE, 0.001, 0.001, attempt);
+        }));
+        records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
+        var turn = turn(runId, 1, 1, List.of(), List.of());
+
+        ModelTurn first = model.nextTurn(turn);
+        ModelTurn retried = model.nextTurn(turn);
+
+        assertThat(first.text()).isEqualTo("binary\uFFFDjunk");
+        assertThat(first.toolCalls().getFirst().argumentsJson()).doesNotContain("\u0000");
+        assertThat(retried.toolCalls()).isEqualTo(first.toolCalls());
+        assertThat(gatewayCalls).as("paid once").hasValue(1);
+        assertThat(record.at(runId, 1).orElseThrow().content()).isEqualTo("binary\uFFFDjunk");
+    }
+
+    @Test
     void anAttemptDeclaresItsReservationBeforeItCallsAndAFailureSaysWhatItWasCharged() {
         String runId = newRunId();
         List<String> order = new CopyOnWriteArrayList<>();

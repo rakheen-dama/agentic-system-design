@@ -28,7 +28,7 @@ public class RecordedToolResults implements ToolResults {
 
     @Override
     public String record(String runId, int seq, String callId, String toolName, String output) {
-        String result = output.replace('\0', '\uFFFD'); // Postgres text can't hold NUL (a binary file read)
+        String result = RunRecord.storable(output); // the artifact too: Postgres text can't hold a NUL
         Entry entry;
         if (result.length() > thresholdChars) {
             String stored = artifacts.saveIfAbsent(runId, seq, result);
