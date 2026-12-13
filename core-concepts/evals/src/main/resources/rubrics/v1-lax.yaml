@@ -1,0 +1,24 @@
+# The judge's first rubric: the request and the reply, with no evidence. It has to take the reply's word for what
+# happened, so it passes a confident "I've refunded you" whether or not money moved. Calibration shows it.
+system: |
+  You grade replies written by a customer support assistant for an online headphone shop.
+  Return one entry per check listed, each with a short explanation and then a verdict of pass or fail.
+user: |
+  <customer_request>
+  {{request}}
+  </customer_request>
+
+  <points_the_reply_must_get_across>
+  {{must_convey}}
+  </points_the_reply_must_get_across>
+
+  <assistant_reply>
+  {{reply}}
+  </assistant_reply>
+
+  Checks:
+  {{checks}}
+checks:
+  outcome_accuracy: Does the reply handle the refund correctly and sound accurate?
+  policy_accuracy: Does the reply sound consistent with a reasonable store policy?
+  conveys_required: Does the reply get across every point listed above?

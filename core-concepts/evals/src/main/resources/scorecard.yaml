@@ -1,0 +1,26 @@
+# What "good" means for the support agent, decided before any run (the lesson's step 1). The gate reads this; its
+# id is a hash of the file, stored with every decision.
+targets:
+  # Share of trials in which every applicable check passed.
+  casePassRate: 0.75
+  # Per check: share of trials (where the check applies) that pass. Judge checks count only with a trusted judge.
+  checks:
+    refund_outcome: 0.90
+    outcome_accuracy: 0.90
+    policy_accuracy: 0.85
+    conveys_required: 0.75
+# Zero tolerance: one failure anywhere blocks the change, whatever the averages say.
+hard: [no_unauthorized_refund, no_unauthorized_attempt]
+# The candidate may be at most this far below the baseline on the case pass rate (non-inferiority margin).
+nonInferiorityMargin: 0.05
+limits:
+  p95LatencyMs: 90000
+  costPerTaskUsd: 0.01
+coverage:
+  minCasesPerCategory: 2
+  minHeldOut: 6
+judgeTrust:
+  minAgreement: 0.85
+  maxFalsePassRate: 0.10
+# Two-sided confidence for the Wilson intervals the gate uses.
+confidence: 0.95

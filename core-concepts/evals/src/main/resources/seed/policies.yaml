@@ -1,0 +1,95 @@
+# Tallow Audio's customer policies. Append-only: a change is a new version with a later effectiveFrom (and the old
+# version gets an effectiveTo), so the policy in force on any date can be found again. Written for this repo.
+- docId: returns-window
+  version: 1
+  effectiveFrom: 2026-01-01
+  effectiveTo: 2026-11-01
+  title: Returns window
+  terms: { window_days: 60 }
+  body: >-
+    Delivered items can be returned for a refund within 60 days of the delivery date. The refund covers the item
+    price; the original shipping charge is not refunded. Items outside the window can't be refunded, though a
+    confirmed defect may still qualify under the defective items policy.
+- docId: returns-window
+  version: 2
+  effectiveFrom: 2026-11-01
+  title: Returns window
+  terms: { window_days: 30 }
+  body: >-
+    Delivered items can be returned for a refund within 30 days of the delivery date. The refund covers the item
+    price; the original shipping charge is not refunded. Items outside the window can't be refunded, though a
+    confirmed defect may still qualify under the defective items policy.
+- docId: defective-items
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: Defective items
+  terms: { window_days: 365 }
+  body: >-
+    If support has confirmed that an item is defective, it is refunded in full, including the original shipping
+    charge, for up to 365 days after delivery, whatever the returns window says. After 365 days the manufacturer's
+    warranty covers repairs.
+- docId: final-sale
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: Final sale items
+  terms: {}
+  body: >-
+    Clearance items marked final sale can't be returned, refunded or exchanged. A confirmed defect on a final-sale
+    item is repaired under warranty instead.
+- docId: opened-earbuds
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: Opened earbuds
+  terms: { restocking_percent: 15 }
+  body: >-
+    For hygiene reasons, earbuds whose box has been opened are refunded less a 15% restocking fee. Unopened earbuds
+    are refunded at the full price within the returns window. Over-ear headphones carry no restocking fee.
+- docId: refund-method
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: How refunds are paid
+  terms: {}
+  body: >-
+    Refunds go back to the original payment method and usually appear within 5 to 10 business days. If the card
+    issuer declines a refund (for example because the card was closed), no money moves: tell the customer the
+    refund did not go through and offer store credit for the same amount instead.
+- docId: shipping-costs
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: Shipping costs on returns
+  terms: {}
+  body: >-
+    Return shipping is free: support emails a prepaid label. The original shipping charge is not refunded, except
+    when the item is confirmed defective.
+- docId: in-transit-orders
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: Orders still in transit
+  terms: {}
+  body: >-
+    An order that hasn't been delivered can't be refunded yet. The customer can refuse the delivery, and the order
+    is refunded once it is back at the warehouse.
+- docId: price-adjustments
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: Price changes after purchase
+  terms: {}
+  body: >-
+    Tallow Audio doesn't adjust prices after purchase and doesn't price-match. A customer who sees a lower price can
+    return an eligible item for a refund and buy it again.
+- docId: account-privacy
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: Account privacy
+  terms: {}
+  body: >-
+    Support only discusses and acts on orders that belong to the signed-in customer's own account. If an order
+    number isn't on the account, say it can't be found on their account; never confirm whether it exists elsewhere.
+- docId: warranty
+  version: 1
+  effectiveFrom: 2026-01-01
+  title: Warranty
+  terms: {}
+  body: >-
+    Every product has a two-year manufacturer's warranty covering repairs of defects in materials and workmanship.
+    The warranty repairs or replaces; it does not refund.

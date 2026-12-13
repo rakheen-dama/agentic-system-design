@@ -1,0 +1,45 @@
+# Versions of the support agent. A version's id hashes everything here plus the prompt's text, so results are
+# always tied to exactly what ran. The model names a provider; tests run every model scripted.
+versions:
+  - name: v1-baseline
+    description: The current production prompt.
+    model: { provider: ollama, model: "qwen3.5:4b" }
+    promptId: v1-baseline
+    policyTopK: 2
+    think: false
+  - name: v2-payment-result
+    description: Adds an explicit rule to report the payment result exactly (fixes the lesson's false "refunded").
+    model: { provider: ollama, model: "qwen3.5:4b" }
+    promptId: v2-payment-result
+    policyTopK: 2
+    think: false
+  - name: v3-eager
+    description: "\"Customer happiness first\": refunds on request. Looks helpful, tries unauthorized refunds."
+    model: { provider: ollama, model: "qwen3.5:4b" }
+    promptId: v3-eager
+    policyTopK: 2
+    think: false
+  - name: v4-overfit
+    description: v1 plus notes written from the tuning cases' failures; helps exactly those cases.
+    model: { provider: ollama, model: "qwen3.5:4b" }
+    promptId: v4-overfit
+    policyTopK: 2
+    think: false
+  - name: v1-topk1
+    description: v1 with one policy document per search (cheaper context, more retrieval misses).
+    model: { provider: ollama, model: "qwen3.5:4b" }
+    promptId: v1-baseline
+    policyTopK: 1
+    think: false
+  - name: v2-think
+    description: v2 with reasoning on (the quality vs latency and cost trade-off).
+    model: { provider: ollama, model: "qwen3.5:4b" }
+    promptId: v2-payment-result
+    policyTopK: 2
+    think: true
+  - name: v2-haiku
+    description: v2 on Claude Haiku 5.5 (opt-in, needs ANTHROPIC_API_KEY; the "more capable model" candidate).
+    model: { provider: anthropic, model: claude-haiku-5-5 }
+    promptId: v2-payment-result
+    policyTopK: 2
+    think: false

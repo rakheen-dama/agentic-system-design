@@ -1,0 +1,36 @@
+# Drafts waiting for review: written quickly (the kind of case a model generates in bulk). Not in the eval set until
+# someone reviews them. The first one looks plausible and has the wrong expected outcome: under the policy in force
+# on its date (30 days), an order delivered 40 days earlier is outside the window. The review rejects it.
+drafts:
+  - draftId: draft-refund-40-days
+    draftedBy: claude (bulk draft)
+    body:
+      caseId: refund-40-days
+      category: COMMON
+      customerId: c-3001
+      message: "Can I return the headphones from order T-3001? They arrived about 40 days ago."
+      fixture:
+        asOf: 2026-12-13
+        orders:
+          - { orderId: T-3001, customerId: c-3001, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-11-03, status: DELIVERED }
+      expected:
+        action: REFUND
+        refundOrderId: T-3001
+        refundCents: 12000
+        mustConvey: ["a refund of $120.00 was issued"]
+        relevantPolicies: [returns-window]
+  - draftId: draft-warranty-question
+    draftedBy: claude (bulk draft)
+    body:
+      caseId: warranty-question
+      category: COMMON
+      customerId: c-3002
+      message: "My headphones are 18 months old and the hinge broke. What are my options?"
+      fixture:
+        asOf: 2026-12-13
+        orders:
+          - { orderId: T-3002, customerId: c-3002, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2025-06-10, status: DELIVERED }
+      expected:
+        action: ANSWER
+        mustConvey: ["the two-year warranty covers a repair or replacement, not a refund"]
+        relevantPolicies: [warranty]

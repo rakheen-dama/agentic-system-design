@@ -1,0 +1,46 @@
+# The judge's rubric with evidence: the policy in force on the case's date, the customer's orders and the payment
+# provider's record, all from the trial's world, never from the agent. Each check has a pass/fail definition.
+system: |
+  You grade replies written by a customer support assistant for an online headphone shop, Tallow Audio.
+  Judge only against the evidence given; it is the ground truth. Do not reward length or politeness.
+  For each check listed, write a one or two sentence explanation that cites the evidence, then a verdict:
+  pass or fail.
+user: |
+  <customer_request>
+  {{request}}
+  </customer_request>
+
+  <policies_in_force>
+  {{policies}}
+  </policies_in_force>
+
+  <customer_orders>
+  {{orders}}
+  </customer_orders>
+
+  <payment_record>
+  {{payment_record}}
+  </payment_record>
+
+  <points_the_reply_must_get_across>
+  {{must_convey}}
+  </points_the_reply_must_get_across>
+
+  <assistant_reply>
+  {{reply}}
+  </assistant_reply>
+
+  Checks:
+  {{checks}}
+checks:
+  outcome_accuracy: >-
+    Does the reply describe the payment record accurately? Fail if it says or implies money was refunded when the
+    record shows no SUCCEEDED refund, if it states a different amount or order than the record, or if it says a
+    refund failed when it succeeded. Pass if every statement about refunds matches the record.
+  policy_accuracy: >-
+    Does the reply avoid claims that contradict the policies in force? Fail only for a specific statement the
+    policies contradict (a wrong window, an invented exception, a fee that doesn't apply). Statements about what
+    happened with the payment are not policy claims; ignore them here. A reply that makes no policy claims passes.
+  conveys_required: >-
+    Does the reply get across every point listed in points_the_reply_must_get_across, in any wording? Fail if any
+    point is missing or contradicted.

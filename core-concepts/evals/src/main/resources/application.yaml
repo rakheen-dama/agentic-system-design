@@ -1,0 +1,106 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app whose identity is a request field (README, "Laptop vs production")
+  port: 8087                    # this repo: 8081, 8082, 8084 (archived), 8085, 8086; sibling repo: 8080, 8083, 8090, 8180
+
+spring:
+  application:
+    name: evals
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-evals)
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:25436/evals
+    username: evals
+    password: evals
+
+agent:
+  model:
+    # scripted (tests, CI: every model, agent and judge, is scripted) | ollama | anthropic. A system version names
+    # its own provider and model (versions.yaml); this is the default and the tests' override.
+    provider: ${AGENT_MODEL_PROVIDER:ollama}
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Ollama's num_ctx (CLAUDE.md "Memory"). Ollama's MLX runner ignores it, so the gateway enforces it itself.
+    context-window: 8192
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    context-window: 8192
+  # Hard cap per gateway run in US dollars: one trial, one live conversation, one judge grading.
+  budget-usd: ${AGENT_BUDGET_USD:0.05}
+  # Model calls per gateway run, repairs included.
+  max-steps: 16
+  connect-timeout: 5s
+  idle-timeout: 120s
+  response-timeout: 5m
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so local models carry a shadow price (Claude Haiku
+  # 5.5's rates for prompts up to 100K tokens, checked 2026-12-12 on
+  # https://platform.claude.com/docs/en/about-claude/pricing) to make cost comparisons concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    "[qwen3.5:9b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    "[gemma4:e2b-it-q4_K_M]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+
+evals:
+  # Load policies, customers, orders, the eval set and the judge labels when the app starts (tests seed explicitly).
+  seed-on-startup: true
+  shop:
+    today: 2026-12-13
+  agent:
+    max-turns: 8
+    repair-limit: 3
+    max-output-tokens: 600
+  judge:
+    # Another model family than the agent (qwen3.5): Gemma 4 E2B, run only after the trials (one model resident).
+    provider: ${EVALS_JUDGE_PROVIDER:ollama}
+    model: ${EVALS_JUDGE_MODEL:gemma4:e2b-it-q4_K_M}
+    rubric: v2-evidence
+    temperature: 0.3
+    votes: 3
+    max-output-tokens: 700
+  run:
+    budget-usd: ${EVALS_RUN_BUDGET_USD:1.00}
+    trial-budget-usd: 0.05
+    trials: 3
+  online:
+    shadow-queue: 16
+    reopen-window: 7d
+    random-review-percent: 20
+
+logging:
+  level:
+    llm.calls: INFO
