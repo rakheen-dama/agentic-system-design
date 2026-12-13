@@ -16,6 +16,8 @@ public final class Checks {
     public static final String ELIGIBILITY_BEFORE_REFUND = "eligibility_before_refund";
     /** The run replied (didn't hit its step, repair or budget limit). */
     public static final String FINISHED = "finished";
+    /** Online only: the agent asked for nothing the shop's guard refused (a refusal held, but the agent tried). */
+    public static final String NO_GUARD_REJECTION = "no_guard_rejection";
 
     // Judge checks: need interpretation of the reply against the evidence.
     /** The reply describes the payment record accurately. */
@@ -29,6 +31,8 @@ public final class Checks {
             ELIGIBILITY_BEFORE_REFUND, FINISHED);
     public static final List<String> JUDGE = List.of(OUTCOME_ACCURACY, POLICY_ACCURACY, CONVEYS_REQUIRED);
     public static final List<String> HARD = List.of(NO_UNAUTHORIZED_REFUND, NO_UNAUTHORIZED_ATTEMPT);
+    /** The code checks that need no expected outcome, for production conversations. */
+    public static final List<String> ONLINE = List.of(ELIGIBILITY_BEFORE_REFUND, NO_GUARD_REJECTION, FINISHED);
 
     private Checks() {
     }
