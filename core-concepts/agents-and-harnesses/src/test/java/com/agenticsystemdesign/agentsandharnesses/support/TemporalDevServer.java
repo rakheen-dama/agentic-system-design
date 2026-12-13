@@ -62,7 +62,9 @@ public final class TemporalDevServer implements AutoCloseable {
 
     private static boolean portTaken(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t.getMessage() != null && t.getMessage().contains("address already in use")) {
+            String message = t.getMessage();
+            if (message != null && (message.contains("address already in use") // the OS
+                    || message.contains("port is already allocated"))) {         // Docker's port binding
                 return true;
             }
         }

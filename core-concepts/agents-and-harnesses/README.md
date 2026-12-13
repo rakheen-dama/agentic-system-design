@@ -166,7 +166,8 @@ current code. `ActiveClock` arms the soft and hard deadline timers only while a 
 costs no active time. The hard timer cancels the work's scope, which interrupts the model call in flight (its
 activity heartbeats, and `Heartbeat` interrupts its thread). However the run ends, a detached scope that a
 cancellation can't stop releases the slot and then saves the outcome and findings (a save that keeps failing can't
-hold the slot).
+hold the slot; a release that keeps failing is given up after five attempts, since the row expires at the run's
+deadline, and the outcome is saved anyway).
 
 **3 Model gateway.** `MeteredModelGateway.reserve` prices an attempt before anything is sent. One try's worst case
 is the estimated input plus the full reply allowance (1,024 tokens). Tries are min(3, what the money left covers).
@@ -389,7 +390,7 @@ there. In the recorded run only `wait-restart` needed a second try.
 | Command | What | Model |
 |---|---|---|
 | `./gradlew :core-concepts:agents-and-harnesses:test` | 16 core tests: the lesson's path, C1-C16 | scripted |
-| `./gradlew :core-concepts:agents-and-harnesses:hardeningTest` | 136 hardening tests (1 skipped: the history recorder, `RECORD_HISTORIES=true`). `check` and `build` run them | scripted |
+| `./gradlew :core-concepts:agents-and-harnesses:hardeningTest` | 138 hardening tests (1 skipped: the history recorder, `RECORD_HISTORIES=true`). `check` and `build` run them | scripted |
 | `./gradlew :core-concepts:agents-and-harnesses:liveTest` | `harnessInvariantsHoldWhateverTheModelDoes`, `LIVE_ROUNDS` rounds of ISSUE-101/102/104; outcomes to `build/evals/live-runs.txt`, never gated | Ollama, or `AGENT_MODEL_PROVIDER=anthropic` |
 
 The tests use Testcontainers Postgres, the real Docker sandbox, and Temporal's in-memory test server with time
@@ -450,7 +451,8 @@ and ways to fake a verdict, including the review-fix guards above. Among them: `
   only the validator's frozen maintainer list.
 - **Call ids in harness notes are echoed as the provider or gateway sent them**, not passed through `PathGuard.shown`.
 - **The suite** answers `POST /suite` synchronously when the last run ends (the report is also saved), runs one run
-  at a time, and allows one suite per app. With several app instances the suite's cap would need to live in the
+  at a time, and allows one suite per app. If a failed run can't be confirmed stopped, the suite stops (503) and
+  no new suite starts until Temporal reports that run closed. With several app instances the suite's cap would need to live in the
   database.
 - **`demo.sh` resets `shop/fixes` with `psql`** between steps; the app has no endpoint for it.
 - **The `deadline` step may not show the hard stop**: a run that finishes within 40 s of active time shows only the
