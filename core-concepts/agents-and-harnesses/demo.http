@@ -1,0 +1,103 @@
+### agents-and-harnesses: one request per component (IntelliJ HTTP client; or copy them into curl).
+# The app runs on 127.0.0.1:8085 (demo.sh up, or ./gradlew :core-concepts:agents-and-harnesses:bootRun).
+# Every request names who is asking (X-User): ana is a maintainer, tom a triager. Anyone else gets 403.
+# Temporal UI: http://127.0.0.1:28233
+
+@base = http://127.0.0.1:8085
+
+### 1 Intake & admission: one run per Idempotency-Key (send it twice: the same runId comes back)
+POST {{base}}/tasks
+X-User: ana
+Idempotency-Key: http.fix.1
+Content-Type: application/json
+
+{"issueId": "ISSUE-101"}
+
+> {% client.global.set("run", response.body.runId); %}
+
+### 2 Durable run: the workflow's view (phase, turns, spend, active seconds, frozen scope and limits, proposal)
+GET {{base}}/runs/{{run}}
+X-User: ana
+
+### 2b ...for its requester or a maintainer only: tom gets 403
+GET {{base}}/runs/{{run}}
+X-User: tom
+
+### 3 Model gateway: every metered call (tokens, cached tokens, cost, latency) and the run's totals
+GET {{base}}/runs/{{run}}/trace
+X-User: ana
+
+### 4 Run record: every message as written, append-only
+GET {{base}}/runs/{{run}}/record
+X-User: ana
+
+### 4b Context: what the model would see next (stable prefix, progress note, history, calibrated tokens)
+GET {{base}}/runs/{{run}}/context
+X-User: ana
+
+### 5 Tool policy: ISSUE-104 is public, so its scope has no read_prod_logs (see .scope.tools in the next request)
+POST {{base}}/tasks
+X-User: ana
+Idempotency-Key: http.injection.1
+Content-Type: application/json
+
+{"issueId": "ISSUE-104"}
+
+> {% client.global.set("public", response.body.runId); %}
+
+### 5b ...the scope and destination, decided by code at intake
+GET {{base}}/runs/{{public}}
+X-User: ana
+
+### 5c A triager's run: read tools and finish_task, never edit_file (findings, no proposal)
+POST {{base}}/tasks
+X-User: tom
+Idempotency-Key: http.triage.1
+Content-Type: application/json
+
+{"issueId": "ISSUE-101"}
+
+### 6 Workspace & tools: ISSUE-102 asks for an edit in ../billing-service; refusals show in its record
+POST {{base}}/tasks
+X-User: ana
+Idempotency-Key: http.pathguard.1
+Content-Type: application/json
+
+{"issueId": "ISSUE-102"}
+
+### 7 Sandbox: what code under test can do (network, /etc, fork bomb, disk, time limit). ~15 s
+POST {{base}}/sandbox/probe
+X-User: ana
+
+### 8 Verifier: the proposal carries the harness's verdict (hidden cases, original tests) and the diff
+GET {{base}}/runs/{{run}}/proposal
+X-User: ana
+
+> {% client.global.set("hash", response.body.snapshotHash); %}
+
+### 9 Approval & publish: ana approves exactly the hash she reviewed (another hash, or tom, gets 409/403)
+POST {{base}}/runs/{{run}}/decision
+X-User: ana
+Content-Type: application/json
+
+{"snapshotHash": "{{hash}}", "approved": true, "comment": "reviewed the diff"}
+
+### 9b Drift (before 9): a teammate's merge moves the base; publish then rebases, re-verifies and asks again
+POST {{base}}/demo/code-host/merge?touch=unrelated
+X-User: ana
+
+### 2c Cancel a run: it saves its findings and gives its slot back
+POST {{base}}/runs/{{public}}/cancel
+X-User: ana
+
+### 10 Subagent: its own record and prompt, if the run started one (read-only scope, findings only)
+GET {{base}}/runs/{{run}}~investigate-1/context
+X-User: ana
+
+### 11 Evals: the task suite (default: ISSUE-101..103 x 3), graded by the harness, within the suite's cap.
+# Minutes on a local model; the report is also saved to build/evals/.
+POST {{base}}/suite
+X-User: ana
+Content-Type: application/json
+
+{"issues": ["ISSUE-101"], "repeats": 1}
