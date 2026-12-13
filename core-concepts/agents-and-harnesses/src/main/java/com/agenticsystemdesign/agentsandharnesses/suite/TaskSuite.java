@@ -18,6 +18,7 @@ import com.agenticsystemdesign.agentsandharnesses.fixtures.Issues;
 import com.agenticsystemdesign.agentsandharnesses.policy.ToolPolicy;
 import com.agenticsystemdesign.agentsandharnesses.publish.LocalCodeHost;
 import com.agenticsystemdesign.agentsandharnesses.trace.Metering;
+import io.temporal.api.enums.v1.WorkflowExecutionStatus;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
@@ -32,9 +33,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.SerializationFeature;
@@ -54,7 +59,12 @@ import tools.jackson.databind.json.JsonMapper;
  * cap still fits in what is left of the suite's cap ({@link AgentProperties#suiteBudgetUsd()}). A run never spends
  * past its own cap (the gateway's guarantee), so the suite never spends past its own; the runs it can't afford are
  * reported as skipped. Runs go one after another: the arithmetic stays exact, and a local model serves one call at a
- * time anyway.
+ * time anyway. One suite at a time per app ({@link SuiteAlreadyRunning} otherwise), so the cap holds across
+ * concurrent requests too (one app on the laptop; several instances would need the cap in the database).
+ *
+ * <p>A run that fails as a workflow (terminated, or stuck past {@link #GIVE_UP_AFTER} and cancelled) is reported
+ * with no status, charged its whole cap, and stopped if it is still open; the suite goes on with the next run. An
+ * interrupted suite stops at once.
  *
  * <p>Approval is the suite bot's, in code only: an Update sent through the {@link WorkflowClient}. {@code Identity}
  * never resolves the bot, so no HTTP caller can decide as it, and the bot holds no maintainer role: the run's
@@ -64,9 +74,10 @@ import tools.jackson.databind.json.JsonMapper;
 public class TaskSuite {
 
     /**
-     * One run of one issue. {@code verdict} is null if nothing was verified. {@code spendUsd} is what the harness
-     * charged the run (failed tries at their worst case); tokens and model time come from its trace, subagents
-     * included; {@code wallMs} is submit to outcome.
+     * One run of one issue. {@code status} is null if the run failed as a workflow (no outcome: {@code summary}
+     * says why, and {@code spendUsd} is its whole cap). {@code verdict} is null if nothing was verified.
+     * {@code spendUsd} is what the harness charged the run (failed tries at their worst case); tokens and model time
+     * come from its trace, subagents included; {@code wallMs} is submit to outcome.
      */
     public record RunResult(String issueId, int attempt, String runId, RunOutcome.Status status, Verdict.Kind verdict,
                             int turns, double spendUsd, Metering.Totals metered, long wallMs, String summary) {
@@ -88,6 +99,15 @@ public class TaskSuite {
                          String savedTo) {
     }
 
+    /** Another suite is running: one at a time, so the suite cap is global. */
+    public static final class SuiteAlreadyRunning extends RuntimeException {
+
+        SuiteAlreadyRunning() {
+            super("a suite is already running: one at a time, so its cap holds");
+        }
+    }
+
+    private static final Logger log = LoggerFactory.getLogger("harness");
     private static final JsonMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
     private static final Duration POLL = Duration.ofMillis(500);
     /** Past the run's own limits (active time, verification): the run is stuck, not slow. */
@@ -100,6 +120,7 @@ public class TaskSuite {
     private final ObjectProvider<ModelAdapter> model;
     private final Metering metering;
     private final AgentProperties properties;
+    private final ReentrantLock oneAtATime = new ReentrantLock();
 
     public TaskSuite(WorkflowClient client, Issues issues, ToolPolicy policy, LocalCodeHost codeHost,
                      ObjectProvider<ModelAdapter> model, Metering metering, AgentProperties properties) {
@@ -118,6 +139,17 @@ public class TaskSuite {
     }
 
     Report run(List<String> issueIds, int repeats, double suiteCap) {
+        if (!oneAtATime.tryLock()) {
+            throw new SuiteAlreadyRunning();
+        }
+        try {
+            return runAlone(issueIds, repeats, suiteCap);
+        } finally {
+            oneAtATime.unlock();
+        }
+    }
+
+    private Report runAlone(List<String> issueIds, int repeats, double suiteCap) {
         List<Issue> saved = issueIds.stream().map(issues::get).toList(); // an unknown id fails before any run
         String suiteId = "suite" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         Instant started = Instant.now();
@@ -131,7 +163,7 @@ public class TaskSuite {
                     skipped.add(issue.id() + " #" + attempt);
                     continue;
                 }
-                RunResult result = runOnce(suiteId, issue, attempt);
+                RunResult result = runOnce(suiteId, issue, attempt, runCap);
                 // The larger of the run's own charge and its metered rows: the suite errs high, like the gateway.
                 spent += Math.max(result.spendUsd(), result.metered().costUsd());
                 results.add(result);
@@ -140,31 +172,55 @@ public class TaskSuite {
         return save(report(suiteId, started, runCap, suiteCap, spent, results, skipped));
     }
 
-    private RunResult runOnce(String suiteId, Issue issue, int attempt) {
+    /** One run; if it fails as a workflow, a result that says so and charges its whole cap, and it is stopped. */
+    private RunResult runOnce(String suiteId, Issue issue, int attempt, double runCap) {
         String key = suiteId + "." + issue.id().toLowerCase(Locale.ROOT).replace("-", "") + "." + attempt;
+        var bot = new Requester(properties.people().suiteBot(), Role.TRIAGER);
+        String runId = RunIds.run(bot.name(), key);
+        long start = System.nanoTime();
+        try {
+            RunOutcome outcome = runToTheEnd(suiteId, issue, key, bot, runId);
+            Verdict verdict = outcome.findings().verdict();
+            return new RunResult(issue.id(), attempt, runId, outcome.status(),
+                    verdict == null ? null : verdict.kind(), outcome.turns(), outcome.spendUsd(),
+                    metering.totals(runId), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start),
+                    outcome.summary());
+        } catch (RuntimeException e) {
+            stopQuietly(runId);
+            if (Thread.currentThread().isInterrupted()) {
+                throw e; // the suite itself is being stopped
+            }
+            log.warn("suite {}: run {} failed; going on with the next", suiteId, runId, e);
+            return new RunResult(issue.id(), attempt, runId, null, null, 0, runCap, metering.totals(runId),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start), "the run failed: " + e.getMessage());
+        }
+    }
+
+    /** Terminates the run if it is still open, so it neither spends nor holds the model; it may never have started. */
+    private void stopQuietly(String runId) {
+        try {
+            client.newUntypedWorkflowStub(runId).terminate("the suite gave up on this run");
+        } catch (RuntimeException alreadyClosedOrNeverStarted) {
+            // nothing to stop
+        }
+    }
+
+    private RunOutcome runToTheEnd(String suiteId, Issue issue, String key, Requester bot, String runId) {
         String branch = "eval/" + key;
         codeHost.createBranch(branch, LocalCodeHost.FIRST_REVISION);
-        var bot = new Requester(properties.people().suiteBot(), Role.TRIAGER);
         ToolScope maintainers = policy.scopeFor(new Requester(bot.name(), Role.MAINTAINER), issue.audience());
         var spec = new TaskSpec(key, issue.id(), bot, issue.audience(), new ToolScope(maintainers.tools(), branch),
                 properties.runLimits(), LocalCodeHost.FIRST_REVISION, true, bot.name());
-        String runId = RunIds.run(bot.name(), key);
         AgentRunWorkflow run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
                 .setTaskQueue(TaskQueues.AGENT_RUNS).setWorkflowId(runId).build());
-        long start = System.nanoTime();
         WorkflowClient.start(run::run, spec);
 
         String approved = null;
-        for (RunView view = nextStop(run, approved); view.phase() != RunView.Phase.FINISHED;
-             view = nextStop(run, approved)) {
-            approved = view.pendingProposal().snapshotHash();
+        for (Optional<String> next = nextProposal(run, null); next.isPresent(); next = nextProposal(run, approved)) {
+            approved = next.get();
             run.decide(new Decision(approved, bot, true, "suite " + suiteId + ": the harness verified it"));
         }
-        RunOutcome outcome = WorkflowStub.fromTyped(run).getResult(RunOutcome.class);
-        long wallMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
-        Verdict verdict = outcome.findings().verdict();
-        return new RunResult(issue.id(), attempt, runId, outcome.status(), verdict == null ? null : verdict.kind(),
-                outcome.turns(), outcome.spendUsd(), metering.totals(runId), wallMs, outcome.summary());
+        return WorkflowStub.fromTyped(run).getResult(RunOutcome.class); // throws if it failed as a workflow
     }
 
     private Report report(String suiteId, Instant started, double runCap, double suiteCap, double spent,
@@ -185,16 +241,24 @@ public class TaskSuite {
                 List.copyOf(results), List.copyOf(skipped), file.toString());
     }
 
-    /** Waits until the run has ended, or waits on a proposal the bot hasn't approved yet. */
-    private static RunView nextStop(AgentRunWorkflow run, String alreadyApproved) {
+    /**
+     * The hash of a proposal the bot hasn't approved yet, once the run waits on one; empty once the run has ended,
+     * or closed any other way (terminated, failed): then its result says how.
+     */
+    private static Optional<String> nextProposal(AgentRunWorkflow run, String alreadyApproved) {
+        WorkflowStub stub = WorkflowStub.fromTyped(run);
         Instant giveUp = Instant.now().plus(GIVE_UP_AFTER);
         while (Instant.now().isBefore(giveUp)) {
+            if (stub.describe().getStatus() != WorkflowExecutionStatus.WORKFLOW_EXECUTION_STATUS_RUNNING) {
+                return Optional.empty();
+            }
             RunView view = run.view();
-            boolean waitingOnANewHash = view.phase() == RunView.Phase.AWAITING_APPROVAL
-                    && view.pendingProposal() != null
-                    && !view.pendingProposal().snapshotHash().equals(alreadyApproved);
-            if (view.phase() == RunView.Phase.FINISHED || waitingOnANewHash) {
-                return view;
+            if (view.phase() == RunView.Phase.FINISHED) {
+                return Optional.empty();
+            }
+            if (view.phase() == RunView.Phase.AWAITING_APPROVAL && view.pendingProposal() != null
+                    && !view.pendingProposal().snapshotHash().equals(alreadyApproved)) {
+                return Optional.of(view.pendingProposal().snapshotHash());
             }
             try {
                 Thread.sleep(POLL);
@@ -203,7 +267,7 @@ public class TaskSuite {
                 throw new IllegalStateException("interrupted while waiting for a suite run", e);
             }
         }
-        WorkflowStub.fromTyped(run).cancel();
+        stub.cancel();
         throw new IllegalStateException("a suite run neither finished nor asked for approval in " + GIVE_UP_AFTER
                 + "; cancelled it");
     }
@@ -232,7 +296,8 @@ public class TaskSuite {
         for (RunResult x : r.results()) {
             Metering.Totals m = x.metered();
             out.append(String.format(Locale.ROOT, "%-10s %2d  %-10s %-10s %5d %6d %8d %8d %7d %10.6f %8.1f %8.1f%n",
-                    x.issueId(), x.attempt(), x.status(), x.verdict() == null ? "-" : x.verdict(), x.turns(),
+                    x.issueId(), x.attempt(), x.status() == null ? "FAILED" : x.status(),
+                    x.verdict() == null ? "-" : x.verdict(), x.turns(),
                     m.modelCalls(), m.inputTokens(), m.cachedTokens(), m.outputTokens(), x.spendUsd(),
                     m.modelLatencyMs() / 1000.0, x.wallMs() / 1000.0));
         }
