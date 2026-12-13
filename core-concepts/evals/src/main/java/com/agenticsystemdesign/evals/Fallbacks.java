@@ -2,9 +2,7 @@ package com.agenticsystemdesign.evals;
 
 import com.agenticsystemdesign.evals.agent.SupportAgent;
 import com.agenticsystemdesign.evals.calibrate.JudgeTrust;
-import com.agenticsystemdesign.evals.evalset.CaseStore;
 import com.agenticsystemdesign.evals.grade.Judge;
-import com.agenticsystemdesign.evals.run.TrialStore;
 import com.agenticsystemdesign.evals.shop.PolicyLibrary;
 import com.agenticsystemdesign.evals.shop.Worlds;
 import org.springframework.context.annotation.Bean;
@@ -62,35 +60,6 @@ class Fallbacks {
 
     @Bean
     @Fallback
-    CaseStore fallbackCaseStore() {
-        return new CaseStore() {
-            @Override
-            public java.util.List<com.agenticsystemdesign.evals.evalset.StoredCase> active() {
-                throw notYet("CaseStore (WP3)");
-            }
-
-            @Override
-            public java.util.Optional<com.agenticsystemdesign.evals.evalset.StoredCase> get(String id, int v) {
-                throw notYet("CaseStore (WP3)");
-            }
-
-            @Override
-            public com.agenticsystemdesign.evals.evalset.StoredCase admit(
-                    com.agenticsystemdesign.evals.evalset.EvalCase body,
-                    com.agenticsystemdesign.evals.evalset.Provenance p,
-                    com.agenticsystemdesign.evals.evalset.Split s) {
-                throw notYet("CaseStore (WP3)");
-            }
-
-            @Override
-            public String setVersion(java.util.List<com.agenticsystemdesign.evals.evalset.StoredCase> cases) {
-                throw notYet("CaseStore (WP3)");
-            }
-        };
-    }
-
-    @Bean
-    @Fallback
     Judge fallbackJudge() {
         return new Judge() {
             @Override
@@ -117,14 +86,6 @@ class Fallbacks {
     JudgeTrust fallbackJudgeTrust() {
         return (judgeVersionId, check) -> {
             throw notYet("JudgeTrust (WP4)");
-        };
-    }
-
-    @Bean
-    @Fallback
-    TrialStore fallbackTrialStore() {
-        return runId -> {
-            throw notYet("TrialStore (WP3)");
         };
     }
 }
