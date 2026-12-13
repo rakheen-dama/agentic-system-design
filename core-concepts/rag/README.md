@@ -175,8 +175,9 @@ live; the next sweep retries.
 **Access.** `AccessScope`'s constructor is package-private, so only `Directory` can make one, from the directory's
 memberships at that moment. Every search method takes a scope; there is no search without one. The ACL is one row
 per (document, group), joined in the same SQL that ranks: `EXISTS (... group_name = ANY(:groups))` filters before
-ranking, so a user's top 50 are 50 documents they can read. Taking Sam off on-call is one directory change; their
-next question simply doesn't match the runbook. Sharing a runbook bumps its revision with the same content hash, and
+ranking, so a user's top 50 are 50 documents they can read. Taking Sam off on-call is one directory change, made by a
+directory admin (Kai, in `directory-admins`; nobody can change their own groups); Sam's next question simply
+doesn't match the runbook. Sharing a runbook bumps its revision with the same content hash, and
 the reconciler replaces the ACL rows without touching the build.
 
 **One snapshot per question.** Keyword and vector search run in parallel on two connections. The first exports its
@@ -219,7 +220,7 @@ text, which can't go stale because a build never changes and whether it is live 
 | Reranker | ms-marco-MiniLM-L6-v2 cross-encoder on CPU, ~0.7–1 s for 50 pairs | Hosted reranker or GPU | Latency: it is the slowest retrieval stage here |
 | Change feed | In-process hints + 30 s sweep | Webhooks or CDC into a durable queue | A lost hint waits for the sweep |
 | Ingest durability | Reconciler + compare-and-set publish | The same, or a workflow per change | Nothing here survives a crash mid-prepare except the caches; the sweep redoes it |
-| Identity | `X-User` header on loopback | Verified OIDC token, groups from the IdP | Any local process can claim a name |
+| Identity | `X-User` header on loopback | Verified OIDC token, groups from the IdP | Any local process can claim a name, an admin's included |
 | Directory | Two tables loaded from YAML | SCIM/LDAP sync or token claims | Group-change latency is whatever the sync is |
 | Live tools | Fixture tables for deploys and payment deliveries | The deploy and payments APIs | Their latency and failure modes |
 | Caches | In-process | Redis, shared | Per-instance hit rates |
@@ -238,7 +239,21 @@ sentences (two postmortems) took about 13 s. Editing one runbook command recompu
 
 **Retrieval eval** (17 questions, the running app's index, the real cross-encoder; `POST /evals/retrieval`):
 
-RETRIEVAL-EVAL-LIVE
+| Strategy | All evidence in prompt | Needed passages found | Leaks | Passage tokens | ms |
+|---|---|---|---|---|---|
+| keyword only | 17/17 | 18/18 | 0 | 2315 | 8 |
+| vector only | 16/17 | 17/18 | 0 | 2388 | 5 |
+| hybrid (RRF) | 16/17 | 17/18 | 0 | 2386 | 14 |
+| hybrid + rerank | 17/17 | 18/18 | 0 | 2395 | 699 |
+| ...with fixed-size chunks | 17/17 | 18/18 | 0 | 1106 | 824 |
+| ...without parent sections | 16/17 | 17/18 | 0 | 614 | 740 |
+| ...without document context | 17/17 | 18/18 | 0 | 2397 | 732 |
+
+Vector search alone and RRF both miss the bare incident number (`pm-1902` 44th by vector, 9th fused); the
+cross-encoder puts it first. Without parent sections the rollback warning is lost. With the real model's context
+sentences, keyword search alone also finds the postmortem timeline (it missed it with the scripted sentences), and
+the live run of fixed windows got the warning in through a second window: on this corpus their contributions are
+within one question of each other, which is the honest size of the effect here.
 
 In `./gradlew test` (C13, the scripted reranker and scripted context sentences) the same grid gives: keyword only
 16/17 (misses the timeline), vector only 16/17 (misses the incident number), RRF 16/17 (the incident number at 9th),
@@ -324,9 +339,10 @@ build open and blocks other builds of the project; the demo runs the jar for tha
 C5 to C8 and C11 run on a small index fixture (one chunk per section, whole-document parents) so each isolates its
 component; C1–C4, C12 and C13 run the real ingest.
 
-**Hardening** (`./gradlew :core-concepts:rag:hardeningTest`, 16 tests, run by `check`): racing publishes (a latch,
+**Hardening** (`./gradlew :core-concepts:rag:hardeningTest`, 17 tests, run by `check`): racing publishes (a latch,
 not timing; fails if the compare-and-set's `WHERE` is removed), the exported snapshot (fails if adoption is
-removed), the search endpoint's input checks, the citation rules (a label list, a source that tries to close its
+removed), the search endpoint's input checks and admin-only directory writes, an investigator search result that
+files only the passages it shows, the citation rules (a label list, a source that tries to close its
 wrapper, a quote that only leaves out Markdown, a quote of nothing but backticks), the ask and investigation
 endpoints, the investigator's malformed calls and caps, and the wiring.
 
@@ -334,7 +350,13 @@ endpoints, the investigator's malformed calls and caps, and the wiring.
 investigation as Ana and as Lee; it asserts only what holds whatever the model does: no leaks, citations inside the
 prompt, caps) and `CrossEncoderRerankerLiveTest`.
 
-Review fixes found by running it: the quote check flagged every true quote of a command because the model left out
+Fixes from the independent review (no high-severity findings; the compare-and-set races, the snapshot, the ACL
+joins, per-call scope and trace ownership checked out): the investigator filed every passage of a search before
+the result was cut, so the model could cite text it never saw (now only what fits is filed and shown); anyone
+could `PUT` their own groups and widen their scope (now only `directory-admins`); a pooled connection leaked if its
+setup failed in `SharedSnapshot`.
+
+Fixes found by running it: the quote check flagged every true quote of a command because the model left out
 the code fence (now backticks are ignored, and a quote that is empty once normalised is not evidence: a security
 review caught that the first fix let a quote of only backticks verify); the fixed-size contrast didn't hold at the
 first window size because the warning sat right after the retry (the runbook's Exceptions moved to the end; C3

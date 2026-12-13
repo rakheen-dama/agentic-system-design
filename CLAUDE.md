@@ -232,7 +232,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   127.0.0.1:8086; compose project `asd-rag` (`paradedb/paradedb:0.28.0-pg18` on 127.0.0.1:25435). In-process
   bge-small-en-v1.5 and cross-encoder/ms-marco-MiniLM-L6-v2 (langchain4j 1.25.0-beta35; the reranker file comes from
   `downloadReranker`, pinned by commit and SHA-256). No Temporal: ingest is idempotent by content and publishes one
-  row. Tests: 13 core, 16 hardening. Findings worth reusing:
+  row. Tests: 13 core, 17 hardening. Findings worth reusing:
   - ParadeDB 0.28: `USING paradedb (id, (col::pdb.unicode_words('stemmer=english')), ...)`, `col ||| 'q'`,
     `pdb.score(id)`; `unicode_words` keeps `ERR_LEDGER_LOCK` whole (`pdb.simple` splits it). `SET LOCAL
     paradedb.enable_join_custom_scan = off` stops the per-query "JoinScan not used" warning.
