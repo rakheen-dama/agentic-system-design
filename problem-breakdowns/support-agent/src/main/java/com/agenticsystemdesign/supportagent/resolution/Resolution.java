@@ -31,7 +31,10 @@ public interface Resolution {
     /** The customer declined the card. */
     ActionView decline(String caseId, String customerId, String actionId);
 
-    /** A rep approves (to SUBMITTING, exposure reserved past the limit) or rejects a held action. */
+    /**
+     * A rep approves (to SUBMITTING; a person decided, so the exposure ledger is skipped, but the refund still counts
+     * toward the 30-day count) or rejects a held action.
+     */
     ActionView repDecide(String caseId, String repId, String actionId, boolean approve, String note);
 
     /**
