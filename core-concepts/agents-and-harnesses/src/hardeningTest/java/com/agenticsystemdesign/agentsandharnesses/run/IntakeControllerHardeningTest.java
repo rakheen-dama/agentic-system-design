@@ -140,6 +140,11 @@ class IntakeControllerHardeningTest {
         http.perform(get("/runs/run-ana-k1~investigate-1").header(Identity.HEADER, "tom"))
                 .andExpect(status().isForbidden());
         http.perform(get("/runs/run-tom-k1").header(Identity.HEADER, "tom")).andExpect(status().isNotFound());
+        // A subagent is seen and cancelled through its run, never on its own.
+        http.perform(get("/runs/run-ana-k1~investigate-1").header(Identity.HEADER, "ana"))
+                .andExpect(status().isNotFound());
+        http.perform(post("/runs/run-ana-k1~investigate-1/cancel").header(Identity.HEADER, "ana"))
+                .andExpect(status().isNotFound());
         http.perform(post("/runs/run-ana-k1/cancel").header(Identity.HEADER, "tom"))
                 .andExpect(status().isForbidden());
         http.perform(post("/runs/run-tom-k1/cancel").header(Identity.HEADER, "tom"))

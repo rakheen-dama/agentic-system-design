@@ -34,7 +34,7 @@ Read this, then `tasks/agents-and-harnesses-plan.md` (the agreed plan, with the 
 ## Next steps
 
 1. ~~Review WP0~~ (done: contracts frozen at `af0791c`; change them only in WP7).
-2. **(In progress, 2026-12-13.)** Before dispatch, seams between packages were frozen with `@Fallback` beans
+2. **(WP7a done 2026-12-13; see the status block at the end of this item.)** Before dispatch, seams between packages were frozen with `@Fallback` beans
    (commits `4aac73e`, `a5e62f9`): `gateway/ModelGateway` (+ `BUDGET_EXHAUSTED` failure type),
    `context/ToolResults`, `tools/WorkspaceTrees` (+ `EditConflictException`), `policy/ToolPolicy` (+ pure
    `forSubagent`), `publish/SnapshotHash`, `web/Identity` (`X-User`). Known duplication for WP7 to unify: WP1 and
@@ -83,6 +83,54 @@ Read this, then `tasks/agents-and-harnesses-plan.md` (the agreed plan, with the 
    - "own only your package; build and test green; commit; report in 30 lines or fewer".
 
    Then merge the worktree branches (the packages own disjoint files).
+   **WP7a (integration) done, 2026-12-13** (commits `ebe1023`, `08295f1`, `d8f9a77` and the review fixes after
+   them). Item 2's list:
+   - [x] A tool result for every call: `HarnessResult` in `ModelTurnRequest.toolResults` (refused, failed for good,
+     `investigate` findings), recorded by the model activity before notes and reply; seqs defined once, in
+     `ModelTurnRequest`'s javadoc. A refused call still schedules nothing.
+   - [x] Settings travel with the run: `Limits` gained `maxParallelTools`, `approvalTimeoutSeconds`,
+     `Limits.Subagent`; `TaskSpec.suiteBot`; `ModelTurnRequest.limits` (turn cap, reply size). `RunSettings` and its
+     local activity are gone; `ModelActivitiesImpl` reads no `AgentProperties`.
+   - [x] Subagent: `InvestigateSpec.limits` (repeat, repair, reply); `Findings.spentUsd`; the parent charges actual
+     spend, the whole slice only if the child never came back. Subagent ids are `<run>~investigate-<n>` (`RunIds`).
+   - [x] `Usage.cacheWriteTokens` (Anthropic fills it, Ollama reports none); `PriceTable` charges each kind exactly.
+   - [x] One token estimator bean (`gateway/TokenEstimator`); the fold uses its raw count and a per-run ratio from
+     the trace (deterministic across workers). `TokenEstimate` deleted.
+   - [x] Sandbox disk cap: job folder mounted read-only at /job, run on a copy in a tmpfs of `agent.sandbox.disk`
+     (64m). The verifier now compiles in each job (nothing passes between containers). C10 shows "fill the disk"
+     blocked and the host folder untouched; `DockerSandboxHardeningTest` has the precise case.
+   - [x] Package rule fails closed (coordinator's security item): class list + count line; >500 classes, a missing
+     or wrong count refuses; >200 sources is NOT_FIXED. Hardening case added.
+   - [x] Rejected decision recorded: `ChangeActivities.recordDecision` (APPROVED/REJECTED, decided_by, comment).
+   - [x] `SnapshotStore` refuses non-plain paths; unknown tool names go through `PathGuard.shown`; edit_file
+     refuses NUL.
+   - [x] `web/RunAccess`: X-User required, requester or maintainer, for `GET /runs/{id}`, `/proposal`, `/context`
+     and cancel. Subagent ids map to the parent; `GET`/cancel on a subagent id is 404.
+   - [x] Activity options: `temporal/Heartbeat` (model, tool, verify; 10 s heartbeat timeouts; waits up to 10 s for
+     interrupted work to end); verify start-to-close 15 min from its worst case, checked at startup; change
+     activities don't retry harness bugs. Sandbox down: verify answers UNVERIFIED at once; run_tests is retried
+     5 times (~15 s), then an ERROR result (the model can still read and edit; the verifier says UNVERIFIED anyway;
+     repair limit and turn cap bound it). Labels: `tool-<run>-<seq>`, `<workflow>:<activity>` for verify.
+   - [x] `application.yaml`: `agent.faults.code-host-failures: 0`, `agent.sandbox.disk: 64m`.
+   - [x] Skeleton and `SkeletonWiringTest` deleted; `bootRun` starts (checked against compose); provider `scripted`
+     in the app fails fast with a clear message.
+   - Not done (open): the suite bot can't approve over HTTP (`Identity` doesn't know it: WP8's suite must call
+     the Update directly or `Identity` must resolve it); `/demo/code-host/merge` has no identity check (demo
+     endpoint); an `edit_file` whose activity recorded the edit and then failed for good leaves the workspace ref
+     one behind, so the next edit hits a HarnessBug (rare; needs a design answer); call ids in notes are not passed
+     through `shown` (they come from the provider or the gateway).
+   - Core tests now: C1 (`AgentLoopTest`), C10 (`SandboxTest`), C11 (`ApprovalAndPublishTest`). 3 core, 101
+     hardening.
+
+   **For WP7b:** C2-C9, C12-C16, H1, H2 (H12 and H13 already exist in `AdmissionHardeningTest`). Test
+   support: `support/Specs` (limits and specs), `HarnessTestSupport.http()/history()/events()/result()`,
+   `PublishCrash` (arm a crash after a publish commits). **Worker restarts need a real server:** the in-memory test
+   server never moves a dead worker's sticky tasks (no schedule-to-start fallback; `ShutdownWorker` is a no-op;
+   `ResetStickyTaskQueue` is unimplemented in temporal-test-server 1.42.0), so a query or Update after
+   `Workers.kill()` + `start()` hangs. C11's "workers restarted while waiting" and C13 must run against the dev
+   server (a Testcontainers `temporalio/temporal:1.10.2 start-dev`, as H2 needs anyway; time skipping is then
+   unavailable, so C4 stays on the test server).
+
 3. **WP4 (sandbox & verifier) must also do this**, from a security review of the archived build: javac doesn't
    tie a file's folder to its package, so a file under `src/shop` can declare `package harness;` and put a
    stand-in class beside the probe, or obscure `java.lang.System` and `shop.Checkout`.

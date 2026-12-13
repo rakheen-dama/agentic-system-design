@@ -93,6 +93,7 @@ class IntakeController {
     @GetMapping("/runs/{runId}")
     RunView view(@RequestHeader(name = Identity.HEADER, required = false) String user, @PathVariable String runId) {
         access.check(user, runId);
+        notASubagent(runId);
         try {
             return client.newWorkflowStub(AgentRunWorkflow.class, runId).view();
         } catch (WorkflowNotFoundException e) {
@@ -108,6 +109,7 @@ class IntakeController {
     ResponseEntity<Void> cancel(@RequestHeader(name = Identity.HEADER, required = false) String user,
                                 @PathVariable String runId) {
         access.check(user, runId);
+        notASubagent(runId);
         try {
             WorkflowStub.fromTyped(client.newWorkflowStub(AgentRunWorkflow.class, runId)).cancel();
         } catch (WorkflowNotFoundException e) {
@@ -143,6 +145,14 @@ class IntakeController {
                 limits.repeatStopAt(), limits.repairLimit(), limits.replyTokens(), properties.tools().maxParallel(),
                 properties.approval().timeout().toSeconds(),
                 new Limits.Subagent(subagent.maxTurns(), subagent.budgetShare(), subagent.findingsMaxChars()));
+    }
+
+    /** A subagent is part of its run: it is seen through the run, and cancelled with it, never on its own. */
+    private static void notASubagent(String runId) {
+        if (RunIds.isSubagent(runId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, runId + " is a subagent: see or cancel "
+                    + RunIds.mainRun(runId));
+        }
     }
 
     private Requester known(String user) {
