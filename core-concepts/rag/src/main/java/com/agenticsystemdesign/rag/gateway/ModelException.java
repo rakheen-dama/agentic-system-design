@@ -12,18 +12,20 @@ public class ModelException extends RuntimeException {
     private final boolean retryable;
     private final Duration retryAfter;
     private final boolean maybeBilled;
+    private final boolean malformedToolCall;
 
     public ModelException(int status, boolean retryable, Duration retryAfter, String message, Throwable cause) {
-        this(status, retryable, retryAfter, false, message, cause);
+        this(status, retryable, retryAfter, false, false, message, cause);
     }
 
-    private ModelException(int status, boolean retryable, Duration retryAfter, boolean maybeBilled, String message,
-                           Throwable cause) {
+    private ModelException(int status, boolean retryable, Duration retryAfter, boolean maybeBilled,
+                           boolean malformedToolCall, String message, Throwable cause) {
         super(message, cause);
         this.status = status;
         this.retryable = retryable;
         this.retryAfter = retryAfter;
         this.maybeBilled = maybeBilled;
+        this.malformedToolCall = malformedToolCall;
     }
 
     public ModelException(int status, boolean retryable, String message) {
@@ -41,7 +43,27 @@ public class ModelException extends RuntimeException {
      * even though nothing usable came back, and the budget charges it. A refused connection never reached anyone.
      */
     public static ModelException network(String message, Throwable cause) {
-        return new ModelException(-1, true, null, !refusedConnection(cause), message, cause);
+        return new ModelException(-1, true, null, !refusedConnection(cause), false, message, cause);
+    }
+
+    /**
+     * The model wrote a tool call its provider couldn't parse (Ollama answers 500 with its parser's error and no
+     * reply). Not retried here: it is the model's mistake to fix, so the harness tells the model and counts it as a
+     * malformed call. The model did generate the call, so the budget charges it.
+     */
+    public static ModelException malformedToolCall(String parserError) {
+        return new ModelException(500, false, null, true, true,
+                "the provider could not parse the model's tool call: " + parserError, null);
+    }
+
+    /** Whether this is {@link #malformedToolCall}, directly or as the cause of the gateway's give-up. */
+    public static boolean isMalformedToolCall(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ModelException m && m.malformedToolCall) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean refusedConnection(Throwable cause) {
