@@ -111,7 +111,9 @@ agent:
     check-ttl: 24h              # a refund check older than this must be redone
     auto-approve-max-usd: 100.00 # above: a rep approves (the lesson's "match safeguards to risk")
     max-refunds-30d: 2          # refunds already issued in 30 days at which the next one needs a rep
-    monthly-exposure-usd: 250.00 # account-level: refunds a customer may get without a rep, per calendar month
+    # Account-level: refunds a customer may get without a rep, per calendar month. At 100 the limit bites before the
+    # 30-day count does (two LOW refunds can reach 200): a coffee maker in one chat and a kettle in the next is held.
+    monthly-exposure-usd: 100.00
 
   policy:
     candidates: 20              # per search path (full text, vectors) before fusion

@@ -24,3 +24,4 @@ Branch `problem-breakdowns/support-agent`. App 127.0.0.1:8088; compose `asd-supp
 
 - [ ] module README (reading map, guarantees, laptop vs production, measured results)
 - [ ] root README row, CLAUDE.md current state, memory
+- [ ] integration: test /rep/** needs REP and /evals/** needs REP or EXPERT (security review on EvalsController)

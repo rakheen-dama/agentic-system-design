@@ -23,6 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class EvalsController {
 
+    /** A run costs model time and money (capped by agent.evals.budget-usd too): a small bound on repeats. */
+    private static final int MAX_TRIALS = 5;
+
     private final Drafts drafts;
     private final SuiteRunner suite;
     private final AtomicReference<String> running = new AtomicReference<>();
@@ -58,6 +61,9 @@ class EvalsController {
     @PostMapping("/evals/runs")
     ResponseEntity<Map<String, Object>> run(@RequestBody(required = false) Map<String, Integer> body) {
         int trials = body == null ? 1 : body.getOrDefault("trials", 1);
+        if (trials < 1 || trials > MAX_TRIALS) {
+            return ResponseEntity.badRequest().body(Map.of("error", "trials must be 1 to " + MAX_TRIALS));
+        }
         String ticket = "pending-" + System.currentTimeMillis();
         if (!running.compareAndSet(null, ticket)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "a suite run is in progress"));
