@@ -1,5 +1,12 @@
 # Handover: agents-and-harnesses rebuild (2026-12-13)
 
+> **Status (end of 2026-12-13): all work packages done.** WP0-WP8, the review-fix pass (D1-D6, B1-B7, see
+> `tasks/agents-and-harnesses-review.md`), the live re-run (`tasks/agents-and-harnesses-results.md`), the garbled-call
+> repair and the docs (module README with a reading map, root README row, CLAUDE.md current state and section 8
+> wording) are on branch `core-concepts/agents-and-harnesses-rebuild`, pushed as **PR #4** (CI build green).
+> Build: 16 core tests, 130 hardening (1 skipped). Next: assess CodeRabbit/security comments on PR #4 for truth,
+> then merge when the user asks. The agent-module skill edit lives in the git-ignored `.claude/` (local only).
+
 Read this, then `tasks/agents-and-harnesses-plan.md` (the agreed plan, with the user's decisions at the top),
 `CLAUDE.md` and `tasks/lessons.md` (the last four lessons came out of this work).
 

@@ -115,3 +115,18 @@ race. It ended up neither readable nor trustworthy, and the user judged it unusa
 - Every component states the guarantee it owns; its tests prove that guarantee. Where the laptop stands in for
   production (a hardened container for a microVM, say), the README says so at that component.
 - When review findings keep exposing narrower races in the same area, stop: it's a design problem. Re-plan; don't patch.
+
+## Show where the lesson is, not just that it works (2026-12-13)
+
+**What happened:** the agents-and-harnesses rebuild reached ~8.5k lines of main code (llm-fundamentals: 3.7k). The
+user couldn't tell business logic from plumbing: packages were split by component, so each mixed the lesson's rules
+with Temporal, JDBC and Docker code, and the domain nouns lived in `contracts/` as bare payload records. Only ~1.8k
+lines were free of framework or I/O imports. Review fixes that were meant to delete code (D3, D4) added more than they
+removed.
+
+**Rule:**
+- Every module README has a **reading map**: the classes that *are* the lesson, in request-path order, one line each,
+  then the plumbing packages named as plumbing.
+- When planning a production-end-state module, budget the plumbing up front and say which classes carry the lesson;
+  prefer pure classes (no framework imports) for the rules, so they can be shown and unit-tested on their own.
+- Measure size against the earlier modules before review fixes land, and say so when a fix grows the code.
