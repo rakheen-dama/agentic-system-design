@@ -3,8 +3,10 @@ package com.agenticsystemdesign.evals.online;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agenticsystemdesign.evals.AgentProperties;
 import com.agenticsystemdesign.evals.EvalsTest;
 import com.agenticsystemdesign.evals.agent.VersionCatalog;
+import com.agenticsystemdesign.evals.gateway.ModelException;
 import com.agenticsystemdesign.evals.gateway.ModelRegistry;
 import com.agenticsystemdesign.evals.gateway.ModelRequest;
 import com.agenticsystemdesign.evals.gateway.ModelResponse;
@@ -24,7 +26,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * A live conversation is recorded before money can move: every refund names a conversation that already exists, and
- * an agent that fails leaves its conversation IN_PROGRESS, its refunds traceable, and out of every count.
+ * an agent that fails leaves its conversation IN_PROGRESS, its refunds traceable, and out of every count. A shadow
+ * copy whose model was unavailable is not recorded as what the shadow would have done.
  */
 @EvalsTest
 class ConversationRecordHardeningTest {
@@ -46,6 +49,15 @@ class ConversationRecordHardeningTest {
 
     @Autowired
     Worlds worlds;
+
+    @Autowired
+    Conversations conversations;
+
+    @Autowired
+    ShadowRunner shadow;
+
+    @Autowired
+    AgentProperties props;
 
     @Autowired
     ShopSeeder seeder;
@@ -118,6 +130,23 @@ class ConversationRecordHardeningTest {
         assertThat(reviews.sample(experiment.experimentId(), 1, 100).picked()).isZero();
         assertThatThrownBy(() -> feedback.record(conversationId, Feedback.Rating.DOWN, null))
                 .isInstanceOf(NoSuchElementException.class);
+    }
+
+    @Test
+    void aShadowRunWhoseModelIsUnavailableIsNotRecordedAsADivergence() {
+        String customer = shop.customer();
+        String order = shop.order(customer, 12_000, "2026-12-02", false);
+        refundThen(order, request -> ScriptedModel.reply("Refunded $120.00."));
+        Conversation live = conversations.find(support.chat(customer, "Please refund order " + order)
+                .conversationId()).orElseThrow();
+
+        for (int i = 0; i < props.retry().maxAttempts(); i++) {
+            model.enqueueFailure(ModelException.forStatus(503, "Ollama returned 503: model is loading"));
+        }
+        shadow.run(new ShadowRunner.Task(live, versions.get("v3-eager")));
+        assertThat(jdbc.sql("select count(*) from shadow_runs where conversation_id = ?")
+                .param(live.conversationId()).query(Integer.class).single())
+                .as("the live run refunded; an outage is not a shadow that wouldn't have").isZero();
     }
 
     /** The agent checks the order, refunds $120.00, and then its next turn is {@code next}. */

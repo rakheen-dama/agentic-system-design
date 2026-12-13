@@ -24,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
  * (its payments are {@code DryRunPayments}). It can't reach the customer: its reply goes into {@code shadow_runs}
  * and nothing here holds a way to answer a request. It never delays or breaks the live reply: one background thread
  * behind a bounded queue; a full queue drops the copy and counts it (in memory), a failure is logged, never thrown.
+ * A shadow run whose model was unavailable is not recorded: an outage isn't a divergence.
  */
 @Component
 public class ShadowRunner {
@@ -75,6 +76,12 @@ public class ShadowRunner {
         // Its own gateway run: the shadow's spend and steps never count against the live conversation's caps.
         String runId = live.conversationId() + "/shadow/" + version.id();
         AgentResult result = agent.handle(SupportRequest.of(runId, live.customerId(), live.message()), world, version);
+        if (result.outcome() == AgentResult.Outcome.MODEL_UNAVAILABLE) {
+            // An outage (or the app stopping) says nothing about the version: no shadow row, no divergence.
+            log.warn("shadow run of {} for conversation {} skipped: its model was unavailable", version.name(),
+                    live.conversationId());
+            return;
+        }
         Divergence divergence = Divergence.between(live.trace(), result.trace());
         conversations.saveShadow(live.conversationId(), version.id(), result,
                 json.writeValueAsString(world.payments().ledger()), divergence);

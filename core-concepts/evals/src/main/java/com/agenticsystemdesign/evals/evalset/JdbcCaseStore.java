@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.evals.evalset;
 
+import com.agenticsystemdesign.evals.Conflict;
 import com.agenticsystemdesign.evals.seed.Hashes;
 import com.agenticsystemdesign.evals.shop.PolicyLibrary;
 import java.sql.ResultSet;
@@ -97,7 +98,7 @@ public class JdbcCaseStore implements CaseStore {
             Optional<Split> current = currentSplit(body.caseId());
             if (current.isEmpty() || current.get() != split) {
                 if (current.isPresent() && current.get() == Split.TUNING) {
-                    throw new IllegalArgumentException("case " + body.caseId() + " has been TUNING: it can't be "
+                    throw new Conflict("case " + body.caseId() + " has been TUNING: it can't be "
                             + "held out again (its details may have guided a change)");
                 }
                 jdbc.sql("insert into case_splits (case_id, split, reason) values (?, ?, ?)")

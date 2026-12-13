@@ -61,7 +61,8 @@ public class Drafts {
      * @throws IllegalArgumentException without a reviewer, a rejection without a reason, or an admission of a draft
      *                                  without a fixture or an expected outcome (it stays pending: reject it)
      * @throws NoSuchElementException   when the draft doesn't exist
-     * @throws Conflict                 when it was already reviewed
+     * @throws Conflict                 when it was already reviewed, or {@code split} is HELD_OUT for a case that
+     *                                  has been TUNING
      */
     public Review review(String draftId, String reviewer, Decision decision, String note, Split split) {
         if (reviewer == null || reviewer.isBlank()) {

@@ -3,6 +3,7 @@ package com.agenticsystemdesign.evals.evalset;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agenticsystemdesign.evals.Conflict;
 import com.agenticsystemdesign.evals.EvalsTest;
 import com.agenticsystemdesign.evals.shop.ShopSeeder;
 import java.util.UUID;
@@ -52,6 +53,11 @@ class EvalSetHardeningTest {
         assertThatThrownBy(() -> jdbc.sql("""
                 insert into case_splits (case_id, split, reason) values (?, 'HELD_OUT', 'hide it again')""")
                 .param(tuning).update()).hasMessageContaining("has been TUNING");
+
+        StoredCase seeded = cases.active().stream().filter(c -> c.caseId().equals(tuning)).findFirst().orElseThrow();
+        assertThatThrownBy(() -> cases.admit(seeded.body(), new Provenance("curated", "test", "author", null, null),
+                Split.HELD_OUT)).as("a state conflict (409), not a bad request").isInstanceOf(Conflict.class)
+                .hasMessageContaining("has been TUNING");
 
         assertThat(splitRows(tuning)).isEqualTo(rows);
         assertThat(cases.currentSplit(tuning)).contains(Split.TUNING);
