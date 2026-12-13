@@ -255,7 +255,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   Wilson/Newcombe intervals and pass@k/pass^k, gate, sticky A/B router, shadow runner with dry-run payments, feedback +
   online checks, review queue + promotion of confirmed failures). Agent `qwen3.5:4b`; judge `gemma4:e2b-it-q4_K_M`
   (another family, loaded only after the trials); app on 127.0.0.1:8087; compose project `asd-evals` (Postgres 18.7
-  on 127.0.0.1:25436). Tests: 15 core, 74 hardening. Cases and judge labels drafted by Claude, approved as a set.
+  on 127.0.0.1:25436). Tests: 15 core, 73 hardening. Main code 8.7k lines after a simplification pass (from 9.7k). Cases and judge labels drafted by Claude, approved as a set.
   Findings worth reusing:
   - A judge shown only request + reply passed every false refund claim (false-pass 1.00); with the payment record,
     0.00. "Points the reply must convey" in a judge prompt leak the expected outcome: a lax rubric must omit them.

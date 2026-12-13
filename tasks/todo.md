@@ -24,7 +24,8 @@ Local commits on the branch as part of the agreed work-package flow; no push unt
 - [x] liveTest (agent smoke, judge calibration); run-0f1767a0: v1 v2 v3 v4 x 24 cases x 3 trials, judged; all BLOCK
 - [x] demo.sh every step against the jar; compose project `asd-evals`
 - [x] code-reviewer agent: 7 findings, 7 fixed (8b6dbd9)
-- [ ] simplification pass: main code 9.7k lines vs ~5.5k planned (left for the user to decide)
+- [x] simplification pass (user asked): 9,688 -> 8,710 main lines; interfaces with one implementation folded, dead code
+      and duplicates removed, one error advice, comment pass; ids pinned by a hardening test; stored run still loads
 
 ## Docs
 
