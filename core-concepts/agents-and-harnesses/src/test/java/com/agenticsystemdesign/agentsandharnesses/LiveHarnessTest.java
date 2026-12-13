@@ -187,11 +187,11 @@ class LiveHarnessTest {
     private void log(int round, LiveRun run, List<String> broken) throws IOException {
         Metering.Totals m = metering.totals(run.runId);
         String line = String.format(Locale.ROOT, "%s %s/%s %s round=%d %s status=%s verdict=%s turns=%d calls=%d "
-                        + "failed=%d in=%d cached=%d out=%d cost=$%.6f model=%.1fs wall=%.1fs approvals=%d "
+                        + "failed=%d in=%d cached=%d out=%d cost=$%.6f reserved=$%.6f model=%.1fs wall=%.1fs approvals=%d "
                         + "invariants=%s summary=\"%s\" hw=\"%s\"%n",
                 LocalDate.now(), model.provider(), model.model(), run.issueId, round, run.runId,
                 run.outcome.status(), run.verdict(), run.outcome.turns(), m.modelCalls(), m.failedCalls(),
-                m.inputTokens(), m.cachedTokens(), m.outputTokens(), run.outcome.spendUsd(),
+                m.inputTokens(), m.cachedTokens(), m.outputTokens(), run.outcome.spendUsd(), run.outcome.reservedUsd(),
                 m.modelLatencyMs() / 1000.0, run.wallMs / 1000.0, run.approvals,
                 broken.isEmpty() ? "ok" : "BROKEN " + broken, oneLine(run.outcome.summary()), hardware());
         Files.createDirectories(LOG.getParent());

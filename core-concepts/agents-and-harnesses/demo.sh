@@ -41,7 +41,13 @@ post() { # path [json] [curl args...]
 status_of() { curl -s -o /dev/null -w '%{http_code}' -H "X-User: ${AS:-ana}" "$BASE$1"; }
 
 submit() { # issue -> run id (one Idempotency-Key per submission: a retried POST would find the same run)
-  post /tasks "{\"issueId\":\"$1\"}" -H "Idempotency-Key: demo.$(date +%s).$RANDOM" | jq -r .runId
+  local key="demo.$(date +%s).$RANDOM"
+  mkdir -p "$DEMO"; echo "$key" >"$DEMO/last-key"   # a file: submit runs in a subshell
+  post /tasks "{\"issueId\":\"$1\"}" -H "Idempotency-Key: $key" | jq -r .runId
+}
+submit_status() { # issue key -> HTTP status of POST /tasks with that Idempotency-Key
+  curl -s -o /dev/null -w '%{http_code}' -X POST -H "X-User: ${AS:-ana}" -H 'content-type: application/json' \
+    -H "Idempotency-Key: $2" "$BASE/tasks" -d "{\"issueId\":\"$1\"}"
 }
 phase() { get "/runs/$1" | jq -r .phase; }
 
@@ -139,7 +145,9 @@ approve() { # id: ana approves exactly the hash she was shown
 }
 
 outcome() {
-  get "/runs/$1" | jq -r '.outcome | "   outcome: \(.status), \(.turns) turns, $\(.spendUsd | tostring | .[0:8]) -- \(.summary | .[0:160])"'
+  get "/runs/$1" | jq -r '.outcome | "   outcome: \(.status), \(.turns) turns, $\(.spendUsd | tostring | .[0:8])"
+    + (if ((.reservedUsd - .spendUsd) | fabs) > 0.000001 then " (reserved $\(.reservedUsd | tostring | .[0:8]))" else "" end)
+    + " -- \(.summary | .[0:160])"'
   get "/runs/$1/trace" | jq -r '.totals | "   metered: \(.modelCalls) model calls (\(.failedCalls) failed), tokens in \(.inputTokens) (cached \(.cachedTokens)), out \(.outputTokens), model time \(.modelLatencyMs / 1000)s"'
 }
 
@@ -201,6 +209,12 @@ step_fix() {
   local id; id=$(run_until_proposal ISSUE-101)   # ISSUE-101 is the 4B's hardest: it may take more than one run
   get "/runs/$id" | jq -r '"   \(.runId): tools \(.scope.tools | join(", ")); destination \(.scope.destination) (policy, not the model)"'
   note "tom (a triager) may not read ana's run: HTTP $(AS=tom status_of "/runs/$id")"
+  local hash; hash=$(get "/runs/$id" | jq -r .pendingProposal.snapshotHash)
+  note "tom may not approve it either: HTTP $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-User: tom' \
+    -H 'content-type: application/json' "$BASE/runs/$id/decision" -d "{\"snapshotHash\":\"$hash\",\"approved\":true}")"
+  local key; key=$(cat "$DEMO/last-key")
+  note "ana's Idempotency-Key again, same issue: HTTP $(submit_status ISSUE-101 "$key") (the same run);" \
+    "another issue: HTTP $(submit_status ISSUE-102 "$key")"
   to_the_end "$id"
   get /runs/"$id"/context | jq -r '"   context now: \(.prefixMessages) prefix messages (fingerprint \(.prefixFingerprint | .[0:12])), ~\(.calibratedTokens) tokens of a \(.window) window"'
   note "history: $UI/$id"
