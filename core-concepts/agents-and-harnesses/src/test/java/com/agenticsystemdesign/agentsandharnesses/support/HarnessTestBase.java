@@ -112,13 +112,20 @@ public abstract class HarnessTestBase {
         if (!workers.isRunning()) {
             workers.start(); // a test that killed them must not leave the next one without workers
         }
-        // Every test starts from the same shop: a fix published by an earlier test is not on the branch.
-        jdbc.sql("update branches set head = :first where name = :branch")
-                .param("first", LocalCodeHost.FIRST_REVISION).param("branch", Specs.DESTINATION).update();
+        resetShop();
         // ...and with nothing left over from a test that failed half-way: no slot held, no crash armed, sandbox up.
         jdbc.sql("delete from run_slots").update();
         publishCrash.disarm();
         sandboxOutage.up();
+    }
+
+    /**
+     * Every test starts from the same shop: a fix published by an earlier test (or a teammate's merge) is not on the
+     * branch. Revisions are immutable and kept; only the branch pointer goes back.
+     */
+    protected void resetShop() {
+        jdbc.sql("update branches set head = :first where name = :branch")
+                .param("first", LocalCodeHost.FIRST_REVISION).param("branch", Specs.DESTINATION).update();
     }
 
     /** A fresh task id (also a valid Idempotency-Key: no '-'). */

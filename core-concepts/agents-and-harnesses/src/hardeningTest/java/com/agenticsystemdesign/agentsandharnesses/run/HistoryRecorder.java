@@ -93,7 +93,7 @@ class HistoryRecorder extends HarnessTestSupport {
         assertThat(result(published).status()).isEqualTo(RunOutcome.Status.DONE);
         save(published);
 
-        freshCodeHost();
+        resetShop();
         model.use(FIX);
         String baseMoved = start("base-moved", Specs.maintainerTask("x", "ISSUE-101"));
         String first = awaitProposal(baseMoved, null);
@@ -103,7 +103,7 @@ class HistoryRecorder extends HarnessTestSupport {
         assertThat(result(baseMoved).status()).isEqualTo(RunOutcome.Status.DONE);
         save(baseMoved);
 
-        freshCodeHost();
+        resetShop();
         model.use(FIX);
         String cancelled = start("cancelled-while-waiting", Specs.maintainerTask("x", "ISSUE-101"));
         awaitProposal(cancelled, null);
