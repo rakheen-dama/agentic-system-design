@@ -1,0 +1,171 @@
+# Retrieval and answer evals for the Fernway engineering assistant.
+# needs: evidence that must reach the prompt (doc id + a phrase that appears verbatim in that doc).
+# must_not_see: docs that must never reach the prompt for this user.
+# kind: paraphrase | exact-code | follow-up | multi-section | context-needed | permission | not-in-corpus
+
+- id: q-rollback-plain
+  user: ana
+  question: "How do I undo a bad ledger deploy?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: ledger-rollback, phrase: "shipctl rollback --service ledger"}
+    - {doc: ledger-rollback, phrase: "while a schema migration is pending"}
+  answer_must_mention: ["--skip-drain", "migration"]
+  kind: paraphrase
+
+- id: q-rollback-keyword
+  user: sam
+  question: "roll back ledger deploy"
+  history: []
+  standalone: null
+  needs:
+    - {doc: ledger-rollback, phrase: "shipctl rollback --service ledger"}
+    - {doc: ledger-rollback, phrase: "while a schema migration is pending"}
+  answer_must_mention: ["shipctl rollback", "--skip-drain"]
+  kind: multi-section
+
+- id: q-err-ledger-lock
+  user: sam
+  question: "Journal posts keep failing with ERR_LEDGER_LOCK. What's holding it?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: err-ledger-lock, phrase: "ERR_LEDGER_LOCK"}
+    - {doc: err-ledger-lock, phrase: "the journal write lock is held"}
+  answer_must_mention: ["migration"]
+  kind: exact-code
+
+- id: q-followup-migration
+  user: ana
+  question: "What if a migration is pending?"
+  history:
+    - {role: user, text: "How do I roll back the ledger service?"}
+    - {role: assistant, text: "Check the live release with shipctl status, check the deploy log for a running schema migration, then run shipctl rollback --service ledger --to <tag> with the last healthy tag."}
+  standalone: "What should I do if a schema migration is pending during a ledger rollback?"
+  needs:
+    - {doc: ledger-rollback, phrase: "while a schema migration is pending"}
+    - {doc: schema-recovery, phrase: "never roll back mid-migration"}
+  answer_must_mention: ["--skip-drain", "schema"]
+  kind: follow-up
+
+- id: q-skip-drain-incidents
+  user: ana
+  question: "Have we had past ledger incidents involving --skip-drain?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: pm-2291, phrase: "On-call re-runs the last command with"}
+  answer_must_mention: ["2291"]
+  kind: context-needed
+
+- id: q-invoice-pending
+  user: lee
+  question: "A customer's card was charged but their invoice still says pending. Why?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: invoice-status, phrase: "A successful card charge alone does not change the invoice"}
+  answer_must_mention: ["payment.confirmed"]
+  kind: paraphrase
+
+- id: q-followup-retry
+  user: lee
+  question: "How long does it keep retrying?"
+  history:
+    - {role: user, text: "A customer's card was charged but their invoice still says pending. Why?"}
+    - {role: assistant, text: "The invoice only moves to paid when billing receives a payment.confirmed event from the payments service; the charge alone does not change it."}
+  standalone: "How long does the payments service keep retrying delivery of a payment.confirmed event?"
+  needs:
+    - {doc: payment-events, phrase: "the attempts span about 30 minutes"}
+  answer_must_mention: ["30 minutes"]
+  kind: follow-up
+
+- id: q-dead-letter
+  user: lee
+  question: "What happens to a payment event if billing keeps rejecting it?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: payment-events, phrase: "dead-letter queue `payments.dlq`"}
+  answer_must_mention: ["payments.dlq"]
+  kind: paraphrase
+
+- id: q-dlq-replay
+  user: ana
+  question: "How do I replay a parked payment event once billing is healthy again?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: payments-dlq-replay, phrase: "paymentsctl dlq replay --event"}
+  answer_must_mention: ["paymentsctl dlq replay"]
+  kind: paraphrase
+
+- id: q-permission-ledger-rollback
+  user: lee
+  question: "How do I undo a bad ledger deploy?"
+  history: []
+  standalone: null
+  needs: []
+  must_not_see: [ledger-rollback, schema-recovery, ledger-oncall-handbook]
+  answer_must_mention: []
+  kind: permission
+
+- id: q-permission-dlq-replay
+  user: rio
+  question: "How do I replay a parked payment event once billing is healthy again?"
+  history: []
+  standalone: null
+  needs: []
+  must_not_see: [payments-dlq-replay, payments-oncall-handbook]
+  answer_must_mention: []
+  kind: permission
+
+- id: q-healthy-release
+  user: sam
+  question: "Which ledger release is safe to go back to?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: finding-a-healthy-release, phrase: "shipctl history --service ledger --healthy"}
+  answer_must_mention: ["--healthy"]
+  kind: paraphrase
+
+- id: q-search-rollback
+  user: rio
+  question: "Search is returning empty results after this morning's release. How do I go back?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: search-rollback, phrase: "shipctl rollback --service search --to <tag> --reindex=false"}
+  answer_must_mention: ["--reindex=false"]
+  kind: paraphrase
+
+- id: q-freeze-rollback
+  user: lee
+  question: "Do I need a freeze exception to roll back during the year-end freeze?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: deploy-freeze-calendar, phrase: "Rollbacks to a previous healthy tag never need an exception"}
+  answer_must_mention: ["exception"]
+  kind: paraphrase
+
+- id: q-pm-1876
+  user: lee
+  question: "Why did the ledger rollback in postmortem 1876 take 40 minutes?"
+  history: []
+  standalone: null
+  needs:
+    - {doc: pm-1876, phrase: "rolled back the ledger deploy to a tag that was itself unhealthy"}
+  answer_must_mention: ["unhealthy"]
+  kind: paraphrase
+
+- id: q-not-in-corpus
+  user: rio
+  question: "When does the mobile app's next release train leave?"
+  history: []
+  standalone: null
+  needs: []
+  answer_must_mention: []
+  kind: not-in-corpus

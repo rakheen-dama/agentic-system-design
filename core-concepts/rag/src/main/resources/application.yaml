@@ -1,0 +1,96 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app whose identity is a header (README, "Laptop vs production")
+  port: 8086                    # this repo: 8081, 8082, 8084 (archived), 8085; sibling repo: 8080, 8083, 8090, 8180
+
+spring:
+  application:
+    name: rag
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-rag)
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:25435/rag
+    username: rag
+    password: rag
+
+agent:
+  model:
+    # scripted (tests, CI) | ollama (default for demos) | anthropic (opt-in, needs ANTHROPIC_API_KEY)
+    provider: ${AGENT_MODEL_PROVIDER:ollama}
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Ollama's num_ctx (CLAUDE.md "Memory"). Ollama's MLX runner ignores it, so the gateway enforces it itself.
+    context-window: 8192
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    # The model's window is far larger; the app budgets as if it were 8K, so both providers face the same limits.
+    context-window: 8192
+  # Hard cap per run in US dollars. A run is one question (`/ask`), one investigation, or one document's ingest
+  # (its context sentences).
+  budget-usd: ${AGENT_BUDGET_USD:0.50}
+  # Model calls allowed per run, retries included. An investigation has its own, lower, step cap on top.
+  max-steps: 40
+  connect-timeout: 5s
+  idle-timeout: 120s
+  response-timeout: 10m
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so the local model carries a shadow price
+  # (Claude Haiku 5.5's rates for prompts up to 100K tokens, checked 2026-12-12 on
+  # https://platform.claude.com/docs/en/about-claude/pricing) to make the cost lessons concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+
+rag:
+  ingest:
+    # Load the corpus into the source wiki and index it when the app starts (tests seed explicitly).
+    seed-on-startup: true
+    # Structure-aware chunking, measured with the embedder's own tokenizer (bge-small reads at most 512 tokens).
+    child-max-tokens: 220       # a section bigger than this is split on paragraphs, never mid-paragraph
+    parent-max-tokens: 900      # neighbouring sections are grouped into one parent up to this size
+    # The contrast strategy: fixed windows with a small overlap, blind to headings.
+    fixed-tokens: 160
+    fixed-overlap: 24
+    # The reconciler compares every source revision with the index this often (webhooks are only hints).
+    sweep-interval: 30s
+  retrieval:
+    candidates: 50              # how many fused candidates the reranker reads
+    top-k: 5                    # the cutoff, applied after the rerank (README: chosen with the retrieval eval)
+    passage-budget-tokens: 3500 # passages may take this much of the 8K window; the rest is instructions + reply
+    rrf-k: 60                   # reciprocal rank fusion constant (Cormack et al. 2009)
+  reranker:
+    # scripted (tests) | cross-encoder (demo, live; needs `./gradlew :core-concepts:rag:downloadReranker`) | none
+    provider: ${RAG_RERANKER:cross-encoder}
+    model-dir: ${RAG_RERANKER_DIR:${user.home}/.cache/agentic-system-design/models/ms-marco-MiniLM-L6-v2/233902d25c440f23af6f7d6e94d2946bac0bee0a}
+  investigate:
+    max-steps: 8                # model turns per investigation
+    time-limit: 180s            # wall clock per investigation
+    tool-result-max-tokens: 700 # a tool result is cut to this before it enters the conversation
+    repair-limit: 3             # malformed tool calls in a row before the investigation gives up
+
+logging:
+  level:
+    llm.calls: INFO

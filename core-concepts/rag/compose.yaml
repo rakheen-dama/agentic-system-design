@@ -1,0 +1,36 @@
+# Local infrastructure for the rag module only.
+#   docker compose -f core-concepts/rag/compose.yaml up -d
+#   docker compose -f core-concepts/rag/compose.yaml down -v
+# `./gradlew :core-concepts:rag:bootRun` starts it automatically.
+# Tests do NOT use this file: they use Testcontainers with the same image tag.
+name: asd-rag
+
+services:
+  postgres:
+    # ParadeDB: Postgres 18 with pg_search 0.28.0 (a BM25 index, Tantivy inside Postgres) preloaded and pgvector
+    # 0.8.7 installed. Both indexes live in the same database as the documents, so one transaction publishes a
+    # build to both and one snapshot reads them (README, "Indexer" and "One snapshot per question"). AGPL-3.0.
+    image: paradedb/paradedb:0.28.0-pg18
+    environment:
+      POSTGRES_DB: rag
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+    labels:
+      # The image is not called `postgres`, so tell Spring Boot what it is.
+      org.springframework.boot.service-connection: postgres
+    ports:
+      # 25435: the repo's "prefix with 2" rule. This repo has 25432 (context-engineering), 25433 (the archived
+      # agents-and-harnesses build) and 25434 (agents-and-harnesses); engineering-with-spring-boot uses 5432 and
+      # 5442-5454.
+      - "127.0.0.1:25435:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: during initdb the entrypoint's temporary server listens on the Unix socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U rag -d rag"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  data:

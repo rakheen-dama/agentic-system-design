@@ -1,0 +1,43 @@
+# Delivery records the payments delivery API returns, keyed by invoice.
+# Attempts follow payment-events: at once, then +2, +4, +8, +16 minutes (5 in all), then the DLQ.
+deliveries:
+  - invoice_id: INV-88412
+    charge: succeeded
+    event: payment.confirmed
+    attempts:
+      - {at: "2026-12-11T14:06:10Z", status: failed, error: "503 from billing-webhooks"}
+      - {at: "2026-12-11T14:08:10Z", status: failed, error: "503 from billing-webhooks"}
+      - {at: "2026-12-11T14:12:10Z", status: failed, error: "503 from billing-webhooks"}
+      - {at: "2026-12-11T14:20:10Z", status: failed, error: "503 from billing-webhooks"}
+      - {at: "2026-12-11T14:36:10Z", status: failed, error: "503 from billing-webhooks"}
+    state: dead_lettered
+
+  - invoice_id: INV-88390
+    charge: succeeded
+    event: payment.confirmed
+    attempts:
+      - {at: "2026-12-11T11:02:44Z", status: delivered, error: null}
+    state: delivered
+
+  - invoice_id: INV-88405
+    charge: succeeded
+    event: payment.confirmed
+    attempts:
+      - {at: "2026-12-11T13:51:03Z", status: failed, error: "timeout after 10s"}
+      - {at: "2026-12-11T13:53:03Z", status: delivered, error: null}
+    state: delivered
+
+  - invoice_id: INV-88419
+    charge: succeeded
+    event: payment.confirmed
+    attempts:
+      - {at: "2026-12-12T09:17:30Z", status: delivered, error: null}
+    state: delivered
+
+  - invoice_id: INV-88427
+    charge: succeeded
+    event: payment.confirmed
+    attempts:
+      - {at: "2026-12-13T10:40:00Z", status: failed, error: "503 from billing-webhooks"}
+      - {at: "2026-12-13T10:42:00Z", status: failed, error: "503 from billing-webhooks"}
+    state: retrying

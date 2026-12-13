@@ -1,0 +1,13 @@
+users:
+  - id: ana
+    name: Ana
+    groups: [engineering, ledger-oncall, payments-oncall]
+  - id: sam
+    name: Sam
+    groups: [engineering, ledger-oncall]
+  - id: lee
+    name: Lee
+    groups: [engineering]
+  - id: rio
+    name: Rio
+    groups: [engineering, sre]
