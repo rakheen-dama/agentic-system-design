@@ -50,7 +50,11 @@ public class HybridRetriever implements Retrieval {
     public HybridRetriever(DataSource dataSource, @Value("${spring.datasource.hikari.maximum-pool-size:10}") int pool,
                            RagProperties props, Reranker reranker, ModelGateway gateway, PassageCache passages) {
         this.dataSource = dataSource;
-        this.snapshots = new Semaphore(Math.max(1, pool / 2));
+        if (pool < 2) { // each question holds two connections (SharedSnapshot); with one, every retrieval times out
+            throw new IllegalStateException("spring.datasource.hikari.maximum-pool-size must be at least 2, not "
+                    + pool + ": each question reads on two connections sharing one snapshot");
+        }
+        this.snapshots = new Semaphore(pool / 2);
         this.rrf = new Rrf(props.retrieval().rrfK());
         this.reranker = reranker;
         this.selector = new ContextSelector(gateway::estimateTokens);

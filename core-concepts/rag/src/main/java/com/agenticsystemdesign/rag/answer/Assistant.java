@@ -13,6 +13,8 @@ import com.agenticsystemdesign.rag.trace.Stages;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The {@code /ask} request path, in the lesson's order: who is asking (now) → the conversation so far (from the
@@ -29,9 +31,12 @@ public class Assistant {
     private final GroundedAnswerer answerer;
     private final RunBudget budget;
     private final AskObserver observer;
+    private final TransactionTemplate transaction;
 
     public Assistant(Directory directory, ConversationStore conversations, QueryPreparer preparer,
-                     Retrieval retrieval, GroundedAnswerer answerer, RunBudget budget, AskObserver observer) {
+                     Retrieval retrieval, GroundedAnswerer answerer, RunBudget budget, AskObserver observer,
+                     PlatformTransactionManager transactions) {
+        this.transaction = new TransactionTemplate(transactions);
         this.directory = directory;
         this.conversations = conversations;
         this.preparer = preparer;
@@ -61,10 +66,14 @@ public class Assistant {
         stages.note("generate", "droppedLabels", answer.droppedLabels().size());
         stages.note("generate", "unverifiedQuotes", answer.unverifiedQuotes().size());
 
-        conversations.append(conversation, userId, question, answer.text());
         AskResult result = new AskResult(traceId, conversation, userId, answer, context, stages.list(),
                 budget.totals(traceId).orElseThrow());
-        observer.onAsk(result);
+        // One short transaction after generation: the turn pair and the trace commit together, so a failed trace
+        // write can't leave an answer in the history that the caller never received (found in review).
+        transaction.executeWithoutResult(status -> {
+            conversations.append(conversation, userId, question, answer.text());
+            observer.onAsk(result);
+        });
         return result;
     }
 }

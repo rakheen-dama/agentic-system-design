@@ -339,12 +339,15 @@ build open and blocks other builds of the project; the demo runs the jar for tha
 C5 to C8 and C11 run on a small index fixture (one chunk per section, whole-document parents) so each isolates its
 component; C1–C4, C12 and C13 run the real ingest.
 
-**Hardening** (`./gradlew :core-concepts:rag:hardeningTest`, 17 tests, run by `check`): racing publishes (a latch,
+**Hardening** (`./gradlew :core-concepts:rag:hardeningTest`, 23 tests, run by `check`): racing publishes (a latch,
 not timing; fails if the compare-and-set's `WHERE` is removed), the exported snapshot (fails if adoption is
 removed), the search endpoint's input checks and admin-only directory writes, an investigator search result that
 files only the passages it shows, the citation rules (a label list, a source that tries to close its
 wrapper, a quote that only leaves out Markdown, a quote of nothing but backticks), the ask and investigation
-endpoints, the investigator's malformed calls and caps, and the wiring.
+endpoints, the investigator's malformed calls and caps (the repair limit inside one reply), CommonMark fences and
+the last-resort split of code and words the embedder can't read whole, a reply whose evidence isn't a list, a
+quote of the escaped text, an observer that throws after a settled call, the one-token-per-word floor, and the
+wiring.
 
 **Live** (`./gradlew :core-concepts:rag:liveTest`, never in CI): `RagLiveTest` (the answer eval and an
 investigation as Ana and as Lee; it asserts only what holds whatever the model does: no leaks, citations inside the
@@ -355,6 +358,29 @@ joins, per-call scope and trace ownership checked out): the investigator filed e
 the result was cut, so the model could cite text it never saw (now only what fits is filed and shown); anyone
 could `PUT` their own groups and widen their scope (now only `directory-admins`); a pooled connection leaked if its
 setup failed in `SharedSnapshot`.
+
+Fixes from a local CodeRabbit review (20 comments, each checked against the code before changing anything; 19
+fixed, 1 declined):
+- **Ingest.** Fences close per CommonMark (a ```` ``` ```` line no longer ends a ```` ```` ```` block); a block is code if
+  any line opens a fence; a code block or unbroken string too big for the embedder is cut at lines, then characters,
+  instead of making its document unindexable.
+- **Answers.** A reply whose `evidence` isn't a list, or without `missing`, is repaired rather than accepted; a
+  rewritten follow-up reaches the answer prompt in full (the answerer sees no history); a quote of the escaped
+  `<\/...>` text the model was shown is verified; the turn pair and the trace commit in one transaction.
+- **Investigator.** The repair limit is checked before every tool call, not only before model calls; a tool call's
+  progress line is formatted only from arguments that passed the schema (`{"query": {}}` used to throw and end the
+  run).
+- **Budget and gateway.** A reservation and eviction take the same per-key lock, so a run can't be dropped while
+  reserving and come back with a fresh ledger; an observer that throws after a settled call no longer releases the
+  reservation twice; every word counts as at least one token, so a run of one-letter words can't slip past the
+  window check; `Retry-After` is read as an HTTP-date too.
+- **Edges.** Group replacements lock the user's row (two at once ended as their union); null or blank group names
+  are refused; the retriever refuses to start with fewer than two pooled connections (each question needs two); a
+  leaked question no longer counts as complete in the eval; `demo.http` unshares before the eval; the
+  schema-recovery guide says what happens past its fifteen-minute queue.
+- **Declined.** "The legacy runbook calls `--force-drain` safe at any time": it is the deliberate distractor the
+  freshness step retires (its first line says when it was last reviewed). The same gateway code lives in
+  context-engineering and agents-and-harnesses; their copies are not changed here.
 
 Fixes found by running it: the quote check flagged every true quote of a command because the model left out
 the code fence (now backticks are ignored, and a quote that is empty once normalised is not evidence: a security
@@ -372,6 +398,8 @@ asserts it at the configured 184/24); the demo's own share made the eval report 
 - The investigator's final answer is free text with labels, not structured output, so its quotes aren't checked
   (constrained output and tool calls in one call are fragile on the 4B). Labels it never produced are dropped.
 - A disconnected SSE client doesn't cancel its investigation; the caps end it.
+- The budget ledger is in memory and keeps the 10,000 most recent runs: a run idle while 10,000 newer ones start can
+  be forgotten and would start again from zero if reused. Runs here last one question or one investigation.
 - The time cap is checked between calls; a model call in flight runs to its own timeout.
 - `X-User` is trusted on loopback; the wiki's endpoints have no identity at all (the wiki has its own auth).
 

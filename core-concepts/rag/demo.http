@@ -104,6 +104,13 @@ Content-Type: application/json
 
 {"groups": ["ledger-oncall", "engineering"]}
 
+### 9e. Unshare it again before the eval (12): the eval set says Lee may not read it, so it would count as a leak.
+###     Check /ingest/status until schema-recovery's lastReport says ACL_ONLY at the new revision.
+PUT {{base}}/wiki/docs/schema-recovery/groups
+Content-Type: application/json
+
+{"groups": ["ledger-oncall"]}
+
 ### 10. Investigate, streamed as Server-Sent Events
 POST {{base}}/investigations
 X-User: ana

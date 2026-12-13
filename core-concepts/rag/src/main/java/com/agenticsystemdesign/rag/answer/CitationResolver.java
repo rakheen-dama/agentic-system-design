@@ -80,7 +80,7 @@ public final class CitationResolver {
      * and a quote that is empty once normalised (only backticks) is not evidence.
      */
     static String normalise(String s) {
-        return s.replace("`", "").strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return s.replace("<\\/", "</").replace("`", "").strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     /** Removing a label can leave " ." or a double space behind. */

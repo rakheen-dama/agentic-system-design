@@ -143,7 +143,7 @@ public class Investigator {
                 return run.finish(Outcome.ANSWERED, "", reply.content());
             }
             for (ToolCall call : reply.toolCalls()) {
-                stop = caps.beforeToolCall();
+                stop = caps.beforeToolCall(malformedInARow);
                 if (stop.isPresent()) {
                     return run.stop(stop.get());
                 }

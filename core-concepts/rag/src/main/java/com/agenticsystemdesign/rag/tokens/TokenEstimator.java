@@ -47,8 +47,25 @@ public final class TokenEstimator {
             }
             i += width;
         }
-        return (int) Math.ceil(wordChars / lettersPerToken) + singles
+        int estimate = (int) Math.ceil(wordChars / lettersPerToken) + singles
                 + (int) Math.ceil(nonAsciiBytes / UTF8_BYTES_PER_TOKEN);
+        // Tokenizers split on spaces before anything else, so every word is at least one token: a run of one-letter
+        // words would otherwise estimate at a quarter of its size and slip past the window check (found in review).
+        // Ordinary prose averages more than one token per word, so this floor changes nothing there.
+        return Math.max(estimate, words(text));
+    }
+
+    private static int words(String text) {
+        int n = 0;
+        boolean inWord = false;
+        for (int i = 0; i < text.length(); i++) {
+            boolean space = Character.isWhitespace(text.charAt(i));
+            if (!space && !inWord) {
+                n++;
+            }
+            inWord = !space;
+        }
+        return n;
     }
 
     public static int estimate(Message m, double lettersPerToken) {

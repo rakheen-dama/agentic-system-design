@@ -43,7 +43,18 @@ public final class FixedSizeChunker implements Chunker {
         List<int[]> words = new ArrayList<>(); // start, end, tokens
         Matcher m = WORD.matcher(text);
         while (m.find()) {
-            words.add(new int[] {m.start(), m.end(), tokens.applyAsInt(m.group())});
+            int count = tokens.applyAsInt(m.group());
+            if (count <= windowTokens) {
+                words.add(new int[] {m.start(), m.end(), count});
+                continue;
+            }
+            // One unbroken string longer than a window (a key, a hash, base64): cut it into slices that fit, or the
+            // window would exceed the embedder and the document could never be indexed (found in review).
+            int at = m.start();
+            for (String slice : Markdown.slices(m.group(), windowTokens, tokens)) {
+                words.add(new int[] {at, at + slice.length(), tokens.applyAsInt(slice)});
+                at += slice.length();
+            }
         }
         List<ParentSection> parents = new ArrayList<>();
         List<ChildChunk> chunks = new ArrayList<>();

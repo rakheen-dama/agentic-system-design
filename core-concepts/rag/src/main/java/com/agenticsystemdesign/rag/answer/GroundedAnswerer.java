@@ -78,7 +78,7 @@ public class GroundedAnswerer {
                     "no document the asker may read matched the question", List.of(), List.of());
         }
         List<Message> messages = new ArrayList<>(List.of(Message.system(SYSTEM),
-                Message.user(prompt(query.question(), context.passages()))));
+                Message.user(prompt(query, context.passages()))));
         ModelRequest request = new ModelRequest(runId, "answer", messages, List.of(), MAX_OUTPUT_TOKENS, false,
                 SCHEMA, 0.0);
         ModelResponse reply = gateway.complete(request);
@@ -100,8 +100,16 @@ public class GroundedAnswerer {
     }
 
     /** The question, then the passages in label order, each in its source wrapper. */
-    static String prompt(String question, List<Passage> passages) {
-        StringBuilder sb = new StringBuilder("Question: ").append(question).append("\n\nSources:\n");
+    /**
+     * The question in the user's words and, for a rewritten follow-up, what it was resolved to: the model sees no
+     * conversation history, so without the resolution "Is that allowed during a freeze?" means nothing (review).
+     */
+    static String prompt(PreparedQuery query, List<Passage> passages) {
+        StringBuilder sb = new StringBuilder("Question: ").append(query.question());
+        if (query.rewritten()) {
+            sb.append("\n(A follow-up; in full: ").append(query.searchText()).append(")");
+        }
+        sb.append("\n\nSources:\n");
         for (Passage p : passages) {
             sb.append(Source.wrap(p)).append("\n");
         }
@@ -128,6 +136,13 @@ public class GroundedAnswerer {
         }
         if (!reply.path("answer").isString() || reply.path("answer").asString().isBlank()) {
             return Draft.invalid("\"answer\" is missing or empty");
+        }
+        // The schema asks for all three; a null or scalar "evidence" would iterate as empty and skip the repair.
+        if (!reply.path("evidence").isArray()) {
+            return Draft.invalid("\"evidence\" must be a list (it may be empty)");
+        }
+        if (!reply.path("missing").isString()) {
+            return Draft.invalid("\"missing\" must be a string (empty when nothing is missing)");
         }
         List<Quote> evidence = new ArrayList<>();
         for (JsonNode e : reply.path("evidence")) {

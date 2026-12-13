@@ -46,6 +46,15 @@ final class InvestigationCaps {
         return beforeToolCall();
     }
 
+    /** Before each tool call of a reply: the repair limit holds inside one reply too (found in review). */
+    Optional<Stop> beforeToolCall(int malformedInARow) {
+        if (malformedInARow >= repairLimit) {
+            return Optional.of(new Stop(Outcome.REPAIR_LIMIT,
+                    "%d malformed tool calls in a row (repair limit %d)".formatted(malformedInARow, repairLimit)));
+        }
+        return beforeToolCall();
+    }
+
     Optional<Stop> beforeToolCall() {
         if (!clock.instant().isBefore(deadline)) {
             return Optional.of(new Stop(Outcome.TIME_LIMIT, "ran for its time limit of %ds".formatted(

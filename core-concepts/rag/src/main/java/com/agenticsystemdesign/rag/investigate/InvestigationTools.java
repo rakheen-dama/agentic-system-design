@@ -105,8 +105,11 @@ class InvestigationTools {
     /** One line for the person watching, e.g. "Checking payment delivery for INV-88412…". */
     String describe(ToolCall call) {
         Tool tool = tools.get(call.name());
-        return tool != null && call.arguments() != null ? tool.describe().apply(call.arguments())
-                : "Calling " + call.name() + "…";
+        // Only arguments that pass the schema reach the formatter: {"query": {}} would throw inside it and end the
+        // investigation instead of going back to the model as a repair (found in review).
+        boolean valid = tool != null && call.arguments() != null
+                && ToolSchemaValidator.validate(tool.definition().parameters(), call.arguments()).isEmpty();
+        return valid ? tool.describe().apply(call.arguments()) : "Calling " + call.name() + "…";
     }
 
     Result run(ToolCall call, String userId, Context ctx) {

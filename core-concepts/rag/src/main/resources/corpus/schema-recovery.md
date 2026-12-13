@@ -19,7 +19,7 @@ Stop new journal writes so the migration can finish without competing for the wr
 shipctl writers pause --service ledger
 ```
 
-Paused writers queue their requests for up to fifteen minutes. Payments keep being accepted; they are posted to the journal when writers resume.
+Paused writers queue their requests for up to fifteen minutes. Payments keep being accepted; they are posted to the journal when writers resume. A request still queued at fifteen minutes is rejected with a retryable error, and the payments service retries it later, so nothing is lost. If the migration will clearly run past the window, tell payments on-call before it ends so they expect the retries.
 
 ## Check the migration
 

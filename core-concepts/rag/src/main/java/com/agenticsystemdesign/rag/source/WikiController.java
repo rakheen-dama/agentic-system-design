@@ -38,6 +38,9 @@ class WikiController {
             if (groups == null) {
                 throw new IllegalArgumentException("groups is required");
             }
+            if (groups.stream().anyMatch(g -> g == null || g.isBlank())) {
+                throw new IllegalArgumentException("a group name can't be null or blank");
+            }
         }
     }
 

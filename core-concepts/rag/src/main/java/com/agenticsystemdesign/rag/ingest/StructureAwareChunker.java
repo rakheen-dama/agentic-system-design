@@ -23,6 +23,12 @@ import java.util.function.ToIntFunction;
  */
 public final class StructureAwareChunker implements Chunker {
 
+    /**
+     * The most one piece may hold: bge-small reads 510 tokens, the longest context sentence takes 80, and the title
+     * and heading path about 70 more.
+     */
+    static final int MAX_PIECE_TOKENS = 360;
+
     private final ToIntFunction<String> tokens;
     private final int childMaxTokens;
     private final int parentMaxTokens;
@@ -122,14 +128,25 @@ public final class StructureAwareChunker implements Chunker {
     }
 
     /**
-     * A block that fits as it is, or (last resort) a prose paragraph cut into sentences. Code is never cut: a fence
-     * bigger than the limit becomes a chunk of its own, and the embedding input check still bounds it.
+     * A block that fits as it is, or (last resort) a prose paragraph cut into sentences. Code is kept whole up to
+     * {@link #MAX_PIECE_TOKENS}, what the embedder can still read with the title, heading and context in front of
+     * it; past that, and for a sentence past it, the piece is cut at line ends and then characters. Without that
+     * cut a document holding one huge code block or unbroken string could never be indexed (found in review).
      */
     private List<String> fitting(String block) {
-        if (tokens.applyAsInt(block) <= childMaxTokens || Markdown.isCode(block)) {
+        int size = tokens.applyAsInt(block);
+        if (size <= childMaxTokens || (Markdown.isCode(block) && size <= MAX_PIECE_TOKENS)) {
             return List.of(block);
         }
-        return List.of(block.split("(?<=[.!?])\\s+"));
+        if (Markdown.isCode(block)) {
+            return Markdown.hardSplit(block, MAX_PIECE_TOKENS, tokens);
+        }
+        List<String> parts = new ArrayList<>();
+        for (String sentence : block.split("(?<=[.!?])\\s+")) {
+            parts.addAll(tokens.applyAsInt(sentence) <= MAX_PIECE_TOKENS ? List.of(sentence)
+                    : Markdown.hardSplit(sentence, MAX_PIECE_TOKENS, tokens));
+        }
+        return parts;
     }
 
     private static String render(Section s) {

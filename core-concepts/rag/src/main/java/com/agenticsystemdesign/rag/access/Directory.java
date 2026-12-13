@@ -65,7 +65,13 @@ public class Directory {
     /** The directory change behind "Sam left the on-call team": nothing in the index moves. */
     @Transactional
     public void setGroups(String userId, Set<String> groups) {
-        scopeFor(userId); // unknown users stay unknown
+        // Lock the user's row first: two replacements at once must end with one of the two sets, never their
+        // union (found in review: with nothing to delete, both inserts would otherwise land).
+        boolean known = !jdbc.sql("SELECT user_id FROM directory_users WHERE user_id = ? FOR UPDATE")
+                .param(userId).query(String.class).list().isEmpty();
+        if (!known) {
+            throw new UnknownUserException(userId);
+        }
         jdbc.sql("DELETE FROM directory_memberships WHERE user_id = ?").param(userId).update();
         for (String g : new TreeSet<>(groups)) {
             jdbc.sql("INSERT INTO directory_memberships (user_id, group_name) VALUES (?, ?)").params(userId, g)

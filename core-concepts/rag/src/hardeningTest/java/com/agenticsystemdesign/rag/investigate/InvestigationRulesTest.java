@@ -78,4 +78,12 @@ class InvestigationRulesTest {
         assertThat(second.labels()).containsExactly("S2");
         assertThat(second.text()).contains("payment-events").doesNotContain("again: shown above");
     }
+
+    @Test
+    void theRepairLimitStopsTheNextToolCallInsideTheSameReply() {
+        InvestigationCaps caps = new InvestigationCaps(8, 3, Duration.ofSeconds(180), java.time.InstantSource.system());
+
+        assertThat(caps.beforeToolCall(2)).isEmpty();
+        assertThat(caps.beforeToolCall(3)).map(Stop::outcome).contains(Outcome.REPAIR_LIMIT);
+    }
 }

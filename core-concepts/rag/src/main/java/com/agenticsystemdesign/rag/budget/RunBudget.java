@@ -48,12 +48,30 @@ public class RunBudget {
      *                                    together could take the run past its budget
      */
     public void reserve(String runId, double worstCaseUsd) {
-        run(runId).reserve(worstCaseUsd);
+        // The reservation is taken inside the map's per-key lock, the same lock eviction takes: a run can't be
+        // judged idle and dropped while a call is reserving on it (found in review), and once reserved it is busy.
+        boolean[] created = {false};
+        runs.compute(runId, (id, existing) -> {
+            Run run = existing;
+            if (run == null) {
+                run = new Run(id, defaultBudgetUsd, defaultMaxSteps);
+                created[0] = true;
+            }
+            run.reserve(worstCaseUsd); // throws: nothing changes, and a new run isn't added
+            return run;
+        });
+        if (created[0]) {
+            order.add(runId);
+            evictIdle();
+        }
     }
 
     /** A call finished: release its reservation and record what it actually used. */
     public void settle(String runId, double reservedUsd, Usage usage, double costUsd) {
-        run(runId).settle(reservedUsd, usage, costUsd);
+        runs.computeIfPresent(runId, (id, run) -> {
+            run.settle(reservedUsd, usage, costUsd);
+            return run;
+        });
     }
 
     /**
@@ -61,7 +79,10 @@ public class RunBudget {
      * worst case when the provider may already have billed for part of a reply.
      */
     public void fail(String runId, double reservedUsd, double chargeUsd) {
-        run(runId).fail(reservedUsd, chargeUsd);
+        runs.computeIfPresent(runId, (id, run) -> {
+            run.fail(reservedUsd, chargeUsd);
+            return run;
+        });
     }
 
     /** Adds a sub-run's spend to its parent, so the parent's totals and remaining budget include it. */
@@ -88,16 +109,23 @@ public class RunBudget {
             return prior;
         }
         order.add(run.id);
+        evictIdle();
+        return run;
+    }
+
+    /** Forgets the oldest runs past {@link #MAX_RUNS}, but never one with a call in flight. */
+    private void evictIdle() {
         for (int i = order.size() - MAX_RUNS; i > 0; i--) {
             String oldest = order.poll();
-            Run r = oldest == null ? null : runs.get(oldest);
-            if (r != null && r.totals().inFlightUsd() > 0) {
+            if (oldest == null) {
+                return;
+            }
+            // Checked and removed under the key's lock, the one reserve() takes.
+            Run kept = runs.computeIfPresent(oldest, (id, r) -> r.totals().inFlightUsd() > 0 ? r : null);
+            if (kept != null) {
                 order.add(oldest); // busy: keep it
-            } else if (oldest != null) {
-                runs.remove(oldest);
             }
         }
-        return run;
     }
 
     /** What a run has used so far, against its limits. */

@@ -72,5 +72,11 @@ class DirectoryController {
         return p;
     }
 
-    record Groups(Set<String> groups) { }
+    record Groups(Set<String> groups) {
+        Groups {
+            if (groups != null && groups.stream().anyMatch(g -> g == null || g.isBlank())) {
+                throw new IllegalArgumentException("a group name can't be null or blank");
+            }
+        }
+    }
 }

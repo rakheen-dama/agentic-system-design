@@ -63,8 +63,22 @@ class CitationRulesTest {
     void aReplyWithoutAnAnswerIsAProblemToRepair() {
         assertThat(GroundedAnswerer.parse("{\"evidence\":[],\"missing\":\"\"}").problem())
                 .isEqualTo("\"answer\" is missing or empty");
-        assertThat(GroundedAnswerer.parse("{\"evidence\":[{\"source\":\"S1\"}],\"answer\":\"x\"}").problem())
+        assertThat(GroundedAnswerer.parse("{\"evidence\":[{\"source\":\"S1\"}],\"answer\":\"x\",\"missing\":\"\"}").problem())
                 .contains("needs a \"source\" label and a \"quote\"");
         assertThat(GroundedAnswerer.parse("[1]").problem()).isEqualTo("it is not a JSON object");
+    }
+
+    @Test
+    void aReplyWhoseEvidenceIsNotAListIsRepairedAndAQuoteOfTheEscapedTextIsVerified() {
+        assertThat(GroundedAnswerer.parse("{\"evidence\":null,\"answer\":\"x\",\"missing\":\"\"}").problem())
+                .contains("evidence");
+        assertThat(GroundedAnswerer.parse("{\"evidence\":[],\"answer\":\"x\"}").problem()).contains("missing");
+        assertThat(GroundedAnswerer.parse("{\"evidence\":[],\"answer\":\"x\",\"missing\":\"\"}").problem()).isNull();
+
+        // The model reads "<\/b>" (closing tags are escaped in the prompt); quoting what it read is a true quote.
+        Passage p = new Passage("S1", "d", 1, 1, 0, "T", "H", "Wrap it in </b> tags.", 5, List.of());
+        Resolved r = CitationResolver.resolve("x [S1]", List.of(new Quote("S1", "Wrap it in <\\/b> tags.")),
+                List.of(Source.of(p)));
+        assertThat(r.unverifiedQuotes()).isEmpty();
     }
 }

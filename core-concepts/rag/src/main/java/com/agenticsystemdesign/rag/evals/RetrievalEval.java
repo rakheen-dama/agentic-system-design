@@ -72,12 +72,13 @@ public class RetrievalEval {
             int ok = (int) met.stream().filter(b -> b).count();
             needsMet += ok;
             needsTotal += met.size();
-            if (ok == met.size()) {
+            List<String> leaked = EvidenceCheck.leaks(q, context.passages());
+            leaked.forEach(doc -> leaks.add(q.id() + ":" + doc));
+            if (ok == met.size() && leaked.isEmpty()) {
                 complete++;
             } else {
                 missed.add(q.id());
             }
-            EvidenceCheck.leaks(q, context.passages()).forEach(doc -> leaks.add(q.id() + ":" + doc));
             tokens += context.tokens();
             millis += stages.totalMillis();
         }
