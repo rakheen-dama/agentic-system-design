@@ -39,7 +39,8 @@ import org.springframework.stereotype.Component;
  *       ({@link Heartbeat}); when Temporal cancels the activity (the hard deadline) or the worker dies, the call's
  *       thread is interrupted, and its try is still logged.</li>
  *   <li><b>Failures are typed</b> ({@link FailureTypes}): an exhausted budget, a bad request and a harness bug are
- *       final; anything else may succeed on another attempt.</li>
+ *       final; a tool call the provider couldn't parse is final for the attempt, and the workflow answers it like a
+ *       failed call; anything else may succeed on another attempt.</li>
  * </ul>
  * It reads no limits from config: the reply size and the turn cap travel in the request, frozen with the run.
  */
@@ -115,6 +116,9 @@ public class ModelActivitiesImpl implements ModelActivities {
             case ModelGateway.BudgetExhaustedException e ->
                     ApplicationFailure.newNonRetryableFailureWithCause(message, FailureTypes.BUDGET_EXHAUSTED, e,
                             chargedUsd);
+            case ModelCallException e when e.kind() == ModelCallException.Kind.MALFORMED_TOOL_CALL ->
+                    ApplicationFailure.newNonRetryableFailureWithCause(message, FailureTypes.MODEL_TOOL_CALL_MALFORMED,
+                            e, chargedUsd);
             case ModelCallException e when !e.retryable() ->
                     ApplicationFailure.newNonRetryableFailureWithCause(message, FailureTypes.MODEL_BAD_REQUEST, e,
                             chargedUsd);

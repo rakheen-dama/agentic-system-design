@@ -3,6 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.gateway;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ChatMessage;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelAdapter;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelCallException;
@@ -11,6 +12,8 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.ModelReply;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolCall;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolDefinition;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Trace;
+import com.agenticsystemdesign.agentsandharnesses.contracts.TraceEvent;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -22,6 +25,7 @@ import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -260,6 +264,43 @@ class AdapterWireHardeningTest {
         }
         assertThat(failure(ollama("http://127.0.0.1:" + closedPort)).kind()).as("connection refused")
                 .isEqualTo(Kind.UNREACHABLE);
+    }
+
+    /**
+     * Seen live (WP8c, Ollama 0.40.22): qwen3.5:4b wrote a tool call its XML parser couldn't read, and Ollama answered
+     * 500 with the parser's error and no reply. Three in a row ended a suite run as MODEL_FAILED. That 500 is a failed
+     * call the model can fix, not a server error; any other 500 still is one. Through the real gateway it is one try,
+     * logged and charged at its worst case like any failure that may have been billed, never retried in-process.
+     */
+    @Test
+    void anOllamaToolCallItCouldNotParseIsAMistakeTheModelCanFixNotAServerError() throws IOException {
+        String garbled = "{\"error\":\"XML syntax error on line 3: element \\u003cfunction\\u003e closed by "
+                + "\\u003c/parameter\\u003e\"}";
+        OllamaModel ollama = ollama(serve("/api/chat", new Canned(500, null, garbled, false),
+                new Canned(500, null, "{\"error\":\"error parsing tool call: raw='{\\\"path\\\":', err=unexpected "
+                        + "end of JSON input\"}", false),
+                new Canned(500, null, "{\"error\":\"model runner crashed: XML syntax error\"}", false),
+                new Canned(500, null, garbled, false)));
+
+        ModelCallException unparsed = failure(ollama);
+        assertThat(unparsed.kind()).isEqualTo(Kind.MALFORMED_TOOL_CALL);
+        assertThat(unparsed.getMessage()).endsWith("(XML syntax error on line 3: element <function> closed by "
+                + "</parameter>)");
+        assertThat(unparsed.costsNothing()).as("generation ran: it may have been billed").isFalse();
+        assertThat(failure(ollama).kind()).as("the template parser's error").isEqualTo(Kind.MALFORMED_TOOL_CALL);
+        assertThat(failure(ollama).kind()).as("only the parser's own error").isEqualTo(Kind.SERVER_ERROR);
+
+        List<TraceEvent> rows = new CopyOnWriteArrayList<>();
+        var prices = new PriceTable(Map.of("qwen3.5:4b", new AgentProperties.Price(1.0, 1.0, 0.1, 1.0, "test")));
+        var gateway = new MeteredModelGateway(ollama, prices, new TokenEstimator(), new Trace() {
+            public void record(TraceEvent event) { rows.add(event); }
+            public List<TraceEvent> events(String runId) { return List.copyOf(rows); }
+        }, new AgentProperties.Retry(3, Duration.ofMillis(1), Duration.ofMillis(10)));
+        ModelGateway.Attempt attempt = gateway.reserve(ask(TASK, List.of()), 1.0);
+        assertThat(catchThrowableOfType(ModelCallException.class, () -> attempt.call(4, 1)).kind())
+                .isEqualTo(Kind.MALFORMED_TOOL_CALL);
+        assertThat(rows).extracting(TraceEvent::status).containsExactly(CallLog.FAILED);
+        assertThat(attempt.chargedUsd()).isEqualTo(rows.getFirst().costUsd()).isPositive();
     }
 
     private static ModelCallException failure(ModelAdapter adapter) {

@@ -45,6 +45,9 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>read-only calls of one turn run as parallel activities, at most {@code maxParallelTools} at once; an edit
  *       runs alone, and moves the workspace on by one recorded edit. An edit whose activity fails for good stops
  *       the run: whether it was recorded is unknown, and the harness never guesses the workspace;</li>
+ *   <li>a tool call the model garbled so badly its provider couldn't parse it (Ollama fails the request) is a
+ *       failed call like a refused one: the turn is charged and over, the model is told, and it counts toward the
+ *       repair limit;</li>
  *   <li>the turn cap, the budget, repeats and failed calls in a row stop it, decided by {@link RunLimits};</li>
  *   <li>the budget is counted by reservation: every model attempt is charged what it reported, or, if it never
  *       came back, what it declared before it spent anything (or, failing that, all it was allowed). The workflow
@@ -57,6 +60,8 @@ import tools.jackson.databind.json.JsonMapper;
 final class AgentLoop {
 
     private static final JsonMapper JSON = JsonMapper.shared();
+    /** How an {@code investigate} result begins: the subagent's answer follows. */
+    private static final String FINDINGS = "Findings:";
 
     private final String runId;
     private final String issueId;
@@ -121,11 +126,16 @@ final class AgentLoop {
         ModelTurn turn = null;
         for (int attempt = 1; turn == null; attempt++) {
             double allowance = limits.allowance(reservedUsd);
+            var request = new ModelTurnRequest(runId, turns + 1, nextSeq, attempt, allowance, nextResults, nextNotes,
+                    scope, frozen, subagent);
             try {
-                turn = model.nextTurn(new ModelTurnRequest(runId, turns + 1, nextSeq, attempt, allowance, nextResults,
-                        nextNotes, scope, frozen, subagent));
+                turn = model.nextTurn(request);
             } catch (ActivityFailure e) {
-                Stop stop = attemptFailed(e, attempt, allowance);
+                String charged = charge(e, allowance);
+                if (Failures.malformedToolCall(e)) {
+                    return malformedToolCall(e, request, charged);
+                }
+                Stop stop = attemptFailed(e, attempt, charged);
                 if (stop != null) {
                     return stop;
                 }
@@ -152,17 +162,23 @@ final class AgentLoop {
     }
 
     /**
-     * Charges a model attempt that failed or never came back, and decides: another attempt (null), or a stop. An
-     * attempt is charged what it reported; one that never came back, the reservation it declared, or failing that
-     * all it was allowed, since nobody can say what it spent. A cancelled attempt (hard deadline, cancelled run) is
-     * rethrown: the run is ending.
+     * Charges a model attempt that failed or never came back: what it reported; one that never came back, the
+     * reservation it declared, or failing that all it was allowed, since nobody can say what it spent. Returns the
+     * charge for the notes.
      */
-    private Stop attemptFailed(ActivityFailure e, int attempt, double allowance) {
+    private String charge(ActivityFailure e, double allowance) {
         Optional<Double> reported = Failures.reported(e);
         double charge = reported.or(() -> Failures.declared(e)).orElse(allowance);
         reservedUsd += charge;
         spentUsd += reported.orElse(0.0);
-        String charged = String.format(Locale.ROOT, "charged $%.6f", charge);
+        return String.format(Locale.ROOT, "charged $%.6f", charge);
+    }
+
+    /**
+     * Decides after a charged model attempt failed: another attempt (null), or a stop. A cancelled attempt (hard
+     * deadline, cancelled run) is rethrown: the run is ending.
+     */
+    private Stop attemptFailed(ActivityFailure e, int attempt, String charged) {
         if (Failures.cancelled(e)) {
             turns++;
             notes.add("model call cancelled in flight; " + charged + " (all it was allowed)");
@@ -183,6 +199,25 @@ final class AgentLoop {
         turns++;
         notes.add("model call failed for good (" + Failures.reason(e) + "); " + charged);
         return stop;
+    }
+
+    /**
+     * The model's reply held a tool call its provider couldn't parse, so there is no call to answer: the turn (already
+     * charged) is over, and counts as a failed call. Its attempt recorded the carried results and notes, not a reply,
+     * so the next turn starts at the reply's seq and tells the model what went wrong.
+     */
+    private Stop malformedToolCall(ActivityFailure e, ModelTurnRequest request, String charged) {
+        turns++;
+        nextSeq = request.replySeq();
+        nextResults.clear();
+        nextNotes.clear();
+        notes.add("model reply had a tool call that could not be parsed (" + Failures.reason(e) + "); " + charged);
+        if (failed()) {
+            return Stop.REPAIR_LIMIT;
+        }
+        tell("Your last reply had a tool call that could not be parsed, so nothing ran. Call the tool again, with "
+                + "valid JSON arguments that match its schema.");
+        return null;
     }
 
     private Stop runCalls(List<ToolCall> calls, ActiveClock clock) {
@@ -357,9 +392,9 @@ final class AgentLoop {
             charge = findings.reservedUsd();
             spentUsd += findings.spentUsd();
             failuresInARow = 0;
-            String text = findings.lastText() + (findings.notes().isEmpty() ? "" : "\nNotes: " + String.join("; ",
-                    findings.notes()));
-            nextResults.add(new HarnessResult(call.id(), call.name(), "Findings: " + text));
+            String text = unlabelled(findings.lastText()) + (findings.notes().isEmpty() ? "" : "\nNotes: "
+                    + String.join("; ", findings.notes()));
+            nextResults.add(new HarnessResult(call.id(), call.name(), FINDINGS + " " + text));
             notes.add("investigate: " + question.get() + " -> " + findings.lastText());
             return true;
         } catch (ChildWorkflowFailure e) {
@@ -371,6 +406,13 @@ final class AgentLoop {
         } finally {
             reservedUsd += charge;
         }
+    }
+
+    /** The subagent's answer without its own "Findings:" label, if it wrote one: the result carries one already. */
+    private static String unlabelled(String answer) {
+        String text = answer.strip();
+        return text.regionMatches(true, 0, FINDINGS, 0, FINDINGS.length()) ? text.substring(FINDINGS.length()).strip()
+                : text;
     }
 
     /** One more failed call in a row; true once the repair limit is reached. */

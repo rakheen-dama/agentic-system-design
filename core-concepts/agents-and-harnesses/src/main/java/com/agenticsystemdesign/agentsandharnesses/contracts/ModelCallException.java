@@ -17,7 +17,13 @@ public class ModelCallException extends RuntimeException {
         /** 5xx or a timeout after the request was sent: it may have been billed. */
         SERVER_ERROR,
         /** 4xx the harness caused (bad schema, context too long): retrying won't help. */
-        BAD_REQUEST
+        BAD_REQUEST,
+        /**
+         * The model wrote a tool call its provider couldn't parse, and the provider failed the call instead of
+         * returning it (Ollama answers 500). Generation ran, so it may have been billed. The model can fix it: the
+         * workflow tells it the call couldn't be parsed and takes the turn again, as for any failed call.
+         */
+        MALFORMED_TOOL_CALL
     }
 
     private final Kind kind;

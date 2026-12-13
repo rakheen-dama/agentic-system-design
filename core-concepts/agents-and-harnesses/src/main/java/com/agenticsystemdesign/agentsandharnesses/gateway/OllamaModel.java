@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -41,10 +42,20 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>Wire notes: tool calls come back with parsed arguments and no id (the gateway assigns one). A tool result goes
  * back as {@code {role: tool, tool_name, content}}. {@code prompt_eval_cached_count} is the prefix-cache reuse.
  * {@code num_predict} is the reply cap; Ollama's MLX runner ignores {@code num_ctx}, so the app budgets the window.
+ * A tool call the model wrote but Ollama's parser couldn't read comes back as a 500 with the parser's error and no
+ * reply: that 500 alone is {@link Kind#MALFORMED_TOOL_CALL}, something the model can fix.
  */
 public class OllamaModel implements ModelAdapter {
 
     private static final JsonMapper JSON = JsonMapper.shared();
+
+    /**
+     * How a 500's error begins when Ollama couldn't parse the model's tool call (it logs "... tool call parsing
+     * failed" and sends the parser's error). qwen3.5's parser reads XML tool calls and fails with Go's
+     * {@code XML syntax error on line 3: element <function> closed by </parameter>} (seen live, Ollama 0.40.22);
+     * the template-based parser of older models with {@code error parsing tool call: raw='...', err=...}.
+     */
+    private static final List<String> TOOL_CALL_PARSE_ERRORS = List.of("XML syntax error", "error parsing tool call");
 
     private final RestClient http;
     private final String baseUrl;
@@ -169,12 +180,28 @@ public class OllamaModel implements ModelAdapter {
     }
 
     private static ModelCallException forStatus(int status, long retryAfterMillis, String body) {
+        Optional<String> parseError = status == 500 ? toolCallParseError(body) : Optional.empty();
+        if (parseError.isPresent()) {
+            return new ModelCallException(Kind.MALFORMED_TOOL_CALL, "Ollama could not parse the model's tool call ("
+                    + parseError.get() + ")", 0, null);
+        }
         Kind kind = switch (status) {
             case 429 -> Kind.RATE_LIMITED;
             case 503, 529 -> Kind.OVERLOADED; // Ollama answers 503 when its queue is full
             default -> status >= 500 ? Kind.SERVER_ERROR : Kind.BAD_REQUEST;
         };
         return new ModelCallException(kind, "Ollama returned " + status + ": " + body, retryAfterMillis, null);
+    }
+
+    /** The parser's error, if {@code body} is Ollama saying it couldn't parse the model's tool call. */
+    private static Optional<String> toolCallParseError(String body) {
+        try {
+            JsonNode reply = JSON.readTree(body);
+            String error = reply == null ? "" : reply.path("error").asString("");
+            return TOOL_CALL_PARSE_ERRORS.stream().anyMatch(error::startsWith) ? Optional.of(error) : Optional.empty();
+        } catch (JacksonException e) {
+            return Optional.empty();
+        }
     }
 
     private static long retryAfterMillis(HttpHeaders headers) {

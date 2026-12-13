@@ -38,4 +38,9 @@ public record ModelTurnRequest(String runId, int turn, int seq, int attempt, dou
         toolResults = toolResults == null ? List.of() : List.copyOf(toolResults);
         harnessNotes = harnessNotes == null ? List.of() : List.copyOf(harnessNotes);
     }
+
+    /** The seq of the model's reply: after the carried results and the notes (see above). */
+    public int replySeq() {
+        return seq + toolResults.size() + (harnessNotes.isEmpty() ? 0 : 1);
+    }
 }

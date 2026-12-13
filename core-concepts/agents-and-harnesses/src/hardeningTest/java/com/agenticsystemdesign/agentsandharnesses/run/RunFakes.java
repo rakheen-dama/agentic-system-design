@@ -142,7 +142,7 @@ final class RunFakes {
                 throw ApplicationFailure.newNonRetryableFailure("the script has " + turns.size() + " turns",
                         "ScriptOver");
             }
-            int seq = request.seq() + request.toolResults().size() + (request.harnessNotes().isEmpty() ? 0 : 1);
+            int seq = request.replySeq();
             return switch (turns.get(index)) {
                 case Reply reply -> turn(seq, request, reply);
                 case Fail fail -> throw fail(fail);

@@ -39,8 +39,9 @@ import org.springframework.beans.factory.annotation.Autowired;
  * that test for the command). Together the scenarios walk every path of the workflow code: parallel reads and a
  * refused call, a subagent (parent and child), verification NOT_FIXED, approval with a publish retried after a crash,
  * a base that moved (rebase, re-verify, a second approval), a cancellation while waiting, the hard deadline cutting
- * a model call short, the budget stopping a run after a model attempt the workflow retried, and a run that waited
- * for a slot and was cancelled during its model call.
+ * a model call short, the budget stopping a run after a model attempt the workflow retried, a tool call the model
+ * garbled past parsing (told, then repaired), and a run that waited for a slot and was cancelled during its model
+ * call.
  */
 @EnabledIfEnvironmentVariable(named = "RECORD_HISTORIES", matches = "true")
 class HistoryRecorder extends HarnessTestSupport {
@@ -50,7 +51,7 @@ class HistoryRecorder extends HarnessTestSupport {
     static final List<String> WORKFLOW_IDS = List.of("history.investigation", "history.subagent",
             "history.subagent~investigate-1", "history.not-fixed", "history.published-after-a-crash",
             "history.base-moved", "history.cancelled-while-waiting", "history.deadline", "history.budget",
-            "history.waited-for-a-slot");
+            "history.garbled", "history.waited-for-a-slot");
 
     private static final Path OUT = Path.of("src/hardeningTest/resources", FOLDER);
     private static final ScriptedModel.Script FIX = ScriptedModel.script()
@@ -138,6 +139,15 @@ class HistoryRecorder extends HarnessTestSupport {
         String budget = start("budget", Specs.maintainerTask("x", "ISSUE-101", Specs.limits(20, 180, 240, 0.0016)));
         assertThat(result(budget).status()).isEqualTo(RunOutcome.Status.BUDGET);
         save(budget);
+
+        // The model garbles a tool call past parsing (Ollama fails the request): the turn is charged and over, the
+        // model is told, and its next turn reads a file and finishes.
+        model.use(ScriptedModel.script().fails(ModelCallException.Kind.MALFORMED_TOOL_CALL)
+                .call("read_file", "{\"path\":\"src/shop/DiscountPolicy.java\"}")
+                .finishes("DiscountPolicy.rateFor returns 10 for SAVE10, not 0.10."));
+        String garbled = start("garbled", triagerTask(ToolName.READ_FILE, ToolName.FINISH_TASK));
+        assertThat(result(garbled).status()).isEqualTo(RunOutcome.Status.DONE);
+        save(garbled);
 
         // Both of ana's slots are taken (agent.admission.slots-per-requester: 2): the third run waits, retrying,
         // gets a slot when the others are cancelled, and is itself cancelled during its model call.

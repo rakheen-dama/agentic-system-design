@@ -30,6 +30,12 @@ final class Failures {
                 && FailureTypes.BUDGET_EXHAUSTED.equals(failure.getType());
     }
 
+    /** The model wrote a tool call its provider couldn't parse: a failed call the model can fix. */
+    static boolean malformedToolCall(Throwable e) {
+        return e instanceof ActivityFailure && e.getCause() instanceof ApplicationFailure failure
+                && FailureTypes.MODEL_TOOL_CALL_MALFORMED.equals(failure.getType());
+    }
+
     /** Another attempt may succeed: anything but a failure its activity marked final. */
     static boolean retryable(Throwable e) {
         return !(e.getCause() instanceof ApplicationFailure failure && failure.isNonRetryable());

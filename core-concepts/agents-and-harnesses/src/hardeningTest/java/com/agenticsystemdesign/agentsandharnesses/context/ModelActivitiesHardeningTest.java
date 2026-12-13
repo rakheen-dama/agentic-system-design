@@ -274,6 +274,31 @@ class ModelActivitiesHardeningTest {
         assertThat(order).filteredOn("called"::equals).hasSize(1);
     }
 
+    /**
+     * A tool call the provider couldn't parse is its own failure type, charged like any other, and leaves the record
+     * as the workflow expects: the carried notes written, no reply at the reply's seq (the next turn starts there).
+     */
+    @Test
+    void aToolCallTheProviderCouldNotParseIsTypedAsMalformedAndLeavesNoReply() {
+        String runId = newRunId();
+        ModelActivities model = activities(gateway((request, seq, attempt, charges) -> {
+            charges.usd += 0.002;
+            throw new ModelCallException(ModelCallException.Kind.MALFORMED_TOOL_CALL,
+                    "Ollama could not parse the model's tool call (XML syntax error on line 3)");
+        }));
+        records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
+        var request = turn(runId, 1, 1, List.of(), List.of("Time is nearly up."));
+
+        assertThatThrownBy(() -> model.nextTurn(request))
+                .cause().isInstanceOfSatisfying(ApplicationFailure.class, failure -> {
+                    assertThat(failure.getType()).isEqualTo(FailureTypes.MODEL_TOOL_CALL_MALFORMED);
+                    assertThat(failure.getDetails().get(Double.class)).isEqualTo(0.002);
+                });
+        assertThat(record.at(runId, 1)).get().extracting(RunRecord.Entry::role).isEqualTo(RunRecord.Role.HARNESS);
+        assertThat(request.replySeq()).isEqualTo(2);
+        assertThat(record.at(runId, request.replySeq())).isEmpty();
+    }
+
     @Test
     void anExhaustedBudgetABadRequestOrAHarnessBugIsFinalAndARefusalBeforeTheCallCostsNothing() {
         String budgetRun = newRunId();

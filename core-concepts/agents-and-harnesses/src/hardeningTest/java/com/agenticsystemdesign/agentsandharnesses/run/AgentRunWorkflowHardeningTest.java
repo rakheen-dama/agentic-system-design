@@ -314,6 +314,44 @@ class AgentRunWorkflowHardeningTest {
         assertThat(failed.reservedUsd()).isCloseTo(0.003, offset(1e-9));
     }
 
+    /**
+     * Seen live (WP8c): qwen3.5:4b garbled a tool call, Ollama failed the request (500, no reply), and three in a row
+     * ended a run as MODEL_FAILED. It is a failed call the model can fix: the attempt is charged as before, the turn
+     * is over, the model is told and takes the next one; the repair limit ends a model that keeps garbling.
+     */
+    @Test
+    void aToolCallTheModelGarbledIsAFailedCallItIsToldAboutAndTheRepairLimitEndsARunThatKeepsGarbling() {
+        var garbled = new RunFakes.Fail(FailureTypes.MODEL_TOOL_CALL_MALFORMED, false, 0.002);
+        env.model.script(calls(call("read_prod_logs", "{}")), garbled, finishes("done"));
+        RunOutcome repaired = result(env.start(investigation("garbled", limits(), ToolName.READ_FILE,
+                ToolName.FINISH_TASK)));
+
+        assertThat(repaired.status()).isEqualTo(Status.DONE);
+        assertThat(repaired.turns()).isEqualTo(3);
+        assertThat(repaired.reservedUsd()).isCloseTo(0.001 + 0.002 + 0.001, offset(1e-9));
+        assertThat(repaired.spendUsd()).isCloseTo(0.004, offset(1e-9));
+        List<ModelTurnRequest> asked = env.model.requests("garbled");
+        // Seqs: reply 1; the refusal's result 2, the garbled reply would have been 3; so the note is 3, the reply 4.
+        assertThat(asked).extracting(ModelTurnRequest::seq).containsExactly(1, 2, 3);
+        assertThat(asked).extracting(ModelTurnRequest::attempt).containsExactly(1, 1, 1);
+        assertThat(asked.get(2).toolResults()).isEmpty();
+        assertThat(asked.get(2).harnessNotes()).singleElement().asString()
+                .startsWith("Your last reply had a tool call that could not be parsed");
+        assertThat(asked.get(2).maxCostUsd()).isCloseTo(0.50 - 0.003, offset(1e-9));
+        assertThat(repaired.findings().notes()).anyMatch(n -> n.startsWith("model reply had a tool call that could "
+                + "not be parsed") && n.endsWith("charged $0.002000"));
+        env.assertReplays("garbled");
+
+        env.model.script(garbled, garbled, garbled, finishes("never asked"));
+        RunOutcome gaveUp = result(env.start(investigation("garbling", limits(), ToolName.READ_FILE,
+                ToolName.FINISH_TASK)));
+        assertThat(gaveUp.status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(gaveUp.summary()).isEqualTo("stopped: REPAIR_LIMIT");
+        assertThat(env.model.requests("garbling")).extracting(ModelTurnRequest::seq).containsExactly(1, 1, 2);
+        assertThat(gaveUp.reservedUsd()).isCloseTo(0.006, offset(1e-9));
+        env.assertReplays("garbling");
+    }
+
     @Test
     void theSameCallWithTheSameResultIsNudgedThenStoppedButTestsAfterAnEditAreProgress() {
         var runTests = call("run_tests", "{}");
@@ -458,7 +496,7 @@ class AgentRunWorkflowHardeningTest {
                 finishes("found it"));
         env.model.scriptSubagent(
                 calls(call("read_file", "{\"path\":\"src/shop/Checkout.java\"}"), call("edit_file", "{}")),
-                says("Checkout calls DiscountPolicy.apply twice, so the discount is taken twice from the total"));
+                says("Findings: Checkout calls DiscountPolicy.apply twice, so the discount is taken twice"));
         RunOutcome outcome = result(env.start(investigation("parent", RunTestEnvironment.with(limits(), 4, 60),
                 ToolName.READ_FILE,
                 ToolName.INVESTIGATE, ToolName.FINISH_TASK)));
@@ -481,6 +519,7 @@ class AgentRunWorkflowHardeningTest {
         // charged what the child spent (two turns at 0.001), not its whole 0.12 slice.
         HarnessResult findings = env.model.requests("parent").get(1).toolResults().getFirst();
         assertThat(findings.callId()).isEqualTo("call_1_1");
+        // The child labelled its answer itself (Claude did, live): the result carries one label, not two.
         assertThat(findings.text()).startsWith("Findings: Checkout calls DiscountPolicy.apply twice");
         assertThat(findings.text().length()).isLessThan(60 + 60);
         assertThat(outcome.spendUsd()).isCloseTo(0.10 + 0.002 + 0.001, offset(1e-9));
