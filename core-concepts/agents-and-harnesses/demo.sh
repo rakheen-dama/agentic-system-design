@@ -54,15 +54,27 @@ phase() { get "/runs/$1" | jq -r .phase; }
 # ── The app: a jar the script starts, restarts with other settings, and kills ─────────────────────────────
 jar() { ls "$MODULE"/build/libs/*.jar | grep -v -- '-plain' | head -1; }
 
+JAVA=""   # the java that runs the jar, found at the first start
+java_25() { # PATH's java if it is 25 or newer (the toolchain's version), else the Gradle toolchain's own launcher
+  local major launcher
+  major=$(java -version 2>&1 | sed -nE 's/.* version "([0-9]+).*/\1/p' | head -1) || major=0
+  if [[ ${major:-0} -ge 25 ]]; then command -v java; return; fi
+  launcher=$(cd "$ROOT" && ./gradlew -q :core-concepts:agents-and-harnesses:printJavaLauncher | tail -1) || launcher=
+  [[ -x $launcher ]] && { echo "$launcher"; return; }
+  echo "the app needs Java 25 or newer: java on PATH is ${major:-missing}, and Gradle's toolchain gave none" >&2
+  exit 1
+}
+
 app_running() { [[ -f $PID_FILE ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; }
 
 app_start() { # [--spring.args...]
   mkdir -p "$DEMO"
+  [[ -n $JAVA ]] || JAVA=$(java_25)
   note "starting the app ${*:-(default settings)}"
   [[ -f $APP_LOG ]] && mv -f "$APP_LOG" "$APP_LOG.prev"   # the ready check must not read the last run's log
   # exec: the background job *is* the JVM, so $! is its pid (what `crash` kills) and no shell lingers on our stdout
   # The demo's own endpoints (sandbox probe, teammate merge) exist only when turned on.
-  (cd "$MODULE" && exec nohup java -jar "$(jar)" --agent.demo-endpoints=true "$@" >"$APP_LOG" 2>&1 </dev/null) &
+  (cd "$MODULE" && exec nohup "$JAVA" -jar "$(jar)" --agent.demo-endpoints=true "$@" >"$APP_LOG" 2>&1 </dev/null) &
   echo $! >"$PID_FILE"
   echo "$AGENT_MODEL_PROVIDER $*" >"$ARGS_FILE"
   for _ in $(seq 1 120); do
@@ -192,8 +204,10 @@ retried_activities() {
 
 step_up() {
   say "Up: Postgres and Temporal's dev server (compose), the model (Ollama), the app"
-  curl -sf "${OLLAMA_BASE_URL:-http://localhost:11434}/api/tags" | jq -e --arg m "$MODEL" '.models[] | select(.name == $m)' >/dev/null \
-    || { echo "Ollama is not running or $MODEL is not pulled" >&2; exit 1; }
+  if [[ $AGENT_MODEL_PROVIDER == ollama ]]; then
+    curl -sf "${OLLAMA_BASE_URL:-http://localhost:11434}/api/tags" | jq -e --arg m "$MODEL" '.models[] | select(.name == $m)' >/dev/null \
+      || { echo "Ollama is not running or $MODEL is not pulled" >&2; exit 1; }
+  fi
   compose up -d --wait
   (cd "$ROOT" && ./gradlew -q :core-concepts:agents-and-harnesses:bootJar)
   app_with

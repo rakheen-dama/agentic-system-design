@@ -33,6 +33,13 @@ dependencies {
     testImplementation("org.awaitility:awaitility")
 }
 
+// demo.sh runs the app jar with this launcher when the java on PATH is older than the toolchain's (Java 25).
+tasks.register("printJavaLauncher") {
+    description = "Prints the path of the Java toolchain's launcher."
+    val launcher = javaToolchains.launcherFor(java.toolchain)
+    doLast { println(launcher.get().executablePath.asFile.absolutePath) }
+}
+
 // ── Hardening tests ───────────────────────────────────────────────────
 // src/test is the lesson: a short path of tests a reader learns from. Regression guards for hardening fixes
 // (races, links, ways to fake a verdict) live apart in src/hardeningTest, in the same packages so they can reach
