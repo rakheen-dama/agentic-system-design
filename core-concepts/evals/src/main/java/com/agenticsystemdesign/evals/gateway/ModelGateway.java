@@ -52,7 +52,7 @@ public class ModelGateway {
             try {
                 ModelResponse response = adapter.complete(request);
                 priced = response.withCost(prices.cost(response.model(), response.usage()));
-                budget.settle(request.runId(), worstCase, priced.usage(), priced.costUsd());
+                budget.settle(request.runId(), worstCase, priced.costUsd());
             } catch (ModelException e) {
                 // A call that may have been billed (it timed out after sending) is charged its worst case, so a
                 // retry can't spend the same allowance again. One refused outright costs nothing.

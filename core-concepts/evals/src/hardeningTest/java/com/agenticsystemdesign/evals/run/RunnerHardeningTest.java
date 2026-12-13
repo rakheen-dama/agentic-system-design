@@ -69,7 +69,7 @@ class RunnerHardeningTest {
 
     @Test
     void whileOneRunnerHoldsARunASecondDoesNothing() {
-        EvalRun run = runner.create(new RunSpec("two runners", List.of("v1-baseline"), 1, null,
+        EvalRun run = runner.create(new RunSpec("two runners", List.of("v1-baseline"), 1,
                 List.of("declined-refund", "final-sale"), false, null));
 
         try (RunLock.Held first = lock.tryAcquire(run.runId()).orElseThrow()) {
@@ -91,7 +91,7 @@ class RunnerHardeningTest {
     @Test
     void aResumedGradingPhaseCastsOnlyTheMissingVotes() {
         ScriptedModel judge = ScriptedSupport.judgeFromEvidence(registry);
-        EvalRun run = runner.create(new RunSpec("judge resume", List.of("v1-baseline"), 1, null,
+        EvalRun run = runner.create(new RunSpec("judge resume", List.of("v1-baseline"), 1,
                 List.of("declined-refund", "final-sale"), true, null));
         assertThat(runner.execute(run.runId())).isEqualTo(EvalRunner.Execution.RAN);
         assertThat(judge.received()).hasSize(2 * 3);
@@ -124,7 +124,7 @@ class RunnerHardeningTest {
                 seeded.body().message(), new Fixture(day, f.orders(), f.declineOrderIds()), seeded.body().expected());
         StoredCase admitted = cases.admit(body, new Provenance("curated", "test", "reviewer", Instant.now(), null),
                 Split.TUNING);
-        EvalRun run = runner.create(new RunSpec("world changed", List.of("v1-baseline"), 1, null, List.of(caseId),
+        EvalRun run = runner.create(new RunSpec("world changed", List.of("v1-baseline"), 1, List.of(caseId),
                 false, null));
         try {
             // A back-dated returns-window version, published after the case was reviewed, changes what was in

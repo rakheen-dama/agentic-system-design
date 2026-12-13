@@ -12,7 +12,6 @@ import com.agenticsystemdesign.evals.run.EvalRun.Status;
 import com.agenticsystemdesign.evals.shop.LedgerEntry;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -76,7 +75,7 @@ public class Runs {
         return jdbc.sql("""
                         select run_id, name, eval_set_version, cases::text as cases, versions::text as versions,
                                trials, judge::text as judge, status, budget_usd::float8 as budget_usd,
-                               spent_usd::float8 as spent_usd, incomplete_reason, created_at, finished_at
+                               spent_usd::float8 as spent_usd, incomplete_reason
                         from eval_runs where run_id = ?""")
                 .param(runId).query(Runs::run).optional();
     }
@@ -264,12 +263,10 @@ public class Runs {
 
     private static EvalRun run(ResultSet rs, int i) throws SQLException {
         String judge = rs.getString("judge");
-        Timestamp finished = rs.getTimestamp("finished_at");
         return new EvalRun(rs.getString("run_id"), rs.getString("name"), rs.getString("eval_set_version"),
                 JSON.readValue(rs.getString("cases"), CASES), JSON.readValue(rs.getString("versions"), VERSIONS),
                 rs.getInt("trials"), judge == null ? null : JSON.readValue(judge, JudgeVersion.class),
                 Status.valueOf(rs.getString("status")), rs.getDouble("budget_usd"), rs.getDouble("spent_usd"),
-                rs.getString("incomplete_reason"), rs.getTimestamp("created_at").toInstant(),
-                finished == null ? null : finished.toInstant());
+                rs.getString("incomplete_reason"));
     }
 }

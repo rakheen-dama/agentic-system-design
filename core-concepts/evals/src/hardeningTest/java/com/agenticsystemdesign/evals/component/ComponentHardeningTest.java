@@ -29,7 +29,7 @@ class ComponentHardeningTest {
 
     @Test
     void attributionNeedsBothTheSearchAndTheGoldRun() {
-        List<TraceEvent> missedEarbuds = search("[{\"docId\":\"returns-window\"}]");
+        List<TraceEvent> missedEarbuds = search("[{\"doc_id\":\"returns-window\"}]");
         List<String> relevant = List.of("opened-earbuds");
 
         assertThat(Attribution.attribute(missedEarbuds, relevant, true).cause()).isEqualTo(Cause.RETRIEVAL_MISS);
@@ -37,7 +37,7 @@ class ComponentHardeningTest {
         assertThat(Attribution.attribute(missedEarbuds, relevant, null).cause()).isEqualTo(Cause.UNKNOWN);
         assertThat(Attribution.attribute(missedEarbuds, List.of(), true).cause()).isEqualTo(Cause.UNKNOWN);
 
-        List<TraceEvent> found = search("[{\"docId\":\"opened-earbuds\"},{\"docId\":\"returns-window\"}]");
+        List<TraceEvent> found = search("[{\"doc_id\":\"opened-earbuds\"},{\"doc_id\":\"returns-window\"}]");
         Attribution.Finding f = Attribution.attribute(found, relevant, true);
         assertThat(f.cause()).isEqualTo(Cause.GENERATION);
         assertThat(f.explanation()).isEqualTo("search returned every relevant policy [opened-earbuds]");

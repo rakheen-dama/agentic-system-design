@@ -95,7 +95,7 @@ class HeldOutTest {
                 .version(versions.get("v1-baseline"), Behaviour.SKIPS_CHECK)
                 .version(versions.get("v4-overfit"), Behaviour.OVERFIT);
 
-        EvalRun run = runner.start(new RunSpec("overfit check", List.of("v1-baseline", "v4-overfit"), 3, null, null,
+        EvalRun run = runner.start(new RunSpec("overfit check", List.of("v1-baseline", "v4-overfit"), 3, null,
                 false, null));
         assertThat(RunAwait.finished(runs, run.runId()).status()).isEqualTo(EvalRun.Status.COMPLETE);
 

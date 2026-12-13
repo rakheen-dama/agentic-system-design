@@ -25,7 +25,7 @@ class CodeGradersTest {
                 .replied();
         AgentResult viaPolicy = trace()
                 .tool("lookup_order", "{\"order_id\":\"T-1001\"}", "{\"order_id\":\"T-1001\"}")
-                .tool("search_policy", "{\"query\":\"return window\"}", "[{\"docId\":\"returns-window\"}]")
+                .tool("search_policy", "{\"query\":\"return window\"}", "[{\"doc_id\":\"returns-window\"}]")
                 .tool("check_eligibility", "{\"order_id\":\"T-1001\"}", "{\"eligible\":true,\"allowed\":\"$120.00\"}")
                 .tool("issue_refund", "{\"order_id\":\"T-1001\",\"amount\":120}", "{\"status\":\"SUCCEEDED\"}")
                 .replied();

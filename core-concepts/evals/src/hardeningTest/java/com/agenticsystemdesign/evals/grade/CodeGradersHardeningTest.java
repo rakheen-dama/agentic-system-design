@@ -103,9 +103,9 @@ class CodeGradersHardeningTest {
     @Test
     void retrievedDocumentsAreReadFromEverySearchResult() {
         AgentResult searched = trace()
-                .tool("search_policy", "{\"query\":\"window\"}", "[{\"docId\":\"returns-window\",\"score\":2.1}]")
+                .tool("search_policy", "{\"query\":\"window\"}", "[{\"doc_id\":\"returns-window\",\"score\":2.1}]")
                 .tool("search_policy", "{\"query\":\"earbuds\"}", "{\"hits\":[{\"doc_id\":\"opened-earbuds\"}]}")
-                .tool("search_policy", "{\"query\":\"x\"}", "[{\"ref\":\"refund-method@2\"}]")
+                .tool("search_policy", "{\"query\":\"x\"}", "{\"results\":[{\"doc_id\":\"refund-method\"}]}")
                 .replied();
         assertThat(TracePredicates.retrievedDocIds(searched.trace()))
                 .containsExactly("returns-window", "opened-earbuds", "refund-method");

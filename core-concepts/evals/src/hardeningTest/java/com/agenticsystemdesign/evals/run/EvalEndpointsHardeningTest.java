@@ -54,7 +54,7 @@ class EvalEndpointsHardeningTest {
 
         String body = mvc.perform(post("/evals/runs").contentType(MediaType.APPLICATION_JSON).content("""
                         {"name": "http", "versions": ["v1-baseline", "v2-payment-result"], "trials": 1,
-                         "splits": ["TUNING"], "caseIds": ["declined-refund", "final-sale"]}"""))
+                         "caseIds": ["declined-refund", "final-sale"]}"""))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.status").value("RUNNING"))
                 .andExpect(jsonPath("$.judge").doesNotExist())

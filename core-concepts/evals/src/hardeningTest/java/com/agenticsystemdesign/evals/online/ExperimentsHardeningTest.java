@@ -42,7 +42,7 @@ class ExperimentsHardeningTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(experiments.active().orElseThrow().experimentId()).isEqualTo(second.experimentId());
 
-        experiments.stop(second.experimentId());
+        jdbc.sql("update experiments set active = false").update(); // no experiment: the default version
         seeder.seed();
         VersionRouter.Route route = router.route("c-ada");
         assertThat(route.experimentId()).isNull();

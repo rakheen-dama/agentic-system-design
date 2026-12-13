@@ -71,7 +71,7 @@ class EvalSetTest {
 
         // The bulk draft looks plausible. It isn't in the set, so it can't run; its review rejects it.
         assertThat(drafts.pending()).extracting(Drafts.Draft::draftId).contains("draft-refund-40-days");
-        assertThatThrownBy(() -> runner.start(new RunSpec("draft", List.of("v1-baseline"), 1, null,
+        assertThatThrownBy(() -> runner.start(new RunSpec("draft", List.of("v1-baseline"), 1,
                 List.of("refund-40-days"), false, null)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("not in the eval set: [refund-40-days] (only reviewed, admitted cases run)");
@@ -112,7 +112,7 @@ class EvalSetTest {
 
         // Its trial runs on its date: eligible, 45 days after delivery under the 60-day window.
         ScriptedSupport.agent(registry);
-        EvalRun run = runner.start(new RunSpec("pinned policy", List.of("v1-baseline"), 1, null,
+        EvalRun run = runner.start(new RunSpec("pinned policy", List.of("v1-baseline"), 1,
                 List.of("pinned-60-day-window"), false, null));
         assertThat(RunAwait.finished(runs, run.runId()).status()).isEqualTo(EvalRun.Status.COMPLETE);
         assertThat(run.cases()).singleElement().satisfies(c -> {

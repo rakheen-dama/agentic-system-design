@@ -4,7 +4,6 @@ import com.agenticsystemdesign.evals.agent.SystemVersion;
 import com.agenticsystemdesign.evals.evalset.Category;
 import com.agenticsystemdesign.evals.evalset.Split;
 import com.agenticsystemdesign.evals.grade.JudgeVersion;
-import java.time.Instant;
 import java.util.List;
 
 /**
@@ -16,7 +15,7 @@ import java.util.List;
  */
 public record EvalRun(String runId, String name, String evalSetVersion, List<FrozenCase> cases,
                       List<SystemVersion> versions, int trials, JudgeVersion judge, Status status, double budgetUsd,
-                      double spentUsd, String incompleteReason, Instant createdAt, Instant finishedAt) {
+                      double spentUsd, String incompleteReason) {
 
     public enum Status {
         /** Trials are being run. */

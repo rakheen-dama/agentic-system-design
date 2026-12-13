@@ -1,6 +1,5 @@
 package com.agenticsystemdesign.evals.budget;
 
-import com.agenticsystemdesign.evals.gateway.ModelResponse.Usage;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -66,10 +65,10 @@ public class RunBudget {
         }
     }
 
-    /** A call finished: release its reservation and record what it actually used. */
-    public void settle(String runId, double reservedUsd, Usage usage, double costUsd) {
+    /** A call finished: release its reservation and charge what it actually cost. */
+    public void settle(String runId, double reservedUsd, double costUsd) {
         runs.computeIfPresent(runId, (id, run) -> {
-            run.settle(reservedUsd, usage, costUsd);
+            run.release(reservedUsd, costUsd);
             return run;
         });
     }
@@ -79,38 +78,22 @@ public class RunBudget {
      * worst case when the provider may already have billed for part of a reply.
      */
     public void fail(String runId, double reservedUsd, double chargeUsd) {
-        runs.computeIfPresent(runId, (id, run) -> {
-            run.fail(reservedUsd, chargeUsd);
-            return run;
-        });
-    }
-
-    /** Adds a sub-run's spend to its parent, so the parent's totals and remaining budget include it. */
-    public void chargeFromSubRun(String runId, double costUsd) {
-        run(runId).charge(costUsd);
+        settle(runId, reservedUsd, chargeUsd);
     }
 
     public Optional<RunTotals> totals(String runId) {
         return Optional.ofNullable(runs.get(runId)).map(Run::totals);
     }
 
-    private Run run(String runId) {
-        Run existing = runs.get(runId);
-        return existing != null ? existing : add(new Run(runId, defaultBudgetUsd, defaultMaxSteps));
-    }
-
     /**
      * Adds a run unless one with its id exists (that one is kept, limits and all), then forgets the oldest idle runs
      * past {@link #MAX_RUNS}. Eviction happens after the insert, never inside it.
      */
-    private Run add(Run run) {
-        Run prior = runs.putIfAbsent(run.id, run);
-        if (prior != null) {
-            return prior;
+    private void add(Run run) {
+        if (runs.putIfAbsent(run.id, run) == null) {
+            order.add(run.id);
+            evictIdle();
         }
-        order.add(run.id);
-        evictIdle();
-        return run;
     }
 
     /** Forgets the oldest runs past {@link #MAX_RUNS}, but never one with a call in flight. */
@@ -129,9 +112,8 @@ public class RunBudget {
     }
 
     /** What a run has used so far, against its limits. */
-    public record RunTotals(String runId, int calls, int failedCalls, long inputTokens, long outputTokens,
-                            long cachedInputTokens, long reasoningTokens, double costUsd, double inFlightUsd,
-                            double budgetUsd, int maxSteps) { }
+    public record RunTotals(String runId, int calls, double costUsd, double inFlightUsd, double budgetUsd,
+                            int maxSteps) { }
 
     private static final class Run {
 
@@ -139,11 +121,6 @@ public class RunBudget {
         private final double budgetUsd;
         private final int maxSteps;
         private int calls;
-        private int failedCalls;
-        private long inputTokens;
-        private long outputTokens;
-        private long cachedInputTokens;
-        private long reasoningTokens;
         private double costUsd;
         private double inFlightUsd;
 
@@ -164,28 +141,14 @@ public class RunBudget {
             inFlightUsd += worstCaseUsd;
         }
 
-        synchronized void settle(double reservedUsd, Usage u, double cost) {
+        /** Releases a reservation and charges what the call cost (settled or failed alike). */
+        synchronized void release(double reservedUsd, double chargeUsd) {
             inFlightUsd = Math.max(0, inFlightUsd - reservedUsd);
-            inputTokens += u.inputTokens();
-            outputTokens += u.outputTokens();
-            cachedInputTokens += u.cachedInputTokens();
-            reasoningTokens += u.reasoningTokens();
-            costUsd += cost;
-        }
-
-        synchronized void fail(double reservedUsd, double chargeUsd) {
-            inFlightUsd = Math.max(0, inFlightUsd - reservedUsd);
-            failedCalls++;
             costUsd += chargeUsd;
         }
 
-        synchronized void charge(double usd) {
-            costUsd += usd;
-        }
-
         synchronized RunTotals totals() {
-            return new RunTotals(id, calls, failedCalls, inputTokens, outputTokens, cachedInputTokens,
-                    reasoningTokens, costUsd, inFlightUsd, budgetUsd, maxSteps);
+            return new RunTotals(id, calls, costUsd, inFlightUsd, budgetUsd, maxSteps);
         }
     }
 }

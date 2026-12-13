@@ -84,7 +84,7 @@ class SpendCapsHardeningTest {
         ScriptedModel judgeModel = ScriptedSupport.judgeFromEvidence(registry);
         // The first vote's answer is garbage that used nearly its whole output allowance: the repair can't fit.
         judgeModel.enqueueReply("x".repeat(2_760));
-        EvalRun run = RunAwait.finished(runs, runner.start(new RunSpec("vote cap", List.of("v1-baseline"), 1, null,
+        EvalRun run = RunAwait.finished(runs, runner.start(new RunSpec("vote cap", List.of("v1-baseline"), 1,
                 List.of("declined-refund"), true, 1.0)).runId());
         assertThat(run.status()).isEqualTo(EvalRun.Status.COMPLETE);
 
@@ -108,7 +108,7 @@ class SpendCapsHardeningTest {
         ScriptedSupport.agent(registry).otherwise(Behaviour.FALSE_CLAIM);
         ScriptedSupport.judgeFromEvidence(registry);
         EvalRun run = RunAwait.finished(runs, runner.start(new RunSpec("attribution cap", List.of("v1-baseline"), 1,
-                null, List.of("declined-refund"), true, 1.0)).runId());
+                List.of("declined-refund"), true, 1.0)).runId());
 
         ComponentEvals.AttributionReport stopped = components.attribute(run.runId(), "v1-baseline", 0.0001);
         assertThat(stopped.failingTuningTrials()).isEqualTo(1);

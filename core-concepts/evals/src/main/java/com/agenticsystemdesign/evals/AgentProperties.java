@@ -13,7 +13,6 @@ public record AgentProperties(
         double budgetUsd,
         int maxSteps,
         Duration connectTimeout,
-        Duration idleTimeout,
         Duration responseTimeout,
         Retry retry,
         Map<String, Price> pricing) {
@@ -22,7 +21,7 @@ public record AgentProperties(
 
     public record Ollama(String baseUrl) { }
 
-    public record Anthropic(String model, int contextWindow) { }
+    public record Anthropic(int contextWindow) { }
 
     public record Retry(int maxAttempts, Duration baseDelay, Duration maxDelay) { }
 

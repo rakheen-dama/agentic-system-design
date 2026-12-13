@@ -17,9 +17,6 @@ import tools.jackson.databind.json.JsonMapper;
  * A model that answers from a script: the smoke tests (and CI) never call a real model. A test queues the
  * replies, tool calls or failures it needs, in order; when the queue is empty, the fallback responder answers.
  * Every request is kept, so a test can check exactly what was sent.
- *
- * <p>It also imitates a provider's prefix cache, so the cache lessons can be smoke-tested: the cached part of a
- * request is the run of leading messages (and the tool list) identical to the previous request's.
  */
 public class ScriptedModel implements ModelAdapter {
 
@@ -29,7 +26,6 @@ public class ScriptedModel implements ModelAdapter {
     private final List<ModelRequest> received = new CopyOnWriteArrayList<>();
     private final AtomicInteger callIds = new AtomicInteger();
     private volatile Function<ModelRequest, ModelResponse> fallback = request -> reply("(scripted reply)");
-    private volatile ModelRequest previous;
     private final int contextWindow;
 
     public ScriptedModel(int contextWindow) {
@@ -79,7 +75,6 @@ public class ScriptedModel implements ModelAdapter {
     public void reset() {
         script.clear();
         received.clear();
-        previous = null;
         fallback = request -> reply("(scripted reply)");
     }
 
@@ -102,39 +97,11 @@ public class ScriptedModel implements ModelAdapter {
         received.add(request);
         ModelResponse response = (step != null ? step : fallback).apply(request);
         int input = TokenEstimator.estimate(request.messages()) + TokenEstimator.estimateTools(request.tools(),
-                DEFAULT_CHARS);
-        int cached = cachedPrefix(previous, request);
-        previous = request;
+                TokenEstimator.DEFAULT_CHARS_PER_TOKEN);
         return new ModelResponse(response.provider(), response.model(), response.content(), response.reasoning(),
                 response.toolCalls(), response.finishReason(),
-                new Usage(input, response.usage().outputTokens(), cached, 0, response.usage().reasoningTokens()),
+                new Usage(input, response.usage().outputTokens(), 0, 0, response.usage().reasoningTokens()),
                 response.timings(), 0);
-    }
-
-    private static final double DEFAULT_CHARS = TokenEstimator.DEFAULT_CHARS_PER_TOKEN;
-
-    /** Tokens of the leading messages this request shares with the last one; none if the tool list changed. */
-    static int cachedPrefix(ModelRequest before, ModelRequest now) {
-        if (before == null || !before.tools().equals(now.tools())) {
-            return 0;
-        }
-        int cached = TokenEstimator.estimateTools(now.tools(), DEFAULT_CHARS);
-        int n = Math.min(before.messages().size(), now.messages().size());
-        for (int i = 0; i < n; i++) {
-            Message a = before.messages().get(i);
-            Message b = now.messages().get(i);
-            if (!sameRendered(a, b)) {
-                break;
-            }
-            cached += TokenEstimator.estimate(b, DEFAULT_CHARS);
-        }
-        return cached;
-    }
-
-    /** What the model sees: the section tag is ours, not the model's, so it doesn't count. */
-    private static boolean sameRendered(Message a, Message b) {
-        return a.role() == b.role() && a.content().equals(b.content()) && a.toolCalls().equals(b.toolCalls())
-                && java.util.Objects.equals(a.toolCallId(), b.toolCallId());
     }
 
     public static ModelResponse reply(String content) {

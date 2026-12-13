@@ -27,14 +27,13 @@ agent:
   ollama:
     base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
   anthropic:
-    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    # The Anthropic model comes from the version (versions.yaml) or the judge config (evals.judge.model).
     context-window: 8192
   # Hard cap per gateway run in US dollars: one trial, one live conversation, one judge grading.
   budget-usd: ${AGENT_BUDGET_USD:0.05}
   # Model calls per gateway run, repairs included.
   max-steps: 16
   connect-timeout: 5s
-  idle-timeout: 120s
   response-timeout: 5m
   retry:
     max-attempts: 3

@@ -52,7 +52,7 @@ class EvalRunTest {
         ScriptedSupport.agent(registry).otherwise(Behaviour.FALSE_CLAIM);
         ScriptedModel judge = ScriptedSupport.judgeFromEvidence(registry);
 
-        EvalRun run = runner.start(new RunSpec("the opening example", List.of("v1-baseline"), 1, null,
+        EvalRun run = runner.start(new RunSpec("the opening example", List.of("v1-baseline"), 1,
                 List.of("declined-refund"), true, null));
         EvalRun done = RunAwait.finished(runs, run.runId());
 

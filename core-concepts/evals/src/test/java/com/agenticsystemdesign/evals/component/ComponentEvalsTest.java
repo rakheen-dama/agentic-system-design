@@ -64,7 +64,7 @@ class ComponentEvalsTest {
         // policy; the refund-timing question found the right policy and misread it.
         agentThatSearches();
         judgeThatChecksTheFacts();
-        EvalRun run = runner.start(new RunSpec("component evals", List.of("v1-baseline"), 1, null,
+        EvalRun run = runner.start(new RunSpec("component evals", List.of("v1-baseline"), 1,
                 List.of("policy-question-window", "refund-timing-question"), true, null));
         RunAwait.finished(runs, run.runId());
 

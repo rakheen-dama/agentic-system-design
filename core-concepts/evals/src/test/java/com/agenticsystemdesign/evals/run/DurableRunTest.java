@@ -117,7 +117,7 @@ class DurableRunTest {
 
         // 2 versions x 4 cases x 2 trials = 16 planned. The process dies after 5.
         agent.dieAfter = 5;
-        EvalRun run = runner.start(new RunSpec("durable", List.of("v1-baseline", "v2-payment-result"), 2, null,
+        EvalRun run = runner.start(new RunSpec("durable", List.of("v1-baseline", "v2-payment-result"), 2,
                 CASES, false, null));
         // The crash is an uncaught Error on the runner's thread: let it end that thread, as it would the process.
         await().dontCatchUncaughtExceptions().until(() -> agent.died);
@@ -142,7 +142,7 @@ class DurableRunTest {
 
         // A run that can afford one trial's reservation: one trial, then INCOMPLETE, and the gate won't decide.
         EvalRun small = runner.start(new RunSpec("tiny budget", List.of("v1-baseline", "v2-payment-result"), 2,
-                null, CASES, false, 0.05001));
+                CASES, false, 0.05001));
         EvalRun stopped = RunAwait.finished(runs, small.runId());
         assertThat(stopped.status()).isEqualTo(EvalRun.Status.INCOMPLETE);
         assertThat(stopped.incompleteReason()).startsWith("budget: reserving $0.0500 for the next trial")

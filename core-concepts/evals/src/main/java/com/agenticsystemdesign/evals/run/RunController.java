@@ -20,7 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
  * Eval runs over HTTP:
  * <ul>
  *   <li>{@code POST /evals/runs}: create a run and start it in the background (202);</li>
- *   <li>{@code GET /evals/runs/{id}}: its status, spend and progress; {@code POST .../resume} carries it on;</li>
+ *   <li>{@code GET /evals/runs/{id}}: its status, spend and progress;</li>
  *   <li>{@code GET /evals/runs/{id}/trials?caseId=}: trials of TUNING cases. A HELD_OUT case is 403: its details
  *       are read only through the reveal endpoint, which spends it.</li>
  * </ul>
@@ -56,14 +56,6 @@ class RunController {
     @PostMapping("/evals/runs")
     ResponseEntity<RunView> start(@RequestBody RunSpec spec) {
         EvalRun run = runner.start(spec);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(RunView.of(run, runs.progress(run)));
-    }
-
-    /** Carries on with a run that stopped on an error (one the budget ended stays INCOMPLETE). */
-    @PostMapping("/evals/runs/{runId}/resume")
-    ResponseEntity<RunView> resume(@PathVariable String runId) {
-        EvalRun run = load(runId);
-        runner.resume(runId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(RunView.of(run, runs.progress(run)));
     }
 

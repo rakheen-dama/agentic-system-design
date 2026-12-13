@@ -23,7 +23,6 @@ import com.agenticsystemdesign.evals.shop.PolicyDoc;
 import com.agenticsystemdesign.evals.shop.PolicyLibrary;
 import com.agenticsystemdesign.evals.shop.World;
 import com.agenticsystemdesign.evals.shop.Worlds;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -149,7 +148,7 @@ public class EvalRunner implements DisposableBean {
         JudgeVersion judgeVersion = spec.judge() ? judge.current() : null;
         String name = spec.name() == null || spec.name().isBlank() ? "eval run" : spec.name();
         EvalRun run = new EvalRun(newRunId(), name, cases.setVersion(chosen), frozen, versions, trials,
-                judgeVersion, Status.RUNNING, budget, 0, null, Instant.now(), null);
+                judgeVersion, Status.RUNNING, budget, 0, null);
         runs.create(run);
         return run;
     }
@@ -167,10 +166,9 @@ public class EvalRunner implements DisposableBean {
         }
         List<StoredCase> chosen = active.stream()
                 .filter(c -> spec.caseIds().isEmpty() || spec.caseIds().contains(c.caseId()))
-                .filter(c -> spec.splits().isEmpty() || spec.splits().contains(c.split()))
                 .toList();
         if (chosen.isEmpty()) {
-            throw new IllegalArgumentException("no active case matches the run's splits and case ids");
+            throw new IllegalArgumentException("no active case matches the run's case ids");
         }
         return chosen;
     }

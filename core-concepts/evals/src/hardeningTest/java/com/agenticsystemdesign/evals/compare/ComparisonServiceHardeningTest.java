@@ -80,7 +80,7 @@ class ComparisonServiceHardeningTest {
     }
 
     private EvalRun runFor(String name, String version, String caseId) {
-        EvalRun run = runner.start(new RunSpec(name, List.of(version), 1, null, List.of(caseId), false, null));
+        EvalRun run = runner.start(new RunSpec(name, List.of(version), 1, List.of(caseId), false, null));
         return RunAwait.finished(runs, run.runId());
     }
 

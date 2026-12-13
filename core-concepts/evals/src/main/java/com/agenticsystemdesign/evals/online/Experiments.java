@@ -75,11 +75,6 @@ public class Experiments {
         return get(experimentId).orElseThrow();
     }
 
-    /** Stops an experiment: new conversations go to the baseline version outside any experiment. */
-    public void stop(String experimentId) {
-        jdbc.sql("update experiments set active = false where experiment_id = ?").param(experimentId).update();
-    }
-
     public Optional<Experiment> active() {
         return jdbc.sql(SELECT + " where active").query((rs, n) -> experiment(rs)).optional();
     }

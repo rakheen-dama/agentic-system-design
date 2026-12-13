@@ -1,6 +1,5 @@
 package com.agenticsystemdesign.evals.online;
 
-import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -55,13 +54,6 @@ class OnlineController {
             throw new IllegalArgumentException("candidatePct is required");
         }
         return ExperimentView.of(experiments.setCandidatePct(id, r.candidatePct()));
-    }
-
-    @PostMapping("/online/experiments/{id}/stop")
-    ExperimentView stop(@PathVariable String id) {
-        experiments.stop(id);
-        return ExperimentView.of(experiments.get(id).orElseThrow(() -> new NoSuchElementException("no experiment "
-                + id)));
     }
 
     @GetMapping("/online/experiments/{id}/metrics")

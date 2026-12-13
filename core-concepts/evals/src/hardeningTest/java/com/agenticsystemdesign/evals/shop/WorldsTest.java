@@ -30,6 +30,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @EvalsTest
 class WorldsTest {
 
+    private static final LocalDate TODAY = LocalDate.parse("2026-12-13");
+
     @Autowired
     Worlds worlds;
 
@@ -78,7 +80,7 @@ class WorldsTest {
         String orderId = liveOrder("c-ada", false);
         String conversation = "conv-" + UUID.randomUUID();
         SystemVersion v1 = versions.get("v1-baseline");
-        World shadow = worlds.shadow(conversation, v1.id());
+        World shadow = worlds.shadow(conversation, v1.id(), snapshot("c-ada", orderId), TODAY);
         assertThat(shadow.payments()).isInstanceOf(DryRunPayments.class);
 
         ScriptedModel model = registry.scripted(v1.model().model());
@@ -102,10 +104,9 @@ class WorldsTest {
     @Test
     void aShadowsOwnRefundShowsInItsOrdersSoTheGuardRefusesASecondAsItWouldLive() {
         String orderId = liveOrder("c-ada", false);
-        Order seen = worlds.live("probe").orders().find("c-ada", orderId).orElseThrow();
         String conversation = "conv-" + UUID.randomUUID();
         SystemVersion v1 = versions.get("v1-baseline");
-        World shadow = worlds.shadow(conversation, v1.id(), List.of(seen), LocalDate.parse("2026-12-13"));
+        World shadow = worlds.shadow(conversation, v1.id(), snapshot("c-ada", orderId), TODAY);
 
         ScriptedModel model = registry.scripted(v1.model().model());
         model.reset();
@@ -123,7 +124,7 @@ class WorldsTest {
         assertThat(shadow.payments().ledger()).extracting(LedgerEntry::status).containsExactly(Status.SIMULATED);
         // Only in that shadow world: the live order and a fresh shadow of the same snapshot still read DELIVERED.
         assertThat(liveStatus(orderId)).isEqualTo("DELIVERED");
-        assertThat(worlds.shadow("conv-other", v1.id(), List.of(seen), LocalDate.parse("2026-12-13")).orders()
+        assertThat(worlds.shadow("conv-other", v1.id(), snapshot("c-ada", orderId), TODAY).orders()
                 .find("c-ada", orderId).orElseThrow().status()).isEqualTo(Order.OrderStatus.DELIVERED);
     }
 
@@ -131,7 +132,7 @@ class WorldsTest {
     void aShadowRefundToAClosedCardIsDeclinedAsTheLiveProviderWould() {
         String closedCard = liveOrder("c-kai", true);
         String conversation = "conv-" + UUID.randomUUID();
-        World shadow = worlds.shadow(conversation, "v-test");
+        World shadow = worlds.shadow(conversation, "v-test", snapshot("c-kai", closedCard), TODAY);
 
         LedgerEntry entry = shadow.payments().refund(closedCard, 12_000);
         assertThat(entry.status()).isEqualTo(Status.DECLINED);
@@ -165,6 +166,11 @@ class WorldsTest {
     }
 
     /** A live order of this test's own: delivered 2026-12-02, $120.00, within today's window. */
+    /** The live order as a conversation would snapshot it when it starts: what a shadow run reads. */
+    private List<Order> snapshot(String customerId, String orderId) {
+        return List.of(worlds.live("probe").orders().find(customerId, orderId).orElseThrow());
+    }
+
     private String liveOrder(String customerId, boolean cardClosed) {
         String orderId = "X-" + UUID.randomUUID().toString().substring(0, 8);
         jdbc.sql("""

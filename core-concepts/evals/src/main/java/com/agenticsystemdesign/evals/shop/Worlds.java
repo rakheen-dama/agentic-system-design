@@ -40,19 +40,12 @@ public class Worlds {
         return new LiveWorld(props.shop().today(), store, jdbc, tx, conversationId);
     }
 
-    /** Live reads; payments only record what would have been refunded (see {@link DryRunPayments}). */
-    public World shadow(String conversationId, String versionId) {
-        return shadow(props.shop().today(), store, conversationId, versionId);
-    }
-
-    /** A shadow world that sees what a live conversation saw when it started: its snapshot orders and date. */
+    /**
+     * A shadow world that sees what a live conversation saw when it started (its snapshot of the orders, its date)
+     * with the live policies; payments only record what would have been refunded (see {@link DryRunPayments}).
+     */
     public World shadow(String conversationId, String versionId, List<Order> snapshotOrders, LocalDate asOf) {
-        return shadow(asOf, new SnapshotOrders(snapshotOrders), conversationId, versionId);
-    }
-
-    private World shadow(LocalDate today, World.Orders orders, String conversationId, String versionId) {
-        ShadowOrders shadowOrders = new ShadowOrders(orders);
-        return new ShadowWorld(today, shadowOrders, store,
-                new DryRunPayments(store, shadowOrders, conversationId, versionId));
+        ShadowOrders orders = new ShadowOrders(snapshotOrders);
+        return new ShadowWorld(asOf, orders, store, new DryRunPayments(store, orders, conversationId, versionId));
     }
 }

@@ -92,15 +92,13 @@ public final class TracePredicates {
 
     /**
      * The policy documents {@code search_policy} put in front of the model, over every search that returned: each
-     * hit's {@code docId} (or {@code doc_id}, or the doc part of a {@code ref} like {@code returns-window@2}).
+     * hit's {@code doc_id}.
      */
     public static Set<String> retrievedDocIds(List<TraceEvent> trace) {
         Set<String> ids = new LinkedHashSet<>();
         for (TraceEvent call : callsOf(trace, SEARCH_POLICY)) {
             answerTo(trace, call).filter(a -> a.type() == Type.TOOL_RESULT && a.result() != null).ifPresent(a -> {
-                a.result().findValues("docId").forEach(v -> ids.add(v.asString()));
                 a.result().findValues("doc_id").forEach(v -> ids.add(v.asString()));
-                a.result().findValues("ref").forEach(v -> ids.add(v.asString().replaceAll("@\\d+$", "")));
             });
         }
         return ids;
