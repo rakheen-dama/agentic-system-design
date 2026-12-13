@@ -14,8 +14,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * these rows display it.
  *
  * <p><b>Guarantee:</b> one row per (run, snapshot hash), and at most one PENDING row per run: saving a new proposal
- * supersedes the run's older pending one in the same transaction. Saving the same proposal again changes nothing.
- * A decided proposal shows who decided (APPROVED or REJECTED, then PUBLISHED), never PENDING.
+ * supersedes the run's older pending one in the same transaction, and an approved one too (a run proposes again
+ * only after its approved hash met a moved base, so that hash was never published). Saving the same proposal again
+ * changes nothing. A decided proposal shows who decided (APPROVED or REJECTED, then PUBLISHED), never PENDING.
  */
 @Component
 public class Proposals {
@@ -36,7 +37,7 @@ public class Proposals {
         transactions.executeWithoutResult(status -> {
             jdbc.sql("""
                     update proposals set status = 'SUPERSEDED'
-                    where run_id = :runId and status = 'PENDING' and snapshot_hash <> :hash""")
+                    where run_id = :runId and status in ('PENDING', 'APPROVED') and snapshot_hash <> :hash""")
                     .param("runId", proposal.runId()).param("hash", proposal.snapshotHash()).update();
             jdbc.sql("""
                     insert into proposals (run_id, snapshot_hash, base_revision, destination, verdict)

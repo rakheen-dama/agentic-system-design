@@ -37,6 +37,7 @@ public abstract class HarnessTestBase {
     @Autowired protected JdbcClient jdbc;
     @Autowired protected WebApplicationContext web;
     @Autowired protected PublishCrash publishCrash;
+    @Autowired protected SandboxOutage sandboxOutage;
 
     /** The app's HTTP endpoints, in process. */
     protected MockMvc http() {
@@ -114,9 +115,10 @@ public abstract class HarnessTestBase {
         // Every test starts from the same shop: a fix published by an earlier test is not on the branch.
         jdbc.sql("update branches set head = :first where name = :branch")
                 .param("first", LocalCodeHost.FIRST_REVISION).param("branch", Specs.DESTINATION).update();
-        // ...and with nothing left over from a test that failed half-way: no slot held, no crash armed.
+        // ...and with nothing left over from a test that failed half-way: no slot held, no crash armed, sandbox up.
         jdbc.sql("delete from run_slots").update();
         publishCrash.disarm();
+        sandboxOutage.up();
     }
 
     /** A fresh task id (also a valid Idempotency-Key: no '-'). */

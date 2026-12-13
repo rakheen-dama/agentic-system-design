@@ -34,6 +34,19 @@ public record AgentProperties(
         Evals evals) {
 
     /**
+     * The limits a new run is given, frozen into its {@code TaskSpec} (at intake and by the task suite): a later
+     * config change never reaches a run that has started. (Fully qualified: {@link Limits} here is the config's.)
+     */
+    public com.agenticsystemdesign.agentsandharnesses.contracts.Limits runLimits() {
+        return new com.agenticsystemdesign.agentsandharnesses.contracts.Limits(limits.maxTurns(),
+                (int) limits.softDeadline().toSeconds(), (int) limits.hardDeadline().toSeconds(), budgetUsd,
+                limits.repeatNudgeAt(), limits.repeatStopAt(), limits.repairLimit(), limits.replyTokens(),
+                tools.maxParallel(), approval.timeout().toSeconds(),
+                new com.agenticsystemdesign.agentsandharnesses.contracts.Limits.Subagent(subagent.maxTurns(),
+                        subagent.budgetShare(), subagent.findingsMaxChars()));
+    }
+
+    /**
      * @param modelCallsPerSecond server-side activity rate limit on the {@code model-calls} task queue
      * @param startupTimeout      how long the workers wait for the Temporal frontend at startup
      */

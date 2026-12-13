@@ -4,7 +4,6 @@ import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.CodeHost;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Issue;
-import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Requester;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunIds;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
@@ -83,7 +82,7 @@ class IntakeController {
         Issue issue = issue(request.issueId());
         String runId = RunIds.run(requester.name(), key);
         var spec = new TaskSpec(key, issue.id(), requester, issue.audience(),
-                policy.scopeFor(requester, issue.audience()), limits(),
+                policy.scopeFor(requester, issue.audience()), properties.runLimits(),
                 codeHost.head(properties.approval().destination()), false, properties.people().suiteBot());
         start(runId, spec);
         return ResponseEntity.accepted().location(URI.create("/runs/" + runId)).body(new Submitted(runId));
@@ -134,17 +133,6 @@ class IntakeController {
         } catch (WorkflowExecutionAlreadyStarted finished) {
             // the run for this key already ended: it is still the run of this submission
         }
-    }
-
-    /** The limits from config, frozen into this run: a later config change never reaches it. */
-    private Limits limits() {
-        AgentProperties.Limits limits = properties.limits();
-        AgentProperties.Subagent subagent = properties.subagent();
-        return new Limits(limits.maxTurns(), (int) limits.softDeadline().toSeconds(),
-                (int) limits.hardDeadline().toSeconds(), properties.budgetUsd(), limits.repeatNudgeAt(),
-                limits.repeatStopAt(), limits.repairLimit(), limits.replyTokens(), properties.tools().maxParallel(),
-                properties.approval().timeout().toSeconds(),
-                new Limits.Subagent(subagent.maxTurns(), subagent.budgetShare(), subagent.findingsMaxChars()));
     }
 
     /** A subagent is part of its run: it is seen through the run, and cancelled with it, never on its own. */

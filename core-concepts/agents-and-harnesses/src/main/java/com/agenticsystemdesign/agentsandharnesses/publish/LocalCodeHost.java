@@ -131,6 +131,15 @@ public class LocalCodeHost implements CodeHost, SmartInitializingSingleton {
         });
     }
 
+    /**
+     * A new branch at {@code revision} (the task suite's scratch branch per eval run). Idempotent: an existing branch
+     * is left where it is.
+     */
+    public void createBranch(String name, String revision) {
+        jdbc.sql("insert into branches (name, head) values (:name, :head) on conflict (name) do nothing")
+                .param("name", name).param("head", revision).update();
+    }
+
     /** Content-addressed, like a git commit: the same tree on the same parent is the same revision. */
     private String saveRevision(String parent, Map<String, String> files, String message, String author) {
         SortedMap<String, String> tree = new TreeMap<>(files);
