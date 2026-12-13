@@ -240,6 +240,28 @@ class AgentRunWorkflowHardeningTest {
     }
 
     @Test
+    void anEditThatFailsForGoodEndsTheRunWithItsFindingsInsteadOfGuessingTheWorkspace() {
+        env.tools.failEditsForGood();
+        env.model.script(calls(call("read_file", "{\"path\":\"a\"}")),
+                calls(call("edit_file", "{\"path\":\"a\"}"), call("read_file", "{\"path\":\"a\"}")),
+                finishes("never reached"));
+
+        RunOutcome outcome = result(env.start(fix("lost-edit")));
+
+        assertThat(outcome.status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(outcome.summary()).isEqualTo("stopped: EDIT_LOST");
+        assertThat(outcome.findings().notes()).contains("read_file {\"path\":\"a\"}: ok")
+                .anyMatch(n -> n.startsWith("call_2_1 edit_file failed for good (the edit log could not be read back)"));
+        // Nothing after the lost edit: not the read in the same turn, not another model turn, no snapshot.
+        assertThat(env.model.requests("lost-edit")).hasSize(2);
+        assertThat(env.tools.requests).extracting(r -> r.call().name()).containsExactly("read_file", "edit_file");
+        assertThat(env.verifier.verified).isEmpty();
+        assertThat(env.records.outcomes.get("lost-edit").status()).isEqualTo(Status.INCOMPLETE);
+        assertThat(env.fakeAdmission.released).containsExactly("lost-edit");
+        env.assertReplays("lost-edit");
+    }
+
+    @Test
     void aCallOutsideTheScopeIsRefusedBeforeAnythingIsScheduled() {
         env.model.script(
                 calls(call("read_prod_logs", "{}"), call("read_file", "{\"path\":\"a\"}")),

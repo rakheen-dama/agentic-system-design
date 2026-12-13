@@ -17,7 +17,9 @@ public final class RunLimits {
 
     /** How an agent loop ended. */
     public enum Stop {
-        FINISHED, TURN_CAP, HARD_DEADLINE, BUDGET, REPEATS, REPAIR_LIMIT, MODEL_FAILED;
+        FINISHED, TURN_CAP, HARD_DEADLINE, BUDGET, REPEATS, REPAIR_LIMIT, MODEL_FAILED,
+        /** An edit's activity failed for good: whether it was recorded is unknown, so the workspace is too. */
+        EDIT_LOST;
 
         /** The run's status for a loop that ended this way (FINISHED goes on to verification). */
         public RunOutcome.Status status() {
