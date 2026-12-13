@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,9 +21,11 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 /**
  * Base class of the core tests: the whole app on the scripted model, Temporal's in-memory test server, and Postgres
  * with pgvector in a container. The Spring context is shared by every test class, so each test installs its own
- * customer ({@link #newCustomer()}): an untouched copy of Dana's world with suffixed ids.
+ * customer ({@link #newCustomer()}): an untouched copy of Dana's world with suffixed ids. The server listens on a random
+ * port ({@link #port}) so stream tests can read SSE with a real HTTP client; {@link #http()} is MockMvc for the rest.
  */
-@SpringBootTest(properties = {"agent.model.provider=scripted", "agent.identity.dev-tokens=true"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"agent.model.provider=scripted", "agent.identity.dev-tokens=true"})
 @Import({PostgresContainer.class, InMemoryTemporal.class})
 public abstract class SupportTestSupport {
 
@@ -33,6 +36,7 @@ public abstract class SupportTestSupport {
     @Autowired protected JdbcClient jdbc;
     @Autowired protected World world;
     @Autowired protected WebApplicationContext web;
+    @LocalServerPort protected int port;
 
     @BeforeEach
     void freshModel() {
