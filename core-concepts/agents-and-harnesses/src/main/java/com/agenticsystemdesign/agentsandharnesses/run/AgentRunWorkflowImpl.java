@@ -101,8 +101,11 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
             }
             RunOutcome last = outcome;
             Workflow.newDetachedCancellationScope(() -> {
-                admission.releaseSlot(spec.requester().name(), runId); // first: a save that keeps failing can't hold it
-                outcome = records.saveOutcome(runId, spec, last); // with the spend the trace metered
+                try {
+                    admission.releaseSlot(spec.requester().name(), runId); // first: a failing save can't hold it
+                } finally {
+                    outcome = records.saveOutcome(runId, spec, last); // with the spend the trace metered
+                }
             }).run();
         }
         if (cancelled != null) {
