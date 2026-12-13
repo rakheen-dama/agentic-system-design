@@ -152,6 +152,12 @@ Read this, then `tasks/agents-and-harnesses-plan.md` (the agreed plan, with the 
    `AGENT_MODEL_PROVIDER=anthropic`: set `ollama` explicitly for local runs. The demo database volume is kept
    (`docker compose -p asd-agents-and-harnesses down` without `-v`).
 
+   **WP8c done (2026-12-13).** The live side re-run on the review-fixed code: demo.sh end to end, liveTest (3 rounds
+   Ollama, 1 Claude), suites (2 x Ollama, 1 x Claude + one rerun after the laptop slept). 0 invariant violations.
+   One fix: trace costs kept to 12 places (micro-dollar rounding made metered spend drift from reserved). The results
+   file was rewritten with the new numbers (WP8a's kept at the end): **WP8b writes the README from it.** V1 edited
+   in place again: `down -v` before the next run.
+
 3. **WP4 (sandbox & verifier) must also do this**, from a security review of the archived build: javac doesn't
    tie a file's folder to its package, so a file under `src/shop` can declare `package harness;` and put a
    stand-in class beside the probe, or obscure `java.lang.System` and `shop.Checkout`.
