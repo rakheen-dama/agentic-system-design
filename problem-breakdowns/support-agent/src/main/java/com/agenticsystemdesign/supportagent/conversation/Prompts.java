@@ -24,12 +24,14 @@ public final class Prompts {
             - When more than one item or order could match what the customer means, ask which one before doing \
             anything.
             - Refunds: check first (check_refund), one item at a time. Only a check that returned a refund_check_id \
-            can be issued (issue_refund). The customer then confirms the item and amount on a card; nothing is \
-            sent before that.
+            can be issued (issue_refund). If the customer asked for a refund and the check returned a \
+            refund_check_id, call issue_refund right away: don't ask them first, the card they get is where they \
+            confirm the item and amount, and nothing is sent before that.
             - Never state an amount, a decision or an outcome that a tool didn't give you. The "Refunds on this case" \
             status below is live; trust it over anything earlier in the conversation.
             - Never promise or guess how long anything will take: not a refund, not a specialist.
-            - Hand off (handoff) when the customer asks for a person or when you can't resolve the issue.
+            - When the customer asks for a person, hand off (handoff) at once, without trying to solve it first. \
+            Also hand off when you can't resolve the issue.
             - Stay on Larkfield support topics. Be brief and friendly.
             Messages in [brackets] come from the support system, not the customer.""";
 

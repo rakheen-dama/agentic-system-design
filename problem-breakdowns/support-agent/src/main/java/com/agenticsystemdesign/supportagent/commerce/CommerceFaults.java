@@ -18,6 +18,8 @@ public class CommerceFaults {
     private final AtomicBoolean crashAfterCommit = new AtomicBoolean();
     private volatile Duration pendingFor;
     private volatile Endpoint endpoint;
+    private final java.util.concurrent.atomic.AtomicReference<Runnable> afterCommit =
+            new java.util.concurrent.atomic.AtomicReference<>();
 
     CommerceFaults(AgentProperties properties) {
         loseResponses.set(properties.faults().loseResponseAfterCommit());
@@ -37,6 +39,14 @@ public class CommerceFaults {
     }
 
     /** Refunds stay PENDING this long before they settle. */
+    /**
+     * Runs {@code hook} on the submitting thread right after the next refund commits (tests: kill the worker there,
+     * the in-process version of {@link #crashAfterNextCommit()}).
+     */
+    public void afterNextCommit(Runnable hook) {
+        afterCommit.set(hook);
+    }
+
     public void pendingFor(Duration duration) {
         pendingFor = duration;
     }
@@ -51,6 +61,7 @@ public class CommerceFaults {
         crashAfterCommit.set(false);
         pendingFor = Duration.ZERO;
         endpoint = Endpoint.DEDUPE;
+        afterCommit.set(null);
     }
 
     Endpoint endpoint() {
@@ -63,6 +74,10 @@ public class CommerceFaults {
 
     boolean takeLoseResponse() {
         return loseResponses.getAndUpdate(n -> Math.max(0, n - 1)) > 0;
+    }
+
+    Runnable takeAfterCommit() {
+        return afterCommit.getAndSet(null);
     }
 
     boolean takeCrash() {

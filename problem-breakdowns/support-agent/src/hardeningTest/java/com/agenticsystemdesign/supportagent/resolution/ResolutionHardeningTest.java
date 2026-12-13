@@ -68,6 +68,30 @@ class ResolutionHardeningTest extends ResolutionTestSupport {
     }
 
     @Test
+    void aConfirmedRefundHeldForARepGivesItsExposureBackAndMovesOnlyOnApproval() {
+        TestCustomer customer = newCustomer();
+        String caseId = openCase(customer);
+        String item = customer.item("I-1001-1");
+        ActionView confirmed = checkedIssuedAndConfirmed(caseId, customer, customer.order("O-1001"), item,
+                Reason.DAMAGED_ON_ARRIVAL);
+        String period = YearMonth.now(ZoneOffset.UTC).toString();
+        assertThat(used(customer, period)).isEqualByComparingTo("49.99");
+
+        // A rep took the case before the worker sent it: the refund now waits for them, and its reservation is back.
+        assertThat(resolution.holdForPerson(confirmed.actionId()).status()).isEqualTo(ActionStatus.AWAITING_REP_APPROVAL);
+        assertThat(used(customer, period)).isEqualByComparingTo("0");
+        assertThat(resolution.holdForPerson(confirmed.actionId()).status()).isEqualTo(ActionStatus.AWAITING_REP_APPROVAL);
+        assertThat(commerceRefunds(item).count()).isZero();
+
+        assertThat(resolution.repDecide(caseId, "rep-sam", confirmed.actionId(), true, "ok").status())
+                .isEqualTo(ActionStatus.SUBMITTING);
+        assertThat(resolution.submit(confirmed.actionId()).status()).isEqualTo(ActionStatus.SUCCEEDED);
+        assertThat(commerceRefunds(item).count()).isEqualTo(1);
+        // Already sent: a late hold leaves it alone.
+        assertThat(resolution.holdForPerson(confirmed.actionId()).status()).isEqualTo(ActionStatus.SUCCEEDED);
+    }
+
+    @Test
     void anExpiredCheckCannotBeIssued() {
         TestCustomer customer = newCustomer();
         String caseId = openCase(customer);

@@ -99,6 +99,10 @@ class FakeCommerce implements CommerceClient {
         });
         log.info("refund op={} key={} order={} item={} amount={} status={} endpoint={}", op.operationId(),
                 s.idempotencyKey(), s.orderId(), s.itemId(), s.amountUsd(), op.status(), faults.endpoint());
+        Runnable hook = faults.takeAfterCommit();
+        if (hook != null) {
+            hook.run();
+        }
         if (faults.takeCrash()) {
             log.warn("fault: halting the JVM after commerce committed {}", op.operationId());
             Runtime.getRuntime().halt(137);

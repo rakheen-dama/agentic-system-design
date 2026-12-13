@@ -136,7 +136,7 @@ async function token(subject, role) {
     const r = await fetch('/dev/token', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ subject, role }) });
     if (!r.ok) throw new Error('Sign-in failed: start the app with AGENT_DEV_TOKENS=true');
-    tokens[subject] = (await r.json()).token;
+    tokens[subject] = (await r.json()).access_token;
   }
   return tokens[subject];
 }
