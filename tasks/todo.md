@@ -1,3 +1,30 @@
+# core-concepts/rag
+
+Plan: `tasks/rag-plan.md` (agreed 2026-12-13: ParadeDB, cross-encoder reranker, reconciler without Temporal).
+Branch `core-concepts/rag`. App 127.0.0.1:8086; compose `asd-rag` (ParadeDB 0.28.0-pg18 on 127.0.0.1:25435).
+Local commits allowed on the branch (user, 2026-12-13); no push until asked.
+
+## Build
+
+- [x] WP0 contracts and skeleton (`fcda159`): schema, gateway port, embedder, seams, corpus (42 docs), risk checks
+- [ ] WP2 ingestion (`source`, `ingest`): C1-C4 (sub-agent, worktree)
+- [ ] WP3 retrieval (`access`, `retrieve`): C5-C8, C11 (sub-agent, worktree)
+- [ ] WP4 answers + investigator (`answer`, `investigate`): C9, C10 (sub-agent, worktree)
+- [ ] WP6 trace store + retrieval eval (`trace`, `evals`): C12, C13 (main checkout)
+- [ ] WP6 integration: merge, startup seeding, delete `skeleton/`, demo.sh / demo.http
+
+## Verify
+
+- [ ] `./gradlew :core-concepts:rag:build` green
+- [ ] liveTest on qwen3.5:4b (+ cross-encoder); optional Claude Haiku 5.5 run under the cap
+- [ ] bootRun + demo.sh end to end; compose project `asd-rag` started
+
+## Docs
+
+- [ ] module README (map, guarantees, reading map, laptop vs production, run notes), root README row, CLAUDE.md
+
+---
+
 # core-concepts/agents-and-harnesses (rebuild)
 
 Plan: `tasks/agents-and-harnesses-plan.md` (agreed 2026-12-13; section 7 lists the work packages, "WP0 findings"
