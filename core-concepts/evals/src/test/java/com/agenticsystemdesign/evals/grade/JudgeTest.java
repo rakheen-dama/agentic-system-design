@@ -25,7 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * pass/fail with a reason, votes three times, and a vote that disagrees with the others is kept and flagged.
  */
 @EvalsTest
-class LlmJudgeTest {
+class JudgeTest {
 
     static final String JUDGE_MODEL = "gemma4:e2b-it-q4_K_M";
     static final LocalDate AS_OF = LocalDate.of(2026, 12, 13);

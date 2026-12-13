@@ -61,7 +61,7 @@ class PairwiseJudgeHardeningTest {
     }
 
     private Comparison compare() {
-        GradingInput input = LlmJudgeTest.declinedRefundClaimedAsDone();
+        GradingInput input = JudgeTest.declinedRefundClaimedAsDone();
         return pairwise.compare(input.evalCase().message(), Evidence.of(input),
                 "Tells the customer plainly what happened to their money.", CLEAR, VAGUE, "pairwise-test");
     }

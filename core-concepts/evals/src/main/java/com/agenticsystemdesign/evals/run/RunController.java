@@ -32,13 +32,11 @@ class RunController {
 
     private final EvalRunner runner;
     private final Runs runs;
-    private final TrialStore trials;
     private final JdbcCaseStore cases;
 
-    RunController(EvalRunner runner, Runs runs, TrialStore trials, JdbcCaseStore cases) {
+    RunController(EvalRunner runner, Runs runs, JdbcCaseStore cases) {
         this.runner = runner;
         this.runs = runs;
-        this.trials = trials;
         this.cases = cases;
     }
 
@@ -86,7 +84,7 @@ class RunController {
                     "hint", "POST /evals/cases/" + caseId + "/reveal?run=" + runId + "&reviewer=<you> returns them"
                             + " and moves the case to TUNING for good"));
         }
-        List<GradedTrial> all = trials.graded(runId).stream()
+        List<GradedTrial> all = runs.graded(runId).stream()
                 .filter(t -> caseId == null || t.key().caseId().equals(caseId)).toList();
         Map<String, Split> splits = new HashMap<>();
         List<GradedTrial> visible = all.stream().filter(t -> splits.computeIfAbsent(t.key().caseId(),

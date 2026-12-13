@@ -20,7 +20,6 @@ import com.agenticsystemdesign.evals.grade.Verdict;
 import com.agenticsystemdesign.evals.run.EvalRun;
 import com.agenticsystemdesign.evals.run.GradedTrial;
 import com.agenticsystemdesign.evals.run.Runs;
-import com.agenticsystemdesign.evals.run.TrialStore;
 import com.agenticsystemdesign.evals.shop.PolicyDoc;
 import com.agenticsystemdesign.evals.shop.PolicyLibrary;
 import com.agenticsystemdesign.evals.shop.PolicySearch;
@@ -54,7 +53,6 @@ import org.springframework.stereotype.Component;
 public class ComponentEvals {
 
     private final Runs runs;
-    private final TrialStore trials;
     private final CaseStore cases;
     private final PolicyLibrary policies;
     private final Worlds worlds;
@@ -63,10 +61,9 @@ public class ComponentEvals {
     private final RunBudget budget;
     private final double defaultBudgetUsd;
 
-    public ComponentEvals(Runs runs, TrialStore trials, CaseStore cases, PolicyLibrary policies, Worlds worlds,
+    public ComponentEvals(Runs runs, CaseStore cases, PolicyLibrary policies, Worlds worlds,
                           SupportAgent agent, Judge judge, RunBudget budget, EvalsProperties props) {
         this.runs = runs;
-        this.trials = trials;
         this.cases = cases;
         this.policies = policies;
         this.worlds = worlds;
@@ -147,7 +144,7 @@ public class ComponentEvals {
     public AttributionReport attribute(String runId, String versionName, Double budgetUsd) {
         EvalRun run = runs.load(runId).orElseThrow(() -> new IllegalArgumentException("no run " + runId));
         SystemVersion version = run.versionNamed(versionName);
-        List<GradedTrial> failing = trials.graded(runId).stream()
+        List<GradedTrial> failing = runs.graded(runId).stream()
                 .filter(t -> t.key().versionId().equals(version.id()))
                 .filter(t -> t.split() == Split.TUNING && !t.passed())
                 .toList();

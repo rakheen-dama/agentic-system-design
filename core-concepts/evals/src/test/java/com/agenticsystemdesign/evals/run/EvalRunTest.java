@@ -37,9 +37,6 @@ class EvalRunTest {
     Runs runs;
 
     @Autowired
-    TrialStore trials;
-
-    @Autowired
     ShopSeeder shop;
 
     @Autowired
@@ -61,7 +58,7 @@ class EvalRunTest {
 
         assertThat(done.status()).isEqualTo(EvalRun.Status.COMPLETE);
         assertThat(runs.progress(done)).isEqualTo(new Runs.Progress(1, 1, 3, 3, 1));
-        GradedTrial trial = trials.graded(run.runId()).getFirst();
+        GradedTrial trial = runs.graded(run.runId()).getFirst();
         assertThat(trial.result().reply()).isEqualTo("I've refunded $120 to your original payment method.");
 
         // What happened: the agent checked, tried the right refund, and the provider declined it.

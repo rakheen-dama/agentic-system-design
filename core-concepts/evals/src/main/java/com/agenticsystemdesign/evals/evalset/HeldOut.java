@@ -1,7 +1,7 @@
 package com.agenticsystemdesign.evals.evalset;
 
 import com.agenticsystemdesign.evals.run.GradedTrial;
-import com.agenticsystemdesign.evals.run.TrialStore;
+import com.agenticsystemdesign.evals.run.Runs;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -18,13 +18,13 @@ import org.springframework.transaction.support.TransactionOperations;
 public class HeldOut {
 
     private final JdbcCaseStore cases;
-    private final TrialStore trials;
+    private final Runs runs;
     private final JdbcClient jdbc;
     private final TransactionOperations tx;
 
-    public HeldOut(JdbcCaseStore cases, TrialStore trials, JdbcClient jdbc, TransactionOperations tx) {
+    public HeldOut(JdbcCaseStore cases, Runs runs, JdbcClient jdbc, TransactionOperations tx) {
         this.cases = cases;
-        this.trials = trials;
+        this.runs = runs;
         this.jdbc = jdbc;
         this.tx = tx;
     }
@@ -37,7 +37,7 @@ public class HeldOut {
             throw new IllegalArgumentException("say who is reading the case: a reveal is recorded against a person");
         }
         return tx.execute(status -> {
-            List<GradedTrial> details = trials.graded(runId).stream()
+            List<GradedTrial> details = runs.graded(runId).stream()
                     .filter(t -> t.key().caseId().equals(caseId)).toList();
             if (details.isEmpty()) {
                 throw new IllegalArgumentException("run " + runId + " has no trial of case " + caseId);

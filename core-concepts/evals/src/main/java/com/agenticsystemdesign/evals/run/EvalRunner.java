@@ -87,15 +87,14 @@ public class EvalRunner implements DisposableBean {
     private final Worlds worlds;
     private final PolicyLibrary policies;
     private final Judge judge;
-    private final TrialStore trialStore;
     private final RunBudget gatewayBudget;
     private final EvalsProperties.Run config;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().name("eval-runner-", 1).factory());
 
     public EvalRunner(Runs runs, RunLock lock, CaseStore cases, VersionCatalog catalog, SupportAgent agent,
-                      Worlds worlds, PolicyLibrary policies, Judge judge, TrialStore trialStore,
-                      RunBudget gatewayBudget, EvalsProperties props) {
+                      Worlds worlds, PolicyLibrary policies, Judge judge, RunBudget gatewayBudget,
+                      EvalsProperties props) {
         this.runs = runs;
         this.lock = lock;
         this.cases = cases;
@@ -104,7 +103,6 @@ public class EvalRunner implements DisposableBean {
         this.worlds = worlds;
         this.policies = policies;
         this.judge = judge;
-        this.trialStore = trialStore;
         this.gatewayBudget = gatewayBudget;
         this.config = props.run();
     }
@@ -262,7 +260,7 @@ public class EvalRunner implements DisposableBean {
     private boolean judgeTrials(EvalRun run, TrialPlan plan, RunLock.Held held) {
         JudgeVersion version = run.judge();
         double perVote = config.trialBudgetUsd() / version.votes();
-        Map<TrialKey, GradedTrial> trials = trialStore.graded(run.runId()).stream()
+        Map<TrialKey, GradedTrial> trials = runs.graded(run.runId()).stream()
                 .collect(Collectors.toMap(GradedTrial::key, Function.identity(), (a, b) -> a, LinkedHashMap::new));
         for (TrialKey key : plan.keys()) {
             GradingInput input = input(run, trials.get(key));

@@ -8,20 +8,18 @@ import org.springframework.transaction.support.TransactionOperations;
 /**
  * The live shop, for one real customer conversation: the shop's date, the database's orders and policies, and the
  * payment provider. Guarantee: this is the only place money moves. The provider is {@link LivePayments}, a private
- * class only this constructor builds, and only {@link DefaultWorlds#live} calls it, so a fixture or a shadow world
+ * class only this constructor builds, and only {@link Worlds#live} calls it, so a fixture or a shadow world
  * has no way to get one.
  */
 public final class LiveWorld implements World {
 
     private final LocalDate today;
     private final ShopStore store;
-    private final Policies policies;
     private final LivePayments payments;
 
     LiveWorld(LocalDate today, ShopStore store, JdbcClient jdbc, TransactionOperations tx, String conversationId) {
         this.today = today;
         this.store = store;
-        this.policies = new LibraryPolicies(store);
         this.payments = new LivePayments(jdbc, tx, conversationId);
     }
 
@@ -36,8 +34,8 @@ public final class LiveWorld implements World {
     }
 
     @Override
-    public Policies policies() {
-        return policies;
+    public PolicyLibrary policies() {
+        return store;
     }
 
     @Override

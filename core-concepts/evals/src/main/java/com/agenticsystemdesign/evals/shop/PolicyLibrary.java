@@ -23,4 +23,9 @@ public interface PolicyLibrary {
     default List<String> refsInForce(LocalDate date) {
         return inForce(date).stream().map(PolicyDoc::ref).sorted().toList();
     }
+
+    /** Keyword search over the versions in force on the date. */
+    default List<PolicyHit> search(String query, int k, LocalDate date) {
+        return PolicySearch.search(inForce(date), query, k);
+    }
 }

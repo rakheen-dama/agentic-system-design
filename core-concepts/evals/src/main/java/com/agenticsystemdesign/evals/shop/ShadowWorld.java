@@ -7,5 +7,5 @@ import java.time.LocalDate;
  * and date), with its own simulated refunds applied to the orders it reads, and payments that only record. Its
  * payments field is typed {@link DryRunPayments}, so a shadow world can't be built with the live provider in it.
  */
-public record ShadowWorld(LocalDate today, Orders orders, Policies policies, DryRunPayments payments)
+public record ShadowWorld(LocalDate today, Orders orders, PolicyLibrary policies, DryRunPayments payments)
         implements World { }

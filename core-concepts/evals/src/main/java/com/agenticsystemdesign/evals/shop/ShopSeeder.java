@@ -1,6 +1,5 @@
 package com.agenticsystemdesign.evals.shop;
 
-import com.agenticsystemdesign.evals.seed.Seeder;
 import com.agenticsystemdesign.evals.seed.Yaml;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -12,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
  * ({@code seed/shop.yaml}). Idempotent: rows that exist are left alone, so a refunded order stays refunded.
  */
 @Component
-public class ShopSeeder implements Seeder {
+public class ShopSeeder {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -22,12 +21,6 @@ public class ShopSeeder implements Seeder {
         this.json = json;
     }
 
-    @Override
-    public int order() {
-        return 10;
-    }
-
-    @Override
     public void seed() {
         for (PolicyDoc d : SeedPolicies.load()) {
             jdbc.sql("""

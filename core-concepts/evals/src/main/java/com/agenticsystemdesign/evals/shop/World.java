@@ -22,7 +22,7 @@ public interface World {
 
     Orders orders();
 
-    Policies policies();
+    PolicyLibrary policies();
 
     Payments payments();
 
@@ -32,17 +32,6 @@ public interface World {
         Optional<Order> find(String customerId, String orderId);
 
         List<Order> list(String customerId);
-    }
-
-    interface Policies {
-
-        List<PolicyDoc> inForce(LocalDate date);
-
-        default PolicyTerms terms(LocalDate date) {
-            return PolicyTerms.from(inForce(date));
-        }
-
-        List<PolicyHit> search(String query, int k, LocalDate date);
     }
 
     interface Payments {

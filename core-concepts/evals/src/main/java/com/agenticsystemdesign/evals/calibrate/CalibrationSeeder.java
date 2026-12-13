@@ -1,6 +1,5 @@
 package com.agenticsystemdesign.evals.calibrate;
 
-import com.agenticsystemdesign.evals.seed.Seeder;
 import com.agenticsystemdesign.evals.seed.Yaml;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -15,7 +14,7 @@ import tools.jackson.databind.node.ObjectNode;
  * label that exists is left as it is; a second opinion is a new reviewer, not an edit.
  */
 @Component
-public class CalibrationSeeder implements Seeder {
+public class CalibrationSeeder {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -25,12 +24,6 @@ public class CalibrationSeeder implements Seeder {
         this.jdbc = jdbc;
     }
 
-    @Override
-    public int order() {
-        return 30;
-    }
-
-    @Override
     @Transactional
     public void seed() {
         JsonNode file = Yaml.read("calibration/items.yaml");

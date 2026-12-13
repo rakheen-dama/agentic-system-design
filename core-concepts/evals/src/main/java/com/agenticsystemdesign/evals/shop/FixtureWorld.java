@@ -23,7 +23,7 @@ public final class FixtureWorld implements World {
     private final LocalDate today;
     private final Map<String, Order> orders = new LinkedHashMap<>();
     private final Set<String> declines;
-    private final Policies policies;
+    private final PolicyLibrary policies;
     private final FixturePayments payments = new FixturePayments();
     private final Orders orderView = new Orders() {
         @Override
@@ -45,7 +45,7 @@ public final class FixtureWorld implements World {
         this.today = fixture.asOf();
         fixture.orders().forEach(o -> orders.put(o.orderId(), o));
         this.declines = Set.copyOf(fixture.declineOrderIds());
-        this.policies = new LibraryPolicies(library);
+        this.policies = library;
     }
 
     @Override
@@ -59,7 +59,7 @@ public final class FixtureWorld implements World {
     }
 
     @Override
-    public Policies policies() {
+    public PolicyLibrary policies() {
         return policies;
     }
 

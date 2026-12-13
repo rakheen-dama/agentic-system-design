@@ -7,7 +7,6 @@ import com.agenticsystemdesign.evals.grade.JudgeVersion;
 import com.agenticsystemdesign.evals.run.EvalRun;
 import com.agenticsystemdesign.evals.run.GradedTrial;
 import com.agenticsystemdesign.evals.run.Runs;
-import com.agenticsystemdesign.evals.run.TrialStore;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -34,14 +33,12 @@ public class ComparisonService {
     private static final JsonMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     private final Runs runs;
-    private final TrialStore trials;
     private final JudgeTrust trust;
     private final JdbcClient jdbc;
     private final Path outputDir;
 
-    public ComparisonService(Runs runs, TrialStore trials, JudgeTrust trust, JdbcClient jdbc) {
+    public ComparisonService(Runs runs, JudgeTrust trust, JdbcClient jdbc) {
         this.runs = runs;
-        this.trials = trials;
         this.trust = trust;
         this.jdbc = jdbc;
         this.outputDir = Path.of("build", "evals");
@@ -73,9 +70,9 @@ public class ComparisonService {
         Set<String> leftOut = Gate.untrustedJudgeChecks(trusted);
 
         Scorecard scorecard = Scorecard.load();
-        List<GradedTrial> baselineTrials = trials.graded(baselineRunId);
+        List<GradedTrial> baselineTrials = runs.graded(baselineRunId);
         List<GradedTrial> candidateTrials = baselineRun == candidateRun ? baselineTrials
-                : trials.graded(candidateRunId);
+                : runs.graded(candidateRunId);
         Comparison comparison = Comparison.compare(of(baselineTrials, baseline), of(candidateTrials, candidate),
                 leftOut, scorecard.hard(), scorecard.confidence());
         boolean complete = baselineRun.status() == EvalRun.Status.COMPLETE

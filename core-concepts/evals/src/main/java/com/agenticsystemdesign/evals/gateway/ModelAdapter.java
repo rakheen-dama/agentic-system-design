@@ -4,7 +4,7 @@ import com.agenticsystemdesign.evals.tokens.TokenEstimator;
 
 /**
  * One provider behind the gateway: scripted, Ollama or Anthropic. An adapter only translates; retries, budgets,
- * pricing and logging live in {@link DefaultModelGateway}, once, for every provider.
+ * pricing and logging live in {@link ModelGateway}, once, for every provider.
  */
 public interface ModelAdapter {
 

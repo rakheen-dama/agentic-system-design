@@ -71,7 +71,7 @@ public class ModelRegistry {
                     "provider must be scripted, ollama or anthropic, not " + ref.provider());
         };
         prices.priceOf(adapter.model()); // fail on first use, not mid-run, if the model has no price
-        return new DefaultModelGateway(adapter, budget, prices, props.retry(), DefaultModelGateway.Sleeper.REAL,
+        return new ModelGateway(adapter, budget, prices, props.retry(), ModelGateway.Sleeper.REAL,
                 observer);
     }
 

@@ -16,7 +16,6 @@ import com.agenticsystemdesign.evals.run.GradedTrial;
 import com.agenticsystemdesign.evals.run.RunAwait;
 import com.agenticsystemdesign.evals.run.RunSpec;
 import com.agenticsystemdesign.evals.run.Runs;
-import com.agenticsystemdesign.evals.run.TrialStore;
 import com.agenticsystemdesign.evals.shop.PolicyLibrary;
 import com.agenticsystemdesign.evals.shop.ShopSeeder;
 import java.time.LocalDate;
@@ -55,9 +54,6 @@ class EvalSetTest {
 
     @Autowired
     Runs runs;
-
-    @Autowired
-    TrialStore trials;
 
     @Autowired
     ModelRegistry registry;
@@ -123,7 +119,7 @@ class EvalSetTest {
             assertThat(c.fixtureHash()).isEqualTo(pinned.fixtureHash());
             assertThat(c.version()).isEqualTo(1);
         });
-        GradedTrial trial = trials.graded(run.runId()).getFirst();
+        GradedTrial trial = runs.graded(run.runId()).getFirst();
         TraceEvent eligibility = trial.result().trace().stream()
                 .filter(e -> e.type() == TraceEvent.Type.TOOL_RESULT && "check_eligibility".equals(e.tool()))
                 .findFirst().orElseThrow();
