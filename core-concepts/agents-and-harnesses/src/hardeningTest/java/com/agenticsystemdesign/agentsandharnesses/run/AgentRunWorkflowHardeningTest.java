@@ -434,6 +434,25 @@ class AgentRunWorkflowHardeningTest {
     }
 
     @Test
+    void aRunCutOffWhileItsSubagentCallsTheModelEndsOnlyOnceThatCallHasStopped() {
+        // Real seconds: the hard deadline passes during the subagent's model call.
+        env.model.script(calls(call("investigate", "{\"question\":\"who calls apply?\"}")));
+        env.model.scriptSubagent(new RunFakes.Slow());
+        RunOutcome outcome = result(env.start(investigation("cut-child", Specs.limits(20, 1, 2, 0.50),
+                ToolName.INVESTIGATE, ToolName.FINISH_TASK)));
+
+        assertThat(outcome.summary()).isEqualTo("stopped: HARD_DEADLINE");
+        // The parent waited for the child's cancellation, which waited for its model call: nothing is still running
+        // (or still to be metered) when the parent saves its outcome.
+        assertThat(env.model.inFlight()).isZero();
+        assertThat(env.history("cut-child~investigate-1").getLast().getEventType())
+                .isEqualTo(EventType.EVENT_TYPE_WORKFLOW_EXECUTION_CANCELED);
+        // The parent's deadline stopped it, not the child's own backstop timer, which is due later: two timers due
+        // at once wedged this run on the in-memory server (6 of 30 under load), as in the cut-edit case.
+        assertThat(env.events("cut-child~investigate-1", EventType.EVENT_TYPE_TIMER_FIRED)).isEmpty();
+    }
+
+    @Test
     void theSubagentAnswersReadOnlyWithinItsSliceAndItsFindingsAreCapped() {
         env.model.script(calls(0.10, call("investigate", "{\"question\":\"who calls apply?\"}")),
                 finishes("found it"));

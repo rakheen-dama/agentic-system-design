@@ -238,6 +238,14 @@ class ModelActivitiesHardeningTest {
         assertThat(retried.toolCalls()).isEqualTo(first.toolCalls());
         assertThat(gatewayCalls).as("paid once").hasValue(1);
         assertThat(record.at(runId, 1).orElseThrow().content()).isEqualTo("binary\uFFFDjunk");
+
+        // The findings echo tool errors and model text too: the outcome is saved, not retried forever.
+        var spec = new TaskSpec(runId, "ISSUE-101", new Requester("ana", Role.MAINTAINER), Audience.PRIVATE, SCOPE,
+                Specs.limits(), "r1", List.of("ana"), false, "suite-bot");
+        records.saveOutcome(runId, spec, new RunOutcome(RunOutcome.Status.INCOMPLETE, "stopped\u0000",
+                new Findings(List.of("read_file a\u0000b: Error"), "junk\u0000", null, 0.001, 0.001), 0.001, 0.001, 1));
+        assertThat(JDBC.sql("select findings::text from run_outcomes where run_id = ?").param(runId)
+                .query(String.class).single()).contains("read_file a\uFFFDb: Error");
     }
 
     @Test

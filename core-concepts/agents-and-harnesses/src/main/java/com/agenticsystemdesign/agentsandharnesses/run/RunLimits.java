@@ -50,12 +50,20 @@ public final class RunLimits {
     }
 
     /**
+     * How long after its parent's hard deadline a subagent's own one fires. The parent's deadline is what stops the
+     * subagent (it cancels the child and waits for it); the child's own timer is a backstop, kept clear of the
+     * parent's so the two never race to stop the same call.
+     */
+    static final int SUBAGENT_BACKSTOP_SECONDS = 5;
+
+    /**
      * The limits of a subagent the run {@code parent} starts: its own turn cap, its budget slice, one deadline (no
-     * wrap-up) at the parent's remaining active time, and the parent's repeat, repair, reply and parallel limits. It
-     * may start no subagent of its own and waits for no approval.
+     * wrap-up) just past the parent's remaining active time ({@link #SUBAGENT_BACKSTOP_SECONDS}), and the parent's
+     * repeat, repair, reply and parallel limits. It may start no subagent of its own and waits for no approval.
      */
     public static Limits forSubagent(Limits parent, double sliceUsd, int secondsLeft) {
-        return new Limits(parent.subagent().maxTurns(), secondsLeft, secondsLeft, sliceUsd, parent.repeatNudgeAt(),
+        int backstop = secondsLeft + SUBAGENT_BACKSTOP_SECONDS;
+        return new Limits(parent.subagent().maxTurns(), backstop, backstop, sliceUsd, parent.repeatNudgeAt(),
                 parent.repeatStopAt(), parent.repairLimit(), parent.replyTokens(), parent.maxParallelTools(), 0,
                 null);
     }

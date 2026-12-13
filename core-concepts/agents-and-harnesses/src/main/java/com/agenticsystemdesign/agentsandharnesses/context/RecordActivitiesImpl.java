@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.agentsandharnesses.context;
 
 import com.agenticsystemdesign.agentsandharnesses.context.RunRecord.Entry;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RecordActivities;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskRecord;
@@ -35,6 +36,13 @@ public class RecordActivitiesImpl implements RecordActivities {
         this.metering = metering;
     }
 
+    /** Findings Postgres can store: notes and text echo tool errors and model output, where a NUL may hide. */
+    private static Findings storable(Findings findings) {
+        return new Findings(findings.notes().stream().map(RunRecord::storable).toList(),
+                RunRecord.storable(findings.lastText()), findings.verdict(), findings.spentUsd(),
+                findings.reservedUsd());
+    }
+
     @Override
     public void recordTask(TaskRecord task) {
         String text = task.subagent() ? SystemPrompts.question(task.question())
@@ -51,8 +59,8 @@ public class RecordActivitiesImpl implements RecordActivities {
                 values (?, ?, ?, ?, ?, ?, cast(? as jsonb), ?, ?, ?, ?)
                 on conflict (run_id) do nothing""")
                 .params(runId, spec.taskId(), spec.issueId(), spec.requester().name(), outcome.status().name(),
-                        outcome.summary() == null ? "" : outcome.summary(),
-                        JSON.writeValueAsString(outcome.findings()), metered, outcome.reservedUsd(), outcome.turns(),
+                        RunRecord.storable(outcome.summary() == null ? "" : outcome.summary()),
+                        JSON.writeValueAsString(storable(outcome.findings())), metered, outcome.reservedUsd(), outcome.turns(),
                         spec.eval())
                 .update();
         double saved = db.sql("select spend_usd from run_outcomes where run_id = ?").param(runId)

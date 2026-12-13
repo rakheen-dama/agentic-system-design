@@ -60,9 +60,10 @@ class RunLimitsHardeningTest {
         assertThat(findings.reservedUsd()).isEqualTo(0.05);
         assertThat(RunLimits.capFindings(List.of("x"), "a".repeat(50), 20, 0, 0).lastText()).hasSize(20);
 
-        // Its limits: its own turns and slice, the parent's time left as one deadline, the parent's repeat and
-        // repair limits; it may start no subagent and waits for no approval.
+        // Its limits: its own turns and slice, one deadline just past the parent's time left (the parent's own
+        // deadline stops it; its timer is a backstop that never races the parent's), the parent's repeat and repair
+        // limits; it may start no subagent and waits for no approval.
         Limits child = RunLimits.forSubagent(Specs.limits(), 0.12, 90);
-        assertThat(child).isEqualTo(new Limits(6, 90, 90, 0.12, 3, 5, 3, 1024, 4, 0, null));
+        assertThat(child).isEqualTo(new Limits(6, 95, 95, 0.12, 3, 5, 3, 1024, 4, 0, null));
     }
 }

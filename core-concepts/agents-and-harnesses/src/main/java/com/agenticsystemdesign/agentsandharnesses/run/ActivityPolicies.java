@@ -155,15 +155,16 @@ final class ActivityPolicies {
     }
 
     /**
-     * The subagent, a child workflow with a deterministic id. It is terminated if its parent closes, and a
-     * cancelled parent doesn't wait for it: the child's findings are worthless to a run that stopped.
+     * The subagent, a child workflow with a deterministic id. It is terminated if its parent closes. A cancelled
+     * parent (hard deadline, cancelled run) waits until the child's cancellation completes: the child's own model
+     * call in flight has stopped and logged its try by then, so the outcome the parent saves next meters it too.
      */
     static ChildWorkflowOptions subagent(String workflowId) {
         return ChildWorkflowOptions.newBuilder()
                 .setTaskQueue(TaskQueues.AGENT_RUNS)
                 .setWorkflowId(workflowId)
                 .setParentClosePolicy(ParentClosePolicy.PARENT_CLOSE_POLICY_TERMINATE)
-                .setCancellationType(ChildWorkflowCancellationType.TRY_CANCEL)
+                .setCancellationType(ChildWorkflowCancellationType.WAIT_CANCELLATION_COMPLETED)
                 .build();
     }
 }
