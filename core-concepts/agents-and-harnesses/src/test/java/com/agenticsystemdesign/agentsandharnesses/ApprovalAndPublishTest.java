@@ -13,13 +13,9 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.CodeHost;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
-import com.agenticsystemdesign.agentsandharnesses.support.HarnessTestSupport;
-import com.agenticsystemdesign.agentsandharnesses.support.PublishCrash;
+import com.agenticsystemdesign.agentsandharnesses.support.DevServerTestSupport;
 import com.agenticsystemdesign.agentsandharnesses.support.ScriptedModel;
-import io.temporal.api.common.v1.WorkflowExecution;
 import io.temporal.api.enums.v1.EventType;
-import io.temporal.api.history.v1.HistoryEvent;
-import io.temporal.api.workflowservice.v1.DescribeWorkflowExecutionRequest;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -30,13 +26,12 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * C11, approval and publish (component 9): the model has no publish tool. After {@code finish_task} the harness
  * freezes the workspace, verifies it with its own checks, and asks a maintainer about that exact hash. The run waits
- * on a durable timer, holding no worker. Ana's decision is an Update; the
- * publish is keyed by run and hash, so a publish that committed and then crashed is retried into the same single
- * publication.
+ * on a durable timer, holding no worker, so the workers can be restarted while it waits. Ana's decision is an Update;
+ * the publish is keyed by run and hash, so a publish that committed and then crashed is retried into the same single
+ * publication. On the dev server: only a real server hands a dead worker's runs to a new one.
  */
-class ApprovalAndPublishTest extends HarnessTestSupport {
+class ApprovalAndPublishTest extends DevServerTestSupport {
 
-    @Autowired PublishCrash publishCrash;
     @Autowired CodeHost codeHost;
 
     @Test
@@ -69,10 +64,17 @@ class ApprovalAndPublishTest extends HarnessTestSupport {
                 .andExpect(jsonPath("$.verdict.kind").value("VERIFIED"))
                 .andExpect(jsonPath("$.diff").value(containsString("+            \"SAVE10\", new BigDecimal(\"0.10\"),")));
 
-        // Waiting is one durable timer and nothing running: no activity pending, no worker held. (Restarting the
-        // workers mid-wait needs a real server: the in-memory test server never moves a dead worker's sticky tasks.)
+        // Waiting is one durable timer and nothing running: no activity pending, no worker held.
         assertThat(openTimers(runId)).isEqualTo(1);
-        assertThat(pendingActivities(runId)).isZero();
+        assertThat(pendingActivities(runId)).isEmpty();
+
+        // So the workers can die while it waits. New ones replay its history and find it waiting for the same hash.
+        workers.kill();
+        workers.start();
+        RunView afterRestart = await().atMost(Duration.ofMinutes(1)).ignoreExceptions().until(run::view,
+                v -> v.phase() != RunView.Phase.RUNNING);   // the first queries may still go to the dead worker
+        assertThat(afterRestart.phase()).isEqualTo(RunView.Phase.AWAITING_APPROVAL);
+        assertThat(afterRestart.pendingProposal().snapshotHash()).isEqualTo(hash);
 
         // Ana approves that hash (an Update); the publish commits, then its worker "dies" before reporting back.
         publishCrash.crashOnceAfterCommit();
@@ -87,7 +89,7 @@ class ApprovalAndPublishTest extends HarnessTestSupport {
         assertThat(outcome.summary()).contains("published " + hash).contains("approved by ana");
         assertThat(events(runId, EventType.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED)).hasSize(1);
         // Retried after the crash (attempt 2), and still exactly one publication, now the branch's head.
-        assertThat(publishAttempt(runId)).isEqualTo(2);
+        assertThat(attempts(runId, "ChangePublish")).containsExactly(2);
         List<String> revisions = jdbc.sql("select revision from publications where run_id = ?").param(runId)
                 .query(String.class).list();
         assertThat(revisions).hasSize(1);
@@ -102,31 +104,5 @@ class ApprovalAndPublishTest extends HarnessTestSupport {
     private static String edit(String oldText, String newText) {
         return "{\"path\":\"src/shop/DiscountPolicy.java\",\"old_text\":\"" + oldText + "\",\"new_text\":\""
                 + newText + "\"}";
-    }
-
-    private long openTimers(String runId) {
-        return events(runId, EventType.EVENT_TYPE_TIMER_STARTED).size()
-                - events(runId, EventType.EVENT_TYPE_TIMER_FIRED).size()
-                - events(runId, EventType.EVENT_TYPE_TIMER_CANCELED).size();
-    }
-
-    private int pendingActivities(String runId) {
-        return client.getWorkflowServiceStubs().blockingStub().describeWorkflowExecution(
-                DescribeWorkflowExecutionRequest.newBuilder()
-                        .setNamespace(client.getOptions().getNamespace())
-                        .setExecution(WorkflowExecution.newBuilder().setWorkflowId(runId))
-                        .build())
-                .getPendingActivitiesCount();
-    }
-
-    /** The attempt that completed the publish activity (the history records the last attempt's start). */
-    private int publishAttempt(String runId) {
-        long scheduled = events(runId, EventType.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED).stream()
-                .filter(e -> e.getActivityTaskScheduledEventAttributes().getActivityType().getName()
-                        .equals("ChangePublish"))
-                .mapToLong(HistoryEvent::getEventId).findFirst().orElseThrow();
-        return events(runId, EventType.EVENT_TYPE_ACTIVITY_TASK_STARTED).stream()
-                .filter(e -> e.getActivityTaskStartedEventAttributes().getScheduledEventId() == scheduled)
-                .findFirst().orElseThrow().getActivityTaskStartedEventAttributes().getAttempt();
     }
 }

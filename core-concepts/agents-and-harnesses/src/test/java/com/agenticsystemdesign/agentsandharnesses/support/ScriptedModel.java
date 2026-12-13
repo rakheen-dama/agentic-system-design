@@ -7,6 +7,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.ModelReply;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ToolCall;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
  *         .garbled("edit_file")                                    // malformed arguments
  *         .fails(ModelCallException.Kind.SERVER_ERROR)             // this turn's call throws once
  *         .slowUntilCancelled()                                    // blocks until the activity is cancelled
+ *         .call("read_file", "{\"path\":\"src/shop/Basket.java\"}").takes(Duration.ofMillis(1500))
  *         .finishes("Discount applied as an amount, not a rate"));
  * model.useForSubagents(ScriptedModel.script().says("Checkout calls DiscountPolicy.apply twice"));
  * model.failAfter(3, ModelCallException.Kind.OVERLOADED);          // every call after the 3rd throws
@@ -40,13 +42,15 @@ public class ScriptedModel implements ModelAdapter {
     private static final JsonMapper JSON = JsonMapper.shared();
 
     /** One scripted turn. */
-    sealed interface Step permits Reply, Fail, Slow { }
+    sealed interface Step permits Reply, Fail, Slow, Delayed { }
 
     record Reply(String text, List<ToolCall> calls) implements Step { }
 
     record Fail(ModelCallException.Kind kind) implements Step { }
 
     record Slow() implements Step { }
+
+    record Delayed(Step step, long millis) implements Step { }
 
     /** A tool call without an id: the model assigns {@code call_<turn>_<index>} when it is replayed. */
     public static ToolCall call(String tool, String argumentsJson) {
@@ -104,6 +108,12 @@ public class ScriptedModel implements ModelAdapter {
         /** A turn whose call never returns: it blocks until its thread is interrupted (the run was cancelled). */
         public Script slowUntilCancelled() {
             steps.add(new Slow());
+            return this;
+        }
+
+        /** The last turn takes this long (real time) before it answers, like a slow model; it stops if cancelled. */
+        public Script takes(Duration duration) {
+            steps.add(new Delayed(steps.removeLast(), duration.toMillis()));
             return this;
         }
 
@@ -201,11 +211,29 @@ public class ScriptedModel implements ModelAdapter {
             throw new IllegalStateException("scripted model: " + lane + " asked for turn " + (turn + 1)
                     + " but the script has " + steps.size());
         }
-        return switch (steps.get(turn)) {
-            case Reply reply -> reply(turn + 1, reply, request);
-            case Fail fail -> throw new ModelCallException(fail.kind(), "scripted fault on turn " + (turn + 1));
-            case Slow ignored -> blockUntilInterrupted(turn + 1);
+        return answer(turn + 1, steps.get(turn), request);
+    }
+
+    private static ModelReply answer(int turn, Step step, ModelRequest request) {
+        return switch (step) {
+            case Reply reply -> reply(turn, reply, request);
+            case Fail fail -> throw new ModelCallException(fail.kind(), "scripted fault on turn " + turn);
+            case Slow ignored -> blockUntilInterrupted(turn);
+            case Delayed delayed -> {
+                pause(turn, delayed.millis());
+                yield answer(turn, delayed.step(), request);
+            }
         };
+    }
+
+    private static void pause(int turn, long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ModelCallException(ModelCallException.Kind.SERVER_ERROR,
+                    "scripted turn " + turn + " cancelled while it took its time", 0, e);
+        }
     }
 
     private static ModelReply reply(int turn, Reply reply, ModelRequest request) {

@@ -175,10 +175,16 @@ final class RunFakes {
         private final AtomicInteger inFlight = new AtomicInteger();
         private final AtomicInteger maxInFlight = new AtomicInteger();
         private volatile long delayMillis;
+        private volatile boolean editsFail;
 
         /** Every call takes this long (real time), so parallel calls overlap and deadlines can pass mid-call. */
         void delay(long millis) {
             delayMillis = millis;
+        }
+
+        /** Every edit_file activity fails for good (whether it recorded the edit first is unknown). */
+        void failEditsForGood() {
+            editsFail = true;
         }
 
         int maxInFlight() {
@@ -198,6 +204,9 @@ final class RunFakes {
             }
             ToolCall call = request.call();
             boolean edit = ToolName.fromWire(call.name()).map(t -> !t.readOnly()).orElse(false);
+            if (edit && editsFail) {
+                throw ApplicationFailure.newNonRetryableFailure("the edit log could not be read back", "HarnessBug");
+            }
             return new ToolOutcome(call.id(), ToolOutcome.Status.OK, call.name() + call.argumentsJson(), !edit, edit,
                     call.name() + " " + call.argumentsJson() + ": ok");
         }

@@ -42,7 +42,8 @@ import tools.jackson.databind.json.JsonMapper;
  *       refused here, failed for good or answered by the subagent, a {@link HarnessResult} the next model turn
  *       records before it asks the model again;</li>
  *   <li>read-only calls of one turn run as parallel activities, at most {@code maxParallelTools} at once; an edit
- *       runs alone, and moves the workspace on by one recorded edit;</li>
+ *       runs alone, and moves the workspace on by one recorded edit. An edit whose activity fails for good stops
+ *       the run: whether it was recorded is unknown, and the harness never guesses the workspace;</li>
  *   <li>the turn cap, the budget, repeats and failed calls in a row stop it, decided by {@link RunLimits}.</li>
  * </ul>
  * Run-record seqs are laid out in one place, {@link ModelTurnRequest}: each model turn returns its reply's seq, and
@@ -175,6 +176,13 @@ final class AgentLoop {
                     }
                     i++;
                 }
+                case EDIT_FILE -> {
+                    Stop stop = edit(call);
+                    if (stop != null) {
+                        return stop;
+                    }
+                    i++;
+                }
                 default -> {
                     List<ToolCall> batch = batchFrom(calls, i);
                     int editCount = workspace.editCount();
@@ -191,11 +199,29 @@ final class AgentLoop {
         return null;
     }
 
-    /** An edit alone, or the read-only calls that follow each other from {@code start}, up to the parallel cap. */
-    private List<ToolCall> batchFrom(List<ToolCall> calls, int start) {
-        if (!plainRead(calls.get(start))) {
-            return List.of(calls.get(start));
+    /**
+     * Runs one edit, alone. If its activity fails for good, nobody can say whether the edit was recorded before it
+     * failed, so the workspace this run would carry on from is unknown: the run stops (INCOMPLETE, findings kept)
+     * rather than guess. A retried attempt is safe (the edit log is keyed by the edit seq); only a lost one stops.
+     */
+    private Stop edit(ToolCall call) {
+        int editCount = workspace.editCount();
+        ToolOutcome outcome;
+        try {
+            outcome = tools.run(new ToolRequest(runId, nextSeq++, call, scope, workspace));
+        } catch (ActivityFailure e) {
+            if (Failures.cancelled(e)) {
+                throw e;
+            }
+            notes.add(call.id() + " edit_file failed for good (" + Failures.reason(e)
+                    + "); whether it was recorded is unknown, so the run stops");
+            return Stop.EDIT_LOST;
         }
+        return apply(outcome, editCount);
+    }
+
+    /** The read-only calls that follow each other from {@code start}, up to the parallel cap. */
+    private List<ToolCall> batchFrom(List<ToolCall> calls, int start) {
         int end = start;
         while (end < calls.size() && end - start < frozen.maxParallelTools() && plainRead(calls.get(end))) {
             end++;
@@ -209,7 +235,10 @@ final class AgentLoop {
                 .isPresent();
     }
 
-    /** Schedules every call of the batch before waiting on any: they run as parallel activities. */
+    /**
+     * Schedules every call of the batch before waiting on any: they run as parallel activities. A read that fails
+     * for good is answered with an error result: the model can carry on without it.
+     */
     private List<ToolOutcome> runBatch(List<ToolCall> batch) {
         List<Promise<ToolOutcome>> running = new ArrayList<>();
         for (ToolCall call : batch) {
