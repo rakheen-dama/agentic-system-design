@@ -2,7 +2,7 @@ package com.agenticsystemdesign.evals.calibrate;
 
 /**
  * Whether a judge may be relied on for a check: only through a VALIDATION calibration of that exact judge version
- * that meets the scorecard's agreement and false-pass limits.
+ * that meets the scorecard's limits (items, human failures, agreement, false-pass rate).
  */
 public interface JudgeTrust {
 

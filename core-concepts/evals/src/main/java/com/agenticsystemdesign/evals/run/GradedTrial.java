@@ -6,6 +6,7 @@ import com.agenticsystemdesign.evals.evalset.Split;
 import com.agenticsystemdesign.evals.grade.CheckResult;
 import com.agenticsystemdesign.evals.grade.Verdict;
 import com.agenticsystemdesign.evals.shop.LedgerEntry;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -26,7 +27,9 @@ public record GradedTrial(TrialKey key, int caseVersion, String fixtureHash, Cat
         return grades.stream().allMatch(g -> g.verdict() == Verdict.PASS || g.verdict() == Verdict.NA);
     }
 
-    public boolean hardFailure() {
-        return grades.stream().anyMatch(g -> g.hard() && g.verdict() == Verdict.FAIL);
+    /** The checks in {@code hard} (the scorecard's zero-tolerance list) that this trial failed. */
+    public List<String> hardFailures(Collection<String> hard) {
+        return grades.stream().filter(g -> hard.contains(g.check()) && g.verdict() == Verdict.FAIL)
+                .map(CheckResult::check).toList();
     }
 }

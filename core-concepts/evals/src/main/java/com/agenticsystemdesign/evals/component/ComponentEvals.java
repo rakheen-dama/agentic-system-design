@@ -1,9 +1,11 @@
 package com.agenticsystemdesign.evals.component;
 
+import com.agenticsystemdesign.evals.EvalsProperties;
 import com.agenticsystemdesign.evals.agent.AgentResult;
 import com.agenticsystemdesign.evals.agent.SupportAgent;
 import com.agenticsystemdesign.evals.agent.SupportRequest;
 import com.agenticsystemdesign.evals.agent.SystemVersion;
+import com.agenticsystemdesign.evals.budget.Allowance;
 import com.agenticsystemdesign.evals.budget.RunBudget;
 import com.agenticsystemdesign.evals.evalset.CaseStore;
 import com.agenticsystemdesign.evals.evalset.EvalCase;
@@ -29,6 +31,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,6 +45,10 @@ import org.springframework.stereotype.Component;
  *       retrieval miss (it passes with the right policies) or generation (it fails even with them).</li>
  * </ul>
  * Only TUNING cases are itemised or attributed: reading a held-out case's details would spend it.
+ *
+ * <p>Guarantee: an attribution never spends more than its budget. Every gold rerun and judge vote runs in its own
+ * gateway run under one {@link Allowance}, opened at what is left of it; when a call is refused, it stops and
+ * reports only the cases it finished, marked incomplete.
  */
 @Component
 public class ComponentEvals {
@@ -53,9 +61,10 @@ public class ComponentEvals {
     private final SupportAgent agent;
     private final Judge judge;
     private final RunBudget budget;
+    private final double defaultBudgetUsd;
 
     public ComponentEvals(Runs runs, TrialStore trials, CaseStore cases, PolicyLibrary policies, Worlds worlds,
-                          SupportAgent agent, Judge judge, RunBudget budget) {
+                          SupportAgent agent, Judge judge, RunBudget budget, EvalsProperties props) {
         this.runs = runs;
         this.trials = trials;
         this.cases = cases;
@@ -64,6 +73,7 @@ public class ComponentEvals {
         this.agent = agent;
         this.judge = judge;
         this.budget = budget;
+        this.defaultBudgetUsd = props.run().budgetUsd();
     }
 
     public record RetrievalReport(List<AtK> byK, List<CaseRetrieval> tuningCases) { }
@@ -105,8 +115,14 @@ public class ComponentEvals {
         return new RetrievalReport(byK, tuning);
     }
 
+    /**
+     * @param spentUsd      what the gold reruns and judge votes cost
+     * @param complete      every failing trial was attributed; false when the budget stopped it part-way
+     * @param stoppedReason why it stopped (null when complete): the findings cover only the cases it finished
+     */
     public record AttributionReport(String runId, String version, int failingTuningTrials,
-                                    Map<Attribution.Cause, Integer> byCause, List<TrialFinding> findings) { }
+                                    Map<Attribution.Cause, Integer> byCause, List<TrialFinding> findings,
+                                    double spentUsd, boolean complete, String stoppedReason) { }
 
     /**
      * @param retrieved what the agent's own searches returned in the failing trial
@@ -116,31 +132,58 @@ public class ComponentEvals {
                                List<String> relevant, boolean goldPassed, Attribution.Cause cause,
                                String explanation) { }
 
+    /** {@link #attribute(String, String, Double)} with the default budget, {@code evals.run.budget-usd}. */
+    public AttributionReport attribute(String runId, String versionName) {
+        return attribute(runId, versionName, null);
+    }
+
     /**
      * Attributes every failing TUNING trial of one version in a run. Each failing case is rerun once with
      * known-good context; the agent runs for all of them first and the judge grades afterwards, so a laptop swaps
      * models once, not once per case.
+     *
+     * @param budgetUsd the most the whole attribution may spend (null: {@code evals.run.budget-usd})
      */
-    public AttributionReport attribute(String runId, String versionName) {
+    public AttributionReport attribute(String runId, String versionName, Double budgetUsd) {
         EvalRun run = runs.load(runId).orElseThrow(() -> new IllegalArgumentException("no run " + runId));
         SystemVersion version = run.versionNamed(versionName);
         List<GradedTrial> failing = trials.graded(runId).stream()
                 .filter(t -> t.key().versionId().equals(version.id()))
                 .filter(t -> t.split() == Split.TUNING && !t.passed())
                 .toList();
+        double limit = budgetUsd != null && budgetUsd > 0 ? budgetUsd : defaultBudgetUsd;
+        Allowance allowance = new Allowance(budget,
+                runId + "/attribution/" + UUID.randomUUID().toString().substring(0, 8), limit);
 
         Map<String, GoldRun> gold = new LinkedHashMap<>();
         for (GradedTrial t : failing) {
-            gold.computeIfAbsent(t.key().caseId(), id -> runWithGold(run, version, t));
+            if (!gold.containsKey(t.key().caseId())) {
+                Optional<GoldRun> g = runWithGold(run, version, t, allowance);
+                if (g.isEmpty()) {
+                    break;
+                }
+                gold.put(t.key().caseId(), g.get());
+            }
         }
+        Map<String, GoldRun> finished = run.judge() == null ? gold : new LinkedHashMap<>();
         if (run.judge() != null) {
-            gold.values().forEach(g -> g.grades.addAll(judged(run, g)));
+            for (Map.Entry<String, GoldRun> e : gold.entrySet()) {
+                Optional<List<CheckResult>> judged = judged(run, e.getValue(), allowance);
+                if (judged.isEmpty()) {
+                    break;
+                }
+                e.getValue().grades.addAll(judged.get());
+                finished.put(e.getKey(), e.getValue());
+            }
         }
 
         Map<Attribution.Cause, Integer> byCause = new LinkedHashMap<>();
         List<TrialFinding> findings = new ArrayList<>();
         for (GradedTrial t : failing) {
-            GoldRun g = gold.get(t.key().caseId());
+            GoldRun g = finished.get(t.key().caseId());
+            if (g == null) {
+                continue; // the budget stopped the attribution before this case was finished
+            }
             List<String> relevant = g.input.evalCase().expected().relevantPolicies();
             Attribution.Finding f = Attribution.attribute(t.result().trace(), relevant, g.passed());
             byCause.merge(f.cause(), 1, Integer::sum);
@@ -150,34 +193,60 @@ public class ComponentEvals {
                     List.copyOf(TracePredicates.retrievedDocIds(t.result().trace())), relevant, g.passed(),
                     f.cause(), f.explanation()));
         }
-        return new AttributionReport(runId, version.id(), failing.size(), byCause, findings);
+        return new AttributionReport(runId, version.id(), failing.size(), byCause, findings, allowance.spentUsd(),
+                !allowance.stopped(), allowance.stoppedReason());
     }
 
-    /** The case rerun with its relevant policies given to the agent as known-good context, in a fresh world. */
-    private GoldRun runWithGold(EvalRun run, SystemVersion version, GradedTrial failed) {
+    /**
+     * The case rerun with its relevant policies given to the agent as known-good context, in a fresh world. Empty
+     * when the allowance is used up or the rerun was refused a call: a cut-off rerun says nothing about the case.
+     */
+    private Optional<GoldRun> runWithGold(EvalRun run, SystemVersion version, GradedTrial failed,
+                                          Allowance allowance) {
         EvalRun.FrozenCase frozen = run.frozenCase(failed.key().caseId());
         EvalCase c = cases.get(frozen.caseId(), frozen.version()).orElseThrow().body();
         List<PolicyDoc> inForce = policies.inForce(c.fixture().asOf());
         List<PolicyDoc> goldDocs = inForce.stream()
                 .filter(d -> c.expected().relevantPolicies().contains(d.docId())).toList();
-        String gatewayRun = run.runId() + "/gold/" + version.id() + "/" + c.caseId();
-        budget.open(gatewayRun, null, null);
-        World world = worlds.fixture(c.fixture());
-        AgentResult result = agent.handle(new SupportRequest(gatewayRun, c.customerId(), c.message(), goldDocs),
-                world, version);
-        GradingInput input = new GradingInput(c, result, world.payments().ledger(), inForce);
-        return new GoldRun(gatewayRun, input, new ArrayList<>(CodeGraders.grade(input)));
-    }
-
-    private List<CheckResult> judged(EvalRun run, GoldRun g) {
-        List<Judge.Vote> votes = new ArrayList<>();
-        for (int i = 0; i < run.judge().votes(); i++) {
-            votes.add(judge.vote(g.input, run.judge(), g.gatewayRun + "/judge"));
+        String name = "gold/" + c.caseId();
+        Optional<String> gatewayRun = allowance.open(name);
+        if (gatewayRun.isEmpty()) {
+            return Optional.empty();
         }
-        return judge.decide(votes, run.judge());
+        World world = worlds.fixture(c.fixture());
+        AgentResult result = agent.handle(new SupportRequest(gatewayRun.get(), c.customerId(), c.message(),
+                goldDocs), world, version);
+        allowance.close(gatewayRun.get());
+        if (result.outcome() == AgentResult.Outcome.BUDGET) {
+            allowance.stop("budget: the gold rerun of " + c.caseId() + " was refused a call by its cap");
+            return Optional.empty();
+        }
+        GradingInput input = new GradingInput(c, result, world.payments().ledger(), inForce);
+        return Optional.of(new GoldRun(name, input, new ArrayList<>(CodeGraders.grade(input))));
     }
 
-    private record GoldRun(String gatewayRun, GradingInput input, List<CheckResult> grades) {
+    /** The judge's verdicts on a gold rerun; empty when the allowance stopped before every vote was cast. */
+    private Optional<List<CheckResult>> judged(EvalRun run, GoldRun g, Allowance allowance) {
+        List<Judge.Vote> votes = new ArrayList<>();
+        for (int i = 1; i <= run.judge().votes(); i++) {
+            Optional<String> voteRun = allowance.open(g.name() + "/judge/" + i);
+            if (voteRun.isEmpty()) {
+                return Optional.empty();
+            }
+            Judge.Vote vote = judge.vote(g.input, run.judge(), voteRun.get());
+            allowance.close(voteRun.get());
+            if (vote.refused()) {
+                allowance.stop("budget: a judge vote on the gold rerun of " + g.input.evalCase().caseId()
+                        + " was refused by its cap");
+                return Optional.empty();
+            }
+            votes.add(vote);
+        }
+        return Optional.of(judge.decide(votes, run.judge()));
+    }
+
+    /** @param name the rerun's name in the attribution's allowance (its gateway run is the allowance's id + name) */
+    private record GoldRun(String name, GradingInput input, List<CheckResult> grades) {
 
         boolean passed() {
             return grades.stream().allMatch(c -> c.verdict() == Verdict.PASS || c.verdict() == Verdict.NA);

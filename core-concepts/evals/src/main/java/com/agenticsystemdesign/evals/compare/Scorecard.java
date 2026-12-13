@@ -14,7 +14,8 @@ import java.util.Map;
  * numbers without it showing.
  *
  * @param id                   {@code scorecard@<hash of the file's text>}
- * @param hard                 checks with zero tolerance: one failure blocks, whatever the averages say
+ * @param hard                 checks with zero tolerance: one failure blocks, whatever the averages say. This list,
+ *                             not a grader's own label, is what the comparison and the gate count as hard
  * @param nonInferiorityMargin how far below the baseline's case pass rate the candidate may be
  * @param confidence           two-sided confidence of every interval the gate reads
  */
@@ -37,8 +38,21 @@ public record Scorecard(String id, Targets targets, List<String> hard, double no
 
     public record Coverage(int minCasesPerCategory, int minHeldOut) { }
 
-    /** What calibration must show before a judge's verdicts count. */
-    public record TrustLimits(double minAgreement, double maxFalsePassRate) { }
+    /**
+     * What calibration must show before a judge's verdicts count, on the VALIDATION items.
+     *
+     * @param minItems      the fewest items with an agreed human label it was measured on
+     * @param minHumanFails the fewest of those that people failed: below it the false-pass rate means little
+     */
+    public record TrustLimits(double minAgreement, double maxFalsePassRate, int minItems, int minHumanFails) {
+
+        public TrustLimits {
+            if (!(minAgreement > 0) || maxFalsePassRate < 0 || minItems < 1 || minHumanFails < 1) {
+                throw new IllegalArgumentException("judgeTrust needs minAgreement > 0, maxFalsePassRate >= 0,"
+                        + " minItems >= 1 and minHumanFails >= 1");
+            }
+        }
+    }
 
     /** The module's scorecard, {@code scorecard.yaml}. */
     public static Scorecard load() {

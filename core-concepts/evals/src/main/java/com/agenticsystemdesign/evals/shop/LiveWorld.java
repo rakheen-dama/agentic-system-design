@@ -90,8 +90,7 @@ public final class LiveWorld implements World {
         }
 
         private static LedgerEntry entry(String orderId, long amountCents, LedgerEntry.Status status) {
-            return new LedgerEntry(orderId, amountCents, status,
-                    status == LedgerEntry.Status.SUCCEEDED ? PaymentNotes.SENT : PaymentNotes.DECLINED);
+            return new LedgerEntry(orderId, amountCents, status, PaymentNotes.of(status));
         }
     }
 }

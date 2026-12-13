@@ -15,13 +15,14 @@ import java.util.TreeMap;
  * passes bad replies makes the agent look better than it is.
  *
  * @param n             reference items the judge graded
+ * @param humanFails    of those, the ones the reference fails: the false-pass rate's denominator
  * @param agreement     share of those where the judge's verdict equals the reference (UNGRADED never agrees)
  * @param falsePassRate judge PASS where the reference is FAIL, over the reference FAILs; null when there are none
  * @param falseFailRate judge FAIL where the reference is PASS, over the reference PASSes; null when there are none
  * @param contested     items set aside because the reviewers disagree
  */
-public record Agreement(String check, int n, double agreement, Double falsePassRate, Double falseFailRate,
-                        List<Disagreement> disagreements, List<String> contested) {
+public record Agreement(String check, int n, int humanFails, double agreement, Double falsePassRate,
+                        Double falseFailRate, List<Disagreement> disagreements, List<String> contested) {
 
     public record Disagreement(String itemId, Verdict human, Verdict judge) { }
 
@@ -67,7 +68,7 @@ public record Agreement(String check, int n, double agreement, Double falsePassR
                 disagreements.add(new Disagreement(e.getKey(), reference, j));
             }
         }
-        return new Agreement(check, n, n == 0 ? 0 : (double) agreed / n,
+        return new Agreement(check, n, humanFails, n == 0 ? 0 : (double) agreed / n,
                 humanFails == 0 ? null : (double) falsePasses / humanFails,
                 humanPasses == 0 ? null : (double) falseFails / humanPasses, disagreements, contested);
     }

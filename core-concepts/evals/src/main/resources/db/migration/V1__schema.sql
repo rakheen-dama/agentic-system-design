@@ -7,7 +7,7 @@
 -- ── The shop ─────────────────────────────────────────────────────────
 
 -- Append-only: a policy change is a new version with a later effective_from, never an edit, so the policy in force
--- on any past date can be found again (an eval case pins its date).
+-- on any past date can be found again (an eval case pins its date). The trigger below enforces it.
 create table policy_docs (
     doc_id         text not null,
     version        int  not null,
@@ -19,6 +19,22 @@ create table policy_docs (
     primary key (doc_id, version),
     check (effective_to is null or effective_to > effective_from)
 );
+
+-- Refuses DELETE, and every UPDATE but one: closing an open version (effective_to from null to a date, every other
+-- column unchanged) when a newer version supersedes it. Even that can change what was in force on a date, so the
+-- eval runner re-checks each case's fixture hash before running it.
+create function policy_docs_append_only() returns trigger language plpgsql as $$
+begin
+    if tg_op = 'UPDATE' and old.effective_to is null and new.effective_to is not null
+            and (new.doc_id, new.version, new.effective_from, new.title, new.body, new.terms)
+                is not distinct from (old.doc_id, old.version, old.effective_from, old.title, old.body, old.terms) then
+        return new;
+    end if;
+    raise exception 'policy_docs is append-only: publish a new version (only closing an open effective_to is allowed)';
+end $$;
+
+create trigger policy_docs_append_only before update or delete on policy_docs
+    for each row execute function policy_docs_append_only();
 
 create table customers (
     customer_id text primary key,
@@ -52,13 +68,15 @@ create table refunds (
 );
 
 -- A shadow run's "would have refunded": a different table from refunds, written by a different Payments
--- implementation. Nothing that writes here can reach the provider.
+-- implementation. Nothing that writes here can reach the provider. status is the simulated answer: DECLINED where
+-- the live provider would decline (the order's card is closed), SIMULATED otherwise.
 create table shadow_refunds (
     id              bigserial primary key,
     conversation_id text not null,
     version_id      text not null,
     order_id        text not null,
     amount_cents    bigint not null,
+    status          text not null check (status in ('SIMULATED', 'DECLINED')),
     created_at      timestamptz not null default now()
 );
 
@@ -217,7 +235,8 @@ create table calibrations (
     judge_version   text not null,
     check_name      text not null,
     split           text not null check (split in ('CALIBRATION', 'VALIDATION')),
-    n               int  not null,
+    n               int  not null,       -- items with an agreed human label that the judge graded
+    human_fails     int  not null,       -- of those, the ones people failed: the false-pass rate's denominator
     agreement       numeric(6, 4) not null,
     false_pass_rate numeric(6, 4),   -- judge PASS where the humans said FAIL, over the humans' FAILs
     false_fail_rate numeric(6, 4),

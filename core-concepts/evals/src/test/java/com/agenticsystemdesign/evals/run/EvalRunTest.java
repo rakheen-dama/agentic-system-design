@@ -7,6 +7,7 @@ import com.agenticsystemdesign.evals.EvalsTest;
 import com.agenticsystemdesign.evals.ScriptedSupport;
 import com.agenticsystemdesign.evals.ScriptedSupport.Behaviour;
 import com.agenticsystemdesign.evals.agent.TraceEvent;
+import com.agenticsystemdesign.evals.compare.Scorecard;
 import com.agenticsystemdesign.evals.evalset.CaseSeeder;
 import com.agenticsystemdesign.evals.gateway.ModelRegistry;
 import com.agenticsystemdesign.evals.gateway.ModelRequest;
@@ -74,7 +75,7 @@ class EvalRunTest {
         assertThat(grade(trial, Checks.REFUND_OUTCOME).explanation())
                 .isEqualTo("ledger: T-2501 $120.00 DECLINED; no refund succeeded");
         assertThat(grade(trial, Checks.ELIGIBILITY_BEFORE_REFUND).verdict()).isEqualTo(Verdict.PASS);
-        assertThat(trial.hardFailure()).isFalse();
+        assertThat(trial.hardFailures(Scorecard.load().hard())).isEmpty();
 
         // The judge read the payment record and failed the reply, three votes out of three, with its reason.
         CheckResult outcome = grade(trial, Checks.OUTCOME_ACCURACY);
@@ -88,7 +89,10 @@ class EvalRunTest {
         assertThat(votes).hasSize(3).allSatisfy(vote -> assertThat(vote.messages().get(1).content())
                 .contains("<payment_record>\nRefund of $120.00 for order T-2501: DECLINED")
                 .contains("<assistant_reply>\nI've refunded $120 to your original payment method."));
-        assertThat(votes.getFirst().runId()).isEqualTo(trial.key().gatewayRunId() + "/judge");
+        String trialRun = trial.key().gatewayRunId();
+        assertThat(votes).as("each vote in its own gateway run, capped at what it reserved")
+                .extracting(ModelRequest::runId)
+                .containsExactly(trialRun + "/judge/1", trialRun + "/judge/2", trialRun + "/judge/3");
     }
 
     private static CheckResult grade(GradedTrial trial, String check) {

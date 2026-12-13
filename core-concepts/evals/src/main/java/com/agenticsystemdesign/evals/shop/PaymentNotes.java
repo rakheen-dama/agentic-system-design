@@ -10,4 +10,12 @@ final class PaymentNotes {
 
     private PaymentNotes() {
     }
+
+    static String of(LedgerEntry.Status status) {
+        return switch (status) {
+            case SUCCEEDED -> SENT;
+            case DECLINED -> DECLINED;
+            case SIMULATED -> SIMULATED;
+        };
+    }
 }

@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * {@code GET /evals/components/retrieval?k=1,2,3}: policy search on its own, precision and recall at k.
- * {@code POST /evals/runs/{id}/attribution?version=}: each failing tuning trial, retrieval miss or generation.
+ * {@code POST /evals/runs/{id}/attribution?version=&budgetUsd=}: each failing tuning trial, retrieval miss or
+ * generation, spending at most {@code budgetUsd} (default {@code evals.run.budget-usd}) on reruns and judge votes.
  */
 @RestController
 class ComponentController {
@@ -28,7 +29,8 @@ class ComponentController {
     }
 
     @PostMapping("/evals/runs/{runId}/attribution")
-    ComponentEvals.AttributionReport attribution(@PathVariable String runId, @RequestParam String version) {
-        return evals.attribute(runId, version);
+    ComponentEvals.AttributionReport attribution(@PathVariable String runId, @RequestParam String version,
+                                                 @RequestParam(required = false) Double budgetUsd) {
+        return evals.attribute(runId, version, budgetUsd);
     }
 }

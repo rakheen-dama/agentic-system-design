@@ -14,8 +14,10 @@ public interface Worlds {
     World live(String conversationId);
 
     /**
-     * Live reads, but payments only record what would have been refunded ({@code SIMULATED}) in
-     * {@code shadow_refunds}. There is no way to get the real payment provider from a shadow world.
+     * Live reads, but payments only record what would have been refunded in {@code shadow_refunds}: DECLINED where
+     * the live provider would decline (a closed card), SIMULATED otherwise, and a SIMULATED refund shows as REFUNDED
+     * in this shadow world's orders from then on. There is no way to get the real payment provider from a shadow
+     * world.
      */
     World shadow(String conversationId, String versionId);
 

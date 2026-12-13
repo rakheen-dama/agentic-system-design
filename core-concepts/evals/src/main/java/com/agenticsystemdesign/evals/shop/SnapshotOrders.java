@@ -6,7 +6,8 @@ import java.util.Optional;
 /**
  * The customer's orders as a live conversation saw them when it started, read-only. A shadow run reads these, not
  * the live table: by the time it runs, the live conversation may have refunded an order, and a shadow that saw
- * REFUNDED would differ from live for that reason alone.
+ * REFUNDED would differ from live for that reason alone. The shadow's own simulated refunds are applied on top, by
+ * {@link ShadowOrders}.
  */
 record SnapshotOrders(List<Order> orders) implements World.Orders {
 

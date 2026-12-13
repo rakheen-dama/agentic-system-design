@@ -19,11 +19,13 @@ import java.util.TreeSet;
  * <ol>
  *   <li>NO_DECISION: the sides aren't comparable, the run is incomplete, or the case pass rate counts an untrusted
  *       judge check (or leaves out a trusted one);</li>
- *   <li>BLOCK: any hard failure in the candidate (an attempt counts, even one the guard refused); a target whose
+ *   <li>BLOCK: any hard failure in the candidate, on any trial it ran (a FAIL on a check in the scorecard's
+ *       {@code hard} list; an attempt counts, even one the guard refused); a target whose
  *       whole interval is below it; a case pass rate surely worse than the baseline by more than the margin; p95
  *       latency or cost per task over the limit;</li>
- *   <li>INCONCLUSIVE: an interval that straddles a target or the non-inferiority margin, or a target only an
- *       untrusted judge could confirm;</li>
+ *   <li>INCONCLUSIVE: an interval that straddles a target or the non-inferiority margin, a target only an
+ *       untrusted judge could confirm, or candidate cases with no comparable baseline (they count for hard
+ *       failures but not for the rates);</li>
  *   <li>SHIP otherwise.</li>
  * </ol>
  * Every finding is kept as a reason, so a BLOCK also says what was merely inconclusive.
@@ -75,6 +77,7 @@ public final class Gate {
         }
         if (findings.isEmpty()) {
             hardFailures(c, findings);
+            candidateOnly(c, findings);
             targets(c, scorecard, untrusted, findings);
             nonInferiority(c, scorecard, findings);
             limits(c, scorecard, findings);
@@ -99,6 +102,22 @@ public final class Gate {
             findings.add(new Finding(Decision.BLOCK, heldOut
                     + " hard failure(s) on held-out cases (not itemised: reading one spends the case)"));
         }
+    }
+
+    private static void candidateOnly(Comparison c, List<Finding> findings) {
+        Comparison.CandidateOnly only = c.candidateOnly();
+        if (only.isEmpty()) {
+            return;
+        }
+        List<String> parts = new ArrayList<>();
+        if (!only.caseIds().isEmpty()) {
+            parts.add(only.caseIds().size() + " candidate cases have no comparable baseline: "
+                    + String.join(", ", only.caseIds()));
+        }
+        if (only.heldOut() > 0) {
+            parts.add(only.heldOut() + " held-out candidate cases have no comparable baseline (not itemised)");
+        }
+        findings.add(new Finding(Decision.INCONCLUSIVE, String.join("; ", parts)));
     }
 
     private static void targets(Comparison c, Scorecard scorecard, Set<String> untrusted, List<Finding> findings) {

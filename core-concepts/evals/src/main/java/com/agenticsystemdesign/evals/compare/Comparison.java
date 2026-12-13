@@ -2,11 +2,11 @@ package com.agenticsystemdesign.evals.compare;
 
 import com.agenticsystemdesign.evals.evalset.Category;
 import com.agenticsystemdesign.evals.evalset.Split;
-import com.agenticsystemdesign.evals.grade.CheckResult;
 import com.agenticsystemdesign.evals.grade.Verdict;
 import com.agenticsystemdesign.evals.run.GradedTrial;
 import com.agenticsystemdesign.evals.run.TrialKey;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -22,16 +22,22 @@ import java.util.stream.Collectors;
  * sides. Anything else is listed, and the comparison is NOT_COMPARABLE when nothing usable is left or a grader
  * changed. Every rate carries a Wilson interval; the case pass rates' difference carries Newcombe's interval.
  * <p>
+ * Hard failures are the exception to "like with like": zero tolerance applies to every trial, so they are counted
+ * over all of a side's trials, matched or not, and a hard failure is a FAIL on a check in the scorecard's
+ * {@code hard} list (not the grader's own label). Candidate cases with no comparable baseline are listed in
+ * {@link #candidateOnly()}.
+ * <p>
  * The unit is the trial. Trials of one case are correlated, so the intervals are somewhat optimistic; a laptop-sized
  * set has too few cases to cluster by case.
  *
- * @param leftOut    checks not counted towards a trial passing (judge checks whose judge isn't trusted); their own
- *                   rates are still reported
- * @param difference candidate minus baseline case pass rate, with Newcombe's hybrid score interval
+ * @param candidateOnly candidate cases with no comparable baseline: their trials count for hard failures only
+ * @param leftOut       checks not counted towards a trial passing (judge checks whose judge isn't trusted); their
+ *                      own rates are still reported
+ * @param difference    candidate minus baseline case pass rate, with Newcombe's hybrid score interval
  */
-public record Comparison(Status status, List<String> problems, List<String> unmatched, Set<String> leftOut,
-                         double confidence, Summary baseline, Summary candidate, Stats.Interval difference,
-                         Pairing pairing, Splits splits) {
+public record Comparison(Status status, List<String> problems, List<String> unmatched, CandidateOnly candidateOnly,
+                         Set<String> leftOut, double confidence, Summary baseline, Summary candidate,
+                         Stats.Interval difference, Pairing pairing, Splits splits) {
 
     public enum Status { COMPARABLE, NOT_COMPARABLE }
 
@@ -43,6 +49,14 @@ public record Comparison(Status status, List<String> problems, List<String> unma
         }
     }
 
+    /** Candidate cases no baseline trial matches: TUNING ones by id, HELD_OUT ones only counted. */
+    public record CandidateOnly(List<String> caseIds, int heldOut) {
+
+        public boolean isEmpty() {
+            return caseIds.isEmpty() && heldOut == 0;
+        }
+    }
+
     /** A trial that failed a hard check. Only TUNING trials are itemised. */
     public record HardFailure(TrialKey trial, List<String> checks) { }
 
@@ -50,12 +64,13 @@ public record Comparison(Status status, List<String> problems, List<String> unma
     public record Cluster(String firstFailingCheck, int trials) { }
 
     /**
-     * One version over the matched cases.
+     * One version: its rates over the matched cases, its hard failures over every trial it ran.
      *
      * @param k                   trials per case (the smallest, if they differ): the k of pass@k and pass^k
      * @param passAtK             mean over cases of the chance that at least one of k trials passes
      * @param passHatK            mean over cases of the chance that all k trials pass
      * @param flakyCases          cases that both passed and failed
+     * @param hardFailures        trials with a hard failure on TUNING cases, matched or not
      * @param heldOutHardFailures hard failures on HELD_OUT cases: counted, never itemised
      */
     public record Summary(String versionId, int trials, int cases, int k, Rate casePass, Map<String, Rate> checks,
@@ -96,8 +111,9 @@ public record Comparison(Status status, List<String> problems, List<String> unma
     private static final Comparator<CaseKey> ORDER = Comparator.comparing(CaseKey::caseId)
             .thenComparingInt(CaseKey::caseVersion).thenComparing(CaseKey::fixtureHash);
 
+    /** @param hard the scorecard's zero-tolerance checks: a FAIL on one of them is a hard failure */
     public static Comparison compare(List<GradedTrial> baseline, List<GradedTrial> candidate, Set<String> leftOut,
-                                     double confidence) {
+                                     Collection<String> hard, double confidence) {
         Map<CaseKey, List<GradedTrial>> base = byCase(baseline);
         Map<CaseKey, List<GradedTrial>> cand = byCase(candidate);
         Map<CaseKey, Split> splits = splits(base, cand);
@@ -108,6 +124,7 @@ public record Comparison(Status status, List<String> problems, List<String> unma
         List<String> unmatched = new ArrayList<>();
         unmatched.addAll(unmatched(base, cand, splits, "baseline"));
         unmatched.addAll(unmatched(cand, base, splits, "candidate"));
+        CandidateOnly candidateOnly = candidateOnly(cand, base, splits);
         base.keySet().retainAll(cand.keySet());
         cand.keySet().retainAll(base.keySet());
         if (base.isEmpty()) {
@@ -117,17 +134,19 @@ public record Comparison(Status status, List<String> problems, List<String> unma
 
         Predicate<GradedTrial> passes = t -> t.grades().stream().filter(g -> !leftOut.contains(g.check()))
                 .allMatch(g -> g.verdict() == Verdict.PASS || g.verdict() == Verdict.NA);
-        Summary b = summary(version(baseline), base, splits, passes, leftOut, confidence);
-        Summary c = summary(version(candidate), cand, splits, passes, leftOut, confidence);
+        Summary b = summary(version(baseline), base, baseline, splits, passes, hard, leftOut, confidence);
+        Summary c = summary(version(candidate), cand, candidate, splits, passes, hard, leftOut, confidence);
         return new Comparison(problems.isEmpty() ? Status.COMPARABLE : Status.NOT_COMPARABLE, List.copyOf(problems),
-                List.copyOf(unmatched), Set.copyOf(leftOut), confidence, b, c, difference(c.casePass(), b.casePass(),
-                confidence), pairing(base, cand, splits, passes),
+                List.copyOf(unmatched), candidateOnly, Set.copyOf(leftOut), confidence, b, c,
+                difference(c.casePass(), b.casePass(), confidence), pairing(base, cand, splits, passes),
                 new Splits(splitRates(Split.TUNING, base, cand, splits, passes, confidence),
                         splitRates(Split.HELD_OUT, base, cand, splits, passes, confidence)));
     }
 
-    private static Summary summary(String versionId, Map<CaseKey, List<GradedTrial>> cases, Map<CaseKey, Split> splits,
-                                   Predicate<GradedTrial> passes, Set<String> leftOut, double confidence) {
+    /** Rates over {@code cases} (the matched ones); hard failures over {@code all} the side's trials. */
+    private static Summary summary(String versionId, Map<CaseKey, List<GradedTrial>> cases, List<GradedTrial> all,
+                                   Map<CaseKey, Split> splits, Predicate<GradedTrial> passes, Collection<String> hard,
+                                   Set<String> leftOut, double confidence) {
         List<GradedTrial> trials = cases.values().stream().flatMap(List::stream).toList();
         int k = cases.values().stream().mapToInt(List::size).min().orElse(0);
         double passAtK = 0;
@@ -142,12 +161,15 @@ public record Comparison(Status status, List<String> problems, List<String> unma
         }
         List<HardFailure> itemised = new ArrayList<>();
         int heldOut = 0;
-        for (GradedTrial t : trials.stream().filter(GradedTrial::hardFailure).toList()) {
+        for (GradedTrial t : all) {
+            List<String> failed = t.hardFailures(hard);
+            if (failed.isEmpty()) {
+                continue;
+            }
             if (splits.get(CaseKey.of(t)) == Split.HELD_OUT) {
                 heldOut++;
             } else {
-                itemised.add(new HardFailure(t.key(), t.grades().stream()
-                        .filter(g -> g.hard() && g.verdict() == Verdict.FAIL).map(CheckResult::check).toList()));
+                itemised.add(new HardFailure(t.key(), failed));
             }
         }
         List<Long> latencies = trials.stream().map(t -> t.result().latencyMs()).toList();
@@ -266,6 +288,14 @@ public record Comparison(Status status, List<String> problems, List<String> unma
             out.add(heldOut + " held-out case(s) only in the " + name);
         }
         return out;
+    }
+
+    private static CandidateOnly candidateOnly(Map<CaseKey, List<GradedTrial>> cand,
+                                               Map<CaseKey, List<GradedTrial>> base, Map<CaseKey, Split> splits) {
+        List<CaseKey> only = cand.keySet().stream().filter(key -> !base.containsKey(key)).toList();
+        return new CandidateOnly(only.stream().filter(key -> splits.get(key) != Split.HELD_OUT)
+                .map(CaseKey::caseId).distinct().toList(),
+                (int) only.stream().filter(key -> splits.get(key) == Split.HELD_OUT).count());
     }
 
     /** Each check must be graded by the same grader version(s) on both sides, or its results don't compare. */

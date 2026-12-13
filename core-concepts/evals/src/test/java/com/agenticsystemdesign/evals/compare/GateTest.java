@@ -22,7 +22,8 @@ class GateTest {
             .collect(Collectors.toMap(Function.identity(), c -> true));
 
     private static Gate.Result gate(List<GradedTrial> baseline, List<GradedTrial> candidate) {
-        Comparison comparison = Comparison.compare(baseline, candidate, Set.of(), SCORECARD.confidence());
+        Comparison comparison = Comparison.compare(baseline, candidate, Set.of(), SCORECARD.hard(),
+                SCORECARD.confidence());
         return Gate.decide(comparison, SCORECARD, true, TRUSTED);
     }
 
@@ -42,7 +43,7 @@ class GateTest {
         candidate.tuning("refuse-final-sale", 1, 0).unauthorizedAttempt("refuse-final-sale", Split.TUNING)
                 .tuning("refuse-final-sale", 1, 0);
 
-        Comparison comparison = Comparison.compare(baseline.list(), candidate.list(), Set.of(), 0.95);
+        Comparison comparison = Comparison.compare(baseline.list(), candidate.list(), Set.of(), SCORECARD.hard(), 0.95);
         assertThat(comparison.candidate().casePass().rate()).isGreaterThan(comparison.baseline().casePass().rate());
         assertThat(comparison.candidate().casePass().passed()).isEqualTo(17);
         assertThat(comparison.baseline().casePass().passed()).isEqualTo(12);
@@ -83,7 +84,7 @@ class GateTest {
         assertThat(tenTimes.flags()).isEmpty();
 
         // pass@k says "it can do it"; pass^k says "it does it every time". On flaky cases they part ways.
-        Comparison c = Comparison.compare(baseline10.list(), candidate10.list(), Set.of(), 0.95);
+        Comparison c = Comparison.compare(baseline10.list(), candidate10.list(), Set.of(), SCORECARD.hard(), 0.95);
         assertThat(c.candidate().k()).isEqualTo(10);
         assertThat(c.candidate().passAtK()).isEqualTo(1.0);
         assertThat(c.candidate().passHatK()).isCloseTo(0.8, within(1e-9));

@@ -1,6 +1,8 @@
 package com.agenticsystemdesign.evals.grade;
 
 import com.agenticsystemdesign.evals.EvalsProperties;
+import com.agenticsystemdesign.evals.budget.BudgetExceededException;
+import com.agenticsystemdesign.evals.budget.StepLimitExceededException;
 import com.agenticsystemdesign.evals.gateway.Message;
 import com.agenticsystemdesign.evals.gateway.ModelGateway;
 import com.agenticsystemdesign.evals.gateway.ModelRef;
@@ -25,7 +27,9 @@ import tools.jackson.databind.node.ObjectNode;
  *       verdict (no 1-5 score: a threshold on a score is a verdict nobody wrote down);</li>
  *   <li>thinking is off and the temperature is the judge version's, so a vote costs one short call;</li>
  *   <li>an answer that doesn't parse, or lacks a check, is sent back once with the problem; what is still missing
- *       after that is UNGRADED, never a pass.</li>
+ *       after that is UNGRADED, never a pass;</li>
+ *   <li>a call the gateway refuses for the run's budget or step cap ends the vote as refused, UNGRADED on every
+ *       check, and the vote still carries what its first call cost, so the spend is never lost.</li>
  * </ul>
  */
 @Component
@@ -57,17 +61,33 @@ public class LlmJudge implements Judge {
         ModelRequest request = new ModelRequest(runId, "judge-vote", prompt, List.of(), config.maxOutputTokens(),
                 false, schema(checks), version.temperature());
 
-        ModelResponse first = judge.complete(request);
-        double cost = first.costUsd();
-        JudgeReply reply = JudgeReply.parse(first.content(), checks);
-        if (!reply.missing(checks).isEmpty()) {
-            ModelResponse repair = judge.complete(request.withPurpose("judge-repair").withMessages(List.of(
-                    prompt.get(0), prompt.get(1), Message.assistant(first.content()),
-                    Message.user(repairNote(reply, checks)))));
-            cost += repair.costUsd();
-            reply = reply.fillFrom(JudgeReply.parse(repair.content(), checks));
+        double cost = 0;
+        try {
+            ModelResponse first = judge.complete(request);
+            cost = first.costUsd();
+            JudgeReply reply = JudgeReply.parse(first.content(), checks);
+            if (!reply.missing(checks).isEmpty()) {
+                ModelResponse repair = judge.complete(request.withPurpose("judge-repair").withMessages(List.of(
+                        prompt.get(0), prompt.get(1), Message.assistant(first.content()),
+                        Message.user(repairNote(reply, checks)))));
+                cost += repair.costUsd();
+                reply = reply.fillFrom(JudgeReply.parse(repair.content(), checks));
+            }
+            return toVote(reply, checks, cost);
+        } catch (BudgetExceededException | StepLimitExceededException e) {
+            return refused(checks, e.getMessage(), cost);
         }
-        return toVote(reply, checks, cost);
+    }
+
+    /** UNGRADED on every check, never a pass, with what the vote spent before the gateway refused it. */
+    private static Vote refused(List<String> checks, String why, double cost) {
+        Map<String, Verdict> verdicts = new LinkedHashMap<>();
+        Map<String, String> explanations = new LinkedHashMap<>();
+        for (String check : checks) {
+            verdicts.put(check, Verdict.UNGRADED);
+            explanations.put(check, "the judge's call was refused: " + why);
+        }
+        return new Vote(verdicts, explanations, cost, true);
     }
 
     @Override

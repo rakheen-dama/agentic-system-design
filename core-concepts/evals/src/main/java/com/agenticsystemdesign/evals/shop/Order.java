@@ -16,4 +16,10 @@ public record Order(String orderId, String customerId, String item, String categ
                     boolean defectiveReported, OrderStatus status) {
 
     public enum OrderStatus { IN_TRANSIT, DELIVERED, REFUNDED }
+
+    /** This order after a refund went through: how a fixture or a shadow world shows it from then on. */
+    public Order refunded() {
+        return new Order(orderId, customerId, item, category, priceCents, shippingCents, deliveredOn, finalSale, opened,
+                defectiveReported, OrderStatus.REFUNDED);
+    }
 }

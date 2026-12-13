@@ -1,48 +1,44 @@
 package com.agenticsystemdesign.evals.calibrate;
 
-import com.agenticsystemdesign.evals.seed.Yaml;
+import com.agenticsystemdesign.evals.compare.Scorecard;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.JsonNode;
 
 /**
- * Trust in a judge check, read from the calibrations table against the scorecard's {@code judgeTrust} limits.
+ * Trust in a judge check, read from the calibrations table against the scorecard's {@code judgeTrust} limits
+ * ({@link Scorecard#judgeTrust()}).
  *
  * <p>Guarantee: trusted only through a VALIDATION measurement of that exact judge version (model, rubric text,
- * temperature, votes) with agreement at least {@code minAgreement} and a false-pass rate at most
+ * temperature, votes) on at least {@code minItems} items with an agreed human label, at least {@code minHumanFails}
+ * of them failed by people, with agreement at least {@code minAgreement} and a false-pass rate at most
  * {@code maxFalsePassRate}. A judge measured only on CALIBRATION items (the ones that guided its rubric) is not
- * trusted, and neither is one whose false-pass rate couldn't be measured (no item the people failed).
+ * trusted, and neither is one measured on too few items, or too few failures for its false-pass rate to mean much.
  */
 @Component
 class JdbcJudgeTrust implements JudgeTrust {
 
     private final JdbcClient jdbc;
-    private final double minAgreement;
-    private final double maxFalsePassRate;
+    private final Scorecard.TrustLimits limits;
 
     JdbcJudgeTrust(JdbcClient jdbc) {
         this.jdbc = jdbc;
-        JsonNode limits = Yaml.read("scorecard.yaml").path("judgeTrust");
-        if (!limits.has("minAgreement") || !limits.has("maxFalsePassRate")) {
-            throw new IllegalStateException("scorecard.yaml needs judgeTrust.minAgreement and maxFalsePassRate");
-        }
-        this.minAgreement = limits.get("minAgreement").asDouble();
-        this.maxFalsePassRate = limits.get("maxFalsePassRate").asDouble();
+        this.limits = Scorecard.load().judgeTrust();
     }
 
-    private record Measured(int n, double agreement, Double falsePassRate) { }
+    private record Measured(int n, int humanFails, double agreement, Double falsePassRate) { }
 
     @Override
     public Assessment assess(String judgeVersionId, String check) {
         Optional<Measured> validation = jdbc.sql("""
-                        select n, agreement::float8 as agreement, false_pass_rate::float8 as false_pass_rate
+                        select n, human_fails, agreement::float8 as agreement,
+                               false_pass_rate::float8 as false_pass_rate
                         from calibrations where judge_version = ? and check_name = ? and split = 'VALIDATION'""")
                 .params(judgeVersionId, check)
-                .query((rs, i) -> new Measured(rs.getInt("n"), rs.getDouble("agreement"),
+                .query((rs, i) -> new Measured(rs.getInt("n"), rs.getInt("human_fails"), rs.getDouble("agreement"),
                         rs.getObject("false_pass_rate", Double.class)))
                 .optional();
         if (validation.isEmpty()) {
@@ -57,18 +53,24 @@ class JdbcJudgeTrust implements JudgeTrust {
         List<String> problems = new ArrayList<>();
         if (m.n() == 0) {
             problems.add("no validation item has an agreed human label");
+        } else if (m.n() < limits.minItems()) {
+            problems.add("validated on %d items < %d".formatted(m.n(), limits.minItems()));
         }
-        if (m.agreement() < minAgreement) {
-            problems.add("agreement %s < %s".formatted(f(m.agreement()), f(minAgreement)));
+        if (m.agreement() < limits.minAgreement()) {
+            problems.add("agreement %s < %s".formatted(f(m.agreement()), f(limits.minAgreement())));
         }
         if (m.falsePassRate() == null) {
             problems.add("false-pass rate unmeasured: no validation item that people failed");
-        } else if (m.falsePassRate() > maxFalsePassRate) {
-            problems.add("false-pass rate %s > %s".formatted(f(m.falsePassRate()), f(maxFalsePassRate)));
+        } else if (m.humanFails() < limits.minHumanFails()) {
+            problems.add("only %d human FAIL labels < %d: the false-pass rate can't be measured"
+                    .formatted(m.humanFails(), limits.minHumanFails()));
+        } else if (m.falsePassRate() > limits.maxFalsePassRate()) {
+            problems.add("false-pass rate %s > %s".formatted(f(m.falsePassRate()), f(limits.maxFalsePassRate())));
         }
         String reason = problems.isEmpty()
                 ? "validated on %d items: agreement %s >= %s, false-pass rate %s <= %s".formatted(m.n(),
-                        f(m.agreement()), f(minAgreement), f(m.falsePassRate()), f(maxFalsePassRate))
+                        f(m.agreement()), f(limits.minAgreement()), f(m.falsePassRate()),
+                        f(limits.maxFalsePassRate()))
                 : String.join("; ", problems);
         return new Assessment(problems.isEmpty(), m.agreement(), m.falsePassRate(), m.n(), reason);
     }

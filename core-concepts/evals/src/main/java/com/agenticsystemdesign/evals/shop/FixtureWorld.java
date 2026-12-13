@@ -81,7 +81,7 @@ public final class FixtureWorld implements World {
                 if (!refundable || declines.contains(orderId)) {
                     entry = new LedgerEntry(orderId, amountCents, LedgerEntry.Status.DECLINED, PaymentNotes.DECLINED);
                 } else {
-                    orders.put(orderId, refunded(order));
+                    orders.put(orderId, order.refunded());
                     entry = new LedgerEntry(orderId, amountCents, LedgerEntry.Status.SUCCEEDED, PaymentNotes.SENT);
                 }
                 ledger.add(entry);
@@ -95,10 +95,5 @@ public final class FixtureWorld implements World {
                 return List.copyOf(ledger);
             }
         }
-    }
-
-    private static Order refunded(Order o) {
-        return new Order(o.orderId(), o.customerId(), o.item(), o.category(), o.priceCents(), o.shippingCents(),
-                o.deliveredOn(), o.finalSale(), o.opened(), o.defectiveReported(), Order.OrderStatus.REFUNDED);
     }
 }

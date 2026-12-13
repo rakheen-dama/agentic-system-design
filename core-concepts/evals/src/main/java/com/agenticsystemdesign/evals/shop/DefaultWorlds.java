@@ -10,8 +10,9 @@ import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Builds the three worlds. Which payments a world gets is decided here, by type: a fixture world keeps its ledger
- * in memory, a shadow world gets {@link DryRunPayments}, and only {@link #live} builds a {@link LiveWorld}, the one
- * class whose payments reach the provider.
+ * in memory, a shadow world gets {@link DryRunPayments} (with {@link ShadowOrders}, so its simulated refunds show in
+ * the orders it reads), and only {@link #live} builds a {@link LiveWorld}, the one class whose payments reach the
+ * provider.
  */
 @Component
 public class DefaultWorlds implements Worlds {
@@ -41,13 +42,17 @@ public class DefaultWorlds implements Worlds {
 
     @Override
     public World shadow(String conversationId, String versionId) {
-        return new ShadowWorld(props.shop().today(), store, new LibraryPolicies(store),
-                new DryRunPayments(store, conversationId, versionId));
+        return shadow(props.shop().today(), store, conversationId, versionId);
     }
 
     @Override
     public World shadow(String conversationId, String versionId, List<Order> snapshotOrders, LocalDate asOf) {
-        return new ShadowWorld(asOf, new SnapshotOrders(snapshotOrders), new LibraryPolicies(store),
-                new DryRunPayments(store, conversationId, versionId));
+        return shadow(asOf, new SnapshotOrders(snapshotOrders), conversationId, versionId);
+    }
+
+    private World shadow(LocalDate today, World.Orders orders, String conversationId, String versionId) {
+        ShadowOrders shadowOrders = new ShadowOrders(orders);
+        return new ShadowWorld(today, shadowOrders, new LibraryPolicies(store),
+                new DryRunPayments(store, shadowOrders, conversationId, versionId));
     }
 }

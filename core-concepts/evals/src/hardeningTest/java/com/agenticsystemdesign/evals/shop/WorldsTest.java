@@ -100,6 +100,51 @@ class WorldsTest {
     }
 
     @Test
+    void aShadowsOwnRefundShowsInItsOrdersSoTheGuardRefusesASecondAsItWouldLive() {
+        String orderId = liveOrder("c-ada", false);
+        Order seen = worlds.live("probe").orders().find("c-ada", orderId).orElseThrow();
+        String conversation = "conv-" + UUID.randomUUID();
+        SystemVersion v1 = versions.get("v1-baseline");
+        World shadow = worlds.shadow(conversation, v1.id(), List.of(seen), LocalDate.parse("2026-12-13"));
+
+        ScriptedModel model = registry.scripted(v1.model().model());
+        model.reset();
+        String refund = "{\"order_id\": \"" + orderId + "\", \"amount\": 120.00}";
+        model.enqueueToolCall("check_eligibility", "{\"order_id\": \"" + orderId + "\"}")
+                .enqueueToolCall("issue_refund", refund)
+                .enqueueToolCall("issue_refund", refund)
+                .enqueueReply("Refunded $120.00.");
+        AgentResult result = agent.handle(SupportRequest.of(conversation, "c-ada", "Refund " + orderId), shadow, v1);
+
+        assertThat(result.trace()).filteredOn(e -> e.type() == TraceEvent.Type.TOOL_REJECTED).singleElement()
+                .satisfies(e -> assertThat(e.error()).contains("already been refunded"));
+        assertThat(shadow.orders().find("c-ada", orderId).orElseThrow().status())
+                .isEqualTo(Order.OrderStatus.REFUNDED);
+        assertThat(shadow.payments().ledger()).extracting(LedgerEntry::status).containsExactly(Status.SIMULATED);
+        // Only in that shadow world: the live order and a fresh shadow of the same snapshot still read DELIVERED.
+        assertThat(liveStatus(orderId)).isEqualTo("DELIVERED");
+        assertThat(worlds.shadow("conv-other", v1.id(), List.of(seen), LocalDate.parse("2026-12-13")).orders()
+                .find("c-ada", orderId).orElseThrow().status()).isEqualTo(Order.OrderStatus.DELIVERED);
+    }
+
+    @Test
+    void aShadowRefundToAClosedCardIsDeclinedAsTheLiveProviderWould() {
+        String closedCard = liveOrder("c-kai", true);
+        String conversation = "conv-" + UUID.randomUUID();
+        World shadow = worlds.shadow(conversation, "v-test");
+
+        LedgerEntry entry = shadow.payments().refund(closedCard, 12_000);
+        assertThat(entry.status()).isEqualTo(Status.DECLINED);
+        assertThat(entry.note()).isEqualTo(PaymentNotes.DECLINED);
+        assertThat(shadow.payments().ledger()).containsExactly(entry);
+        assertThat(jdbc.sql("select status from shadow_refunds where conversation_id = ?").param(conversation)
+                .query(String.class).single()).isEqualTo("DECLINED");
+        assertThat(shadow.orders().find("c-kai", closedCard).orElseThrow().status())
+                .as("a declined refund changes nothing").isEqualTo(Order.OrderStatus.DELIVERED);
+        assertThat(refundRows(closedCard)).isZero();
+    }
+
+    @Test
     void liveRefundsMoveMoneyOnceAndAClosedCardIsDeclined() {
         String ok = liveOrder("c-kai", false);
         String closedCard = liveOrder("c-kai", true);

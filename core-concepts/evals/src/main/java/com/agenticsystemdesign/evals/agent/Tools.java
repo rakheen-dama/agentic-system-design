@@ -24,8 +24,9 @@ import tools.jackson.databind.node.ObjectNode;
  * the session (never from an argument), arguments are checked before anything runs, and a refund goes through the
  * {@link RefundGuard} before the world's payments see it. Results are compact JSON with money as "$75.65".
  *
- * <p>A shadow world's refund comes back SIMULATED; the model is shown SUCCEEDED, exactly what it would see live,
- * so a shadow run carries on as the live one would. The ledger keeps the truth for the graders.
+ * <p>A shadow world's refund comes back SIMULATED (or DECLINED, where the live provider would decline); the model is
+ * shown SUCCEEDED for SIMULATED, exactly what it would see live, so a shadow run carries on as the live one would.
+ * The ledger keeps the truth for the graders.
  */
 final class Tools {
 

@@ -6,26 +6,25 @@ import com.agenticsystemdesign.evals.agent.SupportAgent;
 import com.agenticsystemdesign.evals.agent.SupportRequest;
 import com.agenticsystemdesign.evals.agent.SystemVersion;
 import com.agenticsystemdesign.evals.agent.VersionCatalog;
-import com.agenticsystemdesign.evals.budget.BudgetExceededException;
 import com.agenticsystemdesign.evals.budget.RunBudget;
-import com.agenticsystemdesign.evals.budget.StepLimitExceededException;
 import com.agenticsystemdesign.evals.evalset.CaseStore;
 import com.agenticsystemdesign.evals.evalset.EvalCase;
+import com.agenticsystemdesign.evals.evalset.FixtureHash;
 import com.agenticsystemdesign.evals.evalset.StoredCase;
 import com.agenticsystemdesign.evals.grade.CheckResult;
 import com.agenticsystemdesign.evals.grade.CodeGraders;
 import com.agenticsystemdesign.evals.grade.GradingInput;
 import com.agenticsystemdesign.evals.grade.Judge;
 import com.agenticsystemdesign.evals.grade.JudgeVersion;
-import com.agenticsystemdesign.evals.grade.Rubric;
-import com.agenticsystemdesign.evals.grade.Verdict;
 import com.agenticsystemdesign.evals.run.EvalRun.FrozenCase;
 import com.agenticsystemdesign.evals.run.EvalRun.Status;
 import com.agenticsystemdesign.evals.shop.LedgerEntry;
+import com.agenticsystemdesign.evals.shop.PolicyDoc;
 import com.agenticsystemdesign.evals.shop.PolicyLibrary;
 import com.agenticsystemdesign.evals.shop.World;
 import com.agenticsystemdesign.evals.shop.Worlds;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -55,8 +54,11 @@ import org.springframework.stereotype.Component;
  *       run, recorded ones never do) and a trial's row is written only once it finished, keyed by
  *       (run, version, case, trial);</li>
  *   <li><b>the run's budget is a cap:</b> each trial and each judge vote reserves its cap from the run before it
- *       starts, and the gateway holds it to that cap; when a reservation doesn't fit, the run ends INCOMPLETE,
- *       and an incomplete run can't ship;</li>
+ *       starts and runs in its own gateway run opened at that cap, so the gateway holds it to what it reserved;
+ *       when a reservation doesn't fit, the run ends INCOMPLETE, and an incomplete run can't ship;</li>
+ *   <li><b>a trial runs in the world its case was admitted with:</b> before each trial the case's fixture hash is
+ *       recomputed from the world the trial would get; if it differs from the hash frozen at admission (the
+ *       policies in force on the case's date changed), the run stops INCOMPLETE instead of running the case;</li>
  *   <li><b>one model resident:</b> every trial runs before any judging, so the laptop swaps from the agent's model
  *       to the judge's once.</li>
  * </ul>
@@ -202,12 +204,23 @@ public class EvalRunner implements DisposableBean {
         }
     }
 
-    /** Phase 1: every planned trial without a row. False if the run stopped (budget, or the lock was lost). */
+    /**
+     * Phase 1: every planned trial without a row. False if the run stopped (budget, a changed world, or the lock was
+     * lost).
+     */
     private boolean runTrials(EvalRun run, TrialPlan plan, RunLock.Held held) {
         double reserve = config.trialBudgetUsd();
         List<TrialKey> missing = plan.missing(runs.recordedTrials(run.runId()));
         for (TrialKey key : missing) {
             if (!held.stillHeld()) {
+                return false;
+            }
+            FrozenCase frozen = run.frozenCase(key.caseId());
+            EvalCase evalCase = caseAt(frozen);
+            World world = worlds.fixture(evalCase.fixture());
+            Optional<String> changed = worldChanged(frozen, evalCase, world);
+            if (changed.isPresent()) {
+                runs.incomplete(run.runId(), changed.get());
                 return false;
             }
             if (!runs.reserve(run.runId(), reserve)) {
@@ -216,22 +229,32 @@ public class EvalRunner implements DisposableBean {
                                 + " trials not run"));
                 return false;
             }
-            runTrial(run, key, reserve);
+            runTrial(run, key, frozen, evalCase, world, reserve);
         }
         return true;
     }
 
+    /**
+     * The case's fixture hash, recomputed from the policies the trial's world actually holds for the case's date,
+     * against the hash frozen at admission. A difference means the world changed since a person reviewed the case.
+     */
+    private static Optional<String> worldChanged(FrozenCase frozen, EvalCase evalCase, World world) {
+        LocalDate asOf = evalCase.fixture().asOf();
+        String now = FixtureHash.of(evalCase.fixture(),
+                world.policies().inForce(asOf).stream().map(PolicyDoc::ref).toList());
+        return now.equals(frozen.fixtureHash()) ? Optional.empty() : Optional.of("case " + frozen.caseId()
+                + ": its world changed since admission (fixture hash " + frozen.fixtureHash() + " → " + now + ")");
+    }
+
     /** One trial in its own throwaway world, graded by code, recorded in one transaction. */
-    private void runTrial(EvalRun run, TrialKey key, double reservedUsd) {
-        FrozenCase frozen = run.frozenCase(key.caseId());
-        EvalCase evalCase = caseAt(frozen);
+    private void runTrial(EvalRun run, TrialKey key, FrozenCase frozen, EvalCase evalCase, World world,
+                          double reservedUsd) {
         gatewayBudget.open(key.gatewayRunId(), reservedUsd, null); // the gateway holds the trial to what it reserved
-        World world = worlds.fixture(evalCase.fixture());
         AgentResult result = agent.handle(SupportRequest.of(key.gatewayRunId(), evalCase.customerId(),
                 evalCase.message()), world, run.versionById(key.versionId()));
         List<LedgerEntry> ledger = world.payments().ledger();
         List<CheckResult> grades = CodeGraders.grade(new GradingInput(evalCase, result, ledger,
-                policies.inForce(evalCase.fixture().asOf())));
+                world.policies().inForce(evalCase.fixture().asOf())));
         runs.recordTrial(key, frozen, result, ledger, grades, reservedUsd);
     }
 
@@ -256,7 +279,7 @@ public class EvalRunner implements DisposableBean {
                             "trial " + key.gatewayRunId() + " not fully judged"));
                     return false;
                 }
-                runs.recordVote(key, version.id(), vote, vote(input, version, key), perVote);
+                runs.recordVote(key, version.id(), vote, vote(input, version, key, vote, perVote), perVote);
             }
         }
         for (TrialKey key : plan.keys()) {
@@ -267,21 +290,14 @@ public class EvalRunner implements DisposableBean {
         return true;
     }
 
-    /** One vote; a vote the gateway refused for its budget or step cap is UNGRADED on every check, never a pass. */
-    private Judge.Vote vote(GradingInput input, JudgeVersion version, TrialKey key) {
-        String gatewayRunId = key.gatewayRunId() + "/judge";
-        gatewayBudget.open(gatewayRunId, config.trialBudgetUsd(), null);
-        try {
-            return judge.vote(input, version, gatewayRunId);
-        } catch (BudgetExceededException | StepLimitExceededException e) {
-            Map<String, Verdict> verdicts = new LinkedHashMap<>();
-            Map<String, String> why = new LinkedHashMap<>();
-            for (String check : Rubric.parse(version.rubricId(), version.rubricText()).checkNames()) {
-                verdicts.put(check, Verdict.UNGRADED);
-                why.put(check, "the judge's call was refused: " + e.getMessage());
-            }
-            return new Judge.Vote(verdicts, why, 0);
-        }
+    /**
+     * One vote in its own gateway run, capped at what it reserved. A call the gateway refuses comes back as a refused
+     * vote, UNGRADED on every check (never a pass), carrying what the vote spent before the refusal.
+     */
+    private Judge.Vote vote(GradingInput input, JudgeVersion version, TrialKey key, int vote, double reservedUsd) {
+        String gatewayRunId = key.gatewayRunId() + "/judge/" + vote;
+        gatewayBudget.open(gatewayRunId, reservedUsd, null);
+        return judge.vote(input, version, gatewayRunId);
     }
 
     private GradingInput input(EvalRun run, GradedTrial trial) {

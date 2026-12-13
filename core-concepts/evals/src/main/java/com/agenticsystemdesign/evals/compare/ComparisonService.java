@@ -77,7 +77,7 @@ public class ComparisonService {
         List<GradedTrial> candidateTrials = baselineRun == candidateRun ? baselineTrials
                 : trials.graded(candidateRunId);
         Comparison comparison = Comparison.compare(of(baselineTrials, baseline), of(candidateTrials, candidate),
-                leftOut, scorecard.confidence());
+                leftOut, scorecard.hard(), scorecard.confidence());
         boolean complete = baselineRun.status() == EvalRun.Status.COMPLETE
                 && candidateRun.status() == EvalRun.Status.COMPLETE;
         Gate.Result gate = Gate.decide(comparison, scorecard, complete, trusted);

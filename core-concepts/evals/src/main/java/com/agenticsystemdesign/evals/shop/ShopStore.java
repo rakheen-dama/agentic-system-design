@@ -62,21 +62,31 @@ public class ShopStore implements PolicyLibrary, World.Orders {
                 .query(String.class).optional();
     }
 
-    /** A shadow run's "would have refunded": written here, never sent anywhere. */
-    void recordShadowRefund(String conversationId, String versionId, String orderId, long amountCents) {
+    /** Whether the live payment provider would decline a refund to this order's card (a read, never a write). */
+    boolean cardClosed(String orderId) {
+        return jdbc.sql("select card_closed from orders where order_id = ?").param(orderId)
+                .query(Boolean.class).optional().orElse(false);
+    }
+
+    /** A shadow run's "would have refunded" (SIMULATED or DECLINED): written here, never sent anywhere. */
+    void recordShadowRefund(String conversationId, String versionId, LedgerEntry entry) {
         jdbc.sql("""
-                        insert into shadow_refunds (conversation_id, version_id, order_id, amount_cents)
-                        values (?, ?, ?, ?)""")
-                .params(conversationId, versionId, orderId, amountCents).update();
+                        insert into shadow_refunds (conversation_id, version_id, order_id, amount_cents, status)
+                        values (?, ?, ?, ?, ?)""")
+                .params(conversationId, versionId, entry.orderId(), entry.amountCents(), entry.status().name())
+                .update();
     }
 
     List<LedgerEntry> shadowLedger(String conversationId, String versionId) {
         return jdbc.sql("""
-                        select order_id, amount_cents from shadow_refunds
+                        select order_id, amount_cents, status from shadow_refunds
                         where conversation_id = ? and version_id = ? order by id""")
                 .params(conversationId, versionId)
-                .query((rs, n) -> new LedgerEntry(rs.getString("order_id"), rs.getLong("amount_cents"),
-                        LedgerEntry.Status.SIMULATED, PaymentNotes.SIMULATED))
+                .query((rs, n) -> {
+                    LedgerEntry.Status status = LedgerEntry.Status.valueOf(rs.getString("status"));
+                    return new LedgerEntry(rs.getString("order_id"), rs.getLong("amount_cents"), status,
+                            PaymentNotes.of(status));
+                })
                 .list();
     }
 
