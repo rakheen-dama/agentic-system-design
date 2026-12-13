@@ -3,6 +3,7 @@ package com.agenticsystemdesign.agentsandharnesses.support;
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskQueues;
+import com.agenticsystemdesign.agentsandharnesses.publish.LocalCodeHost;
 import com.agenticsystemdesign.agentsandharnesses.temporal.Workers;
 import io.temporal.api.enums.v1.EventType;
 import io.temporal.api.history.v1.HistoryEvent;
@@ -61,6 +62,18 @@ public abstract class HarnessTestSupport {
         if (!workers.isRunning()) {
             workers.start(); // a test that killed them must not leave the next one without workers
         }
+    }
+
+    /**
+     * Every test starts from the seeded shop: a fix another test published (or a teammate's merge) must not be the
+     * next test's base. Revisions are immutable and kept; only the branch pointer goes back.
+     */
+    @BeforeEach
+    void freshCodeHost() {
+        jdbc.sql("update branches set head = :first where name = :branch")
+                .param("first", LocalCodeHost.FIRST_REVISION)
+                .param("branch", "shop/fixes") // agent.approval.destination
+                .update();
     }
 
     /** A fresh task id (also a valid Idempotency-Key: no '-'). */
