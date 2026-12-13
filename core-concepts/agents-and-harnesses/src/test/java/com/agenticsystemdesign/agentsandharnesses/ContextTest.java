@@ -73,7 +73,7 @@ class ContextTest extends HarnessTestSupport {
         // The whole log (200+ lines, nearly all PASS) is an artifact; the model got an excerpt: a reference, the head,
         // the tail and every failure, under the threshold. It pages through the rest with read_artifact.
         String excerpt = resultFor(requests.get(1).messages(), "call_1_1");
-        assertThat(excerpt).startsWith("[artifact " + log + ": the run_tests result is ")
+        assertThat(excerpt).startsWith("[artifact ref=\"" + log + "\": the run_tests result is ")
                 .contains("FAIL money.format_rounds_half_up").contains("FAIL receipt.line_matches_charge")
                 .doesNotContain("PASS money.format_cents_100");
         assertThat(excerpt.length()).isLessThan(2400);
@@ -108,7 +108,7 @@ class ContextTest extends HarnessTestSupport {
                 .contains("edit_file path=src/shop/Money.java, old_text=setScale(2, RoundingMode.FLOOR), "
                         + "new_text=setScale(2, RoundingMode.HALF_UP) -> Error: old_text was not found in "
                         + "src/shop/Money.java.")
-                .contains("run_tests -> [artifact " + log)
+                .contains("run_tests -> [artifact ref=\"" + log)
                 .doesNotContain("PASS money.format_cents_100");
         // Hysteresis: later turns, back under the threshold, keep the same note, so their prefix stays cached.
         assertThat(requests.subList(foldTurn, requests.size())).allSatisfy(r ->

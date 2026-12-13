@@ -55,9 +55,11 @@ public class ArtifactStore {
      */
     public static String excerpt(String id, String toolName, String content, int maxChars) {
         List<String> lines = content.lines().toList();
-        var out = new StringBuilder("[artifact " + id + ": the " + toolName + " result is " + lines.size()
+        // The ref is quoted and named as read_artifact's argument: written bare ("artifact run-x:28: the..."), the
+        // id's own colon ran into the sentence's, and qwen3.5:4b passed "run-x" 4 times out of 4 (2026-12-13).
+        var out = new StringBuilder("[artifact ref=\"" + id + "\": the " + toolName + " result is " + lines.size()
                 + " lines, " + content.length() + " chars. Shown: the first and last lines and every line that reports"
-                + " a failure. read_artifact with this id returns the rest.]\n");
+                + " a failure. read_artifact with ref \"" + id + "\" returns the rest.]\n");
         for (int i = 0; i < lines.size(); i++) {
             boolean keep = i < HEAD || i >= lines.size() - TAIL || WORTH_KEEPING.matcher(lines.get(i)).find();
             if (!keep) {

@@ -37,7 +37,7 @@ class ArtifactHardeningTest {
         assertThat(record.at(runId, 2).orElseThrow().artifactId()).isNull();
 
         String id = runId + ":4";
-        assertThat(excerpt).startsWith("[artifact " + id + ": the run_tests result is 200 lines")
+        assertThat(excerpt).startsWith("[artifact ref=\"" + id + "\": the run_tests result is 200 lines")
                 .contains("1| ok   case 1 passed", "120| FAIL checkout.discount_save10", "200| ok   case 200")
                 .doesNotContain("50| ok");
         assertThat(excerpt.length()).isLessThanOrEqualTo(1_200 + 200);
