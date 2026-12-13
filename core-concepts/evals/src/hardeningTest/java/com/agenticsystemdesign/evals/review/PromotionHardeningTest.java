@@ -10,7 +10,7 @@ import com.agenticsystemdesign.evals.gateway.ModelRegistry;
 import com.agenticsystemdesign.evals.gateway.ScriptedModel;
 import com.agenticsystemdesign.evals.online.Http;
 import com.agenticsystemdesign.evals.online.LiveShop;
-import com.agenticsystemdesign.evals.online.ScriptedSupport;
+import com.agenticsystemdesign.evals.online.ProductionScripts;
 import com.agenticsystemdesign.evals.shop.ShopSeeder;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +60,7 @@ class PromotionHardeningTest {
         Http http = new Http(mvc, json);
         ScriptedModel model = registry.scripted(versions.get("v1-baseline").model().model());
         model.reset();
-        model.respondWith(ScriptedSupport.agent(model, null));
+        model.respondWith(ProductionScripts.agent(model, null));
         String experiment = http.startExperiment("v1-baseline", "v2-payment-result", 0, null);
         String customer = shop.customer();
         String order = shop.order(customer, 12_000, "2026-12-02", false);

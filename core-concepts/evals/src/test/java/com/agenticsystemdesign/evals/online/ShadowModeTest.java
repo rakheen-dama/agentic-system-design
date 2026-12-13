@@ -64,7 +64,7 @@ class ShadowModeTest {
         String experiment = http.startExperiment("v1-baseline", "v2-payment-result", 0, "v3-eager");
         String eagerId = versions.get("v3-eager").id();
         CountDownLatch gate = new CountDownLatch(1);
-        model.respondWith(ScriptedSupport.agent(model, gate));
+        model.respondWith(ProductionScripts.agent(model, gate));
 
         // A customer asks for a refund the policy doesn't allow: delivered 49 days ago, the window is 30.
         String ben = shop.customer();

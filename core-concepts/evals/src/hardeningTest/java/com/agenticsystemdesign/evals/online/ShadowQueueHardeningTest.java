@@ -52,7 +52,7 @@ class ShadowQueueHardeningTest {
         ScriptedModel model = registry.scripted(versions.get("v1-baseline").model().model());
         model.reset();
         CountDownLatch gate = new CountDownLatch(1);
-        model.respondWith(ScriptedSupport.agent(model, gate));
+        model.respondWith(ProductionScripts.agent(model, gate));
         String experiment = http.startExperiment("v1-baseline", "v2-payment-result", 0, "v3-eager");
 
         // One copy runs (held at the gate), one waits in the queue of 1, the third finds it full.

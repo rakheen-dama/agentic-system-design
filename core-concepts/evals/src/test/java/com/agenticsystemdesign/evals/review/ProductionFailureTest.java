@@ -17,7 +17,7 @@ import com.agenticsystemdesign.evals.gateway.ModelRegistry;
 import com.agenticsystemdesign.evals.gateway.ScriptedModel;
 import com.agenticsystemdesign.evals.online.Http;
 import com.agenticsystemdesign.evals.online.LiveShop;
-import com.agenticsystemdesign.evals.online.ScriptedSupport;
+import com.agenticsystemdesign.evals.online.ProductionScripts;
 import com.agenticsystemdesign.evals.shop.LedgerEntry;
 import com.agenticsystemdesign.evals.shop.Order;
 import com.agenticsystemdesign.evals.shop.ShopSeeder;
@@ -84,7 +84,7 @@ class ProductionFailureTest {
         http = new Http(mvc, json);
         model = registry.scripted(versions.get("v1-baseline").model().model());
         model.reset();
-        model.respondWith(ScriptedSupport.agent(model, null));
+        model.respondWith(ProductionScripts.agent(model, null));
     }
 
     @Test

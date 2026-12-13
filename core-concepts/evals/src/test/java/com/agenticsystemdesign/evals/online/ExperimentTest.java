@@ -57,7 +57,7 @@ class ExperimentTest {
         http = new Http(mvc, json);
         ScriptedModel model = registry.scripted(versions.get("v1-baseline").model().model());
         model.reset();
-        model.respondWith(ScriptedSupport.agent(model, null));
+        model.respondWith(ProductionScripts.agent(model, null));
     }
 
     @Test

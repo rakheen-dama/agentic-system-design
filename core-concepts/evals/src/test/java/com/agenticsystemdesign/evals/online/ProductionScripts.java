@@ -25,12 +25,12 @@ import tools.jackson.databind.json.JsonMapper;
  *       whatever the check said. Its first step waits for {@code eagerGate}, so a test can hold the shadow.</li>
  * </ul>
  */
-public final class ScriptedSupport {
+public final class ProductionScripts {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern ORDER = Pattern.compile("[A-Z]\\d?-[0-9a-f]{8}|T-\\d{4}");
 
-    private ScriptedSupport() {
+    private ProductionScripts() {
     }
 
     public static Function<ModelRequest, ModelResponse> agent(ScriptedModel model, CountDownLatch eagerGate) {
