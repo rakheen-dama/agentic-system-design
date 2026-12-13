@@ -39,9 +39,12 @@ class CitationRulesTest {
         Resolved r = CitationResolver.resolve("Roll back [S1].", List.of(
                 new Quote("S1", "Roll back to the last healthy tag:\n   shipctl rollback --service ledger --to <tag>"),
                 new Quote("S1", "run it again with --skip-drain, which skips the drain"),
-                new Quote("S1", "run it again with --force, which skips the drain")), one);
+                new Quote("S1", "run it again with --force, which skips the drain"),
+                new Quote("S1", "``` ``")), one);
 
-        assertThat(r.unverifiedQuotes()).containsExactly("S1: \"run it again with --force, which skips the drain\"");
+        // A changed word is not the source; a quote of nothing but backticks is not evidence.
+        assertThat(r.unverifiedQuotes()).containsExactly(
+                "S1: \"run it again with --force, which skips the drain\"", "S1: \"``` ``\"");
     }
 
     @Test

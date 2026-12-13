@@ -19,7 +19,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RestController
 class InvestigationController {
 
-    record InvestigationRequest(String question) { }
+    /** @param maxSteps optional, and only ever lowers the configured step cap */
+    record InvestigationRequest(String question, Integer maxSteps) { }
 
     private final Investigator investigator;
     private final Directory directory;
@@ -38,7 +39,7 @@ class InvestigationController {
         SseEmitter emitter = new SseEmitter(props.investigate().timeLimit().plusSeconds(60).toMillis());
         Thread.ofVirtual().name("investigation").start(() -> {
             try {
-                Investigation result = investigator.investigate(user, question, event -> send(emitter,
+                Investigation result = investigator.investigate(user, question, request.maxSteps(), event -> send(emitter,
                         event.type(), event));
                 send(emitter, "result", result);
                 emitter.complete();
@@ -51,7 +52,7 @@ class InvestigationController {
 
     @PostMapping(path = "/investigations", params = "wait=true", produces = MediaType.APPLICATION_JSON_VALUE)
     Investigation waitFor(@RequestHeader("X-User") String user, @RequestBody InvestigationRequest request) {
-        return investigator.investigate(user, required(request), InvestigationListener.NONE); // events included
+        return investigator.investigate(user, required(request), request.maxSteps(), InvestigationListener.NONE); // events included
     }
 
     private static String required(InvestigationRequest request) {

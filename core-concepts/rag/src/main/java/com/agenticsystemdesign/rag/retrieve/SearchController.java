@@ -132,12 +132,13 @@ class SearchController {
         }
     }
 
+    /** With its text: the asker may read every passage here, and the demo checks what reached the prompt. */
     record PassageView(String label, String docId, long revision, String heading, int tokens,
-                       List<Long> matchedChunkIds) {
+                       List<Long> matchedChunkIds, String text) {
 
         static PassageView of(Passage p) {
             return new PassageView(p.label(), p.docId(), p.revision(), p.heading(), p.tokens(),
-                    p.matchedChunkIds());
+                    p.matchedChunkIds(), p.text());
         }
     }
 }

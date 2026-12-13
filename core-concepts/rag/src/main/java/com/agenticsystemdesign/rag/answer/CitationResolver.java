@@ -61,7 +61,8 @@ public final class CitationResolver {
                 dropped.add(q.source());
             } else {
                 cited.add(q.source());
-                if (q.quote().isBlank() || !normalise(source.text()).contains(normalise(q.quote()))) {
+                String quote = normalise(q.quote());
+                if (quote.isEmpty() || !normalise(source.text()).contains(quote)) {
                     unverified.add(q.source() + ": \"" + q.quote() + "\"");
                 }
             }
@@ -73,12 +74,13 @@ public final class CitationResolver {
     }
 
     /**
-     * Whitespace runs as one space, Markdown's code marks (backticks, fences, emphasis stars) dropped, case ignored:
-     * the model may re-wrap a line or quote a command without its code block, but not change a word. Found in the
-     * first live run, where every true quote of a runbook step was flagged because its fence was left out.
+     * Whitespace runs as one space, backticks (inline code and code fences) dropped, case ignored: the model may
+     * re-wrap a line or quote a command without its code block, but not change a word. Found in the first live run,
+     * where every true quote of a runbook step was flagged because its fence was left out. Nothing else is dropped,
+     * and a quote that is empty once normalised (only backticks) is not evidence.
      */
     static String normalise(String s) {
-        return s.replaceAll("[`*]", "").strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return s.replace("`", "").strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     /** Removing a label can leave " ." or a double space behind. */

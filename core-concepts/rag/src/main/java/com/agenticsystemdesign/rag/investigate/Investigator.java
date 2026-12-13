@@ -89,10 +89,20 @@ public class Investigator {
 
     /** @throws com.agenticsystemdesign.rag.access.UnknownUserException before anything runs, for an unknown asker */
     public Investigation investigate(String userId, String question, InvestigationListener listener) {
+        return investigate(userId, question, null, listener);
+    }
+
+    /**
+     * @param maxSteps a lower step cap for this investigation (the demo shows the cap this way); null or anything
+     *                 above {@code rag.investigate.max-steps} keeps the configured cap: a request can't raise it
+     */
+    public Investigation investigate(String userId, String question, Integer maxSteps,
+                                     InvestigationListener listener) {
         directory.scopeFor(userId);
+        int stepCap = maxSteps == null ? limits.maxSteps() : Math.max(1, Math.min(maxSteps, limits.maxSteps()));
         Run run = new Run("inv-" + UUID.randomUUID(), userId, question, listener);
         budget.open(run.traceId, null, null);
-        InvestigationCaps caps = new InvestigationCaps(limits.maxSteps(), limits.repairLimit(), limits.timeLimit(),
+        InvestigationCaps caps = new InvestigationCaps(stepCap, limits.repairLimit(), limits.timeLimit(),
                 clock);
         List<Message> context = new ArrayList<>(List.of(Message.system(SYSTEM), Message.user(question)));
         ModelRequest base = new ModelRequest(run.traceId, "investigate", context, tools.definitions(),
