@@ -154,7 +154,7 @@ const money = v => '$' + Number(v).toFixed(2);
 
 // ── SSE over fetch: EventSource can't send an Authorization header. We keep Last-Event-ID ourselves. ───────────
 function openStream(path, subject, role, onEvent, onStatus) {
-  let lastId = null, controller = null, closed = false;
+  let lastId = null, controller = null, closed = false, dropping = false;
   async function connect() {
     controller = new AbortController();
     const headers = { 'Authorization': 'Bearer ' + await token(subject, role), 'Accept': 'text/event-stream' };
@@ -162,6 +162,7 @@ function openStream(path, subject, role, onEvent, onStatus) {
     onStatus(lastId === null ? 'Connecting' : 'Reconnecting after event ' + lastId, false);
     try {
       const r = await fetch(path, { headers, signal: controller.signal });
+      if (r.status === 401) { delete tokens[subject]; throw new Error('token expired'); } // the next try signs in again
       onStatus('Live', true);
       const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
       for (;;) {
@@ -183,10 +184,13 @@ function openStream(path, subject, role, onEvent, onStatus) {
       }
     } catch (e) { if (e.name !== 'AbortError') console.warn(e); }
     onStatus('Disconnected' + (lastId !== null ? ' (last event ' + lastId + ')' : ''), false);
+    // A stream ends when its token expires (or after 30 minutes): reconnect and resume after the last event.
+    if (!closed && !dropping) setTimeout(connect, 1500);
+    dropping = false;
   }
   connect();
   return {
-    drop() { controller?.abort(); setTimeout(() => { if (!closed) connect(); }, 2500); },
+    drop() { dropping = true; controller?.abort(); setTimeout(() => { if (!closed) connect(); }, 2500); },
     close() { closed = true; controller?.abort(); },
   };
 }

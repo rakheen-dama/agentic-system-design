@@ -17,7 +17,7 @@ spring:
     password: support
   mvc:
     async:
-      request-timeout: -1       # SSE streams stay open; the client reconnects with Last-Event-ID when one ends
+      request-timeout: 31m      # a backstop: each SSE stream ends by its token's expiry or after 30 min; clients resume
 
 agent:
   temporal:

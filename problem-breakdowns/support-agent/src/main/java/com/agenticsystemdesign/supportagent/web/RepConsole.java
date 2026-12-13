@@ -78,11 +78,11 @@ class RepConsole {
 
     /** Everything on the case as SSE, tool calls and results included; resumes after {@code Last-Event-ID}. */
     @GetMapping(path = "/cases/{caseId}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    SseEmitter stream(@PathVariable String caseId,
+    SseEmitter stream(java.security.Principal me, @PathVariable String caseId,
                       @RequestHeader(name = "Last-Event-ID", required = false) Long lastEventId,
                       @RequestParam(required = false) Long after) {
         existing(caseId);
-        return streams.open(caseId, Fields.resumeAfter(lastEventId, after), true);
+        return streams.open(caseId, Fields.resumeAfter(lastEventId, after), true, Fields.expiry(me));
     }
 
     @PostMapping("/cases/{caseId}/claim")

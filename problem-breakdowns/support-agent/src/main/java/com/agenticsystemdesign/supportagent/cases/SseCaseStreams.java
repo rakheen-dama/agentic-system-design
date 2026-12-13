@@ -37,6 +37,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 class SseCaseStreams implements CaseStreams {
 
     static final Duration HEARTBEAT = Duration.ofSeconds(15);
+    static final Duration MAX_LIFETIME = Duration.ofMinutes(30);
     static final int MAX_QUEUED = 1024;
 
     private final CaseEventLog log;
@@ -49,8 +50,12 @@ class SseCaseStreams implements CaseStreams {
     }
 
     @Override
-    public SseEmitter open(String caseId, Long lastEventId, boolean includeInternal) {
-        var emitter = new SseEmitter(); // no timeout of its own: spring.mvc.async.request-timeout
+    public SseEmitter open(String caseId, Long lastEventId, boolean includeInternal, java.time.Instant notAfter) {
+        // A stream lasts until the token that opened it expires, and never more than MAX_LIFETIME: reconnecting is
+        // cheap (Last-Event-ID), and a revoked or expired credential stops reading within that bound.
+        Duration untilExpiry = Duration.between(java.time.Instant.now(), notAfter);
+        Duration lifetime = untilExpiry.compareTo(MAX_LIFETIME) < 0 ? untilExpiry : MAX_LIFETIME;
+        var emitter = new SseEmitter(Math.max(1000, lifetime.toMillis()));
         var stream = new Stream(caseId, lastEventId == null ? 0 : lastEventId, includeInternal, emitter);
         LiveStream.Subscription subscription = live.subscribe(caseId, stream); // 1. subscribe...
         open.add(stream);

@@ -28,4 +28,13 @@ final class Fields {
 
     private Fields() {
     }
+
+    /** When the caller's JWT expires (an SSE stream ends then at the latest). */
+    static java.time.Instant expiry(java.security.Principal principal) {
+        if (principal instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwt
+                && jwt.getToken().getExpiresAt() != null) {
+            return jwt.getToken().getExpiresAt();
+        }
+        throw new IllegalStateException("a stream needs a bearer token with an expiry");
+    }
 }

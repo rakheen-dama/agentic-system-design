@@ -12,6 +12,9 @@ public interface CaseStreams {
     /**
      * @param lastEventId     the client's {@code Last-Event-ID}, or null for the whole history
      * @param includeInternal tool calls, results and compaction too (reps), or only what the customer sees
+     * @param notAfter        when the caller's token expires: the stream ends then (at the latest), so access isn't
+     *                        kept past the credential that granted it; the client reconnects with a fresh token and
+     *                        resumes from Last-Event-ID
      */
-    SseEmitter open(String caseId, Long lastEventId, boolean includeInternal);
+    SseEmitter open(String caseId, Long lastEventId, boolean includeInternal, java.time.Instant notAfter);
 }

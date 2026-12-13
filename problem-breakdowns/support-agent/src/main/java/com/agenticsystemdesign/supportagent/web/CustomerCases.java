@@ -86,7 +86,7 @@ class CustomerCases {
                       @RequestHeader(name = "Last-Event-ID", required = false) Long lastEventId,
                       @RequestParam(required = false) Long after) {
         owned(caseId, me);
-        return streams.open(caseId, Fields.resumeAfter(lastEventId, after), false);
+        return streams.open(caseId, Fields.resumeAfter(lastEventId, after), false, Fields.expiry(me));
     }
 
     /** Evidence for a claim about one of the customer's own order lines. */
