@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Larkfield Home support (demo)</title>
+<style>
+  :root {
+    --paper: #F3F5F4; --ink: #1E2733; --sage: #4F7A63; --sage-soft: #E2ECE5;
+    --steel: #8B97A4; --amber: #C98A00; --amber-soft: #FBF1D9; --rust: #A8432F; --line: #D5DBD8;
+    --font: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font); }
+  header { padding: 18px 28px 10px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--steel); }
+  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px; padding: 0 28px 28px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column;
+            min-height: 78vh; overflow: hidden; }
+  .bar { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center;
+         flex-wrap: wrap; }
+  .bar h2 { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px;
+           padding: 5px 11px; cursor: pointer; }
+  button.primary { background: var(--sage); border-color: var(--sage); color: #fff; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid var(--amber); outline-offset: 1px; }
+  input, select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
+  .status { font-size: 13px; color: var(--steel); }
+  .status.live { color: var(--sage); }
+  .log { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; }
+  .msg.customer { align-self: flex-end; background: var(--sage); color: #fff; border-bottom-right-radius: 3px; }
+  .msg.agent { align-self: flex-start; background: var(--sage-soft); border-bottom-left-radius: 3px; }
+  .msg.rep { align-self: flex-start; background: #E4E9F2; border-bottom-left-radius: 3px; }
+  .msg.rep::before { content: "Support specialist"; display: block; font-size: 12px; color: var(--steel); }
+  .msg.typing { opacity: .75; }
+  .notice { align-self: center; font-size: 13px; color: var(--steel); text-align: center; max-width: 90%; }
+  .evidence { align-self: flex-end; font-size: 13px; border-left: 3px solid var(--sage); padding-left: 8px; }
+  /* The memorable thing: a refund waiting for the customer, printed like a receipt slip. */
+  .slip { align-self: stretch; margin: 4px 8px; padding: 14px 16px 12px; background: var(--amber-soft);
+          border: 1px dashed var(--amber); border-radius: 4px; font-variant-numeric: tabular-nums; }
+  .slip .item { font-weight: 600; }
+  .slip .amount { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .slip .hash { font-size: 12px; color: var(--steel); }
+  .slip .actions { display: flex; gap: 8px; margin-top: 8px; }
+  .slip.done { background: var(--sage-soft); border: 1px solid var(--sage); }
+  .slip.refused { background: #F6E3DF; border-color: var(--rust); }
+  .compose { border-top: 1px solid var(--line); padding: 10px; display: flex; gap: 8px; }
+  .compose textarea { flex: 1; resize: none; height: 44px; }
+  details.more { border-top: 1px solid var(--line); padding: 8px 12px; font-size: 14px; }
+  details.more form { display: grid; gap: 6px; margin-top: 6px; }
+  .rep-grid { flex: 1; display: grid; grid-template-columns: 240px 1fr; min-height: 0; }
+  @media (max-width: 1100px) { .rep-grid { grid-template-columns: 1fr; } }
+  .queue { border-right: 1px solid var(--line); overflow-y: auto; }
+  .queue button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line);
+                  border-radius: 0; padding: 10px 14px; }
+  .queue button[aria-current="true"] { background: var(--sage-soft); }
+  .queue small { display: block; color: var(--steel); }
+  .detail { display: flex; flex-direction: column; min-height: 0; }
+  .ev { display: grid; grid-template-columns: 44px 1fr; gap: 8px; font-size: 14px; }
+  .ev .seq { color: var(--steel); font-variant-numeric: tabular-nums; text-align: right; }
+  .ev.internal { color: var(--steel); }
+  .ev code { font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  .ev .type { font-weight: 600; }
+  .trace { border-top: 1px solid var(--line); padding: 10px 16px; font-size: 13px; font-variant-numeric: tabular-nums;
+           display: flex; gap: 18px; flex-wrap: wrap; }
+  .trace b { font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) { .slip { animation: settle .35s ease-out; } }
+  @keyframes settle { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Larkfield Home support</h1>
+  <p>A demo of the support agent: the customer's chat on the left, a support specialist's console on the right.</p>
+</header>
+<main>
+  <section aria-label="Customer chat">
+    <div class="bar">
+      <h2>Chat</h2>
+      <select id="customer" aria-label="Signed in as"><option value="cust-dana">Dana</option></select>
+      <button id="newCase">New conversation</button>
+      <button id="drop" title="Close the stream, then reconnect with Last-Event-ID">Drop connection</button>
+      <span id="cStatus" class="status">Not connected</span>
+    </div>
+    <div id="chat" class="log" aria-live="polite"></div>
+    <details class="more">
+      <summary>Add evidence for a claim</summary>
+      <form id="evidenceForm">
+        <input id="evOrder" placeholder="Order, e.g. O-1002" required>
+        <input id="evItem" placeholder="Item, e.g. I-1002-3" required>
+        <textarea id="evText" placeholder="What arrived, and how it differs" required></textarea>
+        <button class="primary">Add evidence</button>
+      </form>
+    </details>
+    <form class="compose" id="composer">
+      <textarea id="text" placeholder="Write a message" aria-label="Message"></textarea>
+      <button class="primary">Send</button>
+    </form>
+  </section>
+
+  <section aria-label="Support console">
+    <div class="bar">
+      <h2>Support console</h2>
+      <span class="status">Signed in as Sam</span>
+      <button id="refreshQueue">Refresh queue</button>
+    </div>
+    <div class="rep-grid">
+      <nav class="queue" id="queue" aria-label="Cases"></nav>
+      <div class="detail">
+        <div class="bar">
+          <strong id="repCase">No case open</strong>
+          <button id="claim">Take case</button>
+          <button id="release">Hand back to agent</button>
+          <span id="rStatus" class="status"></span>
+        </div>
+        <div id="events" class="log"></div>
+        <div id="trace" class="trace"></div>
+        <form class="compose" id="repComposer">
+          <textarea id="repText" placeholder="Reply as Sam" aria-label="Specialist reply"></textarea>
+          <button class="primary">Reply</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ── Tokens: the demo's identity provider is POST /dev/token (on only in demo mode) ────────────────────────────
+const tokens = {};
+async function token(subject, role) {
+  if (!tokens[subject]) {
+    const r = await fetch('/dev/token', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subject, role }) });
+    if (!r.ok) throw new Error('Sign-in failed: start the app with AGENT_DEV_TOKENS=true');
+    tokens[subject] = (await r.json()).token;
+  }
+  return tokens[subject];
+}
+async function api(subject, role, method, path, body) {
+  const r = await fetch(path, { method, headers: { 'Authorization': 'Bearer ' + await token(subject, role),
+    'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text();
+  const data = text ? JSON.parse(text) : {};
+  if (!r.ok) throw new Error(data.error || data.message || r.status);
+  return data;
+}
+const pick = (o, ...names) => names.map(n => o?.[n]).find(v => v !== undefined);
+const uuid = () => crypto.randomUUID();
+const money = v => '$' + Number(v).toFixed(2);
+
+// ── SSE over fetch: EventSource can't send an Authorization header. We keep Last-Event-ID ourselves. ───────────
+function openStream(path, subject, role, onEvent, onStatus) {
+  let lastId = null, controller = null, closed = false;
+  async function connect() {
+    controller = new AbortController();
+    const headers = { 'Authorization': 'Bearer ' + await token(subject, role), 'Accept': 'text/event-stream' };
+    if (lastId !== null) headers['Last-Event-ID'] = String(lastId);
+    onStatus(lastId === null ? 'Connecting' : 'Reconnecting after event ' + lastId, false);
+    try {
+      const r = await fetch(path, { headers, signal: controller.signal });
+      onStatus('Live', true);
+      const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, i); buf = buf.slice(i + 2);
+          let id = null, event = 'message', data = '';
+          for (const line of block.split('\n')) {
+            if (line.startsWith('id:')) id = line.slice(3).trim();
+            else if (line.startsWith('event:')) event = line.slice(6).trim();
+            else if (line.startsWith('data:')) data += line.slice(5).trim();
+          }
+          if (!data) continue;
+          if (id !== null) lastId = Number(id);
+          onEvent(event, JSON.parse(data), id);
+        }
+      }
+    } catch (e) { if (e.name !== 'AbortError') console.warn(e); }
+    onStatus('Disconnected' + (lastId !== null ? ' (last event ' + lastId + ')' : ''), false);
+  }
+  connect();
+  return {
+    drop() { controller?.abort(); setTimeout(() => { if (!closed) connect(); }, 2500); },
+    close() { closed = true; controller?.abort(); },
+  };
+}
+
+// ── Customer side ─────────────────────────────────────────────────────────────────────────────────────────────
+const chat = document.getElementById('chat');
+let caseId = null, stream = null, typing = null;
+const customer = () => document.getElementById('customer').value;
+const cStatus = (t, live) => { const s = document.getElementById('cStatus'); s.textContent = t; s.classList.toggle('live', live); };
+function bubble(cls, text) {
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; chat.append(d);
+  chat.scrollTop = chat.scrollHeight; return d;
+}
+const slips = {};
+function slip(p) {
+  const id = p.action_id; let d = slips[id];
+  if (!d) { d = slips[id] = document.createElement('div'); chat.append(d); }
+  d.className = 'slip' + (p.status === 'SUCCEEDED' ? ' done' : /DECLINED|REJECTED|FAILED|REVIEW/.test(p.status) ? ' refused' : '');
+  d.innerHTML = '';
+  const add = (cls, text) => { const e = document.createElement('div'); e.className = cls; e.textContent = text; d.append(e); return e; };
+  add('item', p.item_name + ' (' + p.order_id + ')');
+  add('amount', money(p.amount_usd));
+  add('state', {
+    AWAITING_CONFIRMATION: 'Refund to your original payment method. Confirm to send it.',
+    AWAITING_REP_APPROVAL: 'Confirmed. A support specialist reviews this refund before it is sent.',
+    SUBMITTING: 'Sending the refund.', PENDING: 'Refund sent; your bank is processing it.',
+    SUCCEEDED: 'Refunded.', DECLINED: 'You declined this refund.', REJECTED: 'Not approved by a specialist.',
+    FAILED: 'The refund could not be sent.', REVIEW: 'We are checking this refund by hand before anything else is sent.',
+  }[p.status] || p.status);
+  if (p.binding_hash) add('hash', 'Refund reference ' + p.binding_hash.slice(0, 12));
+  if (p.status === 'AWAITING_CONFIRMATION') {
+    const row = add('actions', '');
+    const yes = document.createElement('button'); yes.className = 'primary'; yes.textContent = 'Confirm refund';
+    const no = document.createElement('button'); no.textContent = 'Decline';
+    yes.onclick = () => decide(id, p.binding_hash, 'confirm'); no.onclick = () => decide(id, p.binding_hash, 'decline');
+    row.append(yes, no);
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+async function decide(actionId, hash, verb) {
+  try { await api(customer(), 'CUSTOMER', 'POST', `/cases/${caseId}/actions/${actionId}/${verb}`, { binding_hash: hash }); }
+  catch (e) { bubble('notice', e.message); }
+}
+function onCustomerEvent(event, e) {
+  if (event === 'delta') { if (!typing) typing = bubble('agent typing', ''); typing.textContent += e.text; return; }
+  if (event === 'delta.reset') { if (typing) typing.textContent = ''; return; }
+  const p = e.payload || {};
+  switch (event) {
+    case 'customer.message': bubble('customer', p.text); break;
+    case 'agent.message': if (typing) { typing.remove(); typing = null; } bubble('agent', p.text); break;
+    case 'rep.message': bubble('rep', p.text); break;
+    case 'system.notice': bubble('notice', p.text); break;
+    case 'evidence.filed': { const d = bubble('evidence', 'Evidence for ' + p.item_id + ': ' + p.text); d.className = 'evidence'; break; }
+    case 'action.updated': slip(p); break;
+  }
+}
+function follow(id) {
+  stream?.close(); chat.innerHTML = ''; typing = null; for (const k in slips) delete slips[k];
+  caseId = id;
+  stream = openStream(`/cases/${id}/events`, customer(), 'CUSTOMER', onCustomerEvent, cStatus);
+}
+document.getElementById('composer').onsubmit = async ev => {
+  ev.preventDefault();
+  const t = document.getElementById('text'); const text = t.value.trim(); if (!text) return; t.value = '';
+  try {
+    const ack = await api(customer(), 'CUSTOMER', 'POST', '/messages',
+      { case_id: caseId, client_message_id: uuid(), text });
+    const id = pick(ack, 'case_id', 'caseId');
+    if (id !== caseId) follow(id);
+  } catch (e) { bubble('notice', e.message); }
+};
+document.getElementById('newCase').onclick = () => { stream?.close(); caseId = null; chat.innerHTML = ''; cStatus('New conversation', false); };
+document.getElementById('drop').onclick = () => stream?.drop();
+document.getElementById('evidenceForm').onsubmit = async ev => {
+  ev.preventDefault();
+  if (!caseId) { bubble('notice', 'Send a message first: evidence belongs to a conversation.'); return; }
+  try {
+    await api(customer(), 'CUSTOMER', 'POST', `/cases/${caseId}/evidence`, { evidence_id: 'E-' + uuid().slice(0, 8),
+      order_id: evOrder.value.trim(), item_id: evItem.value.trim(), text: evText.value.trim() });
+    evText.value = '';
+  } catch (e) { bubble('notice', e.message); }
+};
+
+// ── Support console ───────────────────────────────────────────────────────────────────────────────────────────
+const REP = 'rep-sam';
+const events = document.getElementById('events');
+let repCase = null, repStream = null;
+const rStatus = (t, live) => { const s = document.getElementById('rStatus'); s.textContent = t; s.classList.toggle('live', live); };
+async function loadQueue() {
+  const q = document.getElementById('queue'); q.innerHTML = '';
+  try {
+    const tickets = await api(REP, 'REP', 'GET', '/rep/queue');
+    for (const t of (Array.isArray(tickets) ? tickets : tickets.tickets || [])) {
+      const id = pick(t, 'caseId', 'case_id');
+      const b = document.createElement('button');
+      b.textContent = id; b.setAttribute('aria-current', String(id === repCase));
+      const s = document.createElement('small'); s.textContent = t.status + ': ' + t.summary; b.append(s);
+      b.onclick = () => openCase(id); q.append(b);
+    }
+    if (!q.children.length) q.textContent = '';
+  } catch (e) { q.textContent = e.message; }
+}
+function onRepEvent(event, e) {
+  if (event === 'delta' || event === 'delta.reset') return;
+  const row = document.createElement('div');
+  const internal = /^(tool|context|turn)\./.test(event);
+  row.className = 'ev' + (internal ? ' internal' : '');
+  const seq = document.createElement('span'); seq.className = 'seq'; seq.textContent = e.seq;
+  const body = document.createElement('div');
+  const type = document.createElement('span'); type.className = 'type'; type.textContent = event + ' ';
+  const p = e.payload || {};
+  const text = p.text ?? (event === 'tool.request' ? `${p.tool}(${p.arguments})`
+    : event === 'tool.result' ? `${p.tool}: ${p.status} ${p.content}` : JSON.stringify(p));
+  const code = document.createElement(internal ? 'code' : 'span'); code.textContent = text;
+  body.append(type, code); row.append(seq, body); events.append(row); events.scrollTop = events.scrollHeight;
+  if (event === 'action.updated' && p.status === 'AWAITING_REP_APPROVAL') {
+    const ok = document.createElement('button'); ok.textContent = 'Approve refund';
+    const no = document.createElement('button'); no.textContent = 'Reject';
+    ok.onclick = () => repAct(`/rep/cases/${repCase}/actions/${p.action_id}/approve`, { note: 'Approved in console' });
+    no.onclick = () => repAct(`/rep/cases/${repCase}/actions/${p.action_id}/reject`, { note: 'Rejected in console' });
+    body.append(' ', ok, ' ', no);
+  }
+  loadTrace();
+}
+async function loadTrace() {
+  if (!repCase) return;
+  try {
+    const t = await api(REP, 'REP', 'GET', `/rep/cases/${repCase}/trace`);
+    const tot = t.totals || t;
+    const f = (k1, k2) => pick(tot, k1, k2) ?? '–';
+    document.getElementById('trace').innerHTML =
+      `<span>Model calls <b>${f('calls', 'model_calls')}</b></span>` +
+      `<span>Input tokens <b>${f('inputTokens', 'input_tokens')}</b></span>` +
+      `<span>Output tokens <b>${f('outputTokens', 'output_tokens')}</b></span>` +
+      `<span>Cost <b>$${Number(f('costUsd', 'cost_usd')).toFixed(4)}</b></span>` +
+      `<span>First token <b>${f('avgTtftMs', 'avg_ttft_ms')} ms</b></span>` +
+      `<span>Waiting on tools <b>${Math.round(100 * Number(f('toolWaitShare', 'tool_wait_share')))}%</b></span>`;
+  } catch (e) { /* the trace is best effort */ }
+}
+async function repAct(path, body) {
+  try { await api(REP, 'REP', 'POST', path, body); } catch (e) { rStatus(e.message, false); }
+}
+function openCase(id) {
+  repStream?.close(); events.innerHTML = ''; repCase = id;
+  document.getElementById('repCase').textContent = id;
+  repStream = openStream(`/rep/cases/${id}/events`, REP, 'REP', onRepEvent, rStatus);
+  loadQueue();
+}
+document.getElementById('refreshQueue').onclick = loadQueue;
+document.getElementById('claim').onclick = () => repCase && repAct(`/rep/cases/${repCase}/claim`, {});
+document.getElementById('release').onclick = () => repCase && repAct(`/rep/cases/${repCase}/release`, {});
+document.getElementById('repComposer').onsubmit = ev => {
+  ev.preventDefault();
+  const t = document.getElementById('repText'); const text = t.value.trim(); if (!text || !repCase) return; t.value = '';
+  repAct(`/rep/cases/${repCase}/messages`, { client_message_id: uuid(), text });
+};
+loadQueue();
+</script>
+</body>
+</html>

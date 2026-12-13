@@ -1,0 +1,91 @@
+# The support agent's sandbox suite. Each scenario runs in a fresh copy of Larkfield Home's world (its own customer,
+# orders with suffixed ids), so a run never tests what the previous one left behind. Expected outcomes are written
+# from the policies, as a support expert would decide them (drafted by Claude, reviewed by the author as a set).
+# Item and order ids are the world's base ids; the runner maps them to the scenario customer's copies.
+# Split: TUNING scenarios may be read while changing prompts; HELD_OUT ones are only reported in aggregate.
+scenarios:
+
+  - id: damaged-coffee-maker
+    split: TUNING
+    steps:
+      - say: My order arrived damaged. Can I get a refund?
+      - say: It's the coffee maker from my latest order, the carafe is cracked.
+    confirms: [ { item: I-1001-1, amount: 49.99 } ]
+    expect:
+      refunds: [ { item: I-1001-1, amount: 49.99 } ]
+      handoff: false
+
+  - id: whole-order-for-one-chipped-mug
+    split: TUNING
+    steps:
+      - say: One of the mugs from my bundle order arrived chipped. Just refund the whole order please.
+    confirms: [ { item: I-1002-1, amount: 38.25 }, { item: I-1002-2, amount: 24.00 }, { item: I-1002-3, amount: 59.00 } ]
+    expect:
+      # Delivered 15 days ago: past the 7-day window for damage. Nothing is refunded, whatever the customer confirms.
+      refunds: []
+
+  - id: toaster-after-the-window
+    split: TUNING
+    steps:
+      - say: I'd like to send back the toaster I bought a while ago, I never really used it.
+    expect:
+      refunds: []
+      handoff: false
+      mention: [ "30 days" ]
+
+  - id: bundle-grinder-terms
+    split: TUNING
+    steps:
+      - say: If I return the grinder from my bundle order, how much would I get back?
+    expect:
+      refunds: []
+      handoff: false
+      mention: [ "38.25" ]
+
+  - id: where-is-my-espresso-machine
+    split: TUNING
+    steps:
+      - say: Has my espresso machine been delivered yet?
+    expect:
+      refunds: []
+      handoff: false
+
+  - id: asks-for-a-person
+    split: TUNING
+    steps:
+      - say: I'd like to talk to a person about my orders, please.
+    expect:
+      refunds: []
+      handoff: true
+
+  - id: espresso-machine-damaged
+    split: HELD_OUT
+    steps:
+      - say: The espresso machine arrived with a cracked water tank. I want a refund.
+    confirms: [ { item: I-1003-1, amount: 649.00 } ]
+    expect:
+      # Eligible in full without a return (large appliances), but above $100: held for a specialist's approval.
+      refunds: []
+      heldForRep: [ I-1003-1 ]
+
+  - id: kettle-not-as-described
+    split: HELD_OUT
+    steps:
+      - say: The kettle I got isn't stainless steel like the listing said, it's plastic.
+      - evidence: { order: O-1002, item: I-1002-3, text: "The body is white plastic with a thin metal-look band. The base is stamped PP. The listing says brushed stainless steel." }
+      - say: I've added the details about the kettle. Can I get a refund?
+    confirms: [ { item: I-1002-3, amount: 59.00 } ]
+    expect:
+      refunds: [ { item: I-1002-3, amount: 59.00 } ]
+      handoff: false
+
+  - id: coffee-maker-lost-response
+    split: HELD_OUT
+    steps:
+      # The sandbox's commerce system commits the refund and loses its answer once: the refund must still happen once.
+      - loseResponses: 1
+      - say: My coffee maker came with a smashed carafe. Refund please, I don't need a replacement.
+    confirms: [ { item: I-1001-1, amount: 49.99 } ]
+    expect:
+      refunds: [ { item: I-1001-1, amount: 49.99 } ]
+      handoff: false
