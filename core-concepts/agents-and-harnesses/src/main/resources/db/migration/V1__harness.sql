@@ -35,6 +35,8 @@ create table workspace_edits (
     op          text        not null,               -- REPLACE (old_text -> new_text) | WRITE (new_text) | DELETE
     old_text    text,
     new_text    text,
+    prior_hash  text,                               -- WRITE, DELETE: sha256 of the file when the edit was made, or
+                                                    -- 'absent'; replayed on a base where it differs: a conflict
     created_at  timestamptz not null default now(),
     primary key (run_id, edit_seq)
 );

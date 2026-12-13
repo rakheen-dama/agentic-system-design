@@ -111,10 +111,9 @@ class WorkspaceTools {
         }
         String action = Objects.requireNonNullElse(args.text("action"), "replace");
         Edit edit = switch (action) {
-            case "write" -> new Edit(path, Edit.Op.WRITE, null, required(args, "new_text", action));
-            case "delete" -> new Edit(path, Edit.Op.DELETE, null, null);
-            default -> new Edit(path, Edit.Op.REPLACE, required(args, "old_text", action),
-                    required(args, "new_text", action));
+            case "write" -> Edit.write(path, required(args, "new_text", action), ws.tree());
+            case "delete" -> Edit.delete(path, ws.tree());
+            default -> Edit.replace(path, required(args, "old_text", action), required(args, "new_text", action));
         };
         int line;
         try {

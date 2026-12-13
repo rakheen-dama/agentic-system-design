@@ -104,6 +104,58 @@ class WorkspacesHardeningTest {
                 .satisfies(e -> assertThat(e.getMessage()).contains("DiscountPolicy.java"));
     }
 
+    @Test
+    void aWriteOrDeleteReplayedOverATeammatesChangeIsAConflictNotAnOverwrite() {
+        String overwrite = "run-" + UUID.randomUUID();
+        String delete = "run-" + UUID.randomUUID();
+        String create = "run-" + UUID.randomUUID();
+        edit(overwrite, "r1", 0, """
+                {"path": "src/shop/Invoice.java", "action": "write", "new_text": "package shop;\\n\\nfinal class Invoice { }\\n"}""");
+        edit(delete, "r1", 0, """
+                {"path": "src/shop/PriceTag.java", "action": "delete"}""");
+        edit(create, "r1", 0, """
+                {"path": "src/shop/Coupon.java", "action": "write", "new_text": "package shop;\\n\\nrecord Coupon(String code) { }\\n"}""");
+
+        // A teammate's merge touched an unrelated file: all three replay cleanly.
+        String unrelated = "r2-" + UUID.randomUUID();
+        var files = kit.codeHost.files("r1");
+        files.put("src/shop/Basket.java", files.get("src/shop/Basket.java") + "// reviewed\n");
+        kit.codeHost.put(unrelated, files);
+        for (String runId : new String[] {overwrite, delete, create}) {
+            kit.workspaces.tree(new WorkspaceRef(runId, unrelated, 1));
+        }
+
+        // It changed the file the agent rewrote, the file it deleted, and added the file it created.
+        String touched = "r3-" + UUID.randomUUID();
+        files = kit.codeHost.files("r1");
+        files.put("src/shop/Invoice.java", files.get("src/shop/Invoice.java").replace("30 days", "14 days"));
+        files.put("src/shop/PriceTag.java", files.get("src/shop/PriceTag.java").replace("/ ", "per "));
+        files.put("src/shop/Coupon.java", "package shop;\n\nfinal class Coupon { }\n");
+        kit.codeHost.put(touched, files);
+
+        assertThatThrownBy(() -> kit.workspaces.tree(new WorkspaceRef(overwrite, touched, 1)))
+                .isInstanceOf(EditConflictException.class).hasMessageContaining("src/shop/Invoice.java")
+                .hasMessageContaining("it changed");
+        assertThatThrownBy(() -> kit.workspaces.tree(new WorkspaceRef(delete, touched, 1)))
+                .isInstanceOf(EditConflictException.class).hasMessageContaining("src/shop/PriceTag.java")
+                .hasMessageContaining("it changed");
+        assertThatThrownBy(() -> kit.workspaces.tree(new WorkspaceRef(create, touched, 1)))
+                .isInstanceOf(EditConflictException.class).hasMessageContaining("src/shop/Coupon.java")
+                .hasMessageContaining("it exists now");
+    }
+
+    @Test
+    void aPathThatDiffersFromAnotherOnlyInCaseIsRefused() {
+        String runId = "run-" + UUID.randomUUID();
+        ToolOutcome twin = kit.tools().run(new ToolRequest(runId, 10, new ToolCall("c0", "edit_file", """
+                {"path": "src/shop/checkout.java", "action": "write", "new_text": "package shop;\\n"}"""),
+                MAINTAINER, new WorkspaceRef(runId, "r1", 0)));
+
+        assertThat(twin.status()).isEqualTo(ToolOutcome.Status.ERROR);
+        assertThat(kit.results.at(runId, 10)).contains("differs from src/shop/Checkout.java only in case");
+        assertThat(kit.editRows(runId)).isZero();
+    }
+
     private static void edit(String runId, String base, int editSeq, String arguments) {
         ToolOutcome outcome = kit.tools().run(new ToolRequest(runId, 10 + editSeq,
                 new ToolCall("c" + editSeq, "edit_file", arguments), MAINTAINER, new WorkspaceRef(runId, base, editSeq)));

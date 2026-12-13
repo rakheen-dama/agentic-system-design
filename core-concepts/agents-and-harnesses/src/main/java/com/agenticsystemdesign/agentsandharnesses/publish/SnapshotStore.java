@@ -5,6 +5,8 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Snapshot;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
 import com.agenticsystemdesign.agentsandharnesses.tools.PathGuard;
 import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTrees;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.SortedMap;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,15 +36,23 @@ public class SnapshotStore {
     /**
      * @throws IllegalArgumentException if a path in the tree isn't {@linkplain PathGuard#isPlainPath plain}: a newline
      *                                  or an invisible character in a path could forge or disguise the diff a
-     *                                  maintainer approves, so such a tree is never frozen (a harness bug: edits are
-     *                                  only recorded at plain paths)
+     *                                  maintainer approves; or if two paths differ only in case: on a
+     *                                  case-insensitive disk they are one file, so what is checked or checked out
+     *                                  wouldn't be what was approved. Such a tree is never frozen (a harness bug:
+     *                                  edits are only recorded at plain paths, never beside a case twin)
      */
     public Snapshot freeze(String runId, WorkspaceRef workspace) {
         SortedMap<String, String> tree = trees.tree(workspace);
+        var byFoldedCase = new HashMap<String, String>();
         for (String path : tree.keySet()) {
             if (!PathGuard.isPlainPath(path)) {
                 throw new IllegalArgumentException("the workspace holds a path that isn't plain: "
                         + PathGuard.shown(path));
+            }
+            String twin = byFoldedCase.putIfAbsent(path.toLowerCase(Locale.ROOT), path);
+            if (twin != null) {
+                throw new IllegalArgumentException("the workspace holds two paths that differ only in case: " + twin
+                        + " and " + path);
             }
         }
         String hash = SnapshotHash.of(workspace.baseRevision(), tree);
