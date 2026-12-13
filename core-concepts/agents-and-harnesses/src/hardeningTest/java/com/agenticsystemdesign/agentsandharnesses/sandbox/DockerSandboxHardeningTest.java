@@ -37,11 +37,15 @@ class DockerSandboxHardeningTest {
 
     @AfterEach
     void noContainerLeftBehind() {
-        sandbox.removeAll(label);
+        sandbox.removeAttemptsBefore(label, Integer.MAX_VALUE);
     }
 
     private SandboxJob job(String script, Duration timeout) {
-        return new SandboxJob(label, copy.toString(), List.of("sh", "-c", script), timeout.toMillis());
+        return attempt(1, script, timeout);
+    }
+
+    private SandboxJob attempt(int attempt, String script, Duration timeout) {
+        return new SandboxJob(label + "#" + attempt, copy.toString(), List.of("sh", "-c", script), timeout.toMillis());
     }
 
     @Test
@@ -57,17 +61,43 @@ class DockerSandboxHardeningTest {
     }
 
     @Test
-    void aRetriedAttemptRemovesTheContainerItsEarlierAttemptLeftRunning() throws Exception {
-        var earlier = CompletableFuture.supplyAsync(() -> sandbox.run(job("sleep 60", Duration.ofSeconds(60))));
+    void aRetryRemovesAnEarlierAttemptsContainerAndAStaleAttemptCannotRemoveALaterOnes() throws Exception {
+        var second = CompletableFuture.supplyAsync(() -> sandbox.run(attempt(2, "sleep 60", Duration.ofSeconds(60))));
         await().atMost(Duration.ofSeconds(30)).until(() -> !sandbox.containers(label).isEmpty());
 
-        SandboxResult retry = sandbox.run(job("echo retried", Duration.ofSeconds(30)));
+        // Attempt 1 timed out but its worker is still going: its next job must not kill attempt 2's container.
+        SandboxResult stale = sandbox.run(attempt(1, "echo stale", Duration.ofSeconds(30)));
+
+        assertThat(stale.output()).contains("stale");
+        assertThat(sandbox.containers(label)).extracting(DockerSandbox.Container::attempt).containsExactly(2);
+        assertThat(second).isNotDone();
+
+        SandboxResult retry = sandbox.run(attempt(3, "echo retried", Duration.ofSeconds(30)));
 
         assertThat(retry.output()).contains("retried");
-        // Long before its 60 s, the stale attempt learns its container is gone: no result to trust, not a failed run.
-        assertThatThrownBy(() -> earlier.get(20, TimeUnit.SECONDS))
+        // Long before its 60 s, attempt 2 learns its container is gone: no result to trust, not a failed run.
+        assertThatThrownBy(() -> second.get(20, TimeUnit.SECONDS))
                 .hasCauseInstanceOf(SandboxUnavailableException.class);
         await().atMost(Duration.ofSeconds(10)).until(() -> sandbox.containers(label).isEmpty());
+    }
+
+    @Test
+    void anExitCodeCountsOnlyIfTheDaemonSaysTheContainerExited() throws Exception {
+        // A docker whose attach returns at once while the container is still running (the stream broke).
+        Path fake = copy.resolve("docker");
+        Files.writeString(fake, """
+                #!/bin/sh
+                case "$1" in
+                  inspect) echo "running 0" ;;
+                  start) echo "partial output" ;;
+                esac
+                exit 0
+                """);
+        assertThat(fake.toFile().setExecutable(true)).isTrue();
+        var attachBroke = new DockerSandbox(CONFIG, List.of(fake.toString()));
+
+        assertThatThrownBy(() -> attachBroke.run(job("echo hi", Duration.ofSeconds(10))))
+                .isInstanceOf(SandboxUnavailableException.class).hasMessageContaining("has not exited (running)");
     }
 
     @Test

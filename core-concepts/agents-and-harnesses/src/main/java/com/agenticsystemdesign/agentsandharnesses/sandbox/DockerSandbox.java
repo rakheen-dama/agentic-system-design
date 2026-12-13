@@ -27,24 +27,28 @@ import org.springframework.stereotype.Component;
  * Guarantee: code the agent wrote runs with no network, no host access, no persistence and a capped disk, and is
  * killed at its time limit. Each job is a fresh container, made with the docker CLI so the whole policy is on screen:
  * <pre>
- * docker create --label asd.sandbox.job=&lt;job&gt; --network none --read-only --tmpfs /tmp
- *     --tmpfs /workspace:size=&lt;disk&gt; --cap-drop ALL --security-opt no-new-privileges --pids-limit --memory
- *     --memory-swap --cpus --user 65534 --runtime runc --mount type=bind,src=&lt;job dir&gt;,dst=/job,readonly
+ * docker create --label asd.sandbox.job=&lt;job&gt; --label asd.sandbox.attempt=&lt;n&gt;
+ *     --network none --read-only --tmpfs /tmp --tmpfs /workspace:size=&lt;disk&gt; --cap-drop ALL
+ *     --security-opt no-new-privileges --pids-limit --memory --memory-swap --cpus --user 65534 --runtime runc
+ *     --mount type=bind,src=&lt;job dir&gt;,dst=/job,readonly
  *     eclipse-temurin:25-jdk-alpine sh -c 'cp -R /job/. /workspace/ &amp;&amp; exec "$@"' sh
  *     timeout -s KILL &lt;limit + 5s&gt; &lt;command&gt;
  * docker start --attach &lt;container&gt;
  * docker inspect &lt;container&gt;; docker rm --force &lt;container&gt;
  * </pre>
  * <ul>
- *   <li>Create, start, inspect: the exit code comes from the daemon, not the CLI, so a Docker failure (create
- *       refused, daemon gone, container never started) is {@link SandboxUnavailableException}, and is never
- *       confused with code that exits 1 or 125.</li>
+ *   <li>Create, start, inspect: the exit code comes from the daemon, not the CLI, and counts only if the daemon
+ *       says the container has {@code exited}. Any other state (created and never started, still running because
+ *       the attach broke, removed) or a Docker failure is {@link SandboxUnavailableException}, never confused with
+ *       code that exits 1 or 125.</li>
  *   <li>No host environment is passed in, so no credentials either.</li>
  *   <li>At the time limit the container is killed with {@code docker kill} before the CLI process is destroyed:
  *       destroying only the client leaves the container running (first build). {@code timeout -s KILL} inside is
  *       the backstop if this JVM dies first.</li>
- *   <li>Every job's container is removed when it ends, however it ends. Every container carries its job's label;
- *       before a job starts, any container with the same label is removed: a crashed or retried attempt's.</li>
+ *   <li>Every job's container is removed when it ends, however it ends. Every container carries its job and the
+ *       activity attempt running it ({@link JobLabel}); before a job starts, the containers of that job's earlier
+ *       attempts are removed (a crashed or timed-out attempt's), never a later one's: a stale attempt still running
+ *       can't kill the live attempt's container.</li>
  *   <li>The job's directory is mounted read-only; the command runs on a copy of it in a tmpfs capped at
  *       {@code agent.sandbox.disk} (which also counts against the container's memory). A job that writes past the
  *       cap gets "no space left on device", and nothing it writes reaches the host: its only output is what it
@@ -57,6 +61,25 @@ import org.springframework.stereotype.Component;
 public class DockerSandbox implements Sandbox {
 
     static final String JOB_LABEL = "asd.sandbox.job";
+    static final String ATTEMPT_LABEL = "asd.sandbox.attempt";
+
+    /**
+     * A {@link SandboxJob#label()} read as {@code <job>#<attempt>}: the job (one per activity, the same on every
+     * attempt) and the activity attempt running it, 1 if the label has none. Callers that retry add their attempt.
+     */
+    record JobLabel(String job, int attempt) {
+
+        static JobLabel of(String label) {
+            int at = label.lastIndexOf('#');
+            if (at > 0 && label.substring(at + 1).matches("[1-9]\\d{0,8}")) {
+                return new JobLabel(labelValue(label.substring(0, at)), Integer.parseInt(label.substring(at + 1)));
+            }
+            return new JobLabel(labelValue(label), 1);
+        }
+    }
+
+    /** A container of some job: its id and the attempt that made it (0 if it carries none). */
+    record Container(String id, int attempt) { }
 
     private static final Logger log = LoggerFactory.getLogger("harness");
     private static final int OUTPUT_LIMIT_BYTES = 256 * 1024;
@@ -80,17 +103,17 @@ public class DockerSandbox implements Sandbox {
     @Override
     public SandboxResult run(SandboxJob job) {
         Path copy = mountable(job.hostDirectory());
-        String label = labelValue(job.label());
-        removeAll(label);
+        JobLabel label = JobLabel.of(job.label());
+        removeAttemptsBefore(label.job(), label.attempt());
         String container = "asd-sbx-" + UUID.randomUUID().toString().substring(0, 12);
         create(container, label, copy, job);
-        return start(container, label, job.timeoutMillis());
+        return start(container, label.job(), job.timeoutMillis());
     }
 
-    private void create(String container, String label, Path copy, SandboxJob job) {
+    private void create(String container, JobLabel label, Path copy, SandboxJob job) {
         String memory = config.memory();
         List<String> args = new ArrayList<>(List.of("create", "--name", container,
-                "--label", JOB_LABEL + "=" + label,
+                "--label", JOB_LABEL + "=" + label.job(), "--label", ATTEMPT_LABEL + "=" + label.attempt(),
                 "--network", "none",                                     // no DNS, no sockets out
                 "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m", // only /tmp and the copy are writable
                 "--tmpfs", "/workspace:rw,noexec,nosuid,nodev,mode=1777,size=" + config.disk(), // the disk cap
@@ -149,40 +172,45 @@ public class DockerSandbox implements Sandbox {
         }
     }
 
-    /** The container's own exit code, as the daemon recorded it. */
+    /** The container's own exit code, as the daemon recorded it, only once the daemon says it has exited. */
     private int exitCode(String container) {
         Call state = docker(DOCKER_CALL_LIMIT,
-                List.of("inspect", "--format", "{{.State.ExitCode}} {{.State.StartedAt}}", container));
-        String[] fields = state.output().strip().split(" ", 2);
-        if (state.exitCode() != 0 || fields.length != 2 || !fields[0].matches("-?\\d+")) {
+                List.of("inspect", "--format", "{{.State.Status}} {{.State.ExitCode}}", container));
+        String[] fields = state.output().strip().split(" ");
+        if (state.exitCode() != 0 || fields.length != 2 || !fields[1].matches("-?\\d+")) {
             throw new SandboxUnavailableException("docker lost the container: " + firstLine(state.output()), null);
         }
-        if (fields[1].startsWith("0001-")) {
-            throw new SandboxUnavailableException("the container never started", null);
+        if (!fields[0].equals("exited")) {
+            throw new SandboxUnavailableException("the container has not exited (" + fields[0] + ")", null);
         }
-        return Integer.parseInt(fields[0]);
+        return Integer.parseInt(fields[1]);
     }
 
-    /** Kills and removes every container carrying this job label; returns how many there were. */
-    int removeAll(String label) {
-        List<String> found = containers(label);
-        if (!found.isEmpty()) {
+    /** Kills and removes the job's containers made by attempts before {@code attempt}; returns how many. */
+    int removeAttemptsBefore(String job, int attempt) {
+        List<String> stale = containers(job).stream().filter(c -> c.attempt() < attempt).map(Container::id).toList();
+        if (!stale.isEmpty()) {
             List<String> args = new ArrayList<>(List.of("rm", "--force"));
-            args.addAll(found);
+            args.addAll(stale);
             docker(DOCKER_CALL_LIMIT, args);
-            log.info("sandbox job={}: removed {} container(s) left by an earlier attempt", label, found.size());
+            log.info("sandbox job={}: removed {} container(s) left by an earlier attempt", job, stale.size());
         }
-        return found.size();
+        return stale.size();
     }
 
-    /** Ids of the containers (running or not) carrying this job label. */
-    List<String> containers(String label) {
-        Call listed = docker(DOCKER_CALL_LIMIT,
-                List.of("ps", "--all", "--quiet", "--filter", "label=" + JOB_LABEL + "=" + labelValue(label)));
+    /** The job's containers (running or not), with the attempt that made each. */
+    List<Container> containers(String job) {
+        Call listed = docker(DOCKER_CALL_LIMIT, List.of("ps", "--all", "--filter",
+                "label=" + JOB_LABEL + "=" + labelValue(job),
+                "--format", "{{.ID}} {{.Label \"" + ATTEMPT_LABEL + "\"}}"));
         if (listed.exitCode() != 0) {
             throw new SandboxUnavailableException("docker ps failed: " + firstLine(listed.output()), null);
         }
-        return listed.output().lines().map(String::strip).filter(id -> !id.isEmpty()).toList();
+        return listed.output().lines().map(String::strip).filter(line -> !line.isEmpty()).map(line -> {
+            String[] fields = line.split(" ", 2);
+            boolean numbered = fields.length == 2 && fields[1].matches("\\d{1,9}");
+            return new Container(fields[0], numbered ? Integer.parseInt(fields[1]) : 0);
+        }).toList();
     }
 
     /** Removes the container, even while this thread is being interrupted; failures are left to the next attempt. */

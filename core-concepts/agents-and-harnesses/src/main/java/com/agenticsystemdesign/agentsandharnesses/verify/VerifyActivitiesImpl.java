@@ -88,16 +88,20 @@ public class VerifyActivitiesImpl implements VerifyActivities {
 
     /**
      * Heartbeats while the checks run, so a dead worker is noticed in seconds and a cancelled run stops the sandbox.
-     * The job label is the activity's own id, the same on every attempt and unique to this activity.
+     * The job label is the activity's own id (unique to it) and its attempt: {@code <workflow>:<activity>#<attempt>}.
      */
     @Override
     public Verdict verify(String issueId, String snapshotHash) {
         ActivityInfo activity = Activity.getExecutionContext().getInfo();
         String label = activity.getWorkflowId() + ":" + activity.getActivityId();
-        return Heartbeat.whileRunning("verify-" + label, () -> verify(issueId, snapshotHash, label));
+        return Heartbeat.whileRunning("verify-" + label,
+                () -> verify(issueId, snapshotHash, label + "#" + activity.getAttempt()));
     }
 
-    /** @param jobLabel the same on every attempt of this activity, so a retry removes a stale attempt's containers */
+    /**
+     * @param jobLabel {@code <job>#<attempt>}: a retry's sandbox removes an earlier attempt's containers, and a stale
+     *                 attempt never removes a later one's
+     */
     Verdict verify(String issueId, String snapshotHash, String jobLabel) {
         Verdict verdict;
         try {

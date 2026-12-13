@@ -101,7 +101,7 @@ final class Workbench implements AutoCloseable {
     private final long timeoutMillis;
     private int jobs;
 
-    /** @param label the sandbox job label: the same on every attempt, so a retry removes a stale attempt's container */
+    /** @param label the sandbox job label, {@code <job>#<attempt>}: a retry removes only earlier attempts' containers */
     Workbench(Sandbox sandbox, Path root, String label, long timeoutMillis) {
         this.sandbox = sandbox;
         this.dir = root.resolve(UUID.randomUUID().toString());
