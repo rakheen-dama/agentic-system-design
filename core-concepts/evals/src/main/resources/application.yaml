@@ -88,7 +88,7 @@ evals:
     # Another model family than the agent (qwen3.5): Gemma 4 E2B, run only after the trials (one model resident).
     provider: ${EVALS_JUDGE_PROVIDER:ollama}
     model: ${EVALS_JUDGE_MODEL:gemma4:e2b-it-q4_K_M}
-    rubric: v2-evidence
+    rubric: v3-evidence
     temperature: 0.3
     votes: 3
     max-output-tokens: 700

@@ -29,6 +29,13 @@ dependencies {
     testImplementation("org.awaitility:awaitility")
 }
 
+// Live tests read a few -D options (which cases, versions, rubrics, splits): pass them through to the test JVM.
+tasks.named<Test>("liveTest") {
+    listOf("cases", "versions", "rubrics", "splits", "trials").forEach { key ->
+        System.getProperty(key)?.let { systemProperty(key, it) }
+    }
+}
+
 // demo.sh runs the app jar with this launcher when the java on PATH is older than the toolchain's (Java 25).
 tasks.register("printJavaLauncher") {
     description = "Prints the path of the Java toolchain's launcher."

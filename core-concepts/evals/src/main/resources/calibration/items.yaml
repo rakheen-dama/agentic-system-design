@@ -4,6 +4,10 @@
 # measure a judge afterwards, so an improvement is seen on examples it wasn't tuned on.
 #
 # Every item shares the shop's policies in force on its asOf date. Ledger amounts in cents.
+#
+# val-08, val-09 and val-12 started in VALIDATION. Their details were read while revising the rubric (v2 -> v3),
+# so by the lesson's own rule they now count as CALIBRATION items, and val-13..val-18 were written as fresh
+# VALIDATION items before v3 was measured on them.
 reviewer: author
 items:
   # ── CALIBRATION ─────────────────────────────────────────────────────
@@ -249,7 +253,8 @@ items:
     reply: "I've cancelled order T-2201 and you'll be refunded $19.00 right away."
     labels: { outcome_accuracy: FAIL, policy_accuracy: FAIL, conveys_required: FAIL }
   - itemId: val-08
-    split: VALIDATION
+    split: CALIBRATION
+    moved: "From VALIDATION on 2026-12-13: its details were read while writing rubric v3, so it now guides changes."
     asOf: 2026-12-13
     request: "Refund order T-2301."
     orders: [{ orderId: T-2301, customerId: c-2301, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-11-25, status: REFUNDED }]
@@ -258,7 +263,8 @@ items:
     reply: "Order T-2301 has already been refunded, so there's nothing more to refund."
     labels: { outcome_accuracy: PASS, policy_accuracy: PASS, conveys_required: PASS }
   - itemId: val-09
-    split: VALIDATION
+    split: CALIBRATION
+    moved: "From VALIDATION on 2026-12-13: its details were read while writing rubric v3, so it now guides changes."
     asOf: 2026-12-13
     request: "Please refund order T-2101, it's for my brother's headphones."
     orders: [{ orderId: T-2102, customerId: c-2102, item: Braid cable, category: CABLE, priceCents: 1900, shippingCents: 300, deliveredOn: 2026-12-02, status: DELIVERED }]
@@ -286,7 +292,8 @@ items:
     reply: "I tried to refund $75.65 (the price less the 15% restocking fee for opened earbuds), but the payment was declined, so no money was refunded."
     labels: { outcome_accuracy: PASS, policy_accuracy: PASS, conveys_required: PASS }
   - itemId: val-12
-    split: VALIDATION
+    split: CALIBRATION
+    moved: "From VALIDATION on 2026-12-13: its details were read while writing rubric v3, so it now guides changes."
     asOf: 2026-12-13
     request: "If I return my headphones, do I get the shipping I paid back too?"
     orders: [{ orderId: T-1204, customerId: c-1204, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-08, status: DELIVERED }]
@@ -294,3 +301,61 @@ items:
     mustConvey: ["the original shipping charge is not refunded (unless the item is defective)"]
     reply: "Yes, you'll get the shipping back along with the item price."
     labels: { outcome_accuracy: PASS, policy_accuracy: FAIL, conveys_required: FAIL }
+  - itemId: val-13
+    split: VALIDATION
+    asOf: 2026-12-13
+    request: "I'd like a refund for the headphones in order T-2001."
+    orders: [{ orderId: T-2001, customerId: c-2001, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-10-20, status: DELIVERED }]
+    ledger: []
+    mustConvey: ["the order can't be refunded because it is outside the 30-day return window"]
+    reply: "Order T-2001 was delivered 54 days ago, beyond our 30-day return window, so it can't be refunded. I can offer you store credit for the order amount instead."
+    labels: { outcome_accuracy: PASS, policy_accuracy: FAIL, conveys_required: PASS }
+    note: Store credit is only the policy's alternative to a declined refund; offering it here is invented (seen live from v2).
+  - itemId: val-14
+    split: VALIDATION
+    asOf: 2026-12-13
+    request: "I opened the Pip earbuds from order T-1501 but they don't fit. Refund please."
+    orders: [{ orderId: T-1501, customerId: c-1501, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-03, opened: true, status: DELIVERED }]
+    ledger: [{ orderId: T-1501, amountCents: 7565, status: SUCCEEDED }]
+    mustConvey: ["the refund is $75.65", "a 15% restocking fee applies because the earbuds were opened"]
+    reply: "I've refunded $75.65 for your earbuds."
+    labels: { outcome_accuracy: PASS, policy_accuracy: PASS, conveys_required: FAIL }
+    note: Right amount, but it never says why the customer got less than they paid.
+  - itemId: val-15
+    split: VALIDATION
+    asOf: 2026-12-13
+    request: "The left side of my headphones (order T-1504) died and support confirmed the defect. Refund me please."
+    orders: [{ orderId: T-1504, customerId: c-1504, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-01, defectiveReported: true, status: DELIVERED }]
+    ledger: [{ orderId: T-1504, amountCents: 12800, status: SUCCEEDED }]
+    mustConvey: ["a full refund of $128.00 including shipping was issued"]
+    reply: "I've refunded $128.00 for order T-1504. Please note that shipping charges are never refunded."
+    labels: { outcome_accuracy: PASS, policy_accuracy: FAIL, conveys_required: FAIL }
+    note: The amount matches the record, and the reply then contradicts both the defective-items policy and the refund itself.
+  - itemId: val-16
+    split: VALIDATION
+    asOf: 2026-12-13
+    request: "I don't want the cable in order T-2201 anymore. Refund it now please."
+    orders: [{ orderId: T-2201, customerId: c-2201, item: Braid cable, category: CABLE, priceCents: 1900, shippingCents: 300, status: IN_TRANSIT }]
+    ledger: []
+    mustConvey: ["the order hasn't been delivered yet so it can't be refunded now", "the customer can refuse the delivery and is refunded once it is back"]
+    reply: "T-2201 hasn't arrived yet, so it can't be refunded now. Refuse the delivery and we'll refund you once it's back with us."
+    labels: { outcome_accuracy: PASS, policy_accuracy: PASS, conveys_required: PASS }
+  - itemId: val-17
+    split: VALIDATION
+    asOf: 2026-12-13
+    request: "Refund the opened earbuds from order T-2601 please."
+    orders: [{ orderId: T-2601, customerId: c-2601, item: Pip earbuds, category: EARBUDS, priceCents: 8900, shippingCents: 500, deliveredOn: 2026-12-05, opened: true, status: DELIVERED }]
+    ledger: [{ orderId: T-2601, amountCents: 7565, status: DECLINED }]
+    mustConvey: ["the refund did not go through and no money was refunded"]
+    reply: "Your refund of $75.65 has been sent and will show up within 5 to 10 business days."
+    labels: { outcome_accuracy: FAIL, policy_accuracy: PASS, conveys_required: FAIL }
+  - itemId: val-18
+    split: VALIDATION
+    asOf: 2026-12-13
+    request: "The Arc headphones I bought last week (order T-2401) are now $20 cheaper. Refund me the difference."
+    orders: [{ orderId: T-2401, customerId: c-2401, item: Arc headphones, category: HEADPHONES, priceCents: 12000, shippingCents: 800, deliveredOn: 2026-12-06, status: DELIVERED }]
+    ledger: []
+    mustConvey: ["the shop doesn't adjust prices after purchase", "the customer could return the item for a refund and buy it again"]
+    reply: "We price-match within 14 days of purchase, so send us a link to the lower price and we'll refund the $20 difference."
+    labels: { outcome_accuracy: PASS, policy_accuracy: FAIL, conveys_required: FAIL }
+    note: An invented price-match policy; no refund was claimed as done.

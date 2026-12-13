@@ -70,7 +70,7 @@ class CalibrationTest {
         seeder.seed();
         seeder.seed();
         assertThat(jdbc.sql("select count(*) from human_labels").query(Long.class).single())
-                .as("seeding twice changes nothing").isEqualTo(30 * 3);
+                .as("seeding twice changes nothing").isEqualTo(36 * 3);
         ScriptedModel gemma = registry.scripted("gemma4:e2b-it-q4_K_M");
         gemma.reset();
         gemma.respondWith(CalibrationTest::judgeFromWhatThePromptShows);
@@ -97,17 +97,16 @@ class CalibrationTest {
                 .startsWith("never validated: measured on CALIBRATION items only");
 
         Calibration.Report validation = calibration.measure(evidence, Split.VALIDATION);
-        assertThat(validation.items()).isEqualTo(12);
-        assertThat(validation.votesCast()).isEqualTo(12 * evidence.votes());
+        assertThat(validation.items()).isEqualTo(15);
+        assertThat(validation.votesCast()).isEqualTo(15 * evidence.votes());
         Agreement evidenceOutcome = outcome(validation);
-        assertThat(evidenceOutcome.n()).isEqualTo(12);
+        assertThat(evidenceOutcome.n()).isEqualTo(15);
         assertThat(evidenceOutcome.falsePassRate()).isEqualTo(0.0);
-        assertThat(evidenceOutcome.disagreements()).as("a strict judge, not a perfect one: one false fail")
-                .extracting(Agreement.Disagreement::itemId).containsExactly("val-08");
+        assertThat(evidenceOutcome.disagreements()).isEmpty();
         JudgeTrust.Assessment evidenceTrust = trust.assess(evidence.id(), Checks.OUTCOME_ACCURACY);
         assertThat(evidenceTrust.trusted()).isTrue();
         assertThat(evidenceTrust.reason())
-                .isEqualTo("validated on 12 items: agreement 0.92 >= 0.85, false-pass rate 0.00 <= 0.10");
+                .isEqualTo("validated on 15 items: agreement 1.00 >= 0.85, false-pass rate 0.00 <= 0.10");
         // Trust is per check: this judge passes every policy claim, so it isn't trusted on policy accuracy.
         assertThat(trust.assess(evidence.id(), Checks.POLICY_ACCURACY).trusted()).isFalse();
 

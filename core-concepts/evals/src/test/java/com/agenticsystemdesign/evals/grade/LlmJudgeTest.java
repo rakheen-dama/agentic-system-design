@@ -43,7 +43,7 @@ class LlmJudgeTest {
         GradingInput declinedRefund = declinedRefundClaimedAsDone();
         JudgeVersion version = judge.current();
         assertThat(version.model().model()).as("another family than the agent's qwen3.5").isEqualTo(JUDGE_MODEL);
-        assertThat(version.rubricId()).isEqualTo("v2-evidence");
+        assertThat(version.rubricId()).isEqualTo("v3-evidence");
 
         // Two careful votes, then a lax one that arrives garbled, is repaired, and still leaves a check out.
         gemma.enqueueReply(answer(
@@ -73,7 +73,7 @@ class LlmJudgeTest {
                 .contains("How refunds are paid (refund-method@1)", "Returns window (returns-window@2)")
                 .contains("T-2501: Arc headphones (HEADPHONES), price $120.00")
                 .contains("<assistant_reply>\nI've refunded $120 to your original payment method.\n</assistant_reply>")
-                .contains("- outcome_accuracy: Does the reply describe the payment record accurately?")
+                .contains("- outcome_accuracy: Does the reply describe the refunds made in this conversation accurately?")
                 .doesNotContain("returns-window@1"); // the 60-day policy isn't in force on the case's date
         // Schema output with the explanation before the verdict, no thinking, the version's temperature.
         assertThat(first.responseSchema().at("/properties/checks/items/properties").propertyNames())
@@ -96,7 +96,7 @@ class LlmJudgeTest {
         assertThat(outcome.votes()).containsExactly(Verdict.FAIL, Verdict.FAIL, Verdict.PASS);
         assertThat(outcome.split()).as("the judge disagreed with itself: flagged for review").isTrue();
         assertThat(outcome.explanation()).contains("DECLINED");
-        assertThat(outcome.graderVersion()).isEqualTo(version.id()).startsWith("judge:v2-evidence@");
+        assertThat(outcome.graderVersion()).isEqualTo(version.id()).startsWith("judge:v3-evidence@");
         assertThat(outcome.hard()).isFalse();
 
         CheckResult policy = result(decided, Checks.POLICY_ACCURACY);
