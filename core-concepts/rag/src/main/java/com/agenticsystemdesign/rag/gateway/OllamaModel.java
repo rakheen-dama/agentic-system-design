@@ -31,10 +31,15 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code {role: tool, tool_name, content}} message. Ollama gives tool calls no id, so this adapter makes one: the
  * harness needs it to pair each result with its call.
  *
+ * <p>A tool call the model garbled so badly Ollama's parser can't read it comes back as a 500 with the parser's
+ * error and no reply: that 500 is {@link ModelException#malformedToolCall}, a mistake the model can fix.
+ *
  * <p>Ollama reports prefill ({@code prompt_eval_duration}) and decode ({@code eval_duration}) separately, and how
  * much of the prompt its prefix cache supplied ({@code prompt_eval_cached_count}): the numbers the cache lab needs.
  */
 public class OllamaModel implements ModelAdapter {
+
+    private static final List<String> TOOL_CALL_PARSE_ERRORS = List.of("XML syntax error", "error parsing tool call");
 
     private final RestClient http;
     private final JsonMapper json;
@@ -62,6 +67,11 @@ public class OllamaModel implements ModelAdapter {
             JsonNode res = http.post().uri("/api/chat").contentType(MediaType.APPLICATION_JSON).body(body)
                     .exchange((req, response) -> {
                         String text = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
+                        if (response.getStatusCode().value() == 500) {
+                            toolCallParseError(text).ifPresent(error -> {
+                                throw ModelException.malformedToolCall(error);
+                            });
+                        }
                         if (response.getStatusCode().isError()) {
                             throw ModelException.forStatus(response.getStatusCode().value(),
                                     retryAfter(response.getHeaders()),
@@ -148,6 +158,22 @@ public class OllamaModel implements ModelAdapter {
         return new ModelResponse("ollama", model, content, thinking, calls,
                 FinishReason.of(hitLength, !calls.isEmpty(), content, thinking),
                 new Usage(input, output, cached, 0, reasoningTokens), timings, 0);
+    }
+
+    /**
+     * The parser's error, if a 500's body is Ollama saying it couldn't parse the model's tool call. qwen3.5's parser
+     * reads XML tool calls and fails with Go's {@code XML syntax error on line 3: element <function> closed by
+     * </parameter>} (seen live in agents-and-harnesses, Ollama 0.40.22); older template parsers with
+     * {@code error parsing tool call: raw='...'}.
+     */
+    private java.util.Optional<String> toolCallParseError(String body) {
+        try {
+            String error = json.readTree(body).path("error").asString("");
+            return TOOL_CALL_PARSE_ERRORS.stream().anyMatch(error::startsWith)
+                    ? java.util.Optional.of(error) : java.util.Optional.empty();
+        } catch (tools.jackson.core.JacksonException e) {
+            return java.util.Optional.empty();
+        }
     }
 
     private static Duration retryAfter(HttpHeaders headers) {
