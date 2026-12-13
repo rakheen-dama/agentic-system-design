@@ -3,7 +3,6 @@ package com.agenticsystemdesign.agentsandharnesses.gateway;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Trace;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TraceEvent;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
-import java.util.List;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,17 +11,17 @@ import org.slf4j.LoggerFactory;
  * Every try of every model call: one {@code llm.calls} log line and one trace row, failed tries included at the
  * worst case they were charged.
  *
- * <p>Guarantee: what the gateway charged is in the trace before the gateway moves on, so a later activity attempt,
- * in any process, reads back what earlier attempts of the same seq cost. Rows carry counts and a short reason, never
- * prompt text.
+ * <p>Guarantee: what the gateway charged is in the trace before the gateway moves on, a cancelled try included (the
+ * write is made with the thread's interrupt set aside, so the cancellation that stopped the try can't stop its row).
+ * The trace is the run's metered spend. Rows carry counts and a short reason, never prompt text.
  */
 class CallLog {
 
     /** The try returned a reply. */
     static final String OK = "ok";
-    /** The try failed at no cost and the gateway tried again in-process: the attempt was still running. */
+    /** The try failed at no cost and the gateway tried again in-process. */
     static final String RETRIED = "retried";
-    /** The try failed and the attempt ended with it (thrown to Temporal, or the money ran out). */
+    /** The try failed and the attempt ended with it (failed or cancelled, or the money ran out). */
     static final String FAILED = "failed";
 
     private static final Logger log = LoggerFactory.getLogger("llm.calls");
@@ -34,19 +33,19 @@ class CallLog {
         this.trace = trace;
     }
 
-    /** This seq's model-call rows, every attempt, in the order they were recorded. */
-    List<TraceEvent> calls(String runId, int seq) {
-        return trace.events(runId).stream()
-                .filter(e -> e.kind() == TraceEvent.Kind.MODEL_CALL && e.seq() == seq)
-                .toList();
-    }
-
-    /** One try: {@code tryNumber} of {@code triesAllowed} within activity attempt {@code attempt}. */
+    /** One try: {@code tryNumber} of {@code triesAllowed} within the workflow's attempt {@code attempt}. */
     void record(String runId, String model, int seq, int attempt, int tryNumber, int triesAllowed, String status,
                 Usage usage, double costUsd, double worstCaseUsd, String reason) {
         String detail = "try " + tryNumber + "/" + triesAllowed + (reason == null ? "" : ": " + shorten(reason));
-        trace.record(new TraceEvent(runId, TraceEvent.Kind.MODEL_CALL, model, seq, attempt, status, usage, costUsd,
-                detail));
+        boolean interrupted = Thread.interrupted(); // a cancelled try: the pool or the driver would give up on it
+        try {
+            trace.record(new TraceEvent(runId, TraceEvent.Kind.MODEL_CALL, model, seq, attempt, status, usage,
+                    costUsd, detail));
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
         log.info("run={} seq={} attempt={} try={}/{} model={} status={} in={} cached={} cacheWrite={} est={} out={} "
                         + "cost=${} worst=${} latency={}ms{}", runId, seq, attempt, tryNumber, triesAllowed, model,
                 status, usage.inputTokens(), usage.cachedInputTokens(), usage.cacheWriteTokens(),

@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.agenticsystemdesign.agentsandharnesses.context.ContextFixture.FakeTrace;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Audience;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ChatMessage;
+import com.agenticsystemdesign.agentsandharnesses.contracts.FailureTypes;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Findings;
 import com.agenticsystemdesign.agentsandharnesses.contracts.HarnessResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelActivities;
@@ -30,6 +31,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
 import com.agenticsystemdesign.agentsandharnesses.fixtures.Issues;
 import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
 import com.agenticsystemdesign.agentsandharnesses.support.Specs;
+import com.agenticsystemdesign.agentsandharnesses.trace.Metering;
 import io.temporal.activity.ActivityOptions;
 import io.temporal.common.RetryOptions;
 import io.temporal.failure.CanceledFailure;
@@ -62,7 +64,8 @@ class ModelActivitiesHardeningTest {
     private final RunRecord record = new RunRecord(JDBC);
     private final FakeTrace trace = new FakeTrace();
     private final ContextBuilder contexts = new ContextBuilder(record, TOOLS, trace, properties());
-    private final RecordActivitiesImpl records = new RecordActivitiesImpl(record, new Issues(), JDBC);
+    private final RecordActivitiesImpl records = new RecordActivitiesImpl(record, new Issues(), JDBC,
+            new Metering(JDBC));
     private final AtomicInteger gatewayCalls = new AtomicInteger();
     private final List<ModelRequest> requests = new CopyOnWriteArrayList<>();
     private final TestActivityEnvironment temporal = TestActivityEnvironment.newInstance();
@@ -81,11 +84,34 @@ class ModelActivitiesHardeningTest {
 
     private static ModelTurnRequest turn(String runId, int turn, int seq, List<HarnessResult> results,
                                          List<String> notes) {
-        return new ModelTurnRequest(runId, turn, seq, 0.50, results, notes, SCOPE, Specs.limits(), false);
+        return new ModelTurnRequest(runId, turn, seq, 1, 0.50, results, notes, SCOPE, Specs.limits(), false);
+    }
+
+    /** How a fake gateway answers an attempt. */
+    private interface Answer {
+        ModelTurn answer(ModelRequest request, int seq, int attempt, Charges charges);
+    }
+
+    /** What the fake attempt has been charged so far. */
+    private static final class Charges {
+        double usd;
+    }
+
+    /** A gateway whose attempts reserve what they are allowed and answer with {@code answer}. */
+    private static ModelGateway gateway(Answer answer) {
+        return (request, maxCostUsd) -> {
+            var charges = new Charges();
+            return new ModelGateway.Attempt() {
+                public double reservedUsd() { return maxCostUsd; }
+                public double chargedUsd() { return charges.usd; }
+                public ModelTurn call(int seq, int attempt) { return answer.answer(request, seq, attempt, charges); }
+            };
+        };
     }
 
     /** Answers with one read_file call, metered in the trace the way the real gateway does. */
-    private ModelTurn answer(ModelRequest request, int seq, int attempt) {
+    private ModelTurn answer(ModelRequest request, int seq, int attempt, Charges charges) {
+        charges.usd += 0.0021;
         gatewayCalls.incrementAndGet();
         requests.add(request);
         var usage = new Usage(812, 24, 0, 0, 790, 950);
@@ -98,7 +124,7 @@ class ModelActivitiesHardeningTest {
     @Test
     void aRetriedActivityReturnsWhatWasRecordedWithoutCallingTheModelAgain() {
         String runId = newRunId();
-        ModelActivities model = activities((request, seq, attempt, max) -> answer(request, seq, attempt));
+        ModelActivities model = activities(gateway(this::answer));
         var turn = turn(runId, 1, 1, List.of(), List.of("You have 19 turns left."));
 
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
@@ -111,8 +137,9 @@ class ModelActivitiesHardeningTest {
         assertThat(retried.seq()).isEqualTo(2);
         assertThat(retried.toolCalls()).isEqualTo(first.toolCalls());
         assertThat(retried.text()).isEqualTo(first.text());
-        assertThat(retried.usage()).as("usage and cost come back from the trace").isEqualTo(first.usage());
-        assertThat(retried.costUsd()).isEqualTo(0.0021);
+        assertThat(retried.usage()).as("usage comes back from the trace").isEqualTo(first.usage());
+        assertThat(first.costUsd()).isEqualTo(0.0021);
+        assertThat(retried.costUsd()).as("the attempt that recorded it was charged; this one spent nothing").isZero();
         assertThat(record.all(runId)).extracting(RunRecord.Entry::role)
                 .containsExactly(RunRecord.Role.USER, RunRecord.Role.HARNESS, RunRecord.Role.ASSISTANT);
 
@@ -129,9 +156,9 @@ class ModelActivitiesHardeningTest {
                 Specs.limits(), "r1", false, "suite-bot");
         var outcome = new RunOutcome(RunOutcome.Status.CANCELLED, "hard deadline",
                 new Findings(List.of("read_file src/shop/Checkout.java: ok"), "Reading Checkout first.", null,
-                        0.0021), 0.0021, 1);
-        records.saveOutcome(runId, spec, outcome);
-        records.saveOutcome(runId, spec, outcome);
+                        0.0021, 0.0021), 0.0021, 0.50, 1);
+        RunOutcome saved = records.saveOutcome(runId, spec, outcome);
+        assertThat(records.saveOutcome(runId, spec, outcome.withSpend(9.99))).isEqualTo(saved);
         assertThat(JDBC.sql("select count(*) from run_outcomes where run_id = ?").param(runId)
                 .query(Integer.class).single()).isEqualTo(1);
     }
@@ -139,7 +166,7 @@ class ModelActivitiesHardeningTest {
     @Test
     void aCallTheHarnessAnsweredIsRecordedAsItsToolResultBeforeTheModelIsAskedAgain() {
         String runId = newRunId();
-        ModelActivities model = activities((request, seq, attempt, max) -> answer(request, seq, attempt));
+        ModelActivities model = activities(gateway(this::answer));
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
         model.nextTurn(turn(runId, 1, 1, List.of(), List.of())); // reply at 1: call_1_1
 
@@ -169,7 +196,7 @@ class ModelActivitiesHardeningTest {
         String runId = newRunId();
         var started = new CountDownLatch(1);
         var interrupted = new CountDownLatch(1);
-        ModelActivities model = activities((request, seq, attempt, max) -> {
+        ModelActivities model = activities(gateway((request, seq, attempt, charges) -> {
             started.countDown();
             try {
                 Thread.sleep(Duration.ofMinutes(5)); // a provider call that would hang past the hard deadline
@@ -178,7 +205,7 @@ class ModelActivitiesHardeningTest {
                 interrupted.countDown();
                 throw new ModelCallException(ModelCallException.Kind.SERVER_ERROR, "cancelled", 0, e);
             }
-        });
+        }));
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
 
         var call = CompletableFuture.supplyAsync(
@@ -192,30 +219,69 @@ class ModelActivitiesHardeningTest {
     }
 
     @Test
-    void anExhaustedBudgetOrABadRequestIsNotRetried() {
+    void anAttemptDeclaresItsReservationBeforeItCallsAndAFailureSaysWhatItWasCharged() {
+        String runId = newRunId();
+        List<String> order = new CopyOnWriteArrayList<>();
+        temporal.setActivityHeartbeatListener(Double.class, declared -> order.add("declared " + declared));
+        ModelActivities model = activities(gateway((request, seq, attempt, charges) -> {
+            order.add("called");
+            charges.usd += 0.002; // billed, then the provider failed
+            throw new ModelCallException(ModelCallException.Kind.SERVER_ERROR, "502 after the request was sent");
+        }));
+        records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
+
+        assertThatThrownBy(() -> model.nextTurn(turn(runId, 1, 1, List.of(), List.of())))
+                .cause().isInstanceOfSatisfying(ApplicationFailure.class, failure -> {
+                    assertThat(failure.getType()).isEqualTo(FailureTypes.MODEL_CALL_FAILED);
+                    assertThat(failure.isNonRetryable()).as("another attempt may succeed").isFalse();
+                    assertThat(failure.getDetails().get(Double.class)).isEqualTo(0.002);
+                });
+        // The reservation reached the server before the call: a worker that died mid-call is charged that.
+        assertThat(order.getFirst()).isEqualTo("declared 0.5");
+        assertThat(order).contains("called");
+        // Never retried here: the workflow makes the next attempt (the options above would allow three).
+        assertThat(order).filteredOn("called"::equals).hasSize(1);
+    }
+
+    @Test
+    void anExhaustedBudgetABadRequestOrAHarnessBugIsFinalAndARefusalBeforeTheCallCostsNothing() {
         String budgetRun = newRunId();
         String badRun = newRunId();
-        ModelActivities model = activities((request, seq, attempt, max) -> {
+        String noTask = newRunId();
+        ModelActivities model = activities((request, maxCostUsd) -> {
             gatewayCalls.incrementAndGet();
             if (request.runId().equals(budgetRun)) {
                 throw new ModelGateway.BudgetExhaustedException("0.0004 left, one attempt costs 0.0011");
             }
-            throw new ModelCallException(ModelCallException.Kind.BAD_REQUEST, "tool schema rejected");
+            return gateway((r, seq, attempt, charges) -> {
+                charges.usd += 0.001;
+                throw new ModelCallException(ModelCallException.Kind.BAD_REQUEST, "tool schema rejected");
+            }).reserve(request, maxCostUsd);
         });
         records.recordTask(new TaskRecord(budgetRun, "ISSUE-101", null, false));
         records.recordTask(new TaskRecord(badRun, "ISSUE-101", null, false));
 
-        assertThatThrownBy(() -> model.nextTurn(new ModelTurnRequest(budgetRun, 1, 1, 0.0004, List.of(), List.of(),
-                SCOPE, Specs.limits(), false)))
+        assertThatThrownBy(() -> model.nextTurn(new ModelTurnRequest(budgetRun, 1, 1, 1, 0.0004, List.of(),
+                List.of(), SCOPE, Specs.limits(), false)))
                 .cause().isInstanceOfSatisfying(ApplicationFailure.class, failure -> {
-                    assertThat(failure.getType()).isEqualTo(ModelGateway.BUDGET_EXHAUSTED);
+                    assertThat(failure.getType()).isEqualTo(FailureTypes.BUDGET_EXHAUSTED);
                     assertThat(failure.isNonRetryable()).isTrue();
+                    assertThat(failure.getDetails().get(Double.class)).as("refused before the call").isZero();
                 });
         assertThatThrownBy(() -> model.nextTurn(turn(badRun, 1, 1, List.of(), List.of())))
                 .cause().isInstanceOfSatisfying(ApplicationFailure.class, failure -> {
-                    assertThat(failure.getType()).isEqualTo(ModelActivitiesImpl.BAD_REQUEST);
+                    assertThat(failure.getType()).isEqualTo(FailureTypes.MODEL_BAD_REQUEST);
                     assertThat(failure.isNonRetryable()).isTrue();
+                    assertThat(failure.getDetails().get(Double.class)).isEqualTo(0.001);
                 });
-        assertThat(gatewayCalls).as("one attempt each, though three are allowed").hasValue(2);
+        // No task at seq 0: the harness is wrong, nothing is sent, nothing is charged, nothing is retried.
+        assertThatThrownBy(() -> model.nextTurn(turn(noTask, 1, 1, List.of(), List.of())))
+                .cause().isInstanceOfSatisfying(ApplicationFailure.class, failure -> {
+                    assertThat(failure.getType()).isEqualTo(FailureTypes.HARNESS_BUG);
+                    assertThat(failure.isNonRetryable()).isTrue();
+                    assertThat(failure.getDetails().get(Double.class)).isZero();
+                });
+        assertThat(gatewayCalls).as("one attempt each, though three are allowed; none for the missing task")
+                .hasValue(2);
     }
 }

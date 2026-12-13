@@ -19,6 +19,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.ToolCall;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TraceEvent;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
 import com.agenticsystemdesign.agentsandharnesses.fixtures.Issues;
+import com.agenticsystemdesign.agentsandharnesses.trace.Metering;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class ContextViewHardeningTest {
     @Test
     void thePrefixIsByteIdenticalOnEveryTurnAndEveryWorker() {
         String runId = newRunId();
-        var records = new RecordActivitiesImpl(record, new Issues(), JDBC);
+        var records = new RecordActivitiesImpl(record, new Issues(), JDBC, new Metering(JDBC));
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false));
         records.recordTask(new TaskRecord(runId, "ISSUE-101", null, false)); // a retried activity
         var writer = new RecordWriter(record, runId, "ignored: seq 0 is taken");

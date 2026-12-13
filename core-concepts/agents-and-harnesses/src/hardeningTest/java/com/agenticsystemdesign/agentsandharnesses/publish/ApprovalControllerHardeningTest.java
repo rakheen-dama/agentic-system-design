@@ -50,7 +50,7 @@ class ApprovalControllerHardeningTest {
         public RunOutcome run(TaskSpec spec) {
             Workflow.await(() -> decision != null);
             return new RunOutcome(decision.approved() ? RunOutcome.Status.DONE : RunOutcome.Status.REJECTED, "",
-                    new Findings(List.of(), "", null, 0), 0, 0);
+                    new Findings(List.of(), "", null, 0, 0), 0, 0, 0);
         }
 
         @Override

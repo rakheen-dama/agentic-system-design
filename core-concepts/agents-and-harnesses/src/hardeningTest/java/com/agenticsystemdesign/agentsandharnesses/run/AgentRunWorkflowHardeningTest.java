@@ -18,6 +18,7 @@ import static org.assertj.core.data.Offset.offset;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.AgentRunWorkflow;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
+import com.agenticsystemdesign.agentsandharnesses.contracts.FailureTypes;
 import com.agenticsystemdesign.agentsandharnesses.contracts.HarnessResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurnRequest;
@@ -142,6 +143,20 @@ class AgentRunWorkflowHardeningTest {
     }
 
     @Test
+    void anApprovedChangeIsPublishedHoweverLongTheCodeHostIsDown() {
+        env.model.script(calls(call("edit_file", "{}")), finishes("fixed"));
+        env.changes.failPublishes(12); // more attempts than any other activity gets
+        AgentRunWorkflow run = env.start(fix("down"));
+        env.awaitView(run, v -> v.phase() == Phase.AWAITING_APPROVAL);
+        run.decide(approve("h-r1-1"));
+
+        RunOutcome outcome = result(run);
+
+        assertThat(outcome.status()).isEqualTo(Status.DONE);
+        assertThat(env.changes.publishKeys).hasSize(13).containsOnly("down:h-r1-1");
+    }
+
+    @Test
     void onlyAVerifiedSnapshotIsProposed() {
         env.model.script(calls(call("edit_file", "{}")), finishes("clamped the total to zero"));
         env.verifier.answers(Verdict.Kind.NOT_FIXED, Verdict.Kind.UNVERIFIED);
@@ -176,8 +191,10 @@ class AgentRunWorkflowHardeningTest {
         assertThat(env.events("deadline", EventType.EVENT_TYPE_ACTIVITY_TASK_CANCEL_REQUESTED)).hasSize(1);
         assertThat(env.events("deadline", EventType.EVENT_TYPE_ACTIVITY_TASK_CANCELED)).hasSize(1);
         assertThat(env.model.inFlight()).isZero();
-        // A call cut off mid-flight may have spent anything it was allowed: it is charged all of it.
-        assertThat(outcome.spendUsd()).isCloseTo(0.50, offset(1e-9));
+        // A call cut off mid-flight may have spent anything it was allowed: the budget counts all of it. The spend
+        // reported is what was metered (here, the first reply; the real activity also logs the cut-off try).
+        assertThat(outcome.reservedUsd()).isCloseTo(0.50, offset(1e-9));
+        assertThat(outcome.spendUsd()).isCloseTo(0.001, offset(1e-9));
         assertThat(outcome.turns()).isEqualTo(2);
         // Findings saved, slot released.
         RunOutcome saved = env.records.outcomes.get("deadline");
@@ -196,6 +213,7 @@ class AgentRunWorkflowHardeningTest {
 
         assertThat(spent.status()).isEqualTo(Status.BUDGET);
         assertThat(spent.spendUsd()).isCloseTo(0.11, offset(1e-9));
+        assertThat(spent.reservedUsd()).isCloseTo(0.11, offset(1e-9));
         assertThat(spent.turns()).isEqualTo(2);
         // Each call may spend what is left, no more.
         List<ModelTurnRequest> asked = env.model.requests("spent");
@@ -205,12 +223,57 @@ class AgentRunWorkflowHardeningTest {
         env.model.script(calls(0.03, call("read_file", "{\"path\":\"a\"}")), budgetExhausted());
         RunOutcome exhausted = result(env.start(investigation("exhausted", budget, ToolName.READ_FILE)));
         assertThat(exhausted.status()).isEqualTo(Status.BUDGET);
-        assertThat(exhausted.spendUsd()).isCloseTo(0.10, offset(1e-9)); // 0.03 + the 0.07 it was allowed
+        // Refused before anything was sent: it reported a charge of nothing, and is charged nothing.
+        assertThat(exhausted.reservedUsd()).isCloseTo(0.03, offset(1e-9));
+        assertThat(env.model.requests("exhausted")).hasSize(2);
 
+        // An attempt that failed without saying what it was charged is charged all it was allowed.
         env.model.script(new RunFakes.Fail("Overloaded"));
         RunOutcome failed = result(env.start(investigation("failed", budget, ToolName.READ_FILE)));
         assertThat(failed.status()).isEqualTo(Status.INCOMPLETE);
-        assertThat(failed.spendUsd()).isCloseTo(0.10, offset(1e-9));
+        assertThat(failed.summary()).isEqualTo("stopped: MODEL_FAILED");
+        assertThat(failed.reservedUsd()).isCloseTo(0.10, offset(1e-9));
+        assertThat(failed.spendUsd()).isZero();
+    }
+
+    @Test
+    void theWorkflowRetriesAFailedModelCallWithWhatIsLeftAndADeadWorkersCallIsChargedWhatItDeclared() {
+        Limits budget = Specs.limits(20, 180, 240, 0.10);
+        var finish = call("finish_task", "{\"summary\":\"done\"}");
+        env.model.script(new RunFakes.Fail(FailureTypes.MODEL_CALL_FAILED, true, 0.02), calls(0.01, finish));
+        RunOutcome retried = result(env.start(investigation("retried", budget, ToolName.FINISH_TASK)));
+
+        assertThat(retried.status()).isEqualTo(Status.DONE);
+        // The same turn, the same seq, the next attempt, with what is left after the first was charged.
+        List<ModelTurnRequest> asked = env.model.requests("retried");
+        assertThat(asked).extracting(ModelTurnRequest::seq).containsExactly(1, 1);
+        assertThat(asked).extracting(ModelTurnRequest::attempt).containsExactly(1, 2);
+        assertThat(asked.get(1).maxCostUsd()).isCloseTo(0.08, offset(1e-9));
+        assertThat(retried.reservedUsd()).isCloseTo(0.03, offset(1e-9));
+        assertThat(retried.spendUsd()).isCloseTo(0.03, offset(1e-9));
+        assertThat(retried.turns()).isEqualTo(1);
+        // Temporal never retries a model activity: each attempt is its own, after a durable pause.
+        assertThat(env.scheduledActivities("retried")).filteredOn(t -> t.startsWith("Model")).hasSize(2);
+        assertThat(env.events("retried", EventType.EVENT_TYPE_TIMER_STARTED)).isNotEmpty();
+        env.assertReplays("retried");
+
+        // Its worker died mid-call: the attempt is charged the reservation it heartbeated before calling, not all
+        // it was allowed, so the run carries on (real seconds: the heartbeat timeout is 10 s).
+        env.model.script(new RunFakes.Dies(0.004), calls(0.001, finish));
+        RunOutcome survived = result(env.start(investigation("died", budget, ToolName.FINISH_TASK)));
+
+        assertThat(survived.status()).isEqualTo(Status.DONE);
+        assertThat(env.model.requests("died").get(1).maxCostUsd()).isCloseTo(0.096, offset(1e-9));
+        assertThat(survived.reservedUsd()).isCloseTo(0.005, offset(1e-9));
+        assertThat(survived.spendUsd()).isCloseTo(0.001, offset(1e-9));
+
+        // Three attempts that fail: the turn fails for good.
+        var down = new RunFakes.Fail(FailureTypes.MODEL_CALL_FAILED, true, 0.001);
+        env.model.script(down, down, down, calls(0.001, finish));
+        RunOutcome failed = result(env.start(investigation("down", budget, ToolName.FINISH_TASK)));
+        assertThat(failed.summary()).isEqualTo("stopped: MODEL_FAILED");
+        assertThat(env.model.requests("down")).hasSize(ActivityPolicies.MODEL_ATTEMPTS);
+        assertThat(failed.reservedUsd()).isCloseTo(0.003, offset(1e-9));
     }
 
     @Test

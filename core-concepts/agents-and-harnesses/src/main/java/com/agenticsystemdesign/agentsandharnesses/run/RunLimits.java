@@ -54,23 +54,23 @@ public final class RunLimits {
         return limits;
     }
 
-    /** Checked before every model turn: the turn cap, then the money. */
-    public Optional<Stop> beforeTurn(int turnsTaken, double spentUsd) {
+    /** Checked before every model turn: the turn cap, then the money the budget has counted. */
+    public Optional<Stop> beforeTurn(int turnsTaken, double reservedUsd) {
         if (turnsTaken >= limits.maxTurns()) {
             return Optional.of(Stop.TURN_CAP);
         }
-        if (allowance(spentUsd) <= 0) {
+        if (allowance(reservedUsd) <= 0) {
             return Optional.of(Stop.BUDGET);
         }
         return Optional.empty();
     }
 
     /**
-     * What the next model call may cost at most, retries included: everything that is left. A call that doesn't
-     * come back (failed for good, cancelled) is charged all of it, since nobody can say what it spent.
+     * What the next model attempt may cost at most, its in-process retries included: everything the budget has not
+     * counted yet.
      */
-    public double allowance(double spentUsd) {
-        return Math.max(0, limits.budgetUsd() - spentUsd);
+    public double allowance(double reservedUsd) {
+        return Math.max(0, limits.budgetUsd() - reservedUsd);
     }
 
     /** What to do on seeing the same call with the same result on the same workspace {@code timesSeen} times. */
@@ -101,9 +101,10 @@ public final class RunLimits {
 
     /**
      * Findings that fit in {@code maxChars}: the last text first (truncated if it must be), then the newest notes
-     * that still fit, in their original order. The spend is reported whole: the parent is charged it.
+     * that still fit, in their original order. The spend is reported whole: the parent is charged what was reserved.
      */
-    public static Findings capFindings(List<String> notes, String lastText, int maxChars, double spentUsd) {
+    public static Findings capFindings(List<String> notes, String lastText, int maxChars, double spentUsd,
+                                       double reservedUsd) {
         String text = lastText == null ? "" : lastText;
         if (text.length() > maxChars) {
             text = text.substring(0, maxChars);
@@ -114,6 +115,6 @@ public final class RunLimits {
             kept.addFirst(notes.get(i));
             left -= notes.get(i).length();
         }
-        return new Findings(List.copyOf(kept), text, null, spentUsd);
+        return new Findings(List.copyOf(kept), text, null, spentUsd, reservedUsd);
     }
 }

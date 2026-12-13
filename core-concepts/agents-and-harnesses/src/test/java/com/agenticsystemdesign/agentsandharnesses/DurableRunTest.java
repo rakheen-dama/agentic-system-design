@@ -9,7 +9,7 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Decision;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
-import com.agenticsystemdesign.agentsandharnesses.publish.SnapshotHash;
+import com.agenticsystemdesign.agentsandharnesses.contracts.SnapshotHash;
 import com.agenticsystemdesign.agentsandharnesses.support.DevServerTestSupport;
 import com.agenticsystemdesign.agentsandharnesses.support.ScriptedModel;
 import com.agenticsystemdesign.agentsandharnesses.support.Specs;

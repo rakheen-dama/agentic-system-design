@@ -1,8 +1,8 @@
 package com.agenticsystemdesign.agentsandharnesses.run;
 
+import com.agenticsystemdesign.agentsandharnesses.contracts.FailureTypes;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskQueues;
 import com.agenticsystemdesign.agentsandharnesses.contracts.VerifyActivities;
-import com.agenticsystemdesign.agentsandharnesses.gateway.ModelGateway;
 import io.temporal.activity.ActivityCancellationType;
 import io.temporal.activity.ActivityOptions;
 import io.temporal.api.enums.v1.ParentClosePolicy;
@@ -10,7 +10,6 @@ import io.temporal.common.RetryOptions;
 import io.temporal.workflow.ChildWorkflowCancellationType;
 import io.temporal.workflow.ChildWorkflowOptions;
 import java.time.Duration;
-import java.util.NoSuchElementException;
 
 /**
  * Every timeout, retry policy and task queue the run's workflows use, in one place. Each one says what happens when
@@ -21,11 +20,15 @@ final class ActivityPolicies {
     private ActivityPolicies() {
     }
 
+    /** Attempts the workflow makes at one model turn before the run stops as MODEL_FAILED. */
+    static final int MODEL_ATTEMPTS = 3;
+
     /**
-     * Model calls, on the rate-limited queue. A dead worker is noticed by the missing heartbeat within 10 s and the
-     * call is retried elsewhere; the gateway charges earlier attempts of the same seq at worst case, so retries
-     * never spend past the allowance. Running out of budget is final. A cancelled call (hard deadline) is waited
-     * for until it has really stopped, so nothing it spends lands after the run ended.
+     * Model calls, on the rate-limited queue: one try of the activity per attempt, because the workflow makes the
+     * attempts ({@link #MODEL_ATTEMPTS}, {@link #modelRetryDelay}), each with what is left of the budget after the
+     * ones before it were charged. A dead worker is noticed by the missing heartbeat within 10 s; its attempt is
+     * charged the reservation it heartbeated. A cancelled call (hard deadline) is waited for until it has really
+     * stopped, so nothing it spends lands after the run ended.
      */
     static ActivityOptions model() {
         return ActivityOptions.newBuilder()
@@ -33,14 +36,13 @@ final class ActivityPolicies {
                 .setStartToCloseTimeout(Duration.ofMinutes(6))     // agent.response-timeout (5m) and some
                 .setHeartbeatTimeout(Duration.ofSeconds(10))
                 .setCancellationType(ActivityCancellationType.WAIT_CANCELLATION_COMPLETED)
-                .setRetryOptions(RetryOptions.newBuilder()
-                        .setInitialInterval(Duration.ofSeconds(2))
-                        .setBackoffCoefficient(2)
-                        .setMaximumInterval(Duration.ofSeconds(30))
-                        .setMaximumAttempts(3)
-                        .setDoNotRetry(ModelGateway.BUDGET_EXHAUSTED)
-                        .build())
+                .setRetryOptions(RetryOptions.newBuilder().setMaximumAttempts(1).build())
                 .build();
+    }
+
+    /** The pause before the workflow's next attempt at a model turn: 2 s, doubling, at most 30 s. */
+    static Duration modelRetryDelay(int failedAttempts) {
+        return Duration.ofSeconds(Math.min(30, 2L << Math.min(failedAttempts - 1, 4)));
     }
 
     /**
@@ -84,10 +86,10 @@ final class ActivityPolicies {
     }
 
     /**
-     * Snapshot, proposal, publish, rebase. Each is idempotent (by content hash or by the publish key
-     * {@code runId:hash}), so they may be retried many times: a publish that committed and then crashed finds its
-     * own publication on the next attempt. A harness bug (a snapshot or revision that doesn't exist, a tree that
-     * can't be rebuilt, a path that isn't plain) fails the same way on every attempt, so it is not retried.
+     * Snapshot, proposal, decision, rebase. Each is idempotent (by content hash or by run + hash), so they may be
+     * retried. A harness bug (a snapshot or revision that doesn't exist, a tree that can't be rebuilt, a path that
+     * isn't plain) comes back typed and non-retryable ({@link FailureTypes#HARNESS_BUG}): it would fail the same way
+     * on every attempt.
      */
     static ActivityOptions changes() {
         return ActivityOptions.newBuilder()
@@ -98,8 +100,26 @@ final class ActivityPolicies {
                         .setBackoffCoefficient(2)
                         .setMaximumInterval(Duration.ofSeconds(30))
                         .setMaximumAttempts(10)
-                        .setDoNotRetry(NoSuchElementException.class.getName(), IllegalStateException.class.getName(),
-                                IllegalArgumentException.class.getName())
+                        .setDoNotRetry(FailureTypes.HARNESS_BUG, FailureTypes.SNAPSHOT_MISMATCH)
+                        .build())
+                .build();
+    }
+
+    /**
+     * Publishing an approved change: retried without limit, at most a minute apart, until the code host answers.
+     * A maintainer approved it, so the run never gives up on it while the code host is down; the key
+     * {@code runId:hash} makes every retry safe (a publish that committed and then crashed finds its own
+     * publication). Only a harness bug or a snapshot that no longer matches its hash ends it.
+     */
+    static ActivityOptions publish() {
+        return ActivityOptions.newBuilder()
+                .setTaskQueue(TaskQueues.AGENT_RUNS)
+                .setStartToCloseTimeout(Duration.ofMinutes(1))
+                .setRetryOptions(RetryOptions.newBuilder()
+                        .setInitialInterval(Duration.ofSeconds(1))
+                        .setBackoffCoefficient(2)
+                        .setMaximumInterval(Duration.ofMinutes(1))
+                        .setDoNotRetry(FailureTypes.HARNESS_BUG, FailureTypes.SNAPSHOT_MISMATCH)
                         .build())
                 .build();
     }

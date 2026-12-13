@@ -64,12 +64,14 @@ import tools.jackson.databind.json.JsonMapper;
 public class TaskSuite {
 
     /**
-     * One run of one issue. {@code verdict} is null if nothing was verified. {@code spendUsd} is what the harness
-     * charged the run (failed tries at their worst case); tokens and model time come from its trace, subagents
-     * included; {@code wallMs} is submit to outcome.
+     * One run of one issue. {@code verdict} is null if nothing was verified. {@code spendUsd} is what the trace
+     * metered for the run (failed tries at their worst case), {@code reservedUsd} what its budget counted (more only
+     * if a call never came back); tokens and model time come from its trace, subagents included; {@code wallMs} is
+     * submit to outcome.
      */
     public record RunResult(String issueId, int attempt, String runId, RunOutcome.Status status, Verdict.Kind verdict,
-                            int turns, double spendUsd, Metering.Totals metered, long wallMs, String summary) {
+                            int turns, double spendUsd, double reservedUsd, Metering.Totals metered, long wallMs,
+                            String summary) {
 
         public boolean verifiedFix() {
             return status == RunOutcome.Status.DONE;
@@ -77,13 +79,16 @@ public class TaskSuite {
     }
 
     /**
-     * @param costPerVerifiedFix total spend / verified fixes, or null if there were none
+     * @param spendUsd           the runs' metered spend
+     * @param reservedUsd        what the suite's cap counted: each run's reservation, never less than its metered
+     *                           spend
+     * @param costPerVerifiedFix metered spend / verified fixes, or null if there were none
      * @param verifiedByIssue    verified fixes out of runs, per issue ("2/3")
      * @param skipped            runs not started because the suite's cap could not cover another run's cap
      */
     public record Report(String suiteId, Instant startedAt, Instant finishedAt, String provider, String model,
                          double runBudgetUsd, double suiteBudgetUsd, int runs, int verifiedFixes, double spendUsd,
-                         Double costPerVerifiedFix, Map<String, String> verifiedByIssue, long inputTokens,
+                         double reservedUsd, Double costPerVerifiedFix, Map<String, String> verifiedByIssue, long inputTokens,
                          long cachedTokens, long outputTokens, List<RunResult> results, List<String> skipped,
                          String savedTo) {
     }
@@ -132,8 +137,8 @@ public class TaskSuite {
                     continue;
                 }
                 RunResult result = runOnce(suiteId, issue, attempt);
-                // The larger of the run's own charge and its metered rows: the suite errs high, like the gateway.
-                spent += Math.max(result.spendUsd(), result.metered().costUsd());
+                // What the run's budget counted, never less than its metered rows: the suite errs high, like the run.
+                spent += Math.max(result.reservedUsd(), result.metered().costUsd());
                 results.add(result);
             }
         }
@@ -164,12 +169,14 @@ public class TaskSuite {
         long wallMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
         Verdict verdict = outcome.findings().verdict();
         return new RunResult(issue.id(), attempt, runId, outcome.status(), verdict == null ? null : verdict.kind(),
-                outcome.turns(), outcome.spendUsd(), metering.totals(runId), wallMs, outcome.summary());
+                outcome.turns(), outcome.spendUsd(), outcome.reservedUsd(), metering.totals(runId), wallMs,
+                outcome.summary());
     }
 
     private Report report(String suiteId, Instant started, double runCap, double suiteCap, double spent,
                           List<RunResult> results, List<String> skipped) {
         int verified = (int) results.stream().filter(RunResult::verifiedFix).count();
+        double metered = results.stream().mapToDouble(RunResult::spendUsd).sum();
         Map<String, String> byIssue = new LinkedHashMap<>();
         results.stream().collect(Collectors.groupingBy(RunResult::issueId, LinkedHashMap::new, Collectors.toList()))
                 .forEach((issue, runs) -> byIssue.put(issue,
@@ -177,8 +184,8 @@ public class TaskSuite {
         ModelAdapter adapter = model.getIfUnique();
         Path file = properties.evals().outputDir().resolve(suiteId + ".json");
         return new Report(suiteId, started, Instant.now(), adapter == null ? null : adapter.provider(),
-                adapter == null ? null : adapter.model(), runCap, suiteCap, results.size(), verified, spent,
-                verified == 0 ? null : spent / verified, byIssue,
+                adapter == null ? null : adapter.model(), runCap, suiteCap, results.size(), verified, metered, spent,
+                verified == 0 ? null : metered / verified, byIssue,
                 results.stream().mapToLong(r -> r.metered().inputTokens()).sum(),
                 results.stream().mapToLong(r -> r.metered().cachedTokens()).sum(),
                 results.stream().mapToLong(r -> r.metered().outputTokens()).sum(),
@@ -227,17 +234,19 @@ public class TaskSuite {
                 r.startedAt(), r.finishedAt()));
         out.append(String.format(Locale.ROOT, "caps: $%.2f per run, $%.2f per suite%n%n", r.runBudgetUsd(),
                 r.suiteBudgetUsd()));
-        out.append(String.format(Locale.ROOT, "%-10s %2s  %-10s %-10s %5s %6s %8s %8s %7s %10s %8s %8s%n", "issue",
-                "#", "status", "verdict", "turns", "calls", "in", "cached", "out", "cost $", "model s", "wall s"));
+        out.append(String.format(Locale.ROOT, "%-10s %2s  %-10s %-10s %5s %6s %8s %8s %7s %10s %10s %8s %8s%n",
+                "issue", "#", "status", "verdict", "turns", "calls", "in", "cached", "out", "cost $", "reserved $",
+                "model s", "wall s"));
         for (RunResult x : r.results()) {
             Metering.Totals m = x.metered();
-            out.append(String.format(Locale.ROOT, "%-10s %2d  %-10s %-10s %5d %6d %8d %8d %7d %10.6f %8.1f %8.1f%n",
+            out.append(String.format(Locale.ROOT, "%-10s %2d  %-10s %-10s %5d %6d %8d %8d %7d %10.6f %10s %8.1f %8.1f%n",
                     x.issueId(), x.attempt(), x.status(), x.verdict() == null ? "-" : x.verdict(), x.turns(),
                     m.modelCalls(), m.inputTokens(), m.cachedTokens(), m.outputTokens(), x.spendUsd(),
-                    m.modelLatencyMs() / 1000.0, x.wallMs() / 1000.0));
+                    reserved(x), m.modelLatencyMs() / 1000.0, x.wallMs() / 1000.0));
         }
-        out.append(String.format(Locale.ROOT, "%nverified fixes: %d/%d %s; spend $%.6f; cost per verified fix: %s%n",
-                r.verifiedFixes(), r.runs(), r.verifiedByIssue(), r.spendUsd(),
+        out.append(String.format(Locale.ROOT, "%nverified fixes: %d/%d %s; spend $%.6f (reserved $%.6f); "
+                        + "cost per verified fix: %s%n", r.verifiedFixes(), r.runs(), r.verifiedByIssue(), r.spendUsd(),
+                r.reservedUsd(),
                 r.costPerVerifiedFix() == null ? "-" : String.format(Locale.ROOT, "$%.6f", r.costPerVerifiedFix())));
         out.append(String.format(Locale.ROOT, "tokens: in %d (cached %d), out %d%n", r.inputTokens(),
                 r.cachedTokens(), r.outputTokens()));
@@ -245,5 +254,11 @@ public class TaskSuite {
             out.append("skipped (suite cap): ").append(r.skipped()).append(System.lineSeparator());
         }
         return out.toString();
+    }
+
+    /** What the budget counted, where it differs from the metered spend ("-" where they agree). */
+    private static String reserved(RunResult r) {
+        return Math.abs(r.reservedUsd() - r.spendUsd()) < 1e-6 ? "-"
+                : String.format(Locale.ROOT, "%.6f", r.reservedUsd());
     }
 }

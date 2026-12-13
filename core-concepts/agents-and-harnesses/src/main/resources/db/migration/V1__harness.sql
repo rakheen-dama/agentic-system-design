@@ -133,7 +133,8 @@ create table run_outcomes (
     status       text        not null,
     summary      text        not null,
     findings     jsonb       not null,
-    spend_usd    numeric(12, 6) not null,
+    spend_usd    numeric(12, 6) not null,          -- metered: the run's and its subagents' trace rows
+    reserved_usd numeric(12, 6) not null,          -- what the budget cap counted (a lost call at its cap)
     turns        int         not null,
     eval         boolean     not null default false,
     finished_at  timestamptz not null default now()

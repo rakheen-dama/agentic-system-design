@@ -9,6 +9,9 @@ public interface RecordActivities {
     /** Records the task at seq 0 of the run record. Idempotent. */
     void recordTask(TaskRecord task);
 
-    /** Records how the run ended, with its findings. Idempotent per run; called from a detached scope. */
-    void saveOutcome(String runId, TaskSpec spec, RunOutcome outcome);
+    /**
+     * Records how the run ended, with its findings, and returns it as saved: with the spend the trace metered for the
+     * run and its subagents. Idempotent per run (the first save wins); called from a detached scope.
+     */
+    RunOutcome saveOutcome(String runId, TaskSpec spec, RunOutcome outcome);
 }

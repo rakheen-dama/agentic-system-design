@@ -2,6 +2,7 @@ package com.agenticsystemdesign.agentsandharnesses.run;
 
 import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.contracts.AdmissionActivities;
+import com.agenticsystemdesign.agentsandharnesses.contracts.FailureTypes;
 import io.temporal.failure.ApplicationFailure;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,9 +17,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AdmissionActivitiesImpl implements AdmissionActivities {
-
-    /** The {@code ApplicationFailure} type of a full house: retryable, so the run waits. */
-    static final String NO_FREE_SLOT = "NoFreeSlot";
 
     private final JdbcClient jdbc;
     private final int slotsPerRequester;
@@ -44,7 +42,7 @@ public class AdmissionActivitiesImpl implements AdmissionActivities {
             }
         }
         throw ApplicationFailure.newFailure("all " + slotsPerRequester + " slots of " + requester
-                + " are taken; waiting", NO_FREE_SLOT);
+                + " are taken; waiting", FailureTypes.NO_FREE_SLOT);
     }
 
     @Override

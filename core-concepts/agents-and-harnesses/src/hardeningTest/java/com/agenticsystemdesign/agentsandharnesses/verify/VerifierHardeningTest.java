@@ -6,7 +6,7 @@ import com.agenticsystemdesign.agentsandharnesses.AgentProperties;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Sandbox;
 import com.agenticsystemdesign.agentsandharnesses.contracts.SandboxUnavailableException;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Verdict;
-import com.agenticsystemdesign.agentsandharnesses.publish.SnapshotHash;
+import com.agenticsystemdesign.agentsandharnesses.contracts.SnapshotHash;
 import com.agenticsystemdesign.agentsandharnesses.support.HarnessTestSupport;
 import java.util.HashMap;
 import java.util.Map;

@@ -41,7 +41,8 @@ import java.util.Optional;
  *   <li>Publishes with the key {@code runId:hash}, onto the approved base only. If the base moved: rebase,
  *       re-verify, propose the new hash and wait again.</li>
  *   <li>However it ends (even cancelled), saves the outcome with its findings and releases the slot, in a detached
- *       scope that a cancellation can't stop.</li>
+ *       scope that a cancellation can't stop. The outcome reports the spend the trace metered, beside what the
+ *       budget counted.</li>
  * </ol>
  * Deterministic: workflow time and timers only, no randomness, no config reads: every setting it uses is frozen in
  * its {@code TaskSpec}, so a config change can't reach a running (or waiting) run.
@@ -54,6 +55,8 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
             ActivityPolicies.admission());
     private final ChangeActivities changes = Workflow.newActivityStub(ChangeActivities.class,
             ActivityPolicies.changes());
+    private final ChangeActivities publisher = Workflow.newActivityStub(ChangeActivities.class,
+            ActivityPolicies.publish());
     private final VerifyActivities verifier = Workflow.newActivityStub(VerifyActivities.class,
             ActivityPolicies.verify());
 
@@ -91,7 +94,7 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
         }
         RunOutcome last = outcome;
         Workflow.newDetachedCancellationScope(() -> {
-            records.saveOutcome(runId, spec, last);
+            outcome = records.saveOutcome(runId, spec, last); // with the spend the trace metered
             admission.releaseSlot(spec.requester().name(), runId);
         }).run();
         if (cancelled != null) {
@@ -200,10 +203,13 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
         return Optional.ofNullable(decision);
     }
 
-    /** Once approved, a publish runs to its end: neither the deadline nor a cancellation stops it halfway. */
+    /**
+     * Once approved, a publish runs to its end: neither the deadline nor a cancellation stops it halfway, and a code
+     * host that is down is waited out ({@link ActivityPolicies#publish()}).
+     */
     private PublishResult publish(Proposal proposal, Decision approved) {
         PublishResult[] result = new PublishResult[1];
-        Workflow.newDetachedCancellationScope(() -> result[0] = changes.publish(
+        Workflow.newDetachedCancellationScope(() -> result[0] = publisher.publish(
                 runId + ":" + proposal.snapshotHash(), proposal, approved.decidedBy().name())).run();
         return result[0];
     }
@@ -238,16 +244,17 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
     @Override
     public RunView view() {
         if (spec == null) {
-            return new RunView(Workflow.getInfo().getWorkflowId(), Phase.ADMITTING, 0, 0, 0, null, null, null, null,
-                    null);
+            return new RunView(Workflow.getInfo().getWorkflowId(), Phase.ADMITTING, 0, 0, 0, 0, null, null, null,
+                    null, null);
         }
-        return new RunView(runId, phase, loop.turns(), loop.spentUsd(), clock.activeSeconds(), spec.scope(),
-                spec.limits(), phase == Phase.RUNNING ? loop.workspace() : workspace, pendingProposal, outcome);
+        return new RunView(runId, phase, loop.turns(), loop.spentUsd(), loop.reservedUsd(), clock.activeSeconds(),
+                spec.scope(), spec.limits(), phase == Phase.RUNNING ? loop.workspace() : workspace, pendingProposal,
+                outcome);
     }
 
     private void end(Status status, String summary) {
-        var findings = new Findings(loop.notes(), loop.lastText(), verdict, loop.spentUsd());
-        outcome = new RunOutcome(status, summary, findings, loop.spentUsd(), loop.turns());
+        var findings = new Findings(loop.notes(), loop.lastText(), verdict, loop.spentUsd(), loop.reservedUsd());
+        outcome = new RunOutcome(status, summary, findings, loop.spentUsd(), loop.reservedUsd(), loop.turns());
         phase = Phase.FINISHED;
         pendingProposal = null; // a run that ended (even cancelled mid-wait) accepts no decision
     }

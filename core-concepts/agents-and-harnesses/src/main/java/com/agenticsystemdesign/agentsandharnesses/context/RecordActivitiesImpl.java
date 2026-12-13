@@ -6,6 +6,8 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskRecord;
 import com.agenticsystemdesign.agentsandharnesses.contracts.TaskSpec;
 import com.agenticsystemdesign.agentsandharnesses.fixtures.Issues;
+import com.agenticsystemdesign.agentsandharnesses.trace.Metering;
+import java.math.BigDecimal;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -13,7 +15,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The record's first and last entries. Guarantee: written once each. The task goes to seq 0 (insert-if-absent), and
  * the outcome to {@code run_outcomes} keyed by run id, so the retries and the detached scope that saves findings on
- * cancellation can call these as often as they like.
+ * cancellation can call these as often as they like. The outcome's spend is what the trace metered for the run and
+ * its subagents ({@link Metering}), read once the run's calls have all ended; the first save's figure stands.
  */
 @Component
 public class RecordActivitiesImpl implements RecordActivities {
@@ -23,11 +26,13 @@ public class RecordActivitiesImpl implements RecordActivities {
     private final RunRecord record;
     private final Issues issues;
     private final JdbcClient db;
+    private final Metering metering;
 
-    public RecordActivitiesImpl(RunRecord record, Issues issues, JdbcClient db) {
+    public RecordActivitiesImpl(RunRecord record, Issues issues, JdbcClient db, Metering metering) {
         this.record = record;
         this.issues = issues;
         this.db = db;
+        this.metering = metering;
     }
 
     @Override
@@ -38,15 +43,20 @@ public class RecordActivitiesImpl implements RecordActivities {
     }
 
     @Override
-    public void saveOutcome(String runId, TaskSpec spec, RunOutcome outcome) {
+    public RunOutcome saveOutcome(String runId, TaskSpec spec, RunOutcome outcome) {
+        double metered = metering.totals(runId).costUsd();
         db.sql("""
                 insert into run_outcomes (run_id, task_id, issue_id, requester, status, summary, findings, spend_usd,
-                                          turns, eval)
-                values (?, ?, ?, ?, ?, ?, cast(? as jsonb), ?, ?, ?)
+                                          reserved_usd, turns, eval)
+                values (?, ?, ?, ?, ?, ?, cast(? as jsonb), ?, ?, ?, ?)
                 on conflict (run_id) do nothing""")
                 .params(runId, spec.taskId(), spec.issueId(), spec.requester().name(), outcome.status().name(),
                         outcome.summary() == null ? "" : outcome.summary(),
-                        JSON.writeValueAsString(outcome.findings()), outcome.spendUsd(), outcome.turns(), spec.eval())
+                        JSON.writeValueAsString(outcome.findings()), metered, outcome.reservedUsd(), outcome.turns(),
+                        spec.eval())
                 .update();
+        double saved = db.sql("select spend_usd from run_outcomes where run_id = ?").param(runId)
+                .query(BigDecimal.class).single().doubleValue();
+        return outcome.withSpend(saved);
     }
 }

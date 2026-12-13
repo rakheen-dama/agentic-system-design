@@ -13,10 +13,16 @@ import java.util.List;
  * tool activity is seq 13. A retried call writes the same entries at the same seqs (insert-if-absent) and finds its
  * reply already recorded, so it returns it without calling the model again.
  *
+ * <p><b>Attempts.</b> The workflow, not Temporal, retries a model call: each attempt is its own activity (one try of
+ * the activity), with the same seq, the next {@code attempt} number and a {@code maxCostUsd} of what is left after
+ * every earlier attempt was charged.
+ *
  * @param runId        the workflow id; the activity reads the run record for it
  * @param turn         1-based model turn of this run (the turn cap counts these)
  * @param seq          the first run-record seq this call may use (see above)
- * @param maxCostUsd   what this call may cost at most, retries included (what's left of the run's budget)
+ * @param attempt      1 for the first attempt at this turn, then 2, 3... (logged with every try in the trace)
+ * @param maxCostUsd   what this attempt may cost at most, its in-process retries included (what's left of the run's
+ *                     budget)
  * @param toolResults  results for the previous turn's calls that no tool activity answered, in call order
  * @param harnessNotes lines from the harness for the model this turn (wrap up, repeated call, no tool called...)
  * @param scope        the tools offered this turn
@@ -24,8 +30,9 @@ import java.util.List;
  *                     rule counts from
  * @param subagent     a turn of the read-only subagent (its own record, its own prompt)
  */
-public record ModelTurnRequest(String runId, int turn, int seq, double maxCostUsd, List<HarnessResult> toolResults,
-                               List<String> harnessNotes, ToolScope scope, Limits limits, boolean subagent) {
+public record ModelTurnRequest(String runId, int turn, int seq, int attempt, double maxCostUsd,
+                               List<HarnessResult> toolResults, List<String> harnessNotes, ToolScope scope,
+                               Limits limits, boolean subagent) {
 
     public ModelTurnRequest {
         toolResults = toolResults == null ? List.of() : List.copyOf(toolResults);

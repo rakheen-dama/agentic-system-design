@@ -27,8 +27,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 /**
  * C3-C6, when a run stops (component 2, with the gateway's money rules, component 3). A model can't be trusted to
  * stop, so the harness owns every limit, decided by workflow code from what it counted and frozen at intake: time
- * (two deadlines on active time, as durable timers), turns, money (worst case charged before a call is sent,
- * retries included) and repeats (the same call getting the same answer on the same workspace).
+ * (two deadlines on active time, as durable timers), turns, money (each attempt priced at its worst case before it
+ * is sent, retries included; a call that never came back counted at all it could spend) and repeats (the same call getting the same answer on the same workspace).
  */
 class RunLimitsTest extends HarnessTestSupport {
 
@@ -55,8 +55,14 @@ class RunLimitsTest extends HarnessTestSupport {
         assertThat(outcome.summary()).isEqualTo("stopped: HARD_DEADLINE");
         assertThat(events(runId, EventType.EVENT_TYPE_ACTIVITY_TASK_CANCEL_REQUESTED)).hasSize(1);
         assertThat(events(runId, EventType.EVENT_TYPE_ACTIVITY_TASK_CANCELED)).hasSize(1);
-        // Nobody can say what a call cut off mid-flight spent: it is charged all it was allowed.
-        assertThat(outcome.spendUsd()).isCloseTo(0.50, offset(1e-9));
+        // Nobody can say what a call cut off mid-flight spent: the budget counts all it was allowed. The spend reported
+        // is what the trace metered, the cut-off try included at its worst case.
+        assertThat(outcome.reservedUsd()).isCloseTo(0.50, offset(1e-9));
+        List<TraceEvent> metered = trace.events(runId).stream()
+                .filter(e -> e.kind() == TraceEvent.Kind.MODEL_CALL).toList();
+        assertThat(metered).extracting(TraceEvent::status).containsExactly("ok", "failed");
+        assertThat(outcome.spendUsd()).isCloseTo(metered.stream().mapToDouble(TraceEvent::costUsd).sum(),
+                offset(1e-6)).isLessThan(0.01);
         // The findings were saved anyway.
         assertThat(savedOutcome(runId)).contains("stopped: HARD_DEADLINE").contains("read_file src/shop/Checkout.java");
 
@@ -113,7 +119,7 @@ class RunLimitsTest extends HarnessTestSupport {
         // About 2.5 worst cases: a try reserves its estimated input plus 1,024 reply tokens, $0.0006-0.0008 here.
         double budget = 0.0016;
         model.use(ScriptedModel.script()
-                .fails(ModelCallException.Kind.SERVER_ERROR)       // may have been billed: Temporal retries it
+                .fails(ModelCallException.Kind.SERVER_ERROR)       // may have been billed: the workflow retries it
                 .call("read_file", "{\"path\":\"src/shop/Checkout.java\"}")
                 .call("read_file", "{\"path\":\"src/shop/DiscountPolicy.java\"}")
                 .call("read_file", "{\"path\":\"src/shop/Basket.java\"}")
@@ -138,7 +144,7 @@ class RunLimitsTest extends HarnessTestSupport {
         assertThat(failed.status()).isEqualTo("failed");
         assertThat(failed.attempt()).isEqualTo(1);
         assertThat(failed.costUsd()).isPositive();
-        // Temporal's retry of that turn read the charge back, and could afford fewer tries.
+        // The workflow's next attempt at that turn was given what was left after that charge: fewer tries fit.
         TraceEvent retried = calls.get(1);
         assertThat(retried.seq()).isEqualTo(failed.seq());
         assertThat(retried.attempt()).isEqualTo(2);
@@ -147,8 +153,11 @@ class RunLimitsTest extends HarnessTestSupport {
         // Every call the model received is metered, and what was metered stayed within the budget.
         assertThat(calls).hasSize(model.calls());
         assertThat(calls.stream().mapToDouble(TraceEvent::costUsd).sum()).isLessThanOrEqualTo(budget);
-        // The call that no longer fitted was never sent: the run stopped at its budget, charged up to it, not past.
-        assertThat(outcome.spendUsd()).isCloseTo(budget, offset(1e-9));
+        // The call that no longer fitted was never sent, and cost nothing: the run stopped within its budget, and
+        // reports what was metered.
+        assertThat(outcome.spendUsd()).isCloseTo(calls.stream().mapToDouble(TraceEvent::costUsd).sum(), offset(1e-5))
+                .isLessThanOrEqualTo(budget);
+        assertThat(outcome.reservedUsd()).isCloseTo(outcome.spendUsd(), offset(1e-5));
         long answered = calls.stream().filter(c -> c.status().equals("ok")).count();
         assertThat(outcome.turns()).as("every answered turn, plus the one the gateway refused to send")
                 .isEqualTo(answered + 1);

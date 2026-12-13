@@ -2,6 +2,7 @@ package com.agenticsystemdesign.agentsandharnesses.publish;
 
 import com.agenticsystemdesign.agentsandharnesses.contracts.CodeHost;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Snapshot;
+import com.agenticsystemdesign.agentsandharnesses.contracts.SnapshotHash;
 import com.agenticsystemdesign.agentsandharnesses.contracts.WorkspaceRef;
 import com.agenticsystemdesign.agentsandharnesses.tools.PathGuard;
 import com.agenticsystemdesign.agentsandharnesses.tools.WorkspaceTrees;
