@@ -67,7 +67,7 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>A run that fails as a workflow (terminated, or stuck past {@link #GIVE_UP_AFTER} and cancelled) is reported
  * with no status, charged its whole cap, and stopped if it is still open; the suite goes on with the next run. If
  * Temporal can't confirm the run is closed, the suite stops ({@link RunNotStopped}) rather than start another run
- * beside it. An interrupted suite stops at once.
+ * beside it, and no new suite starts until Temporal reports that run closed. An interrupted suite stops at once.
  *
  * <p>Approval is the suite bot's, in code only: an Update sent through the {@link WorkflowClient}. {@code Identity}
  * never resolves the bot, so no HTTP caller can decide as it, and the bot holds no maintainer role: the run's
@@ -115,12 +115,32 @@ public class TaskSuite {
         }
     }
 
-    /** A failed run could not be confirmed closed: the suite stops rather than start another run beside it. */
+    /**
+     * A failed run could not be confirmed closed: the suite stops rather than start another run beside it, and a new
+     * suite is refused while that run may still be open.
+     */
     public static final class RunNotStopped extends RuntimeException {
 
+        private final String runId;
+
         RunNotStopped(String runId, RuntimeException cause) {
-            super("could not stop suite run " + runId + " (" + cause.getMessage() + "): the suite stopped so that no "
-                    + "other run starts beside it", cause);
+            this(runId, "could not stop suite run " + runId + " (" + cause.getMessage() + "): the suite stopped so "
+                    + "that no other run starts beside it", cause);
+        }
+
+        private RunNotStopped(String runId, String message, RuntimeException cause) {
+            super(message, cause);
+            this.runId = runId;
+        }
+
+        static RunNotStopped stillOpen(String runId, RuntimeException cause) {
+            return new RunNotStopped(runId, "suite run " + runId + " may still be open"
+                    + (cause == null ? "" : " (" + cause.getMessage() + ")")
+                    + ": no new suite starts until Temporal reports it closed", cause);
+        }
+
+        public String runId() {
+            return runId;
         }
     }
 
@@ -138,6 +158,8 @@ public class TaskSuite {
     private final Metering metering;
     private final AgentProperties properties;
     private final ReentrantLock oneAtATime = new ReentrantLock();
+    /** A run an earlier suite could not confirm stopped, until Temporal reports it closed. Guarded by the lock. */
+    private String leftOpen;
 
     public TaskSuite(WorkflowClient client, Issues issues, ToolPolicy policy, LocalCodeHost codeHost,
                      ObjectProvider<ModelAdapter> model, Metering metering, AgentProperties properties) {
@@ -160,10 +182,33 @@ public class TaskSuite {
             throw new SuiteAlreadyRunning();
         }
         try {
+            refuseWhileARunIsLeftOpen();
             return runAlone(issueIds, repeats, suiteCap);
+        } catch (RunNotStopped e) {
+            leftOpen = e.runId(); // kept past the lock: the next suite checks it first
+            throw e;
         } finally {
             oneAtATime.unlock();
         }
+    }
+
+    /** Clears {@link #leftOpen} once Temporal reports the run closed (or never started); refuses otherwise. */
+    private void refuseWhileARunIsLeftOpen() {
+        if (leftOpen == null) {
+            return;
+        }
+        WorkflowExecutionStatus status;
+        try {
+            status = client.newUntypedWorkflowStub(leftOpen).describe().getStatus();
+        } catch (WorkflowNotFoundException closedOrNeverStarted) {
+            status = null; // closed and past Temporal's retention, or never started
+        } catch (RuntimeException unreachable) {
+            throw RunNotStopped.stillOpen(leftOpen, unreachable);
+        }
+        if (status == WorkflowExecutionStatus.WORKFLOW_EXECUTION_STATUS_RUNNING) {
+            throw RunNotStopped.stillOpen(leftOpen, null);
+        }
+        leftOpen = null;
     }
 
     private Report runAlone(List<String> issueIds, int repeats, double suiteCap) {

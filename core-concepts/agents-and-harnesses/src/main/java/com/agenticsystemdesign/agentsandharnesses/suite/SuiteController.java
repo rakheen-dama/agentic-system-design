@@ -15,7 +15,8 @@ import org.springframework.web.server.ResponseStatusException;
  * {@code POST /suite}: runs the task suite on the app's own workers and model, and answers with the report when the
  * last run has ended (minutes on a local model: call it with no client timeout). The report is also saved to
  * {@code agent.evals.output-dir}, so a dropped connection loses nothing. Maintainers only: a suite spends money.
- * One suite at a time: a second request while one runs gets 409, so the suite cap holds across requests.
+ * One suite at a time: a second request while one runs gets 409, so the suite cap holds across requests; while a run
+ * of an earlier suite could not be confirmed stopped, a request gets 503 naming it.
  * An endpoint rather than a separate CLI so the suite runs on exactly what the demo runs (one app, one config, one
  * set of workers) and goes through the same identity check as every other request.
  */
