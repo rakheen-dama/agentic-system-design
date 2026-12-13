@@ -49,6 +49,12 @@ class Fallbacks {
             public com.agenticsystemdesign.evals.shop.World shadow(String conversationId, String versionId) {
                 throw notYet("Worlds (WP2)");
             }
+
+            @Override
+            public com.agenticsystemdesign.evals.shop.World shadow(String conversationId, String versionId,
+                    java.util.List<com.agenticsystemdesign.evals.shop.Order> orders, java.time.LocalDate asOf) {
+                throw notYet("Worlds (WP2)");
+            }
         };
     }
 

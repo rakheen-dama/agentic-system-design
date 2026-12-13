@@ -2,6 +2,7 @@ package com.agenticsystemdesign.evals.shop;
 
 import com.agenticsystemdesign.evals.EvalsProperties;
 import com.agenticsystemdesign.evals.evalset.Fixture;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -41,6 +42,12 @@ public class DefaultWorlds implements Worlds {
     @Override
     public World shadow(String conversationId, String versionId) {
         return new ShadowWorld(props.shop().today(), store, new LibraryPolicies(store),
+                new DryRunPayments(store, conversationId, versionId));
+    }
+
+    @Override
+    public World shadow(String conversationId, String versionId, List<Order> snapshotOrders, LocalDate asOf) {
+        return new ShadowWorld(asOf, new SnapshotOrders(snapshotOrders), new LibraryPolicies(store),
                 new DryRunPayments(store, conversationId, versionId));
     }
 }
