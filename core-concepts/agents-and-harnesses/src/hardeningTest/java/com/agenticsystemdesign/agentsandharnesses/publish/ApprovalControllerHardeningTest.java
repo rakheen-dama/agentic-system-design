@@ -78,6 +78,19 @@ class ApprovalControllerHardeningTest {
         }
     }
 
+    /** The same, but it stays open after the decision (as a run does while it publishes). */
+    public static class StillPublishingRun extends WaitingRun {
+
+        @Override
+        public RunOutcome run(TaskSpec spec) {
+            super.run(spec);
+            Workflow.sleep(java.time.Duration.ofDays(1));
+            return null;
+        }
+    }
+
+    private static final String STAYS_OPEN = "approval-stays-open";
+
     private PublishParts parts;
     private TestWorkflowEnvironment temporal;
     private WorkflowClient client;
@@ -88,6 +101,7 @@ class ApprovalControllerHardeningTest {
         parts = PublishParts.fresh();
         temporal = TestWorkflowEnvironment.newInstance();
         temporal.newWorker(TaskQueues.AGENT_RUNS).registerWorkflowImplementationTypes(WaitingRun.class);
+        temporal.newWorker(STAYS_OPEN).registerWorkflowImplementationTypes(StillPublishingRun.class);
         temporal.start();
         client = temporal.getWorkflowClient();
         http = MockMvcBuilders.standaloneSetup(
@@ -121,7 +135,23 @@ class ApprovalControllerHardeningTest {
         assertThat(client.newUntypedWorkflowStub(runId).getResult(RunOutcome.class).status())
                 .isEqualTo(RunOutcome.Status.DONE);
         decide("no-such-run", "ana", PENDING_HASH).andExpect(status().isNotFound());
-        decide(runId, "ana", PENDING_HASH).andExpect(status().isNotFound()); // the run has finished
+        // The run has finished: a new decision finds no open run; the same one, retried, gets its first answer.
+        decide(runId, "tom", PENDING_HASH).andExpect(status().isNotFound());
+        decide(runId, "ana", PENDING_HASH).andExpect(status().isOk()).andExpect(jsonPath("$.next").value("publishing"));
+    }
+
+    @Test
+    void aRetriedApprovalGetsTheFirstOnesAnswerNotAConflict() throws Exception {
+        String runId = "task-retried";
+        var run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
+                .setTaskQueue(STAYS_OPEN).setWorkflowId(runId).build());
+        WorkflowClient.start(run::run, (TaskSpec) null);
+
+        decide(runId, "ana", PENDING_HASH).andExpect(status().isOk()).andExpect(jsonPath("$.next").value("publishing"));
+        // The response was lost and the client sends it again: the same Update (hash, decider, answer), so Temporal
+        // hands back its result, and the run took one decision.
+        decide(runId, "ana", PENDING_HASH).andExpect(status().isOk()).andExpect(jsonPath("$.next").value("publishing"));
+        assertThat(updateEvents(runId)).filteredOn(name -> name.endsWith("UPDATE_ACCEPTED")).hasSize(1);
     }
 
     @Test

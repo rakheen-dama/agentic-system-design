@@ -153,7 +153,7 @@ class ModelActivitiesHardeningTest {
         assertThat(results.record(runId, 3, "call_1_1", "read_file", "class Checkout {}"))
                 .isEqualTo(results.record(runId, 3, "call_1_1", "read_file", "class Checkout { }"));
         var spec = new TaskSpec(runId, "ISSUE-101", new Requester("ana", Role.MAINTAINER), Audience.PRIVATE, SCOPE,
-                Specs.limits(), "r1", false, "suite-bot");
+                Specs.limits(), "r1", List.of("ana"), false, "suite-bot");
         var outcome = new RunOutcome(RunOutcome.Status.CANCELLED, "hard deadline",
                 new Findings(List.of("read_file src/shop/Checkout.java: ok"), "Reading Checkout first.", null,
                         0.0021, 0.0021), 0.0021, 0.50, 1);

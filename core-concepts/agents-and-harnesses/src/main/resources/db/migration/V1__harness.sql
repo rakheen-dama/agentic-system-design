@@ -94,6 +94,19 @@ create table publications (
     published_at     timestamptz not null default now()
 );
 
+-- Intake's dedupe of record: one row per (requester, Idempotency-Key), kept for good. The same key with the same
+-- request finds its run; with another request it is refused. run_id is fresh per submission, so a new run never
+-- shares an id (and so never a record) with an old one; execution is the Temporal run that submission started.
+create table submissions (
+    requester        text        not null,
+    idempotency_key  text        not null,
+    request_hash     text        not null,          -- sha256 of what was asked (the issue)
+    run_id           text        not null unique,   -- run-<requester>-<key>.<fresh suffix>
+    execution        text,                          -- Temporal's run id, once started
+    created_at       timestamptz not null default now(),
+    primary key (requester, idempotency_key)
+);
+
 -- Admission: a requester holds at most N slots; a run holds at most one.
 create table run_slots (
     requester    text        not null,

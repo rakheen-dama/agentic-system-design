@@ -9,7 +9,6 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Proposal;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RebaseResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RecordActivities;
-import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome.Status;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
@@ -227,8 +226,12 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
             throw new IllegalArgumentException("the pending proposal is " + pending.snapshotHash() + ", not "
                     + decision.snapshotHash());
         }
-        boolean maintainer = decision.decidedBy().role() == Role.MAINTAINER;
-        boolean suiteBotOnAnEvalRun = spec.eval() && decision.decidedBy().name().equals(spec.suiteBot());
+        // By name, against the list frozen at intake: the role in the payload is whatever its sender wrote. A
+        // maintainer may approve a run they asked for themselves: the requester role carries no extra trust, and
+        // the change was verified by the harness's own checks before anyone was asked.
+        String name = decision.decidedBy().name();
+        boolean maintainer = spec.maintainers().contains(name);
+        boolean suiteBotOnAnEvalRun = spec.eval() && name.equals(spec.suiteBot());
         if (!maintainer && !suiteBotOnAnEvalRun) {
             throw new IllegalArgumentException(decision.decidedBy().name() + " may not decide this proposal");
         }

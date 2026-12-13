@@ -24,7 +24,8 @@ class HarnessPayloadsHardeningTest {
         var limits = new Limits(20, 180, 240, 0.5, 3, 5, 3, 1024, 4, 604_800, new Limits.Subagent(6, 0.3, 1200));
         var childLimits = new Limits(6, 90, 90, 0.12, 3, 5, 3, 1024, 4, 0, null);
         var requester = new Requester("ana", Role.MAINTAINER);
-        var spec = new TaskSpec("task-1", "ISSUE-101", requester, Audience.PRIVATE, scope, limits, "r1", false, "suite-bot");
+        var spec = new TaskSpec("task-1", "ISSUE-101", requester, Audience.PRIVATE, scope, limits, "r1",
+                List.of("ana"), false, "suite-bot");
         var call = new ToolCall("call_1_1", "edit_file", "{\"path\":\"src/shop/Checkout.java\",\"new_text\":null}");
         var usage = new Usage(1200, 80, 1024, 150, 1800, 2300);
         var workspace = new WorkspaceRef("task-1", "r1", 2);

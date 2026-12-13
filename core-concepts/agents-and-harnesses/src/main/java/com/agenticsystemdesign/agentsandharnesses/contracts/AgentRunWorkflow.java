@@ -26,8 +26,9 @@ public interface AgentRunWorkflow {
     String decide(Decision decision);
 
     /**
-     * Refuses (by throwing) a decision for any hash but the pending one, from anyone but a maintainer, or when no
-     * proposal is pending. A refused Update is never written to history. Must not change state.
+     * Refuses (by throwing) a decision for any hash but the pending one, from anyone the run's frozen maintainer list
+     * doesn't name (the suite bot, on an eval run only), or when no proposal is pending. A refused Update is never
+     * written to history. Must not change state.
      */
     @UpdateValidatorMethod(updateName = "decide")
     void validateDecide(Decision decision);

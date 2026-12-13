@@ -23,6 +23,8 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.HarnessResult;
 import com.agenticsystemdesign.agentsandharnesses.contracts.Limits;
 import com.agenticsystemdesign.agentsandharnesses.contracts.ModelTurnRequest;
 import com.agenticsystemdesign.agentsandharnesses.contracts.PublishResult;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Requester;
+import com.agenticsystemdesign.agentsandharnesses.contracts.Role;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunOutcome.Status;
 import com.agenticsystemdesign.agentsandharnesses.contracts.RunView;
@@ -101,6 +103,13 @@ class AgentRunWorkflowHardeningTest {
 
         assertThatThrownBy(() -> run.decide(new Decision("h-r1-1", TOM, true, "lgtm")))
                 .isInstanceOf(WorkflowUpdateException.class).hasStackTraceContaining("tom may not decide");
+        // The role in the Update is whatever its sender wrote: only a name on the list frozen at intake counts.
+        var forged = new Requester("tom", Role.MAINTAINER);
+        assertThatThrownBy(() -> run.decide(new Decision("h-r1-1", forged, true, "trust me")))
+                .isInstanceOf(WorkflowUpdateException.class).hasStackTraceContaining("tom may not decide");
+        var hiredSinceIntake = new Requester("bea", Role.MAINTAINER);
+        assertThatThrownBy(() -> run.decide(new Decision("h-r1-1", hiredSinceIntake, true, "new here")))
+                .isInstanceOf(WorkflowUpdateException.class).hasStackTraceContaining("bea may not decide");
         assertThatThrownBy(() -> run.decide(approve("h-somebody-else")))
                 .isInstanceOf(WorkflowUpdateException.class).hasStackTraceContaining("pending proposal is h-r1-1");
         assertThatThrownBy(() -> run.decide(new Decision("h-r1-1", SUITE_BOT, true, "suite")))
@@ -109,6 +118,7 @@ class AgentRunWorkflowHardeningTest {
         assertThat(env.events("approve", EventType.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED)).isEmpty();
         assertThat(run.view().phase()).isEqualTo(Phase.AWAITING_APPROVAL);
 
+        // ana asked for this run and approves it: a maintainer may (the harness verified the change first).
         assertThat(run.decide(approve("h-r1-1"))).isEqualTo("publishing");
         assertThat(result(run).status()).isEqualTo(Status.DONE);
         assertThat(env.events("approve", EventType.EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED)).hasSize(1);
@@ -116,7 +126,7 @@ class AgentRunWorkflowHardeningTest {
         // On an eval run, the suite bot's approval is the one that counts.
         TaskSpec eval = fix("eval");
         eval = new TaskSpec(eval.taskId(), eval.issueId(), eval.requester(), eval.audience(), eval.scope(),
-                eval.limits(), eval.baseRevision(), true, eval.suiteBot());
+                eval.limits(), eval.baseRevision(), eval.maintainers(), true, eval.suiteBot());
         AgentRunWorkflow evalRun = env.start(eval);
         env.awaitView(evalRun, v -> v.phase() == Phase.AWAITING_APPROVAL);
         evalRun.decide(new Decision("h-r1-1", SUITE_BOT, true, "suite"));

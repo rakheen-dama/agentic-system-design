@@ -152,7 +152,8 @@ public class TaskSuite {
         var bot = new Requester(properties.people().suiteBot(), Role.TRIAGER);
         ToolScope maintainers = policy.scopeFor(new Requester(bot.name(), Role.MAINTAINER), issue.audience());
         var spec = new TaskSpec(key, issue.id(), bot, issue.audience(), new ToolScope(maintainers.tools(), branch),
-                properties.runLimits(), LocalCodeHost.FIRST_REVISION, true, bot.name());
+                properties.runLimits(), LocalCodeHost.FIRST_REVISION, properties.people().maintainers(), true,
+                bot.name());
         String runId = RunIds.run(bot.name(), key);
         AgentRunWorkflow run = client.newWorkflowStub(AgentRunWorkflow.class, WorkflowOptions.newBuilder()
                 .setTaskQueue(TaskQueues.AGENT_RUNS).setWorkflowId(runId).build());

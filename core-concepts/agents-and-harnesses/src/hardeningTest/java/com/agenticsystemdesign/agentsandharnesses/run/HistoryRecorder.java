@@ -121,7 +121,7 @@ class HistoryRecorder extends HarnessTestSupport {
     private String start(String scenario, TaskSpec spec) {
         String runId = workflowId(scenario);
         var withId = new TaskSpec(runId, spec.issueId(), spec.requester(), spec.audience(), spec.scope(),
-                spec.limits(), spec.baseRevision(), spec.eval(), spec.suiteBot());
+                spec.limits(), spec.baseRevision(), spec.maintainers(), spec.eval(), spec.suiteBot());
         AgentRunWorkflow run = newRun(runId);
         WorkflowClient.start(run::run, withId);
         return runId;
@@ -144,7 +144,8 @@ class HistoryRecorder extends HarnessTestSupport {
     /** tom (a triager) on ISSUE-101 with these tools and no destination: the run ends with findings. */
     private static TaskSpec triagerTask(ToolName... tools) {
         return new TaskSpec("x", "ISSUE-101", new Requester("tom", Role.TRIAGER), Audience.PRIVATE,
-                new ToolScope(EnumSet.copyOf(List.of(tools)), null), Specs.limits(), "r1", false, Specs.SUITE_BOT);
+                new ToolScope(EnumSet.copyOf(List.of(tools)), null), Specs.limits(), "r1", Specs.MAINTAINERS, false,
+                Specs.SUITE_BOT);
     }
 
     private static String workflowId(String scenario) {

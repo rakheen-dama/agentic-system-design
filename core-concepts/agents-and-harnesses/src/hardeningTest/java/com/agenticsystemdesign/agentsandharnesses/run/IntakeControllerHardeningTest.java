@@ -29,17 +29,43 @@ import java.time.Duration;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import com.jayway.jsonpath.JsonPath;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
 
 /** Intake: one run per submission, and everything the run may do decided by code before it starts. */
 class IntakeControllerHardeningTest {
 
+    private static final PostgreSQLContainer POSTGRES =
+            new PostgreSQLContainer(DockerImageName.parse("postgres:18.7-alpine"));
+    private static JdbcClient jdbc;
+
     private final RunTestEnvironment env = new RunTestEnvironment();
+
+    @BeforeAll
+    static void database() {
+        POSTGRES.start();
+        var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(),
+                POSTGRES.getPassword());
+        Flyway.configure().dataSource(dataSource).load().migrate();
+        jdbc = JdbcClient.create(dataSource);
+    }
+
+    @AfterAll
+    static void stopDatabase() {
+        POSTGRES.stop();
+    }
 
     private final AgentProperties properties = new AgentProperties(null, null, null, null, 0.25, null, null, null,
             null, new AgentProperties.Limits(12, Duration.ofMinutes(2), Duration.ofMinutes(3), 3, 5, 3, 512),
@@ -72,12 +98,16 @@ class IntakeControllerHardeningTest {
     };
 
     private final MockMvc http = MockMvcBuilders.standaloneSetup(new IntakeController(env.client,
-            new Identity(properties), new RunAccess(new Identity(properties)), new Issues(), policy, codeHost,
+            new Submissions(jdbc), new Identity(properties), new RunAccess(new Identity(properties)), new Issues(), policy, codeHost,
             properties)).build();
 
     @AfterEach
     void close() {
         env.close();
+    }
+
+    private static String runId(ResultActions submitted) throws Exception {
+        return JsonPath.read(submitted.andReturn().getResponse().getContentAsString(), "$.runId");
     }
 
     private ResultActions submit(String user, String key, String issueId) throws Exception {
@@ -96,24 +126,24 @@ class IntakeControllerHardeningTest {
     void aRetriedSubmissionFindsTheSameRunAndTheRunsLimitsAreFrozenAtIntake() throws Exception {
         env.model.script(new RunFakes.Hold());
 
-        submit("ana", "k1", "ISSUE-101").andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.runId").value("run-ana-k1"));
+        String runId = runId(submit("ana", "k1", "ISSUE-101").andExpect(status().isAccepted()));
+        assertThat(runId).as("its own id: the key and a suffix fresh for this submission").startsWith("run-ana-k1.");
         submit("ana", "k1", "ISSUE-101").andExpect(status().isAccepted())      // while it runs: the same run
-                .andExpect(jsonPath("$.runId").value("run-ana-k1"));
+                .andExpect(jsonPath("$.runId").value(runId));
         await().atMost(Duration.ofSeconds(20)).until(() -> env.model.inFlight() == 1);
-        http.perform(get("/runs/run-ana-k1").header(Identity.HEADER, "ana")).andExpect(status().isOk())
+        http.perform(get("/runs/" + runId).header(Identity.HEADER, "ana")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("RUNNING"))
                 .andExpect(jsonPath("$.workspace.baseRevision").value("r7"));
 
         env.model.release();
-        await().atMost(Duration.ofSeconds(20)).until(() -> env.records.outcomes.containsKey("run-ana-k1"));
+        await().atMost(Duration.ofSeconds(20)).until(() -> env.records.outcomes.containsKey(runId));
         submit("ana", "k1", "ISSUE-101").andExpect(status().isAccepted())      // after it ended: still that run
-                .andExpect(jsonPath("$.runId").value("run-ana-k1"));
-        assertThat(env.records.tasks).filteredOn(t -> t.runId().equals("run-ana-k1")).hasSize(1);
-        assertThat(env.events("run-ana-k1", EventType.EVENT_TYPE_WORKFLOW_EXECUTION_STARTED)).hasSize(1);
+                .andExpect(jsonPath("$.runId").value(runId));
+        assertThat(env.records.tasks).filteredOn(t -> t.runId().equals(runId)).hasSize(1);
+        assertThat(env.events(runId, EventType.EVENT_TYPE_WORKFLOW_EXECUTION_STARTED)).hasSize(1);
 
         // What the run got was decided here: policy scope, config limits, the destination's head.
-        var input = env.history("run-ana-k1").getFirst().getWorkflowExecutionStartedEventAttributes().getInput();
+        var input = env.history(runId).getFirst().getWorkflowExecutionStartedEventAttributes().getInput();
         TaskSpec spec = GlobalDataConverter.get().fromPayloads(0, Optional.of(input), TaskSpec.class,
                 TaskSpec.class);
         assertThat(spec.requester().role()).isEqualTo(Role.MAINTAINER);
@@ -121,8 +151,31 @@ class IntakeControllerHardeningTest {
         assertThat(spec.limits()).isEqualTo(new Limits(12, 120, 180, 0.25, 3, 5, 3, 512, 2,
                 Duration.ofDays(7).toSeconds(), new Limits.Subagent(6, 0.3, 1200)));
         assertThat(spec.baseRevision()).isEqualTo("r7");
+        assertThat(spec.maintainers()).as("who may approve, frozen like the limits").containsExactly("ana");
         assertThat(spec.suiteBot()).isEqualTo("suite-bot");
         assertThat(spec.eval()).isFalse();
+    }
+
+    @Test
+    void aKeyIsOneSubmissionForGoodAndANewSubmissionNeverSharesARunsRecords() throws Exception {
+        env.model.script(new RunFakes.Hold());
+        String first = runId(submit("ana", "k2", "ISSUE-101").andExpect(status().isAccepted()));
+
+        // The same key for another issue is not that submission: refused, not answered with the first run.
+        submit("ana", "k2", "ISSUE-102").andExpect(status().isConflict());
+        // The submission is the record, not Temporal's history (kept 24 h on the dev server): it names the execution
+        // it started, so a retry any time later starts nothing.
+        String execution = jdbc.sql("select execution from submissions where run_id = ?").param(first)
+                .query(String.class).single();
+        assertThat(execution).isEqualTo(env.history(first).getFirst().getWorkflowExecutionStartedEventAttributes()
+                .getOriginalExecutionRunId());
+        // Another key, even for the same issue, is another run with its own id: nothing keyed by run id is shared.
+        String second = runId(submit("ana", "k3", "ISSUE-101").andExpect(status().isAccepted()));
+        assertThat(second).isNotEqualTo(first).startsWith("run-ana-k3.");
+        // Another requester's same key is theirs.
+        String toms = runId(submit("tom", "k2", "ISSUE-101").andExpect(status().isAccepted()));
+        assertThat(toms).startsWith("run-tom-k2.");
+        env.model.release();
     }
 
     @Test

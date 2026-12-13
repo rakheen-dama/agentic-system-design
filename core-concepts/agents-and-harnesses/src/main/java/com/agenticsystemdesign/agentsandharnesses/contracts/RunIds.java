@@ -1,8 +1,9 @@
 package com.agenticsystemdesign.agentsandharnesses.contracts;
 
 /**
- * How run ids are made and read, in one place. A main run's id is {@code run-<requester>-<key>}; idempotency keys
- * hold no '-', so the last '-' separates the requester from the key. A subagent's id is its parent's id, then
+ * How run ids are made and read, in one place. A main run's id is {@code run-<requester>-<key>}, and a submitted
+ * run's adds {@code .<submission>}, a suffix fresh for each submission; idempotency keys and suffixes hold no '-', so
+ * the last '-' separates the requester from the rest. A subagent's id is its parent's id, then
  * {@value #SUBAGENT_MARK} and a number: '~' is in no key and no workflow id the harness makes otherwise, so a
  * subagent always maps back to its parent and the parent's requester.
  */
@@ -15,6 +16,11 @@ public final class RunIds {
 
     public static String run(String requester, String key) {
         return "run-" + requester + "-" + key;
+    }
+
+    /** A submitted run: {@code submission} is fresh for each submission, so no two submissions share a run id. */
+    public static String run(String requester, String key, String submission) {
+        return run(requester, key) + "." + submission;
     }
 
     /** The n-th subagent (1-based) of a run. */

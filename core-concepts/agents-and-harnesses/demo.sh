@@ -307,8 +307,9 @@ step_drift() {
   if [[ $PHASE == AWAITING_APPROVAL ]]; then
     local new; new=$(get "/runs/$id" | jq -r .pendingProposal.snapshotHash)
     note "new proposal ${new:0:12} on the teammate's head (old ${old:0:12})"
-    note "approving the old hash again: HTTP $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-User: ana' \
-      -H 'content-type: application/json' "$BASE/runs/$id/decision" -d "{\"snapshotHash\":\"$old\",\"approved\":true}")"
+    # (the same approval sent again would be a retry of the same Update and get its first answer back)
+    note "rejecting the old hash now: HTTP $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-User: ana' \
+      -H 'content-type: application/json' "$BASE/runs/$id/decision" -d "{\"snapshotHash\":\"$old\",\"approved\":false}")"
     approve "$id"
     follow "$id" "$(last_seq "$id")"
   fi
