@@ -23,7 +23,7 @@ records what WP0 checked). Branch `core-concepts/agents-and-harnesses-rebuild`. 
 
 ## Verify
 
-- [x] `./gradlew :core-concepts:agents-and-harnesses:build` green: 16 core, 127 hardening (1 skipped, the recorder)
+- [x] `./gradlew :core-concepts:agents-and-harnesses:build` green: 16 core, 130 hardening (1 skipped, the recorder)
 - [x] liveTest: qwen3.5:4b 3 rounds, Claude Haiku 5.5 1 round; 0 invariant violations
 - [x] demo.sh end to end once on qwen3.5:4b (27 m 19 s), including `crash` and `wait-restart`
 
@@ -49,12 +49,13 @@ re-run. On the fixed code: 4B suites 15/18 verified (was 12/18), $0.002056 shado
 $0.002674 real; liveTest 5/9 (4B) and 3/3 (Haiku); 0 invariant violations; cancelled runs now report metered spend.
 WP8c fixed one more thing: trace costs kept to 12 places, so metered spend equals reserved.
 
-Deviations from the plan: H-numbers were renamed and joined by review-fix guards (127 hardening tests, not 13); C17
+Deviations from the plan: H-numbers were renamed and joined by review-fix guards (130 hardening tests, not 13); C17
 merged into C16; contracts grew (`WorkspaceRef.editsRunId`, `Decision.decidedBy` as a `Requester`,
 `TaskSpec.maintainers`, `Limits` carrying every setting a run uses).
 
-Open (README "Known limits"): garbled tool calls from the 4B can end a run as MODEL_FAILED (design call pending);
-"Findings: Findings:" cosmetic; no workflow versioning for code changes under 7-day waits; the X-User and direct
+Fixed after WP8c: garbled tool calls become a repair the model is told about (confirming suite: 1 garbled call,
+1 repair, run verified); the doubled "Findings:" label. Open (README "Known limits"): malformed-call recognition
+depends on Ollama's error wording; no workflow versioning for code changes under 7-day waits; the X-User and direct
 Temporal Update gaps; laptop sleep counts as active time.
 
 ---

@@ -289,8 +289,12 @@ What the runs showed:
 - **Artifacts:** with the ref quoted in the excerpt, the 4B called `read_artifact` with the right ref 9 of 10 times
   (0 of 4 before the quotes). Haiku: 5 of 5.
 - **Garbled tool calls below the tools.** The 4B sometimes emits tool-call XML Ollama can't parse. Ollama answers
-  500 with no reply, the gateway charges that try at worst case (~$0.0008 shadow), and the workflow makes another
-  attempt: 7 such tries. Once, three in a row on one turn ended a suite run as MODEL_FAILED.
+  500 with no reply (`XML syntax error ...`), and the gateway charges that try at worst case (~$0.0008 shadow).
+  Before the fix the workflow simply made another attempt (7 such tries), and once three in a row on one turn ended a
+  suite run as MODEL_FAILED. Now the gateway recognises Ollama's parse error as a malformed tool call, and the
+  workflow tells the model its call couldn't be parsed and takes the turn again; it counts toward the repair limit.
+  In the confirming suite (3 issues x 3, 6/9 verified, $0.017 shadow) the one garbled call became a repair: the
+  model's next call was valid and the run was verified. No run ended MODEL_FAILED.
 - **Laptop sleep counts as active time.** A Haiku run's first call was in flight when the Mac slept for 15 minutes.
   Temporal's clock moved on, so the 4-minute hard deadline stopped it, as designed. The run was redone under
   `caffeinate`.
@@ -381,7 +385,7 @@ there. In the recorded run only `wait-restart` needed a second try.
 | Command | What | Model |
 |---|---|---|
 | `./gradlew :core-concepts:agents-and-harnesses:test` | 16 core tests: the lesson's path, C1-C16 | scripted |
-| `./gradlew :core-concepts:agents-and-harnesses:hardeningTest` | 127 hardening tests (1 skipped: the history recorder, `RECORD_HISTORIES=true`). `check` and `build` run them | scripted |
+| `./gradlew :core-concepts:agents-and-harnesses:hardeningTest` | 130 hardening tests (1 skipped: the history recorder, `RECORD_HISTORIES=true`). `check` and `build` run them | scripted |
 | `./gradlew :core-concepts:agents-and-harnesses:liveTest` | `harnessInvariantsHoldWhateverTheModelDoes`, `LIVE_ROUNDS` rounds of ISSUE-101/102/104; outcomes to `build/evals/live-runs.txt`, never gated | Ollama, or `AGENT_MODEL_PROVIDER=anthropic` |
 
 The tests use Testcontainers Postgres, the real Docker sandbox, and Temporal's in-memory test server with time
@@ -420,7 +424,9 @@ and ways to fake a verdict, including the review-fix guards above. Among them: `
 
 ## Known limits
 
-- Garbled tool calls: see results.
+- **Malformed tool calls are recognised by Ollama's wording.** Only a 500 whose error starts with `XML syntax
+  error` or `error parsing tool call` (Ollama 0.40.22) becomes a repair. Another Ollama version that words it
+  differently falls back to retrying the attempt, where three in a row end the run as MODEL_FAILED.
 - **Active time counts laptop sleep.** A call in flight across a sleep counts the whole wall time against the hard
   deadline. That is right for production (a stuck call is a stuck call). On a laptop, use `caffeinate` for long runs.
 - **No workflow versioning.** A run can wait up to 7 days for approval. Changing workflow code while runs wait
@@ -430,8 +436,6 @@ and ways to fake a verdict, including the review-fix guards above. Among them: `
   overshoot by its own underestimate, logged as a warning. Claude's token-counting endpoint would remove the guess.
 - **Identity and the approval path** are laptop stand-ins: see "Laptop vs production". A direct Temporal Update meets
   only the validator's frozen maintainer list.
-- **A subagent's findings can read "Findings: Findings: ..."** when the child's own text starts with "Findings:"
-  (1 of 6 in the suites). Cosmetic. The fix is in workflow code and needs H1 re-recorded.
 - **Call ids in harness notes are echoed as the provider or gateway sent them**, not passed through `PathGuard.shown`.
 - **The suite** answers `POST /suite` synchronously when the last run ends (the report is also saved), runs one run
   at a time, and allows one suite per app. With several app instances the suite's cap would need to live in the

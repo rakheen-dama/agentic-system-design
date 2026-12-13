@@ -208,7 +208,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   Update + exactly-once publish by key and compare-and-set, read-only subagent child workflow, trace + task suite).
   Model `qwen3.5:4b`; app on 127.0.0.1:8085; compose project `asd-agents-and-harnesses` (Postgres 18.7 on
   127.0.0.1:25434, Temporal dev server `temporalio/temporal:1.10.2` gRPC 27233, UI 28233). Temporal SDK 1.42.0,
-  java-diff-utils 4.18 in the catalog. Tests: 16 core (`src/test`), 127 hardening (`src/hardeningTest`). The first
+  java-diff-utils 4.18 in the catalog. Tests: 16 core (`src/test`), 130 hardening (`src/hardeningTest`). The first
   build is archived as tag `archive/agents-and-harnesses-v1`. Findings worth reusing:
   - Live, 2026-12-13: 0 invariant violations in 12 liveTest runs (4B 5/9 DONE, Haiku 3/3). Suites of 3 issues x 3:
     4B 15/18 verified at $0.002056 shadow per fix, Haiku 9/9 at $0.002674 real. The 4B fails mostly at the 20-turn cap.
@@ -219,7 +219,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     (one probe JVM per case, compared outside), keep original tests advisory.
   - Worker restarts need a real server in tests: the in-memory test server never moves a dead worker's sticky tasks.
     Dev-server volume at `/home/temporal` (uid 1000), not `/data`.
-  - Ollama answers 500 when the 4B garbles tool-call XML, so the harness can't hand it its own bad call; laptop
-    sleep counts as active time (`caffeinate` for long runs). Quote artifact refs: the 4B's right-ref rate went 0/4
+  - Ollama answers 500 (`XML syntax error ...`) when the 4B garbles tool-call XML, with no reply text: recognise
+    that error as a malformed call and tell the model, counting it toward the repair limit, or three in a row end
+    the run. Laptop sleep counts as active time (`caffeinate` for long runs). Quote artifact refs: the 4B's right-ref rate went 0/4
     to 9/10.
 - Next: rag, evals, then `problem-breakdowns/support-agent` as the first full assembly.
