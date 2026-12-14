@@ -1,0 +1,52 @@
+# Local infrastructure for the support-agent module only.
+#   docker compose -f problem-breakdowns/support-agent/compose.yaml up -d
+#   docker compose -f problem-breakdowns/support-agent/compose.yaml down -v
+# `./gradlew :problem-breakdowns:support-agent:bootRun` starts it automatically.
+# Tests do NOT use this file: they use Testcontainers Postgres with the same image tag and Temporal's in-memory test
+# server (the restart test: the dev server image below, in a container).
+name: asd-support-agent
+
+services:
+  # One Postgres for the support side (cases, events, actions), the policy store and its derived index (pgvector +
+  # built-in full-text search), and the fake commerce system (its own schema, `commerce`).
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: support
+    ports:
+      # 25437: the repo's "prefix with 2" rule. This repo has 25432-25436; engineering-with-spring-boot uses 5432 and
+      # 5442-5454.
+      - "127.0.0.1:25437:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U support -d support"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Temporal's dev server: frontend, history, matching and the UI in one process, state in one SQLite file on the
+  # named volume, so a waiting case survives a restart of this container. Production runs a cluster.
+  temporal:
+    image: temporalio/temporal:1.10.2   # Temporal CLI 1.10.2, embeds Temporal Server 1.32.3
+    # The image runs as uid 1000 and has no /data: the volume goes on the user's home (agents-and-harnesses, WP0).
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    volumes:
+      - temporal:/home/temporal
+    ports:
+      - "127.0.0.1:27234:7233"   # gRPC frontend (the app). This repo: 27233; the sibling repo: 7233, 7243
+      - "127.0.0.1:28234:8233"   # web UI, http://127.0.0.1:28234. This repo: 28233; the sibling repo: 8233, 8243
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "namespace", "describe", "--namespace", "default"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    labels:
+      # Spring Boot has no service connection for Temporal: Workers waits for the frontend itself.
+      org.springframework.boot.ignore: true
+
+volumes:
+  pgdata:
+  temporal:

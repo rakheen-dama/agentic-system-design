@@ -1,0 +1,158 @@
+server:
+  address: 127.0.0.1            # loopback only: the dev token endpoint (demo) mints any identity
+  port: 8088                    # this repo: 8081, 8082, 8084 (archived), 8085-8087; sibling repo: 8080, 8083, 8090, 8180
+
+spring:
+  application:
+    name: support-agent
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-support-agent)
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:25437/support
+    username: support
+    password: support
+  mvc:
+    async:
+      request-timeout: 31m      # a backstop: each SSE stream ends by its token's expiry or after 30 min; clients resume
+
+agent:
+  temporal:
+    target: 127.0.0.1:27234     # compose service `temporal` (the dev server's gRPC frontend)
+    namespace: default          # the dev server creates it
+    workers-enabled: true
+    startup-timeout: 2m
+
+  model:
+    # scripted (tests, CI) | ollama (default for demos) | anthropic (opt-in, needs ANTHROPIC_API_KEY)
+    provider: ${AGENT_MODEL_PROVIDER:ollama}
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Ollama's num_ctx, kept modest so the Mac stays usable (CLAUDE.md "Memory"). Ollama's MLX runner ignores it
+    # (llm-fundamentals), so the app budgets the window itself.
+    context-window: 8192
+    # Output room each agent call reserves (its max_tokens, and the output half of the worst-case cost). Thinking
+    # tokens count against it.
+    reply-tokens: 1024
+  # The lesson's "match the model to the request": both routes run the same local model (one resident, CLAUDE.md);
+  # they differ in thinking and, the guarantee, in the tools they offer (the cheap route has no write tools).
+  routes:
+    cheap:
+      think: false
+    strong:
+      think: true
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    # The model's window is far bigger; the harness budgets as if it were 8K so both providers face the same pressure.
+    context-window: 8192
+    # Opt-in runs are capped by these as well as by agent.case.budget-usd (the lower wins).
+    case-budget-usd: 2.00
+    suite-budget-usd: 5.00
+  connect-timeout: 5s
+  response-timeout: 3m
+  # Retries in the gateway, for calls that failed before the model ran (429, 5xx, connection refused).
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so the local model carries a shadow price
+  # (Claude Haiku 5.5's rates for prompts up to 100K tokens, as in the other modules) to make costs concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+
+  # The harness's limits on one case (the lesson's "steps, time and spend").
+  case:
+    # Hard cap per case in US dollars, every model call of the case included (router, agent, judge, compaction).
+    budget-usd: ${AGENT_BUDGET_USD:1.00}
+    # Model calls in one AI turn before the harness stops it and hands the case to a person.
+    max-steps: 8
+    # Active time of one AI turn; past it the harness stops the turn and hands off. 3m leaves room for the 4B's
+    # strong route on a laptop (thinking on: ~10 s a call, up to 8 calls, plus a judge call).
+    turn-timeout: 3m
+    # Failed tool calls in a row (garbled arguments, unknown or withheld tool) before the turn stops and hands off.
+    repair-limit: 3
+    # The same tool with the same arguments in one turn: the 2nd call is followed by a nudge; the 4th isn't run, the
+    # harness hands off.
+    repeat-nudge-at: 2
+    repeat-stop-at: 4
+    # Customer turns in a row that changed nothing on the case (no check, no action, no handoff) before the harness
+    # prompts the agent to offer a person.
+    stalled-turns: 3
+    # Turns before the workflow continues as new (its history stays small; its state is carried over).
+    continue-as-new-after: 40
+
+  # Block window (the lesson's "advance the window in blocks", then "compact old blocks"), in estimated tokens.
+  context:
+    compact-at: 3000            # history above this: fold the oldest block into the state record...
+    trim-to: 1500               # ...until the verbatim history is about this size
+    recent-orders: 4            # orders summarised in the preload
+    past-cases: 3               # past cases summarised in the preload
+
+  resolution:
+    check-ttl: 24h              # a refund check older than this must be redone
+    auto-approve-max-usd: 100.00 # above: a rep approves (the lesson's "match safeguards to risk")
+    max-refunds-30d: 2          # refunds already issued in 30 days at which the next one needs a rep
+    # Account-level: refunds a customer may get without a rep, per calendar month. At 100 the limit bites before the
+    # 30-day count does (two LOW refunds can reach 200): a coffee maker in one chat and a kettle in the next is held.
+    monthly-exposure-usd: 100.00
+
+  policy:
+    candidates: 20              # per search path (full text, vectors) before fusion
+    top-k: 4                    # passages returned to the model
+
+  # dedupe: the commerce API honours the idempotency key and answers a lookup by key.
+  # legacy: neither (the lesson's "can neither deduplicate a retry nor tell us"): an unknown outcome goes to REVIEW.
+  commerce:
+    endpoint: dedupe
+
+  identity:
+    # HMAC key for the JWTs. Blank: a random key per start (tokens die with the app). Never committed.
+    jwt-secret: ${AGENT_JWT_SECRET:}
+    token-ttl: 8h
+    # POST /dev/token mints a token for anyone in agent.people: the laptop's stand-in for the retailer's identity
+    # provider. Off unless the demo turns it on.
+    dev-tokens: ${AGENT_DEV_TOKENS:false}
+
+  people:
+    reps: [ rep-sam ]
+    experts: [ expert-lee ]
+
+  # Injected faults for the demo and the tests, off by default.
+  faults:
+    # The next N refund submissions commit in commerce and then lose their response (a timeout).
+    lose-response-after-commit: 0
+    # The next refund submission commits in commerce and then halts the JVM (demo only: a crashed worker).
+    crash-after-commit: false
+    # Refunds stay PENDING this long before commerce settles them.
+    pending-for: 0s
+
+  evals:
+    output-dir: build/evals
+    budget-usd: ${AGENT_SUITE_BUDGET_USD:3.00}
+
+logging:
+  level:
+    llm.calls: INFO
+    harness: INFO
+    io.temporal: WARN

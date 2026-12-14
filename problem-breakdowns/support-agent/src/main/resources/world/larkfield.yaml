@@ -1,0 +1,87 @@
+# Larkfield Home's commerce data for the demo customer (fictional). Days are relative to the day the world is
+# installed. The same orders are installed for each eval scenario's customer, with ids suffixed, so every scenario
+# starts from an untouched world.
+orders:
+  - id: O-1001
+    placed: -3
+    delivered: -1
+    lines:
+      - item: I-1001-1
+        sku: BRW-12
+        name: Brewline 12-cup coffee maker
+        category: small-appliance
+        listing: 12-cup drip coffee maker with a glass carafe, keep-warm plate and reusable filter.
+        list_price: 49.99
+        paid: 49.99
+    carrier:
+      - { day: -2, code: IN_TRANSIT, note: Departed regional hub. }
+      - { day: -1, code: DELIVERED, note: Left at front door. Driver noted the carton was crushed on one corner. }
+
+  - id: O-1002
+    placed: -20
+    delivered: -15
+    promo: BREW-BUNDLE-25
+    lines:
+      - item: I-1002-1
+        sku: RDG-BG
+        name: Ridge burr grinder
+        category: small-appliance
+        listing: Conical steel burr grinder with 18 grind settings.
+        list_price: 51.00
+        paid: 38.25
+      - item: I-1002-2
+        sku: MUG-4
+        name: Ceramic mug set (4)
+        category: kitchenware
+        listing: Four 350 ml stoneware mugs, dishwasher safe.
+        list_price: 24.00
+        paid: 24.00
+      - item: I-1002-3
+        sku: AUR-K1
+        name: Aurora electric kettle
+        category: small-appliance
+        listing: 1.7 litre electric kettle with a brushed stainless-steel body and a removable limescale filter.
+        list_price: 59.00
+        paid: 59.00
+    carrier:
+      - { day: -15, code: DELIVERED, note: Handed to resident. }
+
+  - id: O-1003
+    placed: -8
+    delivered: -5
+    lines:
+      - item: I-1003-1
+        sku: VELA-PRO
+        name: Vela Pro espresso machine
+        category: large-appliance
+        listing: 15-bar espresso machine with steam wand and 2 litre water tank, 18 kg.
+        list_price: 649.00
+        paid: 649.00
+    carrier:
+      - { day: -5, code: DELIVERED, note: Two-person delivery, signed for. }
+
+  - id: O-0950
+    placed: -70
+    delivered: -66
+    lines:
+      - item: I-0950-1
+        sku: TST-2
+        name: Two-slice toaster
+        category: small-appliance
+        listing: Two-slice toaster with six browning levels.
+        list_price: 35.00
+        paid: 35.00
+    carrier:
+      - { day: -66, code: DELIVERED, note: Left with neighbour. }
+
+# A closed case from two days ago, preloaded into the agent's context as recent support history.
+history:
+  - case_suffix: PAST1
+    day: -2
+    order: O-0950
+    item: I-0950-1
+    reason: CHANGED_MIND
+    decision: INELIGIBLE
+    detail: Reported 64 days after delivery; the return window is 30 days.
+    policy: return-window
+    policy_version: 1
