@@ -15,6 +15,7 @@ id: checkout-leak-deploy
 title: Checkout runs out of memory after a deploy adds an unbounded cache
 alert:
   service: checkout-api
+  metric: http_error_ratio
   summary: "checkout-api 5xx ratio 27% over 5 min (SLO 1%); p99 6.1 s"
   sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
   slackChannel: "#inc-checkout"

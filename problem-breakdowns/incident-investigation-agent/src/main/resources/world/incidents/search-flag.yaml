@@ -16,6 +16,7 @@ id: search-flag
 title: Search slows down after a flag routes every query through the ranking service
 alert:
   service: search
+  metric: http_p99_latency_ms
   summary: "search p99 latency 3.1 s over 5 min (SLO 800 ms): GET /search"
   sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
   slackChannel: "#inc-search"

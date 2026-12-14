@@ -16,13 +16,20 @@ Local commits on the branch; no push until asked.
 
 ## Integration notes (collected from WP reports)
 
-- [ ] Evidence append idempotent across activity retries (runTool and experiment re-save on retry): key by call id
-- [ ] demo.sh pulls `eclipse-temurin:25-jdk-alpine` first (the sandbox runs with `--pull never`)
-- [ ] Faults are per realm: `blip-logs-down` in the live realm takes logs down for every live incident (demo order)
+- [x] Evidence append idempotent across activity retries: `evidence.call_key` (`<author>/<call id>`, head start
+      `harness/head-start/<tool>`, timeline `harness/timeline/p<n>`), unique per investigation; guard EvidenceOncePerCallTest
+- [x] demo.sh pulls `eclipse-temurin:25-jdk-alpine` first (the sandbox runs with `--pull never`)
+- [x] Faults are per realm: a demo start now gets a fresh live world (`live-<epoch s>`); webhook alerts land in the
+      newest one (`World.currentLiveRealm`). Also fixes demo incidents overlaying each other's 2 h of backfilled
+      signals and changes in one realm (and Learning's preserved window cut from a mixed realm)
 - [ ] Anthropic adapter drops thinking after a loop's first call (turns don't keep signed thinking blocks): keep or document
 - [ ] Size: 8.3k main lines after wave 1 (budget 8k): simplification pass after integration
-- [ ] C12 waits ~45 s for a hung call (heartbeat cadence): shorten the model activity's heartbeat timeout in the tight-limits context?
-- [ ] Onset is always read from the alerting service's http_error_ratio: check every scenario's alerting metric
+- [x] C12 waited ~45 s for a hung call: `agent.temporal.heartbeat-throttle` (WorkerOptions max heartbeat throttle),
+      1s in TightLimitsSupport: C12 now ~11 s; heartbeat timeouts unchanged
+- [x] Onset read from the alert's metric (`alert.metric` in every scenario, `alerts.metric`, default http_error_ratio):
+      injection-logs had no onset at all (notifications has no error ratio); guard ScenarioOnsetTest
+- [x] Demo budget knob: `POST /demo/incidents/{s}/start?budget_usd=` (loopback, at most the configured cap)
+- [x] demo.sh (smoke-tested to the first alerts with all-local) and IncidentInvestigationLiveTest (not run yet)
 
 ## Verify
 

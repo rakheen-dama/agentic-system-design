@@ -31,6 +31,9 @@ public final class ScenarioLoader {
                 if (!k.equals(s.id())) {
                     throw new IllegalStateException("Scenario file " + k + ".yaml has id " + s.id());
                 }
+                if (s.alert().metric() == null || s.alert().metric().isBlank()) {
+                    throw new IllegalStateException("Scenario " + k + "'s alert names no metric");
+                }
                 return s;
             } catch (IOException e) {
                 throw new UncheckedIOException(e);

@@ -35,12 +35,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 public class VerifyActivitiesImpl implements VerifyActivities {
 
-    /** The alerting service's symptom: its error ratio (every scenario's alert is on it). */
-    static final String SYMPTOM = "http_error_ratio";
-    private static final Duration ONSET_WINDOW = Duration.ofMinutes(90);
+    /** The symptom when the alert names no metric: the alerting service's error ratio. */
+    static final String DEFAULT_SYMPTOM = "http_error_ratio";
+    static final Duration ONSET_WINDOW = Duration.ofMinutes(90);
     private static final int EVIDENCE_CHARS = 1_500;
 
-    private record Context(String service, Realm realm, Instant alertAt) { }
+    /** @param metric the series the alert fired on, where the symptom's onset is measured */
+    private record Context(String service, String metric, Realm realm, Instant alertAt) { }
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -80,19 +81,19 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         try {
             change = src.changes(null, c.alertAt().minus(Duration.ofDays(7)), c.alertAt().plus(Duration.ofHours(1)))
                     .stream().filter(ch -> ch.changeId().equalsIgnoreCase(p.changeId())).findFirst().orElse(null);
-            onset = TimelineCheck.onset(src.metrics(c.service(), SYMPTOM, c.alertAt().minus(ONSET_WINDOW),
+            onset = TimelineCheck.onset(src.metrics(c.service(), c.metric(), c.alertAt().minus(ONSET_WINDOW),
                     c.alertAt())).orElse(null);
         } catch (SourceUnavailableException e) {
             return null; // a source is down: the timeline can't tell, the verifier still can
         }
         var result = TimelineCheck.check(p.changeId(), change == null ? null : change.ts(), onset);
         Evidence measured = evidence.append(new EvidenceDraft(inv, "harness", "timeline_check", "metrics",
-                json.writeValueAsString(query(c.service(), p.changeId())),
+                json.writeValueAsString(query(c, p.changeId())),
                 c.alertAt().minus(ONSET_WINDOW), c.alertAt(), headline(c, p.changeId(), change, onset),
                 headline(c, p.changeId(), change, onset) + (onset == null ? ""
                         : " (baseline %.4f, threshold %.4f, %d samples in a row)".formatted(onset.baseline(),
                         onset.threshold(), TimelineCheck.SUSTAINED)),
-                null, false, false));
+                null, false, false, "harness/timeline/p" + proposalSeq));
         if (!result.decided()) {
             return null;
         }
@@ -189,27 +190,28 @@ public class VerifyActivitiesImpl implements VerifyActivities {
 
     private Context context(String inv) {
         return jdbc.sql("""
-                        select i.service, i.realm, i.as_of, a.triggered_at
+                        select i.service, coalesce(a.metric, :symptom), i.realm, i.as_of, a.triggered_at
                         from investigations i join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
-                .param("i", inv)
-                .query((rs, n) -> new Context(rs.getString(1), new Realm(rs.getString(2),
-                        rs.getTimestamp(3) == null ? null : rs.getTimestamp(3).toInstant()),
-                        rs.getTimestamp(4).toInstant()))
+                .param("i", inv).param("symptom", DEFAULT_SYMPTOM)
+                .query((rs, n) -> new Context(rs.getString(1), rs.getString(2), new Realm(rs.getString(3),
+                        rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()),
+                        rs.getTimestamp(5).toInstant()))
                 .single();
     }
 
     /** The query as JSON built by the mapper: a model-supplied change id can't change its structure. */
-    private static Map<String, String> query(String service, String changeId) {
+    private static Map<String, String> query(Context c, String changeId) {
         Map<String, String> q = new LinkedHashMap<>();
-        q.put("service", service);
-        q.put("metric", SYMPTOM);
+        q.put("service", c.service());
+        q.put("metric", c.metric());
         q.put("change_id", changeId);
         return q;
     }
 
     private static String headline(Context c, String changeId, Change change, Onset onset) {
-        String symptom = onset == null ? "%s %s: no sustained departure from baseline found".formatted(c.service(), SYMPTOM)
-                : "%s %s left its baseline at T%+d min (%s)".formatted(c.service(), SYMPTOM,
+        String symptom = onset == null
+                ? "%s %s: no sustained departure from baseline found".formatted(c.service(), c.metric())
+                : "%s %s left its baseline at T%+d min (%s)".formatted(c.service(), c.metric(),
                 Duration.between(c.alertAt(), onset.at()).toMinutes(), onset.at());
         String when = change == null ? changeId + " is not in the change history"
                 : "%s went out at T%+d min (%s)".formatted(changeId, Duration.between(c.alertAt(), change.ts())

@@ -34,7 +34,8 @@ import tools.jackson.databind.json.JsonMapper;
  *       (a captured request and what replays it): the harness runs the repo's own reproducer, not model-written
  *       code.</li>
  *   <li>Each revision runs in its own throwaway container ({@link Sandbox}); the comparison is saved as one evidence
- *       row by the harness, with a headline built by code from each run's {@code RESULT} line.</li>
+ *       row by the harness, with a headline built by code from each run's {@code RESULT} line; once per call (a
+ *       retried activity gets the first attempt's row).</li>
  * </ol>
  */
 @Component
@@ -107,8 +108,10 @@ public class SandboxActivitiesImpl implements SandboxActivities {
             query.put("before", before);
             query.put("after", after);
             Evidence saved = evidence.append(new EvidenceDraft(inv, ctx.author(), call.name(), "sandbox",
-                    json.writeValueAsString(query), null, null, headline, body, null, false, !ran));
-            return outcome(call, ran ? Status.OK : Status.UNAVAILABLE, headline + "\n" + body, saved);
+                    json.writeValueAsString(query), null, null, headline, body, null, false, !ran,
+                    ctx.author() + "/" + call.id()));
+            return outcome(call, saved.unavailable() ? Status.UNAVAILABLE : Status.OK,
+                    saved.headline() + "\n" + saved.body(), saved);
         } catch (SourceUnavailableException e) {
             return outcome(call, Status.UNAVAILABLE, "run_experiment: " + e.getMessage(), null);
         }

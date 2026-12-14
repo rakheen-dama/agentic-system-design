@@ -82,11 +82,14 @@ public class ReadTools {
         };
     }
 
-    /** Saves a result as evidence before anyone sees it: the harness writes evidence, the model never does. */
-    public Evidence save(ToolContext ctx, String author, String tool, ToolResult r) {
+    /**
+     * Saves a result as evidence before anyone sees it: the harness writes evidence, the model never does. Once per
+     * {@code callKey}: a retried activity gets the row its first attempt saved.
+     */
+    public Evidence save(ToolContext ctx, String author, String tool, ToolResult r, String callKey) {
         return evidence.append(new EvidenceDraft(ctx.investigationId(), author, tool, r.source(),
                 json.writeValueAsString(r.query()), r.from(), r.to(), r.shaped().headline(), r.shaped().body(),
-                r.link(), r.shaped().truncated(), r.unavailable()));
+                r.link(), r.shaped().truncated(), r.unavailable(), callKey));
     }
 
     /** Changes on any of {@code services} (all services if empty). */

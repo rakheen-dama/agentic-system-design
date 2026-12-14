@@ -30,8 +30,11 @@ public record Scenario(String id, String title, AlertSpec alert, Expected expect
         postIncident = postIncident == null ? new PostIncident(null, null, null) : postIncident;
     }
 
-    /** @param sourceUrl may contain {@code {alert_id}} */
-    public record AlertSpec(String service, String summary, String sourceUrl, String slackChannel) { }
+    /**
+     * @param metric    the alerting service's series the alert fired on (the timeline check measures onset in it)
+     * @param sourceUrl may contain {@code {alert_id}}
+     */
+    public record AlertSpec(String service, String metric, String summary, String sourceUrl, String slackChannel) { }
 
     /**
      * @param causeKind a {@code investigation.CauseKind} name (DEPLOY, CONFIG_CHANGE, ...)

@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
  * The on-call engineer's head start, looked up by the harness before the lead's first step: the alerting service's
  * names in each system, its one-hop dependencies, the changes to it and to them in the last two hours, and notes
  * from confirmed past incidents (hints, labelled as such). Each lookup goes through the same read tools the agent
- * has and is saved as evidence by author {@code harness}, so the lead can cite it like anything it found itself.
+ * has and is saved as evidence by author {@code harness}, once (a retried activity gets the same rows), so the lead
+ * can cite it like anything it found itself.
  */
 @Component
 public class CatalogHeadStart implements HeadStart {
@@ -53,7 +54,7 @@ public class CatalogHeadStart implements HeadStart {
     }
 
     private String saved(ToolContext ctx, String tool, ToolResult result) {
-        Evidence e = tools.save(ctx, AUTHOR, tool, result);
+        Evidence e = tools.save(ctx, AUTHOR, tool, result, AUTHOR + "/head-start/" + tool);
         return "\"" + e.ref() + "\" " + e.body();
     }
 }

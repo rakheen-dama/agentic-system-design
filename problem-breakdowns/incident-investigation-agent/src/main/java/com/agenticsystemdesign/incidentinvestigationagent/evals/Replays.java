@@ -34,7 +34,7 @@ public class Replays {
     static final String CHANNEL = "#eval-replays";
 
     /** The alert a replay starts from. */
-    public record ReplayAlert(Instant alertAt, String service, String summary) { }
+    public record ReplayAlert(Instant alertAt, String service, String metric, String summary) { }
 
     private final World world;
     private final JdbcClient jdbc;
@@ -54,11 +54,11 @@ public class Replays {
     public ReplayAlert prepare(EvalCase c) {
         if (c.origin() == Origin.FEEDBACK) {
             return jdbc.sql("""
-                            select a.triggered_at, a.service, a.summary from investigations i
+                            select a.triggered_at, a.service, a.metric, a.summary from investigations i
                             join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
                     .param("i", c.sourceInvestigation())
                     .query((rs, n) -> new ReplayAlert(rs.getTimestamp(1).toInstant(), rs.getString(2),
-                            rs.getString(3)))
+                            rs.getString(3), rs.getString(4)))
                     .single();
         }
         String staging = "staging-" + c.caseId();
@@ -67,7 +67,7 @@ public class Replays {
         world.resolveIncident(staging, c.scenario()); // the fix, the revert, the postmortem: then cut them off
         world.snapshot(staging, c.realm(), cutoff(c, SEEDED_ALERT));
         world.dropRealm(staging);
-        return new ReplayAlert(SEEDED_ALERT, incident.service(), incident.summary());
+        return new ReplayAlert(SEEDED_ALERT, incident.service(), incident.metric(), incident.summary());
     }
 
     /**
@@ -83,10 +83,10 @@ public class Replays {
                 .param("asOf", Timestamp.from(cutoff(c, alert.alertAt()))).param("version", version)
                 .param("channel", CHANNEL).update();
         jdbc.sql("""
-                        insert into alerts (alert_id, service, triggered_at, summary, slack_channel, investigation_id,
-                                            payload)
-                        values (:alert, :service, :at, :summary, :channel, :id, cast(:payload as jsonb))""")
-                .param("alert", alertId).param("service", alert.service())
+                        insert into alerts (alert_id, service, metric, triggered_at, summary, slack_channel,
+                                            investigation_id, payload)
+                        values (:alert, :service, :metric, :at, :summary, :channel, :id, cast(:payload as jsonb))""")
+                .param("alert", alertId).param("service", alert.service()).param("metric", alert.metric())
                 .param("at", Timestamp.from(alert.alertAt())).param("summary", alert.summary())
                 .param("channel", CHANNEL).param("id", id)
                 .param("payload", json.writeValueAsString(java.util.Map.of("replay_of", c.caseId()))).update();

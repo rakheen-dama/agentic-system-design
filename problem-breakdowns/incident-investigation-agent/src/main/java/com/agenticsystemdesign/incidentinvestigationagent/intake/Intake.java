@@ -8,7 +8,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelGateway;
 import com.agenticsystemdesign.incidentinvestigationagent.intake.AlertCorrelator.Candidate;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationVersion;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.Investigations;
-import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
+import com.agenticsystemdesign.incidentinvestigationagent.world.World;
 import io.temporal.client.WorkflowNotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -25,8 +25,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ul>
  *   <li><b>One investigation per alert id.</b> The alert's primary key is the dedupe: a retried webhook finds its
  *       row and gets the same investigation.</li>
- *   <li><b>A related alert joins the open investigation</b> ({@link AlertCorrelator}). Intake is serialised per
- *       realm (a transaction-scoped advisory lock), so two related alerts arriving together can't both open one.</li>
+ *   <li><b>A related alert joins the open investigation</b> ({@link AlertCorrelator}). Intake is serialised (a
+ *       transaction-scoped advisory lock), so two related alerts arriving together can't both open one. Alerts
+ *       arrive in the current live world ({@link World#currentLiveRealm()}).</li>
  *   <li><b>Accepted means saved and started.</b> The alert, the investigation (QUEUED, version frozen) and its budget
  *       are written in one transaction, then the workflow is started (or told about the joining alert); only then
  *       does the caller answer 202. If that fails the caller answers 5xx and the sender retries: the retry finds the
@@ -49,9 +50,11 @@ public class Intake {
     private final AgentProperties properties;
     private final AlertCorrelator correlator;
     private final String version;
+    private final World world;
+    private final DemoBudgets demoBudgets;
 
     Intake(JdbcClient jdbc, TransactionTemplate tx, BudgetLedger budgets, Investigations investigations,
-           Catalog catalog, ModelGateway gateway, AgentProperties properties) {
+           Catalog catalog, ModelGateway gateway, AgentProperties properties, World world, DemoBudgets demoBudgets) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.budgets = budgets;
@@ -60,25 +63,28 @@ public class Intake {
         this.properties = properties;
         this.correlator = new AlertCorrelator(properties.intake().correlationWindow());
         this.version = new InvestigationVersion(gateway.profile(), properties.model().verifier()).toString();
+        this.world = world;
+        this.demoBudgets = demoBudgets;
     }
 
     public Accepted receive(AlertPayload alert, byte[] rawBody) {
         Saved saved = tx.execute(status -> {
-            jdbc.sql("select 1 from pg_advisory_xact_lock(hashtext(:k))").param("k", "intake/" + Realm.LIVE)
-                    .query(Integer.class).single();
+            jdbc.sql("select 1 from pg_advisory_xact_lock(hashtext('intake'))").query(Integer.class).single();
+            String realm = world.currentLiveRealm();
             Optional<String> existing = investigationOf(alert.alertId());
             if (existing.isPresent()) {
                 return new Saved(new Accepted(existing.get(), false), isPrimary(alert.alertId()));
             }
             Optional<String> joined = correlator.match(
-                    new AlertCorrelator.Alert(Realm.LIVE, alert.service(), alert.triggeredAt()),
+                    new AlertCorrelator.Alert(realm, alert.service(), alert.triggeredAt()),
                     neighbours(alert.service()), candidates(alert));
-            String id = joined.orElseGet(() -> open(alert));
+            String id = joined.orElseGet(() -> open(alert, realm));
             jdbc.sql("""
-                            insert into alerts (alert_id, service, triggered_at, summary, source_url, slack_channel,
-                                                investigation_id, payload)
-                            values (:alert, :service, :at, :summary, :url, :channel, :id, cast(:payload as jsonb))""")
-                    .param("alert", alert.alertId()).param("service", alert.service())
+                            insert into alerts (alert_id, service, metric, triggered_at, summary, source_url,
+                                                slack_channel, investigation_id, payload)
+                            values (:alert, :service, :metric, :at, :summary, :url, :channel, :id,
+                                    cast(:payload as jsonb))""")
+                    .param("alert", alert.alertId()).param("service", alert.service()).param("metric", alert.metric())
                     .param("at", Timestamp.from(alert.triggeredAt())).param("summary", alert.summary())
                     .param("url", alert.sourceUrl()).param("channel", alert.slackChannel()).param("id", id)
                     .param("payload", new String(rawBody, StandardCharsets.UTF_8))
@@ -99,16 +105,20 @@ public class Intake {
         return saved.accepted();
     }
 
-    /** A new investigation (QUEUED) with its budget; the alert row is written by the caller. */
-    private String open(AlertPayload alert) {
+    /**
+     * A new investigation (QUEUED) with its budget (the configured cap, or a demo alert's smaller one); the alert row
+     * is written by the caller.
+     */
+    private String open(AlertPayload alert, String realm) {
         String id = "inv-" + jdbc.sql("select nextval('investigation_seq')").query(Long.class).single();
         jdbc.sql("""
                         insert into investigations (id, primary_alert_id, service, realm, version, slack_channel)
                         values (:id, :alert, :service, :realm, :version, :channel)""")
                 .param("id", id).param("alert", alert.alertId()).param("service", alert.service())
-                .param("realm", Realm.LIVE).param("version", version).param("channel", alert.slackChannel())
+                .param("realm", realm).param("version", version).param("channel", alert.slackChannel())
                 .update();
-        budgets.open(id, properties.limits().budgetUsd(), properties.limits().maxModelCalls());
+        budgets.open(id, demoBudgets.capFor(alert.alertId()).orElse(properties.limits().budgetUsd()),
+                properties.limits().maxModelCalls());
         return id;
     }
 

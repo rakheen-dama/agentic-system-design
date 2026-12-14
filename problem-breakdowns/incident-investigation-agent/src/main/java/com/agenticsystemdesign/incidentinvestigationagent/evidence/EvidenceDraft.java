@@ -13,7 +13,9 @@ import java.time.Instant;
  * @param link        where a responder can see it in the source system, or null
  * @param truncated   the result was cut to its token cap
  * @param unavailable the source didn't answer (the body says so)
+ * @param callKey     the call that produced it ({@code <author>/<call id>}), or null: a retry of that call finds the
+ *                    row its first attempt saved instead of adding another
  */
 public record EvidenceDraft(String investigationId, String author, String tool, String source, String queryJson,
                             Instant rangeStart, Instant rangeEnd, String headline, String body, String link,
-                            boolean truncated, boolean unavailable) { }
+                            boolean truncated, boolean unavailable, String callKey) { }

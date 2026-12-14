@@ -11,9 +11,9 @@ import java.util.Optional;
  * out. Guarantee: a cited change that went out after the onset of the alerting service's symptom (beyond a minute's
  * tolerance for clock skew and rollout), or that doesn't exist at all, is CONTRADICTED, whatever the model believes.
  *
- * <p>Onset is measured, not asked for: the first sustained departure of the alerting service's error metric from its
- * baseline (the lower quartile of the window, so the incident itself can't drag it up), sustained meaning
- * {@link #SUSTAINED} samples in a row.
+ * <p>Onset is measured, not asked for: the first sustained departure of the metric the alert fired on (its error
+ * ratio, latency or failure rate) from its baseline (the lower quartile of the window, so the incident itself can't
+ * drag it up), sustained meaning {@link #SUSTAINED} samples in a row.
  */
 public final class TimelineCheck {
 

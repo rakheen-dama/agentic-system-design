@@ -37,5 +37,8 @@ public interface World {
 
     List<String> scenarios();
 
+    /** The live world alerts arrive in: the newest live realm with an incident ({@code live} if none). */
+    String currentLiveRealm();
+
     Scenario scenario(String id);
 }

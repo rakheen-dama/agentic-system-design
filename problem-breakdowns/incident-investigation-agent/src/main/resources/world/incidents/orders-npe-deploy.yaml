@@ -14,6 +14,7 @@ id: orders-npe-deploy
 title: Checkout fails after an orders deploy removed a null check on coupons
 alert:
   service: checkout-api
+  metric: http_error_ratio
   summary: "checkout-api 5xx ratio 31% over 5 min (SLO 1%): POST /api/checkout/submit"
   sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
   slackChannel: "#inc-checkout"

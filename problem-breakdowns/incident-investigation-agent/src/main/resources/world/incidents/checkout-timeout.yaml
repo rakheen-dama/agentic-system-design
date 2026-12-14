@@ -13,6 +13,7 @@ id: checkout-timeout
 title: Checkout fails on payments timeouts after a client config change
 alert:
   service: checkout-api
+  metric: http_error_ratio
   summary: "checkout-api 5xx ratio 38% over 5 min (SLO 1%): POST /api/checkout/submit"
   sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
   slackChannel: "#inc-checkout"

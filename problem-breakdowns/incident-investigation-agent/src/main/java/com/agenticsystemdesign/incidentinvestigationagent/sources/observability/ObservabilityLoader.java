@@ -13,7 +13,9 @@ import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.Metric
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.slf4j.Logger;
@@ -24,11 +26,11 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
 /**
- * Plays the live realm's incident into Prometheus and Loki: when one starts, every sample and line up to now; then,
- * every few seconds, the rows that came due (the incident keeps happening while it is investigated). Nothing is
- * pushed before its time, so the systems hold only what has happened. The same rows as the fake world's
- * ({@link ScenarioMaterializer} is deterministic). A system that isn't ready keeps its rows for the next feed;
- * a request it refuses (4xx other than 429) is logged and dropped.
+ * Plays each live incident into Prometheus and Loki, labelled with its realm (a demo start gets a fresh live world):
+ * when one starts, every sample and line up to now; then, every few seconds, the rows that came due (the incident keeps
+ * happening while it is investigated). Nothing is pushed before its time, so the systems hold only what has happened.
+ * The same rows as the fake world's ({@link ScenarioMaterializer} is deterministic). A system that isn't ready keeps
+ * its rows for the next feed; a request it refuses (4xx other than 429) is logged and dropped.
  *
  * <p>Laptop stand-in: in production the services write their own metrics and logs; here the pending rows live in
  * memory, so a restart of the app stops the feed of an incident already running.
@@ -43,8 +45,10 @@ class ObservabilityLoader {
     private final Loki loki;
     private final Catalog catalog;
     private final WorldClock clock;
-    private final List<MetricRow> metrics = new ArrayList<>();
-    private final List<LogRow> logs = new ArrayList<>();
+    /** Rows not yet due, per live realm. */
+    private final Map<String, Pending> pending = new LinkedHashMap<>();
+
+    private record Pending(List<MetricRow> metrics, List<LogRow> logs) { }
 
     ObservabilityLoader(World world, Prometheus prometheus, Loki loki, Catalog catalog, WorldClock clock) {
         this.world = world;
@@ -57,15 +61,17 @@ class ObservabilityLoader {
     /** Eval realms are never pushed: they replay frozen fake snapshots. */
     @EventListener
     public void incidentStarted(StartedIncident incident) {
-        if (!Realm.LIVE.equals(incident.realm())) {
+        if (!Realm.isLive(incident.realm())) {
             return;
         }
         WorldRows rows = ScenarioMaterializer.incident(world.scenario(incident.scenario()), incident.alertAt());
         synchronized (this) {
-            metrics.addAll(rows.metrics());
-            metrics.sort(Comparator.comparing(MetricRow::ts));
-            logs.addAll(rows.logs());
-            logs.sort(Comparator.comparing(LogRow::ts));
+            Pending p = pending.computeIfAbsent(incident.realm(),
+                    r -> new Pending(new ArrayList<>(), new ArrayList<>()));
+            p.metrics().addAll(rows.metrics());
+            p.metrics().sort(Comparator.comparing(MetricRow::ts));
+            p.logs().addAll(rows.logs());
+            p.logs().sort(Comparator.comparing(LogRow::ts));
         }
         feed();
     }
@@ -73,8 +79,10 @@ class ObservabilityLoader {
     @Scheduled(fixedDelayString = "${agent.sources.feed-every}")
     public synchronized void feed() {
         Instant now = clock.now();
-        push("Prometheus", metrics, MetricRow::ts, now, batch -> prometheus.push(Realm.LIVE, batch, this::job));
-        push("Loki", logs, LogRow::ts, now, batch -> loki.push(Realm.LIVE, batch));
+        pending.forEach((realm, p) -> {
+            push("Prometheus", p.metrics(), MetricRow::ts, now, batch -> prometheus.push(realm, batch, this::job));
+            push("Loki", p.logs(), LogRow::ts, now, batch -> loki.push(realm, batch));
+        });
     }
 
     private <T> void push(String system, List<T> pending, Function<T, Instant> ts, Instant now,

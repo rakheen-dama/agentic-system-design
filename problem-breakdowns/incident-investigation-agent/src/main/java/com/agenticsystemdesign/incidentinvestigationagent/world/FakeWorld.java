@@ -54,10 +54,10 @@ public class FakeWorld implements World {
         });
         AlertSpec a = s.alert();
         String alertId = "alrt-%s-%d".formatted(scenarioId, alertAt.getEpochSecond())
-                + (Realm.LIVE.equals(realm) ? "" : "-" + realm);
+                + (Realm.isLive(realm) ? "" : "-" + realm);
         String url = a.sourceUrl() == null ? null : a.sourceUrl().replace("{alert_id}", alertId);
-        StartedIncident started = new StartedIncident(realm, scenarioId, alertAt, alertId, a.service(), a.summary(),
-                url, a.slackChannel());
+        StartedIncident started = new StartedIncident(realm, scenarioId, alertAt, alertId, a.service(), a.metric(),
+                a.summary(), url, a.slackChannel());
         events.publishEvent(started); // observability mode pushes the live realm's metrics and logs as they come due
         return started;
     }
@@ -134,8 +134,8 @@ public class FakeWorld implements World {
 
     @Override
     public void dropRealm(String realm) {
-        if (Realm.LIVE.equals(realm)) {
-            throw new IllegalArgumentException("the live realm is never dropped");
+        if (Realm.isLive(realm)) {
+            throw new IllegalArgumentException("a live realm is never dropped");
         }
         tx.executeWithoutResult(status -> {
             for (String table : TABLES) {
@@ -143,6 +143,15 @@ public class FakeWorld implements World {
             }
             jdbc.sql("delete from world.operator_actions where realm = :r").param("r", realm).update();
         });
+    }
+
+    @Override
+    public String currentLiveRealm() {
+        return jdbc.sql("""
+                        select realm from world.incidents where realm = :live or realm like :generations
+                        order by alert_at desc limit 1""")
+                .param("live", Realm.LIVE).param("generations", Realm.LIVE + "-%")
+                .query(String.class).optional().orElse(Realm.LIVE);
     }
 
     @Override

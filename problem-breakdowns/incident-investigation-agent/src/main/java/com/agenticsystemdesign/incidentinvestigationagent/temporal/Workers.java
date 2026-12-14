@@ -14,6 +14,7 @@ import io.temporal.api.workflowservice.v1.DescribeNamespaceRequest;
 import io.temporal.client.WorkflowClient;
 import io.temporal.worker.Worker;
 import io.temporal.worker.WorkerFactory;
+import io.temporal.worker.WorkerOptions;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
@@ -43,6 +44,7 @@ public class Workers implements SmartLifecycle {
     private final boolean enabled;
     private final boolean sandboxEnabled;
     private final Duration startupTimeout;
+    private final WorkerOptions options;
     private WorkerFactory factory;
     private volatile boolean running;
 
@@ -56,6 +58,8 @@ public class Workers implements SmartLifecycle {
         this.enabled = properties.temporal().workersEnabled();
         this.sandboxEnabled = properties.sandbox().workerEnabled();
         this.startupTimeout = properties.temporal().startupTimeout();
+        this.options = WorkerOptions.newBuilder()
+                .setMaxHeartbeatThrottleInterval(properties.temporal().heartbeatThrottle()).build();
     }
 
     @Override
@@ -65,11 +69,11 @@ public class Workers implements SmartLifecycle {
         }
         awaitNamespace();
         factory = WorkerFactory.newInstance(client);
-        Worker main = factory.newWorker(InvestigationWorkflow.TASK_QUEUE);
+        Worker main = factory.newWorker(InvestigationWorkflow.TASK_QUEUE, options);
         main.registerWorkflowImplementationTypes(InvestigationWorkflowImpl.class, LeadWorkflowImpl.class);
         main.registerActivitiesImplementations(investigation, verify, notify);
         if (sandboxEnabled) {
-            factory.newWorker(SandboxActivities.TASK_QUEUE).registerActivitiesImplementations(sandbox);
+            factory.newWorker(SandboxActivities.TASK_QUEUE, options).registerActivitiesImplementations(sandbox);
         }
         factory.start();
         running = true;

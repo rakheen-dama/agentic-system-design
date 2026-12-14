@@ -15,6 +15,7 @@ id: orders-db-disk
 title: Orders fail when the orders database's disk fills with retained WAL
 alert:
   service: orders
+  metric: http_error_ratio
   summary: "orders 5xx ratio 47% over 5 min (SLO 1%): POST /orders"
   sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
   slackChannel: "#inc-orders"

@@ -16,6 +16,7 @@ id: inventory-cache-ttl
 title: Checkout slows down after inventory stops caching stock levels
 alert:
   service: checkout-api
+  metric: http_p99_latency_ms
   summary: "checkout-api p99 latency 4.8 s over 5 min (SLO 2 s): POST /api/checkout/submit"
   sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
   slackChannel: "#inc-checkout"

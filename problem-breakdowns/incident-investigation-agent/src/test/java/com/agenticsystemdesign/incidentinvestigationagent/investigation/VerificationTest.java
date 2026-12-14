@@ -121,9 +121,9 @@ class VerificationTest extends IncidentTestSupport {
         String inv = "inv-" + jdbc.sql("select nextval('investigation_seq')").query(Long.class).single();
         tx.executeWithoutResult(status -> {
             jdbc.sql("""
-                            insert into investigations (id, primary_alert_id, service, version, slack_channel)
-                            values (:i, :a, :s, :v, :c)""")
-                    .param("i", inv).param("a", alert.get("alert_id").asString())
+                            insert into investigations (id, primary_alert_id, service, realm, version, slack_channel)
+                            values (:i, :a, :s, :r, :v, :c)""")
+                    .param("i", inv).param("a", alert.get("alert_id").asString()).param("r", world.currentLiveRealm())
                     .param("s", alert.get("service").asString()).param("v", version)
                     .param("c", alert.get("slack_channel").asString()).update();
             jdbc.sql("""

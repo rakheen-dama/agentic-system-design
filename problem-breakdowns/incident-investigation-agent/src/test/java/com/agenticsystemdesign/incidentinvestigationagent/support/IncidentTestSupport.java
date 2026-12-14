@@ -34,7 +34,7 @@ import org.springframework.web.context.WebApplicationContext;
  *
  * <pre>{@code
  * model.on(Role.LEAD).calls("get_errors", "{\"service\":\"checkout-api\"}").says("...");
- * String alert = startIncident("checkout-timeout");          // materialised in the live realm at the clock's now
+ * String alert = startIncident("checkout-timeout");          // in a fresh live world at the clock's now
  * String inv = postAlert(alert);                             // signed, 202, the investigation id
  * awaitStatus(inv, InvestigationStatus.REPORTED);
  * }</pre>
@@ -69,7 +69,7 @@ public abstract class IncidentTestSupport {
         return MockMvcBuilders.webAppContextSetup(web).build();
     }
 
-    /** Starts a scenario in the live world at the clock's now; returns the alert JSON to post. */
+    /** Starts a scenario in a fresh live world at the clock's now; returns the alert JSON to post. */
     protected String startIncident(String scenario) throws Exception {
         MvcResult result = http().perform(MockMvcRequestBuilders.post("/demo/incidents/{s}/start", scenario))
                 .andReturn();

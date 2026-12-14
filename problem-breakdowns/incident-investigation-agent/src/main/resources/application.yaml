@@ -26,6 +26,7 @@ agent:
     namespace: default          # the dev server creates it
     workers-enabled: true
     startup-timeout: 2m
+    # heartbeat-throttle: 1s    # unset: the SDK sends an activity's heartbeats at most every 0.8 x its timeout (24 s)
 
   # Which model plays each role (the lesson's "match the model to the task"). This module reads AGENT_MODEL_PROFILE
   # and ignores AGENT_MODEL_PROVIDER. A profile that sends a role to Anthropic needs ANTHROPIC_API_KEY (or

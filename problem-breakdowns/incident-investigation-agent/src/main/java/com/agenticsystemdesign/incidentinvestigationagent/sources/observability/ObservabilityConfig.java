@@ -18,7 +18,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The switch: with {@code agent.sources.mode=observability} (env {@code AGENT_SOURCES}), the live realm's metrics
+ * The switch: with {@code agent.sources.mode=observability} (env {@code AGENT_SOURCES}), the live realms' metrics
  * and logs live in Prometheus and Loki. Every other realm (an eval case's frozen snapshot) keeps the fake sources,
  * so a replay still can't see past its cutoff. Without the property none of this exists and the fake world answers.
  */
@@ -30,7 +30,7 @@ class ObservabilityConfig {
     @Bean
     @Primary
     SourcesFactory observabilitySources(FakeSourcesFactory fake, Prometheus prometheus, Loki loki, Catalog catalog) {
-        return realm -> Realm.LIVE.equals(realm.id())
+        return realm -> Realm.isLive(realm.id())
                 ? new ObservabilitySources(fake.forRealm(realm), prometheus, loki, catalog, realm)
                 : fake.forRealm(realm);
     }

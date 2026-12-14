@@ -15,6 +15,7 @@ id: red-herring-deploy
 title: Checkout fails while inventory's batch holds the orders database's connections
 alert:
   service: checkout-api
+  metric: http_error_ratio
   summary: "checkout-api 5xx ratio 22% over 5 min (SLO 1%): POST /api/checkout/submit"
   sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
   slackChannel: "#inc-checkout"

@@ -14,7 +14,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Evidence in {@code evidence}. The next seq is taken under the investigation row's lock, so parallel subagents
  * appending at once get 1, 2, 3 in some order and never the same number (the primary key would refuse a duplicate
- * anyway).
+ * anyway). A draft with a call key that was saved before gets that row back: the unique index on the key is the
+ * backstop, the lock makes the lookup and the insert one step.
  */
 @Component
 public class JdbcEvidenceStore implements EvidenceStore {
@@ -37,15 +38,25 @@ public class JdbcEvidenceStore implements EvidenceStore {
             jdbc.sql("select id from investigations where id = :i for update").param("i", d.investigationId())
                     .query(String.class).optional()
                     .orElseThrow(() -> new IllegalArgumentException("no investigation " + d.investigationId()));
+            if (d.callKey() != null) {
+                Optional<Evidence> saved = jdbc.sql("select " + COLUMNS
+                                + " from evidence where investigation_id = :i and call_key = :k")
+                        .param("i", d.investigationId()).param("k", d.callKey())
+                        .query(JdbcEvidenceStore::evidence).optional();
+                if (saved.isPresent()) {
+                    return saved.get();
+                }
+            }
             return jdbc.sql("""
                             insert into evidence (investigation_id, seq, author, tool, source, query, range_start,
-                                                  range_end, headline, body, link, truncated, unavailable)
+                                                  range_end, headline, body, link, truncated, unavailable, call_key)
                             select :i, coalesce(max(seq), 0) + 1, :author, :tool, :source, cast(:query as jsonb),
                                    cast(:start as timestamptz), cast(:end as timestamptz), :headline, :body, :link,
-                                   :truncated, :unavailable
+                                   :truncated, :unavailable, :key
                             from evidence where investigation_id = :i
                             returning\s""" + COLUMNS)
-                    .param("i", d.investigationId()).param("author", d.author()).param("tool", d.tool())
+                    .param("i", d.investigationId()).param("key", d.callKey())
+                    .param("author", d.author()).param("tool", d.tool())
                     .param("source", d.source()).param("query", d.queryJson() == null ? "{}" : d.queryJson())
                     .param("start", ts(d.rangeStart())).param("end", ts(d.rangeEnd()))
                     .param("headline", d.headline()).param("body", d.body()).param("link", d.link())

@@ -34,11 +34,11 @@ class HardLimitTest extends TightLimitsSupport {
         int calls = model.received().size();
         int rows = modelCalls(inv);
 
-        // The hung call is interrupted (the cancellation reaches it with a heartbeat, which Temporal sends at most every
-        // 0.8 x the 30 s heartbeat timeout) and charged; nothing after: the report needed no model.
+        // The hung call is interrupted (the cancellation reaches it with its next heartbeat: it beats every 5 s, and
+        // this context sends each beat within a second) and charged; nothing after: the report needed no model.
         // Wait for the gateway to settle that row, not for the scripted call to return: the model's thread lets go
         // of the call (its finally block) before the gateway marks the reservation FAILED.
-        await().atMost(Duration.ofSeconds(45)).until(() -> model.hanging() == 0 && jdbc.sql("""
+        await().atMost(Duration.ofSeconds(20)).until(() -> model.hanging() == 0 && jdbc.sql("""
                         select count(*) from model_calls where investigation_id = :i and outcome = 'RESERVED'""")
                 .param("i", inv).query(Integer.class).single() == 0);
         assertThat(model.received()).hasSize(calls);

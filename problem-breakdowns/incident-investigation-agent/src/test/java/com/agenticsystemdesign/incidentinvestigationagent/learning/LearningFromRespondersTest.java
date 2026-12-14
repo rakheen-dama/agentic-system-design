@@ -14,7 +14,6 @@ import com.agenticsystemdesign.incidentinvestigationagent.feedback.CauseConfirme
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationStatus;
 import com.agenticsystemdesign.incidentinvestigationagent.support.IncidentTestSupport;
-import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -44,7 +43,7 @@ class LearningFromRespondersTest extends IncidentTestSupport {
         String missed = postAlert(startIncident("checkout-timeout"));
         Instant missedAlert = now();
         awaitStatus(missed, InvestigationStatus.REPORTED);
-        world.resolveIncident(Realm.LIVE, "checkout-timeout"); // the revert lands at T+40, in the live world
+        world.resolveIncident(world.currentLiveRealm(), "checkout-timeout"); // the revert lands at T+40, live
         confirm(missed, "CONFIG_CHANGE", "checkout-api", "C-311");
 
         // ... becomes a CANDIDATE case: the preserved window (the live world up to alert + 10 min), the confirmed

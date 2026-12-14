@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 /**
  * Runs one read tool call in order: the gate (deny by default for the author's kind), the arguments (checked
  * against the schema the model was shown), the read and the shaping, then the result saved as evidence <i>before</i>
- * the model sees it. The content quotes the evidence id ({@code "ev-7" search_logs ...}), so every later citation
- * names something the harness wrote.
+ * the model sees it, once per call (a retried activity gets the first attempt's row). The content quotes the
+ * evidence id ({@code "ev-7" search_logs ...}), so every later citation names something the harness wrote.
  */
 @Component
 public class GatedToolRunner implements ToolRunner {
@@ -39,8 +39,8 @@ public class GatedToolRunner implements ToolRunner {
                 return earlier(ctx, call, args.text("evidence_id"));
             }
             ToolResult result = tools.run(ctx, call.name(), args);
-            Evidence saved = tools.save(ctx, ctx.author(), call.name(), result);
-            return outcome(call, result.unavailable() ? Status.UNAVAILABLE : Status.OK,
+            Evidence saved = tools.save(ctx, ctx.author(), call.name(), result, ctx.author() + "/" + call.id());
+            return outcome(call, saved.unavailable() ? Status.UNAVAILABLE : Status.OK,
                     "\"" + saved.ref() + "\" " + saved.body(), saved.seq());
         } catch (InvalidToolCall e) {
             return outcome(call, Status.INVALID, e.getMessage(), null);

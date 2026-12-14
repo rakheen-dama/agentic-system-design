@@ -23,7 +23,13 @@ public record AgentProperties(
         Sandbox sandbox,
         World world) {
 
-    public record Temporal(String target, String namespace, boolean workersEnabled, Duration startupTimeout) { }
+    /**
+     * @param heartbeatThrottle the most a worker waits between sending an activity's heartbeats, or null for the SDK's
+     *                          (0.8 x the heartbeat timeout): a cancellation (the hard limit) reaches a running model
+     *                          call with the next heartbeat sent
+     */
+    public record Temporal(String target, String namespace, boolean workersEnabled, Duration startupTimeout,
+                           Duration heartbeatThrottle) { }
 
     /**
      * @param profile  the active profile's name (mixed | all-local | scripted)
