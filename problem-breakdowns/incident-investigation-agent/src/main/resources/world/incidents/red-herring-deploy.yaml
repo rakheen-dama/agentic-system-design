@@ -23,6 +23,7 @@ expected:
   service: inventory
   changeId: C-402
   unresolvable: false
+replay: { split: TUNING, cutoffMin: 10 }
 
 metrics:
   # checkout-api: fails when orders fails
@@ -220,7 +221,7 @@ logs:
     from: -120
     to: 60
     count: 720
-    templates: [ "POST /v2/authorize 200 in {n:300-900} ms (psp=adyen)" ]
+    templates: [ "POST /v2/authorize 200 in {n:300-900} ms (psp=kestrelpay)" ]
   - stream: notifications
     level: INFO
     from: -120
@@ -272,8 +273,8 @@ commits:
       --- a/build.gradle.kts
       +++ b/build.gradle.kts
       @@ -22,3 +22,3 @@ dependencies {
-      -    implementation("com.adyen:adyen-java-api-library:12.0.2")
-      +    implementation("com.adyen:adyen-java-api-library:12.1.0")
+      -    implementation("com.kestrelpay:kestrelpay-java:12.0.2")
+      +    implementation("com.kestrelpay:kestrelpay-java:12.1.0")
   - repo: inventory-service
     sha: a3f9e10
     parent: b81f0c4
