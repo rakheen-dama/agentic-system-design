@@ -210,7 +210,7 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
         try {
             var args = CallArgs.of(call);
             var draft = new ProposalDraft(investigationId, author, args.oneOf("cause_kind", CauseKind.class),
-                    args.required("service"), args.text("change_id"), args.required("statement"),
+                    args.required("service"), args.changeId("change_id"), args.required("statement"),
                     owned(investigationId, args.evidence()), args.strings("unresolved"));
             int seq = records.insertProposal(draft);
             return new Recorded(CallArgs.ok(call, "Proposal " + seq + " saved."), seq);

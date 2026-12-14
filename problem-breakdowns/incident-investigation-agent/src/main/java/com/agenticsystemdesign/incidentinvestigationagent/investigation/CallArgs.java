@@ -62,6 +62,17 @@ public final class CallArgs {
         return v;
     }
 
+    /** A change id as the change history writes them ({@code C-311}, {@code D-88}, {@code F-17}), or null. */
+    public String changeId(String field) {
+        String v = text(field);
+        if (v != null && !CHANGE_ID.matcher(v).matches()) {
+            throw new Invalid("'" + field + "' must be a change id from get_recent_changes, such as \"C-311\"");
+        }
+        return v;
+    }
+
+    private static final java.util.regex.Pattern CHANGE_ID = java.util.regex.Pattern.compile("[A-Z]{1,3}-\\d{1,6}");
+
     public <E extends Enum<E>> E oneOf(String field, Class<E> type) {
         String v = required(field);
         try {

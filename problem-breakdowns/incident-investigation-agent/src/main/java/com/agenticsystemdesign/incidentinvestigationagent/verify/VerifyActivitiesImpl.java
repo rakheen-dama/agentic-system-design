@@ -24,6 +24,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import tools.jackson.databind.json.JsonMapper;
+import java.util.LinkedHashMap;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -47,9 +49,10 @@ public class VerifyActivitiesImpl implements VerifyActivities {
     private final EvidenceStore evidence;
     private final SourcesFactory sources;
     private final TraceLog trace;
+    private final JsonMapper json;
 
     VerifyActivitiesImpl(JdbcClient jdbc, TransactionTemplate tx, InvestigationRecords records, AgentStep agentStep,
-                         EvidenceStore evidence, SourcesFactory sources, TraceLog trace) {
+                         EvidenceStore evidence, SourcesFactory sources, TraceLog trace, JsonMapper json) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.records = records;
@@ -57,6 +60,7 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         this.evidence = evidence;
         this.sources = sources;
         this.trace = trace;
+        this.json = json;
     }
 
     @Override
@@ -83,8 +87,7 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         }
         var result = TimelineCheck.check(p.changeId(), change == null ? null : change.ts(), onset);
         Evidence measured = evidence.append(new EvidenceDraft(inv, "harness", "timeline_check", "metrics",
-                "{\"service\":\"%s\",\"metric\":\"%s\",\"change_id\":\"%s\"}".formatted(c.service(), SYMPTOM,
-                        p.changeId()),
+                json.writeValueAsString(query(c.service(), p.changeId())),
                 c.alertAt().minus(ONSET_WINDOW), c.alertAt(), headline(c, p.changeId(), change, onset),
                 headline(c, p.changeId(), change, onset) + (onset == null ? ""
                         : " (baseline %.4f, threshold %.4f, %d samples in a row)".formatted(onset.baseline(),
@@ -193,6 +196,15 @@ public class VerifyActivitiesImpl implements VerifyActivities {
                         rs.getTimestamp(3) == null ? null : rs.getTimestamp(3).toInstant()),
                         rs.getTimestamp(4).toInstant()))
                 .single();
+    }
+
+    /** The query as JSON built by the mapper: a model-supplied change id can't change its structure. */
+    private static Map<String, String> query(String service, String changeId) {
+        Map<String, String> q = new LinkedHashMap<>();
+        q.put("service", service);
+        q.put("metric", SYMPTOM);
+        q.put("change_id", changeId);
+        return q;
     }
 
     private static String headline(Context c, String changeId, Change change, Onset onset) {

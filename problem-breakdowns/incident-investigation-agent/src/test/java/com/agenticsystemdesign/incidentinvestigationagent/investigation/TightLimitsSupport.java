@@ -14,6 +14,6 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {
         "agent.limits.soft-time=5s", "agent.limits.hard-time=8s",
         "agent.notifications.update-interval=1s", "agent.notifications.heartbeat=2s",
-        "agent.context.context-window=32768", "agent.context.compact-at=7000", "agent.context.compact-to=5000"})
+        "agent.context.context-window=32768", "agent.context.compact-at=4500", "agent.context.compact-to=3500"})
 abstract class TightLimitsSupport extends IncidentTestSupport {
 }

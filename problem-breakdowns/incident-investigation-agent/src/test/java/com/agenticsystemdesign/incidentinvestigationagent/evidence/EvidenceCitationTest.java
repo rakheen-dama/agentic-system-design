@@ -3,14 +3,13 @@ package com.agenticsystemdesign.incidentinvestigationagent.evidence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.agenticsystemdesign.incidentinvestigationagent.investigation.CauseKind;
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationActivities;
-import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.ProposalDraft;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.Recorded;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolContext;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome.Status;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolTestSupport;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -31,18 +30,22 @@ class EvidenceCitationTest extends ToolTestSupport {
                 .containsExactly(2);
 
         // Citing its own evidence: saved, with the citation as a row.
-        int proposal = activities.saveProposal(draft(checkout, List.of(1)));
+        Recorded saved = activities.conclude(checkout.investigationId(), "lead", conclude("\"ev-1\""));
+        assertThat(saved.saved()).isTrue();
+        int proposal = saved.seq();
         assertThat(jdbc.sql("""
                         select evidence_seq from proposal_evidence where investigation_id = :i and proposal_seq = :p""")
                 .param("i", checkout.investigationId()).param("p", proposal).query(Integer.class).list())
                 .containsExactly(1);
 
         // Citing ev-2, which only the other investigation has, or an id nobody has: refused before the insert,
-        // naming what's missing so the model can fix it...
-        assertThatThrownBy(() -> activities.saveProposal(draft(checkout, List.of(1, 2))))
-                .isInstanceOf(UnknownEvidenceException.class).hasMessageContaining("[ev-2]");
-        assertThatThrownBy(() -> activities.saveProposal(draft(checkout, List.of(99))))
-                .isInstanceOf(UnknownEvidenceException.class).hasMessageContaining("[ev-99]");
+        // naming what's missing so the model can fix it (INVALID counts toward the repair limit)...
+        Recorded foreignCite = activities.conclude(checkout.investigationId(), "lead", conclude("\"ev-1\", \"ev-2\""));
+        assertThat(foreignCite.saved()).isFalse();
+        assertThat(foreignCite.outcome().status()).isEqualTo(Status.INVALID);
+        assertThat(foreignCite.outcome().content()).contains("[ev-2]");
+        assertThat(activities.conclude(checkout.investigationId(), "lead", conclude("\"ev-99\"")).outcome().content())
+                .contains("[ev-99]");
         // ...and by the composite foreign key underneath, should anything skip the check.
         assertThatThrownBy(() -> jdbc.sql("""
                         insert into proposal_evidence (investigation_id, proposal_seq, evidence_seq)
@@ -58,8 +61,10 @@ class EvidenceCitationTest extends ToolTestSupport {
                 .startsWith("\"ev-2\" get_recent_changes checkout-api");
     }
 
-    private static ProposalDraft draft(ToolContext ctx, List<Integer> evidence) {
-        return new ProposalDraft(ctx.investigationId(), "lead", CauseKind.CONFIG_CHANGE, "checkout-api", "C-311",
-                "The payments client timeout was cut below payments' latency.", evidence, List.of());
+    private static ToolCall conclude(String evidenceIds) {
+        return new ToolCall("call-1", "conclude", """
+                {"cause_kind":"CONFIG_CHANGE","service":"checkout-api","change_id":"C-311",
+                 "statement":"The payments client timeout was cut below payments' latency.",
+                 "evidence_ids":[%s],"unresolved":[]}""".formatted(evidenceIds));
     }
 }

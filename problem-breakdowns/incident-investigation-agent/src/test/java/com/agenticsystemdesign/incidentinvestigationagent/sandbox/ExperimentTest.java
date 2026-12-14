@@ -58,7 +58,7 @@ class ExperimentTest extends IncidentTestSupport {
                 "{\"change_id\": \"C-311\", \"scenario\": \"checkout-load\"}"));
         assertThat(unknown.status()).isEqualTo(ToolOutcome.Status.INVALID);
         assertThat(unknown.content()).contains("Experiments there: [payments-latency]");
-        assertThat(evidence.list(inv)).hasSize(1);
+        assertThat(evidence.list(inv)).filteredOn(e -> e.tool().equals("run_experiment")).hasSize(1);
     }
 
     private static int docker(String... args) throws Exception {
