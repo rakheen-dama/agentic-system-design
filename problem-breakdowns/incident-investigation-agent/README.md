@@ -631,6 +631,11 @@ Those with a guard are listed under [Tests](#tests).
 
 ## Known limits
 
+- **Size.** 11.4k lines of main code against a plan of ~8k. A simplification pass took 11.1k to 10.8k; about 4k of what
+  remains is comments (mostly the guarantee docs the reading map relies on), imports and blank lines. Review fixes added
+  the rest back, the largest being eval runs and the learning job as Temporal workflows. Merging the lead, subagent and
+  verifier loops would save a little more but hide the hand-written loops the lesson is about.
+
 - **Responders are named, not authenticated.** `confirmed_by` and `responder` come from the request body; the app
   listens on loopback only.
 - **Slack read-back by metadata is inferred.** That real `conversations.replies` returns message metadata comes from
