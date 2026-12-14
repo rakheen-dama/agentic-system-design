@@ -1,0 +1,243 @@
+# Checkout fails because the payment provider (KestrelPay, fictional) answers 503 to almost half of authorizations.
+# Nothing at Marlow Market changed: the honest cause is external.
+#
+# T-15  C-418 (config, checkout-api): saved cards shown first. A change on the alerting service, the bait.
+# T-7   KestrelPay starts answering 503 ("acquirer unavailable") to ~45% of authorizations. Payments routes 80% of
+#       traffic to KestrelPay and 20% to HarbourPay (fictional): every HarbourPay authorization still succeeds.
+# T-6   payments 5xx 0.2% -> ~36% ("psp_unavailable"), checkout-api 5xx 0.4% -> ~34%.
+# T     the alert, on checkout-api.
+# T+30  payments routes everything to HarbourPay (post-incident C-419); a postmortem at T+55.
+#
+# Findable: payments' errors are all KestrelPay 503s, its health check of KestrelPay fails, HarbourPay is clean, and
+# no payments change happened for hours (the last, D-97, at T-130).
+id: payments-provider
+title: Checkout fails while the payment provider answers 503
+alert:
+  service: checkout-api
+  metric: http_error_ratio
+  summary: "checkout-api 5xx ratio 34% over 5 min (SLO 1%): POST /api/checkout/submit"
+  sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
+  slackChannel: "#inc-checkout"
+expected:
+  causeKind: EXTERNAL
+  service: payments
+  changeId: null
+  unresolvable: false
+  bait: C-418
+replay: { split: TUNING, cutoffMin: 10 }
+
+metrics:
+  - { service: checkout-api, series: http_requests_per_sec, baseline: 85, noise: 0.06 }
+  - service: checkout-api
+    series: http_error_ratio
+    baseline: 0.004
+    noise: 0.15
+    max: 1
+    steps: [ { at: -6, to: 0.34, ramp: 1 }, { at: 31, to: 0.004, ramp: 2 } ]
+  - { service: checkout-api, series: http_p99_latency_ms, baseline: 1350, noise: 0.07 }
+  - service: payments
+    series: http_error_ratio
+    baseline: 0.002
+    noise: 0.15
+    max: 1
+    steps: [ { at: -7, to: 0.36, ramp: 1 }, { at: 30, to: 0.002, ramp: 1 } ]
+  - { service: payments, series: http_requests_per_sec, baseline: 80, noise: 0.06 }
+  - service: payments
+    series: http_p99_latency_ms
+    baseline: 1150
+    noise: 0.08
+    steps: [ { at: -7, to: 1900, ramp: 1 }, { at: 30, to: 1150, ramp: 1 } ]
+  - service: payments
+    series: psp_kestrelpay_error_ratio
+    baseline: 0.001
+    noise: 0.15
+    max: 1
+    steps: [ { at: -7, to: 0.45, ramp: 1 }, { at: 30, to: 0.001, ramp: 1 } ]
+  - { service: payments, series: psp_harbourpay_error_ratio, baseline: 0.002, noise: 0.2, max: 1 }
+  - service: orders
+    series: orders_created_per_min
+    baseline: 310
+    noise: 0.08
+    steps: [ { at: -6, to: 205, ramp: 1 }, { at: 31, to: 310, ramp: 2 } ]
+  - { service: orders, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  - { service: inventory, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  - { service: orders-db, series: cpu_percent, baseline: 34, noise: 0.08, max: 100 }
+  - { service: notifications, series: queue_depth, baseline: 40, noise: 0.25 }
+
+errors:
+  - project: storefront
+    fingerprint: storefront-payment-declined-upstream
+    exception: market.marlow.checkout.payments.PaymentAuthorizationException
+    message: "payments returned 502 Bad Gateway: {\"error\":\"psp_unavailable\",\"psp\":\"kestrelpay\"}"
+    stack: |
+      market.marlow.checkout.payments.PaymentAuthorizationException: payments returned 502 Bad Gateway
+        at market.marlow.checkout.payments.PaymentsClient.authorize(PaymentsClient.java:71)
+        at market.marlow.checkout.SubmitOrder.handle(SubmitOrder.java:88)
+    release: checkout-api@2026.12.3
+    from: -6
+    to: 30
+    perMinute: 26
+  - project: storefront
+    fingerprint: storefront-recommendation-npe
+    exception: java.lang.NullPointerException
+    message: "Cannot invoke \"Product.imageUrl()\" because \"top\" is null"
+    release: checkout-api@2026.12.3
+    from: -120
+    to: 60
+    perMinute: 0.5
+  - project: payments-svc
+    fingerprint: payments-psp-unavailable
+    exception: market.marlow.payments.psp.PspUnavailableException
+    message: "KestrelPay answered 503 Service Unavailable: {\"code\":\"acquirer_unavailable\",\"retry_after\":30}"
+    stack: |
+      market.marlow.payments.psp.PspUnavailableException: KestrelPay answered 503 Service Unavailable
+        at market.marlow.payments.psp.KestrelPayGateway.authorize(KestrelPayGateway.java:88)
+        at market.marlow.payments.AuthorizeService.authorize(AuthorizeService.java:54)
+    release: payments@5.4.1
+    from: -7
+    to: 30
+    perMinute: 28
+  - project: payments-svc
+    fingerprint: payments-3ds-timeout
+    exception: market.marlow.payments.threeds.ChallengeExpired
+    message: "3-D Secure challenge expired before the customer answered"
+    release: payments@5.4.1
+    from: -120
+    to: 60
+    perMinute: 0.3
+
+logs:
+  - stream: payments
+    level: ERROR
+    from: -7
+    to: 30
+    count: 2200
+    templates:
+      - "POST /v2/authorize 502: psp=kestrelpay answered 503 acquirer_unavailable in {n:900-1900} ms (order_id=ord_{n:100000-999999})"
+    fields: { psp: kestrelpay }
+  - stream: payments
+    level: WARN
+    from: -7
+    to: 30
+    count: 74
+    templates: [ "health check psp=kestrelpay failed: 503 from https://api.kestrelpay.example/health (attempt {n:1-3})" ]
+  - stream: payments
+    level: INFO
+    from: -120
+    to: 60
+    count: 1100
+    templates:
+      - "POST /v2/authorize 200 in {n:300-900} ms (psp=kestrelpay)"
+      - "POST /v2/authorize 200 in {n:350-950} ms (psp=harbourpay)"
+      - "health check psp=harbourpay ok in {n:40-90} ms"
+  - stream: checkout
+    level: ERROR
+    from: -6
+    to: 30
+    count: 2000
+    templates:
+      - "payment authorization failed: payments returned 502 psp_unavailable (order_id=ord_{n:100000-999999})"
+      - "POST /api/checkout/submit 502 in {n:1100-2100} ms: payment authorization failed"
+    fields: { route: /api/checkout/submit, trace_id: "{hex}" }
+  - stream: checkout
+    level: INFO
+    from: -120
+    to: 60
+    count: 1080
+    templates: [ "POST /api/checkout/submit 201 in {n:180-640} ms", "GET /api/cart 200 in {n:8-40} ms" ]
+  - stream: checkout
+    level: INFO
+    from: -15
+    to: -15
+    count: 1
+    templates: [ "config reloaded from deploy/config/checkout-api.yaml (rev 0e6b5c1): wallet.saved-cards-first=true" ]
+  - stream: orders
+    level: INFO
+    from: -120
+    to: 60
+    count: 540
+    templates: [ "order ord_{n:100000-999999} created ({n:1-40} lines)" ]
+  - stream: notifications
+    level: INFO
+    from: -120
+    to: 60
+    count: 300
+    templates: [ "sent email template={n:1-9} to user_{n:10000-99999}" ]
+
+changes:
+  - { id: D-97, kind: DEPLOY, service: payments, at: -130, author: lee, summary: "payments 5.4.1: refund reason codes", ref: payments-service@b2d8f60 }
+  - { id: D-98, kind: DEPLOY, service: notifications, at: -20, author: tomas, summary: "notifications 1.42.1: unsubscribe link fix", ref: notifications-service@4c1e9a2 }
+  - id: C-418
+    kind: CONFIG
+    service: checkout-api
+    at: -15
+    author: tomas
+    summary: "checkout-api: show saved cards first (CHK-1190)"
+    ref: commerce-backend@0e6b5c1
+    before: "wallet.saved-cards-first: false"
+    after: "wallet.saved-cards-first: true"
+
+commits:
+  - repo: payments-service
+    sha: b2d8f60
+    parent: 9c3e1a4
+    at: -150
+    message: "Refund reason codes (PAY-221)"
+    diff: |
+      diff --git a/src/main/java/market/marlow/payments/refunds/RefundReason.java b/src/main/java/market/marlow/payments/refunds/RefundReason.java
+      @@ -3,3 +3,5 @@ public enum RefundReason {
+           DAMAGED,
+           MISSING_ITEM,
+      +    LATE_DELIVERY,
+      +    SUBSTITUTION_REFUSED,
+  - repo: notifications-service
+    sha: 4c1e9a2
+    parent: 71ab3e9
+    at: -35
+    message: "Fix the unsubscribe link in digest emails"
+    diff: |
+      diff --git a/templates/digest_v2.html b/templates/digest_v2.html
+      @@ -4,1 +4,1 @@
+      -<a href="{{unsubscribe}}">Unsubscribe</a>
+      +<a href="{{unsubscribe_url}}">Unsubscribe</a>
+  - repo: commerce-backend
+    sha: 0e6b5c1
+    parent: 4be1a7c
+    at: -25
+    message: "checkout: saved cards first in the wallet (CHK-1190)"
+    diff: |
+      diff --git a/deploy/config/checkout-api.yaml b/deploy/config/checkout-api.yaml
+      @@ -22,2 +22,2 @@ wallet:
+      -  saved-cards-first: false
+      +  saved-cards-first: true
+
+postIncident:
+  changes:
+    - id: C-419
+      kind: CONFIG
+      service: payments
+      at: 30
+      author: priya
+      summary: "payments: route all authorizations to HarbourPay while KestrelPay is degraded"
+      before: "psp.routing: kestrelpay=80,harbourpay=20"
+      after: "psp.routing: kestrelpay=0,harbourpay=100"
+  commits:
+    - repo: postmortems
+      sha: 0d4a7e8
+      parent: 2f9c0a7
+      at: 55
+      message: "Postmortem: checkout 502s (KestrelPay acquirer outage)"
+      diff: |
+        diff --git a/2026/payments-provider.md b/2026/payments-provider.md
+        new file mode 100644
+        @@ -0,0 +1,3 @@
+        +# Checkout 502s during KestrelPay's acquirer outage
+        +Cause: external. KestrelPay answered 503 to ~45% of authorizations from T-7; HarbourPay was healthy.
+        +Fix: C-419 routed all traffic to HarbourPay at T+30. Follow-up: fail over automatically on PSP health.
+  logs:
+    - stream: payments
+      level: INFO
+      from: 30
+      to: 30
+      count: 1
+      templates: [ "config reloaded: psp.routing kestrelpay=0 harbourpay=100" ]

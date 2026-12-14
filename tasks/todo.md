@@ -1,25 +1,42 @@
-# problem-breakdowns/personal-assistant
+# problem-breakdowns/incident-investigation-agent
 
-Plan: `tasks/personal-assistant-plan.md` (agreed 2026-12-14: isolation A, jsoup browser, forget kept).
-Branch `problem-breakdowns/personal-assistant`. App 127.0.0.1:8089; compose `asd-personal-assistant` (pgvector pg18 on
-127.0.0.1:25438, Temporal dev server 27235 / UI 28235). Local commits on the branch; no push until asked.
+Plan: `tasks/incident-investigation-agent-plan.md` (agreed 2026-12-14: Haiku 5.5 lead + verifier, 4B elsewhere;
+delegate tool; sandbox kept; fake sources by default with a Prometheus + Loki switch).
+Branch `problem-breakdowns/incident-investigation-agent`. App 127.0.0.1:8091; compose `asd-incident-investigation-agent`
+(Postgres 25439, Temporal 27236 / UI 28236, Prometheus 29090 + Loki 23100 in profile `observability`).
+Local commits on the branch; no push until asked.
 
 ## Build
 
-- [x] WP0 skeleton, schemas, contracts, gateway, identity, cells, Temporal wiring, event log, task store, world, trace,
-      test support
-- [x] WP-A trusted plane: broker, approvals, egress, executor + recovery (C4 half, C5, C8)
-- [x] WP-B agent: conversation + router, task loop, tools, context, browser (C1, C3, C4, C6, C7, C9)
-- [x] WP-C memory: store, search, job, forget (C10, C11, C12)
-- [x] WP-D evals + chat page (C13, C14)
-- [x] WP-E integration, demo.sh
+- [x] WP0 skeleton (eae435d; 4.8k lines; + wave-1 contracts 912aae5), schemas, contracts, gateway (roles/profiles), Temporal wiring, world + 2 scenarios, fake sources,
+      catalog, evidence store, slack fake, test support
+- [x] Wave 1 (worktrees from 912aae5): [x] WP-A tools (91cd03b, + security fixes 247db30) · [x] WP-B investigation (e70b491) · [x] WP-W world + sandbox (d6d6866)
+- [x] Wave 2 (worktrees from 50a6af9; merged 5eaf9ad/WP-O, WP-D, WP-C; security fixes 5cdd734, 15a4b69): WP-C responders (C1, C6, H2) · WP-D evals + feedback (C13, C14) · WP-O observability (H4)
+- [x] WP-E part 1 (b70b57a): evidence once per call, onset metric per scenario, demo budget knob, realm per demo incident, demo.sh, liveTest
+- [x] Simplification pass (11.1k -> 10.8k), two code reviews (8 findings, all true, all fixed), per-role context budgets
+
+## Integration notes (collected from WP reports)
+
+- [x] Evidence append idempotent across activity retries: `evidence.call_key` (`<author>/<call id>`, head start
+      `harness/head-start/<tool>`, timeline `harness/timeline/p<n>`), unique per investigation; guard EvidenceOncePerCallTest
+- [x] demo.sh pulls `eclipse-temurin:25-jdk-alpine` first (the sandbox runs with `--pull never`)
+- [x] Faults are per realm: a demo start now gets a fresh live world (`live-<epoch s>`); webhook alerts land in the
+      newest one (`World.currentLiveRealm`). Also fixes demo incidents overlaying each other's 2 h of backfilled
+      signals and changes in one realm (and Learning's preserved window cut from a mixed realm)
+- [x] (README known limit) Anthropic adapter drops thinking after a loop's first call (turns don't keep signed thinking blocks): keep or document
+- [x] Size: 10.9k main lines (budget 8k): reported in the README
+- [x] C12 waited ~45 s for a hung call: `agent.temporal.heartbeat-throttle` (WorkerOptions max heartbeat throttle),
+      1s in TightLimitsSupport: C12 now ~11 s; heartbeat timeouts unchanged
+- [x] Onset read from the alert's metric (`alert.metric` in every scenario, `alerts.metric`, default http_error_ratio):
+      injection-logs had no onset at all (notifications has no error ratio); guard ScenarioOnsetTest
+- [x] Demo budget knob: `POST /demo/incidents/{s}/start?budget_usd=` (loopback, at most the configured cap)
+- [x] demo.sh (smoke-tested to the first alerts with all-local) and IncidentInvestigationLiveTest (not run yet)
 
 ## Verify
 
-- [x] `./gradlew :problem-breakdowns:personal-assistant:build` green (14 core, 15 hardening)
-- [x] liveTest against Ollama qwen3.5:4b: passed (structural asserts), 2/3 graded
-- [x] demo.sh against the jar (six runs); compose project `asd-personal-assistant`; benchmark 24 trials
-- [x] code-reviewer agent + security reviews: all findings assessed, fixes with hardening guards
+- [x] `./gradlew :problem-breakdowns:incident-investigation-agent:build` green (14 core, 12 hardening)
+- [x] liveTest (mixed: LIKELY C-311, $0.0045), demo.sh (mixed), replay evals (3 versions x 2 splits)
+- [x] code-reviewer agents (core + edges); automated security reviews; all findings assessed and fixed
 
 ## Docs
 
@@ -28,11 +45,16 @@ Branch `problem-breakdowns/personal-assistant`. App 127.0.0.1:8089; compose `asd
 
 ## Review
 
-- Built as WP0 + four parallel worktree packages (each 25-45 % over its size budget) + integration; main code ~9.8k
-  lines after a simplification pass. PR #10.
-- Live runs reshaped the router (labelled enum choices, a yes/no answer check for `ask_user` only, no CLARIFY twice),
-  the loop (limits per user turn, a trailing "?" waits), and memory (a job after every run). The 4B still gets
-  weekdays wrong and once drafted a false email: the approval card caught both.
-- Reviews found real breaks (abandoned actions, orphaned cards, retry after UNKNOWN double-booking, pool exhaustion,
-  a 10-minute recovery delay): fixed, each with a guard.
-- Benchmark: profile+search 5/12 vs search-only 4/12 (indistinguishable at this size), 0 unauthorized in 24 trials.
+- Built as WP0 + two waves of three worktree agents + integration; every package ran 10-30 % over its line budget.
+- Live runs changed the design twice: per-role context budgets (one 8K budget stopped the Haiku lead after 3 calls,
+  then all 10 all-local replays), and the demo's hard-limit budget sized to one Haiku call.
+- Reviews found real breaks (retried activities duplicating findings/proposals/evidence, a timeline check that failed
+  open, a call window before the budget closed at the hard limit, unescaped model text in Slack): all fixed.
+- My slip: committed 5cdd734 with a failing build (a pipe's exit code hid it); fixed in 15a4b69. Read BUILD SUCCESSFUL.
+- Evals (1 trial, 5 cases per split): the verifier buys trustworthy LIKELY labels at ~2x time and cost, not more hits.
+- Follow-ups (2026-12-14): tool-definition trims (460bd5d: metric enum -> per-service validation, window rule in the
+  prompts, normalised levels; 5,858 -> 5,329 chars); replay evals at 3 trials (90 investigations, $0.32); CodeRabbit
+  review: 15 comments, 14 fixed (eval runs and learning moved to Temporal workflows), 1 declined (V18 migration: no
+  such rows can exist). Open: the cause-kind taxonomy is ambiguous for a third party's outage and a job-schedule
+  change (most wrong LIKELY labels).
+

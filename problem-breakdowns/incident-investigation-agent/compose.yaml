@@ -1,0 +1,93 @@
+# Local infrastructure for the incident-investigation-agent module only.
+#   docker compose -f problem-breakdowns/incident-investigation-agent/compose.yaml up -d
+#   docker compose -f problem-breakdowns/incident-investigation-agent/compose.yaml down -v
+# `./gradlew :problem-breakdowns:incident-investigation-agent:bootRun` starts it automatically, with the profile
+# named by AGENT_SOURCES (fake: postgres + temporal; observability: also Prometheus and Loki).
+# Tests do NOT use this file: they use Testcontainers Postgres with the same image tag and Temporal's in-memory test
+# server (the restart test: the dev server image below, in a container).
+name: asd-incident-investigation-agent
+
+services:
+  # The app's records (alerts, investigations, budgets, evidence, findings, reports, notes, evals) in schema public,
+  # and the fake world Marlow Market runs in (metrics, errors, logs, changes, code, Slack) in schema `world`.
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: incidents
+      POSTGRES_USER: incidents
+      POSTGRES_PASSWORD: incidents
+    ports:
+      # 25439: the repo's "prefix with 2" rule. This repo has 25432-25438; engineering-with-spring-boot uses 5432 and
+      # 5442-5454.
+      - "127.0.0.1:25439:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U incidents -d incidents"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Temporal's dev server: frontend, history, matching and the UI in one process, state in one SQLite file on the
+  # named volume, so a running investigation survives a restart of this container. Production runs a cluster.
+  temporal:
+    image: temporalio/temporal:1.10.2   # Temporal CLI 1.10.2, embeds Temporal Server 1.32.3
+    # The image runs as uid 1000 and has no /data: the volume goes on the user's home (agents-and-harnesses, WP0).
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    volumes:
+      - temporal:/home/temporal
+    ports:
+      - "127.0.0.1:27236:7233"   # gRPC frontend (the app). This repo: 27233-27235; the sibling repo: 7233, 7243
+      - "127.0.0.1:28236:8233"   # web UI, http://127.0.0.1:28236. This repo: 28233-28235; the sibling repo: 8233, 8243
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "namespace", "describe", "--namespace", "default"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    labels:
+      # Spring Boot has no service connection for Temporal: Workers waits for the frontend itself.
+      org.springframework.boot.ignore: true
+
+  # ── Observability mode (AGENT_SOURCES=observability) ─────────────────────────────────────────────────────────────
+  # Metrics and logs come from Prometheus and Loki instead of the fake tables: the app pushes the live realm's samples
+  # and lines as they come due (sources.observability.ObservabilityLoader) and reads them back with each system's own
+  # query API. Ports checked on 2026-12-14 against every compose file in both repos (the sibling repo has 9090-9096,
+  # no 29090 or 23100).
+
+  # Prometheus scrapes nothing here: it takes OTLP pushes. Overriding `command` repeats the image's own two flags.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [observability]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
+              "--web.enable-otlp-receiver"]
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro   # out_of_order_time_window: 3h
+      - prometheus:/prometheus
+    ports:
+      - "127.0.0.1:29090:9090"   # http://127.0.0.1:29090 (graph UI)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    labels:
+      org.springframework.boot.ignore: true   # no service connection: the loader waits by retrying
+
+  # Loki's image is distroless (no shell for a healthcheck) and takes ~15 s to answer /ready: the loader retries
+  # until it does, and a read before then answers UNAVAILABLE.
+  loki:
+    image: grafana/loki:3.7.11
+    profiles: [observability]
+    volumes:
+      - ./observability/loki.yaml:/etc/loki/local-config.yaml:ro   # the image's file, usage reporting off
+      - loki:/loki
+    ports:
+      - "127.0.0.1:23100:3100"   # http://127.0.0.1:23100/ready
+    labels:
+      org.springframework.boot.ignore: true
+
+volumes:
+  pgdata:
+  temporal:
+  prometheus:
+  loki:

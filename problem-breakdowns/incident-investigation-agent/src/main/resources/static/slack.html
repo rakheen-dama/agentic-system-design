@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marlow Market incidents (fake Slack)</title>
+<style>
+  :root {
+    --paper: #F4F3F0; --ink: #1F2430; --plum: #5B3E66; --plum-soft: #EEE7F1; --steel: #7F8794;
+    --line: #DAD7D1; --green: #3F7A57; --amber: #B7791F; --rust: #A8432F;
+    --font: "Avenir Next", "Segoe UI", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font); }
+  header { padding: 16px 24px 8px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 21px; font-weight: 600; }
+  header p { margin: 0; color: var(--steel); font-size: 14px; }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 0 24px 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  aside, section { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  h2 { margin: 0; padding: 10px 14px; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--line);
+       color: var(--steel); text-transform: uppercase; letter-spacing: .04em; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li button { all: unset; display: block; width: 100%; padding: 8px 14px; cursor: pointer; }
+  li button:hover, li button[aria-current="true"] { background: var(--plum-soft); }
+  li button:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid var(--amber); outline-offset: -2px; }
+  .thread-title { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { color: var(--steel); font-size: 13px; }
+  .badge { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 12px; font-weight: 600;
+           background: var(--plum-soft); color: var(--plum); }
+  .badge.LIKELY { background: #E3F0E7; color: var(--green); }
+  .badge.SUSPECTED, .badge.UNRESOLVED { background: #FBF0DC; color: var(--amber); }
+  .badge.INCOMPLETE { background: #F6E3DE; color: var(--rust); }
+  #messages { padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 40vh; }
+  .msg { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; }
+  .msg.FINAL { border-left-color: var(--plum); }
+  .msg .text { white-space: pre-wrap; }
+  .msg .who { font-weight: 600; margin-right: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 6px; background: #FAFAF8;
+          padding: 2px 7px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+          white-space: nowrap; }
+  #evidence { border-top: 1px solid var(--line); padding: 12px 16px; display: none; }
+  #evidence pre { font: 12px/1.45 var(--mono); white-space: pre-wrap; background: #FAFAF8; padding: 10px;
+                  border-radius: 8px; max-height: 50vh; overflow: auto; margin: 6px 0 0; }
+  #responders { border-top: 1px solid var(--line); padding: 12px 16px; display: none; gap: 18px;
+                grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { #responders { grid-template-columns: 1fr; } }
+  form { display: flex; flex-direction: column; gap: 6px; }
+  form h3 { margin: 0 0 2px; font-size: 15px; }
+  input, select, textarea, button { font: inherit; border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px;
+                                    background: #fff; color: var(--ink); }
+  button { cursor: pointer; }
+  button.primary { background: var(--plum); border-color: var(--plum); color: #fff; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .result { font-size: 13px; color: var(--steel); min-height: 1.2em; }
+  .result.error { color: var(--rust); }
+  .empty { color: var(--steel); padding: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Marlow Market · incidents</h1>
+  <p>A fake Slack: the investigation agent's threads, as responders see them. Polls every 2 s.</p>
+</header>
+<main>
+  <aside>
+    <h2>Channels</h2>
+    <ul id="channels"><li class="empty">No messages yet. Start a demo incident.</li></ul>
+    <h2>Threads</h2>
+    <ul id="threads"></ul>
+  </aside>
+  <section aria-live="polite">
+    <h2 id="thread-title">Thread</h2>
+    <div id="messages"><p class="empty">Pick a thread.</p></div>
+    <div id="evidence">
+      <div class="row"><strong id="evidence-title"></strong><button id="evidence-close" type="button">Close</button></div>
+      <div class="meta" id="evidence-meta"></div>
+      <pre id="evidence-body"></pre>
+    </div>
+    <div id="responders">
+      <form id="rate">
+        <h3>Was the report useful?</h3>
+        <label>Your name <input name="responder" value="Priya" required></label>
+        <label>Comment <textarea name="comment" rows="2"></textarea></label>
+        <div class="row">
+          <button type="submit" value="HELPFUL" class="primary">Helpful</button>
+          <button type="submit" value="UNHELPFUL">Unhelpful</button>
+        </div>
+        <div class="result" id="rate-result"></div>
+      </form>
+      <form id="confirm">
+        <h3>Confirm the cause</h3>
+        <div class="row">
+          <select name="cause_kind" aria-label="Cause kind">
+            <option>DEPLOY</option><option>CONFIG_CHANGE</option><option>FLAG_CHANGE</option><option>JOB</option>
+            <option>DEPENDENCY_FAILURE</option><option>RESOURCE_EXHAUSTION</option><option>EXTERNAL</option>
+          </select>
+          <select name="service" aria-label="Service">
+            <option>checkout-api</option><option>payments</option><option>orders</option><option>inventory</option>
+            <option>orders-db</option><option>search</option><option>ranking</option><option>notifications</option>
+          </select>
+          <input name="change_id" placeholder="Change id (C-311)" size="14" aria-label="Change id">
+        </div>
+        <label>What happened <textarea name="statement" rows="2" required></textarea></label>
+        <label>Confirmed by <input name="confirmed_by" value="Priya" required></label>
+        <button type="submit" class="primary">Confirm cause</button>
+        <div class="result" id="confirm-result"></div>
+      </form>
+    </div>
+  </section>
+</main>
+<script src="slack.js"></script>
+</body>
+</html>

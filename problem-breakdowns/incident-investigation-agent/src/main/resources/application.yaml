@@ -1,0 +1,155 @@
+server:
+  address: 127.0.0.1            # loopback only: the demo endpoints start incidents and break sources
+  port: 8091                    # this repo: 8081, 8082, 8084 (archived), 8085-8089; sibling repo: 8080, 8083, 8090, 8180
+
+spring:
+  application:
+    name: incident-investigation-agent
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-incident-investigation-agent)
+      profiles:
+        active: ${AGENT_SOURCES:fake}   # observability also starts Prometheus and Loki
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:25439/incidents
+    username: incidents
+    password: incidents
+  flyway:
+    locations: classpath:db/migration
+
+agent:
+  temporal:
+    target: 127.0.0.1:27236     # compose service `temporal` (the dev server's gRPC frontend)
+    namespace: default          # the dev server creates it
+    workers-enabled: true
+    startup-timeout: 2m
+    # heartbeat-throttle: 1s    # unset: the SDK sends an activity's heartbeats at most every 0.8 x its timeout (24 s)
+
+  # Which model plays each role (the lesson's "match the model to the task"). This module reads AGENT_MODEL_PROFILE
+  # and ignores AGENT_MODEL_PROVIDER. A profile that sends a role to Anthropic needs ANTHROPIC_API_KEY (or
+  # ANTHROPIC_AUTH_TOKEN): without one the app refuses to start. Nothing falls back silently.
+  model:
+    profile: ${AGENT_MODEL_PROFILE:mixed}
+    profiles:
+      # Claude Haiku 5.5 leads and verifies (judgment over many tools); the local 4B works the narrow jobs.
+      # A role may set context-window, compact-at, compact-to, reply-tokens (unset: agent.context). The 8K budget is
+      # the Mac's memory limit for the local model; Haiku is remote, and 32K still makes a long investigation compact.
+      mixed:
+        lead:       { provider: anthropic, model: claude-haiku-5-5, think: true, effort: low,
+                      context-window: 32768, compact-at: 20000, compact-to: 12000, reply-tokens: 2048 }
+        verifier:   { provider: anthropic, model: claude-haiku-5-5, think: true, effort: medium,
+                      context-window: 32768, compact-at: 20000, compact-to: 12000, reply-tokens: 2048 }
+        subagent:   { provider: ollama, model: "qwen3.5:4b", think: false }
+        summarizer: { provider: ollama, model: "qwen3.5:4b", think: false }
+        notes:      { provider: ollama, model: "qwen3.5:4b", think: false }
+      # Every role on the local 4B: the laptop-only run, and the evals' third version.
+      # The lead's and verifier's fixed prefix (12 tool definitions ~3k tokens, system prompt, head start) is ~4.7k:
+      # in an 8K budget one turn of results left no room even after compaction (all 10 replays, 2026-12-14). Ollama
+      # 0.40's MLX runner ignores num_ctx (CLAUDE.md), so 16K is the harness's budget, not more memory on the Mac.
+      all-local:
+        lead:       { provider: ollama, model: "qwen3.5:4b", think: false,
+                      context-window: 16384, compact-at: 10000, compact-to: 6000 }
+        verifier:   { provider: ollama, model: "qwen3.5:4b", think: false,
+                      context-window: 16384, compact-at: 10000, compact-to: 6000 }
+        subagent:   { provider: ollama, model: "qwen3.5:4b", think: false }
+        summarizer: { provider: ollama, model: "qwen3.5:4b", think: false }
+        notes:      { provider: ollama, model: "qwen3.5:4b", think: false }
+      # Tests and CI: every role answers from a script, never a real model.
+      scripted:
+        lead:       { provider: scripted, model: scripted }
+        verifier:   { provider: scripted, model: scripted }
+        subagent:   { provider: scripted, model: scripted }
+        summarizer: { provider: scripted, model: scripted }
+        notes:      { provider: scripted, model: scripted }
+    # The verifier step runs (a version flag, frozen on the investigation at intake).
+    verifier: true
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  connect-timeout: 5s
+  response-timeout: 3m
+  # Retries in the gateway, for calls that failed before the model ran (429, 5xx, connection refused).
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so the local model carries a shadow price
+  # (Claude Haiku 5.5's rates for prompts up to 100K tokens, as in the other modules) to make costs concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+
+  # Where investigations read metrics and logs: fake (tables in schema world) or observability (Prometheus + Loki).
+  # Errors, changes and code are fake in both modes; evals always replay frozen fake snapshots.
+  sources:
+    mode: ${AGENT_SOURCES:fake}
+    # Observability mode only: compose services `prometheus` and `loki` (profile observability).
+    prometheus-url: ${PROMETHEUS_URL:http://127.0.0.1:29090}
+    loki-url: ${LOKI_URL:http://127.0.0.1:23100}
+    timeout: 10s                # one HTTP call; a slower answer is UNAVAILABLE, never empty
+    feed-every: 5s              # the incident keeps happening: rows that came due are pushed this often
+
+  # The harness's limits on one investigation (the lesson's caps on time, money and steps).
+  limits:
+    soft-time: 6m               # no new leads after this; the lead concludes with what it has
+    hard-time: 8m               # cancel, close the budget, report from saved findings without another model call
+    budget-usd: ${AGENT_BUDGET_USD:0.10}   # laptop stand-in for the lesson's $20 cap
+    soft-budget-fraction: 0.8   # past 80 % of the budget: the soft limit
+    max-model-calls: 60         # counted on the budget row, every role included
+    max-lead-steps: 20
+    max-sub-steps: 8
+    repair-limit: 3             # malformed or refused tool calls in a row
+    max-leads-per-round: 3
+    max-rounds: 2
+    max-verify-rounds: 2
+
+  # agent.notifications (not agent.notify: a record component can't be named notify, Object.notify() exists)
+  notifications:
+    update-interval: 30s        # how often the update loop asks whether findings changed
+    heartbeat: 3m               # a "still investigating" line without a model call
+
+  context:                      # the default budget per role (a profile's role entry may override the four sizes)
+    context-window: 8192        # Ollama's num_ctx, and what the harness budgets
+    compact-at: 5000            # compaction starts above this many input tokens...
+    compact-to: 3000            # ...and brings the context below this (hysteresis: not every turn compacts)
+    result-tokens: 600          # the cap on one tool result
+    reply-tokens: 1024          # output room one call reserves (thinking included)
+
+  intake:
+    # HMAC-SHA256 key for X-Alert-Signature. Blank: a random key per start (only the demo, which reads it in-process,
+    # can sign). Never logged, never committed.
+    hmac-secret: ${ALERT_WEBHOOK_SECRET:}
+    correlation-window: 15m
+
+  sandbox:
+    image: eclipse-temurin:25-jdk-alpine
+    time-limit: 60s
+    worker-enabled: true        # the `sandbox` queue's worker: the only one that runs Docker
+
+  world:
+    seed: true                  # load the catalog and the credentials on start
+    today: ${AGENT_WORLD_TODAY:}   # blank: the clock's time; tests pin it (an ISO instant)
+
+logging:
+  level:
+    llm.calls: INFO
+    harness: INFO
+    io.temporal: WARN

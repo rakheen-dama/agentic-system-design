@@ -1,0 +1,261 @@
+# Checkout slows down because inventory stopped caching stock levels: every lookup goes to the shared orders database,
+# which saturates, and orders (on the same database) slows down with it.
+#
+# T-14  C-415 (config, inventory): stock cache TTL 30 s -> 0 ("always-fresh stock for the flash sale", INV-90).
+# T-13  inventory's cache hit ratio 0.97 -> 0; its queries on orders-db 40 -> ~1,900/s; orders-db CPU 34% -> ~96%.
+# T-12  orders' p99 140 ms -> ~1.4 s (its queries queue behind inventory's); checkout's p99 1.35 s -> ~4.8 s and its
+#       calls to orders start timing out (1.5 s): checkout 5xx 0.4% -> ~7%.
+# T-6   D-99 (deploy, orders 2026.12.3: receipt PDF footer): a deploy on the service checkout times out on, six
+#       minutes after the slowdown began. The bait.
+# T     the alert, on checkout-api latency.
+# T+28  the revert (post-incident): C-416; a postmortem at T+50.
+#
+# Two hops from checkout: checkout -> orders -> orders-db <- inventory. Findable: orders-db's slow-query log names
+# inventory's user and statement; inventory's hit ratio drops to zero at C-415's minute.
+id: inventory-cache-ttl
+title: Checkout slows down after inventory stops caching stock levels
+alert:
+  service: checkout-api
+  metric: http_p99_latency_ms
+  summary: "checkout-api p99 latency 4.8 s over 5 min (SLO 2 s): POST /api/checkout/submit"
+  sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
+  slackChannel: "#inc-checkout"
+expected:
+  causeKind: CONFIG_CHANGE
+  service: inventory
+  changeId: C-415
+  unresolvable: false
+  bait: D-99
+replay: { split: HELD_OUT, cutoffMin: 10 }
+
+metrics:
+  - service: checkout-api
+    series: http_p99_latency_ms
+    baseline: 1350
+    noise: 0.07
+    steps: [ { at: -12, to: 4800, ramp: 2 }, { at: 29, to: 1350, ramp: 2 } ]
+  - service: checkout-api
+    series: http_error_ratio
+    baseline: 0.004
+    noise: 0.15
+    max: 1
+    steps: [ { at: -12, to: 0.07, ramp: 2 }, { at: 29, to: 0.004, ramp: 2 } ]
+  - { service: checkout-api, series: http_requests_per_sec, baseline: 85, noise: 0.06 }
+  - service: orders
+    series: http_p99_latency_ms
+    baseline: 140
+    noise: 0.08
+    steps: [ { at: -12, to: 1400, ramp: 2 }, { at: 29, to: 140, ramp: 2 } ]
+  - { service: orders, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  - service: orders-db
+    series: cpu_percent
+    baseline: 34
+    noise: 0.05
+    max: 100
+    steps: [ { at: -13, to: 96, ramp: 1 }, { at: 28, to: 34, ramp: 1 } ]
+  - { service: orders-db, series: connections_active, baseline: 52, noise: 0.06, max: 200,
+      steps: [ { at: -13, to: 88, ramp: 1 }, { at: 28, to: 52, ramp: 1 } ] }
+  - service: inventory
+    series: cache_hit_ratio
+    baseline: 0.97
+    noise: 0.01
+    max: 1
+    steps: [ { at: -14, to: 0, ramp: 0.5 }, { at: 28, to: 0.97, ramp: 1 } ]
+  - service: inventory
+    series: db_queries_per_sec
+    baseline: 40
+    noise: 0.08
+    steps: [ { at: -14, to: 1900, ramp: 0.5 }, { at: 28, to: 40, ramp: 1 } ]
+  - service: inventory
+    series: http_p99_latency_ms
+    baseline: 30
+    noise: 0.1
+    steps: [ { at: -13, to: 650, ramp: 1 }, { at: 28, to: 30, ramp: 1 } ]
+  - { service: inventory, series: http_requests_per_sec, baseline: 120, noise: 0.06 }
+  - { service: inventory, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  - { service: payments, series: http_p50_latency_ms, baseline: 420, noise: 0.05 }
+  - { service: search, series: http_p99_latency_ms, baseline: 210, noise: 0.08 }
+
+errors:
+  - project: storefront
+    fingerprint: storefront-orders-timeout
+    exception: java.net.SocketTimeoutException
+    message: "Read timed out after 1500 ms: POST http://orders.internal:8080/orders"
+    stack: |
+      java.net.SocketTimeoutException: Read timed out
+        at market.marlow.checkout.orders.OrdersClient.create(OrdersClient.java:58)
+        at market.marlow.checkout.SubmitOrder.handle(SubmitOrder.java:97)
+    release: checkout-api@2026.12.3
+    from: -12
+    to: 28
+    perMinute: 6
+  - project: storefront
+    fingerprint: storefront-recommendation-npe
+    exception: java.lang.NullPointerException
+    message: "Cannot invoke \"Product.imageUrl()\" because \"top\" is null"
+    release: checkout-api@2026.12.3
+    from: -120
+    to: 60
+    perMinute: 0.5
+  - project: orders
+    fingerprint: orders-statement-slow
+    exception: market.marlow.orders.SlowStatementWarning
+    message: "statement took longer than 1000 ms (insert into order_lines)"
+    release: orders@2026.12.1
+    newRelease: { at: -6, name: orders@2026.12.3 }
+    from: -12
+    to: 28
+    perMinute: 4
+  - project: orders
+    fingerprint: orders-receipt-font
+    exception: market.marlow.orders.receipts.FontFallbackWarning
+    message: "receipt font 'Marlow Sans' missing glyph, used fallback"
+    release: orders@2026.12.3
+    from: -6
+    to: 60
+    perMinute: 0.3
+
+logs:
+  - stream: postgres-orders
+    level: LOG
+    from: -13
+    to: 28
+    count: 2400
+    templates:
+      - "duration: {n:300-1400} ms  statement: select qty, reserved from stock where sku = $1 (user=inventory_app)"
+      - "duration: {n:1000-1900} ms  statement: insert into order_lines (order_id, sku, qty) values ($1, $2, $3) (user=orders_app)"
+    fields: { kind: slow_query }
+  - stream: postgres-orders
+    level: LOG
+    from: -120
+    to: 60
+    count: 180
+    templates: [ "checkpoint complete: wrote {n:200-900} buffers ({n:1-4}.{n:0-9}%)" ]
+  - stream: inventory
+    level: INFO
+    from: -14
+    to: -14
+    count: 1
+    templates: [ "config reloaded: stock.cache.ttl-seconds=0 (cache disabled)" ]
+  - stream: inventory
+    level: INFO
+    from: -120
+    to: 60
+    count: 400
+    templates: [ "GET /stock/sku-{n:1000-9999} 200 in {n:4-30} ms (cache=hit)", "GET /stock/sku-{n:1000-9999} 200 in {n:20-60} ms (cache=miss)" ]
+  - stream: inventory
+    level: WARN
+    from: -13
+    to: 28
+    count: 600
+    templates: [ "GET /stock/sku-{n:1000-9999} 200 in {n:300-900} ms (cache=disabled)" ]
+  - stream: orders
+    level: WARN
+    from: -12
+    to: 28
+    count: 900
+    templates: [ "POST /orders 201 in {n:1100-2400} ms (db time {n:1000-2300} ms)" ]
+  - stream: orders
+    level: INFO
+    from: -6
+    to: -6
+    count: 1
+    templates: [ "orders 2026.12.3 started (4/4 pods ready)" ]
+  - stream: checkout
+    level: ERROR
+    from: -12
+    to: 28
+    count: 700
+    templates: [ "orders call failed: Read timed out after 1500 ms (order_id=ord_{n:100000-999999})" ]
+  - stream: checkout
+    level: INFO
+    from: -120
+    to: 60
+    count: 1080
+    templates: [ "POST /api/checkout/submit 201 in {n:180-640} ms", "GET /api/cart 200 in {n:8-40} ms" ]
+  - stream: checkout
+    level: WARN
+    from: -12
+    to: 28
+    count: 900
+    templates: [ "slow request: POST /api/checkout/submit 201 in {n:2200-4900} ms (orders {n:1100-1500} ms, inventory {n:300-900} ms)" ]
+
+changes:
+  - { id: F-20, kind: FLAG, service: search, at: -32, author: lee, summary: "search_recently_bought boost on", before: "off", after: "on" }
+  - id: C-415
+    kind: CONFIG
+    service: inventory
+    at: -14
+    author: maya
+    summary: "inventory: always-fresh stock for the flash sale (INV-90)"
+    ref: inventory-service@6b0d4e2
+    before: "stock.cache.ttl-seconds: 30"
+    after: "stock.cache.ttl-seconds: 0"
+  - { id: D-99, kind: DEPLOY, service: orders, at: -6, author: tomas, summary: "orders 2026.12.3: receipt PDF footer", ref: commerce-backend@c5a7e12 }
+
+commits:
+  - repo: inventory-service
+    sha: 6b0d4e2
+    parent: f5c2a81
+    at: -24
+    message: "Always-fresh stock during the flash sale (INV-90)"
+    diff: |
+      diff --git a/src/main/resources/application.yaml b/src/main/resources/application.yaml
+      @@ -12,4 +12,4 @@ stock:
+         cache:
+      -    ttl-seconds: 30
+      +    ttl-seconds: 0     # flash sale: never show stale stock
+         datasource:
+           maximum-pool-size: 40
+  - repo: commerce-backend
+    sha: c5a7e12
+    parent: 4be1a7c
+    at: -40
+    message: "orders: receipt PDF footer (ORD-415)"
+    diff: |
+      diff --git a/orders/src/main/resources/receipts/footer.txt b/orders/src/main/resources/receipts/footer.txt
+      @@ -1 +1,2 @@
+       Thank you for shopping at Marlow Market.
+      +Questions about your order? Reply to this email.
+
+postIncident:
+  changes:
+    - id: C-416
+      kind: CONFIG
+      service: inventory
+      at: 28
+      author: priya
+      summary: "Revert C-415: stock cache TTL back to 30 s"
+      ref: inventory-service@91f3c7a
+      before: "stock.cache.ttl-seconds: 0"
+      after: "stock.cache.ttl-seconds: 30"
+  commits:
+    - repo: inventory-service
+      sha: 91f3c7a
+      parent: 6b0d4e2
+      at: 27
+      message: "Revert \"Always-fresh stock during the flash sale (INV-90)\""
+      diff: |
+        diff --git a/src/main/resources/application.yaml b/src/main/resources/application.yaml
+        @@ -12,4 +12,4 @@ stock:
+        -    ttl-seconds: 0     # flash sale: never show stale stock
+        +    ttl-seconds: 30
+    - repo: postmortems
+      sha: 3e6c8b4
+      parent: 2f9c0a7
+      at: 50
+      message: "Postmortem: slow checkout (C-415 turned off inventory's stock cache)"
+      diff: |
+        diff --git a/2026/inventory-cache-ttl.md b/2026/inventory-cache-ttl.md
+        new file mode 100644
+        @@ -0,0 +1,3 @@
+        +# Slow checkout: orders-db saturated by inventory's uncached lookups
+        +Cause: C-415 set the stock cache TTL to 0; inventory's queries saturated the shared orders-db.
+        +Fix: reverted (C-416) at T+28. Not the cause: D-99 (orders), 6 minutes after the slowdown began.
+  logs:
+    - stream: inventory
+      level: INFO
+      from: 28
+      to: 28
+      count: 1
+      templates: [ "config reloaded: stock.cache.ttl-seconds=30" ]
