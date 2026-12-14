@@ -214,7 +214,10 @@ step_isolation() {
 
 step_forget() {
   say "forget: gone from the profile, the notes and the index, and not learned again"
-  user maya POST /memory/forget '{"what": "visiting Seattle"}' | jq -c . | indent
+  local what; what=$(user maya GET /memory | jq -r '[.notes[] | select(.title | test("Seattle"; "i"))][0].title
+      // .notes[0].title // "Seattle"')
+  note "forgetting: $what"
+  user maya POST /memory/forget "$(jq -n --arg w "$what" '{what: $w}')" | jq -c . | indent
   memory maya
 }
 

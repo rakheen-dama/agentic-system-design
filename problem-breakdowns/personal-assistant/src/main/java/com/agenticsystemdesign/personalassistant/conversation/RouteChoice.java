@@ -64,13 +64,15 @@ public final class RouteChoice {
     /**
      * The smaller decision, asked first when the assistant's newest line is an open task's question: is this message
      * its answer? A yes/no a small model gets right far more often than "which of these tasks?" (seen live: the 4B
-     * routed the user's name, asked for by the dinner task, to a new task).
+     * routed the user's name, asked for by the dinner task, to a new task). Its limit, also seen live: a task that
+     * ends "anything else I can help with?" invites any request as an "answer", hence the prompt's rule.
      */
     public static List<Message> answersPrompt(String question, String message) {
         return List.of(Message.system("""
-                        You check whether a user's message answers the question the assistant just asked them. \
-                        Answer with JSON only: {"answers": true} or {"answers": false}. A message that asks for \
-                        something else, or changes the subject, is false."""),
+                        You check whether a user's message answers the question the assistant just asked them: \
+                        does it give the information the question asked for? Answer with JSON only: \
+                        {"answers": true} or {"answers": false}. A new request is false, even when the question \
+                        offered help ("anything else?"), and so is a change of subject."""),
                 Message.user("The assistant asked: " + question + "\nThe user's message: " + message));
     }
 
