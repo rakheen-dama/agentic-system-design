@@ -211,7 +211,9 @@ class TaskActivitiesImpl implements TaskActivities {
         }
         String summary = message != null ? message : store.history(taskId).getLast().message().content();
         status(taskId, TaskStatus.valueOf(status), summary, key);
-        if (TaskStatus.DONE.name().equals(status)) {
+        // Every run that ends teaches memory once (per task run): a run that ends with a question back still had
+        // things worth keeping ("I'm visiting Seattle next week").
+        if (TaskStatus.DONE.name().equals(status) || TaskStatus.WAITING_USER.name().equals(status)) {
             var memoryWorkflow = app.client().newWorkflowStub(MemoryWorkflow.class, WorkflowOptions.newBuilder()
                     .setWorkflowId(MemoryWorkflow.id(cell.userId())).setTaskQueue(cell.taskQueue()).build());
             var start = app.client().newSignalWithStartRequest();

@@ -3,11 +3,13 @@ package com.agenticsystemdesign.personalassistant.task;
 import java.util.Optional;
 
 /**
- * The harness's limits on one task run. Pure: the task workflow counts, this class decides.
+ * The harness's limits on one turn of a task: from a user message to the next. Pure: the task workflow counts, this
+ * class decides.
  *
  * <p>Guarantee: <b>a run ends</b>. It stops after {@code maxSteps} model calls, after {@code runTimeoutMillis} of
  * active time (model calls and tools; waiting on the user doesn't count), or after {@code repairLimit} failed calls in a
- * row (garbled, refused by the gate, or failed). The harness, not the model, writes what the user is told then.
+ * row (garbled, refused by the gate, or failed). A run that waits on a card can span several user messages; each
+ * message starts a new allowance ({@link #newTurn}), as seen live: "The dinner." hit a limit spent before it. The harness, not the model, writes what the user is told then.
  */
 public final class LoopGuard {
 
@@ -25,6 +27,13 @@ public final class LoopGuard {
         this.maxSteps = maxSteps;
         this.runTimeoutMillis = runTimeoutMillis;
         this.repairLimit = repairLimit;
+    }
+
+    /** The user wrote: a new allowance of steps, time and repairs. */
+    public void newTurn() {
+        steps = 0;
+        activeMillis = 0;
+        failuresInARow = 0;
     }
 
     public void stepped() {

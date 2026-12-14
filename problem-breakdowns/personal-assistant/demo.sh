@@ -94,16 +94,17 @@ calls() { # user: model calls, tokens and cost so far (the trace)
 
 step_up() {
   say "up: the app (Ollama $(curl -s localhost:11434/api/version | jq -r .version), model ${OLLAMA_MODEL:-qwen3.5:4b})"
-  docker compose -f "$MODULE/compose.yaml" up -d --wait >/dev/null
+  docker compose -f "$MODULE/compose.yaml" up -d --wait >/dev/null 2>&1
   if ! curl -s "$BASE/" >/dev/null; then
     (cd "$ROOT" && ./gradlew -q :problem-breakdowns:personal-assistant:bootJar)
     cp "$MODULE/build/libs/personal-assistant.jar" "$DEMO/app.jar" # a running jar must not be rewritten by a build
     local java; java=$(cd "$ROOT" && ./gradlew -q :problem-breakdowns:personal-assistant:printJavaLauncher)
     (cd "$DEMO" && AGENT_MODEL_PROVIDER=ollama AGENT_DEV_TOKENS=true AGENT_WORLD_TODAY=2026-12-14 \
         nohup "$java" -jar app.jar >app.log 2>&1 &)
-    until curl -s "$BASE/" >/dev/null; do sleep 1; done
   fi
   rm -f "$DEMO"/token-*
+  until curl -sf -X POST "$BASE/dev/token" -H 'content-type: application/json' \
+      -d '{"subject":"maya","role":"USER"}' >/dev/null 2>&1; do sleep 1; done # the seeder has made the cells
   note "compose project: $(docker compose -f "$MODULE/compose.yaml" ls -q 2>/dev/null | grep personal || true)"
   note "cells: $(psql assistant "select string_agg(user_id || ' -> ' || db_name || ' as ' || db_role, ', ') from cells")"
 }
@@ -147,7 +148,9 @@ step_saturday() {
   if [[ -n $old ]]; then
     note "approving the Friday card now (the user clicks an old card): $(jq -r .summary <<<"$old")"
     set -- $(card_line <<<"$old")
-    decide maya "$1" "$2" true 2>&1 | jq -r '"   -> \(.status // .title): \(.detail // .summary)"' || true
+    curl -sS -X POST "$BASE/approvals/$1" -H "Authorization: Bearer $(token maya USER)" \
+        -H 'content-type: application/json' -d "$(jq -n --arg h "$2" '{approve: true, bindingHash: $h}')" \
+        | jq -r '"   -> \(.status // .title): \(.detail // .summary)"' || true
   fi
   note "cards now:"
   cards maya | jq -r .summary | indent

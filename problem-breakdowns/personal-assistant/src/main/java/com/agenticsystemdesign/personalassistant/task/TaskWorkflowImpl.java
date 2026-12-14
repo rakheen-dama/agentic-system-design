@@ -262,6 +262,7 @@ public class TaskWorkflowImpl implements TaskWorkflow {
         fresh.forEach(m -> taken.add(m.seq()));
         records.takeMessages(taskId, run, fresh, List.copyOf(waiting.values()));
         waiting.clear();
+        guard.newTurn();
     }
 
     private boolean hasNewMessage() {
