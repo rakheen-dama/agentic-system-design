@@ -208,8 +208,9 @@ public class ReadTools {
         List<Relationship> usedBy = catalog.dependents(s.serviceId());
         String headline = "get_dependencies %s: depends on %d, %d depend on it".formatted(s.serviceId(), uses.size(),
                 usedBy.size());
-        String body = headline + "\ndepends on: " + Relationship.describe(uses, Relationship::target) + "\ndepended on by: "
-                + Relationship.describe(usedBy, Relationship::source) + "\nThe graph is what teams registered: it can miss an edge.";
+        String body = headline + "\ndepends on: " + Relationship.describe(uses, Relationship::target)
+                + "\ndepended on by: " + Relationship.describe(usedBy, Relationship::source)
+                + "\nThe graph is what teams registered: it can miss an edge.";
         return new ToolResult("catalog", query("service", s.serviceId()), null, null,
                 new Shaped(headline, body, false), "https://catalog.marlow.example/services/" + s.serviceId(), false);
     }

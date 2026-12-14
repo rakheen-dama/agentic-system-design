@@ -15,7 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * The investigation's evidence ({@code evidence}). Guarantees: only the harness appends (tools, the sandbox), nothing
  * is updated or deleted, seqs run 1, 2, 3 per investigation, and a call's result is saved once (a retried activity
  * gets the first attempt's row). Findings, leads, proposals, verdicts and updates cite evidence by composite foreign
- * key, so a conclusion can cite only this investigation's evidence; {@link #requireOwned} says so before the insert,
+ * key, so a conclusion can cite only this investigation's evidence; {@link #missing} names strangers before the insert,
  * with a message the model can act on.
  *
  * <p>The next seq is taken under the investigation row's lock, so parallel subagents appending at once get 1, 2, 3 in
@@ -81,17 +81,14 @@ public class EvidenceStore {
                 .param("i", investigationId).query(EvidenceStore::evidence).list();
     }
 
-    /** @throws UnknownEvidenceException naming every seq this investigation doesn't have */
-    public void requireOwned(String investigationId, Collection<Integer> seqs) {
+    /** The seqs this investigation has no evidence for, in order (empty when it owns them all). */
+    public List<Integer> missing(String investigationId, Collection<Integer> seqs) {
         if (seqs.isEmpty()) {
-            return;
+            return List.of();
         }
         List<Integer> found = jdbc.sql("select seq from evidence where investigation_id = :i and seq in (:s)")
                 .param("i", investigationId).param("s", List.copyOf(seqs)).query(Integer.class).list();
-        List<Integer> missing = seqs.stream().filter(s -> !found.contains(s)).distinct().sorted().toList();
-        if (!missing.isEmpty()) {
-            throw new UnknownEvidenceException(investigationId, missing);
-        }
+        return seqs.stream().filter(s -> !found.contains(s)).distinct().sorted().toList();
     }
 
     private static Evidence evidence(ResultSet rs, int n) throws SQLException {

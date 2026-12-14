@@ -18,7 +18,7 @@ import java.util.function.Function;
 public final class ModelRoutes {
 
     /** One role's adapter and how the profile says to run it. */
-    public record Route(Role role, ModelAdapter adapter, boolean think, String effort) { }
+    public record Route(ModelAdapter adapter, boolean think, String effort) { }
 
     private final String profile;
     private final Map<String, Map<Role, Route>> routes;
@@ -64,7 +64,7 @@ public final class ModelRoutes {
                     throw new IllegalStateException("Model profile '" + name + "' has no entry for role "
                             + role.key());
                 }
-                roles.put(role, new Route(role, adapterFor.apply(m), m.think(), m.effort()));
+                roles.put(role, new Route(adapterFor.apply(m), m.think(), m.effort()));
             }
             routes.put(name, roles);
         });

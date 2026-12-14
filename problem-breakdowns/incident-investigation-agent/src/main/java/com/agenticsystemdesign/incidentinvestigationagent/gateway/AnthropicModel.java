@@ -161,7 +161,8 @@ public class AnthropicModel implements ModelAdapter {
         for (ToolCall c : m.toolCalls()) {
             BetaToolUseBlockParam.Input.Builder input = BetaToolUseBlockParam.Input.builder();
             // a garbled call replayed in the history goes back empty: its error result follows it
-            c.argumentsObject().map(this::map).orElse(Map.of()).forEach((k, v) -> input.putAdditionalProperty(k, JsonValue.from(v)));
+            c.argumentsObject().map(this::map).orElse(Map.of())
+                    .forEach((k, v) -> input.putAdditionalProperty(k, JsonValue.from(v)));
             out.add(BetaContentBlockParam.ofToolUse(BetaToolUseBlockParam.builder()
                     .id(c.id()).name(c.name()).input(input.build()).build()));
         }

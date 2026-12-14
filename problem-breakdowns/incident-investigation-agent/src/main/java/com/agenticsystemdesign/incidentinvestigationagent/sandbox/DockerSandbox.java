@@ -44,7 +44,7 @@ import org.springframework.stereotype.Component;
  * hosts of their own (the {@code sandbox} task queue's workers).
  */
 @Component
-public class DockerSandbox implements Sandbox {
+public class DockerSandbox {
 
     static final String LABEL = "asd.incident.experiment";
     private static final Logger log = LoggerFactory.getLogger("harness");
@@ -58,7 +58,6 @@ public class DockerSandbox implements Sandbox {
         this.limit = properties.sandbox().timeLimit();
     }
 
-    @Override
     public ExperimentResult run(ExperimentJob job) {
         String unavailable = unavailable();
         if (unavailable != null) {

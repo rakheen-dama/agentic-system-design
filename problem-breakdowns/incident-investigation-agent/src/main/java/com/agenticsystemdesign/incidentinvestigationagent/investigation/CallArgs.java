@@ -2,7 +2,6 @@ package com.agenticsystemdesign.incidentinvestigationagent.investigation;
 
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.Evidence;
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceStore;
-import com.agenticsystemdesign.incidentinvestigationagent.evidence.UnknownEvidenceException;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
 import java.util.ArrayList;
@@ -85,11 +84,10 @@ public final class CallArgs {
      */
     public List<Integer> evidence(EvidenceStore store, String investigationId) {
         List<Integer> seqs = evidence();
-        try {
-            store.requireOwned(investigationId, seqs);
-        } catch (UnknownEvidenceException e) {
-            throw new Invalid("this investigation has no evidence "
-                    + e.missing().stream().map(Evidence::ref).toList() + "; cite ids from your tool results");
+        List<Integer> missing = store.missing(investigationId, seqs);
+        if (!missing.isEmpty()) {
+            throw new Invalid("this investigation has no evidence " + missing.stream().map(Evidence::ref).toList()
+                    + "; cite ids from your tool results");
         }
         return seqs;
     }

@@ -135,13 +135,13 @@ public class NotifyActivitiesImpl implements NotifyActivities {
 
     /** Facts only: the alert, the changes before it on the service and its dependencies, the head start's ids. */
     private String initialText(String inv) {
-        Investigation alert = records.investigation(inv);
-        List<Relationship> dependencies = catalog.dependencies(alert.service());
+        Investigation i = records.investigation(inv);
+        List<Relationship> dependencies = catalog.dependencies(i.service());
         Set<String> scope = dependencies.stream().map(Relationship::target).collect(Collectors.toSet());
-        scope.add(alert.service());
+        scope.add(i.service());
         List<Change> changes;
         try {
-            changes = sources.forRealm(alert.realm()).changes(null, alert.alertAt().minus(CHANGES_BEFORE), alert.alertAt())
+            changes = sources.forRealm(i.realm()).changes(null, i.alertAt().minus(CHANGES_BEFORE), i.alertAt())
                     .stream().filter(c -> scope.contains(c.service()))
                     .sorted(Comparator.comparing(Change::ts).reversed()).toList();
         } catch (SourceUnavailableException e) {
@@ -149,9 +149,9 @@ public class NotifyActivitiesImpl implements NotifyActivities {
         }
         List<Evidence> headStart = evidence.list(inv).stream()
                 .filter(e -> HeadStart.AUTHOR.equals(e.author())).toList();
-        String name = catalog.service(alert.service()).map(ServiceInfo::displayName).orElse(alert.service());
-        return ResponderText.initial(alert.alertSummary(), alert.service(), name, alert.alertAt(), alert.sourceUrl(), changes,
-                dependencies, catalog.dependents(alert.service()), headStart);
+        String name = catalog.service(i.service()).map(ServiceInfo::displayName).orElse(i.service());
+        return ResponderText.initial(i.alertSummary(), i.service(), name, i.alertAt(), i.sourceUrl(), changes,
+                dependencies, catalog.dependents(i.service()), headStart);
     }
 
     /** The summarizer's post, citing only this investigation's evidence; null when it isn't worth one. */

@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>The scenario is a script the repository holds at both revisions, {@code experiments/<scenario>/run.sh}
  *       (a captured request and what replays it): the harness runs the repo's own reproducer, not model-written
  *       code.</li>
- *   <li>Each revision runs in its own throwaway container ({@link Sandbox}); the comparison is saved as one evidence
+ *   <li>Each revision runs in its own throwaway container ({@link DockerSandbox}); the comparison is saved as one evidence
  *       row by the harness, with a headline built by code from each run's {@code RESULT} line; once per call (a
  *       retried activity gets the first attempt's row).</li>
  * </ol>
@@ -42,12 +42,12 @@ public class SandboxActivitiesImpl implements SandboxActivities {
     private static final Pattern SCRIPT = Pattern.compile("experiments/([a-z0-9][a-z0-9-]*)/run\\.sh");
     private static final int OUTPUT_SHOWN = 1500;
 
-    private final Sandbox sandbox;
+    private final DockerSandbox sandbox;
     private final SourcesFactory sources;
     private final EvidenceStore evidence;
     private final JsonMapper json;
 
-    SandboxActivitiesImpl(Sandbox sandbox, SourcesFactory sources, EvidenceStore evidence, JsonMapper json) {
+    SandboxActivitiesImpl(DockerSandbox sandbox, SourcesFactory sources, EvidenceStore evidence, JsonMapper json) {
         this.sandbox = sandbox;
         this.sources = sources;
         this.evidence = evidence;
