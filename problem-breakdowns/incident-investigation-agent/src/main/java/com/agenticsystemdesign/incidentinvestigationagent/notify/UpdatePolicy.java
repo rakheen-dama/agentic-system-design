@@ -39,7 +39,7 @@ public final class UpdatePolicy {
         DONE
     }
 
-    private static final Pattern REF = Pattern.compile("\"?\\bev-(\\d{1,9})\\b\"?");
+    private static final Pattern REF = Pattern.compile("\"?\\bev-(\\d+)\\b\"?");
 
     private UpdatePolicy() { }
 
@@ -95,7 +95,7 @@ public final class UpdatePolicy {
         Matcher m = REF.matcher(text);
         StringBuilder out = new StringBuilder();
         while (m.find()) {
-            m.appendReplacement(out, owned.contains(Integer.parseInt(m.group(1))) ? Matcher.quoteReplacement(m.group())
+            m.appendReplacement(out, owned.contains(seq(m.group(1))) ? Matcher.quoteReplacement(m.group())
                     : "");
         }
         m.appendTail(out);
@@ -107,11 +107,16 @@ public final class UpdatePolicy {
         List<Integer> seqs = new ArrayList<>();
         Matcher m = REF.matcher(text);
         while (m.find()) {
-            int seq = Integer.parseInt(m.group(1));
+            int seq = seq(m.group(1));
             if (owned.contains(seq) && !seqs.contains(seq)) {
                 seqs.add(seq);
             }
         }
         return seqs;
+    }
+
+    /** An evidence number, or -1 when it is too long to be one (so it counts as foreign and is dropped). */
+    private static int seq(String digits) {
+        return digits.length() > 9 ? -1 : Integer.parseInt(digits);
     }
 }
