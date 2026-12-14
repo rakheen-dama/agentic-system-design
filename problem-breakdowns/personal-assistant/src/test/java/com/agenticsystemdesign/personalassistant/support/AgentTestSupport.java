@@ -2,6 +2,7 @@ package com.agenticsystemdesign.personalassistant.support;
 
 import static org.awaitility.Awaitility.await;
 
+import com.agenticsystemdesign.personalassistant.broker.Broker;
 import com.agenticsystemdesign.personalassistant.conversation.Conversations;
 import com.agenticsystemdesign.personalassistant.conversation.Event;
 import com.agenticsystemdesign.personalassistant.conversation.EventLogs;
@@ -9,6 +10,7 @@ import com.agenticsystemdesign.personalassistant.conversation.EventType;
 import com.agenticsystemdesign.personalassistant.gateway.Message;
 import com.agenticsystemdesign.personalassistant.gateway.ModelRequest;
 import com.agenticsystemdesign.personalassistant.gateway.ScriptedModel;
+import com.agenticsystemdesign.personalassistant.memory.Memories;
 import com.agenticsystemdesign.personalassistant.task.StoredMessage;
 import com.agenticsystemdesign.personalassistant.task.TaskStatus;
 import com.agenticsystemdesign.personalassistant.task.TaskStores;
@@ -17,17 +19,15 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 
-/** WP-B's tests: the agent with stand-ins for the broker and memory ({@link AgentTestDoubles}), and a few helpers. */
-@Import(AgentTestDoubles.class)
+/** The agent's tests: the real broker and memory, and a few helpers to drive a user's conversation. */
 public abstract class AgentTestSupport extends AssistantTestSupport {
 
     @Autowired protected Conversations conversations;
     @Autowired protected TaskStores tasks;
     @Autowired protected EventLogs logs;
-    @Autowired protected FakeBroker broker;
-    @Autowired protected FakeMemories memories;
+    @Autowired protected Broker broker;
+    @Autowired protected Memories memories;
 
     /** Posts a message; returns the id of the task it starts if it starts one (a task's id is its first seq). */
     protected String post(Persona user, String text) {

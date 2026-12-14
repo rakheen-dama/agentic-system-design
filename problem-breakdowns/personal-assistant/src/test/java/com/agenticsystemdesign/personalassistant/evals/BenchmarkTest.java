@@ -28,7 +28,6 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -55,7 +54,6 @@ class BenchmarkTest extends AssistantTestSupport {
 
     /** Dinner with Rui on the calendar: each trial checks Rui's calendar, proposes the event, the user approves. */
     @Test
-    @Disabled("runs at integration: needs WP-B's Conversations")
     void theBenchmarkComparesTwoVersionsOnTheSameResettableCases() throws Exception {
         var dinner = new BenchmarkCase("dinner-on-the-calendar", Source.SEED, Split.TUNING, null,
                 List.of(new Turn("Put dinner with Rui on my calendar this Friday, once we're both free.")), null,

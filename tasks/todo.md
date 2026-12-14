@@ -6,7 +6,7 @@ Branch `problem-breakdowns/personal-assistant`. App 127.0.0.1:8089; compose `asd
 
 ## Build
 
-- [ ] WP0 skeleton, schemas, contracts, gateway, identity, cells, Temporal wiring, event log, task store, world, trace,
+- [x] WP0 skeleton, schemas, contracts, gateway, identity, cells, Temporal wiring, event log, task store, world, trace,
       test support
 - [ ] WP-A trusted plane: broker, approvals, egress, executor + recovery (C4 half, C5, C8)
 - [ ] WP-B agent: conversation + router, task loop, tools, context, browser (C1, C3, C4, C6, C7, C9)

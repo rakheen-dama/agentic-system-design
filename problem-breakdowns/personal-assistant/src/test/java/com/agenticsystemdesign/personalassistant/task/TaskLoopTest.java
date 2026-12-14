@@ -85,7 +85,7 @@ class TaskLoopTest extends AgentTestSupport {
         String dinner = post(maya, "Book Trattoria Verde for Friday at 19:30 for two");
         awaitStatus(maya, dinner, TaskStatus.WAITING_APPROVAL);
         ActionView friday = broker.open(user).getFirst();
-        assertThat(friday.paramsJson()).contains("\"day\":\"2026-12-18\"", "\"time\":\"19:30\"");
+        assertThat(friday.paramsJson()).contains("\"field.day\": \"2026-12-18\"", "\"field.time\": \"19:30\"");
         assertThat(events(maya, EventType.APPROVAL_REQUESTED)).extracting(e -> e.payload().path("actionId").asString())
                 .containsExactly(friday.actionId());
 

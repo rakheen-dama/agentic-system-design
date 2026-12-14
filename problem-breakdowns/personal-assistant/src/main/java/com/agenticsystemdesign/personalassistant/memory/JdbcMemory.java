@@ -76,7 +76,7 @@ class JdbcMemory implements Memory {
             return List.of();
         }
         Map<Long, Note> notes = jdbc().sql("select * from notes where note_id in (:ids)").param("ids", best)
-                .query(Note.class).stream().collect(Collectors.toMap(Note::noteId, Function.identity()));
+                .query(Note.class).list().stream().collect(Collectors.toMap(Note::noteId, Function.identity()));
         return best.stream().map(notes::get).map(n -> new NoteHit(n.noteId(), n.title(), excerpt(n.body()),
                 n.happenedOn(), n.sourceTaskId())).toList();
     }
