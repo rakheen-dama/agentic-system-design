@@ -16,6 +16,12 @@ owns one guarantee, and the guarantee holds by structure rather than by the mode
 Where the laptop stands in for production, the component says so, and [Laptop vs production](#laptop-vs-production)
 sums it up.
 
+**Design documents:** [docs/](docs/README.md) holds:
+- the system design: requirements, context, components and workflows, the request paths, the data model and the
+  constraints that carry guarantees, the API, deployment;
+- a deep dive per hotspot: intake and the durable run, tools and evidence, the lead loop with context and subagents,
+  verification and the report label, responders and Slack, evals and learning, and the observability switch.
+
 ## Component map
 
 ```mermaid
