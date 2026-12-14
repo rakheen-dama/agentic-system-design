@@ -10,6 +10,8 @@ import java.util.Optional;
  * The first check on a proposed cause, done by code: a change can't have caused errors that began before it went
  * out. Guarantee: a cited change that went out after the onset of the alerting service's symptom (beyond a minute's
  * tolerance for clock skew and rollout), or that doesn't exist at all, is CONTRADICTED, whatever the model believes.
+ * One that went out before the onset is SUPPORTED (it could have started them: necessary, not sufficient); when the
+ * onset can't be measured the timeline is UNRESOLVED, and the report can't say LIKELY.
  *
  * <p>Onset is measured, not asked for: the first sustained departure of the metric the alert fired on (its error
  * ratio, latency or failure rate) from its baseline (the lower quartile of the window, so the incident itself can't
@@ -23,8 +25,13 @@ public final class TimelineCheck {
     /** When the symptom began, and from what to what. */
     public record Onset(Instant at, double baseline, double threshold) { }
 
-    /** CONTRADICTED with the reason, or {@code decided == false} when the timeline can't tell. */
-    public record Result(boolean decided, String reason) { }
+    /** The timeline's verdict and why: SUPPORTED, CONTRADICTED, or UNRESOLVED when it couldn't tell. */
+    public record Result(VerdictKind verdict, String reason) {
+
+        public static Result undecided(String why) {
+            return new Result(VerdictKind.UNRESOLVED, "the timeline couldn't be checked: " + why);
+        }
+    }
 
     private TimelineCheck() { }
 
@@ -52,13 +59,18 @@ public final class TimelineCheck {
      */
     public static Result check(String changeId, Instant changeAt, Onset onset) {
         if (changeAt == null) {
-            return new Result(true, "the change history has no change " + changeId);
+            return new Result(VerdictKind.CONTRADICTED, "the change history has no change " + changeId);
         }
-        if (onset != null && changeAt.isAfter(onset.at().plus(TOLERANCE))) {
+        if (onset == null) {
+            return Result.undecided("the symptom's metric shows no sustained departure from its baseline");
+        }
+        if (changeAt.isAfter(onset.at().plus(TOLERANCE))) {
             long minutes = Duration.between(onset.at(), changeAt).toSeconds() / 60;
-            return new Result(true, "%s went out at %s, %d min after the errors began (%s): it can't have started them"
-                    .formatted(changeId, changeAt, minutes, onset.at()));
+            String when = "%s went out at %s, %d min after the errors began (%s)".formatted(changeId, changeAt,
+                    minutes, onset.at());
+            return new Result(VerdictKind.CONTRADICTED, when + ": it can't have started them");
         }
-        return new Result(false, null);
+        String when = "%s went out at %s, by the time the errors began (%s)".formatted(changeId, changeAt, onset.at());
+        return new Result(VerdictKind.SUPPORTED, when + ": it could have started them");
     }
 }

@@ -11,6 +11,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ScriptedModel;
 import com.agenticsystemdesign.incidentinvestigationagent.notify.ReportLabel;
 import com.agenticsystemdesign.incidentinvestigationagent.support.IncidentTestSupport;
+import com.agenticsystemdesign.incidentinvestigationagent.world.SourceKind;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
@@ -55,8 +56,10 @@ class VerificationTest extends IncidentTestSupport {
         awaitStatus(inv, InvestigationStatus.REPORTED);
 
         // The timeline check, by code and without a model, contradicted D-88: it went out after the onset it measured.
+        // C-402 went out before it, and the model verifier supported it.
         assertThat(verdicts(inv)).containsExactly(
                 Map.of("proposal_seq", 1, "verdict", "CONTRADICTED", "checked_by", "TIMELINE"),
+                Map.of("proposal_seq", 2, "verdict", "SUPPORTED", "checked_by", "TIMELINE"),
                 Map.of("proposal_seq", 2, "verdict", "SUPPORTED", "checked_by", "MODEL"));
         assertThat(jdbc.sql("""
                         select e.author || ' ' || e.tool from verdict_evidence v join evidence e
@@ -88,6 +91,17 @@ class VerificationTest extends IncidentTestSupport {
         String verified = postAlert(startIncident("checkout-timeout"));
         awaitStatus(verified, InvestigationStatus.REPORTED);
 
+        // The verifier supports the cause, but metrics are down: the timeline can't tell whether C-311 came first.
+        model.reset();
+        scriptLeadConcludingTheTimeoutChange();
+        model.on(Role.VERIFIER).calls("give_verdict",
+                "{\"verdict\":\"SUPPORTED\",\"reason\":\"C-311 matches the timeouts\",\"evidence_ids\":[]}");
+        clock.advance(Duration.ofHours(2)); // another incident, another alert id
+        String alert = startIncident("checkout-timeout");
+        world.setFault(world.currentLiveRealm(), SourceKind.METRICS, true);
+        String unchecked = postAlert(alert);
+        awaitStatus(unchecked, InvestigationStatus.REPORTED);
+
         // Without the verifier: a version flag, frozen on the investigation at intake.
         model.reset();
         scriptLeadConcludingTheTimeoutChange();
@@ -98,10 +112,19 @@ class VerificationTest extends IncidentTestSupport {
         assertThat(report(verified)).containsExactly("SUSPECTED", 1, "UNRESOLVED");
         assertThat(report(unverified)).containsExactly("SUSPECTED", 1, null);
         assertThat(model.received(Role.VERIFIER)).isEmpty(); // since the reset: the unverified run asked no verifier
-        assertThat(verdicts(unverified)).isEmpty();
+        assertThat(verdicts(unverified)).containsExactly(
+                Map.of("proposal_seq", 1, "verdict", "SUPPORTED", "checked_by", "TIMELINE"));
 
-        // LIKELY needs a SUPPORTED verdict on the reported proposal: the database refuses anything else.
-        for (String inv : List.of(verified, unverified)) {
+        // The model's SUPPORTED alone isn't LIKELY: the report goes by the timeline's UNRESOLVED, and says why.
+        assertThat(verdicts(unchecked)).containsExactly(
+                Map.of("proposal_seq", 1, "verdict", "UNRESOLVED", "checked_by", "TIMELINE"),
+                Map.of("proposal_seq", 1, "verdict", "SUPPORTED", "checked_by", "MODEL"));
+        assertThat(report(unchecked)).containsExactly("SUSPECTED", 1, "UNRESOLVED");
+        assertThat(jdbc.sql("select text from reports where investigation_id = :i").param("i", unchecked)
+                .query(String.class).single()).contains("the timeline couldn't be checked: metrics is not answering");
+
+        // LIKELY needs the model's SUPPORTED verdict on the reported proposal: the database refuses anything else.
+        for (String inv : List.of(verified, unchecked, unverified)) {
             assertThatThrownBy(() -> jdbc.sql("update reports set label = 'LIKELY' where investigation_id = :i")
                     .param("i", inv).update()).isInstanceOf(DataIntegrityViolationException.class);
         }

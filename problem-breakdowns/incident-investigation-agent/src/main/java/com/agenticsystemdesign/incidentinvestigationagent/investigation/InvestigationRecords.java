@@ -22,7 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The investigation's working records in Postgres: turns, findings, leads and proposals. Every citation is inserted
  * into a composite foreign key on {@code evidence}, so a record can only cite this investigation's evidence. A seq
- * shared by parallel authors (findings, proposals) is taken under the investigation row's lock.
+ * shared by parallel authors (findings, proposals) is taken under the investigation row's lock, and each is saved
+ * once per model call (keyed {@code <author>/<call id>}, like evidence), so a retried activity adds nothing.
  */
 @Component
 public class InvestigationRecords {
@@ -106,14 +107,21 @@ public class InvestigationRecords {
 
     // ── Findings and leads ───────────────────────────────────────────────────
 
-    public int insertFinding(String inv, String author, String kind, String statement, List<Integer> evidence) {
+    /** Saves a finding once per call ({@code callKey}): a retried activity gets the first attempt's seq back. */
+    public int insertFinding(String inv, String author, String callKey, String kind, String statement,
+                             List<Integer> evidence) {
         return tx.execute(status -> {
             lock(inv);
+            Optional<Integer> saved = savedSeq("findings", inv, callKey);
+            if (saved.isPresent()) {
+                return saved.get();
+            }
             int seq = jdbc.sql("""
-                            insert into findings (investigation_id, seq, author, kind, statement)
-                            select :i, coalesce(max(seq), 0) + 1, :a, :k, :s from findings where investigation_id = :i
+                            insert into findings (investigation_id, seq, author, kind, statement, call_key)
+                            select :i, coalesce(max(seq), 0) + 1, :a, :k, :s, :key from findings
+                            where investigation_id = :i
                             returning seq""")
-                    .param("i", inv).param("a", author).param("k", kind).param("s", statement)
+                    .param("i", inv).param("a", author).param("k", kind).param("s", statement).param("key", callKey)
                     .query(Integer.class).single();
             cite("finding_evidence", "finding_seq", inv, seq, evidence);
             return seq;
@@ -178,17 +186,23 @@ public class InvestigationRecords {
 
     // ── Proposals ────────────────────────────────────────────────────────────
 
-    public int insertProposal(ProposalDraft p) {
+    /** Saves a proposal once per call ({@code callKey}): a retried activity gets the first attempt's seq back. */
+    public int insertProposal(ProposalDraft p, String callKey) {
         return tx.execute(status -> {
             lock(p.investigationId());
+            Optional<Integer> saved = savedSeq("proposals", p.investigationId(), callKey);
+            if (saved.isPresent()) {
+                return saved.get();
+            }
             int seq = jdbc.sql("""
                             insert into proposals (investigation_id, seq, author, cause_kind, service, change_id,
-                                                   statement, unresolved)
+                                                   statement, unresolved, call_key)
                             select :i, coalesce(max(seq), 0) + 1, :author, :kind, :service, :change, :statement,
-                                   cast(:unresolved as jsonb)
+                                   cast(:unresolved as jsonb), :key
                             from proposals where investigation_id = :i
                             returning seq""")
-                    .param("i", p.investigationId()).param("author", p.author()).param("kind", p.causeKind().name())
+                    .param("i", p.investigationId()).param("key", callKey)
+                    .param("author", p.author()).param("kind", p.causeKind().name())
                     .param("service", p.service()).param("change", p.changeId()).param("statement", p.statement())
                     .param("unresolved", json.writeValueAsString(p.unresolved()))
                     .query(Integer.class).single();
@@ -208,6 +222,12 @@ public class InvestigationRecords {
                         rs.getString(5), List.of((Integer[]) rs.getArray(7).getArray()),
                         json.readValue(rs.getString(6), new TypeReference<List<String>>() { })))
                 .optional();
+    }
+
+    /** The seq a call saved before, found under the investigation row's lock (the unique index is the backstop). */
+    private Optional<Integer> savedSeq(String table, String inv, String callKey) {
+        return jdbc.sql("select seq from " + table + " where investigation_id = :i and call_key = :k")
+                .param("i", inv).param("k", callKey).query(Integer.class).optional();
     }
 
     private void lock(String inv) {

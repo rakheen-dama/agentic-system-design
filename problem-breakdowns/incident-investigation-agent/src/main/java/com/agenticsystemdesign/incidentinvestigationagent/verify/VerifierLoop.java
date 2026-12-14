@@ -25,8 +25,8 @@ import java.util.List;
 /**
  * Checks one proposal, in workflow code: the timeline first (code, no model), then, if the investigation's version
  * runs the verifier, a model from a clean context (only the proposal and its evidence) with the read tools and the
- * sandbox experiment, until it gives a verdict or runs out of steps. Returns the saved verdict, or null when the
- * timeline can't tell and the verifier is off.
+ * sandbox experiment, until it gives a verdict or runs out of steps. Returns the verdict the report goes by
+ * ({@link #reported}), or null when the timeline didn't contradict the proposal and the verifier is off.
  */
 public final class VerifierLoop {
 
@@ -46,11 +46,28 @@ public final class VerifierLoop {
                     .build());
 
     public Verdict verify(Preparation prep, int proposalSeq, int maxSteps, int repairLimit) {
-        String inv = prep.investigationId();
-        Verdict timeline = records.timeline(inv, proposalSeq);
-        if (timeline != null || !prep.verifier()) {
+        Verdict timeline = records.timeline(prep.investigationId(), proposalSeq);
+        if (timeline != null && timeline.verdict() == VerdictKind.CONTRADICTED) {
             return timeline;
         }
+        return prep.verifier() ? reported(timeline, ask(prep, proposalSeq, maxSteps, repairLimit)) : null;
+    }
+
+    /**
+     * The verdict the report goes by: the model's, but SUPPORTED needs the timeline too. A proposal that names a
+     * change is SUPPORTED only if the timeline found the change went out by the time the errors began; if the timeline
+     * couldn't tell, its UNRESOLVED verdict (and reason) stands, so the model's word alone never makes LIKELY.
+     *
+     * @param timeline the timeline's verdict, or null when the proposal names no change
+     */
+    static Verdict reported(Verdict timeline, Verdict model) {
+        boolean timelinePassed = timeline == null || timeline.verdict() == VerdictKind.SUPPORTED;
+        return model.verdict() == VerdictKind.SUPPORTED && !timelinePassed ? timeline : model;
+    }
+
+    /** The model verifier's verdict, saved; UNRESOLVED when it stops without one. */
+    private Verdict ask(Preparation prep, int proposalSeq, int maxSteps, int repairLimit) {
+        String inv = prep.investigationId();
         String author = records.openVerifier(inv, proposalSeq);
         var ctx = new ToolContext(inv, author, AuthorKind.VERIFIER, new Realm(prep.realm(), prep.asOf()),
                 prep.alertAt());

@@ -27,6 +27,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolContext;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolRunner;
 import com.agenticsystemdesign.incidentinvestigationagent.trace.TraceLog;
+import com.agenticsystemdesign.incidentinvestigationagent.verify.Verdict;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -139,7 +140,8 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
             if (kind.equals("OBSERVED") && cited.isEmpty()) {
                 throw new CallArgs.Invalid("an OBSERVED finding must cite the evidence that shows it");
             }
-            int seq = records.insertFinding(investigationId, author, kind, statement, cited);
+            int seq = records.insertFinding(investigationId, author, author + "/" + call.id(), kind, statement,
+                    cited);
             return CallArgs.ok(call, "Recorded finding " + seq + " (" + kind + ").");
         } catch (CallArgs.Invalid e) {
             return CallArgs.invalid(call, e.getMessage());
@@ -197,7 +199,7 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
             var draft = new ProposalDraft(investigationId, author, args.oneOf("cause_kind", CauseKind.class),
                     args.required("service"), args.changeId("change_id"), args.required("statement"),
                     args.evidence(evidence, investigationId), args.strings("unresolved"));
-            int seq = records.insertProposal(draft);
+            int seq = records.insertProposal(draft, author + "/" + call.id());
             return new Recorded(CallArgs.ok(call, "Proposal " + seq + " saved."), seq);
         } catch (CallArgs.Invalid e) {
             return new Recorded(CallArgs.invalid(call, e.getMessage()), 0);
@@ -205,7 +207,7 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
     }
 
     @Override
-    public ReportInput report(String investigationId, ReportLabel label, Integer proposalSeq, String verdict,
+    public ReportInput report(String investigationId, ReportLabel label, Integer proposalSeq, Verdict verdict,
                               String why) {
         List<String> parts = new ArrayList<>();
         Proposal p = proposalSeq == null ? null : records.proposal(investigationId, proposalSeq).orElseThrow();
@@ -225,7 +227,8 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
             parts.add(why);
         }
         parts.add("\nWhat the investigation found:\n" + records.findings(investigationId).summary());
-        return new ReportInput(label, proposalSeq, verdict, String.join("\n", parts));
+        return new ReportInput(label, proposalSeq, verdict == null ? null : verdict.verdict().name(),
+                verdict == null ? null : verdict.checkedBy(), String.join("\n", parts));
     }
 
     @Override

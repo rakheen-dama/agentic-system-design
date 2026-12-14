@@ -41,10 +41,12 @@ import java.util.Set;
  *   <li>the lead loop in a cancellation scope: a model step (reply saved before any tool runs), the turn's read
  *       tools in parallel, control tools (findings, delegation to child workflows, a conclusion that is verified);
  *       beside it, the update loop that keeps responders posted;</li>
- *   <li>the limits: soft (a note, no new leads), hard (a durable timer, a refused budget): the scope is cancelled,
- *       children included, the budget closed, and the report is built from saved findings with no model call;</li>
- *   <li>the report, labelled by the verdict: LIKELY only on a SUPPORTED verdict, SUSPECTED when it couldn't be
- *       verified, UNRESOLVED without a surviving cause, INCOMPLETE at the hard limit.</li>
+ *   <li>the limits: soft (a note, no new leads), hard (a durable timer, a refused budget): the budget is closed,
+ *       then the scope is cancelled, children included, and the report is built from saved findings with no model
+ *       call;</li>
+ *   <li>the report, labelled by the verdict: LIKELY only on the verifier's SUPPORTED with a timeline that passed,
+ *       SUSPECTED when it couldn't be verified, UNRESOLVED without a surviving cause, INCOMPLETE at the hard
+ *       limit.</li>
  * </ol>
  */
 public class InvestigationWorkflowImpl implements InvestigationWorkflow {
@@ -55,7 +57,7 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
             + "the investigation as unresolved.";
 
     /** How the lead loop ended. {@code hard}: the budget is closed and the report says INCOMPLETE. */
-    private record End(ReportLabel label, Integer proposalSeq, String verdict, String why, boolean hard) {
+    private record End(ReportLabel label, Integer proposalSeq, Verdict verdict, String why, boolean hard) {
 
         static End hard(String why) {
             return new End(ReportLabel.INCOMPLETE, null, null, "Stopped at a hard limit: " + why + ".", true);
@@ -101,17 +103,15 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
         work.run();
         Promise<Void> hardTimer = Workflow.newTimer(Duration.ofMillis(limits.untilHard(elapsed())));
         Promise.anyOf(lead.getFirst(), hardTimer).exceptionally(failure -> null).get();
-        End ended;
-        if (!lead.getFirst().isCompleted()) {
-            work.cancel(); // the lead step, its tools, its children and the verifier stop now
-            ended = End.hard("the time limit of " + Duration.ofMillis(limits.hardMillis()) + " passed");
-        } else {
-            ended = lead.getFirst().exceptionally(failure -> End.hard("a step failed for good ("
-                    + failure.getMessage() + ")")).get();
-        }
+        End ended = lead.getFirst().isCompleted()
+                ? lead.getFirst().exceptionally(failure -> End.hard("a step failed for good (" + failure.getMessage()
+                        + ")")).get()
+                : End.hard("the time limit of " + Duration.ofMillis(limits.hardMillis()) + " passed");
         if (ended.hard()) {
+            // Before the cancel: a step still in flight (a gateway retry) finds the budget CLOSED and sends nothing.
             records.closeBudget(investigationId, ended.why());
         }
+        work.cancel(); // the lead step, its tools, its children and the verifier stop now (if the lead hadn't ended)
         finished = true;
         updates.get(); // an update in flight lands before the report, never after it
         phase = ended.label().name();
@@ -264,9 +264,8 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
         }
         String said = "%s (checked by %s): %s".formatted(v.verdict(), v.checkedBy(), v.reason());
         switch (v.verdict()) {
-            case SUPPORTED -> end = new End(ReportLabel.LIKELY, seq, v.verdict().name(), "Verified: " + said, false);
-            case UNRESOLVED -> end = new End(ReportLabel.SUSPECTED, seq, v.verdict().name(),
-                    "Not confirmed: " + said, false);
+            case SUPPORTED -> end = new End(ReportLabel.LIKELY, seq, v, "Verified: " + said, false);
+            case UNRESOLVED -> end = new End(ReportLabel.SUSPECTED, seq, v, "Not confirmed: " + said, false);
             case CONTRADICTED -> {
                 if (++verifyRounds >= prep.limits().maxVerifyRounds()) {
                     end = End.unresolved("Every proposed cause was contradicted; the last: " + said);

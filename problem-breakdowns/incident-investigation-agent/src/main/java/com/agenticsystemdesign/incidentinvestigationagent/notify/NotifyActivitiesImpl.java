@@ -196,10 +196,10 @@ public class NotifyActivitiesImpl implements NotifyActivities {
                 all.stream().filter(e -> cited.contains(e.seq())).toList(),
                 all.stream().filter(e -> !cited.contains(e.seq())).toList(), next);
         jdbc.sql("""
-                        insert into reports (investigation_id, label, proposal_seq, verdict, text)
-                        values (:i, :label, :p, :v, :text) on conflict (investigation_id) do nothing""")
+                        insert into reports (investigation_id, label, proposal_seq, verdict, checked_by, text)
+                        values (:i, :label, :p, :v, :by, :text) on conflict (investigation_id) do nothing""")
                 .param("i", inv).param("label", r.label().name()).param("p", r.proposalSeq())
-                .param("v", r.verdict()).param("text", text).update();
+                .param("v", r.verdict()).param("by", r.checkedBy()).param("text", text).update();
         return savedReport(inv).orElseThrow();
     }
 

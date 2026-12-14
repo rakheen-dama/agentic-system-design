@@ -30,14 +30,16 @@ class ScenarioOnsetTest {
             assertThat(onset.at()).as(id).isBefore(T);
             if (s.expected().changeId() != null) {
                 assertThat(TimelineCheck.check(s.expected().changeId(), changeAt(s, s.expected().changeId()), onset)
-                        .decided()).as(id + ": " + s.expected().changeId()).isFalse();
+                        .verdict()).as(id + ": " + s.expected().changeId()).isEqualTo(VerdictKind.SUPPORTED);
             }
         }
         // D-88 went out 3 minutes after checkout's errors began; D-95 25 minutes before them.
         Scenario redHerring = scenarios.load("red-herring-deploy");
-        assertThat(TimelineCheck.check("D-88", changeAt(redHerring, "D-88"), onset(redHerring)).decided()).isTrue();
+        assertThat(TimelineCheck.check("D-88", changeAt(redHerring, "D-88"), onset(redHerring)).verdict())
+                .isEqualTo(VerdictKind.CONTRADICTED);
         Scenario leak = scenarios.load("checkout-leak-deploy");
-        assertThat(TimelineCheck.check("D-95", changeAt(leak, "D-95"), onset(leak)).decided()).isFalse();
+        assertThat(TimelineCheck.check("D-95", changeAt(leak, "D-95"), onset(leak)).verdict())
+                .isEqualTo(VerdictKind.SUPPORTED);
     }
 
     /** As {@link VerifyActivitiesImpl#timeline} reads it: the alert's metric, the window before the alert. */

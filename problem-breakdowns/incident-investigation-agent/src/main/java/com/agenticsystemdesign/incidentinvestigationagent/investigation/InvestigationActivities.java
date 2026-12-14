@@ -12,6 +12,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.notify.ReportInput;
 import com.agenticsystemdesign.incidentinvestigationagent.notify.ReportLabel;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolContext;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
+import com.agenticsystemdesign.incidentinvestigationagent.verify.Verdict;
 import io.temporal.activity.ActivityInterface;
 import java.util.List;
 
@@ -57,7 +58,7 @@ public interface InvestigationActivities {
     Recorded conclude(String investigationId, String author, ToolCall call);
 
     /** The report's text for a label: the proposal and its verdict if any, then the working summary. */
-    ReportInput report(String investigationId, ReportLabel label, Integer proposalSeq, String verdict, String why);
+    ReportInput report(String investigationId, ReportLabel label, Integer proposalSeq, Verdict verdict, String why);
 
     /** VERIFYING while a proposal is checked, INVESTIGATING again after. */
     void setStatus(String investigationId, InvestigationStatus status);

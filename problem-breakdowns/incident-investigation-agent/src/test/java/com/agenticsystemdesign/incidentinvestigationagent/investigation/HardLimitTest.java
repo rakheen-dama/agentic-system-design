@@ -6,7 +6,6 @@ import static org.awaitility.Awaitility.await;
 
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ScriptedModel;
-import io.temporal.api.history.v1.HistoryEvent;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -59,13 +58,17 @@ class HardLimitTest extends TightLimitsSupport {
 
         // Responders were told along the way: the initial assessment first, updates beside the work, the report last.
         List<String> activities = client.fetchHistory(inv).getEvents().stream()
-                .filter(HistoryEvent::hasActivityTaskScheduledEventAttributes)
-                .map(e -> e.getActivityTaskScheduledEventAttributes().getActivityType().getName()).toList();
+                .filter(e -> e.hasActivityTaskScheduledEventAttributes()
+                        || e.hasActivityTaskCancelRequestedEventAttributes())
+                .map(e -> e.hasActivityTaskCancelRequestedEventAttributes() ? "cancel"
+                        : e.getActivityTaskScheduledEventAttributes().getActivityType().getName()).toList();
         assertThat(activities.indexOf("NotifyInitialAssessment")).isLessThan(activities.indexOf("InvestigationStep"));
         assertThat(activities).contains("NotifyMaybeUpdate", "NotifyHeartbeat");
         assertThat(activities.subList(activities.indexOf("InvestigationCloseBudget"), activities.size()))
                 .containsSubsequence("InvestigationCloseBudget", "InvestigationReport", "NotifyFinalReport",
                         "InvestigationFinish");
+        // The budget was closed before the hung step was cancelled: a gateway retry in between finds it CLOSED.
+        assertThat(activities.indexOf("InvestigationCloseBudget")).isLessThan(activities.indexOf("cancel"));
     }
 
     private int modelCalls(String inv) {

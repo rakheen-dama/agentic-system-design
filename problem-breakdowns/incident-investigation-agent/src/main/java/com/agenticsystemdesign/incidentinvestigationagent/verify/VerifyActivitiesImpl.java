@@ -15,6 +15,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.sources.SourcesFactory
 import com.agenticsystemdesign.incidentinvestigationagent.trace.TraceLog;
 import com.agenticsystemdesign.incidentinvestigationagent.verify.TimelineCheck.Onset;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
+import com.agenticsystemdesign.incidentinvestigationagent.world.WorldClock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -45,9 +46,10 @@ public class VerifyActivitiesImpl implements VerifyActivities {
     private final SourcesFactory sources;
     private final TraceLog trace;
     private final JsonMapper json;
+    private final WorldClock clock;
 
     VerifyActivitiesImpl(JdbcClient jdbc, TransactionTemplate tx, InvestigationRecords records, EvidenceStore evidence,
-                         SourcesFactory sources, TraceLog trace, JsonMapper json) {
+                         SourcesFactory sources, TraceLog trace, JsonMapper json, WorldClock clock) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.records = records;
@@ -55,6 +57,7 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         this.sources = sources;
         this.trace = trace;
         this.json = json;
+        this.clock = clock;
     }
 
     @Override
@@ -72,12 +75,15 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         Change change;
         Onset onset;
         try {
-            change = src.changes(null, c.alertAt().minus(Duration.ofDays(7)), c.alertAt().plus(Duration.ofHours(1)))
-                    .stream().filter(ch -> ch.changeId().equalsIgnoreCase(p.changeId())).findFirst().orElse(null);
+            // The whole change history as of the realm's clock: an older change is still a change.
+            change = src.changes(null, Instant.EPOCH, c.realm().asOf(clock.now())).stream()
+                    .filter(ch -> ch.changeId().equalsIgnoreCase(p.changeId())).findFirst().orElse(null);
             onset = TimelineCheck.onset(src.metrics(c.service(), c.metric(), c.alertAt().minus(ONSET_WINDOW),
                     c.alertAt())).orElse(null);
         } catch (SourceUnavailableException e) {
-            return null; // a source is down: the timeline can't tell, the verifier still can
+            // A source is down: the timeline can't tell (the verifier still runs, but the report can't say LIKELY).
+            return save(new Verdict(inv, proposalSeq, VerdictKind.UNRESOLVED, "TIMELINE",
+                    TimelineCheck.Result.undecided(e.getMessage()).reason(), List.of()));
         }
         var result = TimelineCheck.check(p.changeId(), change == null ? null : change.ts(), onset);
         Evidence measured = evidence.append(new EvidenceDraft(inv, "harness", "timeline_check", "metrics",
@@ -88,10 +94,7 @@ public class VerifyActivitiesImpl implements VerifyActivities {
                         : " (baseline %.4f, threshold %.4f, %d samples in a row)".formatted(onset.baseline(),
                         onset.threshold(), TimelineCheck.SUSTAINED)),
                 null, false, false, "harness/timeline/p" + proposalSeq));
-        if (!result.decided()) {
-            return null;
-        }
-        return save(new Verdict(inv, proposalSeq, VerdictKind.CONTRADICTED, "TIMELINE", result.reason(),
+        return save(new Verdict(inv, proposalSeq, result.verdict(), "TIMELINE", result.reason(),
                 List.of(measured.seq())));
     }
 
@@ -134,7 +137,7 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         return save(new Verdict(inv, proposalSeq, VerdictKind.UNRESOLVED, "MODEL", reason, List.of()));
     }
 
-    /** Saves a verdict and its citations once (a retry finds the row); returns what is saved. */
+    /** Saves a check's verdict and its citations once (a retry, or a second verdict, finds the row); returns it. */
     private Verdict save(Verdict v) {
         tx.executeWithoutResult(status -> {
             int inserted = jdbc.sql("""
@@ -145,10 +148,11 @@ public class VerifyActivitiesImpl implements VerifyActivities {
             if (inserted == 1) {
                 for (int ev : v.evidenceSeqs()) {
                     jdbc.sql("""
-                                    insert into verdict_evidence (investigation_id, proposal_seq, verdict, evidence_seq)
-                                    values (:i, :p, :v, :e)""")
+                                    insert into verdict_evidence (investigation_id, proposal_seq, checked_by,
+                                                                  evidence_seq)
+                                    values (:i, :p, :by, :e)""")
                             .param("i", v.investigationId()).param("p", v.proposalSeq())
-                            .param("v", v.verdict().name()).param("e", ev).update();
+                            .param("by", v.checkedBy()).param("e", ev).update();
                 }
             }
         });
@@ -162,9 +166,8 @@ public class VerifyActivitiesImpl implements VerifyActivities {
                         select v.verdict, v.reason,
                                coalesce((select array_agg(e.evidence_seq order by e.evidence_seq) from verdict_evidence e
                                          where e.investigation_id = v.investigation_id
-                                           and e.proposal_seq = v.proposal_seq and e.verdict = v.verdict), '{}')
-                        from verdicts v where v.investigation_id = :i and v.proposal_seq = :p and v.checked_by = :by
-                        order by v.created_at limit 1""")
+                                           and e.proposal_seq = v.proposal_seq and e.checked_by = v.checked_by), '{}')
+                        from verdicts v where v.investigation_id = :i and v.proposal_seq = :p and v.checked_by = :by""")
                 .param("i", inv).param("p", proposalSeq).param("by", checkedBy)
                 .query((rs, n) -> new Verdict(inv, proposalSeq, VerdictKind.valueOf(rs.getString(1)), checkedBy,
                         rs.getString(2), List.of((Integer[]) rs.getArray(3).getArray())))
