@@ -1,0 +1,83 @@
+# Marlow Market's service catalog (fictional online grocer), loaded into catalog_services and catalog_relationships
+# on start (catalog.CatalogSeeder). Tools take these ids; the harness maps each to the source systems' own names,
+# which differ on purpose (checkout-api is Sentry project `storefront`, log stream `checkout`, repo
+# `commerce-backend`).
+#
+# The graph is deliberately incomplete: search calls ranking since ranking_v2 (scenario search-flag), but nobody
+# registered the edge. The agent must treat the graph as a starting point, not the truth.
+services:
+  - id: checkout-api
+    displayName: Checkout API
+    sentryProject: storefront
+    logStream: checkout
+    repo: commerce-backend
+    pipeline: checkout-deploy
+    metricsJob: checkout
+    ownerChannel: "#team-checkout"
+  - id: payments
+    displayName: Payments
+    sentryProject: payments-svc
+    logStream: payments
+    repo: payments-service
+    pipeline: payments-deploy
+    metricsJob: payments
+    ownerChannel: "#team-payments"
+  - id: orders
+    displayName: Orders
+    sentryProject: orders
+    logStream: orders
+    repo: commerce-backend
+    pipeline: orders-deploy
+    metricsJob: orders
+    ownerChannel: "#team-orders"
+  - id: inventory
+    displayName: Inventory
+    sentryProject: inventory
+    logStream: inventory
+    repo: inventory-service
+    pipeline: inventory-deploy
+    metricsJob: inventory
+    ownerChannel: "#team-inventory"
+  - id: orders-db
+    displayName: Orders database (Postgres)
+    sentryProject: null
+    logStream: postgres-orders
+    repo: infra
+    pipeline: infra-apply
+    metricsJob: postgres-exporter
+    ownerChannel: "#team-platform"
+  - id: search
+    displayName: Product search
+    sentryProject: search
+    logStream: search
+    repo: search-service
+    pipeline: search-deploy
+    metricsJob: search
+    ownerChannel: "#team-discovery"
+  - id: ranking
+    displayName: Search ranking
+    sentryProject: ranking
+    logStream: ranking
+    repo: ranking-service
+    pipeline: ranking-deploy
+    metricsJob: ranking
+    ownerChannel: "#team-discovery"
+  - id: notifications
+    displayName: Notifications (email, push)
+    sentryProject: notifications
+    logStream: notifications
+    repo: notifications-service
+    pipeline: notifications-deploy
+    metricsJob: notifications
+    ownerChannel: "#team-growth"
+
+relationships:
+  - { source: checkout-api, target: payments, kind: CALLS }
+  - { source: checkout-api, target: orders, kind: CALLS }
+  - { source: checkout-api, target: inventory, kind: CALLS }
+  - { source: checkout-api, target: search, kind: CALLS }
+  - { source: orders, target: orders-db, kind: USES_DB }
+  - { source: orders, target: notifications, kind: CALLS }
+  - { source: inventory, target: orders-db, kind: USES_DB }
+  - { source: payments, target: notifications, kind: CALLS }
+  # search -> ranking is missing on purpose (see the header).

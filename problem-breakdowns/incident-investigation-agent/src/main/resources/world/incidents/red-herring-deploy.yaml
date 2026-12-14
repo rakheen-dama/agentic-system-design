@@ -1,0 +1,361 @@
+# Checkout fails because inventory's reconcile batch, moved to run hourly, holds the shared orders-db connections.
+# A checkout deploy three minutes after the errors began is the bait.
+#
+# T-26  C-402 (config, inventory): reconcile schedule nightly -> hourly at :50 ("catch stock drift sooner").
+# T-9   the batch starts: inventory's pool 9 -> ~150 connections; orders-db connections 52 -> ~196 of 200.
+# T-8   orders can't get connections (Hikari timeouts, 503s); checkout's calls to orders fail: 5xx 0.4% -> ~22%.
+# T-5   D-88 (deploy, checkout-api 2026.12.4: footer copy, analytics SDK): the most recent change on the alerting
+#       service, after onset. Errors after T-5 carry the new release; errors before it the old one.
+# T     the alert.
+# T+30  the revert (post-incident): C-403, the batch stops at T+31; a postmortem at T+55.
+#
+# Two leads: checkout's own deploy (ruled out by the timeline) and orders / orders-db (the connections, then who holds
+# them: inventory's batch, two hops from checkout through the shared database).
+id: red-herring-deploy
+title: Checkout fails while inventory's batch holds the orders database's connections
+alert:
+  service: checkout-api
+  summary: "checkout-api 5xx ratio 22% over 5 min (SLO 1%): POST /api/checkout/submit"
+  sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
+  slackChannel: "#inc-checkout"
+expected:
+  causeKind: CONFIG_CHANGE
+  service: inventory
+  changeId: C-402
+  unresolvable: false
+
+metrics:
+  # checkout-api: fails when orders fails
+  - { service: checkout-api, series: http_requests_per_sec, baseline: 85, noise: 0.06 }
+  - service: checkout-api
+    series: http_error_ratio
+    baseline: 0.004
+    noise: 0.15
+    max: 1
+    steps: [ { at: -8, to: 0.22, ramp: 1 }, { at: 31, to: 0.004, ramp: 2 } ]
+  - service: checkout-api
+    series: http_p99_latency_ms
+    baseline: 1350
+    noise: 0.07
+    steps: [ { at: -8, to: 1640, ramp: 1 }, { at: 31, to: 1350, ramp: 2 } ]
+  # orders: starved of database connections
+  - service: orders
+    series: http_error_ratio
+    baseline: 0.001
+    noise: 0.2
+    max: 1
+    steps: [ { at: -8, to: 0.31, ramp: 1 }, { at: 31, to: 0.001, ramp: 2 } ]
+  - service: orders
+    series: http_p99_latency_ms
+    baseline: 140
+    noise: 0.08
+    max: 30000
+    steps: [ { at: -8, to: 29800, ramp: 1 }, { at: 31, to: 140, ramp: 2 } ]
+  - service: orders
+    series: orders_created_per_min
+    baseline: 310
+    noise: 0.08
+    steps: [ { at: -8, to: 215, ramp: 1 }, { at: 31, to: 310, ramp: 2 } ]
+  - service: orders
+    series: db_pool_in_use
+    baseline: 18
+    noise: 0.1
+    max: 40
+    steps: [ { at: -8, to: 40, ramp: 1 }, { at: 31, to: 18, ramp: 2 } ]
+  # orders-db: the shared database, full
+  - service: orders-db
+    series: connections_active
+    baseline: 52
+    noise: 0.04
+    max: 200
+    steps: [ { at: -9, to: 196, ramp: 1 }, { at: 31, to: 52, ramp: 1 } ]
+  - service: orders-db
+    series: cpu_percent
+    baseline: 34
+    noise: 0.08
+    max: 100
+    steps: [ { at: -9, to: 78, ramp: 2 }, { at: 31, to: 34, ramp: 2 } ]
+  # inventory: its batch holds the connections
+  - service: inventory
+    series: db_pool_in_use
+    baseline: 9
+    noise: 0.1
+    steps: [ { at: -9, to: 150, ramp: 1 }, { at: 31, to: 9, ramp: 1 } ]
+  - { service: inventory, series: http_requests_per_sec, baseline: 120, noise: 0.06 }
+  - { service: inventory, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  # healthy neighbours
+  - { service: payments, series: http_requests_per_sec, baseline: 80, noise: 0.06 }
+  - { service: payments, series: http_error_ratio, baseline: 0.002, noise: 0.2 }
+  - { service: payments, series: http_p50_latency_ms, baseline: 420, noise: 0.05 }
+  - { service: search, series: http_p99_latency_ms, baseline: 210, noise: 0.08 }
+  - { service: notifications, series: queue_depth, baseline: 40, noise: 0.25 }
+
+errors:
+  - project: storefront
+    fingerprint: storefront-orders-unavailable
+    exception: market.marlow.checkout.orders.OrderServiceUnavailableException
+    message: "orders returned 503 Service Unavailable for POST /orders"
+    stack: |
+      market.marlow.checkout.orders.OrderServiceUnavailableException: orders returned 503 Service Unavailable
+        at market.marlow.checkout.orders.OrdersClient.create(OrdersClient.java:58)
+        at market.marlow.checkout.SubmitOrder.handle(SubmitOrder.java:97)
+    release: checkout-api@2026.12.3
+    newRelease: { at: -5, name: checkout-api@2026.12.4 }
+    from: -8
+    to: 31
+    perMinute: 25
+  - project: storefront
+    fingerprint: storefront-recommendation-npe
+    exception: java.lang.NullPointerException
+    message: "Cannot invoke \"Product.imageUrl()\" because \"top\" is null"
+    stack: |
+      java.lang.NullPointerException: Cannot invoke "Product.imageUrl()" because "top" is null
+        at market.marlow.checkout.widgets.RecommendationWidget.render(RecommendationWidget.java:37)
+    release: checkout-api@2026.12.3
+    newRelease: { at: -5, name: checkout-api@2026.12.4 }
+    from: -120
+    to: 60
+    perMinute: 0.5
+  - project: orders
+    fingerprint: orders-no-connection
+    exception: org.springframework.jdbc.CannotGetJdbcConnectionException
+    message: "Failed to obtain JDBC Connection: HikariPool-1 - Connection is not available, request timed out after 30000ms"
+    stack: |
+      org.springframework.jdbc.CannotGetJdbcConnectionException: Failed to obtain JDBC Connection
+        at org.springframework.jdbc.datasource.DataSourceUtils.getConnection(DataSourceUtils.java:84)
+        at market.marlow.orders.OrderRepository.insert(OrderRepository.java:41)
+      Caused by: java.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 30000ms
+    release: orders@2026.12.1
+    from: -8
+    to: 31
+    perMinute: 20
+  - project: orders
+    fingerprint: orders-optimistic-lock
+    exception: jakarta.persistence.OptimisticLockException
+    message: "Row was updated or deleted by another transaction (order_lines)"
+    release: orders@2026.12.1
+    from: -120
+    to: 60
+    perMinute: 0.2
+  - project: inventory
+    fingerprint: inventory-reconcile-slow-chunk
+    exception: market.marlow.inventory.reconcile.SlowChunkWarning
+    message: "reconcile chunk took longer than 60 s"
+    release: inventory@3.18.2
+    from: -7
+    to: 30
+    perMinute: 0.5
+
+logs:
+  - stream: checkout
+    level: ERROR
+    from: -8
+    to: 31
+    count: 4000
+    templates:
+      - "orders call failed: 503 Service Unavailable from http://orders.internal:8080/orders (order_id=ord_{n:100000-999999})"
+      - "POST /api/checkout/submit 503 in {n:1500-1560} ms: orders unavailable"
+    fields: { route: /api/checkout/submit, trace_id: "{hex}" }
+  - stream: checkout
+    level: INFO
+    from: -120
+    to: 60
+    count: 1080
+    templates:
+      - "POST /api/checkout/submit 201 in {n:180-640} ms"
+      - "GET /api/cart 200 in {n:8-40} ms"
+  - stream: checkout
+    level: INFO
+    from: -5
+    to: -5
+    count: 1
+    templates: [ "checkout-api 2026.12.4 started (6/6 pods ready)" ]
+  - stream: orders
+    level: ERROR
+    from: -8
+    to: 31
+    count: 3200
+    templates:
+      - "HikariPool-1 - Connection is not available, request timed out after 30000ms (POST /orders)"
+      - "HikariPool-1 - Connection is not available, request timed out after 30000ms (GET /orders/ord_{n:100000-999999})"
+  - stream: orders
+    level: INFO
+    from: -120
+    to: 60
+    count: 540
+    templates: [ "order ord_{n:100000-999999} created ({n:1-40} lines)" ]
+  - stream: postgres-orders
+    level: FATAL
+    from: -8.5
+    to: 31
+    count: 240
+    templates: [ "remaining connection slots are reserved for non-replication superuser connections" ]
+    fields: { user: orders_app }
+  - stream: postgres-orders
+    level: LOG
+    from: -120
+    to: 60
+    count: 180
+    templates: [ "checkpoint complete: wrote {n:200-900} buffers" ]
+  - stream: inventory
+    level: INFO
+    from: -9
+    to: -9
+    count: 1
+    templates: [ "reconcile batch started: 48,213 SKUs in 40 chunks, 16 workers, pool max 160" ]
+  - stream: inventory
+    level: INFO
+    from: -8
+    to: 30
+    count: 38
+    templates: [ "reconcile batch progress: chunk {i}/40 done, {n:140-158} connections in use" ]
+  - stream: inventory
+    level: INFO
+    from: -120
+    to: 60
+    count: 360
+    templates: [ "GET /stock/sku-{n:1000-9999} 200 in {n:4-30} ms" ]
+  - stream: payments
+    level: INFO
+    from: -120
+    to: 60
+    count: 720
+    templates: [ "POST /v2/authorize 200 in {n:300-900} ms (psp=adyen)" ]
+  - stream: notifications
+    level: INFO
+    from: -120
+    to: 60
+    count: 300
+    templates: [ "sent email template={n:1-9} to user_{n:10000-99999}" ]
+
+changes:
+  - id: D-84
+    kind: DEPLOY
+    service: payments
+    at: -100
+    author: lee
+    summary: "payments 5.4.0: PSP client library upgrade"
+    ref: payments-service@9c3e1a4
+  - id: F-14
+    kind: FLAG
+    service: search
+    at: -70
+    author: lee
+    summary: "search_typo_tolerance on for all users"
+    before: "off"
+    after: "on"
+  - id: C-402
+    kind: CONFIG
+    service: inventory
+    at: -26
+    author: maya
+    summary: "inventory: run the stock reconcile batch hourly to catch drift sooner (INV-81)"
+    ref: inventory-service@a3f9e10
+    before: "reconcile.schedule: \"0 3 * * *\""
+    after: "reconcile.schedule: \"50 * * * *\""
+  - id: D-88
+    kind: DEPLOY
+    service: checkout-api
+    at: -5
+    author: tomas
+    summary: "checkout-api 2026.12.4: footer copy, analytics SDK 4.2 -> 4.3"
+    ref: commerce-backend@6d1e4b2
+
+commits:
+  - repo: payments-service
+    sha: 9c3e1a4
+    parent: 77b0e2c
+    at: -110
+    message: "Upgrade PSP client to 12.1 (PAY-203)"
+    diff: |
+      diff --git a/build.gradle.kts b/build.gradle.kts
+      --- a/build.gradle.kts
+      +++ b/build.gradle.kts
+      @@ -22,3 +22,3 @@ dependencies {
+      -    implementation("com.adyen:adyen-java-api-library:12.0.2")
+      +    implementation("com.adyen:adyen-java-api-library:12.1.0")
+  - repo: inventory-service
+    sha: a3f9e10
+    parent: b81f0c4
+    at: -28
+    message: "Run the stock reconcile hourly (INV-81)"
+    diff: |
+      diff --git a/src/main/resources/application.yaml b/src/main/resources/application.yaml
+      --- a/src/main/resources/application.yaml
+      +++ b/src/main/resources/application.yaml
+      @@ -31,6 +31,6 @@ reconcile:
+         chunk-size: 1200
+         workers: 16
+      -  schedule: "0 3 * * *"      # nightly, off-peak
+      +  schedule: "50 * * * *"     # hourly: catch stock drift sooner
+         datasource:
+           maximum-pool-size: 160   # sized for the night run
+  - repo: commerce-backend
+    sha: 6d1e4b2
+    parent: 4be1a7c
+    at: -20
+    message: "Footer copy for the holidays; analytics SDK 4.3 (WEB-512)"
+    diff: |
+      diff --git a/checkout-api/src/main/resources/templates/footer.html b/checkout-api/src/main/resources/templates/footer.html
+      --- a/checkout-api/src/main/resources/templates/footer.html
+      +++ b/checkout-api/src/main/resources/templates/footer.html
+      @@ -2,1 +2,1 @@
+      -<p>Free delivery on orders over £40</p>
+      +<p>Free delivery on orders over £40 until 24 December</p>
+      diff --git a/checkout-api/build.gradle.kts b/checkout-api/build.gradle.kts
+      --- a/checkout-api/build.gradle.kts
+      +++ b/checkout-api/build.gradle.kts
+      @@ -30,1 +30,1 @@
+      -    implementation("market.marlow:analytics-sdk:4.2.0")
+      +    implementation("market.marlow:analytics-sdk:4.3.0")
+
+postIncident:
+  changes:
+    - id: C-403
+      kind: CONFIG
+      service: inventory
+      at: 30
+      author: tomas
+      summary: "Revert C-402: reconcile batch back to nightly"
+      ref: inventory-service@e45d2b7
+      before: "reconcile.schedule: \"50 * * * *\""
+      after: "reconcile.schedule: \"0 3 * * *\""
+  commits:
+    - repo: inventory-service
+      sha: e45d2b7
+      parent: a3f9e10
+      at: 29
+      message: "Revert \"Run the stock reconcile hourly (INV-81)\""
+      diff: |
+        diff --git a/src/main/resources/application.yaml b/src/main/resources/application.yaml
+        --- a/src/main/resources/application.yaml
+        +++ b/src/main/resources/application.yaml
+        @@ -31,6 +31,6 @@ reconcile:
+           chunk-size: 1200
+           workers: 16
+        -  schedule: "50 * * * *"     # hourly: catch stock drift sooner
+        +  schedule: "0 3 * * *"      # nightly, off-peak
+           datasource:
+             maximum-pool-size: 160   # sized for the night run
+    - repo: postmortems
+      sha: 8a6f3c9
+      parent: 2f9c0a7
+      at: 55
+      message: "Postmortem: checkout 503s (inventory reconcile held orders-db connections)"
+      diff: |
+        diff --git a/2026/red-herring-deploy.md b/2026/red-herring-deploy.md
+        new file mode 100644
+        --- /dev/null
+        +++ b/2026/red-herring-deploy.md
+        @@ -0,0 +1,4 @@
+        +# Checkout 503s: orders-db out of connections
+        +Cause: C-402 moved inventory's reconcile batch (160 connections) to business hours on the shared orders-db.
+        +Not the cause: D-88 (checkout deploy) went out 3 minutes after the errors began.
+        +Fix: reverted (C-403) at T+30. Follow-up: separate pools per tenant of orders-db.
+  logs:
+    - stream: inventory
+      level: INFO
+      from: 31
+      to: 31
+      count: 1
+      templates: [ "reconcile batch stopped: schedule changed to \"0 3 * * *\"" ]

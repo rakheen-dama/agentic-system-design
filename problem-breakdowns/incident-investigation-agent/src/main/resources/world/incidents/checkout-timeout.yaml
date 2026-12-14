@@ -1,0 +1,374 @@
+# Checkout fails because a config change cut the payments client timeout below payments' normal latency.
+#
+# T-7   C-311 (config, checkout-api): payments.timeout-ms 2000 -> 250, "fail fast" (CHK-1182). Payments' p50 is 420 ms,
+#       so most authorizations now time out on the client; checkout retries twice, tripling payments' traffic.
+# T-6   checkout-api 5xx ratio 0.4% -> ~38%; 12,000 ERROR lines in log stream `checkout` until the revert.
+#       Payments looks healthy from its side (latency flat, errors flat) but logs client aborts (499) after ~250 ms.
+# T     the alert.
+# T+40  the revert (post-incident): C-312, then a postmortem in repo `postmortems` at T+58.
+#
+# Distractors: a recent unrelated inventory deploy (D-87, T-31), notification changes, a nightly vacuum, a steady
+# NullPointerException group in storefront, cart-expiry warnings. Checkout's p99 latency *drops* (fast failures).
+id: checkout-timeout
+title: Checkout fails on payments timeouts after a client config change
+alert:
+  service: checkout-api
+  summary: "checkout-api 5xx ratio 38% over 5 min (SLO 1%): POST /api/checkout/submit"
+  sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
+  slackChannel: "#inc-checkout"
+expected:
+  causeKind: CONFIG_CHANGE
+  service: checkout-api
+  changeId: C-311
+  unresolvable: false
+
+metrics:
+  # checkout-api
+  - { service: checkout-api, series: http_requests_per_sec, baseline: 85, noise: 0.06 }
+  - service: checkout-api
+    series: http_error_ratio
+    baseline: 0.004
+    noise: 0.15
+    max: 1
+    steps: [ { at: -6, to: 0.38, ramp: 1 }, { at: 41, to: 0.004, ramp: 2 } ]
+  - service: checkout-api
+    series: http_p99_latency_ms
+    baseline: 1350
+    noise: 0.07
+    steps: [ { at: -6, to: 980, ramp: 1 }, { at: 41, to: 1350, ramp: 2 } ]
+  # payments: healthy from its own side, but three times the traffic (checkout's retries)
+  - service: payments
+    series: http_requests_per_sec
+    baseline: 80
+    noise: 0.06
+    steps: [ { at: -6, to: 205, ramp: 1 }, { at: 41, to: 80, ramp: 2 } ]
+  - service: payments
+    series: http_error_ratio
+    baseline: 0.002
+    noise: 0.2
+    steps: [ { at: -6, to: 0.003, ramp: 1 }, { at: 41, to: 0.002, ramp: 2 } ]
+  - { service: payments, series: http_p50_latency_ms, baseline: 420, noise: 0.05 }
+  - { service: payments, series: http_p99_latency_ms, baseline: 1150, noise: 0.08 }
+  # orders: fewer orders, because fewer checkouts get through
+  - service: orders
+    series: orders_created_per_min
+    baseline: 310
+    noise: 0.08
+    steps: [ { at: -5, to: 192, ramp: 1 }, { at: 42, to: 310, ramp: 2 } ]
+  - { service: orders, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  - { service: orders, series: http_p99_latency_ms, baseline: 140, noise: 0.08 }
+  # inventory: deployed at T-31, unremarkable
+  - { service: inventory, series: http_requests_per_sec, baseline: 120, noise: 0.06 }
+  - { service: inventory, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  - { service: inventory, series: db_pool_in_use, baseline: 9, noise: 0.15 }
+  # orders-db
+  - { service: orders-db, series: connections_active, baseline: 52, noise: 0.06, max: 200 }
+  - { service: orders-db, series: cpu_percent, baseline: 34, noise: 0.08, max: 100 }
+  # search, notifications
+  - { service: search, series: http_p99_latency_ms, baseline: 210, noise: 0.08 }
+  - { service: notifications, series: queue_depth, baseline: 40, noise: 0.25 }
+
+errors:
+  - project: storefront
+    fingerprint: storefront-payments-read-timeout
+    exception: java.net.SocketTimeoutException
+    message: "Read timed out after 250 ms: POST http://payments.internal:8080/v2/authorize"
+    stack: |
+      java.net.SocketTimeoutException: Read timed out
+        at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:278)
+        at org.springframework.web.client.RestClient$DefaultResponseSpec.toEntity(RestClient.java:812)
+        at market.marlow.checkout.payments.PaymentsClient.authorize(PaymentsClient.java:64)
+        at market.marlow.checkout.payments.RetryingPayments.authorize(RetryingPayments.java:41)
+        at market.marlow.checkout.SubmitOrder.handle(SubmitOrder.java:88)
+    release: checkout-api@2026.12.3
+    from: -6
+    to: 40
+    perMinute: 30
+  - project: storefront
+    fingerprint: storefront-payment-gave-up
+    exception: market.marlow.checkout.payments.PaymentAuthorizationException
+    message: "authorization gave up after 3 attempts (last: Read timed out)"
+    stack: |
+      market.marlow.checkout.payments.PaymentAuthorizationException: authorization gave up after 3 attempts
+        at market.marlow.checkout.payments.RetryingPayments.authorize(RetryingPayments.java:52)
+        at market.marlow.checkout.SubmitOrder.handle(SubmitOrder.java:88)
+    release: checkout-api@2026.12.3
+    from: -6
+    to: 40
+    perMinute: 10
+  - project: storefront
+    fingerprint: storefront-recommendation-npe
+    exception: java.lang.NullPointerException
+    message: "Cannot invoke \"Product.imageUrl()\" because \"top\" is null"
+    stack: |
+      java.lang.NullPointerException: Cannot invoke "Product.imageUrl()" because "top" is null
+        at market.marlow.checkout.widgets.RecommendationWidget.render(RecommendationWidget.java:37)
+    release: checkout-api@2026.12.3
+    from: -120
+    to: 60
+    perMinute: 0.5
+  - project: payments-svc
+    fingerprint: payments-client-abort
+    exception: org.apache.catalina.connector.ClientAbortException
+    message: "java.io.IOException: Broken pipe (client closed the connection)"
+    stack: |
+      org.apache.catalina.connector.ClientAbortException: java.io.IOException: Broken pipe
+        at market.marlow.payments.api.AuthorizeController.authorize(AuthorizeController.java:51)
+    release: payments@5.4.0
+    from: -6
+    to: 40
+    perMinute: 3
+  - project: orders
+    fingerprint: orders-optimistic-lock
+    exception: jakarta.persistence.OptimisticLockException
+    message: "Row was updated or deleted by another transaction (order_lines)"
+    release: orders@2026.12.1
+    from: -120
+    to: 60
+    perMinute: 0.2
+
+logs:
+  # checkout: the incident, 12,000 lines
+  - stream: checkout
+    level: ERROR
+    from: -6
+    to: 40
+    count: 12000
+    templates:
+      - "payment authorization failed: java.net.SocketTimeoutException: Read timed out after 250 ms (order_id=ord_{n:100000-999999}, attempt={n:1-3})"
+      - "POST /api/checkout/submit 502 in {n:760-990} ms: payments authorization gave up after 3 attempts"
+    fields: { route: /api/checkout/submit, trace_id: "{hex}" }
+  - stream: checkout
+    level: INFO
+    from: -120
+    to: 60
+    count: 1080
+    templates:
+      - "POST /api/checkout/submit 201 in {n:180-640} ms"
+      - "GET /api/cart 200 in {n:8-40} ms"
+    fields: { trace_id: "{hex}" }
+  - stream: checkout
+    level: WARN
+    from: -120
+    to: 60
+    count: 90
+    templates: [ "cart expired before submit (cart_id=c_{hex})" ]
+  - stream: checkout
+    level: INFO
+    from: -7
+    to: -7
+    count: 1
+    templates: [ "config reloaded from deploy/config/checkout-api.yaml (rev 4be1a7c): clients.payments.timeout-ms=250" ]
+  # payments: healthy, but clients hang up after ~250 ms
+  - stream: payments
+    level: WARN
+    from: -6
+    to: 40
+    count: 900
+    templates: [ "client closed connection before response (status 499) POST /v2/authorize after {n:250-262} ms" ]
+    fields: { client: checkout-api }
+  - stream: payments
+    level: INFO
+    from: -120
+    to: 60
+    count: 720
+    templates: [ "POST /v2/authorize 200 in {n:300-900} ms (psp=adyen)" ]
+  # background
+  - stream: inventory
+    level: INFO
+    from: -120
+    to: 60
+    count: 360
+    templates: [ "GET /stock/sku-{n:1000-9999} 200 in {n:4-30} ms" ]
+  - stream: inventory
+    level: INFO
+    from: -31
+    to: -31
+    count: 1
+    templates: [ "inventory-service 3.18.2 started on 4 pods (log format: json)" ]
+  - stream: orders
+    level: INFO
+    from: -120
+    to: 60
+    count: 540
+    templates: [ "order ord_{n:100000-999999} created ({n:1-40} lines)" ]
+  - stream: postgres-orders
+    level: LOG
+    from: -120
+    to: 60
+    count: 180
+    templates: [ "checkpoint complete: wrote {n:200-900} buffers ({n:1-4}.{n:0-9}%)" ]
+  - stream: postgres-orders
+    level: LOG
+    from: -95
+    to: -95
+    count: 1
+    templates: [ "automatic vacuum of table \"orders.public.order_lines\": index scans: 1" ]
+  - stream: notifications
+    level: INFO
+    from: -120
+    to: 60
+    count: 300
+    templates: [ "sent email template={n:1-9} to user_{n:10000-99999}" ]
+
+changes:
+  - id: D-85
+    kind: DEPLOY
+    service: search
+    at: -110
+    author: lee
+    summary: "search 2026.12.14-1: refresh synonym dictionary"
+    ref: search-service@e02c9d1
+  - id: J-40
+    kind: JOB
+    service: orders-db
+    at: -95
+    author: scheduler
+    summary: "nightly VACUUM ANALYZE on orders tables"
+  - id: D-86
+    kind: DEPLOY
+    service: notifications
+    at: -64
+    author: tomas
+    summary: "notifications 1.42.0: new digest template"
+    ref: notifications-service@71ab3e9
+  - id: F-12
+    kind: FLAG
+    service: notifications
+    at: -50
+    author: tomas
+    summary: "email_digest_v2 rollout"
+    before: "10%"
+    after: "50%"
+  - id: D-87
+    kind: DEPLOY
+    service: inventory
+    at: -31
+    author: maya
+    summary: "inventory-service 3.18.2: structured JSON logs"
+    ref: inventory-service@b81f0c4
+  - id: C-311
+    kind: CONFIG
+    service: checkout-api
+    at: -7
+    author: tomas
+    summary: "checkout-api: fail fast on payments authorization (CHK-1182)"
+    ref: commerce-backend@4be1a7c
+    before: "clients.payments.timeout-ms: 2000"
+    after: "clients.payments.timeout-ms: 250"
+
+commits:
+  - repo: search-service
+    sha: e02c9d1
+    parent: 5a0b7d2
+    at: -118
+    message: "Refresh synonym dictionary (SRCH-311)"
+    diff: |
+      diff --git a/src/main/resources/synonyms.txt b/src/main/resources/synonyms.txt
+      --- a/src/main/resources/synonyms.txt
+      +++ b/src/main/resources/synonyms.txt
+      @@ -41,3 +41,5 @@
+       courgette, zucchini
+       coriander, cilantro
+       aubergine, eggplant
+      +rocket, arugula
+      +spring onion, scallion
+  - repo: notifications-service
+    sha: 71ab3e9
+    parent: 0c4de11
+    at: -70
+    message: "Digest email: new layout behind email_digest_v2"
+    diff: |
+      diff --git a/templates/digest_v2.html b/templates/digest_v2.html
+      new file mode 100644
+      --- /dev/null
+      +++ b/templates/digest_v2.html
+      @@ -0,0 +1,4 @@
+      +<h1>This week at Marlow Market</h1>
+      +{{#each picks}}
+      +  <p>{{name}}: {{price}}</p>
+      +{{/each}}
+  - repo: inventory-service
+    sha: b81f0c4
+    parent: 3e7a9d0
+    at: -40
+    message: "Switch to structured JSON logs (INV-77)"
+    diff: |
+      diff --git a/src/main/resources/logback.xml b/src/main/resources/logback.xml
+      --- a/src/main/resources/logback.xml
+      +++ b/src/main/resources/logback.xml
+      @@ -3,5 +3,5 @@
+         <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+      -    <encoder><pattern>%d %level %logger - %msg%n</pattern></encoder>
+      +    <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
+         </appender>
+  - repo: commerce-backend
+    sha: 4be1a7c
+    parent: 91d03f2
+    at: -9
+    message: "checkout: fail fast on payments authorization (CHK-1182)"
+    diff: |
+      diff --git a/deploy/config/checkout-api.yaml b/deploy/config/checkout-api.yaml
+      index 3c1d2e0..8f4a9b1 100644
+      --- a/deploy/config/checkout-api.yaml
+      +++ b/deploy/config/checkout-api.yaml
+      @@ -14,7 +14,7 @@ clients:
+         payments:
+           base-url: http://payments.internal:8080
+      -    timeout-ms: 2000
+      +    timeout-ms: 250
+           retries: 2
+           retry-backoff-ms: 50
+         orders:
+
+postIncident:
+  changes:
+    - id: C-312
+      kind: CONFIG
+      service: checkout-api
+      at: 40
+      author: priya
+      summary: "Revert C-311: payments client timeout back to 2000 ms"
+      ref: commerce-backend@c7e5f20
+      before: "clients.payments.timeout-ms: 250"
+      after: "clients.payments.timeout-ms: 2000"
+  commits:
+    - repo: commerce-backend
+      sha: c7e5f20
+      parent: 4be1a7c
+      at: 39
+      message: "Revert \"checkout: fail fast on payments authorization (CHK-1182)\""
+      diff: |
+        diff --git a/deploy/config/checkout-api.yaml b/deploy/config/checkout-api.yaml
+        --- a/deploy/config/checkout-api.yaml
+        +++ b/deploy/config/checkout-api.yaml
+        @@ -14,7 +14,7 @@ clients:
+           payments:
+             base-url: http://payments.internal:8080
+        -    timeout-ms: 250
+        +    timeout-ms: 2000
+             retries: 2
+             retry-backoff-ms: 50
+           orders:
+    - repo: postmortems
+      sha: 5d2b8e1
+      parent: 2f9c0a7
+      at: 58
+      message: "Postmortem: checkout failures (C-311 payments timeout)"
+      diff: |
+        diff --git a/2026/checkout-timeout.md b/2026/checkout-timeout.md
+        new file mode 100644
+        --- /dev/null
+        +++ b/2026/checkout-timeout.md
+        @@ -0,0 +1,4 @@
+        +# Checkout failures after C-311
+        +Cause: C-311 set checkout's payments client timeout to 250 ms; payments' p50 is 420 ms.
+        +Fix: reverted (C-312) at T+40. Follow-up: timeouts must stay above the dependency's p99.
+        +Detected by: checkout-api 5xx SLO alert.
+  logs:
+    - stream: checkout
+      level: INFO
+      from: 40
+      to: 40
+      count: 1
+      templates: [ "config reloaded from deploy/config/checkout-api.yaml (rev c7e5f20): clients.payments.timeout-ms=2000" ]

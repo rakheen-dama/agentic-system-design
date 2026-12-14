@@ -189,6 +189,35 @@ Evidence ids are quoted `"ev-7"` in results (agents-and-harnesses: quoting refs 
 Each scenario also has post-incident rows (fix commit / revert at T+40..60 min, a postmortem line) that the snapshot
 must not contain.
 
+### WP0 amendments (2026-12-14, as built; these supersede the lines above where they differ)
+
+- `world.Realm(id, asOf)` and `world.SourceKind` (METRICS, ERRORS, LOGS, CHANGES, CODE) live in `world`; `sources`
+  depends on `world`, never the reverse. Sources are per realm through `sources.SourcesFactory.forRealm(Realm)`.
+- `Sources.logs(stream, contains, level, from, to, limit)` (`contains` = case-insensitive substring);
+  `Sources.commitDiff(repo, sha) → Optional<Commit>`. Records `Sample(ts, value)`, `ErrorEvent`, `LogLine`, `LogPage
+  (lines, total, more)`, `Change(changeId, kind DEPLOY|CONFIG|FLAG|JOB, ..., ref "repo@sha")`, `Commit`.
+- `World.operatorRollback(token, realm, changeId)` (realm added). `world.operator_actions.by_token` holds the token's
+  prefix, no FK (tokens are re-minted at every start). Scenario YAML keys are camelCase (`perMinute`, `postIncident`).
+  `startIncident` writes everything up to T+60 (rows after the clock are invisible until then);
+  `resolveIncident(realm, scenario)` adds the `postIncident` rows to the realm's latest incident of that scenario.
+- `tools.ToolContext(investigationId, author, authorKind, realm, alertAt)`: `alertAt` added (tool times are minutes
+  relative to it). `gateway.ToolCall(id, name, arguments)`: arguments are the model's raw JSON text (Temporal-safe;
+  the tool layer parses). `ToolOutcome(callId, tool, status OK|REFUSED|INVALID|UNAVAILABLE|ERROR, content, evidenceSeqs)`.
+- `model_calls` gained `call_key` and `reserved_usd`; outcome `RESERVED|OK|FAILED|ABANDONED`: the row *is* the
+  reservation (inserted RESERVED with the conditional UPDATE on `budgets`, settled after). A retried activity's
+  `ModelRequest.callKey` (required, the same on every attempt, e.g. `lead/step-7`) finds a RESERVED row and charges
+  it ABANDONED. A refusal is billed (charged its worst case). `budgets` has no overage column: spent may pass
+  the cap only if a provider counts more than the worst case. Also added: `investigation_seq`, `trace` table,
+  `updates.created_at`; `notes.investigation_id` references `confirmations`.
+- `reports` CHECK is `label <> 'LIKELY' OR (proposal_seq IS NOT NULL AND verdict IS NOT NULL AND verdict = 'SUPPORTED')`
+  (a FK with a null column isn't checked, and `NULL = 'SUPPORTED'` passes a CHECK).
+- Config key `agent.notifications.*` (not `agent.notify`: a record component can't be named `notify`). Limits are read
+  by `prepare` into `Payloads.RunLimits`. Investigation version string: `<profile>+verifier` or `<profile>`
+  (`investigation.InvestigationVersion`).
+- Temporal payloads are in `investigation.Payloads` (Preparation, RunLimits, StepRequest, StepDecision + Stop,
+  ProposalDraft, LeadAssignment, LeadResult, Outcome); `VerifyActivities.timeline` returns a `verify.Verdict` or null.
+  `notify.UpdateResult(posted, findingsVersion, updateSeq)`, `notify.ReportInput(label, proposalSeq, verdict, text)`.
+
 ## 5. Work packages
 
 - **WP0** (main checkout, one agent): build + settings, compose (with `observability` profile placeholders), V1
