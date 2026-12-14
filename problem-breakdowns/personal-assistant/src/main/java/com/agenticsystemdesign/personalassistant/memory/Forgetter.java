@@ -16,7 +16,7 @@ import java.util.Map;
  *       names loses that row;</li>
  *   <li>a note goes if it matches the request in full text or its embedding is within the forget similarity: the
  *       tsvector and the embedding are columns of the note's row, so the index forgets with it;</li>
- *   <li>each removal leaves a tombstone (the key; the text and its embedding), plus one for the request itself, which
+ *   <li>each removal leaves a tombstone (the key and the embedding; never the text), plus one for the request itself, which
  *       the memory job checks before every write.</li>
  * </ul>
  * One transaction, run in the memory workflow's queue, so no job can read before it and write after it.
@@ -45,7 +45,7 @@ record Forgetter(Cell cell, Memory memory, Embedder embedder, double similarity)
                 memory.forgetNote(n.noteId());
                 removed.add("note: " + n.title());
             }
-            memory.tombstone(null, what, request);
+            memory.tombstone(null, request);
             return new ForgetResult(removed);
         });
     }

@@ -41,7 +41,10 @@ public interface TaskActivities {
     /** RUNNING, runs + 1 (idempotent per run key); returns the run number. */
     int startRun(String taskId, String runKey);
 
-    /** The user wrote again: void the task's pending actions (a result per waiting call), then save the messages. */
+    /**
+     * The user wrote again: void every pending action of the task (a result per waiting call; a proposal whose tool
+     * call failed is voided too, though no call waits on it), then save the messages.
+     */
     void takeMessages(String taskId, int run, List<TaskMessage> messages, List<CallRef> waiting);
 
     /** One model call: assemble, stream, save the reply and its tool calls before any tool runs. */
@@ -63,6 +66,15 @@ public interface TaskActivities {
      * @param executed the executor just ran it (an ACTION_RESULT event)
      */
     void actionUpdate(CallRef call, ActionView view, boolean executed);
+
+    /** The task's actions still APPROVED or EXECUTING: approved again after an UNKNOWN, or abandoned mid-send. */
+    List<ActionView> runnableActions(String taskId);
+
+    /**
+     * An action no call waits on any more has settled: the user sees it (ACTION_RESULT, or "I couldn't confirm"), and
+     * the model is told by a harness note in the history.
+     */
+    void lateResult(String taskId, int run, ActionView action);
 
     /** The run ends: DONE (then the memory job), or WAITING_USER with the harness's {@code message}. */
     void finish(String taskId, int run, int step, String status, String message);

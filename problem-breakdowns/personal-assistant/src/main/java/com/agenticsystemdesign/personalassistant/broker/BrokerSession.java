@@ -103,6 +103,13 @@ public final class BrokerSession {
         return actions.ofTask(userId, taskId).stream().map(ActionStore.Row::view).toList();
     }
 
+    /** The task's actions the executor still has to drive: APPROVED (not started) or EXECUTING (not settled). */
+    public List<ActionView> runnable(String taskId) {
+        ownTask(taskId);
+        return actions.ofTask(userId, taskId).stream().map(ActionStore.Row::view)
+                .filter(a -> a.status() == ActionStatus.APPROVED || a.status() == ActionStatus.EXECUTING).toList();
+    }
+
     /** Someone the user has written to through the assistant, or who shares their calendar with the user. */
     private boolean knownContact(String address) {
         if (actions.hasWrittenTo(userId, address)) {

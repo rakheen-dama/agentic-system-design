@@ -70,14 +70,12 @@ class TaskActivitiesImpl implements TaskActivities {
 
     @Override
     public void takeMessages(String taskId, int run, List<TaskMessage> messages, List<CallRef> waiting) {
-        if (!waiting.isEmpty()) {
-            var after = cell.broker().voidPending(taskId, "the user sent a new message");
-            for (CallRef call : waiting) {
-                ActionStatus s = after.stream().filter(a -> a.callId().equals(call.call().callId())
-                        && a.taskId().equals(taskId)).map(ActionView::status).findFirst().orElse(ActionStatus.VOIDED);
-                toolResult(call, s == ActionStatus.VOIDED ? "Voided: the user changed the request."
-                        : "Not voided: it was already " + s + ".");
-            }
+        var after = cell.broker().voidPending(taskId, "the user sent a new message");
+        for (CallRef call : waiting) {
+            ActionStatus s = after.stream().filter(a -> a.callId().equals(call.call().callId())
+                    && a.taskId().equals(taskId)).map(ActionView::status).findFirst().orElse(ActionStatus.VOIDED);
+            toolResult(call, s == ActionStatus.VOIDED ? "Voided: the user changed the request."
+                    : "Not voided: it was already " + s + ".");
         }
         for (TaskMessage m : messages) {
             store.append(taskId, run, Message.user(m.text()), "msg:" + m.seq());
@@ -159,14 +157,32 @@ class TaskActivitiesImpl implements TaskActivities {
     public void askUser(CallRef c, String question) {
         toolResult(c, "Asked the user. Their answer comes as their next message.");
         event(EventType.ASSISTANT_MESSAGE, c.taskId(), "ask:" + c.taskId() + ":" + resultKey(c), "text", question,
-                "asks", "true"); // the router checks a reply against it first
-
+                "asks", "true"); // a real question: the router checks the next message against it first
         status(c.taskId(), TaskStatus.WAITING_USER, question, resultKey(c));
     }
 
     @Override
     public ActionView action(String actionId) {
         return cell.broker().status(actionId);
+    }
+
+    @Override
+    public List<ActionView> runnableActions(String taskId) {
+        return cell.broker().runnable(taskId);
+    }
+
+    @Override
+    public void lateResult(String taskId, int run, ActionView a) {
+        String key = a.actionId() + ":" + a.status();
+        if (a.status() == ActionStatus.UNKNOWN) {
+            event(EventType.ASSISTANT_MESSAGE, taskId, "unconfirmed:" + key, "text", "I couldn't confirm whether "
+                    + "this went through: " + a.summary() + ". Please check, and tell me on its card whether it happened.");
+        } else {
+            event(EventType.ACTION_RESULT, taskId, "action:" + key, "actionId", a.actionId(), "status",
+                    a.status().name(), "summary", a.summary());
+        }
+        store.append(taskId, run, Message.user("[Harness note] An earlier action is now " + a.status() + ": "
+                + a.summary() + (a.resultJson() == null ? "" : " " + a.resultJson())), "late:" + key);
     }
 
     @Override
@@ -216,9 +232,9 @@ class TaskActivitiesImpl implements TaskActivities {
     /** A saved reply: its text goes to the user as the task's answer (once: the event's key is the step's). */
     private Step reply(String taskId, String key, Message m) {
         if (!m.hasToolCalls()) {
-            boolean asks = TaskStatus.afterReply(m.content()) == TaskStatus.WAITING_USER;
-            event(EventType.ASSISTANT_MESSAGE, taskId, "assistant:" + taskId + ":" + key, "text", m.content(),
-                    "asks", String.valueOf(asks)); // a question: the router checks the next message against it
+            // Not marked "asks": a plain reply's question is often a pleasantry ("anything else?"), which the answer
+            // check took as answered by every request (seen live). Only ask_user's questions get that check.
+            event(EventType.ASSISTANT_MESSAGE, taskId, "assistant:" + taskId + ":" + key, "text", m.content());
         }
         return new Step(m.content(),
                 m.toolCalls().stream().map(c -> new Call(c.id(), c.name(), TaskStore.raw(c))).toList(), "OK", null);

@@ -64,8 +64,9 @@ public final class RouteChoice {
     /**
      * The smaller decision, asked first when the assistant's newest line is an open task's question: is this message
      * its answer? A yes/no a small model gets right far more often than "which of these tasks?" (seen live: the 4B
-     * routed the user's name, asked for by the dinner task, to a new task). Its limit, also seen live: a task that
-     * ends "anything else I can help with?" invites any request as an "answer", hence the prompt's rule.
+     * routed the user's name, asked for by the dinner task, to a new task). Only {@code ask_user} questions get it:
+     * a plain reply ending "anything else I can help with?" was taken as answered by every later request (seen
+     * live, even with the prompt's rule).
      */
     public static List<Message> answersPrompt(String question, String message) {
         return List.of(Message.system("""

@@ -173,8 +173,8 @@ The router's choice is constrained twice. First, the JSON schema sent to the mod
 ids, NEW and CLARIFY, so constrained decoding can't write anything else. Second, `RouteChoice.decide` treats any answer
 outside the set as "ask".
 
-When the assistant's newest line is a task's question, the message is first checked with a yes/no call: does it answer
-that question? This came from the live run. The 4B routed Maya's name, which the dinner task had just asked for, to a
+When the assistant's newest line is a task's `ask_user` question, the message is first checked with a yes/no call:
+does it answer that question? This came from the live run. The 4B routed Maya's name, which the dinner task had just asked for, to a
 new task. The narrower decision is one a 4B gets right.
 
 **Task loop (4).** `TaskWorkflowImpl` runs each step the same way:
@@ -211,8 +211,15 @@ decides from what the provider can promise:
 | Mail | none | eventual (sent folder by Message-ID) | found = done; absent = UNKNOWN (never resend on absence) |
 | Booking form | none | strong ("my bookings") | found = done; absent = resend; page down = UNKNOWN |
 
-UNKNOWN pauses the task with a message saying so, and the user settles it. The attempt token admits one recoverer at a
-time, and none while an earlier attempt may still be in its provider call.
+UNKNOWN pauses the task with a message saying so, and the user settles it. "It didn't happen, try again" still reads
+back first, because an action sent before is never resent on anyone's word alone; if the read-back finds it, it's
+DONE. The attempt token admits one recoverer at a time, and none while an earlier attempt may still be in its
+provider call.
+
+An action no call waits on any more is still followed up: approved again after an UNKNOWN, or left EXECUTING when the
+user wrote mid-send. The decision signal-with-starts the task, and each run (and each new message) drives the task's
+APPROVED and EXECUTING actions through the executor. The model learns the outcome from a harness note. A proposal
+whose tool call failed is voided with the rest when the user writes, so no card outlives the task's attention.
 
 **Memory (10–12).** `MemoryWorkflowImpl` is the only writer of a user's memory. It handles one finished task run or
 forget at a time.
@@ -228,7 +235,9 @@ The profile also stays within its token budget. Everything else becomes a dated 
 `memory_jobs (task_id, run)` is written in the job's transaction, so a re-delivered job does nothing twice. A forget
 deletes the fact everywhere in one transaction and writes tombstones, which the writer checks:
 - a profile key: exact match;
-- a note: embedding similarity, which is a heuristic.
+- a profile fact under another key, and a note: embedding similarity, which is a heuristic.
+
+A tombstone keeps the key and the embedding, never the text. The job's record names keys, not values.
 
 Notes can echo a page the assistant read, so they reach the model wrapped as data, like pages.
 
@@ -287,7 +296,7 @@ What the 4B got wrong, and what the harness learned from it. The fixes are in th
 | The agent ended with "Would you like me to...?" in plain text, and the task closed | the 4B rarely calls `ask_user` | a reply ending in "?" is needs_input |
 | "The dinner." hit the step limit at once | a run waiting on a card spans several messages; the limit counted them all | limits per user turn (`LoopGuard.newTurn`) |
 | "I'm visiting Seattle" never reached memory | the memory job ran only for done tasks | it runs at the end of every run (once per run) |
-| "Find us a dinner reservation" went to the teach task, which had ended "anything else I can help with?" | the answer check took a new request as an answer to a generic offer | the check's prompt: a new request is never an answer |
+| "Find us a dinner reservation" went to the teach task, which had ended "anything else I can help with?" (and in the final run, every later request did) | the answer check took a new request as an answer to a generic offer, even after its prompt said not to | the answer check only for `ask_user` questions; plain replies go through the full router |
 
 Not fixed, and the reason the card exists:
 - **Wrong days:** the 4B put Friday on 2026-12-16 or 12-17 in three of five runs, and booked "Thursday" on a Monday,
@@ -384,10 +393,18 @@ Hardening (`src/hardeningTest`):
 - **Forgetting notes is a heuristic.** Matching uses full text on all the words, or embedding similarity.
 - **Memory search has no similarity floor.** On a small note set, unrelated notes fill the remaining slots, ranked
   last.
-- **The router's yes/no check covers only the newest assistant line.** A question further back goes through the full
-  routing.
+- **The router's yes/no check covers only the newest assistant line, and only `ask_user` questions.** A question
+  further back, or one asked in a plain reply, goes through the full routing.
 - **A trailing "?" means needs_input.** That's a harness reading of a plain reply, because the 4B rarely calls
   `ask_user`.
+- **Cards don't expire, and a waiting task never continues as new.** A weeks-old card can still be approved, and the
+  task re-reads the broker every `approval-wait`, so its history grows.
+- **Proposal dedupe assumes unique call ids.** It is keyed by user, task and the provider's tool-call id. Ollama's
+  adapter makes random ids and Claude's are unique, but a provider that reuses ids would find an old action.
+- **The attempt token trusts a 30-second provider-call limit.** An attempt stalled past it in a way the activity
+  timeout doesn't interrupt could settle after a recoverer started.
+- **Tombstoning a key is broad.** Forgetting `diet` refuses every later `diet` fact, including a new one the user
+  states; the user has to say it again after asking to un-forget (not built).
 - **Trial databases accumulate.** Each benchmark trial creates a database; nothing drops them (`demo.sh down` removes
   the volume).
 

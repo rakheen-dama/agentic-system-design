@@ -32,4 +32,7 @@ public interface ConversationActivities {
 
     /** Signal-with-start of {@code task-<taskId>}, one {@code userMessage} per message, in order. */
     void deliver(String taskId, List<TaskMessage> messages);
+
+    /** Routing failed past its retries: the harness tells the user to send the message again. */
+    void couldNotRoute(TaskMessage message);
 }

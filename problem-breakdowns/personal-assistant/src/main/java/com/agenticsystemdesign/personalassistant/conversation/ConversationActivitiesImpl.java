@@ -73,6 +73,13 @@ class ConversationActivitiesImpl implements ConversationActivities {
     }
 
     @Override
+    public void couldNotRoute(TaskMessage message) {
+        events.append(new EventDraft(EventType.ASSISTANT_MESSAGE, null, "unrouted:" + message.seq(),
+                app.json().createObjectNode().put("text", "Sorry, I couldn't work out what that message is about. "
+                        + "Could you send it again?")));
+    }
+
+    @Override
     public String createTask(long seq, String goal) {
         String taskId = cell.userId() + "-" + seq;
         tasks.create(taskId, goal);

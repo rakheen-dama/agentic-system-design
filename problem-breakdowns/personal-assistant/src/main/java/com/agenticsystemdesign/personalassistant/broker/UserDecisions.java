@@ -6,7 +6,8 @@ import com.agenticsystemdesign.personalassistant.conversation.EventLogs;
 import com.agenticsystemdesign.personalassistant.conversation.EventType;
 import com.agenticsystemdesign.personalassistant.task.TaskWorkflow;
 import io.temporal.client.WorkflowClient;
-import io.temporal.client.WorkflowNotFoundException;
+import io.temporal.client.WorkflowOptions;
+import com.agenticsystemdesign.personalassistant.cell.Cell;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -41,23 +42,24 @@ public class UserDecisions {
         ActionView action = broker.decide(userId, actionId, approve, bindingHash);
         eventLogs.of(cells.cell(userId)).append(new EventDraft(EventType.APPROVAL_DECIDED, action.taskId(),
                 "decided:" + actionId, json.valueToTree(Map.of("actionId", actionId, "approved", approve))));
-        wake(action);
+        wake(userId, action);
         return action;
     }
 
     /** Settles an UNKNOWN action: it happened (DONE) or it didn't (APPROVED again, the task retries it). */
     public ActionView resolve(String userId, String actionId, boolean happened) {
         ActionView action = broker.resolveUnknown(userId, actionId, happened);
-        wake(action);
+        wake(userId, action);
         return action;
     }
 
-    private void wake(ActionView action) {
-        try {
-            temporal.newWorkflowStub(TaskWorkflow.class, TaskWorkflow.id(action.taskId()))
-                    .actionDecided(action.actionId());
-        } catch (WorkflowNotFoundException e) {
-            // No run is waiting: the task reads the action from the broker when it next runs.
-        }
+    /** Signal-with-start: a task with no run waiting (it finished, or the user wrote since) starts one to follow up. */
+    private void wake(String userId, ActionView action) {
+        TaskWorkflow task = temporal.newWorkflowStub(TaskWorkflow.class, WorkflowOptions.newBuilder()
+                .setWorkflowId(TaskWorkflow.id(action.taskId())).setTaskQueue(Cell.taskQueue(userId)).build());
+        var start = temporal.newSignalWithStartRequest();
+        start.add(task::run, action.taskId());
+        start.add(task::actionDecided, action.actionId());
+        temporal.signalWithStart(start);
     }
 }

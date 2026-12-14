@@ -82,8 +82,14 @@ record MemoryJob(Cell cell, Memory memory, TaskStore tasks, MemoryReviewer revie
         for (Outcome o : rules.review(allowed, userSaid, current)) {
             switch (o.verdict()) {
                 case PROFILE -> {
-                    plan.facts().add(o);
-                    plan.applied().add("profile " + o.key() + " = " + o.value() + " (" + o.reason() + ")");
+                    // A forgotten fact can come back under another key ("city" for a forgotten "home_city"): the
+                    // fact itself is checked against the tombstones' embeddings too, as notes are.
+                    if (forgotten.refusesNote(embedder.note(o.key(), o.value()))) {
+                        plan.refused().add("profile " + o.key() + ": forgotten");
+                    } else {
+                        plan.facts().add(o);
+                        plan.applied().add("profile " + o.key() + " (" + o.reason() + ")"); // the key, never the value
+                    }
                 }
                 case NOTE -> notes.add(new ProposedNote(o.key().replace('_', ' ') + ": " + o.value(),
                         "The user said: \"" + o.evidence() + "\" (" + o.reason() + ")", clock.today()));

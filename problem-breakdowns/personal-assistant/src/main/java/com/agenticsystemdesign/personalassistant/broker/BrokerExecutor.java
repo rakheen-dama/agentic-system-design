@@ -80,7 +80,13 @@ class BrokerExecutor implements BrokerActivities {
             }
             return current.view(); // voided (or started) meanwhile
         }
-        return send(actions.find(row.actionId()).orElseThrow()); // as claimed: its attempt number is the token
+        Row claimed = actions.find(row.actionId()).orElseThrow(); // as claimed: its attempt number is the token
+        if (claimed.firstSentAt() != null && readBack(claimed).found() == RecoveryPlan.Found.FOUND) {
+            // Sent before (the user said "it didn't happen, try again" on an UNKNOWN): look first. Found, it's done.
+            return settle(claimed, DONE, Map.of("recovered", "it had happened after all"),
+                    "retry asked for, but read back: it happened");
+        }
+        return send(claimed);
     }
 
     private ActionView recover(Row row) {

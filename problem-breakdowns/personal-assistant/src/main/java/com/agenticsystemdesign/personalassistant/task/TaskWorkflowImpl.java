@@ -93,11 +93,17 @@ public class TaskWorkflowImpl implements TaskWorkflow {
         taken.addAll(begin.takenSeqs());
         // One task run per pass. A message that arrives just as a run ends starts the next run here; none at all
         // means a delivery the task already took (a retried signal-with-start).
-        for (int pass = 0; hasNewMessage(); pass++) {
+        // A decision with no message (the user said "it didn't happen, try again") starts a pass too: its action is
+        // driven by followUp().
+        for (int pass = 0; hasNewMessage() || !decided.isEmpty(); pass++) {
+            decided.clear();
             run = records.startRun(taskId, Workflow.getInfo().getRunId() + "/" + pass);
             step = 0;
             guard = new LoopGuard(limits.maxSteps(), limits.runTimeoutMillis(), limits.repairLimit());
             try {
+                if (!followUp() && !hasNewMessage()) {
+                    continue; // nothing settled, nothing said: no model call
+                }
                 loop();
             } catch (ActivityFailure failure) {
                 stopAfterFailure();
@@ -112,10 +118,8 @@ public class TaskWorkflowImpl implements TaskWorkflow {
      */
     private void stopAfterFailure() {
         try {
-            if (!waiting.isEmpty()) {
-                records.takeMessages(taskId, run, List.of(), List.copyOf(waiting.values()));
-                waiting.clear();
-            }
+            records.takeMessages(taskId, run, List.of(), List.copyOf(waiting.values())); // voids every pending card
+            waiting.clear();
             notRun(stepCalls, "Not run: the run stopped.");
             end(Stop.FAILED);
         } catch (ActivityFailure again) {
@@ -263,6 +267,32 @@ public class TaskWorkflowImpl implements TaskWorkflow {
         records.takeMessages(taskId, run, fresh, List.copyOf(waiting.values()));
         waiting.clear();
         guard.newTurn();
+        followUp();
+    }
+
+    /**
+     * Drives the task's actions that no call waits on but that aren't settled: approved again after an UNKNOWN, or
+     * left EXECUTING when the executor gave up and the user wrote. Each goes to the executor (which recovers it);
+     * what happened goes to the user and, as a harness note, to the model. An action is never left behind because the
+     * conversation moved on. Returns whether anything settled.
+     */
+    private boolean followUp() {
+        boolean settled = false;
+        for (ActionView open : records.runnableActions(taskId)) {
+            if (waiting.containsKey(open.actionId())) {
+                continue; // settle() drives it
+            }
+            try {
+                ActionView view = executor.execute(open.actionId());
+                if (view.status().settled() || view.status() == ActionStatus.UNKNOWN) {
+                    records.lateResult(taskId, run, view);
+                    settled = true;
+                }
+            } catch (ActivityFailure failure) {
+                // still EXECUTING: the next message or decision tries again
+            }
+        }
+        return settled;
     }
 
     private boolean hasNewMessage() {

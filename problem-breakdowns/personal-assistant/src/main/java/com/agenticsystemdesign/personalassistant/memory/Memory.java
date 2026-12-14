@@ -133,26 +133,27 @@ public class Memory {
     /** Deletes a whole key (every row: forgetting means gone) and tombstones it. */
     void forgetKey(String key, String text) {
         jdbc().sql("delete from profile_facts where key = :k").param("k", key).update();
-        tombstone(key, text, embedder.passage(text));
+        tombstone(key, embedder.passage(text));
     }
 
     void forgetFact(long factId, String text) {
         jdbc().sql("delete from profile_facts where fact_id = :id").param("id", factId).update();
-        tombstone(null, text, embedder.passage(text));
+        tombstone(null, embedder.passage(text));
     }
 
     /** Deletes the note; its tombstone keeps the note's own embedding, so the same note can't come back. */
     void forgetNote(long noteId) {
         jdbc().sql("""
                         insert into tombstones (text, embedding)
-                        select title || ': ' || body, embedding from notes where note_id = :id""")
+                        select '(forgotten)', embedding from notes where note_id = :id""")
                 .param("id", noteId).update();
         jdbc().sql("delete from notes where note_id = :id").param("id", noteId).update();
     }
 
-    void tombstone(String profileKey, String text, float[] embedding) {
-        jdbc().sql("insert into tombstones (profile_key, text, embedding) values (:k, :t, cast(:v as vector))")
-                .param("k", profileKey).param("t", text).param("v", Embedder.literal(embedding)).update();
+    /** The text itself isn't kept (forgetting means gone): the key and the embedding are enough to refuse it. */
+    void tombstone(String profileKey, float[] embedding) {
+        jdbc().sql("insert into tombstones (profile_key, text, embedding) values (:k, '(forgotten)', cast(:v as vector))")
+                .param("k", profileKey).param("v", Embedder.literal(embedding)).update();
     }
 
     List<ForgetFilter.Tombstone> tombstones() {

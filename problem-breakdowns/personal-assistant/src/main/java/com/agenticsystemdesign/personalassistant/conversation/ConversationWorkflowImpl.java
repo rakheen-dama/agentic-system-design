@@ -4,6 +4,7 @@ import com.agenticsystemdesign.personalassistant.conversation.ConversationActivi
 import com.agenticsystemdesign.personalassistant.conversation.ConversationActivities.RouteRequest;
 import com.agenticsystemdesign.personalassistant.task.TaskMessage;
 import io.temporal.activity.ActivityOptions;
+import io.temporal.failure.ActivityFailure;
 import io.temporal.common.RetryOptions;
 import io.temporal.workflow.Workflow;
 import io.temporal.workflow.WorkflowInit;
@@ -35,7 +36,8 @@ public class ConversationWorkflowImpl implements ConversationWorkflow {
             ActivityOptions.newBuilder()
                     .setStartToCloseTimeout(Duration.ofMinutes(5)) // the router's call goes through the gateway
                     .setRetryOptions(RetryOptions.newBuilder().setInitialInterval(Duration.ofSeconds(1))
-                            .setBackoffCoefficient(2).setMaximumInterval(Duration.ofSeconds(20)).build())
+                            .setBackoffCoefficient(2).setMaximumInterval(Duration.ofSeconds(20))
+                            .setMaximumAttempts(8).build()) // a message that can't be routed mustn't block the rest
                     .build());
 
     private final List<TaskMessage> queue = new ArrayList<>();
@@ -82,7 +84,18 @@ public class ConversationWorkflowImpl implements ConversationWorkflow {
     }
 
     private void route(TaskMessage message) {
-        Route route = activities.route(new RouteRequest(message, List.copyOf(clarifying), candidateTaskIds));
+        Route route;
+        try {
+            route = activities.route(new RouteRequest(message, List.copyOf(clarifying), candidateTaskIds));
+        } catch (ActivityFailure failure) {
+            // It stays saved in the conversation; the user is asked to send it again, and the next message is routed.
+            try {
+                activities.couldNotRoute(message);
+            } catch (ActivityFailure again) {
+                // nothing more to do here: the message is in the log for the user to see
+            }
+            return;
+        }
         switch (route.kind()) {
             case "TASK" -> deliver(route.taskId(), message);
             case "NEW" -> deliver(activities.createTask(message.seq(), route.goal()), message);

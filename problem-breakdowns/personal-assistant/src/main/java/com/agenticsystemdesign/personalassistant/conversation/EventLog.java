@@ -31,6 +31,8 @@ public class EventLog {
     /** Appends (or, for a dedupe key already used, returns the first append). Wakes the user's streams on commit. */
     public Event append(EventDraft draft) {
         return cell.tx().execute(status -> {
+            // The conversation row's lock first: a concurrent append of the same key waits here, then finds it.
+            cell.jdbc().sql("select last_seq from conversation where id = 1 for update").query(Long.class).single();
             Optional<Event> existing = byDedupeKey(draft.dedupeKey());
             if (existing.isPresent()) {
                 return existing.get(); // a retried append: the first one stands
