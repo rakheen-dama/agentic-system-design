@@ -1,0 +1,112 @@
+package com.agenticsystemdesign.incidentinvestigationagent.investigation;
+
+import com.agenticsystemdesign.incidentinvestigationagent.evidence.Evidence;
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
+import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * A control tool's arguments, parsed and checked. Anything wrong throws {@link Invalid} with a message the model can
+ * act on; the loop returns it as an INVALID result, which counts toward the repair limit.
+ */
+public final class CallArgs {
+
+    /** The model's arguments don't fit the tool: say what to fix. */
+    public static final class Invalid extends RuntimeException {
+
+        public Invalid(String message) {
+            super(message);
+        }
+    }
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    private final JsonNode node;
+
+    private CallArgs(JsonNode node) {
+        this.node = node;
+    }
+
+    public static CallArgs of(ToolCall call) {
+        return of(call.arguments());
+    }
+
+    static CallArgs of(String json) {
+        try {
+            JsonNode node = JSON.readTree(json == null || json.isBlank() ? "{}" : json);
+            if (!node.isObject()) {
+                throw new Invalid("the arguments must be a JSON object");
+            }
+            return new CallArgs(node);
+        } catch (JacksonException e) {
+            throw new Invalid("the arguments are not valid JSON");
+        }
+    }
+
+    /** The field's text, or null when it is missing or blank. */
+    public String text(String field) {
+        JsonNode v = node.path(field);
+        return v.isMissingNode() || v.isNull() || v.asString().isBlank() ? null : v.asString().strip();
+    }
+
+    public String required(String field) {
+        String v = text(field);
+        if (v == null) {
+            throw new Invalid("'" + field + "' is required");
+        }
+        return v;
+    }
+
+    public <E extends Enum<E>> E oneOf(String field, Class<E> type) {
+        String v = required(field);
+        try {
+            return Enum.valueOf(type, v.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new Invalid("'" + field + "' must be one of " + List.of(type.getEnumConstants()));
+        }
+    }
+
+    public List<String> strings(String field) {
+        List<String> values = new ArrayList<>();
+        node.path(field).forEach(v -> values.add(v.asString()));
+        return values;
+    }
+
+    /** {@code evidence_ids} as seqs: each must be a quoted id such as {@code "ev-7"}. */
+    public List<Integer> evidence() {
+        List<Integer> seqs = new ArrayList<>();
+        for (String ref : strings("evidence_ids")) {
+            int seq = Evidence.parseRef(ref);
+            if (seq < 1) {
+                throw new Invalid("'" + ref + "' is not an evidence id; cite ids such as \"ev-7\" from tool results");
+            }
+            seqs.add(seq);
+        }
+        return seqs.stream().distinct().toList();
+    }
+
+    /** The elements of an array field, each as its own arguments. */
+    public List<CallArgs> objects(String field) {
+        List<CallArgs> items = new ArrayList<>();
+        node.path(field).forEach(v -> items.add(new CallArgs(v)));
+        return items;
+    }
+
+    public static ToolOutcome ok(ToolCall call, String content) {
+        return new ToolOutcome(call.id(), call.name(), ToolOutcome.Status.OK, content, List.of());
+    }
+
+    public static ToolOutcome invalid(ToolCall call, String message) {
+        return new ToolOutcome(call.id(), call.name(), ToolOutcome.Status.INVALID,
+                "Invalid call: " + message + ". Fix the arguments and call again.", List.of());
+    }
+
+    public static ToolOutcome refused(ToolCall call, String message) {
+        return new ToolOutcome(call.id(), call.name(), ToolOutcome.Status.REFUSED, message, List.of());
+    }
+}

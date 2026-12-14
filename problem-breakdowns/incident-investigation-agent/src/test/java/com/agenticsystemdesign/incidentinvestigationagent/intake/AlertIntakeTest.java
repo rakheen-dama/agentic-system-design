@@ -39,20 +39,20 @@ class AlertIntakeTest extends IncidentTestSupport {
         assertThat(postAlert(alert)).isEqualTo(investigation); // a retried webhook: the same investigation
 
         awaitStatus(investigation, InvestigationStatus.REPORTED);
-        assertThat(jdbc.sql("select label || ': ' || text from reports where investigation_id = :i")
-                .param("i", investigation).query(String.class).single())
-                .isEqualTo("UNRESOLVED: Checkout fails on payments timeouts.");
+        // A reply without tools gets one nudge; the second (the empty script's) ends it as UNRESOLVED.
+        assertThat(jdbc.sql("select label from reports where investigation_id = :i")
+                .param("i", investigation).query(String.class).single()).isEqualTo("UNRESOLVED");
         String alertId = alert.replaceAll(".*\"alert_id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
         assertThat(jdbc.sql("select id from investigations where primary_alert_id = :a").param("a", alertId)
                 .query(String.class).list()).containsExactly(investigation);
-        // One lead call, reserved before it was sent and settled after: nothing left reserved.
-        assertThat(model.received(Role.LEAD)).hasSize(1);
+        // Two lead calls, each reserved before it was sent and settled after: nothing left reserved.
+        assertThat(model.received(Role.LEAD)).hasSize(2);
         assertThat(jdbc.sql("""
-                        select reserved_usd = 0 and spent_usd > 0 and model_calls = 1 from budgets
+                        select reserved_usd = 0 and spent_usd > 0 and model_calls = 2 from budgets
                         where investigation_id = :i""")
                 .param("i", investigation).query(Boolean.class).single()).isTrue();
         assertThat(jdbc.sql("select outcome from model_calls where investigation_id = :i").param("i", investigation)
-                .query(String.class).list()).containsExactly("OK");
+                .query(String.class).list()).containsExactly("OK", "OK");
         assertThat(jdbc.sql("select spent_usd from budgets where investigation_id = :i").param("i", investigation)
                 .query(BigDecimal.class).single()).isLessThan(new BigDecimal("0.001"));
     }

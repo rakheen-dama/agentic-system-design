@@ -1,0 +1,71 @@
+package com.agenticsystemdesign.incidentinvestigationagent.investigation;
+
+import static com.agenticsystemdesign.incidentinvestigationagent.investigation.Scripts.lastEvidence;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.ScriptedModel;
+import io.temporal.api.history.v1.HistoryEvent;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** The hard limit: a durable timer cancels the work, closes the budget and reports from saved findings. */
+class HardLimitTest extends TightLimitsSupport {
+
+    private static final String OBSERVED = "C-311 cut checkout's payments client timeout from 2000 ms to 250 ms";
+
+    @Test
+    void atTheHardLimitTheInvestigationStopsAndReportsWithoutAnotherModelCall() throws Exception {
+        model.on(Role.LEAD)
+                .calls("get_recent_changes", "{\"service\":\"checkout-api\",\"from_min\":-60,\"to_min\":0}")
+                .answers(r -> ScriptedModel.toolCalls(model.call("record_finding", """
+                        {"statement":"%s","kind":"OBSERVED","evidence_ids":["%s"]}""".formatted(OBSERVED,
+                        lastEvidence(r)))))
+                .hangs(); // the third call never returns
+
+        String inv = postAlert(startIncident("checkout-timeout"));
+        await().atMost(Duration.ofSeconds(30)).until(() -> model.hanging() == 1);
+        long hungAt = System.nanoTime();
+        awaitStatus(inv, InvestigationStatus.INCOMPLETE);
+        assertThat(Duration.ofNanos(System.nanoTime() - hungAt)).isLessThan(Duration.ofSeconds(12));
+
+        int calls = model.received().size();
+        int rows = modelCalls(inv);
+
+        // The hung call is interrupted (the cancellation reaches it with a heartbeat, which Temporal sends at most every
+        // 0.8 x the 30 s heartbeat timeout) and charged; nothing after: the report needed no model.
+        await().atMost(Duration.ofSeconds(45)).until(() -> model.hanging() == 0);
+        assertThat(model.received()).hasSize(calls);
+        assertThat(modelCalls(inv)).isEqualTo(rows);
+        assertThat(model.received(Role.LEAD)).hasSize(3);
+        assertThat(jdbc.sql("""
+                        select call_key || ' ' || outcome from model_calls where investigation_id = :i and role = 'LEAD'
+                        order by id""")
+                .param("i", inv).query(String.class).list())
+                .containsExactly("lead/step-1 OK", "lead/step-2 OK", "lead/step-3 FAILED");
+        assertThat(jdbc.sql("select status = 'CLOSED' and model_calls = :n from budgets where investigation_id = :i")
+                .param("i", inv).param("n", rows).query(Boolean.class).single()).isTrue();
+
+        // The report is built from what was saved: the observed finding, labelled INCOMPLETE.
+        String report = jdbc.sql("select label || ': ' || text from reports where investigation_id = :i")
+                .param("i", inv).query(String.class).single();
+        assertThat(report).startsWith("INCOMPLETE").contains("time limit", "Observed:\n- " + OBSERVED);
+
+        // Responders were told along the way: the initial assessment first, updates beside the work, the report last.
+        List<String> activities = client.fetchHistory(inv).getEvents().stream()
+                .filter(HistoryEvent::hasActivityTaskScheduledEventAttributes)
+                .map(e -> e.getActivityTaskScheduledEventAttributes().getActivityType().getName()).toList();
+        assertThat(activities.indexOf("NotifyInitialAssessment")).isLessThan(activities.indexOf("InvestigationStep"));
+        assertThat(activities).contains("NotifyMaybeUpdate", "NotifyHeartbeat");
+        assertThat(activities.subList(activities.indexOf("InvestigationCloseBudget"), activities.size()))
+                .containsSubsequence("InvestigationCloseBudget", "InvestigationReport", "NotifyFinalReport",
+                        "InvestigationFinish");
+    }
+
+    private int modelCalls(String inv) {
+        return jdbc.sql("select count(*) from model_calls where investigation_id = :i").param("i", inv)
+                .query(Integer.class).single();
+    }
+}
