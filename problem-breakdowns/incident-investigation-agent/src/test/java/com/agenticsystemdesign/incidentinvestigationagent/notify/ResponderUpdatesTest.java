@@ -136,8 +136,9 @@ class ResponderUpdatesTest extends IncidentTestSupport {
         assertThat(messages).extracting(m -> m.metadata().get("event_payload")).containsExactlyElementsOf(
                 updates.stream().map(u -> Map.of("update_id", inv + "/" + u.get("seq"))).toList());
 
-        // Responders answer on the report: a rating, and the confirmed cause (once: the primary key). Each is a row,
-        // and its event goes to the learning side (notes, eval cases) after the commit.
+        // Responders answer on the report: a rating, and the confirmed cause (once: the primary key). Each is a row
+        // with its event published in the same transaction. Only the confirmation teaches (learning listens to
+        // it: notes, eval cases); a rating is listed for a reviewer and never learned from.
         Object finalSeq = updates.getLast().get("seq");
         http().perform(post("/investigations/{i}/feedback", inv).contentType(MediaType.APPLICATION_JSON).content("""
                         {"rating":"HELPFUL","comment":"the timeout change was it","responder":"Priya","update_seq":%s}"""
