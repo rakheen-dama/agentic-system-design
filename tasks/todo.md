@@ -10,8 +10,8 @@ Local commits on the branch; no push until asked.
 
 - [x] WP0 skeleton (eae435d; 4.8k lines; + wave-1 contracts 912aae5), schemas, contracts, gateway (roles/profiles), Temporal wiring, world + 2 scenarios, fake sources,
       catalog, evidence store, slack fake, test support
-- [ ] Wave 1 (worktrees from 912aae5): [x] WP-A tools (91cd03b, + security fixes 247db30) · [ ] WP-B investigation · [x] WP-W world + sandbox (d6d6866)
-- [ ] Wave 2: WP-C responders (C1, C6, H2) · WP-D evals + feedback (C13, C14) · WP-O observability (H4)
+- [x] Wave 1 (worktrees from 912aae5): [x] WP-A tools (91cd03b, + security fixes 247db30) · [x] WP-B investigation (e70b491) · [x] WP-W world + sandbox (d6d6866)
+- [ ] Wave 2 (worktrees from 50a6af9, running): WP-C responders (C1, C6, H2) · WP-D evals + feedback (C13, C14) · WP-O observability (H4)
 - [ ] WP-E integration, demo.sh
 
 ## Integration notes (collected from WP reports)
@@ -20,7 +20,9 @@ Local commits on the branch; no push until asked.
 - [ ] demo.sh pulls `eclipse-temurin:25-jdk-alpine` first (the sandbox runs with `--pull never`)
 - [ ] Faults are per realm: `blip-logs-down` in the live realm takes logs down for every live incident (demo order)
 - [ ] Anthropic adapter drops thinking after a loop's first call (turns don't keep signed thinking blocks): keep or document
-- [ ] Size: WP0 4.8k + WP-A 1.3k + WP-W 0.4k before wave 2
+- [ ] Size: 8.3k main lines after wave 1 (budget 8k): simplification pass after integration
+- [ ] C12 waits ~45 s for a hung call (heartbeat cadence): shorten the model activity's heartbeat timeout in the tight-limits context?
+- [ ] Onset is always read from the alerting service's http_error_ratio: check every scenario's alerting metric
 
 ## Verify
 
