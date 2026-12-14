@@ -38,7 +38,8 @@ mkdir -p "$DEMO"
 say()    { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 note()   { printf '   %s\n' "$*"; }
 look()   { printf '   \033[2mlook for: %s\033[0m\n' "$*"; }
-indent() { fold -s -w 116 | sed 's/^/   | /'; }
+# Slack's three entities (&lt; &gt; &amp;) shown as the characters they stand for, as Slack itself shows them.
+indent() { sed -e 's/&gt;/>/g; s/&lt;/</g; s/&amp;/\&/g' | fold -s -w 116 | sed 's/^/   | /'; }
 die()    { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 compose() {
   local profiles=(); [[ $AGENT_SOURCES == observability ]] && profiles=(--profile observability)
@@ -227,8 +228,8 @@ step_injection() {
 }
 
 step_limit() {
-  say "limit: checkout-timeout again, with a \$0.003 budget: the hard limit stops it"
-  local inv; inv=$(investigate checkout-timeout 0.003); echo "$inv" >"$DEMO/inv-limit"
+  say "limit: checkout-timeout again, with a \$0.0020 budget (room for one lead call): the hard limit stops it"
+  local inv; inv=$(investigate checkout-timeout 0.0020); echo "$inv" >"$DEMO/inv-limit"
   wait_for_report "$inv"
   note "the report:"; report "$inv"
   sql "select 'hard limit at ' || created_at || ': ' || (data->>'reason') from trace
@@ -274,10 +275,11 @@ step_responders() {
 }
 
 step_evals() {
-  say "evals: the three versions replayed on the TUNING cases (frozen snapshots; 1 trial each, capped at \$2.00)"
+  local split=${EVAL_SPLIT:-TUNING} trials=${EVAL_TRIALS:-1}
+  say "evals: the three versions replayed on the $split cases (frozen snapshots; $trials trial(s) each, capped at \$2.00)"
   local run; run=$(api -X POST "$BASE/evals/runs" -H 'content-type: application/json' \
-      -d '{"versions": ["mixed+verifier", "mixed", "all-local+verifier"], "split": "TUNING", "trials": 1,
-           "cap_usd": 2.00}' | jq -r .run_id)
+      -d "{\"versions\": [\"mixed+verifier\", \"mixed\", \"all-local+verifier\"], \"split\": \"$split\",
+           \"trials\": $trials, \"cap_usd\": 2.00}" | jq -r .run_id)
   note "run $run (one investigation at a time; this takes a while)"
   until [[ $(api "$BASE/evals/runs/$run" | jq -r .status) == FINISHED ]]; do sleep 30; done
   note "summary table: $MODULE/build/evals/$run.md"
@@ -299,4 +301,4 @@ rm -f "$DEMO"/inv-*
 step_up
 for s in "${steps[@]}"; do "step_$s"; done
 say "done: the Slack page keeps every thread ($BASE/slack.html) while the app runs; press Ctrl-C to stop it"
-[[ -t 0 ]] && { read -r -t 600 _ || true; }
+if [[ -t 0 ]]; then read -r -t 600 _ || true; fi
