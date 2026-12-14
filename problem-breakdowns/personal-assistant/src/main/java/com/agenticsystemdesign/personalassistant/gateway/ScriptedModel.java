@@ -16,10 +16,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A model that answers from a script: the smoke tests and CI never call a real model. Each purpose (agent, router,
- * memory) has its own queue, so a test scripts only the calls its lesson step is about. A step may be tied to the
+ * memory, answer-check) has its own queue, so a test scripts only the calls its lesson step is about. A step may be tied to the
  * context it answers ({@link #when}): it is used only by a call whose messages contain that text, so two tasks of one
  * user running side by side (dinner and flights) each get their own steps. An empty queue falls back to that purpose's
- * default (router: NEW; memory: nothing to remember; agent: a short reply). Every request is kept, so a test can check
+ * default (router: NEW; memory: nothing to remember; answer-check: no; agent: a short reply). Every request is kept, so a test can check
  * exactly what was sent. Reply text is streamed word by word, like a real provider.
  */
 public class ScriptedModel implements ModelAdapter {
@@ -27,6 +27,8 @@ public class ScriptedModel implements ModelAdapter {
     public static final String AGENT = "agent";
     public static final String ROUTER = "router";
     public static final String MEMORY = "memory";
+    /** The router's yes/no: does this message answer the question the assistant just asked? */
+    public static final String ANSWER_CHECK = "answer-check";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -162,6 +164,7 @@ public class ScriptedModel implements ModelAdapter {
         return switch (purpose) {
             case ROUTER -> request -> text("{\"choice\":\"NEW\"}");
             case MEMORY -> request -> text("{\"profile_updates\":[],\"notes\":[]}");
+            case ANSWER_CHECK -> request -> text("{\"answers\":false}");
             default -> request -> text("(scripted reply)");
         };
     }

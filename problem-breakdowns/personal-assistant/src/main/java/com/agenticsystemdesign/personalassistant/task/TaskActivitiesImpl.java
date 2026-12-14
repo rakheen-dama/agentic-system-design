@@ -165,7 +165,9 @@ class TaskActivitiesImpl implements TaskActivities {
     @Override
     public void askUser(CallRef c, String question) {
         toolResult(c, "Asked the user. Their answer comes as their next message.");
-        event(EventType.ASSISTANT_MESSAGE, c.taskId(), "ask:" + c.taskId() + ":" + resultKey(c), "text", question);
+        event(EventType.ASSISTANT_MESSAGE, c.taskId(), "ask:" + c.taskId() + ":" + resultKey(c), "text", question,
+                "asks", "true"); // the router checks a reply against it first
+
         status(c.taskId(), TaskStatus.WAITING_USER, question, resultKey(c));
     }
 
@@ -224,7 +226,9 @@ class TaskActivitiesImpl implements TaskActivities {
     /** A saved reply: its text goes to the user as the task's answer (once: the event's key is the step's). */
     private Step reply(String taskId, String key, Message m) {
         if (!m.hasToolCalls()) {
-            event(EventType.ASSISTANT_MESSAGE, taskId, "assistant:" + taskId + ":" + key, "text", m.content());
+            boolean asks = TaskStatus.afterReply(m.content()) == TaskStatus.WAITING_USER;
+            event(EventType.ASSISTANT_MESSAGE, taskId, "assistant:" + taskId + ":" + key, "text", m.content(),
+                    "asks", String.valueOf(asks)); // a question: the router checks the next message against it
         }
         return new Step(m.content(), m.toolCalls().stream().map(c -> new Call(c.id(), c.name(), raw(c))).toList(),
                 "OK", null);

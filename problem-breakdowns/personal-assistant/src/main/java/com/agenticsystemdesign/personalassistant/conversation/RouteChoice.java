@@ -29,13 +29,54 @@ public final class RouteChoice {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    /** The answer's shape (constrained decoding where the provider supports it). */
-    public static final JsonNode SCHEMA = JSON.readTree("""
-            {"type": "object", "additionalProperties": false, "required": ["choice"],
-             "properties": {"choice": {"type": "string"}, "goal": {"type": "string"},
-                            "question": {"type": "string"}, "candidates": {"type": "array", "items": {"type": "string"}}}}""");
+    /**
+     * The answer's shape, with {@code choice} restricted to the offered task ids, NEW and (unless a clarification is
+     * being answered) CLARIFY. Constrained decoding (Ollama's {@code format}, Claude's structured output) makes any
+     * other choice unwritable; {@link #decide} still checks it, for a provider that doesn't constrain.
+     */
+    public static JsonNode schema(List<Offer> offered, boolean mayClarify) {
+        var ids = JSON.createArrayNode();
+        offered.forEach(o -> ids.add(o.taskId()));
+        var choices = ids.deepCopy().add("NEW");
+        if (mayClarify) {
+            choices.add("CLARIFY");
+        }
+        var schema = JSON.createObjectNode().put("type", "object").put("additionalProperties", false);
+        schema.putArray("required").add("choice");
+        var props = schema.putObject("properties");
+        props.putObject("choice").put("type", "string").set("enum", choices);
+        props.putObject("goal").put("type", "string");
+        if (mayClarify) {
+            props.putObject("question").put("type", "string");
+            props.putObject("candidates").put("type", "array").putObject("items").put("type", "string")
+                    .set("enum", ids);
+        }
+        return schema;
+    }
+
+    public static final JsonNode ANSWERS_SCHEMA = JSON.readTree("""
+            {"type": "object", "additionalProperties": false, "required": ["answers"],
+             "properties": {"answers": {"type": "boolean"}}}""");
 
     private RouteChoice() {
+    }
+
+    /**
+     * The smaller decision, asked first when the assistant's newest line is an open task's question: is this message
+     * its answer? A yes/no a small model gets right far more often than "which of these tasks?" (seen live: the 4B
+     * routed the user's name, asked for by the dinner task, to a new task).
+     */
+    public static List<Message> answersPrompt(String question, String message) {
+        return List.of(Message.system("""
+                        You check whether a user's message answers the question the assistant just asked them. \
+                        Answer with JSON only: {"answers": true} or {"answers": false}. A message that asks for \
+                        something else, or changes the subject, is false."""),
+                Message.user("The assistant asked: " + question + "\nThe user's message: " + message));
+    }
+
+    /** The model's answer to {@link #answersPrompt}: only an explicit {@code true} counts (else route as usual). */
+    public static boolean answers(String answer) {
+        return parse(answer).path("answers").asBoolean(false);
     }
 
     /** Nothing to continue: a new task, and no model call. */
@@ -45,7 +86,7 @@ public final class RouteChoice {
     }
 
     /** @param recent the last conversation lines, oldest first; {@code message} is the one to route */
-    public static List<Message> prompt(List<Offer> offered, List<String> recent, String message) {
+    public static List<Message> prompt(List<Offer> offered, List<String> recent, String message, boolean mayClarify) {
         String tasks = offered.stream().map(o -> "- id: %s | goal: %s | status: %s | where it stands: %s"
                 .formatted(o.taskId(), o.goal(), o.status(), o.summary())).collect(Collectors.joining("\n"));
         String system = """
@@ -53,9 +94,14 @@ public final class RouteChoice {
                 %s
                 Answer with JSON only:
                 {"choice": "<task id>"} if the message continues that task;
-                {"choice": "NEW", "goal": "<the new request in a few words>"} if it asks for something new;
+                {"choice": "NEW", "goal": "<the new request in a few words>"} if it asks for something new;%s
+                A short reply right after a task asked the user something is usually the answer to that task's \
+                question.""".formatted(tasks, mayClarify ? """
+
                 {"choice": "CLARIFY", "question": "<a short question>", "candidates": ["<task id>", ...]} if it could \
-                belong to more than one task.""".formatted(tasks);
+                belong to more than one task.""" : """
+
+                The user is answering your question about which task they meant: pick one of these tasks, or NEW.""");
         return List.of(Message.system(system),
                 Message.user("Recent conversation:\n" + String.join("\n", recent) + "\n\nNew message: " + message));
     }

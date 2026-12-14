@@ -158,8 +158,8 @@ public class TaskWorkflowImpl implements TaskWorkflow {
                 if (hasNewMessage()) {
                     continue; // the user already wrote more: the reply stands, the run goes on
                 }
-                records.finish(taskId, run, step, TaskStatus.DONE.name(), null);
-                status = TaskStatus.DONE.name();
+                status = TaskStatus.afterReply(out.text()).name(); // done, or a question back (needs_input)
+                records.finish(taskId, run, step, status, null);
                 return;
             }
             if (hasNewMessage()) {

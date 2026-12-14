@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,7 +59,9 @@ class ConversationActivitiesImpl implements ConversationActivities {
                 : r.candidateTaskIds().stream().flatMap(id -> tasks.find(id).stream()).map(this::offer).toList();
         // A new task's goal, if the router names none: the message, or the one an open question is about.
         String goalIfNew = r.earlier().isEmpty() ? r.message().text() : r.earlier().getFirst().text();
-        Decision decision = RouteChoice.withoutModel(offered, goalIfNew).orElseGet(() -> ask(r, offered, goalIfNew));
+        Decision decision = RouteChoice.withoutModel(offered, goalIfNew)
+                .or(() -> answersOpenQuestion(r, offered))
+                .orElseGet(() -> ask(r, offered, goalIfNew));
         if (decision.kind() == RouteChoice.Kind.CLARIFY) {
             var payload = app.json().createObjectNode().put("question", decision.question());
             var candidates = payload.putArray("candidates");
@@ -88,6 +91,43 @@ class ConversationActivitiesImpl implements ConversationActivities {
         }
     }
 
+    /**
+     * If the assistant's newest line is an offered task's question ({@code ask_user}) and the message answers it, that
+     * task. One yes/no call; any doubt (no, garbled, failed) falls through to the full routing.
+     */
+    private Optional<Decision> answersOpenQuestion(RouteRequest r, List<Offer> offered) {
+        if (!r.earlier().isEmpty()) {
+            return Optional.empty(); // a clarification is being answered: that has its own candidates
+        }
+        var last = events.last(1, List.of(EventType.ASSISTANT_MESSAGE, EventType.CLARIFY));
+        if (last.isEmpty() || !last.getFirst().payload().path("asks").asString("").equals("true")) {
+            return Optional.empty();
+        }
+        String taskId = last.getFirst().taskId();
+        Optional<Offer> asking = offered.stream().filter(o -> o.taskId().equals(taskId)).findFirst();
+        if (asking.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            var answer = app.gateway().complete(new ModelRequest(budget(), cell.userId(), null,
+                    "answers/" + r.message().seq(), ScriptedModel.ANSWER_CHECK,
+                    RouteChoice.answersPrompt(last.getFirst().payload().path("text").asString(""), r.message().text()),
+                    List.of(), 64, false, RouteChoice.ANSWERS_SCHEMA, 0.0));
+            return RouteChoice.answers(answer.content())
+                    ? Optional.of(new Decision(RouteChoice.Kind.TASK, taskId, null, null, List.of()))
+                    : Optional.empty();
+        } catch (RuntimeException e) {
+            log.warn("user {}: the answer check failed ({}), routing as usual", cell.userId(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private String budget() {
+        String budget = "user-" + cell.userId() + "-" + app.today().get();
+        app.budgets().open(budget, app.props().user().dailyBudgetUsd());
+        return budget;
+    }
+
     /** The router's call: the recent conversation and the offered tasks; its answer checked by RouteChoice. */
     private Decision ask(RouteRequest r, List<Offer> offered, String goalIfNew) {
         List<String> recent = events.last(app.props().context().recentMessages(),
@@ -95,7 +135,8 @@ class ConversationActivitiesImpl implements ConversationActivities {
                 .map(e -> switch (e.type()) {
                     case USER_MESSAGE -> "user: " + e.payload().path("text").asString("");
                     case CLARIFY -> "assistant (asking): " + e.payload().path("question").asString("");
-                    default -> "assistant: " + e.payload().path("text").asString("");
+                    default -> "assistant" + (e.taskId() == null ? "" : " (task " + e.taskId() + ")") + ": "
+                            + e.payload().path("text").asString("");
                 }).toList();
         String message = r.earlier().isEmpty() ? r.message().text() : r.message().text()
                 + " (the answer to my question about: \"" + r.earlier().getFirst().text() + "\")";
@@ -103,8 +144,9 @@ class ConversationActivitiesImpl implements ConversationActivities {
         try {
             app.budgets().open(budget, app.props().user().dailyBudgetUsd());
             var answer = app.gateway().complete(new ModelRequest(budget, cell.userId(), null,
-                    "route/" + r.message().seq(), ScriptedModel.ROUTER, RouteChoice.prompt(offered, recent, message),
-                    List.of(), 256, app.props().thinking().router(), RouteChoice.SCHEMA, 0.0));
+                    "route/" + r.message().seq(), ScriptedModel.ROUTER, RouteChoice.prompt(offered, recent, message,
+                            r.earlier().isEmpty()), List.of(), 256, app.props().thinking().router(),
+                    RouteChoice.schema(offered, r.earlier().isEmpty()), 0.0));
             return RouteChoice.decide(answer.content(), offered, goalIfNew);
         } catch (RuntimeException e) {
             log.warn("user {}: the router failed ({}), asking the user instead", cell.userId(), e.getMessage());

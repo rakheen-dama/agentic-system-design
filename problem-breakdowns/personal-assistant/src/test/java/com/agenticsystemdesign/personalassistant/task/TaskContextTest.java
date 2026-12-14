@@ -59,7 +59,7 @@ class TaskContextTest extends AgentTestSupport {
         // An agent version that only searches memory: the notes still come, the profile doesn't.
         versions.assign(maya.userId(), new AgentVersion("search-only", Mode.SEARCH_ONLY, 3));
         model.json(ScriptedModel.ROUTER, "{\"choice\": \"NEW\"}");
-        model.replyWhen("Find a gift for Rui", "How about a cookbook?");
+        model.replyWhen("Find a gift for Rui", "A cookbook would suit Rui.");
         String c = post(maya, "Find a gift for Rui");
         awaitStatus(maya, c, TaskStatus.DONE);
         assertThat(text(agentCalls(c).getLast())).doesNotContain("diet: vegetarian")

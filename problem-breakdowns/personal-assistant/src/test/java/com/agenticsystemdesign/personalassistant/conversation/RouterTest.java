@@ -33,6 +33,16 @@ class RouterTest extends AgentTestSupport {
         awaitStatus(maya, flight, TaskStatus.WAITING_USER);
         assertThat(tasks.of(cellOf(maya)).find(flight).orElseThrow().goal()).isEqualTo("Flights to Lisbon");
 
+        // The flight task just asked "Which dates?": the reply right after it is checked against that question with
+        // one yes/no call (a decision a small model gets right), and goes back to the task that asked.
+        int routerCalls = model.received(ScriptedModel.ROUTER).size();
+        model.json(ScriptedModel.ANSWER_CHECK, "{\"answers\": true}");
+        conversations.post(user, "January 12 to 19");
+        await().atMost(Duration.ofSeconds(20)).until(() -> userMessages(maya, flight).contains("January 12 to 19"));
+        assertThat(text(model.received(ScriptedModel.ANSWER_CHECK).getLast())).contains("Which dates?",
+                "January 12 to 19");
+        assertThat(model.received(ScriptedModel.ROUTER)).hasSize(routerCalls);
+
         // A follow-up that says which task it is about goes there; the router was shown both tasks.
         model.when("Let's go with the Italian place", ScriptedModel.ROUTER,
                 r -> ScriptedModel.text("{\"choice\": \"" + dinner + "\"}"));
@@ -61,6 +71,6 @@ class RouterTest extends AgentTestSupport {
         assertThat(text(model.received(ScriptedModel.ROUTER).getLast())).contains("make it Saturday");
 
         // The flight task got none of it.
-        assertThat(userMessages(maya, flight)).containsExactly("Find flights to Lisbon in January");
+        assertThat(userMessages(maya, flight)).containsExactly("Find flights to Lisbon in January", "January 12 to 19");
     }
 }

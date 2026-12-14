@@ -12,6 +12,16 @@ public enum TaskStatus {
     /** Stopped for good (the user abandoned it, or a run failed past recovery). */
     STOPPED;
 
+    /**
+     * What a plain reply (no tool call) leaves the task in: a reply that ends with a question waits for the user
+     * (needs_input), any other is the answer (done). The lesson's model returns the status itself; a 4B rarely calls
+     * {@code ask_user} and asks in plain text instead (seen live), so the harness reads the reply's last character.
+     */
+    public static TaskStatus afterReply(String reply) {
+        String text = reply == null ? "" : reply.strip();
+        return text.endsWith("?") ? WAITING_USER : DONE;
+    }
+
     public boolean open() {
         return this != DONE && this != STOPPED;
     }
