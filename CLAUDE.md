@@ -268,5 +268,30 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     declined): the lesson's "one fix, other breakages", live.
   - `./gradlew build` rewrites the jar under a running app (it then fails on the next class load): run a copy.
     Editing V1 of an unreleased module needs the DB's Flyway checksum (CRC32 over lines) updated or a fresh volume.
-- Next: `problem-breakdowns/support-agent` as the first full assembly (add a customer confirmation step bound to the
-  order and amount: the evals module found the gap).
+- `problem-breakdowns/support-agent`: Larkfield Home's support chat, the first full assembly, through 14 components
+  (identity + case access by JWT, a Temporal workflow per case with Update-with-start as the single writer, case event
+  log with seq under the case row lock + SSE resume by Last-Event-ID, router whose cheap route has no write tools,
+  context assembler with preloaded orders/history + block window + compacted state record + live refund status,
+  guarded agent loop (per-call tool gate, repair/repeat/step/time limits, harness handoff), metered streaming gateway,
+  versioned policy store + hybrid search (Postgres FTS + pgvector, RRF) filtered by applicability from the order,
+  resolution service (bound checks, risk tiers, monthly exposure ledger), clean-slate policy judge on a bounded packet,
+  customer confirmation bound by a hash of item + amount + policy version, idempotent refunds through a fake commerce
+  system with faults, handoff + rep ownership, sandbox suite reporting resolution and correctness together + rep
+  corrections promoted by an expert). Model `qwen3.5:4b` (judge, router, compaction: the same model, clean context);
+  app on 127.0.0.1:8088 with a static chat + rep console; compose project `asd-support-agent` (`pgvector/pgvector:
+  0.8.7-pg18` on 127.0.0.1:25437, Temporal dev server gRPC 27234, UI 28234). Built as WP0 + four parallel work
+  packages + integration. Tests: 14 core, 14 hardening (incl. a worker restart on the dev server), 1 live. Main code 9.0k lines.
+  Findings worth reusing:
+  - Live 2026-12-14 (M1 Pro): suite of 9 scenarios x 2 on the 4B: TUNING resolution 0.75 / correct-when-resolved 0.78,
+    HELD_OUT 0.17 / 1.00 (most held-out turns hit the 3-minute limit); 0 unauthorized and 0 double refunds in every
+    run; $0.0012 shadow per conversation. Strong route (thinking on) ~400 reasoning tokens, p50 first token ~41 s;
+    cheap route ~10 s; router 0.7 s: a 3 s first token is out of reach for a thinking 4B on a laptop.
+  - The 4B rarely passes `order_id` to search unprompted; the judge (same 4B, clean context) cited the right evidence.
+    Claude Haiku 5.5 asked permission instead of issuing after an eligible check, and tried to clarify instead of
+    handing off: the instructions now say issue right away (the card is the confirmation) and hand off at once.
+  - Parallel builds during a live run inflated calls from ~10 s to ~60 s; laptop sleep (even under `caffeinate -i`)
+    timed out activities on the server: no builds during live runs, and check the log for "clock leap".
+  - A "hold" kept in workflow state while the service said SUBMITTING broke rep rejection: holds belong in the service's
+    status (AWAITING_REP_APPROVAL). Workflow side effects must key on a status change, or a double click queues turns.
+  - Merged worktree branches from earlier modules are safe to delete only after checking they are ancestors of main.
+- Next: `problem-breakdowns/incident-investigation-agent` (subagents, evidence tracking, synthetic incidents).

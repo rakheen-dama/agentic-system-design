@@ -29,9 +29,10 @@ public final class Tools {
 
     private static final List<ToolDefinition> ALL = List.of(
             tool(SEARCH_POLICY, """
-                    Search Larkfield Home's current support policies. Give the order_id when the question is about \
-                    an order: results are then limited to the policies that apply to that purchase. Returns passages \
-                    with their policy id and version.""", """
+                    Search Larkfield Home's support policies. When the question is about one of the customer's \
+                    orders, always give its order_id: only then do the results include the terms that applied to \
+                    that purchase (its promotion, its purchase date); without it you get today's general policies. \
+                    Returns passages with their policy id and version.""", """
                     {"type":"object","properties":{
                       "query":{"type":"string","description":"what you need to know, in a few words"},
                       "order_id":{"type":"string","description":"the order the question is about, if any"}},

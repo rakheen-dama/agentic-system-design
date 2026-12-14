@@ -14,6 +14,9 @@
 # A 4B model is not deterministic: each step prints what happened, not what should have.
 set -euo pipefail
 
+# A sleeping laptop counts as active time to Temporal and to the turn limit (agents-and-harnesses): stay awake.
+command -v caffeinate >/dev/null && { caffeinate -dims -w $$ & }
+
 MODULE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$MODULE/../.." && pwd)
 BASE=http://127.0.0.1:8088
@@ -176,7 +179,7 @@ step_judge() {
   psql "select jsonb_pretty(packet) from judge_reviews j join actions a on a.judge_review_id = j.review_id
         where a.case_id = '$c' limit 1" | head -30 | indent
   confirm "$c"
-  note "a new chat doesn't reset the account limit: after the coffee maker, the kettle needs a rep (monthly limit)"
+  note "a new chat doesn't reset the account's history: after the earlier refunds, the kettle waits for a rep"
   psql "select item_id, status, risk, coalesce(risk_reasons, '') from actions where case_id = '$c' and decision = 'ELIGIBLE'" | indent
 }
 
@@ -231,7 +234,7 @@ step_router() {
   say "router: \"Has my espresso machine been delivered?\" goes to the cheap route: no thinking, no write tools"
   tell "" "Has my espresso machine been delivered yet?"
   local c; c=$(cat "$DEMO/last-case")
-  sam GET "/rep/cases/$c/trace" | jq -r '.model_calls[] | "\(.purpose) \(.route // "") in=\(.input_tokens) out=\(.output_tokens) ttft=\(.ttft_ms // "-")ms \(.latency_ms)ms"' | indent
+  sam GET "/rep/cases/$c/trace" | jq -r '.calls[] | "\(.purpose) \(.route // "") in=\(.input_tokens) out=\(.output_tokens) ttft=\(.ttft_ms // "-")ms \(.latency_ms)ms"' | indent
 }
 
 # ── 11. a long conversation stays within budget ───────────────────────────────────────────────────────────────────
@@ -248,7 +251,7 @@ step_compaction() {
   done
   psql "select seq, payload->>'through_seq', jsonb_pretty(payload->'record') from case_events
         where case_id = '$c' and type = 'context.compacted'" | indent
-  sam GET "/rep/cases/$c/trace" | jq -r '.model_calls[] | select(.purpose == "agent") | "turn \(.turn) step \(.step): in=\(.input_tokens) cached=\(.cached_tokens)"' | indent
+  sam GET "/rep/cases/$c/trace" | jq -r '.calls[] | select(.purpose == "agent") | "turn \(.turn) step \(.step): in=\(.input_tokens) cached=\(.cached_tokens)"' | indent
 }
 
 # ── 12. the sandbox suite ─────────────────────────────────────────────────────────────────────────────────────────

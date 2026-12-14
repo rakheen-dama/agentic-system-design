@@ -326,7 +326,7 @@ async function loadTrace() {
       `<span>Input tokens <b>${f('inputTokens', 'input_tokens')}</b></span>` +
       `<span>Output tokens <b>${f('outputTokens', 'output_tokens')}</b></span>` +
       `<span>Cost <b>$${Number(f('costUsd', 'cost_usd')).toFixed(4)}</b></span>` +
-      `<span>First token <b>${f('avgTtftMs', 'avg_ttft_ms')} ms</b></span>` +
+      `<span>First token <b>${f('avgAgentTtftMs', 'avg_agent_ttft_ms')} ms</b></span>` +
       `<span>Waiting on tools <b>${Math.round(100 * Number(f('toolWaitShare', 'tool_wait_share')))}%</b></span>`;
   } catch (e) { /* the trace is best effort */ }
 }

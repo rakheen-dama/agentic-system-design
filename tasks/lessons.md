@@ -130,3 +130,14 @@ removed.
 - When planning a production-end-state module, budget the plumbing up front and say which classes carry the lesson;
   prefer pure classes (no framework imports) for the rules, so they can be shown and unit-tested on their own.
 - Measure size against the earlier modules before review fixes land, and say so when a fix grows the code.
+
+## Never run builds while a live model run is measuring (2026-12-14)
+
+**What happened:** during the support-agent demo against Ollama, I ran two full `./gradlew build`s (Testcontainers,
+the in-process embedder, Temporal test servers) in parallel. Agent calls that took ~10 s alone took ~60 s, two turns
+hit the 2-minute turn limit and were handed off, and the step looked like a model failure.
+
+**Rule:**
+- While a live run (demo, liveTest, eval suite) is running, start no Gradle build, test run or container work on the
+  same machine. Do review fixes and docs that need no build, or wait.
+- Before blaming the model for a timeout, compare its per-call latency with an uncontended run of the same step.

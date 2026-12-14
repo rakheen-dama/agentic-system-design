@@ -87,8 +87,9 @@ agent:
     budget-usd: ${AGENT_BUDGET_USD:1.00}
     # Model calls in one AI turn before the harness stops it and hands the case to a person.
     max-steps: 8
-    # Active time of one AI turn; past it the harness stops the turn and hands off.
-    turn-timeout: 2m
+    # Active time of one AI turn; past it the harness stops the turn and hands off. 3m leaves room for the 4B's
+    # strong route on a laptop (thinking on: ~10 s a call, up to 8 calls, plus a judge call).
+    turn-timeout: 3m
     # Failed tool calls in a row (garbled arguments, unknown or withheld tool) before the turn stops and hands off.
     repair-limit: 3
     # The same tool with the same arguments this many times in a turn: nudge; this many more: hand off.
