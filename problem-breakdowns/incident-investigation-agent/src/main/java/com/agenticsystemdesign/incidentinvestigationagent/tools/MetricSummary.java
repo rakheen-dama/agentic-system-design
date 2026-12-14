@@ -71,6 +71,9 @@ public record MetricSummary(double baseline, double current, Instant changeAt, S
         if (a == 0) {
             return "0";
         }
+        if (!Double.isFinite(v)) {
+            return String.valueOf(v); // never reached from a source (they drop non-finite samples); BigDecimal can't
+        }
         return new BigDecimal(v).round(new MathContext(3)).stripTrailingZeros().toPlainString();
     }
 }

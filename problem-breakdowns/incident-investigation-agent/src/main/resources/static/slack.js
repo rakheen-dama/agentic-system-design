@@ -2,6 +2,8 @@
 // evidence as the harness saved it, and sends responders' ratings and confirmations. No framework.
 const state = { channel: null, thread: null, investigation: null, finalSeq: null, rendered: '' };
 const $ = (id) => document.getElementById(id);
+// Bumped on every channel or thread change: a response fetched for an earlier selection is dropped.
+let selection = 0;
 
 async function getJson(url) {
   const response = await fetch(url);
@@ -40,12 +42,14 @@ async function refreshChannels() {
   if (!state.channel) state.channel = channels[0].channel;
   list.replaceChildren();
   channels.forEach((c) => item(list, `${escapeHtml(c.channel)} <span class="meta">${c.threads} threads</span>`,
-    c.channel === state.channel, () => { state.channel = c.channel; state.thread = null; tick(); }));
+    c.channel === state.channel, () => { select(c.channel, null, null, 'Thread'); tick(); }));
 }
 
 async function refreshThreads() {
   if (!state.channel) return;
+  const token = selection;
   const threads = await getJson(`/slack/threads?channel=${encodeURIComponent(state.channel)}`);
+  if (token !== selection) return;
   const list = $('threads');
   list.replaceChildren();
   threads.forEach((t) => {
@@ -59,18 +63,34 @@ async function refreshThreads() {
 }
 
 function openThread(t) {
-  state.thread = t.ts;
-  state.investigation = t.investigationId;
-  state.rendered = '';
-  $('thread-title').textContent = `Thread · ${t.investigationId || t.ts}`;
-  $('evidence').style.display = 'none';
+  select(state.channel, t.ts, t.investigationId, `Thread · ${t.investigationId || t.ts}`);
   tick();
+}
+
+// A new selection, synchronously: nothing of the old thread stays on screen or can be sent for the new one.
+function select(channel, thread, investigation, title) {
+  selection += 1;
+  Object.assign(state, { channel, thread, investigation, finalSeq: null, rendered: '' });
+  $('thread-title').textContent = title;
+  $('messages').replaceChildren();
+  $('evidence').style.display = 'none';
+  $('responders').style.display = 'none';
+  $('rate-result').textContent = '';
+  $('confirm-result').textContent = '';
+  responderControls(false);
+}
+
+function responderControls(enabled) {
+  document.querySelectorAll('#responders button, #responders input, #responders select, #responders textarea')
+    .forEach((control) => { control.disabled = !enabled; });
 }
 
 async function refreshThread() {
   if (!state.thread) return;
+  const token = selection;
   const posts = await getJson(`/slack/thread?channel=${encodeURIComponent(state.channel)}`
     + `&ts=${encodeURIComponent(state.thread)}`);
+  if (token !== selection) return;
   const fingerprint = JSON.stringify(posts);
   if (fingerprint === state.rendered) return; // unchanged: keep the page still while someone reads or types
   state.rendered = fingerprint;
@@ -101,11 +121,15 @@ async function refreshThread() {
   });
   const final = posts.find((p) => p.kind === 'FINAL');
   state.finalSeq = final ? final.updateSeq : null;
-  $('responders').style.display = final && state.investigation ? 'grid' : 'none';
+  const open = Boolean(final && state.investigation);
+  $('responders').style.display = open ? 'grid' : 'none';
+  responderControls(open);
 }
 
 async function showEvidence(seq) {
+  const token = selection;
   const e = await getJson(`/investigations/${encodeURIComponent(state.investigation)}/evidence/${seq}`);
+  if (token !== selection) return; // the thread changed: never reopen the panel for the old one
   $('evidence-title').textContent = `ev-${e.seq} · ${e.headline}`;
   $('evidence-meta').textContent = `${e.tool} on ${e.source} by ${e.author}`
     + `${e.truncated ? ' · truncated' : ''}${e.unavailable ? ' · source unavailable' : ''}`
@@ -115,10 +139,12 @@ async function showEvidence(seq) {
 }
 
 async function send(url, body, result) {
+  const token = selection;
   const response = await fetch(url, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const text = await response.text();
+  if (token !== selection) return;
   let detail = text;
   try { detail = JSON.parse(text).detail || JSON.parse(text).message || text; } catch { /* plain text */ }
   result.className = response.ok ? 'result' : 'result error';

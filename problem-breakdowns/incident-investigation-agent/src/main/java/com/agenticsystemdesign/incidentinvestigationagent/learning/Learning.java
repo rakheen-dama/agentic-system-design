@@ -9,11 +9,16 @@ import com.agenticsystemdesign.incidentinvestigationagent.feedback.CauseConfirme
 import com.agenticsystemdesign.incidentinvestigationagent.feedback.Confirmation;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.CauseKind;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationWorkflow;
+import com.agenticsystemdesign.incidentinvestigationagent.temporal.Heartbeats;
 import com.agenticsystemdesign.incidentinvestigationagent.world.World;
+import io.temporal.api.enums.v1.WorkflowIdConflictPolicy;
+import io.temporal.api.enums.v1.WorkflowIdReusePolicy;
+import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowExecutionAlreadyStarted;
+import io.temporal.client.WorkflowOptions;
 import java.sql.Timestamp;
 import java.time.Duration;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -30,12 +35,13 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *       is cut into a CANDIDATE eval case expecting the confirmed cause, with the agent's wrong change as the bait.
  *       It joins runs only after a reviewer approves it.</li>
  * </ul>
- * Level-triggered: the event after the confirmation commits is a nudge; on start, every confirmation without its
- * note or case is handled again. Both writes are idempotent (one note per confirmation, case id from the
- * investigation). Jobs run one at a time, off the responder's request (the note is a model call).
+ * Level-triggered: the event after the confirmation commits starts a Temporal workflow per confirmation
+ * ({@link LearningWorkflow}, id {@code learn-<investigation>}) whose steps Temporal retries; on start, every
+ * confirmation without its note or case starts it again (a failed run may run again, a running one is used as is).
+ * Both writes are idempotent (one note per confirmation, case id from the investigation).
  */
 @Component
-public class Learning {
+public class Learning implements LearningActivities {
 
     private static final Logger LOG = LoggerFactory.getLogger(Learning.class);
     static final Duration PRESERVED_WINDOW = Duration.ofMinutes(10);
@@ -46,21 +52,22 @@ public class Learning {
     private final EvalCases cases;
     private final World world;
     private final NotesJob notes;
-    private final ExecutorService oneAtATime = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
+    private final WorkflowClient client;
 
     Learning(JdbcClient jdbc, InvestigationRecords records, EvalRecords evals, EvalCases cases, World world,
-             NotesJob notes) {
+             NotesJob notes, WorkflowClient client) {
         this.jdbc = jdbc;
         this.records = records;
         this.evals = evals;
         this.cases = cases;
         this.world = world;
         this.notes = notes;
+        this.client = client;
     }
 
     @TransactionalEventListener(fallbackExecution = true)
     void on(CauseConfirmed event) {
-        submit(event.investigationId());
+        start(event.investigationId());
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -70,36 +77,63 @@ public class Learning {
                         where not exists (select 1 from notes n where n.investigation_id = c.investigation_id)
                           and not exists (select 1 from eval_cases e where e.source_investigation = c.investigation_id)
                         order by c.confirmed_at""")
-                .query(String.class).list().forEach(this::submit);
+                .query(String.class).list().forEach(this::start);
     }
 
-    private void submit(String investigationId) {
-        oneAtATime.submit(() -> {
-            try {
-                learn(investigationId);
-            } catch (RuntimeException e) {
-                LOG.warn("learning from {}'s confirmation failed (retried on the next start): {}", investigationId,
-                        e.toString());
-            }
+    private void start(String investigationId) {
+        LearningWorkflow workflow = client.newWorkflowStub(LearningWorkflow.class, WorkflowOptions.newBuilder()
+                .setWorkflowId(LearningWorkflow.id(investigationId))
+                .setTaskQueue(InvestigationWorkflow.TASK_QUEUE)
+                .setWorkflowIdConflictPolicy(WorkflowIdConflictPolicy.WORKFLOW_ID_CONFLICT_POLICY_USE_EXISTING)
+                .setWorkflowIdReusePolicy(WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE_FAILED_ONLY)
+                .build());
+        try {
+            WorkflowClient.start(workflow::learn, investigationId);
+        } catch (WorkflowExecutionAlreadyStarted done) {
+            // it ran and completed: the note or the case exists
+        } catch (RuntimeException e) {
+            LOG.warn("learning from {}'s confirmation not started (started again on the next start): {}",
+                    investigationId, e.toString());
+        }
+    }
+
+    // ── The workflow's activities ────────────────────────────────────────────
+
+    @Override
+    public boolean agentNamedIt(String investigationId) {
+        Confirmation c = confirmation(investigationId);
+        var expected = new ReplayGrader.Expected(c.causeKind().name(), c.service(), c.changeId(), false, null);
+        return ReplayGrader.grade(expected, evals.outcome(investigationId)).correct();
+    }
+
+    @Override
+    public void writeNote(String investigationId) {
+        Confirmation c = confirmation(investigationId);
+        Heartbeats.beating(() -> {
+            notes.write(c);
+            return null;
+        });
+        LOG.info("{}: the agent named the confirmed cause; note written", investigationId);
+    }
+
+    @Override
+    public void promote(String investigationId) {
+        Confirmation c = confirmation(investigationId);
+        Outcome outcome = evals.outcome(investigationId);
+        Heartbeats.beating(() -> {
+            promote(c, outcome);
+            return null;
         });
     }
 
-    void learn(String investigationId) {
-        Confirmation c = jdbc.sql("""
+    private Confirmation confirmation(String investigationId) {
+        return jdbc.sql("""
                         select investigation_id, cause_kind, service, change_id, statement
                         from confirmations where investigation_id = :i""")
                 .param("i", investigationId)
                 .query((rs, n) -> new Confirmation(rs.getString(1), CauseKind.valueOf(rs.getString(2)),
                         rs.getString(3), rs.getString(4), rs.getString(5)))
                 .single();
-        Outcome outcome = evals.outcome(investigationId);
-        var expected = new ReplayGrader.Expected(c.causeKind().name(), c.service(), c.changeId(), false, null);
-        if (ReplayGrader.grade(expected, outcome).correct()) {
-            notes.write(c);
-            LOG.info("{}: the agent named the confirmed cause; note written", investigationId);
-        } else {
-            promote(c, outcome);
-        }
     }
 
     /** The preserved window becomes a CANDIDATE case: snapshot first, so a case never exists without its realm. */

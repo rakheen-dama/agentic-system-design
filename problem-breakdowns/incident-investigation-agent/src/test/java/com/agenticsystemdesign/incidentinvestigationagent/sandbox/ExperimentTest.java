@@ -12,6 +12,8 @@ import com.agenticsystemdesign.incidentinvestigationagent.tools.AuthorKind;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolContext;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -62,16 +64,29 @@ class ExperimentTest extends IncidentTestSupport {
     }
 
     private static int docker(String... args) throws Exception {
-        Process p = new ProcessBuilder(command(args)).redirectErrorStream(true).start();
-        p.getInputStream().readAllBytes();
-        return p.waitFor(30, TimeUnit.SECONDS) ? p.exitValue() : -1;
+        return run(args).exit();
     }
 
     private static String dockerOutput(String... args) throws Exception {
-        Process p = new ProcessBuilder(command(args)).redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes());
-        p.waitFor(30, TimeUnit.SECONDS);
-        return out;
+        return run(args).output();
+    }
+
+    private record Ran(int exit, String output) { }
+
+    /** Output to a file (a full pipe never blocks Docker), a bounded wait, the process destroyed if it stalls. */
+    private static Ran run(String... args) throws Exception {
+        Path out = Files.createTempFile("docker-", ".out");
+        try {
+            Process p = new ProcessBuilder(command(args)).redirectErrorStream(true).redirectOutput(out.toFile())
+                    .start();
+            if (!p.waitFor(30, TimeUnit.SECONDS)) {
+                p.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
+                return new Ran(-1, Files.readString(out));
+            }
+            return new Ran(p.exitValue(), Files.readString(out));
+        } finally {
+            Files.deleteIfExists(out);
+        }
     }
 
     private static String[] command(String... args) {

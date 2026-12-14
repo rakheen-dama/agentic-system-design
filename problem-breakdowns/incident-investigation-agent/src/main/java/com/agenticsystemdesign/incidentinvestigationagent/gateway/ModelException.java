@@ -56,6 +56,14 @@ public class ModelException extends RuntimeException {
                 "the provider could not parse the model's tool call: " + parserError, null);
     }
 
+    /**
+     * The same failure (status, retryable, retry-after kept), marked possibly billed: the provider had already sent
+     * output when it failed (an error mid-stream), so the call is charged its reservation, never $0.
+     */
+    public ModelException possiblyBilled() {
+        return new ModelException(status, retryable, retryAfter, true, malformedToolCall, getMessage(), getCause());
+    }
+
     /** Whether this is {@link #malformedToolCall}, directly or as a cause. */
     public static boolean isMalformedToolCall(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {

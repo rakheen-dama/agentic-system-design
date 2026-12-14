@@ -3,6 +3,8 @@ package com.agenticsystemdesign.incidentinvestigationagent.gateway;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelResponse.FinishReason;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelResponse.Usage;
 import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
@@ -23,8 +25,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A local model through Ollama's REST API ({@code POST /api/chat}, {@code stream: true}), with tools. The reply comes
- * as one JSON object per line (streamed, so a long generation never hits a read timeout): text and thinking pieces,
- * tool calls when complete, and the token counts on the last line. {@code num_ctx} is the role's context window,
+ * as one JSON object per line: text and thinking pieces, tool calls when complete, and the token counts on the last
+ * line. {@code response-timeout} is an idle limit, not a deadline ({@link Watchdog}): a long generation that keeps
+ * sending lines is never cut off, a stalled one ends the call. {@code num_ctx} is the role's context window,
  * kept modest (CLAUDE.md "Memory"; roles sharing a local model should share a window, or Ollama reloads it);
  * {@code think} follows the role.
  *
@@ -40,51 +43,65 @@ public class OllamaModel implements ModelAdapter {
     private final JsonMapper json;
     private final String baseUrl;
     private final String model;
+    private final Duration idleLimit;
 
     public OllamaModel(RestClient.Builder builder, JsonMapper json, String baseUrl, String model,
                        Duration connectTimeout, Duration responseTimeout) {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
-        factory.setReadTimeout(responseTimeout);
-        this.http = builder.baseUrl(baseUrl).requestFactory(factory).build();
+        // No read timeout on the factory: Spring's JDK client makes it a deadline for the whole reply.
+        this.http = builder.baseUrl(baseUrl).requestFactory(new JdkClientHttpRequestFactory(client)).build();
         this.json = json;
         this.baseUrl = baseUrl;
         this.model = model;
+        this.idleLimit = responseTimeout;
     }
 
     @Override
     public ModelResponse complete(ModelRequest request, CallOptions options) {
         Map<String, Object> body = chatBody(request, options);
         long start = System.nanoTime();
+        Watchdog idle = new Watchdog(idleLimit);
         try {
             return http.post().uri("/api/chat").contentType(MediaType.APPLICATION_JSON).body(body)
                     .exchange((req, response) -> {
+                        InputStream in = idle.watching(response.getBody());
                         if (response.getStatusCode().isError()) {
-                            String text = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
+                            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
                             throwIfToolCallParseError(errorOf(text));
                             throw ModelException.forStatus(response.getStatusCode().value(),
                                     "Ollama returned " + response.getStatusCode().value() + ": " + text);
                         }
-                        try (var lines = new BufferedReader(
-                                new InputStreamReader(response.getBody(), StandardCharsets.UTF_8))) {
-                            return read(lines, start);
+                        try (var lines = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                            return read(lines, start, idle);
                         }
                     });
-        } catch (ResourceAccessException e) {
-            throw ModelException.network("Ollama is not reachable at " + baseUrl + " (is `ollama serve` running?)", e);
-        } catch (tools.jackson.core.JacksonException e) {
-            // A line that isn't JSON (cut off mid-response): retryable, and it may have used the model.
-            throw ModelException.network("Ollama's response could not be read: " + e.getOriginalMessage(), e);
+        } catch (RuntimeException e) {
+            if (idle.fired()) {
+                // It may have used the model (a prompt was being read, or tokens came before the stall).
+                throw ModelException.network("Ollama sent nothing for " + idleLimit + " (the idle limit)", e);
+            }
+            if (e instanceof ResourceAccessException) {
+                throw ModelException.network("Ollama is not reachable at " + baseUrl
+                        + " (is `ollama serve` running?)", e);
+            }
+            if (e instanceof tools.jackson.core.JacksonException j) {
+                // A line that isn't JSON (cut off mid-response): retryable, and it may have used the model.
+                throw ModelException.network("Ollama's response could not be read: " + j.getOriginalMessage(), e);
+            }
+            throw e;
+        } finally {
+            idle.stop();
         }
     }
 
-    private ModelResponse read(BufferedReader lines, long start) throws java.io.IOException {
+    private ModelResponse read(BufferedReader lines, long start, Watchdog idle) throws IOException {
         StringBuilder content = new StringBuilder();
         StringBuilder thinking = new StringBuilder();
         List<ToolCall> calls = new ArrayList<>();
         JsonNode last = null;
         String line;
         while ((line = lines.readLine()) != null) {
+            idle.fed();
             if (line.isBlank()) {
                 continue;
             }
@@ -178,6 +195,80 @@ public class OllamaModel implements ModelAdapter {
     private static void throwIfToolCallParseError(String error) {
         if (TOOL_CALL_PARSE_ERRORS.stream().anyMatch(error::startsWith)) {
             throw ModelException.malformedToolCall(error);
+        }
+    }
+
+    /**
+     * The idle limit of one call: fires when nothing arrived for {@code limit}, reset by every line. Before the reply
+     * starts (Ollama sends its headers with the first token) it interrupts the caller, which cancels the request; once
+     * the reply streams, it closes the stream, so the blocked read ends. {@link #stop()} runs on the caller's thread
+     * and clears an interrupt the watchdog made.
+     */
+    static final class Watchdog {
+
+        private final long limitNanos;
+        private final Thread caller = Thread.currentThread();
+        private final Thread patrol;
+        private volatile long lastNanos = System.nanoTime();
+        private InputStream stream;
+        private boolean stopped;
+        private boolean fired;
+        private boolean interruptedCaller;
+
+        Watchdog(Duration limit) {
+            this.limitNanos = limit.toNanos();
+            this.patrol = Thread.ofVirtual().start(this::patrol);
+        }
+
+        synchronized InputStream watching(InputStream body) {
+            stream = body;
+            fed();
+            return body;
+        }
+
+        void fed() {
+            lastNanos = System.nanoTime();
+        }
+
+        synchronized boolean fired() {
+            return fired;
+        }
+
+        synchronized void stop() {
+            stopped = true;
+            patrol.interrupt();
+            if (interruptedCaller) {
+                Thread.interrupted();
+            }
+        }
+
+        private void patrol() {
+            try {
+                long quiet;
+                while ((quiet = System.nanoTime() - lastNanos) < limitNanos) {
+                    Thread.sleep(Duration.ofNanos(limitNanos - quiet));
+                }
+                fire();
+            } catch (InterruptedException done) {
+                // the call ended first
+            }
+        }
+
+        private synchronized void fire() {
+            if (stopped) {
+                return;
+            }
+            fired = true;
+            if (stream == null) {
+                interruptedCaller = true;
+                caller.interrupt();
+                return;
+            }
+            try {
+                stream.close();
+            } catch (IOException ignored) {
+                // closing is all it can do
+            }
         }
     }
 

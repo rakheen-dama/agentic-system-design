@@ -58,6 +58,15 @@ public class EvalRecords {
                 .query(String.class).list();
     }
 
+    /** Whether a run started before this one hasn't finished (runs go one at a time, in the order started). */
+    public boolean earlierRunUnfinished(String runId) {
+        return jdbc.sql("""
+                        select exists (select 1 from eval_runs e join eval_runs me on me.run_id = :id
+                                       where e.finished_at is null
+                                         and (e.started_at, e.run_id) < (me.started_at, me.run_id))""")
+                .param("id", runId).query(Boolean.class).single();
+    }
+
     public void finishRun(String runId, String stopped) {
         jdbc.sql("update eval_runs set finished_at = now(), stopped = :s where run_id = :id")
                 .param("id", runId).param("s", stopped).update();
@@ -79,6 +88,15 @@ public class EvalRecords {
                 .param("i", investigationId).update();
     }
 
+    /** The investigation of a trial already begun, if it was. */
+    public Optional<String> trialInvestigation(String runId, String version, String caseId, int trial) {
+        return jdbc.sql("""
+                        select investigation_id from eval_trials
+                        where run_id = :r and version = :v and case_id = :c and trial = :t""")
+                .param("r", runId).param("v", version).param("c", caseId).param("t", trial)
+                .query(String.class).optional();
+    }
+
     public List<TrialRow> trials(String runId) {
         return jdbc.sql("""
                         select t.version, t.case_id, t.trial, t.investigation_id, t.label, t.named, t.correct,
@@ -97,12 +115,6 @@ public class EvalRecords {
                             (Long) rs.getObject(10), rs.getBigDecimal(11), (Integer) rs.getObject(12),
                             rs.getBoolean(13));
                 }).list();
-    }
-
-    /** Whether the investigation has finished (reported, incomplete or failed). */
-    public boolean finished(String investigationId) {
-        return jdbc.sql("select finished_at is not null from investigations where id = :i")
-                .param("i", investigationId).query(Boolean.class).single();
     }
 
     /** What the report named, its label, and what was ruled out on the way. */
