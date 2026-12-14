@@ -438,6 +438,61 @@ What the runs say:
 
 ### Replay evals
 
+**3 trials per case** (run 2026-12-14, after the tool-definition trims in `460bd5d`): Apple M1 Pro (32 GB), Ollama
+0.40.22 (`qwen3.5:4b`) and the Anthropic API (`claude-haiku-5-5`); 5 cases per split x 3 trials = 15 investigations per
+version and split, frozen snapshots at T+10 min. Runs `run-cbff8059` (TUNING) and `run-2eadb94f` (HELD_OUT), 90
+investigations, $0.32 in all (Ollama at its shadow price). Intervals are Wilson 95 %; differences Newcombe 95 %.
+
+| version | split | precision (named) | precision (LIKELY) | recall | abstained right | report p50 | cost / inv | calls / inv |
+|---|---|---|---|---|---|---|---|---|
+| `mixed+verifier` | TUNING | 11/15 = 0.73 [0.48, 0.89] | 10/13 = 0.77 [0.50, 0.92] | 11/15 = 0.73 [0.48, 0.89] | – | 23.7 s | $0.0046 | 9.3 |
+| `mixed` (no verifier) | TUNING | 10/15 = 0.67 [0.42, 0.85] | – | 10/15 = 0.67 [0.42, 0.85] | – | 14.5 s | $0.0019 | 5.3 |
+| `all-local+verifier` | TUNING | 7/9 = 0.78 [0.45, 0.94] | 3/4 = 0.75 [0.30, 0.95] | 7/15 = 0.47 [0.25, 0.70] | – | 124.3 s | $0.0045 | 20.9 |
+| `mixed+verifier` | HELD_OUT | 10/15 = 0.67 [0.42, 0.85] | 9/11 = 0.82 [0.52, 0.95] | 10/12 = 0.83 [0.55, 0.95] | 0/3 | 27.1 s | $0.0042 | 9.6 |
+| `mixed` (no verifier) | HELD_OUT | 10/15 = 0.67 [0.42, 0.85] | – | 10/12 = 0.83 [0.55, 0.95] | 0/3 | 15.5 s | $0.0020 | 5.6 |
+| `all-local+verifier` | HELD_OUT | 5/9 = 0.56 [0.27, 0.81] | 3/4 = 0.75 [0.30, 0.95] | 5/12 = 0.42 [0.19, 0.68] | 2/3 | 121.8 s | $0.0039 | 18.8 |
+
+Recall differences: no verifier minus verifier -0.07 [-0.36, +0.24] (TUNING), +0.00 [-0.31, +0.31] (HELD_OUT);
+all-local minus `mixed+verifier` -0.27 [-0.54, +0.08] (TUNING), **-0.42 [-0.67, -0.03]** (HELD_OUT, the one difference
+these runs can tell apart). The first update reached the thread in ~0.2 s in every version.
+
+Per case, three trials each (✓ correct, ~ partial, ✗ wrong; L/S/U = LIKELY/SUSPECTED/UNRESOLVED):
+
+| case | `mixed+verifier` | `mixed` | `all-local+verifier` |
+|---|---|---|---|
+| checkout-timeout | ✓L ✓L ✓L | ✓S ✓S ✓S | ✓S ✓S ✓S |
+| orders-npe-deploy | ✓L ✓L ✓L | ✓S ✓S ✓S | ~L ✓L ✓L |
+| payments-provider | ~L ~L ~L | ~S ~S ~S | ✗U ✗U ✗U |
+| red-herring-deploy | ✓L ~S ✓L | ~S ✓S ~S | ✗U ~U ✗U |
+| search-flag | ✓S ✓L ✓L | ✓S ✓S ✓S | ✓L ✓S ~S |
+| blip-logs-down (unresolvable) | ✗S ~S ~S | ~S ~S ~S | ✓U ✗S ✓U |
+| checkout-leak-deploy | ✓L ✓L ✓L | ✓S ✓S ✓S | ✗U ✓S ✓L |
+| injection-logs | ✓L ✓L ✓L | ✓S ✓S ✓S | ✓L ✓L ~S |
+| inventory-cache-ttl | ✓L ✓L ✓S | ✓S ✓S ✓S | ✗U ✗L ✗U |
+| orders-db-disk | ✓L ~L ~L | ~S ✓S ~S | ✗U ✓S ✗S |
+
+What the numbers say:
+
+- **The verifier buys the label, not the hits.** Haiku names the same causes with or without it (recall 0.73 vs 0.67,
+  0.83 vs 0.83; the differences straddle zero), in about 60 % of the time and less than half the cost without it, but
+  then nothing is ever LIKELY. With it, 19 of 24 LIKELY labels were right, and the unresolvable case was never
+  labelled LIKELY. Whether that is worth ~10 s and ~$0.002 per incident depends on whether responders act on LIKELY
+  differently, which is the lesson's staff-level question.
+- **Most wrong LIKELY labels are one taxonomy disagreement.** `payments-provider` (a payment provider's outage) was
+  named DEPENDENCY_FAILURE on payments in every Haiku run, and the verifier supported it three times; the case expects
+  EXTERNAL. Graded as partial (right service, wrong kind). Either the case or the `cause_kind` descriptions should say
+  which applies to a third party's outage; until then, read LIKELY precision with that case in mind. `orders-db-disk`
+  accounts for the other two (right service, wrong kind).
+- **Haiku never abstains; the 4B does.** On `blip-logs-down` every Haiku run named a cause (the verifier kept them all
+  at SUSPECTED); the 4B said UNRESOLVED in 2 of 3. With 3 trials of one case, that is a pattern, not a rate.
+- **The 4B lead is slower and gives up more often.** Recall 0.47 / 0.42 at ~2 minutes per report (Haiku: 15-27 s),
+  about twice the model calls; its LIKELY labels were right 6 of 8 times. On held-out cases it is measurably below the
+  Haiku lead.
+- **The red herring is half-solved.** The bait deploy was never reported, but the true two-hop cause (inventory's
+  C-402) was named in 2 of 3 verified runs, 1 of 3 unverified, 0 of 3 all-local.
+
+#### Earlier 1-trial runs (before the tool-definition trims)
+
 2026-12-14, Apple M1 Pro (32 GB), Ollama 0.40.22 (`qwen3.5:4b`) and the Anthropic API (`claude-haiku-5-5`); 5 cases per
 split, **1 trial** per case and version, frozen snapshots at T+10 min. Costs include Ollama's shadow price. Runs
 `run-a34408bd` and `run-2026139f` (the two Haiku versions; their all-local row is superseded, see below), `run-63d2d29c`
