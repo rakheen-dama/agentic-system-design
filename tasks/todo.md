@@ -10,9 +10,17 @@ Local commits on the branch; no push until asked.
 
 - [x] WP0 skeleton (eae435d; 4.8k lines; + wave-1 contracts 912aae5), schemas, contracts, gateway (roles/profiles), Temporal wiring, world + 2 scenarios, fake sources,
       catalog, evidence store, slack fake, test support
-- [ ] Wave 1 (running in worktrees from 912aae5): WP-A tools (C2-C5, H3) · WP-B investigation (C7-C10, C12, H1) · WP-W world + sandbox (C11)
+- [ ] Wave 1 (worktrees from 912aae5): [x] WP-A tools (91cd03b, + security fixes 247db30) · [ ] WP-B investigation · [x] WP-W world + sandbox (d6d6866)
 - [ ] Wave 2: WP-C responders (C1, C6, H2) · WP-D evals + feedback (C13, C14) · WP-O observability (H4)
 - [ ] WP-E integration, demo.sh
+
+## Integration notes (collected from WP reports)
+
+- [ ] Evidence append idempotent across activity retries (runTool and experiment re-save on retry): key by call id
+- [ ] demo.sh pulls `eclipse-temurin:25-jdk-alpine` first (the sandbox runs with `--pull never`)
+- [ ] Faults are per realm: `blip-logs-down` in the live realm takes logs down for every live incident (demo order)
+- [ ] Anthropic adapter drops thinking after a loop's first call (turns don't keep signed thinking blocks): keep or document
+- [ ] Size: WP0 4.8k + WP-A 1.3k + WP-W 0.4k before wave 2
 
 ## Verify
 
