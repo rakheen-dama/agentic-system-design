@@ -39,6 +39,11 @@ java-diff-utils = "4.18"
 # lifts Jackson 2 (com.fasterxml; Boot's BOM says 2.21.8) by a minor version for the whole rag module; Boot runs on
 # Jackson 3 and the Anthropic SDK (built on 2.19.4) is exercised by the build and the opt-in live run.
 langchain4j-in-process = "1.25.0-beta35"
+# jsoup: personal-assistant's browser parses fake sites' HTML into numbered elements (not a model-access library).
+# Checked 2026-12-14: 1.24.1 is the latest org.jsoup:jsoup on Maven Central (maven-metadata lastUpdated 2026-11-03).
+# No runtime dependencies (its pom has only test-scoped JUnit, Gson and Netty); built for Java 8 bytecode with a
+# Java 11 multi-release part, runs on the Java 25 toolchain. Independent of Spring Boot.
+jsoup = "1.24.1"
 
 [libraries]
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic-java" }
@@ -47,4 +52,5 @@ temporal-testing = { module = "io.temporal:temporal-testing", version.ref = "tem
 java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
 langchain4j-embeddings-bge-small = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15", version.ref = "langchain4j-in-process" }
 langchain4j-onnx-scoring = { module = "dev.langchain4j:langchain4j-onnx-scoring", version.ref = "langchain4j-in-process" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }

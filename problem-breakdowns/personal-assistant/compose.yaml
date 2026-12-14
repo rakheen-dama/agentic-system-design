@@ -1,0 +1,56 @@
+# Local infrastructure for the personal-assistant module only.
+#   docker compose -f problem-breakdowns/personal-assistant/compose.yaml up -d
+#   docker compose -f problem-breakdowns/personal-assistant/compose.yaml down -v
+# `./gradlew :problem-breakdowns:personal-assistant:bootRun` starts it automatically.
+# Tests do NOT use this file: they use Testcontainers Postgres with the same image tag and Temporal's in-memory test
+# server (the restart test: the dev server image below, in a container).
+name: asd-personal-assistant
+
+services:
+  # One Postgres server. Its databases:
+  #   assistant    the control plane: user directory, broker (actions), vault, budgets, trace, evals, and the fake
+  #                world's providers (schema `world`). The app's main DataSource; no cell role may connect to it.
+  #   user_<id>    one per user, owned by role cell_<id>: that user's conversation, tasks, browser state and memory.
+  # Laptop stand-in for the lesson's "a database per user inside their VM": one server process, a database and a
+  # LOGIN role per user. The isolation holds by Postgres's CONNECT privilege, not by a WHERE clause.
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_DB: assistant
+      POSTGRES_USER: assistant   # superuser: the app provisions roles and databases (production: a separate service)
+      POSTGRES_PASSWORD: assistant
+    ports:
+      # 25438: the repo's "prefix with 2" rule. This repo has 25432-25437; engineering-with-spring-boot uses 5432 and
+      # 5442-5454.
+      - "127.0.0.1:25438:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U assistant -d assistant"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Temporal's dev server: frontend, history, matching and the UI in one process, state in one SQLite file on the
+  # named volume, so a waiting task survives a restart of this container. Production runs a cluster.
+  temporal:
+    image: temporalio/temporal:1.10.2   # Temporal CLI 1.10.2, embeds Temporal Server 1.32.3
+    # The image runs as uid 1000 and has no /data: the volume goes on the user's home (agents-and-harnesses, WP0).
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    volumes:
+      - temporal:/home/temporal
+    ports:
+      - "127.0.0.1:27235:7233"   # gRPC frontend (the app). This repo: 27233-27234; the sibling repo: 7233, 7243
+      - "127.0.0.1:28235:8233"   # web UI, http://127.0.0.1:28235. This repo: 28233-28234; the sibling repo: 8233, 8243
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "namespace", "describe", "--namespace", "default"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    labels:
+      # Spring Boot has no service connection for Temporal: Workers waits for the frontend itself.
+      org.springframework.boot.ignore: true
+
+volumes:
+  pgdata:
+  temporal:
