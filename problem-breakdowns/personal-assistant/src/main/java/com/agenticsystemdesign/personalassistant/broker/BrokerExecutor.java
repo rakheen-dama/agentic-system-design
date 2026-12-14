@@ -14,6 +14,7 @@ import com.agenticsystemdesign.personalassistant.world.World.NewEvent;
 import com.agenticsystemdesign.personalassistant.world.World.OutgoingMail;
 import com.agenticsystemdesign.personalassistant.world.WorldException;
 import io.temporal.failure.ApplicationFailure;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,12 @@ import org.springframework.stereotype.Component;
 class BrokerExecutor implements BrokerActivities {
 
     private static final Logger log = LoggerFactory.getLogger("harness");
+
+    /**
+     * No provider call outlives this (the world's calls are in-process; production sets each client's timeout below
+     * it), and it is under the activity's 1-minute start-to-close: an attempt older than this is over.
+     */
+    static final Duration PROVIDER_CALL_LIMIT = Duration.ofSeconds(30);
 
     private record Sent(ActionStatus status, Map<String, String> result) { }
 
@@ -73,22 +80,23 @@ class BrokerExecutor implements BrokerActivities {
             }
             return current.view(); // voided (or started) meanwhile
         }
-        return send(row);
+        return send(actions.find(row.actionId()).orElseThrow()); // as claimed: its attempt number is the token
     }
 
     private ActionView recover(Row row) {
+        if (!actions.claimRecovery(row.actionId(), row.attempts(), now(), now().minus(PROVIDER_CALL_LIMIT))) {
+            throw ApplicationFailure.newFailure("an earlier attempt may still be sending; try again later",
+                    "AttemptInProgress"); // retryable: the next try finds it settled, or over
+        }
+        row = actions.find(row.actionId()).orElseThrow();
         var caps = RecoveryPlan.of(row.kind(), world.calendarKeyRetention());
         if (RecoveryPlan.keyStillHeld(caps, row.firstSentAt(), now())) {
-            actions.resend(row.actionId(), now(), "recovery: the provider still holds the key; resend with it");
-            return send(row);
+            return send(row); // the provider still holds the key: the same key, so at most one effect
         }
         Check check = readBack(row);
         return switch (RecoveryPlan.afterReadBack(caps, check.found())) {
             case DONE -> settle(row, DONE, Map.of("recovered", check.detail()), "recovery: read back, it happened");
-            case RESEND -> {
-                actions.resend(row.actionId(), now(), "recovery: read back, it didn't happen; resend");
-                yield send(row);
-            }
+            case RESEND -> send(row); // a strong read-back found nothing: it didn't happen
             case UNKNOWN -> settle(row, UNKNOWN, Map.of("reason", "Sent, but the reply was lost and "
                     + check.detail() + "."), "recovery: can't tell whether it happened");
         };
@@ -104,6 +112,7 @@ class BrokerExecutor implements BrokerActivities {
             };
         } catch (WorldException e) {
             if (e.kind() == WorldException.Kind.LOST_RESPONSE || e.kind() == WorldException.Kind.UNAVAILABLE) {
+                actions.endAttempt(row.actionId(), row.attempts());
                 throw e; // it may have happened: the action stays EXECUTING and Temporal's retry recovers it
             }
             sent = new Sent(FAILED, Map.of("reason", e.getMessage()));

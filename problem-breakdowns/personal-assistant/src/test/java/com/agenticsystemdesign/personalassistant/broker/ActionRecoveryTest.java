@@ -35,7 +35,7 @@ class ActionRecoveryTest extends AssistantTestSupport {
         BrokerSession session = cellOf(maya).broker();
 
         // (a) A calendar event for Maya alone: approved by policy. The calendar commits it and the response is lost.
-        ActionView event = session.propose(new ActionProposal("plans", "call-1", ActionKind.CREATE_EVENT,
+        ActionView event = session.propose(new ActionProposal(maya.userId() + "-2", "call-1", ActionKind.CREATE_EVENT,
                 Map.of("title", "Dinner with Rui", "start", "2026-12-18T19:30:00Z", "end", "2026-12-18T21:00:00Z")));
         assertThat(event.status()).isEqualTo(ActionStatus.APPROVED);
         assertThat(event.summary()).isEqualTo("Calendar event 'Dinner with Rui' Fri 2026-12-18 19:30-21:00");
@@ -48,7 +48,7 @@ class ActionRecoveryTest extends AssistantTestSupport {
 
         // (b) An email, approved, whose response is lost. The mail API has no key: the retry reads the sent folder
         // back by our Message-ID, finds it, and doesn't send again.
-        ActionView email = approved(maya, session.propose(new ActionProposal("plans", "call-2",
+        ActionView email = approved(maya, session.propose(new ActionProposal(maya.userId() + "-2", "call-2",
                 ActionKind.SEND_EMAIL, Map.of("to", maya.partnerEmail(), "subject", "Friday", "body", "Dinner at 7:30?"))));
         faults.loseResponseAfterCommit(WorldFaults.Op.SEND_MAIL, 1);
         assertThatThrownBy(() -> executor.execute(email.actionId())).isInstanceOf(WorldException.class);
@@ -59,7 +59,7 @@ class ActionRecoveryTest extends AssistantTestSupport {
 
         // (c) A booking whose response is lost while "My bookings" is down: no key and no read-back, so it is
         // UNKNOWN (never resent), and the card asks Maya.
-        ActionView booking = approved(maya, session.fetch("dinner", "call-3", new WebRequest("POST",
+        ActionView booking = approved(maya, session.fetch(maya.userId() + "-1", "call-3", new WebRequest("POST",
                 "https://trattoria-verde.example/book",
                 Map.of("day", "2026-12-18", "time", "19:30", "party", "2", "name", "Maya Chen"))).held());
         faults.loseResponseAfterCommit(WorldFaults.Op.BOOK, 1);

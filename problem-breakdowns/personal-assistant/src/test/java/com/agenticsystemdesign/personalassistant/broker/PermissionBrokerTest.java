@@ -36,14 +36,14 @@ class PermissionBrokerTest extends AssistantTestSupport {
         BrokerSession broker = cellOf(maya).broker();
 
         // The agent proposes; the policy says an email always needs Maya, and the card warns about a stranger.
-        ActionView card = broker.propose(new ActionProposal("dinner", "call-1", ActionKind.SEND_EMAIL,
+        ActionView card = broker.propose(new ActionProposal(maya.userId() + "-1", "call-1", ActionKind.SEND_EMAIL,
                 Map.of("to", "Sam@Example.com", "subject", "Dinner Friday", "body", "Table for two at 19:30?")));
         String id = card.actionId();
         assertThat(card.status()).isEqualTo(ActionStatus.AWAITING_APPROVAL);
         assertThat(card.summary()).isEqualTo("Email to sam@example.com: 'Dinner Friday'");
         assertThat(card.warnings()).containsExactly("You have never written to sam@example.com");
         // Rui shares his calendar with Maya: no warning for him.
-        assertThat(broker.propose(new ActionProposal("dinner", "call-2", ActionKind.SEND_EMAIL,
+        assertThat(broker.propose(new ActionProposal(maya.userId() + "-1", "call-2", ActionKind.SEND_EMAIL,
                 Map.of("to", maya.partnerEmail(), "subject", "Friday", "body", "Dinner?"))).warnings()).isEmpty();
 
         // The executor runs approved actions only: before Maya decides, nothing is sent.

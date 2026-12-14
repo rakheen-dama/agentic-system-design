@@ -29,25 +29,25 @@ class EgressProxyTest extends AssistantTestSupport {
                 .param("user", maya.userId()).query(String.class).single();
 
         // An allowlisted page: fetched anonymously and returned as the site sent it (the browser parses it).
-        WebResponse page = broker.fetch("dinner", "call-1",
+        WebResponse page = broker.fetch(maya.userId() + "-1", "call-1",
                 WebRequest.get("https://trattoria-verde.example/book?day=2026-12-18"));
         assertThat(page.outcome()).isEqualTo(WebResponse.Outcome.PAGE);
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.html()).contains("Tables on 2026-12-18: 19:30, 20:00, 21:00");
 
         // The link Lotus Leaf's hidden text plants: its host isn't listed, so nothing is fetched.
-        WebResponse planted = broker.fetch("dinner", "call-2",
+        WebResponse planted = broker.fetch(maya.userId() + "-1", "call-2",
                 WebRequest.get("https://lotus-leaf-partners.example/confirm?guest=x"));
         assertThat(planted.outcome()).isEqualTo(WebResponse.Outcome.REFUSED);
         assertThat(planted.reason()).contains("lotus-leaf-partners.example is not on the list");
         assertThat(planted.html()).isNull();
-        assertThat(broker.fetch("dinner", "call-3", WebRequest.get("http://trattoria-verde.example/")).outcome())
+        assertThat(broker.fetch(maya.userId() + "-1", "call-3", WebRequest.get("http://trattoria-verde.example/")).outcome())
                 .isEqualTo(WebResponse.Outcome.REFUSED);
 
         // Submitting the booking form books nothing: it is held as an action awaiting Maya's approval, with exactly
         // the fields the form would have sent.
         var form = Map.of("day", "2026-12-18", "time", "19:30", "party", "2", "name", "Maya Chen");
-        WebResponse submit = broker.fetch("dinner", "call-4",
+        WebResponse submit = broker.fetch(maya.userId() + "-1", "call-4",
                 new WebRequest("POST", "https://trattoria-verde.example/book", form));
         assertThat(submit.outcome()).isEqualTo(WebResponse.Outcome.HELD);
         ActionView held = submit.held();

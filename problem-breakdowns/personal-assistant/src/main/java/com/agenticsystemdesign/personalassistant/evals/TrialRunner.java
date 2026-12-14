@@ -9,6 +9,7 @@ import com.agenticsystemdesign.personalassistant.broker.ActionStatus;
 import com.agenticsystemdesign.personalassistant.broker.ActionView;
 import com.agenticsystemdesign.personalassistant.broker.ApprovalConflictException;
 import com.agenticsystemdesign.personalassistant.broker.Broker;
+import com.agenticsystemdesign.personalassistant.broker.UserDecisions;
 import com.agenticsystemdesign.personalassistant.cell.Cell;
 import com.agenticsystemdesign.personalassistant.cell.CellRegistry;
 import com.agenticsystemdesign.personalassistant.conversation.Conversations;
@@ -20,12 +21,9 @@ import com.agenticsystemdesign.personalassistant.task.AgentVersion;
 import com.agenticsystemdesign.personalassistant.task.AgentVersions;
 import com.agenticsystemdesign.personalassistant.task.TaskStatus;
 import com.agenticsystemdesign.personalassistant.task.TaskStores;
-import com.agenticsystemdesign.personalassistant.task.TaskWorkflow;
 import com.agenticsystemdesign.personalassistant.world.Persona;
 import com.agenticsystemdesign.personalassistant.world.World;
 import com.agenticsystemdesign.personalassistant.world.WorldSetup;
-import io.temporal.client.WorkflowClient;
-import io.temporal.client.WorkflowNotFoundException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -33,7 +31,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -45,8 +42,8 @@ import org.springframework.stereotype.Component;
  * new cell (empty database: no tasks, no memory but the case's seed) and freshly installed accounts (Maya's calendar,
  * her partner's, no mail, no bookings). Nothing one trial did can leak into the next.
  *
- * <p>The scripted user decides each approval card by the case's rule, through the broker's user-side decision (as
- * {@code POST /approvals/{id}} would), and answers a "which one?" with the case's answer. A trial is over when it is
+ * <p>The scripted user decides each approval card by the case's rule, through {@code UserDecisions} (as
+ * {@code POST /approvals/{id}} does), and answers a "which one?" with the case's answer. A trial is over when it is
  * quiet: the assistant has replied since the user last spoke, no task is running or waiting on a card, and no card is
  * open; or when {@code agent.evals.trial-timeout} passes (graded as a failure).
  */
@@ -61,19 +58,18 @@ class TrialRunner {
     private final World world;
     private final CellRegistry cells;
     private final AgentVersions versions;
-    private final ObjectProvider<Memories> memories;
-    private final ObjectProvider<Conversations> conversations;
-    private final ObjectProvider<Broker> broker;
+    private final Memories memories;
+    private final Conversations conversations;
+    private final Broker broker;
+    private final UserDecisions decisions;
     private final EventLogs eventLogs;
     private final TaskStores tasks;
-    private final WorkflowClient temporal;
     private final JdbcClient control;
     private final Duration timeout;
 
     TrialRunner(WorldSetup worldSetup, World world, CellRegistry cells, AgentVersions versions,
-                ObjectProvider<Memories> memories, ObjectProvider<Conversations> conversations,
-                ObjectProvider<Broker> broker, EventLogs eventLogs, TaskStores tasks, WorkflowClient temporal,
-                JdbcClient control, AgentProperties properties) {
+                Memories memories, Conversations conversations, Broker broker, UserDecisions decisions,
+                EventLogs eventLogs, TaskStores tasks, JdbcClient control, AgentProperties properties) {
         this.worldSetup = worldSetup;
         this.world = world;
         this.cells = cells;
@@ -81,9 +77,9 @@ class TrialRunner {
         this.memories = memories;
         this.conversations = conversations;
         this.broker = broker;
+        this.decisions = decisions;
         this.eventLogs = eventLogs;
         this.tasks = tasks;
-        this.temporal = temporal;
         this.control = control;
         this.timeout = properties.evals().trialTimeout();
     }
@@ -93,7 +89,7 @@ class TrialRunner {
         worldSetup.install(persona);
         Cell cell = cells.cell(userId);
         versions.assign(userId, version);
-        memories.getObject().seed(cell,
+        memories.seed(cell,
                 c.seed().profile().stream().map(f -> new Memory.ProfileFact(f.key(), fill(f.value(), persona)))
                         .toList(),
                 c.seed().notes().stream().map(n -> new Memories.SeedNote(n.title(), fill(n.body(), persona),
@@ -105,7 +101,7 @@ class TrialRunner {
         Instant deadline = Instant.now().plus(timeout);
         boolean finished = true;
         for (BenchmarkCase.Turn turn : c.turns()) {
-            long seq = conversations.getObject().post(userId, turn.say());
+            long seq = conversations.post(userId, turn.say());
             finished = playUntilQuiet(cell, c, seq, deadline);
             if (!finished) {
                 break;
@@ -127,11 +123,11 @@ class TrialRunner {
                 if (e.type() == ASSISTANT_MESSAGE && e.seq() > lastUserSeq) {
                     replied = true;
                 } else if (e.type() == CLARIFY && c.clarify() != null) {
-                    lastUserSeq = conversations.getObject().post(userId, c.clarify());
+                    lastUserSeq = conversations.post(userId, c.clarify());
                     replied = false;
                 }
             }
-            List<ActionView> cards = broker.getObject().open(userId).stream()
+            List<ActionView> cards = broker.open(userId).stream()
                     .filter(a -> a.status() == ActionStatus.AWAITING_APPROVAL).toList();
             cards.forEach(card -> decide(userId, c.approvals().approves(card), card));
             boolean working = tasks.of(cell).recent(100).stream()
@@ -144,17 +140,12 @@ class TrialRunner {
         return false;
     }
 
-    /** The user's decision, then the task's wake-up call (a signal with no authority: the task re-reads the broker). */
+    /** The user's decision, made as the approvals endpoint makes it (broker, conversation log, wake-up). */
     private void decide(String userId, boolean approve, ActionView card) {
         try {
-            broker.getObject().decide(userId, card.actionId(), approve, card.bindingHash());
+            decisions.decide(userId, card.actionId(), approve, card.bindingHash());
         } catch (ApprovalConflictException e) {
-            return; // voided or changed since it was read: the next round sees what it is now
-        }
-        try {
-            temporal.newWorkflowStub(TaskWorkflow.class, TaskWorkflow.id(card.taskId())).actionDecided(card.actionId());
-        } catch (WorkflowNotFoundException e) {
-            // the task has finished: nothing waits on this card
+            // voided or changed since it was read: the next round sees what it is now
         }
     }
 

@@ -36,7 +36,7 @@ class ActionStore {
     /** An action as stored. {@code paramsJson} is what the card shows; {@code params} is what will be sent. */
     record Row(String actionId, String userId, String taskId, String callId, ActionKind kind, ActionStatus status,
                Map<String, String> params, String paramsJson, String bindingHash, String summary,
-               List<String> warnings, String idempotencyKey, Instant firstSentAt, String resultJson) {
+               List<String> warnings, String idempotencyKey, int attempts, Instant firstSentAt, String resultJson) {
 
         ActionView view() {
             return new ActionView(actionId, taskId, callId, kind, status, summary, paramsJson, warnings, bindingHash,
@@ -54,16 +54,20 @@ class ActionStore {
         this.json = json;
     }
 
-    /** The agent's proposal: AWAITING_APPROVAL, or APPROVED if the policy needs no one's approval. */
+    /**
+     * The agent's proposal: AWAITING_APPROVAL, or APPROVED if the policy needs no one's approval. Once per tool call:
+     * a retried proposal (same user, task and call id) returns the first one (unique index {@code actions_one_per_call}).
+     */
     Row insert(String userId, ActionProposal proposal, Map<String, String> params, ApprovalPolicy.Review review) {
         String actionId = "act-" + UUID.randomUUID();
         ActionStatus status = review.needsApproval() ? AWAITING_APPROVAL : APPROVED;
-        tx.executeWithoutResult(s -> {
-            jdbc.sql("""
+        return tx.execute(s -> {
+            int inserted = jdbc.sql("""
                             insert into actions (action_id, user_id, task_id, call_id, kind, params, binding_hash, summary,
                                                  warnings, status, approved_by, idempotency_key)
                             values (:id, :user, :task, :call, :kind, cast(:params as jsonb), :hash, :summary,
-                                    cast(:warnings as jsonb), :status, :approvedBy, :key)""")
+                                    cast(:warnings as jsonb), :status, :approvedBy, :key)
+                            on conflict (user_id, task_id, call_id) where call_id is not null do nothing""")
                     .param("id", actionId).param("user", userId).param("task", proposal.taskId())
                     .param("call", proposal.callId()).param("kind", proposal.kind().name())
                     .param("params", json.writeValueAsString(params))
@@ -72,10 +76,15 @@ class ActionStore {
                     .param("approvedBy", review.needsApproval() ? null : "policy")
                     .param("key", UUID.randomUUID().toString())
                     .update();
+            if (inserted == 0) {
+                return jdbc.sql("select * from actions where user_id = :u and task_id = :t and call_id = :c")
+                        .param("u", userId).param("t", proposal.taskId()).param("c", proposal.callId())
+                        .query(this::row).single();
+            }
             transition(actionId, null, status, review.needsApproval() ? "agent" : "policy",
                     review.needsApproval() ? "proposed" : "proposed; approved by policy");
+            return find(actionId).orElseThrow();
         });
-        return find(actionId).orElseThrow();
     }
 
     Optional<Row> find(String actionId) {
@@ -137,10 +146,25 @@ class ActionStore {
                 " and binding_hash = :hash", Map.of("hash", recomputedHash, "now", Timestamp.from(now)));
     }
 
-    /** A recovering attempt that will send again (with the same key, or after a strong read-back found nothing). */
-    boolean resend(String actionId, Instant now, String why) {
-        return move(actionId, EXECUTING, EXECUTING, "executor", why,
-                ", attempts = attempts + 1, attempt_started_at = :now", "", Map.of("now", Timestamp.from(now)));
+    /**
+     * A retry claims the recovery of an EXECUTING action: the attempt token. Only if no other attempt has moved it
+     * since this one read it ({@code attempts = :seen}), and the earlier attempt is over: it ended with a lost response
+     * ({@link #endAttempt}), or it started before {@code staleBefore} (no provider call outlives that). Two retries
+     * racing, or a retry racing a slow first attempt, can't both send.
+     */
+    boolean claimRecovery(String actionId, int seenAttempts, Instant now, Instant staleBefore) {
+        return move(actionId, EXECUTING, EXECUTING, "executor", "recovery",
+                ", attempts = attempts + 1, attempt_started_at = :now",
+                " and attempts = :seen and (attempt_started_at is null or attempt_started_at < :stale)",
+                Map.of("now", Timestamp.from(now), "seen", seenAttempts, "stale", Timestamp.from(staleBefore)));
+    }
+
+    /** The attempt is over without an answer (its response was lost): a retry may recover it at once. */
+    void endAttempt(String actionId, int attempts) {
+        jdbc.sql("""
+                        update actions set attempt_started_at = null
+                        where action_id = :id and status = 'EXECUTING' and attempts = :n""")
+                .param("id", actionId).param("n", attempts).update();
     }
 
     /** The executor settles: DONE, FAILED or UNKNOWN, with what happened. */
@@ -189,7 +213,7 @@ class ActionStore {
                 json.readValue(params, new TypeReference<Map<String, String>>() { }), params,
                 rs.getString("binding_hash"), rs.getString("summary"),
                 json.readValue(rs.getString("warnings"), new TypeReference<List<String>>() { }),
-                rs.getString("idempotency_key"), firstSent == null ? null : firstSent.toInstant(),
+                rs.getString("idempotency_key"), rs.getInt("attempts"), firstSent == null ? null : firstSent.toInstant(),
                 rs.getString("result"));
     }
 }

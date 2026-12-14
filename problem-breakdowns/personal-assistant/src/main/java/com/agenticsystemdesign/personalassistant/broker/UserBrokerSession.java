@@ -69,6 +69,7 @@ final class UserBrokerSession implements BrokerSession {
 
     @Override
     public ActionView propose(ActionProposal proposal) {
+        ownTask(proposal.taskId());
         Map<String, String> params = ActionParams.validate(proposal.kind(), proposal.params());
         if (proposal.kind() == ActionKind.WEB_FORM && EgressRules.decide(
                 new WebRequest("POST", params.get(ActionParams.URL), Map.of()), allowedHosts).verdict()
@@ -86,6 +87,7 @@ final class UserBrokerSession implements BrokerSession {
 
     @Override
     public List<ActionView> voidPending(String taskId, String reason) {
+        ownTask(taskId);
         actions.ofTask(userId, taskId).forEach(a -> actions.voidIfPending(userId, a.actionId(), reason));
         return actions.ofTask(userId, taskId).stream().map(ActionStore.Row::view).toList();
     }
@@ -101,6 +103,16 @@ final class UserBrokerSession implements BrokerSession {
             return true;
         } catch (WorldException | IllegalStateException e) {
             return false;
+        }
+    }
+
+    /**
+     * A task id names its user ({@code <userId>-<seq>}; user ids have no hyphen), so a session can't file an action
+     * under, or void, another user's task: the decision's wake-up then always reaches this user's task.
+     */
+    private void ownTask(String taskId) {
+        if (taskId == null || !taskId.startsWith(userId + "-")) {
+            throw new IllegalArgumentException("task " + taskId + " is not this user's");
         }
     }
 }

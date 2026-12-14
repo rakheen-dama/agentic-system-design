@@ -24,13 +24,14 @@ class ApproveVoidRaceTest extends AssistantTestSupport {
 
     @Autowired Broker broker;
     @Autowired BrokerActivities executor;
+    @Autowired ActionStore actions;
 
     @Test
     void anApprovalRacingAVoidNeverLetsTheVoidedActionRun() throws Exception {
         Persona maya = newUser();
         BrokerSession session = cellOf(maya).broker();
         for (int i = 0; i < ROUNDS; i++) {
-            String task = "race-" + i;
+            String task = maya.userId() + "-" + i;
             ActionView card = session.propose(email(task));
             var outcome = race(
                     () -> broker.decide(maya.userId(), card.actionId(), true, card.bindingHash()).status(),
@@ -49,7 +50,7 @@ class ApproveVoidRaceTest extends AssistantTestSupport {
         BrokerSession session = cellOf(maya).broker();
         int done = 0;
         for (int i = 0; i < ROUNDS; i++) {
-            String task = "race-" + i;
+            String task = maya.userId() + "-" + i;
             ActionView card = session.propose(email(task));
             broker.decide(maya.userId(), card.actionId(), true, card.bindingHash());
             race(() -> executor.execute(card.actionId()).status(),
@@ -60,6 +61,22 @@ class ApproveVoidRaceTest extends AssistantTestSupport {
             assertThat(world.mailFrom(maya.email())).hasSize(done); // sent exactly when it is DONE
             assertThat(transitionsChain(card.actionId())).isTrue();
         }
+    }
+
+    @Test
+    void aRetryNeverSendsWhileAnEarlierAttemptMayStillBeSending() throws Exception {
+        Persona maya = newUser();
+        BrokerSession session = cellOf(maya).broker();
+        ActionView card = session.propose(email(maya.userId() + "-1"));
+        broker.decide(maya.userId(), card.actionId(), true, card.bindingHash());
+        // An attempt has claimed the action and is still in its provider call (Temporal's start-to-close passed, so a
+        // retry starts alongside it): the retry must not recover it yet.
+        assertThat(actions.claim(card.actionId(), card.bindingHash(), java.time.Instant.now())).isTrue();
+        var outcome = race(() -> executor.execute(card.actionId()).status(),
+                () -> executor.execute(card.actionId()).status());
+        assertThat(outcome).allMatch(o -> o instanceof Class<?> c && Throwable.class.isAssignableFrom(c));
+        assertThat(world.mailFrom(maya.email())).isEmpty();
+        assertThat(session.status(card.actionId()).status()).isEqualTo(ActionStatus.EXECUTING);
     }
 
     private static ActionProposal email(String task) {
