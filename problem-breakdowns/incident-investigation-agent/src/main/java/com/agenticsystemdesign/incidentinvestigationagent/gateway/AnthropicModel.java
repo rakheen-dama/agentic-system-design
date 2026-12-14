@@ -160,7 +160,8 @@ public class AnthropicModel implements ModelAdapter {
         }
         for (ToolCall c : m.toolCalls()) {
             BetaToolUseBlockParam.Input.Builder input = BetaToolUseBlockParam.Input.builder();
-            argumentsMap(c).forEach((k, v) -> input.putAdditionalProperty(k, JsonValue.from(v)));
+            // a garbled call replayed in the history goes back empty: its error result follows it
+            c.argumentsObject().map(this::map).orElse(Map.of()).forEach((k, v) -> input.putAdditionalProperty(k, JsonValue.from(v)));
             out.add(BetaContentBlockParam.ofToolUse(BetaToolUseBlockParam.builder()
                     .id(c.id()).name(c.name()).input(input.build()).build()));
         }
@@ -236,15 +237,6 @@ public class AnthropicModel implements ModelAdapter {
             node.forEach(AnthropicModel::closed);
         }
         return node;
-    }
-
-    private Map<String, Object> argumentsMap(ToolCall c) {
-        try {
-            JsonNode node = json.readTree(c.arguments());
-            return node != null && node.isObject() ? map(node) : Map.of();
-        } catch (tools.jackson.core.JacksonException e) {
-            return Map.of(); // a garbled call replayed in the history: its error result follows it
-        }
     }
 
     @SuppressWarnings("unchecked")

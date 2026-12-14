@@ -1,7 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent.gateway;
 
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 /**
  * A quick token estimate for decisions made before a call (does it fit? what could it cost?). It errs high on
@@ -69,34 +68,21 @@ public final class TokenEstimator {
         return total;
     }
 
-    public static int estimate(List<Message> messages, double lettersPerToken) {
+    /** A request's input: its messages, and its tool definitions (rendered as JSON: name, description, schema). */
+    public static int estimate(ModelRequest request, double lettersPerToken) {
         int total = 0;
-        for (Message m : messages) {
+        for (Message m : request.messages()) {
             total += estimate(m, lettersPerToken);
         }
-        return total;
-    }
-
-    /** A tool definition is rendered into the prompt as its JSON: name, description and schema. */
-    public static int estimate(ToolDefinition tool, double lettersPerToken) {
-        return TOKENS_PER_MESSAGE + estimate(tool.name(), lettersPerToken)
-                + estimate(tool.description(), lettersPerToken)
-                + estimate(tool.parameters().toString(), lettersPerToken);
-    }
-
-    public static int estimateTools(List<ToolDefinition> tools, double lettersPerToken) {
-        int total = 0;
-        for (ToolDefinition t : tools) {
-            total += estimate(t, lettersPerToken);
+        for (ToolDefinition t : request.tools()) {
+            total += TOKENS_PER_MESSAGE + estimate(t.name(), lettersPerToken)
+                    + estimate(t.description(), lettersPerToken)
+                    + estimate(t.parameters().toString(), lettersPerToken);
         }
         return total;
     }
 
     public static int estimate(String text) {
         return estimate(text, DEFAULT_CHARS_PER_TOKEN);
-    }
-
-    public static int estimate(List<Message> messages) {
-        return estimate(messages, DEFAULT_CHARS_PER_TOKEN);
     }
 }

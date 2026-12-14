@@ -62,8 +62,8 @@ public final class TurnCalls {
             if (CancellationScope.current().isCancelRequested()) {
                 throw e;
             }
-            return new ToolOutcome(call.id(), call.name(), ToolOutcome.Status.ERROR,
-                    "The tool failed after retries; try another source or a narrower query.", List.of());
+            return ToolOutcome.of(call, ToolOutcome.Status.ERROR,
+                    "The tool failed after retries; try another source or a narrower query.");
         }
     }
 }

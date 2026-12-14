@@ -3,7 +3,6 @@ package com.agenticsystemdesign.incidentinvestigationagent.verify;
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.Evidence;
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceDraft;
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceStore;
-import com.agenticsystemdesign.incidentinvestigationagent.evidence.UnknownEvidenceException;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Message;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.AgentStep;
@@ -25,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import tools.jackson.databind.json.JsonMapper;
-import java.util.LinkedHashMap;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -88,7 +86,8 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         }
         var result = TimelineCheck.check(p.changeId(), change == null ? null : change.ts(), onset);
         Evidence measured = evidence.append(new EvidenceDraft(inv, "harness", "timeline_check", "metrics",
-                json.writeValueAsString(query(c, p.changeId())),
+                json.writeValueAsString(Map.of("service", c.service(), "metric", c.metric(), "change_id",
+                        p.changeId())),
                 c.alertAt().minus(ONSET_WINDOW), c.alertAt(), headline(c, p.changeId(), change, onset),
                 headline(c, p.changeId(), change, onset) + (onset == null ? ""
                         : " (baseline %.4f, threshold %.4f, %d samples in a row)".formatted(onset.baseline(),
@@ -131,13 +130,7 @@ public class VerifyActivitiesImpl implements VerifyActivities {
     public Judged giveVerdict(String inv, int proposalSeq, ToolCall call) {
         try {
             var args = CallArgs.of(call);
-            List<Integer> cited = args.evidence();
-            try {
-                evidence.requireOwned(inv, cited);
-            } catch (UnknownEvidenceException e) {
-                throw new CallArgs.Invalid("this investigation has no evidence "
-                        + e.missing().stream().map(Evidence::ref).toList());
-            }
+            List<Integer> cited = args.evidence(evidence, inv);
             Verdict v = save(new Verdict(inv, proposalSeq, args.oneOf("verdict", VerdictKind.class), "MODEL",
                     args.required("reason"), cited));
             return new Judged(CallArgs.ok(call, "Verdict saved: " + v.verdict()), v);
@@ -197,15 +190,6 @@ public class VerifyActivitiesImpl implements VerifyActivities {
                         rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()),
                         rs.getTimestamp(5).toInstant()))
                 .single();
-    }
-
-    /** The query as JSON built by the mapper: a model-supplied change id can't change its structure. */
-    private static Map<String, String> query(Context c, String changeId) {
-        Map<String, String> q = new LinkedHashMap<>();
-        q.put("service", c.service());
-        q.put("metric", c.metric());
-        q.put("change_id", changeId);
-        return q;
     }
 
     private static String headline(Context c, String changeId, Change change, Onset onset) {

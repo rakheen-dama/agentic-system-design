@@ -155,8 +155,7 @@ public class ScriptedModel implements ModelAdapter {
         }
         ModelResponse response = (reply != null ? reply : (Function<ModelRequest, ModelResponse>) r -> text(DONE))
                 .apply(request);
-        int input = TokenEstimator.estimate(request.messages(), charsPerToken())
-                + TokenEstimator.estimateTools(request.tools(), charsPerToken());
+        int input = TokenEstimator.estimate(request, charsPerToken());
         return new ModelResponse(provider(), model(), response.content(), response.reasoning(),
                 response.toolCalls(), response.finishReason(),
                 new Usage(input, response.usage().outputTokens(), 0, 0, response.usage().reasoningTokens()), 1, 0);

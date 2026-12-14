@@ -160,22 +160,13 @@ public class OllamaModel implements ModelAdapter {
         out.put("content", m.content());
         if (m.hasToolCalls()) {
             out.put("tool_calls", m.toolCalls().stream().map(c -> Map.of("type", "function", "function",
-                    Map.of("name", c.name(), "arguments", argumentsObject(c)))).toList());
+                    Map.of("name", c.name(), "arguments", c.argumentsObject().<Object>map(n -> n).orElse(Map.of()))))
+                    .toList()); // a call the model garbled is replayed with empty arguments
         }
         if (m.kind() == Message.Kind.TOOL) {
             out.put("tool_name", m.toolName());
         }
         return out;
-    }
-
-    /** A call replayed in the history needs an object; one the model garbled goes back as an empty one. */
-    private Object argumentsObject(ToolCall c) {
-        try {
-            JsonNode node = json.readTree(c.arguments());
-            return node != null && node.isObject() ? node : Map.of();
-        } catch (tools.jackson.core.JacksonException e) {
-            return Map.of();
-        }
     }
 
     private String errorOf(String body) {

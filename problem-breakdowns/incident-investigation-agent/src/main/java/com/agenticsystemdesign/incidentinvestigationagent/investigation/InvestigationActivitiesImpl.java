@@ -4,7 +4,6 @@ import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties;
 import com.agenticsystemdesign.incidentinvestigationagent.catalog.HeadStart;
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.Evidence;
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceStore;
-import com.agenticsystemdesign.incidentinvestigationagent.evidence.UnknownEvidenceException;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.BudgetLedger;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Message;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
@@ -115,7 +114,7 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
     public void openLead(LeadAssignment a) {
         Map<Integer, String> headlines = records.headlines(a.investigationId());
         String passed = a.evidenceSeqs().isEmpty() ? "(none)" : a.evidenceSeqs().stream()
-                .map(s -> "- \"" + Evidence.ref(s) + "\": " + headlines.getOrDefault(s, "?"))
+                .map(s -> "- " + Evidence.quoted(s) + ": " + headlines.getOrDefault(s, "?"))
                 .collect(Collectors.joining("\n"));
         records.appendOnce(a.investigationId(), a.author(), a.author() + "/opening", List.of(
                 InvestigationRecords.draft(Message.Kind.USER, """
@@ -150,7 +149,7 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
             var args = CallArgs.of(call);
             String kind = args.oneOf("kind", FindingKind.class).name();
             String statement = args.required("statement");
-            List<Integer> cited = owned(investigationId, args.evidence());
+            List<Integer> cited = args.evidence(evidence, investigationId);
             if (kind.equals("OBSERVED") && cited.isEmpty()) {
                 throw new CallArgs.Invalid("an OBSERVED finding must cite the evidence that shows it");
             }
@@ -177,7 +176,7 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
             for (CallArgs lead : items) {
                 leads.add(new LeadAssignment(p.investigationId(), round, firstLeadNo + leads.size(),
                         lead.required("question"), lead.required("service"),
-                        owned(p.investigationId(), lead.evidence()), p.realm(), p.asOf(), p.alertAt(), p.limits()));
+                        lead.evidence(evidence, p.investigationId()), p.realm(), p.asOf(), p.alertAt(), p.limits()));
             }
             leads.forEach(records::assignLead);
             trace.record(p.investigationId(), "leads_delegated", Map.of("round", round, "leads", leads.size()));
@@ -192,7 +191,7 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
         try {
             var args = CallArgs.of(call);
             var result = new LeadResult(a.leadNo(), args.oneOf("status", LeadStatus.class).name(),
-                    args.required("statement"), owned(a.investigationId(), args.evidence()));
+                    args.required("statement"), args.evidence(evidence, a.investigationId()));
             records.closeLead(a.investigationId(), result);
             return new LeadReport(CallArgs.ok(call, "Reported to the lead investigator."), result);
         } catch (CallArgs.Invalid e) {
@@ -211,7 +210,7 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
             var args = CallArgs.of(call);
             var draft = new ProposalDraft(investigationId, author, args.oneOf("cause_kind", CauseKind.class),
                     args.required("service"), args.changeId("change_id"), args.required("statement"),
-                    owned(investigationId, args.evidence()), args.strings("unresolved"));
+                    args.evidence(evidence, investigationId), args.strings("unresolved"));
             int seq = records.insertProposal(draft);
             return new Recorded(CallArgs.ok(call, "Proposal " + seq + " saved."), seq);
         } catch (CallArgs.Invalid e) {
@@ -259,16 +258,5 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
     public void finish(String investigationId, InvestigationStatus status) {
         jdbc.sql("update investigations set status = :s, finished_at = coalesce(finished_at, now()) where id = :i")
                 .param("s", status.name()).param("i", investigationId).update();
-    }
-
-    /** The cited seqs, if every one is this investigation's evidence; else a message naming the strangers. */
-    private List<Integer> owned(String investigationId, List<Integer> seqs) {
-        try {
-            evidence.requireOwned(investigationId, seqs);
-            return seqs;
-        } catch (UnknownEvidenceException e) {
-            throw new CallArgs.Invalid("this investigation has no evidence "
-                    + e.missing().stream().map(Evidence::ref).toList() + "; cite ids from your tool results");
-        }
     }
 }

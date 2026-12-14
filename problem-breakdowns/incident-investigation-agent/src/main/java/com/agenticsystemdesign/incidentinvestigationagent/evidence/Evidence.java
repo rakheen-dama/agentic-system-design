@@ -1,6 +1,8 @@
 package com.agenticsystemdesign.incidentinvestigationagent.evidence;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /** A stored piece of evidence: numbered per investigation, never changed. */
 public record Evidence(String investigationId, int seq, String author, String tool, String source, String queryJson,
@@ -14,6 +16,16 @@ public record Evidence(String investigationId, int seq, String author, String to
 
     public static String ref(int seq) {
         return "ev-" + seq;
+    }
+
+    /** As the model must write it in a call's arguments: {@code "ev-7"}. */
+    public static String quoted(int seq) {
+        return "\"" + ref(seq) + "\"";
+    }
+
+    /** {@code "ev-3", "ev-7"} */
+    public static String quoted(List<Integer> seqs) {
+        return seqs.stream().map(Evidence::quoted).collect(Collectors.joining(", "));
     }
 
     /** The seq in {@code ev-7} or {@code "ev-7"}, or -1 if it isn't one. */

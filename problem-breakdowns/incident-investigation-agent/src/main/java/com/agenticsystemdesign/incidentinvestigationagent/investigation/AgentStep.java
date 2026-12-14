@@ -63,7 +63,7 @@ public class AgentStep {
     }
 
     /** What the model is offered: the catalog's read tools for this kind, then the kind's control tools. */
-    public List<ToolDefinition> tools(AuthorKind kind) {
+    private List<ToolDefinition> tools(AuthorKind kind) {
         List<ToolDefinition> tools = new ArrayList<>(catalog.readTools(kind));
         tools.addAll(ControlTools.forKind(kind));
         return tools;
@@ -139,7 +139,8 @@ public class AgentStep {
         };
     }
 
-    private static String prompt(String name) {
+    /** {@code prompts/<name>.md}, as every role's system prompt is kept. */
+    public static String prompt(String name) {
         try {
             return new ClassPathResource("prompts/" + name + ".md").getContentAsString(StandardCharsets.UTF_8).strip();
         } catch (IOException e) {

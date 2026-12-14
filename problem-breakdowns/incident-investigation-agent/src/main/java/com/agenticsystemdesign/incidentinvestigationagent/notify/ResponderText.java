@@ -6,7 +6,6 @@ import com.agenticsystemdesign.incidentinvestigationagent.sources.Change;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.Window;
 import java.time.Instant;
 import java.util.List;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -39,7 +38,8 @@ public final class ResponderText {
                 *Head start (saved as evidence):* %s
                 Facts only so far: no cause is suspected yet. Findings follow in this thread.""".formatted(
                 esc(alertSummary), service, esc(displayName), alertAt, sourceUrl == null ? "" : " (<" + sourceUrl + "|alert>)",
-                service, changeLines, edges(dependencies, Relationship::target), edges(dependents, Relationship::source),
+                service, changeLines, Relationship.describe(dependencies, Relationship::target),
+                Relationship.describe(dependents, Relationship::source),
                 headStart.stream().map(Evidence::ref).collect(Collectors.joining(", ")));
     }
 
@@ -91,11 +91,6 @@ public final class ResponderText {
                     : next.stream().map(n -> "• " + esc(n)).collect(Collectors.joining("\n")));
         }
         return b.toString();
-    }
-
-    private static String edges(List<Relationship> edges, Function<Relationship, String> other) {
-        return edges.isEmpty() ? "none" : edges.stream().map(r -> other.apply(r) + " (" + r.kind() + ")")
-                .collect(Collectors.joining(", "));
     }
 
     /**

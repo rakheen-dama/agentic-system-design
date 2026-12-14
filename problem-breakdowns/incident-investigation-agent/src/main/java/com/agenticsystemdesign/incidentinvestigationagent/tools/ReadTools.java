@@ -24,9 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -210,15 +208,10 @@ public class ReadTools {
         List<Relationship> usedBy = catalog.dependents(s.serviceId());
         String headline = "get_dependencies %s: depends on %d, %d depend on it".formatted(s.serviceId(), uses.size(),
                 usedBy.size());
-        String body = headline + "\ndepends on: " + edges(uses, Relationship::target) + "\ndepended on by: "
-                + edges(usedBy, Relationship::source) + "\nThe graph is what teams registered: it can miss an edge.";
+        String body = headline + "\ndepends on: " + Relationship.describe(uses, Relationship::target) + "\ndepended on by: "
+                + Relationship.describe(usedBy, Relationship::source) + "\nThe graph is what teams registered: it can miss an edge.";
         return new ToolResult("catalog", query("service", s.serviceId()), null, null,
                 new Shaped(headline, body, false), "https://catalog.marlow.example/services/" + s.serviceId(), false);
-    }
-
-    private static String edges(List<Relationship> edges, Function<Relationship, String> other) {
-        return edges.isEmpty() ? "none" : edges.stream().map(r -> other.apply(r) + " (" + r.kind() + ")")
-                .collect(Collectors.joining(", "));
     }
 
     private ToolResult answer(String source, Map<String, Object> query, Window w, String link, String title,

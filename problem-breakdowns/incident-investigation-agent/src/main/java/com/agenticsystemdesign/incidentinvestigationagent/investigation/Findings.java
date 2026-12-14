@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent.investigation;
 
+import com.agenticsystemdesign.incidentinvestigationagent.evidence.Evidence;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +55,8 @@ public final class Findings {
                 return "Nothing established yet.";
             }
             return "No findings recorded yet. Latest evidence:\n" + latest.stream()
-                    .map(s -> "- " + headlines.get(s) + " [" + ref(s) + "]").collect(Collectors.joining("\n"));
+                    .map(s -> "- " + headlines.get(s) + " [" + Evidence.quoted(s) + "]")
+                    .collect(Collectors.joining("\n"));
         }
         List<String> parts = new ArrayList<>();
         section(parts, "Observed", "OBSERVED");
@@ -98,11 +100,6 @@ public final class Findings {
     }
 
     private static String cites(List<Integer> evidence) {
-        return evidence.isEmpty() ? ""
-                : " [" + evidence.stream().map(Findings::ref).collect(Collectors.joining(", ")) + "]";
-    }
-
-    private static String ref(int seq) {
-        return "\"ev-" + seq + "\"";
+        return evidence.isEmpty() ? "" : " [" + Evidence.quoted(evidence) + "]";
     }
 }

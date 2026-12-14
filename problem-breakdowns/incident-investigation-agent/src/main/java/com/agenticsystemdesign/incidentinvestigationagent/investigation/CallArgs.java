@@ -1,14 +1,14 @@
 package com.agenticsystemdesign.incidentinvestigationagent.investigation;
 
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.Evidence;
+import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceStore;
+import com.agenticsystemdesign.incidentinvestigationagent.evidence.UnknownEvidenceException;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A control tool's arguments, parsed and checked. Anything wrong throws {@link Invalid} with a message the model can
@@ -24,8 +24,6 @@ public final class CallArgs {
         }
     }
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
-
     private final JsonNode node;
 
     private CallArgs(JsonNode node) {
@@ -37,15 +35,8 @@ public final class CallArgs {
     }
 
     static CallArgs of(String json) {
-        try {
-            JsonNode node = JSON.readTree(json == null || json.isBlank() ? "{}" : json);
-            if (!node.isObject()) {
-                throw new Invalid("the arguments must be a JSON object");
-            }
-            return new CallArgs(node);
-        } catch (JacksonException e) {
-            throw new Invalid("the arguments are not valid JSON");
-        }
+        return new CallArgs(ToolCall.parseObject(json)
+                .orElseThrow(() -> new Invalid("the arguments must be a JSON object")));
     }
 
     /** The field's text, or null when it is missing or blank. */
@@ -88,8 +79,23 @@ public final class CallArgs {
         return values;
     }
 
+    /**
+     * {@code evidence_ids} as seqs, each this investigation's: a stranger is named back to the model here, before the
+     * composite foreign key would refuse it.
+     */
+    public List<Integer> evidence(EvidenceStore store, String investigationId) {
+        List<Integer> seqs = evidence();
+        try {
+            store.requireOwned(investigationId, seqs);
+        } catch (UnknownEvidenceException e) {
+            throw new Invalid("this investigation has no evidence "
+                    + e.missing().stream().map(Evidence::ref).toList() + "; cite ids from your tool results");
+        }
+        return seqs;
+    }
+
     /** {@code evidence_ids} as seqs: each must be a quoted id such as {@code "ev-7"}. */
-    public List<Integer> evidence() {
+    private List<Integer> evidence() {
         List<Integer> seqs = new ArrayList<>();
         for (String ref : strings("evidence_ids")) {
             int seq = Evidence.parseRef(ref);
@@ -109,15 +115,15 @@ public final class CallArgs {
     }
 
     public static ToolOutcome ok(ToolCall call, String content) {
-        return new ToolOutcome(call.id(), call.name(), ToolOutcome.Status.OK, content, List.of());
+        return ToolOutcome.of(call, ToolOutcome.Status.OK, content);
     }
 
     public static ToolOutcome invalid(ToolCall call, String message) {
-        return new ToolOutcome(call.id(), call.name(), ToolOutcome.Status.INVALID,
-                "Invalid call: " + message + ". Fix the arguments and call again.", List.of());
+        return ToolOutcome.of(call, ToolOutcome.Status.INVALID,
+                "Invalid call: " + message + ". Fix the arguments and call again.");
     }
 
     public static ToolOutcome refused(ToolCall call, String message) {
-        return new ToolOutcome(call.id(), call.name(), ToolOutcome.Status.REFUSED, message, List.of());
+        return ToolOutcome.of(call, ToolOutcome.Status.REFUSED, message);
     }
 }

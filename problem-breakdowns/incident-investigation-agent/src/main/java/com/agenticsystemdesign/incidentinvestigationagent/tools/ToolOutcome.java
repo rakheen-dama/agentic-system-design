@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent.tools;
 
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
 import java.util.List;
 
 /**
@@ -23,5 +24,10 @@ public record ToolOutcome(String callId, String tool, Status status, String cont
 
     public ToolOutcome {
         evidenceSeqs = evidenceSeqs == null ? List.of() : List.copyOf(evidenceSeqs);
+    }
+
+    /** A result that saved no evidence. */
+    public static ToolOutcome of(ToolCall call, Status status, String content) {
+        return new ToolOutcome(call.id(), call.name(), status, content, List.of());
     }
 }

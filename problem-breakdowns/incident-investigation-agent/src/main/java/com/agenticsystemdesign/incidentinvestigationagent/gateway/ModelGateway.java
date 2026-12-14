@@ -50,9 +50,7 @@ public class ModelGateway {
     public ModelResponse call(Role role, String investigationId, String author, ModelRequest request) {
         Route route = routes.of(profileOf.apply(investigationId), role);
         ModelAdapter adapter = route.adapter();
-        double cpt = adapter.charsPerToken();
-        int estimatedInput = TokenEstimator.estimate(request.messages(), cpt)
-                + TokenEstimator.estimateTools(request.tools(), cpt);
+        int estimatedInput = TokenEstimator.estimate(request, adapter.charsPerToken());
         if (estimatedInput + request.maxOutputTokens() > contextWindow) {
             throw new ContextOverflowException(role, estimatedInput, request.maxOutputTokens(), contextWindow);
         }
@@ -100,8 +98,7 @@ public class ModelGateway {
 
     /** The same estimate the window check uses, for callers that budget their own context (compaction). */
     public int estimateInput(Role role, ModelRequest request) {
-        double cpt = routes.of(role).adapter().charsPerToken();
-        return TokenEstimator.estimate(request.messages(), cpt) + TokenEstimator.estimateTools(request.tools(), cpt);
+        return TokenEstimator.estimate(request, routes.of(role).adapter().charsPerToken());
     }
 
     /** The active profile's name, recorded in each investigation's version. */

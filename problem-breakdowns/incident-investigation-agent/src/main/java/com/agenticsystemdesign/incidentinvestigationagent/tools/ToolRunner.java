@@ -29,7 +29,7 @@ public class ToolRunner {
 
     public ToolOutcome run(ToolContext ctx, ToolCall call) {
         if (!ToolGate.allows(ctx.authorKind(), call.name())) {
-            return outcome(call, Status.REFUSED, ToolGate.refusal(ctx.authorKind(), call.name()), null);
+            return ToolOutcome.of(call, Status.REFUSED, ToolGate.refusal(ctx.authorKind(), call.name()));
         }
         try {
             Args args = ToolArguments.check(call.name(), catalog.definition(call.name()).orElseThrow().parameters(),
@@ -39,10 +39,10 @@ public class ToolRunner {
             }
             ToolResult result = tools.run(ctx, call.name(), args);
             Evidence saved = tools.save(ctx, ctx.author(), call.name(), result, ctx.author() + "/" + call.id());
-            return outcome(call, saved.unavailable() ? Status.UNAVAILABLE : Status.OK,
-                    "\"" + saved.ref() + "\" " + saved.body(), saved.seq());
+            return new ToolOutcome(call.id(), call.name(), saved.unavailable() ? Status.UNAVAILABLE : Status.OK,
+                    Evidence.quoted(saved.seq()) + " " + saved.body(), List.of(saved.seq()));
         } catch (InvalidToolCall e) {
-            return outcome(call, Status.INVALID, e.getMessage(), null);
+            return ToolOutcome.of(call, Status.INVALID, e.getMessage());
         }
     }
 
@@ -54,11 +54,6 @@ public class ToolRunner {
         Evidence e = evidence.get(ctx.investigationId(), Evidence.parseRef(ref))
                 .orElseThrow(() -> new InvalidToolCall(("'%s' is not evidence of this investigation: cite ids like "
                         + "\"ev-3\" from its results").formatted(ResultShaper.safe(ref))));
-        return outcome(call, Status.OK, "\"" + e.ref() + "\" " + e.body(), null);
-    }
-
-    private static ToolOutcome outcome(ToolCall call, Status status, String content, Integer evidenceSeq) {
-        return new ToolOutcome(call.id(), call.name(), status, content,
-                evidenceSeq == null ? List.of() : List.of(evidenceSeq));
+        return ToolOutcome.of(call, Status.OK, Evidence.quoted(e.seq()) + " " + e.body());
     }
 }

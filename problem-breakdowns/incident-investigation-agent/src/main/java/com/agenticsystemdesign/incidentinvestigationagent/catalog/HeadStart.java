@@ -55,6 +55,6 @@ public class HeadStart {
 
     private String saved(ToolContext ctx, String tool, ToolResult result) {
         Evidence e = tools.save(ctx, AUTHOR, tool, result, AUTHOR + "/head-start/" + tool);
-        return "\"" + e.ref() + "\" " + e.body();
+        return Evidence.quoted(e.seq()) + " " + e.body();
     }
 }

@@ -8,15 +8,12 @@ import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelGateway;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelRequest;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelUnavailableException;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.AgentStep;
 import com.agenticsystemdesign.incidentinvestigationagent.temporal.Heartbeats;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -55,12 +52,7 @@ class Summarizer {
         this.gateway = gateway;
         this.json = json;
         this.schema = json.readTree(SCHEMA);
-        try {
-            this.prompt = new ClassPathResource("prompts/summarizer.md").getContentAsString(StandardCharsets.UTF_8)
-                    .strip();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        this.prompt = AgentStep.prompt("summarizer");
     }
 
     /** Whether the findings at {@code version} are worth a post, and the post. */

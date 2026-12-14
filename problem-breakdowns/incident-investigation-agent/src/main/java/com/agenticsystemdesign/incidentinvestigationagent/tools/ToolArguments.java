@@ -1,12 +1,12 @@
 package com.agenticsystemdesign.incidentinvestigationagent.tools;
 
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Checks a tool call's raw JSON against the tool's schema and normalises it. Pure: the schema the model was shown is
@@ -18,8 +18,6 @@ import tools.jackson.databind.json.JsonMapper;
  * the model can repair the call (it counts toward the repair limit).
  */
 public final class ToolArguments {
-
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** Arguments after the check: strings and integers only, blank strings dropped. */
     public record Args(Map<String, Object> values) {
@@ -44,11 +42,9 @@ public final class ToolArguments {
     private ToolArguments() { }
 
     public static Args check(String tool, JsonNode schema, String raw) {
-        JsonNode args = parse(raw);
-        if (args == null) {
-            throw new InvalidToolCall("The arguments for %s are not a JSON object: %s".formatted(tool,
-                    raw.length() > 200 ? raw.substring(0, 200) + "..." : raw));
-        }
+        JsonNode args = ToolCall.parseObject(raw).orElseThrow(() -> new InvalidToolCall(
+                "The arguments for %s are not a JSON object: %s".formatted(tool,
+                        raw.length() > 200 ? raw.substring(0, 200) + "..." : raw)));
         JsonNode properties = schema.path("properties");
         Map<String, Object> values = new LinkedHashMap<>();
         List<String> problems = new ArrayList<>();
@@ -109,17 +105,5 @@ public final class ToolArguments {
             return Integer.parseInt(value.asString().strip().replace("+", ""));
         }
         return null;
-    }
-
-    private static JsonNode parse(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return JSON.createObjectNode();
-        }
-        try {
-            JsonNode node = JSON.readTree(raw);
-            return node != null && node.isObject() ? node : null;
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 }

@@ -33,7 +33,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * One investigation, owned by Temporal (its state is its history, so it carries on whatever worker dies):
@@ -240,8 +239,8 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
                 r = new LeadResult(lead.leadNo(), "UNRESOLVED", "the subagent failed", List.of());
             }
             lines.add("Lead %d (%s: \"%s\"): %s. %s%s".formatted(lead.leadNo(), lead.service(), lead.question(),
-                    r.status(), r.statement(), r.evidenceSeqs().isEmpty() ? "" : " Evidence: " + r.evidenceSeqs()
-                            .stream().map(s -> "\"" + Evidence.ref(s) + "\"").collect(Collectors.joining(", "))));
+                    r.status(), r.statement(), r.evidenceSeqs().isEmpty() ? ""
+                            : " Evidence: " + Evidence.quoted(r.evidenceSeqs())));
         }
         return CallArgs.ok(call, String.join("\n", lines));
     }
@@ -275,8 +274,7 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
                 }
             }
         }
-        String cited = v.evidenceSeqs().stream().map(s -> "\"" + Evidence.ref(s) + "\"")
-                .collect(Collectors.joining(", "));
+        String cited = Evidence.quoted(v.evidenceSeqs());
         return CallArgs.ok(call, "Proposal " + seq + ": " + said + (cited.isEmpty() ? "" : " Evidence: " + cited)
                 + (v.verdict() == VerdictKind.CONTRADICTED && end == null ? ". The proposal is rejected: keep investigating and conclude again." : ""));
     }

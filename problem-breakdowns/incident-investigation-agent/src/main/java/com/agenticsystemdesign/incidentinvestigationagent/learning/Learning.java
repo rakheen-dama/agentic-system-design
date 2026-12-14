@@ -83,12 +83,11 @@ public class Learning {
 
     void learn(String investigationId) {
         Confirmation c = jdbc.sql("""
-                        select investigation_id, cause_kind, service, change_id, statement, confirmed_by, confirmed_at
+                        select investigation_id, cause_kind, service, change_id, statement
                         from confirmations where investigation_id = :i""")
                 .param("i", investigationId)
                 .query((rs, n) -> new Confirmation(rs.getString(1), CauseKind.valueOf(rs.getString(2)),
-                        rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
-                        rs.getTimestamp(7).toInstant()))
+                        rs.getString(3), rs.getString(4), rs.getString(5)))
                 .single();
         Outcome outcome = evals.outcome(investigationId);
         var expected = new ReplayGrader.Expected(c.causeKind().name(), c.service(), c.changeId(), false, null);

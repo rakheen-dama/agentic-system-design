@@ -105,8 +105,8 @@ public final class VerifierLoop {
             if (CancellationScope.current().isCancelRequested()) {
                 throw e;
             }
-            return new ToolOutcome(call.id(), call.name(), ToolOutcome.Status.ERROR,
-                    "The sandbox couldn't run the experiment; judge from telemetry.", List.of());
+            return ToolOutcome.of(call, ToolOutcome.Status.ERROR,
+                    "The sandbox couldn't run the experiment; judge from telemetry.");
         }
     }
 }

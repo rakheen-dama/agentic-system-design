@@ -76,8 +76,8 @@ public class NotifyActivitiesImpl implements NotifyActivities {
 
     @Override
     public UpdateResult initialAssessment(String inv) {
-        Row row = publish(inv, "INITIAL", 0, () -> initialText(inv));
-        return new UpdateResult(true, 0, row.seq());
+        publish(inv, "INITIAL", 0, () -> initialText(inv));
+        return new UpdateResult(true, 0);
     }
 
     @Override
@@ -85,18 +85,17 @@ public class NotifyActivitiesImpl implements NotifyActivities {
         Findings findings = records.findings(inv);
         int version = findings.version();
         if (!UpdatePolicy.worthAsking(version, lastVersion)) {
-            return new UpdateResult(false, lastVersion, null);
+            return new UpdateResult(false, lastVersion);
         }
         Row row = publish(inv, "FINDING", version, () -> summarized(inv, version, findings));
-        return row == null ? new UpdateResult(false, version, null)
-                : new UpdateResult(true, row.findingsVersion(), row.seq());
+        return row == null ? new UpdateResult(false, version) : new UpdateResult(true, row.findingsVersion());
     }
 
     @Override
     public UpdateResult heartbeat(String inv) {
         Findings findings = records.findings(inv);
         Row row = publish(inv, "HEARTBEAT", findings.version(), () -> ResponderText.heartbeat(findings.summary()));
-        return new UpdateResult(true, row.findingsVersion(), row.seq());
+        return new UpdateResult(true, row.findingsVersion());
     }
 
     @Override
