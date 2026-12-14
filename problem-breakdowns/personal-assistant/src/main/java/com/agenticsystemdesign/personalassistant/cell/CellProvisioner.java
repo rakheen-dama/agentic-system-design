@@ -53,7 +53,9 @@ public class CellProvisioner {
         if (!exists) {
             String role = "cell_" + userId;
             String db = "user_" + userId;
-            String password = HexFormat.of().formatHex(RANDOM.generateSeed(16));
+            byte[] secret = new byte[16];
+            RANDOM.nextBytes(secret);
+            String password = HexFormat.of().formatHex(secret);
             // DDL takes no bind parameters: the names are checked against USER_ID above, the password is hex.
             control.sql("drop database if exists " + db).update(); // a half-provisioned leftover
             control.sql("drop role if exists " + role).update();
