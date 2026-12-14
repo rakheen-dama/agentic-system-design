@@ -36,7 +36,7 @@ public final class RouteChoice {
      */
     public static JsonNode schema(List<Offer> offered, boolean mayClarify) {
         var ids = JSON.createArrayNode();
-        offered.forEach(o -> ids.add(o.taskId()));
+        offered.forEach(o -> ids.add(label(o)));
         var choices = ids.deepCopy().add("NEW");
         if (mayClarify) {
             choices.add("CLARIFY");
@@ -74,6 +74,21 @@ public final class RouteChoice {
                 Message.user("The assistant asked: " + question + "\nThe user's message: " + message));
     }
 
+    /**
+     * How a task is offered as a choice: its id and its goal ({@code maya-5 (Find dinner reservation)}). An id alone
+     * means nothing to a model: seen live, the 4B mapped "The dinner." to the flight task's id when the choices were
+     * bare ids; with the goal inside the choice, the constrained answer names the task in words.
+     */
+    static String label(Offer o) {
+        String goal = o.goal().length() > 50 ? o.goal().substring(0, 50) : o.goal();
+        return o.taskId() + " (" + goal.replace("(", "").replace(")", "") + ")";
+    }
+
+    /** The choice is this task: its id, or its label. */
+    private static boolean names(String choice, Offer o) {
+        return choice.equals(o.taskId()) || choice.startsWith(o.taskId() + " (");
+    }
+
     /** The model's answer to {@link #answersPrompt}: only an explicit {@code true} counts (else route as usual). */
     public static boolean answers(String answer) {
         return parse(answer).path("answers").asBoolean(false);
@@ -87,18 +102,18 @@ public final class RouteChoice {
 
     /** @param recent the last conversation lines, oldest first; {@code message} is the one to route */
     public static List<Message> prompt(List<Offer> offered, List<String> recent, String message, boolean mayClarify) {
-        String tasks = offered.stream().map(o -> "- id: %s | goal: %s | status: %s | where it stands: %s"
-                .formatted(o.taskId(), o.goal(), o.status(), o.summary())).collect(Collectors.joining("\n"));
+        String tasks = offered.stream().map(o -> "- %s | status: %s | where it stands: %s"
+                .formatted(label(o), o.status(), o.summary())).collect(Collectors.joining("\n"));
         String system = """
                 You decide which of the user's tasks a new message belongs to. The tasks:
                 %s
                 Answer with JSON only:
-                {"choice": "<task id>"} if the message continues that task;
+                {"choice": "<the task, exactly as listed>"} if the message continues that task;
                 {"choice": "NEW", "goal": "<the new request in a few words>"} if it asks for something new;%s
                 A short reply right after a task asked the user something is usually the answer to that task's \
                 question.""".formatted(tasks, mayClarify ? """
 
-                {"choice": "CLARIFY", "question": "<a short question>", "candidates": ["<task id>", ...]} if it could \
+                {"choice": "CLARIFY", "question": "<a short question>", "candidates": ["<task, as listed>", ...]} if it could \
                 belong to more than one task.""" : """
 
                 The user is answering your question about which task they meant: pick one of these tasks, or NEW.""");
@@ -110,7 +125,7 @@ public final class RouteChoice {
     public static Decision decide(String answer, List<Offer> offered, String goalIfNew) {
         JsonNode a = parse(answer);
         String choice = a.path("choice").asString("").trim();
-        Optional<Offer> task = offered.stream().filter(o -> o.taskId().equals(choice)).findFirst();
+        Optional<Offer> task = offered.stream().filter(o -> names(choice, o)).findFirst();
         if (task.isPresent()) {
             return new Decision(Kind.TASK, task.get().taskId(), null, null, List.of());
         }
@@ -121,7 +136,7 @@ public final class RouteChoice {
         List<Offer> candidates = new ArrayList<>();
         if (choice.equalsIgnoreCase("CLARIFY")) {
             for (JsonNode id : a.path("candidates")) {
-                offered.stream().filter(o -> o.taskId().equals(id.asString(""))).findFirst()
+                offered.stream().filter(o -> names(id.asString("").trim(), o)).findFirst()
                         .filter(o -> !candidates.contains(o)).ifPresent(candidates::add);
             }
         }

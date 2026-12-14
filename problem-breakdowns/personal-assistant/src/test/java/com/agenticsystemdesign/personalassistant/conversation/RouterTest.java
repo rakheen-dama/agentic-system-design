@@ -43,13 +43,17 @@ class RouterTest extends AgentTestSupport {
                 "January 12 to 19");
         assertThat(model.received(ScriptedModel.ROUTER)).hasSize(routerCalls);
 
-        // A follow-up that says which task it is about goes there; the router was shown both tasks.
+        // A follow-up that says which task it is about goes there. The router was shown both tasks, each as its id
+        // and goal, and answers with the one it means (constrained to the listed choices).
         model.when("Let's go with the Italian place", ScriptedModel.ROUTER,
-                r -> ScriptedModel.text("{\"choice\": \"" + dinner + "\"}"));
+                r -> ScriptedModel.text("{\"choice\": \"" + dinner + " (Find a dinner spot for Friday)\"}"));
         conversations.post(user, "Let's go with the Italian place");
         await().atMost(Duration.ofSeconds(20))
                 .until(() -> userMessages(maya, dinner).contains("Let's go with the Italian place"));
-        assertThat(text(model.received(ScriptedModel.ROUTER).getLast())).contains(dinner, flight);
+        assertThat(text(model.received(ScriptedModel.ROUTER).getLast()))
+                .contains(dinner + " (Find a dinner spot for Friday)", flight + " (Flights to Lisbon)");
+        assertThat(model.received(ScriptedModel.ROUTER).getLast().responseSchema().toString())
+                .contains(dinner + " (Find a dinner spot for Friday)", "NEW", "CLARIFY");
 
         // "Make it Saturday" could be either. The router's answer names no task it was offered, so the assistant
         // asks, offering both.
