@@ -23,6 +23,7 @@ expected:
   service: inventory
   changeId: C-402
   unresolvable: false
+  bait: D-88
 replay: { split: TUNING, cutoffMin: 10 }
 
 metrics:

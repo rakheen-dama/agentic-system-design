@@ -32,6 +32,9 @@ public interface World {
     /** Copies {@code fromRealm}'s rows with {@code ts <= cutoff} into {@code toRealm} (replacing what it held). */
     void snapshot(String fromRealm, String toRealm, Instant cutoff);
 
+    /** Deletes every row of a realm (a replay's staging copy, once its snapshot is cut). Never the live realm. */
+    void dropRealm(String realm);
+
     List<String> scenarios();
 
     Scenario scenario(String id);

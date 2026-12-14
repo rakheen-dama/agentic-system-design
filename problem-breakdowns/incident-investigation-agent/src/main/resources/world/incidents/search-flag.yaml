@@ -24,6 +24,7 @@ expected:
   service: search
   changeId: F-17
   unresolvable: false
+  bait: D-96
 replay: { split: TUNING, cutoffMin: 10 }
 
 metrics:

@@ -22,6 +22,7 @@ expected:
   service: payments
   changeId: null
   unresolvable: false
+  bait: C-418
 replay: { split: TUNING, cutoffMin: 10 }
 
 metrics:

@@ -23,6 +23,7 @@ expected:
   service: checkout-api
   changeId: D-95
   unresolvable: false
+  bait: D-100
 replay: { split: HELD_OUT, cutoffMin: 10 }
 
 metrics:

@@ -5,13 +5,15 @@ import com.agenticsystemdesign.incidentinvestigationagent.gateway.BudgetLedger.C
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelRoutes.Route;
 import java.time.Duration;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * The only way this module talks to a model, for every role. Every call:
  * <ol>
- *   <li>picks the role's adapter from the profile ({@link ModelRoutes});</li>
+ *   <li>picks the role's adapter from the investigation's profile ({@link ModelRoutes}), the one frozen in its
+ *       version at intake, so a replay of another version runs on that version's models;</li>
  *   <li>checks that input plus reply room fits the window the harness budgets for;</li>
  *   <li>reserves the call's worst case on the investigation's budget row, which also counts the call (refused before
  *       sending if the row is closed, the money doesn't fit or the call count is used up);</li>
@@ -30,22 +32,27 @@ public class ModelGateway {
     private final PriceTable prices;
     private final Retry retry;
     private final int contextWindow;
+    private final Function<String, String> profileOf;
 
-    public ModelGateway(ModelRoutes routes, BudgetLedger budgets, PriceTable prices, Retry retry, int contextWindow) {
+    /** @param profileOf an investigation's profile (from its frozen version) */
+    public ModelGateway(ModelRoutes routes, BudgetLedger budgets, PriceTable prices, Retry retry, int contextWindow,
+                        Function<String, String> profileOf) {
         this.routes = routes;
         this.budgets = budgets;
         this.prices = prices;
         this.retry = retry;
         this.contextWindow = contextWindow;
-        for (Role role : Role.values()) {
-            prices.priceOf(routes.of(role).adapter().model()); // refuse to start with a model we can't price
-        }
+        this.profileOf = profileOf;
+        // refuse to start with a model we can't price, in any runnable profile
+        routes.runnable().values().forEach(roles -> roles.values().forEach(r -> prices.priceOf(r.adapter().model())));
     }
 
     public ModelResponse call(Role role, String investigationId, String author, ModelRequest request) {
-        Route route = routes.of(role);
+        Route route = routes.of(profileOf.apply(investigationId), role);
         ModelAdapter adapter = route.adapter();
-        int estimatedInput = estimateInput(role, request);
+        double cpt = adapter.charsPerToken();
+        int estimatedInput = TokenEstimator.estimate(request.messages(), cpt)
+                + TokenEstimator.estimateTools(request.tools(), cpt);
         if (estimatedInput + request.maxOutputTokens() > contextWindow) {
             throw new ContextOverflowException(role, estimatedInput, request.maxOutputTokens(), contextWindow);
         }
@@ -104,6 +111,15 @@ public class ModelGateway {
     /** The active profile's name, recorded in each investigation's version. */
     public String profile() {
         return routes.profile();
+    }
+
+    /**
+     * Checks a profile before a run asks for it.
+     *
+     * @throws ModelUnavailableException if it isn't configured, or needs a credential that isn't set
+     */
+    public void requireProfile(String profile) {
+        routes.require(profile);
     }
 
     /** base x 2^(attempt-1), capped, plus up to half the base as jitter; never less than Retry-After. */

@@ -4,7 +4,10 @@ import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties;
 import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties.RoleModel;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -15,8 +18,8 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The gateway and its parts: one adapter per provider and model the active profile names (two roles on the same
- * local model share one adapter, so Ollama keeps one model loaded), the budget ledger and the price table.
+ * The gateway and its parts: one adapter per provider and model the profiles name (two roles, or two profiles, on
+ * the same local model share one adapter, so Ollama keeps one model loaded), the budget ledger and the price table.
  */
 @Configuration(proxyBeanMethods = false)
 public class ModelConfig {
@@ -38,20 +41,30 @@ public class ModelConfig {
         return new ScriptedModel();
     }
 
+    /** Every profile's routes; a scripted profile only when it is the active one (tests), never beside real models. */
     @Bean
     ModelRoutes modelRoutes(AgentProperties props, RestClient.Builder restClient, JsonMapper json,
                             ObjectProvider<ScriptedModel> scripted) {
-        String profile = props.model().profile();
         Map<String, ModelAdapter> adapters = new HashMap<>();
-        return ModelRoutes.build(profile, props.model().profiles().get(profile),
+        Map<String, Map<String, RoleModel>> profiles = new LinkedHashMap<>(props.model().profiles());
+        if (scripted.getIfAvailable() == null) {
+            profiles.values().removeIf(t -> t.values().stream().anyMatch(m -> "scripted".equals(m.provider())));
+        }
+        return ModelRoutes.build(props.model().profile(), profiles,
                 m -> adapters.computeIfAbsent(m.provider() + "/" + m.model(),
                         k -> adapter(m, props, restClient, json, scripted)),
                 AnthropicCredentials.present(System.getenv(), Path.of(System.getProperty("user.home"))));
     }
 
+    /** Routes each call by its investigation's profile: the part of {@code investigations.version} before '+'. */
     @Bean
-    ModelGateway modelGateway(ModelRoutes routes, BudgetLedger budgets, PriceTable prices, AgentProperties props) {
-        return new ModelGateway(routes, budgets, prices, props.retry(), props.context().contextWindow());
+    ModelGateway modelGateway(ModelRoutes routes, BudgetLedger budgets, PriceTable prices, AgentProperties props,
+                              JdbcClient jdbc) {
+        Map<String, String> frozen = new ConcurrentHashMap<>(); // a version never changes after intake
+        Function<String, String> profileOf = inv -> frozen.computeIfAbsent(inv, i -> jdbc.sql(
+                        "select split_part(version, '+', 1) from investigations where id = :i")
+                .param("i", i).query(String.class).optional().orElse(routes.profile()));
+        return new ModelGateway(routes, budgets, prices, props.retry(), props.context().contextWindow(), profileOf);
     }
 
     private static ModelAdapter adapter(RoleModel m, AgentProperties props, RestClient.Builder restClient,
