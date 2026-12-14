@@ -32,7 +32,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Runs a checked read call: maps the catalog id to the source's own names (Sentry project, log stream, repo), reads
  * {@link Sources} with the worker's READ credential, and shapes the answer. A source that is down gives an
- * unavailable result, never an exception and never an empty answer.
+ * unavailable result, never an exception and never an empty answer. The checks that need the catalog or this
+ * investigation (a metric the service exports, a log group or change id it has seen) are made here, before any source
+ * answers: a failed one is the model's to repair ({@link InvalidToolCall}), not a quiet "nothing found".
  */
 @Component
 public class ReadTools {
@@ -66,7 +68,10 @@ public class ReadTools {
 
     public ToolResult run(ToolContext ctx, String tool, Args args) {
         return switch (tool) {
-            case "query_metrics" -> metrics(ctx, service(args), args.text("metric"), window(ctx, args));
+            case "query_metrics" -> {
+                ServiceInfo s = service(args);
+                yield metrics(ctx, s, metric(s, args.text("metric")), window(ctx, args));
+            }
             case "get_errors" -> errors(ctx, service(args), window(ctx, args));
             case "search_logs" -> logs(ctx, service(args), args.text("contains"), args.text("level"),
                     window(ctx, args));
@@ -113,8 +118,7 @@ public class ReadTools {
                 metric, w.from(), w.to());
         return answer("metrics", query("service", s.serviceId(), "job", s.metricsJob(), "metric", metric), w, link,
                 "query_metrics " + s.serviceId() + " " + metric, () -> shaper.metrics(s.serviceId(), metric, w,
-                        src(ctx).metrics(s.serviceId(), metric, w.from(), w.to()),
-                        definitions.knownSeries(s.serviceId()), ctx.alertAt()));
+                        src(ctx).metrics(s.serviceId(), metric, w.from(), w.to()), ctx.alertAt()));
     }
 
     private ToolResult errors(ToolContext ctx, ServiceInfo s, Window w) {
@@ -197,8 +201,9 @@ public class ReadTools {
         String body = headline + """
 
                 errors: error tracker project %s; logs: stream %s; metrics: job %s; code: repo %s; deploys: pipeline %s
+                metrics for query_metrics: %s
                 Tools take the catalog id %s; the harness maps it to these names.""".formatted(s.sentryProject(),
-                s.logStream(), s.metricsJob(), s.repo(), s.pipeline(), s.serviceId());
+                s.logStream(), s.metricsJob(), s.repo(), s.pipeline(), series(s), s.serviceId());
         return new ToolResult("catalog", query("service", s.serviceId()), null, null,
                 new Shaped(headline, body, false), "https://catalog.marlow.example/services/" + s.serviceId(), false);
     }
@@ -233,6 +238,23 @@ public class ReadTools {
     private ServiceInfo service(Args args) {
         return catalog.service(args.text("service"))
                 .orElseThrow(() -> new InvalidToolCall("No service '" + args.text("service") + "' in the catalog"));
+    }
+
+    /**
+     * The service's own spelling of a metric it exports. Which metrics exist depends on the service, so this is checked
+     * here, with the catalog at hand, before any source is read: a metric the service doesn't export (another
+     * service's, a guess) is the model's mistake to repair, never a "no samples" answer that reads like a quiet metric.
+     */
+    private String metric(ServiceInfo s, String metric) {
+        return definitions.knownSeries(s.serviceId()).stream().filter(m -> m.equalsIgnoreCase(metric)).findFirst()
+                .orElseThrow(() -> new InvalidToolCall(("Fix the arguments for query_metrics: 'metric' must be one of "
+                        + "%s's metrics: %s (got '%s').").formatted(s.serviceId(), series(s),
+                        ResultShaper.safe(metric))));
+    }
+
+    private String series(ServiceInfo s) {
+        List<String> known = definitions.knownSeries(s.serviceId());
+        return known.isEmpty() ? "none" : String.join(", ", known);
     }
 
     private Window window(ToolContext ctx, Args args) {

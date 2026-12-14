@@ -69,7 +69,7 @@ public class FakeSources implements Sources {
         Instant asOf = open(SourceKind.LOGS);
         String where = """
                 where realm = :r and stream = :s and ts >= :from and ts <= :to and ts <= :asOf
-                  and (cast(:level as text) is null or level = :level)
+                  and (cast(:levels as text) is null or upper(level) = any(string_to_array(:levels, ',')))
                   and (cast(:contains as text) is null or position(lower(:contains) in lower(message)) > 0)""";
         long total = jdbc.sql("select count(*) from world.log_lines " + where)
                 .params(params(stream, contains, level, from, to, asOf)).query(Long.class).single();
@@ -149,7 +149,7 @@ public class FakeSources implements Sources {
         p.put("r", realm.id());
         p.put("s", stream);
         p.put("contains", contains == null || contains.isBlank() ? null : contains);
-        p.put("level", level == null || level.isBlank() ? null : level.toUpperCase());
+        p.put("levels", level == null || level.isBlank() ? null : String.join(",", LogLevel.spellings(level)));
         p.put("from", ts(from));
         p.put("to", ts(to));
         p.put("asOf", ts(asOf));

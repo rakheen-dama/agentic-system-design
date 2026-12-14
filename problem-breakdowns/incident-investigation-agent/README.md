@@ -196,9 +196,10 @@ reservation, keyed by `call_key`: a retried activity finds its RESERVED row and 
 again. Every call logs role, author, model, tokens (cached and reasoning too), cost and latency, never the prompt.
 
 **Catalog and head start (5).** Tool schemas take catalog ids as an enum; `ReadTools` maps an id to the Sentry
-project, log stream, repo or metrics job. Before the lead's first step, `HeadStart` runs four lookups through the same
-read tools: the service's context, its dependencies, changes to it and its dependencies in the last two hours, and
-notes from confirmed incidents. They are saved as evidence by author `harness`, so the lead cites them like its own.
+project, log stream, repo or metrics job, and accepts only a metric that service exports (`get_service_context` lists
+them). Before the lead's first step, `HeadStart` runs four lookups through the same read tools: the service's
+context, its dependencies, changes to it and its dependencies in the last two hours, and notes from confirmed
+incidents. They are saved as evidence by author `harness`, so the lead cites them like its own.
 Notes are labelled as hints. The graph is a starting point, not the truth: `search-flag` has an edge nobody registered.
 
 **Tools and shaping (6).** `ToolRunner` runs a call in a fixed order: gate, argument check against the schema the
@@ -296,8 +297,22 @@ and the first mixed liveTest failed on it. The lead's first request was ~4.3k to
 next call needed ~7,879 + 1,024 reply tokens, more than 8,192, and the investigation hit a hard limit after 3 calls.
 The 8K is the Mac's memory limit for the *local* model (CLAUDE.md), not the task's. Haiku runs remotely, so its roles
 now get 32K, which still makes a long investigation compact. `ModelRoutes` checks every profile's budgets at startup
-(`compact-to < compact-at < context-window - reply-tokens`). The biggest single prefix cost is the service-id enum,
-repeated in six tool schemas; trimming it is a follow-up, not done.
+(`compact-to < compact-at < context-window - reply-tokens`).
+
+**What the tool block costs, and what was trimmed.** The lead's 12 tool definitions, rendered as JSON (name,
+description, input schema), were 5,858 characters, ~2,469 tokens by `TokenEstimator`. The repeated parts: the
+service-id enum in six schemas (807 characters), `from_min`/`to_min` with their defaults in five (612), and a `metric`
+enum of all 21 series of every service (471). Three changes took the block to 5,329 characters, ~2,207 tokens:
+- `metric` is a plain string. `ReadTools` checks it against the service's own series before any source is read: a
+  metric the service doesn't export is INVALID with that service's list. It used to reach the source and come back
+  "no samples", which reads like a quiet metric. `get_service_context`, and so the head start, lists the metrics.
+- The window's defaults and limits (-60..0, cut at now and to 180 minutes) are one sentence, the same in the lead,
+  subagent and verifier prompts; each schema keeps `from_min` as "minutes from the alert; negative = before".
+- `level` offers only the normalised levels the logs have (ERROR, FATAL, INFO, WARN), and both sources filter on
+  every spelling of one (`LogLevel`), so WARN finds Postgres's WARNING lines.
+
+The service-id enum stays: it helps the 4B pick a valid id, and the schema is the validator. `get_service_context` and
+`get_dependencies` stay two tools, because the lesson teaches them as two steps.
 
 ## The observability switch
 
@@ -544,8 +559,6 @@ Those with a guard are listed under [Tests](#tests).
 - **The sandbox needs its image pulled** (`--pull never`); without it the experiment says it couldn't run.
 - **Correlation can't split.** An alert that joined the wrong investigation stays joined.
 - **The summarizer and notes job charge the investigation's budget.** A chatty update loop leaves less for the lead.
-- **The service-id enum is repeated in six tool schemas**, the biggest single cost in the lead's prefix. Trimming it is
-  a follow-up.
 
 ## Built in more depth in
 

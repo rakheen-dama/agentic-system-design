@@ -357,7 +357,13 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     tool definitions ≈ 3,060 = 65 %), and after one turn of four parallel results the next call needed ~7.9k + 1k reply
     > 8,192: a hard limit after 3 calls. The 8K is the Mac's limit for the *local* model, not the task's: budgets now
     come per role from the model profile (Haiku 32,768 / 20,000 / 12,000 / 2,048; the 4B keeps 8K), checked at startup.
-    The service-id enum repeated in six tool schemas is the biggest single prefix cost (follow-up).
+    The lead's tool block (12 definitions as JSON) was 5,858 chars / ~2,469 tokens: service-id enum in six schemas 807,
+    window params with defaults in five 612, a metric enum of all 21 series 471. Now 5,329 / ~2,207: metric is a string
+    checked per service in `ReadTools` before any read (INVALID with that service's list, never "no samples";
+    `get_service_context` lists them), the window rule is one sentence in each system prompt, `level` offers only
+    normalised levels and both sources match every spelling (`LogLevel`: WARN finds WARNING). Kept: the service enum
+    (helps the 4B pick valid ids; the schema is the validator) and get_service_context/get_dependencies as two tools
+    (the lesson teaches two steps).
   - Live 2026-12-14 (M1 Pro, mixed): liveTest LIKELY C-311 (correct), 5 calls, $0.0045, ~40 s. demo: checkout LIKELY
     C-311, report ~27 s after the alert, $0.0032, lead cached input 7,029 of 10,165 tokens; red-herring partial (the
     lead ruled out the bait deploy itself, but named orders-db, not inventory's C-402; verifier UNRESOLVED -> SUSPECTED);

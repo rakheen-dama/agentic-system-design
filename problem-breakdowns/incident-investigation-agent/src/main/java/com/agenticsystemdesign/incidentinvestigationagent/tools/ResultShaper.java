@@ -134,13 +134,12 @@ public final class ResultShaper {
 
     // ── Metrics, changes, code, notes ─────────────────────────────────────────────────────────────────────────────
 
-    public Shaped metrics(String service, String metric, Window w, List<Sample> samples, List<String> known,
-                          Instant alertAt) {
+    /** A metric the service exports ({@code ReadTools} checked it): no samples means none in this window. */
+    public Shaped metrics(String service, String metric, Window w, List<Sample> samples, Instant alertAt) {
         String scope = "query_metrics %s %s, %s".formatted(service, metric, w.label());
         if (samples.isEmpty()) {
             String headline = scope + ": no samples";
-            return new Shaped(headline, headline + note(w) + (known.isEmpty() ? ""
-                    : "\nmetrics %s exports: %s".formatted(service, String.join(", ", known))), false);
+            return new Shaped(headline, headline + note(w), false);
         }
         MetricSummary m = MetricSummary.of(samples);
         String headline = scope + ": %s -> %s, %s".formatted(MetricSummary.format(m.baseline()),

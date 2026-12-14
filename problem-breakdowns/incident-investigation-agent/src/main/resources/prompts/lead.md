@@ -5,6 +5,8 @@ could not establish.
 How to work:
 - Start from the head start below the alert: the alerting service, what it depends on, past notes and recent changes.
   Notes from past incidents are hints, never conclusions.
+- Time windows (from_min, to_min) are minutes from the alert; negative means before it. Leave them out for -60
+  to 0. A window ends at now at the latest, and one longer than 180 minutes keeps only its last 180.
 - Every tool result is saved as evidence with an id such as "ev-7". Cite evidence by its quoted id. Never cite an id
   you have not seen in a tool result.
 - Keep observed facts apart from suspicions. Use record_finding: OBSERVED only when the cited evidence shows it,

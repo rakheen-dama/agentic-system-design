@@ -60,5 +60,13 @@ class ResultShapingTest extends ToolTestSupport {
         ToolOutcome unknown = call(lead, "get_log_group", "{\"group_id\":\"lg-000000\"}");
         assertThat(unknown.status()).isEqualTo(Status.INVALID);
         assertThat(unknown.content()).contains("group ids come from search_logs results");
+
+        // Levels are shown and filtered normalised: Postgres writes WARNING, and level WARN (the only spelling the
+        // schema offers) finds those lines, in its own realm so the orders-db incident stays out of this world.
+        ToolContext db = investigate("orders-db-disk", "c4-" + now().getEpochSecond());
+        ToolOutcome warnings = call(db, "search_logs", "{\"service\":\"orders-db\",\"level\":\"WARN\"}");
+        assertThat(warnings.status()).isEqualTo(Status.OK);
+        assertThat(warnings.content()).containsPattern("search_logs orders-db WARN, T-60..T\\+0: \\d+ lines in 1 group")
+                .contains("\" WARN x ", "analytics_cdc").doesNotContain("WARNING");
     }
 }

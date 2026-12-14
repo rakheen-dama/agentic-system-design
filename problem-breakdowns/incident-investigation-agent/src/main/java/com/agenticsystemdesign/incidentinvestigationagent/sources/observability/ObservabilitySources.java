@@ -6,6 +6,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.sources.Change;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.Commit;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.ErrorEvent;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.FakeSources;
+import com.agenticsystemdesign.incidentinvestigationagent.sources.LogLevel;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.LogLine;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.LogPage;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.Sample;
@@ -16,7 +17,6 @@ import com.agenticsystemdesign.incidentinvestigationagent.world.SourceKind;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -61,7 +61,7 @@ class ObservabilitySources implements Sources {
         if (end.isBefore(from)) {
             return new LogPage(List.of(), 0, false);
         }
-        String query = Loki.query(stream, level == null || level.isBlank() ? null : level.toUpperCase(Locale.ROOT),
+        String query = Loki.query(stream, level == null || level.isBlank() ? List.of() : LogLevel.spellings(level),
                 contains == null || contains.isBlank() ? null : contains, realm.id());
         long stop = Loki.nanos(end) + 1; // Loki's end is exclusive; the window's isn't
         return ask(SourceKind.LOGS, "Loki", () -> {

@@ -49,10 +49,13 @@ class Loki {
         lastNs = last;
     }
 
-    /** {@code {stream="checkout", realm="live", level="ERROR"} |~ "(?i)timeout"}: contains is case-insensitive. */
-    static String query(String stream, String level, String contains, String realm) {
+    /**
+     * {@code {stream="checkout", realm="live", level=~"(?i)WARN|WARNING"} |~ "(?i)timeout"}: a level matches any of
+     * its spellings ({@code LogLevel.spellings}), and contains is case-insensitive.
+     */
+    static String query(String stream, List<String> levels, String contains, String realm) {
         String selector = "stream=%s, realm=%s".formatted(Prometheus.quote(stream), Prometheus.quote(realm))
-                + (level == null ? "" : ", level=" + Prometheus.quote(level));
+                + (levels.isEmpty() ? "" : ", level=~" + Prometheus.quote("(?i)" + String.join("|", levels)));
         return "{" + selector + "}" + (contains == null ? ""
                 : " |~ " + Prometheus.quote("(?i)" + contains.replaceAll("[\\\\.+*?()|\\[\\]{}^$]", "\\\\$0")));
     }

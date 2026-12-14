@@ -21,7 +21,8 @@ public interface Sources {
 
     /**
      * @param contains text the line must contain (case-insensitive), or null
-     * @param level    the level (ERROR, WARN, ...), or null for all
+     * @param level    a normalised level (ERROR, WARN, ...) that matches each of its spellings ({@link LogLevel}:
+     *                 WARN finds WARNING), or null for all
      */
     LogPage logs(String stream, String contains, String level, Instant from, Instant to, int limit);
 

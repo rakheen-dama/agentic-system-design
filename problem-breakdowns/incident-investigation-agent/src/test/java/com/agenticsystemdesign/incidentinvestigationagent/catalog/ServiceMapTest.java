@@ -7,6 +7,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolContext;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome.Status;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolTestSupport;
+import com.agenticsystemdesign.incidentinvestigationagent.world.SourceKind;
 import java.sql.Timestamp;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,8 @@ class ServiceMapTest extends ToolTestSupport {
             String block = headStart.build(lead, "checkout-api", ALERT);
             assertThat(block)
                     .contains("\"ev-1\" get_service_context checkout-api", "error tracker project storefront",
-                            "stream checkout", "repo commerce-backend")
+                            "stream checkout", "repo commerce-backend", "metrics for query_metrics: ",
+                            "http_error_ratio")
                     .contains("\"ev-2\" get_dependencies checkout-api", "payments (CALLS)", "can miss an edge")
                     .contains("\"ev-3\" get_recent_changes checkout-api, inventory, orders, payments, search, "
                             + "T-120..T+0", "C-311 CONFIG checkout-api T-7", "D-87 DEPLOY inventory T-31")
@@ -63,8 +65,27 @@ class ServiceMapTest extends ToolTestSupport {
         assertThat(latency.status()).isEqualTo(Status.OK);
         assertThat(latency.content()).containsPattern("payments http_p50_latency_ms, T-60..T\\+0: 4[0-3]\\d -> "
                 + "4[0-3]\\d, no sustained change");
-        assertThat(call(lead, "query_metrics", "{\"service\":\"checkout-api\",\"metric\":\"http_error_ratio\"}")
-                .content()).containsPattern("0\\.00\\d+ -> 0\\.[34]\\d*, changed at T-6");
+        assertThat(call(lead, "query_metrics", "{\"service\":\"checkout-api\",\"metric\":\"HTTP_Error_Ratio\"}")
+                .content()).containsPattern("checkout-api http_error_ratio, T-60..T\\+0: 0\\.00\\d+ -> 0\\.[34]\\d*, "
+                        + "changed at T-6");
+
+        // Which metrics exist depends on the service (the head start listed checkout-api's). A metric it doesn't
+        // export, here orders-db's WAL size, is the model's to repair, with the list, never a "no samples" that reads
+        // like a quiet metric. It is checked before any source is read: with metrics down the answer is still
+        // INVALID, not UNAVAILABLE, and nothing is saved as evidence.
+        int saved = evidence.list(lead.investigationId()).size();
+        world.setFault(lead.realm().id(), SourceKind.METRICS, true);
+        try {
+            ToolOutcome otherServices = call(lead, "query_metrics",
+                    "{\"service\":\"checkout-api\",\"metric\":\"wal_size_gb\"}");
+            assertThat(otherServices.status()).isEqualTo(Status.INVALID);
+            assertThat(otherServices.content()).contains("'metric' must be one of checkout-api's metrics: ",
+                    "http_error_ratio", "(got 'wal_size_gb')");
+            assertThat(otherServices.evidenceSeqs()).isEmpty();
+        } finally {
+            world.setFault(lead.realm().id(), SourceKind.METRICS, false);
+        }
+        assertThat(evidence.list(lead.investigationId())).hasSize(saved);
     }
 
     /** What the notes job writes after a responder confirms a cause: a note tied to that confirmation. */

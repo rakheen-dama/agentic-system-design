@@ -2,6 +2,7 @@ package com.agenticsystemdesign.incidentinvestigationagent.tools;
 
 import com.agenticsystemdesign.incidentinvestigationagent.catalog.Catalog;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolDefinition;
+import com.agenticsystemdesign.incidentinvestigationagent.sources.LogLevel;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Scenario;
 import com.agenticsystemdesign.incidentinvestigationagent.world.World;
 import java.util.LinkedHashMap;
@@ -15,24 +16,26 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The read tools as the model sees them: tight schemas a 4B and Haiku can fill. {@code service} is an enum of the
- * catalog's ids (the model never guesses a Sentry project or a log stream), {@code metric} and {@code level} are enums
- * of what Marlow Market's systems actually have, and times are whole minutes relative to the alert. The order never
- * changes, so the tools block is a cacheable prefix. The same schemas are what {@link ToolArguments} checks calls
- * against. The loops add their own control tools ({@code ControlTools}).
+ * catalog's ids (the model never guesses a Sentry project or a log stream), {@code level} an enum of the normalised
+ * levels the logs have ({@link LogLevel}), and times are whole minutes relative to the alert (the default window and
+ * its limits are said once, in each system prompt). {@code metric} is a plain string: which metrics exist depends on
+ * the service, so {@link ReadTools} checks it against {@link #knownSeries} before any source is read, and
+ * {@code get_service_context} lists them. The order never changes, so the tools block is a cacheable prefix. The same
+ * schemas are what {@link ToolArguments} checks calls against. The loops add their own control tools
+ * ({@code ControlTools}).
  */
 @Component
 public class ToolCatalog {
 
     private static final String WINDOW = """
-            "from_min":{"type":"integer","description":"minutes from the alert, negative = before; default -60"},\
-            "to_min":{"type":"integer","description":"default 0"}""";
+            "from_min":{"type":"integer","description":"minutes from the alert; negative = before"},\
+            "to_min":{"type":"integer"}""";
     private static final String PAGE = """
             "page":{"type":"integer","minimum":1,"description":"default 1"}""";
 
     private final Catalog catalog;
     private final JsonMapper json;
     private final Map<String, List<String>> seriesByService = new TreeMap<>();
-    private final List<String> metrics;
     private final List<String> levels;
 
     ToolCatalog(Catalog catalog, World world, JsonMapper json) {
@@ -43,9 +46,8 @@ public class ToolCatalog {
         scenarios.forEach(s -> s.metrics().forEach(m -> series.computeIfAbsent(m.service(), k -> new TreeSet<>())
                 .add(m.series())));
         series.forEach((service, names) -> seriesByService.put(service, List.copyOf(names)));
-        this.metrics = series.values().stream().flatMap(TreeSet::stream).distinct().sorted().toList();
-        this.levels = scenarios.stream().flatMap(s -> s.logs().stream()).map(Scenario.LogSpec::level).distinct()
-                .sorted().toList();
+        this.levels = scenarios.stream().flatMap(s -> s.logs().stream()).map(l -> LogLevel.normalise(l.level()))
+                .filter(l -> !l.equals(LogLevel.OTHER)).distinct().sorted().toList();
     }
 
     public List<ToolDefinition> readTools(AuthorKind kind) {
@@ -57,7 +59,7 @@ public class ToolCatalog {
         return Optional.ofNullable(definitions().get(name));
     }
 
-    /** The series a service exports (for a query that found no samples). */
+    /** The series a service exports: the metrics {@code query_metrics} accepts for it. */
     public List<String> knownSeries(String service) {
         return seriesByService.getOrDefault(service, List.of());
     }
@@ -67,7 +69,8 @@ public class ToolCatalog {
                 "service":{"type":"string","enum":%s}"""
                 .formatted(json.writeValueAsString(catalog.allIds()));
         String metric = """
-                "metric":{"type":"string","enum":%s}""".formatted(json.writeValueAsString(metrics));
+                "metric":{"type":"string","description":"one of the service's metrics: see get_service_context or \
+                the head start"}""";
         String level = """
                 "level":{"type":"string","enum":%s}""".formatted(json.writeValueAsString(levels));
         Map<String, ToolDefinition> tools = new LinkedHashMap<>();
