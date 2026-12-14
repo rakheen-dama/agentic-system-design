@@ -53,7 +53,8 @@ public class ModelConfig {
         return ModelRoutes.build(props.model().profile(), profiles,
                 m -> adapters.computeIfAbsent(m.provider() + "/" + m.model(),
                         k -> adapter(m, props, restClient, json, scripted)),
-                AnthropicCredentials.present(System.getenv(), Path.of(System.getProperty("user.home"))));
+                AnthropicCredentials.present(System.getenv(), Path.of(System.getProperty("user.home"))),
+                props.context());
     }
 
     /** Routes each call by its investigation's profile: the part of {@code investigations.version} before '+'. */
@@ -64,7 +65,7 @@ public class ModelConfig {
         Function<String, String> profileOf = inv -> frozen.computeIfAbsent(inv, i -> jdbc.sql(
                         "select split_part(version, '+', 1) from investigations where id = :i")
                 .param("i", i).query(String.class).optional().orElse(routes.profile()));
-        return new ModelGateway(routes, budgets, prices, props.retry(), props.context().contextWindow(), profileOf);
+        return new ModelGateway(routes, budgets, prices, props.retry(), profileOf);
     }
 
     private static ModelAdapter adapter(RoleModel m, AgentProperties props, RestClient.Builder restClient,
@@ -72,7 +73,7 @@ public class ModelConfig {
         return switch (m.provider()) {
             case "scripted" -> scripted.getIfAvailable(ScriptedModel::new);
             case "ollama" -> new OllamaModel(restClient.clone(), json, props.ollama().baseUrl(), m.model(),
-                    props.context().contextWindow(), props.connectTimeout(), props.responseTimeout());
+                    props.connectTimeout(), props.responseTimeout());
             case "anthropic" -> AnthropicModel.fromEnv(m.model(), props.responseTimeout(), json);
             default -> throw new IllegalStateException("Unknown model provider '" + m.provider()
                     + "' (scripted | ollama | anthropic)");

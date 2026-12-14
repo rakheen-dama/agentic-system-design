@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent;
 
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.ContextBudget;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Map;
@@ -39,13 +40,25 @@ public record AgentProperties(
     public record Model(String profile, Map<String, Map<String, RoleModel>> profiles, boolean verifier) { }
 
     /**
-     * One role's model.
+     * One role's model, and its context budget where it differs from {@code agent.context}.
      *
-     * @param provider scripted | ollama | anthropic
-     * @param think    whether the model may reason before answering
-     * @param effort   Anthropic's effort (low | medium | high), or null; ignored by the other providers
+     * @param provider      scripted | ollama | anthropic
+     * @param think         whether the model may reason before answering
+     * @param effort        Anthropic's effort (low | medium | high), or null; ignored by the other providers
+     * @param contextWindow null: {@code agent.context.context-window} (likewise compactAt, compactTo, replyTokens)
      */
-    public record RoleModel(String provider, String model, boolean think, String effort) { }
+    public record RoleModel(String provider, String model, boolean think, String effort, Integer contextWindow,
+                            Integer compactAt, Integer compactTo, Integer replyTokens) {
+
+        /** This role's budget: its own fields where set, the defaults elsewhere. */
+        public ContextBudget budget(Context defaults) {
+            return new ContextBudget(
+                    contextWindow != null ? contextWindow : defaults.contextWindow(),
+                    compactAt != null ? compactAt : defaults.compactAt(),
+                    compactTo != null ? compactTo : defaults.compactTo(),
+                    replyTokens != null ? replyTokens : defaults.replyTokens());
+        }
+    }
 
     public record Ollama(String baseUrl) { }
 
@@ -77,8 +90,11 @@ public record AgentProperties(
     public record Notify(Duration updateInterval, Duration heartbeat) { }
 
     /**
-     * @param contextWindow Ollama's num_ctx, and the window the harness budgets for every provider
-     * @param compactAt     input tokens above which the lead's context is compacted
+     * The default context budget (a role's profile entry may override contextWindow, compactAt, compactTo and
+     * replyTokens: see {@link ContextBudget}), and the cap on one tool result for every role.
+     *
+     * @param contextWindow Ollama's num_ctx, and the window the harness budgets for
+     * @param compactAt     input tokens above which an author's context is compacted
      * @param compactTo     what compaction brings it under (hysteresis)
      * @param resultTokens  the cap on one tool result
      * @param replyTokens   output room one call reserves (its max_tokens)

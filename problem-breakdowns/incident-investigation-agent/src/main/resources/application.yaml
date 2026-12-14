@@ -35,9 +35,13 @@ agent:
     profile: ${AGENT_MODEL_PROFILE:mixed}
     profiles:
       # Claude Haiku 5.5 leads and verifies (judgment over many tools); the local 4B works the narrow jobs.
+      # A role may set context-window, compact-at, compact-to, reply-tokens (unset: agent.context). The 8K budget is
+      # the Mac's memory limit for the local model; Haiku is remote, and 32K still makes a long investigation compact.
       mixed:
-        lead:       { provider: anthropic, model: claude-haiku-5-5, think: true, effort: low }
-        verifier:   { provider: anthropic, model: claude-haiku-5-5, think: true, effort: medium }
+        lead:       { provider: anthropic, model: claude-haiku-5-5, think: true, effort: low,
+                      context-window: 32768, compact-at: 20000, compact-to: 12000, reply-tokens: 2048 }
+        verifier:   { provider: anthropic, model: claude-haiku-5-5, think: true, effort: medium,
+                      context-window: 32768, compact-at: 20000, compact-to: 12000, reply-tokens: 2048 }
         subagent:   { provider: ollama, model: "qwen3.5:4b", think: false }
         summarizer: { provider: ollama, model: "qwen3.5:4b", think: false }
         notes:      { provider: ollama, model: "qwen3.5:4b", think: false }
@@ -117,8 +121,8 @@ agent:
     update-interval: 30s        # how often the update loop asks whether findings changed
     heartbeat: 3m               # a "still investigating" line without a model call
 
-  context:
-    context-window: 8192        # Ollama's num_ctx, and what the harness budgets for every provider
+  context:                      # the default budget per role (a profile's role entry may override the four sizes)
+    context-window: 8192        # Ollama's num_ctx, and what the harness budgets
     compact-at: 5000            # compaction starts above this many input tokens...
     compact-to: 3000            # ...and brings the context below this (hysteresis: not every turn compacts)
     result-tokens: 600          # the cap on one tool result

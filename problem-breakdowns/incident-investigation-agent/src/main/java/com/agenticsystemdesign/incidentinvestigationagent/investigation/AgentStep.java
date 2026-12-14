@@ -1,8 +1,8 @@
 package com.agenticsystemdesign.incidentinvestigationagent.investigation;
 
-import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.BudgetExceededException;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.BudgetLedger;
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.ContextBudget;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ContextOverflowException;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Message;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelException;
@@ -32,10 +32,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * One model call of one author, for every loop (lead, subagent, verifier): load the author's turns, save the harness
- * notes as turns, compact if the view passed {@code compact-at}, call the gateway, save the reply as a turn before any
- * tool runs. Guarantee: a step is answered once. A retried activity whose reply was saved returns the saved reply
- * without calling the model again; one whose reply wasn't saved calls again under the same call key, so the gateway
- * charges the lost attempt's reservation.
+ * notes as turns, compact if the view passed the role's {@code compact-at} (its {@link ContextBudget}, from the model
+ * profile), call the gateway, save the reply as a turn before any tool runs. Guarantee: a step is answered once. A
+ * retried activity whose reply was saved returns the saved reply without calling the model again; one whose reply
+ * wasn't saved calls again under the same call key, so the gateway charges the lost attempt's reservation.
  */
 @Component
 public class AgentStep {
@@ -45,19 +45,15 @@ public class AgentStep {
     private final BudgetLedger budgets;
     private final ToolCatalog catalog;
     private final TraceLog trace;
-    private final Compactor compactor;
-    private final int replyTokens;
     private final Map<AuthorKind, String> prompts;
 
     AgentStep(InvestigationRecords records, ModelGateway gateway, BudgetLedger budgets, ToolCatalog catalog,
-              TraceLog trace, AgentProperties properties) {
+              TraceLog trace) {
         this.records = records;
         this.gateway = gateway;
         this.budgets = budgets;
         this.catalog = catalog;
         this.trace = trace;
-        this.compactor = new Compactor(properties.context().compactAt(), properties.context().compactTo());
-        this.replyTokens = properties.context().replyTokens();
         this.prompts = Map.of(AuthorKind.LEAD, prompt("lead"), AuthorKind.SUBAGENT, prompt("subagent"),
                 AuthorKind.VERIFIER, prompt("verifier"));
     }
@@ -84,11 +80,14 @@ public class AgentStep {
             turns = records.turns(inv, r.author());
         }
         Role role = role(r.authorKind());
+        ContextBudget budget = gateway.budget(role, inv);
+        int replyTokens = budget.replyTokens();
         List<ToolDefinition> tools = tools(r.authorKind());
         String system = prompts.get(r.authorKind());
         Map<Integer, String> headlines = records.headlines(inv);
-        var compaction = compactor.compact(system, turns, headlines, records.findings(inv).stateRecord(),
-                messages -> gateway.estimateInput(role, ModelRequest.of(key, messages, tools, replyTokens)));
+        var compaction = new Compactor(budget.compactAt(), budget.compactTo()).compact(system, turns, headlines,
+                records.findings(inv).stateRecord(),
+                messages -> gateway.estimateInput(role, inv, ModelRequest.of(key, messages, tools, replyTokens)));
         if (compaction.isPresent()) {
             var c = compaction.get();
             records.appendOnce(inv, r.author(), key + "/compaction", List.of(new Turn(0, Message.Kind.USER, null,

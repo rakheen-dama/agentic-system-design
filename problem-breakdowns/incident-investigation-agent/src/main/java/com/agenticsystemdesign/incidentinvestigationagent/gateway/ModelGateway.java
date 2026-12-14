@@ -14,7 +14,8 @@ import org.slf4j.LoggerFactory;
  * <ol>
  *   <li>picks the role's adapter from the investigation's profile ({@link ModelRoutes}), the one frozen in its
  *       version at intake, so a replay of another version runs on that version's models;</li>
- *   <li>checks that input plus reply room fits the window the harness budgets for;</li>
+ *   <li>checks that input plus reply room fits the window the harness budgets for that role
+ *       ({@link ContextBudget}, from the profile);</li>
  *   <li>reserves the call's worst case on the investigation's budget row, which also counts the call (refused before
  *       sending if the row is closed, the money doesn't fit or the call count is used up);</li>
  *   <li>calls the adapter; on a retryable failure, backs off (exponential, jitter, at least Retry-After) and goes to
@@ -31,25 +32,24 @@ public class ModelGateway {
     private final BudgetLedger budgets;
     private final PriceTable prices;
     private final Retry retry;
-    private final int contextWindow;
     private final Function<String, String> profileOf;
 
     /** @param profileOf an investigation's profile (from its frozen version) */
-    public ModelGateway(ModelRoutes routes, BudgetLedger budgets, PriceTable prices, Retry retry, int contextWindow,
+    public ModelGateway(ModelRoutes routes, BudgetLedger budgets, PriceTable prices, Retry retry,
                         Function<String, String> profileOf) {
         this.routes = routes;
         this.budgets = budgets;
         this.prices = prices;
         this.retry = retry;
-        this.contextWindow = contextWindow;
         this.profileOf = profileOf;
         // refuse to start with a model we can't price, in any runnable profile
         routes.runnable().values().forEach(roles -> roles.values().forEach(r -> prices.priceOf(r.adapter().model())));
     }
 
     public ModelResponse call(Role role, String investigationId, String author, ModelRequest request) {
-        Route route = routes.of(profileOf.apply(investigationId), role);
+        Route route = route(role, investigationId);
         ModelAdapter adapter = route.adapter();
+        int contextWindow = route.budget().contextWindow();
         int estimatedInput = TokenEstimator.estimate(request, adapter.charsPerToken());
         if (estimatedInput + request.maxOutputTokens() > contextWindow) {
             throw new ContextOverflowException(role, estimatedInput, request.maxOutputTokens(), contextWindow);
@@ -58,7 +58,7 @@ public class ModelGateway {
         var caller = new Caller(investigationId, request.callKey(), role, author, adapter.provider(),
                 adapter.model());
         var options = new CallOptions(role, author, request.think() != null ? request.think() : route.think(),
-                route.effort());
+                route.effort(), contextWindow);
 
         for (int attempt = 1; ; attempt++) {
             long callId = budgets.reserve(caller, worstCase);
@@ -97,8 +97,17 @@ public class ModelGateway {
     }
 
     /** The same estimate the window check uses, for callers that budget their own context (compaction). */
-    public int estimateInput(Role role, ModelRequest request) {
-        return TokenEstimator.estimate(request, routes.of(role).adapter().charsPerToken());
+    public int estimateInput(Role role, String investigationId, ModelRequest request) {
+        return TokenEstimator.estimate(request, route(role, investigationId).adapter().charsPerToken());
+    }
+
+    /** The role's context budget on the investigation's profile: its compaction thresholds and reply room. */
+    public ContextBudget budget(Role role, String investigationId) {
+        return route(role, investigationId).budget();
+    }
+
+    private Route route(Role role, String investigationId) {
+        return routes.of(profileOf.apply(investigationId), role);
     }
 
     /** The active profile's name, recorded in each investigation's version. */

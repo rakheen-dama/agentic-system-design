@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent.gateway;
 
+import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties.Context;
 import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties.RoleModel;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -13,12 +14,13 @@ import java.util.function.Function;
  * investigation runs on the profile frozen in its version, so the evals can compare profiles side by side. Built
  * once at startup. The active profile ({@code agent.model.profile}) must be complete and runnable, or the app refuses
  * to start; another profile that sends a role to Anthropic without a credential is kept as refused, with its reason,
- * and refused when a run asks for it. Nothing falls back silently to another provider.
+ * and refused when a run asks for it. Nothing falls back silently to another provider. Each route carries its role's
+ * {@link ContextBudget}, checked here at startup.
  */
 public final class ModelRoutes {
 
-    /** One role's adapter and how the profile says to run it. */
-    public record Route(ModelAdapter adapter, boolean think, String effort) { }
+    /** One role's adapter, how the profile says to run it, and its context budget. */
+    public record Route(ModelAdapter adapter, boolean think, String effort, ContextBudget budget) { }
 
     private final String profile;
     private final Map<String, Map<Role, Route>> routes;
@@ -35,15 +37,18 @@ public final class ModelRoutes {
      * @param tables          every profile's roles ({@code agent.model.profiles})
      * @param adapterFor      makes (or reuses) the adapter for a provider and model
      * @param hasAnthropicKey whether an Anthropic credential is available
+     * @param defaults        {@code agent.context}: the budget where a role's entry sets none
      */
     public static ModelRoutes build(String profile, Map<String, Map<String, RoleModel>> tables,
-                                    Function<RoleModel, ModelAdapter> adapterFor, boolean hasAnthropicKey) {
+                                    Function<RoleModel, ModelAdapter> adapterFor, boolean hasAnthropicKey,
+                                    Context defaults) {
         if (tables == null || tables.get(profile) == null) {
             throw new IllegalStateException("No model profile '" + profile + "' under agent.model.profiles");
         }
         Map<String, Map<Role, Route>> routes = new LinkedHashMap<>();
         Map<String, String> refused = new LinkedHashMap<>();
         tables.forEach((name, table) -> {
+            table.forEach((role, m) -> budget(name, role, m, defaults)); // every profile's, even one refused below
             List<String> onAnthropic = Arrays.stream(Role.values())
                     .filter(r -> table.get(r.key()) != null && "anthropic".equals(table.get(r.key()).provider()))
                     .map(Role::name).toList();
@@ -64,11 +69,21 @@ public final class ModelRoutes {
                     throw new IllegalStateException("Model profile '" + name + "' has no entry for role "
                             + role.key());
                 }
-                roles.put(role, new Route(adapterFor.apply(m), m.think(), m.effort()));
+                roles.put(role, new Route(adapterFor.apply(m), m.think(), m.effort(),
+                        budget(name, role.key(), m, defaults)));
             }
             routes.put(name, roles);
         });
         return new ModelRoutes(profile, routes, refused);
+    }
+
+    private static ContextBudget budget(String profile, String role, RoleModel m, Context defaults) {
+        try {
+            return m.budget(defaults);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("Model profile '%s', role %s: %s".formatted(profile, role,
+                    e.getMessage()), e);
+        }
     }
 
     /** The active profile's route. */

@@ -24,8 +24,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * A local model through Ollama's REST API ({@code POST /api/chat}, {@code stream: true}), with tools. The reply comes
  * as one JSON object per line (streamed, so a long generation never hits a read timeout): text and thinking pieces,
- * tool calls when complete, and the token counts on the last line. {@code num_ctx} keeps the window modest
- * (CLAUDE.md "Memory"); {@code think} follows the role.
+ * tool calls when complete, and the token counts on the last line. {@code num_ctx} is the role's context window,
+ * kept modest (CLAUDE.md "Memory"; roles sharing a local model should share a window, or Ollama reloads it);
+ * {@code think} follows the role.
  *
  * <p>Ollama gives tool calls no id, so this adapter makes one to pair each result with its call. A tool call so
  * garbled that Ollama's parser can't read it comes back as an error (a 500, or an error line mid-stream) with the
@@ -39,9 +40,8 @@ public class OllamaModel implements ModelAdapter {
     private final JsonMapper json;
     private final String baseUrl;
     private final String model;
-    private final int numCtx;
 
-    public OllamaModel(RestClient.Builder builder, JsonMapper json, String baseUrl, String model, int numCtx,
+    public OllamaModel(RestClient.Builder builder, JsonMapper json, String baseUrl, String model,
                        Duration connectTimeout, Duration responseTimeout) {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
@@ -50,12 +50,11 @@ public class OllamaModel implements ModelAdapter {
         this.json = json;
         this.baseUrl = baseUrl;
         this.model = model;
-        this.numCtx = numCtx;
     }
 
     @Override
     public ModelResponse complete(ModelRequest request, CallOptions options) {
-        Map<String, Object> body = chatBody(request, options.think());
+        Map<String, Object> body = chatBody(request, options);
         long start = System.nanoTime();
         try {
             return http.post().uri("/api/chat").contentType(MediaType.APPLICATION_JSON).body(body)
@@ -129,14 +128,14 @@ public class OllamaModel implements ModelAdapter {
         return new ToolCall(id, fn.path("name").asString(""), args.isObject() ? args.toString() : args.asString(""));
     }
 
-    Map<String, Object> chatBody(ModelRequest request, boolean think) {
+    Map<String, Object> chatBody(ModelRequest request, CallOptions call) {
         Map<String, Object> options = new LinkedHashMap<>();
-        options.put("num_ctx", numCtx);
+        options.put("num_ctx", call.contextWindow());
         options.put("num_predict", request.maxOutputTokens());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("stream", true);
-        body.put("think", think);
+        body.put("think", call.think());
         body.put("messages", request.messages().stream().map(this::message).toList());
         if (!request.tools().isEmpty()) {
             body.put("tools", request.tools().stream().map(t -> Map.of("type", "function", "function",
