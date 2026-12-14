@@ -38,9 +38,12 @@ public final class CallArgs {
                 .orElseThrow(() -> new Invalid("the arguments must be a JSON object")));
     }
 
-    /** The field's text, or null when it is missing or blank. */
+    /** The field's text, or null when it is missing or blank; an object or a list is INVALID, never coerced. */
     public String text(String field) {
         JsonNode v = node.path(field);
+        if (v.isContainer()) {
+            throw new Invalid("'" + field + "' must be a string, not " + (v.isArray() ? "a list" : "an object"));
+        }
         return v.isMissingNode() || v.isNull() || v.asString().isBlank() ? null : v.asString().strip();
     }
 
@@ -72,9 +75,19 @@ public final class CallArgs {
         }
     }
 
+    /** A list field's strings; an object, or an object or list inside it, is INVALID. */
     public List<String> strings(String field) {
+        JsonNode list = node.path(field);
+        if (list.isObject()) {
+            throw new Invalid("'" + field + "' must be a list of strings, not an object");
+        }
         List<String> values = new ArrayList<>();
-        node.path(field).forEach(v -> values.add(v.asString()));
+        for (JsonNode v : list) {
+            if (v.isContainer()) {
+                throw new Invalid("'" + field + "' must be a list of strings");
+            }
+            values.add(v.asString());
+        }
         return values;
     }
 

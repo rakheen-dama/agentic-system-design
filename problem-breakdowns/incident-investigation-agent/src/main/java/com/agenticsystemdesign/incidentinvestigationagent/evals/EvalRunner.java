@@ -5,18 +5,15 @@ import com.agenticsystemdesign.incidentinvestigationagent.evals.EvalRecords.Run;
 import com.agenticsystemdesign.incidentinvestigationagent.evals.Replays.ReplayAlert;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelGateway;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationVersion;
-import com.agenticsystemdesign.incidentinvestigationagent.investigation.Investigations;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationWorkflow;
+import io.temporal.api.enums.v1.WorkflowIdConflictPolicy;
+import io.temporal.api.enums.v1.WorkflowIdReusePolicy;
+import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowExecutionAlreadyStarted;
+import io.temporal.client.WorkflowOptions;
 import java.math.BigDecimal;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -25,17 +22,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Runs versions side by side on the same cases and trials, one investigation at a time (one model resident on
- * Ollama; parallel runs would also skew latency). Level-triggered: the plan is cases x versions x trials, a trial row
- * is written with its investigation before the workflow starts, and executing a run again (after a restart) awaits
- * started trials and starts only the missing ones.
+ * Starts eval runs and does their steps. A run is a Temporal workflow ({@link EvalWorkflowImpl}: the order of the
+ * trials, the cap, awaiting each investigation); this class saves the run, starts the workflow, and is the workflow's
+ * activities (the realm, the trial rows, the grade, the report files).
  *
  * <p>The run's cap is kept by structure: a trial starts only while the cap minus what the run has spent (and
  * reserved) still holds a whole investigation's budget, and each investigation's budget row refuses calls past its
  * own cap. Trials left unstarted are named in the report.
  */
 @Component
-public class EvalRunner {
+public class EvalRunner implements EvalActivities {
 
     private static final Logger LOG = LoggerFactory.getLogger(EvalRunner.class);
     public static final List<String> DEFAULT_VERSIONS = List.of("mixed+verifier", "mixed", "all-local+verifier");
@@ -48,28 +44,26 @@ public class EvalRunner {
     private final EvalCases cases;
     private final EvalRecords records;
     private final Replays replays;
-    private final Investigations investigations;
     private final ModelGateway gateway;
     private final EvalReport report;
     private final TransactionTemplate tx;
     private final AgentProperties properties;
-    private final ExecutorService oneAtATime = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
-    private final Set<String> queued = new HashSet<>();
+    private final WorkflowClient client;
 
-    EvalRunner(EvalCases cases, EvalRecords records, Replays replays, Investigations investigations,
-               ModelGateway gateway, EvalReport report, TransactionTemplate tx, AgentProperties properties) {
+    EvalRunner(EvalCases cases, EvalRecords records, Replays replays, ModelGateway gateway, EvalReport report,
+               TransactionTemplate tx, AgentProperties properties, WorkflowClient client) {
         this.cases = cases;
         this.records = records;
         this.replays = replays;
-        this.investigations = investigations;
         this.gateway = gateway;
         this.report = report;
         this.tx = tx;
         this.properties = properties;
+        this.client = client;
     }
 
     /**
-     * Saves the run and queues it.
+     * Saves the run and starts its workflow.
      *
      * @throws IllegalArgumentException for a malformed request; {@code ModelUnavailableException} for a version
      *                                  whose profile can't run here (e.g. Anthropic without a credential)
@@ -90,92 +84,84 @@ public class EvalRunner {
         String runId = "run-" + UUID.randomUUID().toString().substring(0, 8);
         records.insertRun(new Run(runId, List.copyOf(versions), split, r.cases() == null ? List.of() : r.cases(),
                 trials, cap, null, null, null));
-        submit(runId);
+        startWorkflow(runId);
         return runId;
     }
 
-    /** After a restart: carries on every run that hadn't finished. */
+    /** After a restart: a run saved but whose workflow never started gets it now (a running one is used as is). */
     @EventListener(ApplicationReadyEvent.class)
     void resume() {
-        records.unfinishedRuns().forEach(this::submit);
-    }
-
-    private synchronized void submit(String runId) {
-        if (queued.add(runId)) {
-            oneAtATime.submit(() -> {
-                try {
-                    execute(runId);
-                } catch (RuntimeException e) {
-                    LOG.error("eval run {} stopped: {}", runId, e.toString(), e);
-                } finally {
-                    synchronized (this) {
-                        queued.remove(runId);
-                    }
-                }
-            });
-        }
-    }
-
-    void execute(String runId) {
-        Run run = records.run(runId).orElseThrow();
-        Map<String, String> started = new HashMap<>();
-        records.trials(runId).forEach(t -> started.put(key(t.version(), t.caseId(), t.trial()), t.investigationId()));
-        String stopped = null;
-        plan:
-        for (EvalCase c : cases.approved(run.split(), run.caseIds())) {
-            ReplayAlert alert = null;
-            for (int trial = 1; trial <= run.trials(); trial++) {
-                for (String version : run.versions()) {
-                    String inv = started.get(key(version, c.caseId(), trial));
-                    if (inv != null) {
-                        investigations.start(inv); // idempotent: still QUEUED after a crash, or already running
-                    } else if (run.capUsd().subtract(records.spent(runId))
-                            .compareTo(properties.limits().budgetUsd()) < 0) {
-                        stopped = "cap $%s reached: trials from %s (version %s, trial %d) on were not started"
-                                .formatted(run.capUsd(), c.caseId(), version, trial);
-                        break plan;
-                    } else {
-                        if (alert == null) {
-                            alert = replays.prepare(c);
-                        }
-                        inv = begin(runId, c, alert, version, trial);
-                    }
-                    awaitFinished(inv);
-                    records.grade(runId, c, version, trial, inv);
-                }
+        for (String runId : records.unfinishedRuns()) {
+            try {
+                startWorkflow(runId);
+            } catch (RuntimeException e) {
+                LOG.warn("eval run {}: workflow not started (tried again on the next start): {}", runId, e.toString());
             }
         }
-        records.finishRun(runId, stopped);
-        report.write(runId);
     }
 
-    /** The investigation and its trial row in one transaction, then the workflow. */
-    private String begin(String runId, EvalCase c, ReplayAlert alert, String version, int trial) {
-        String alertId = "eval-%s-%s-%s-t%d".formatted(runId, c.caseId(), version, trial);
-        String inv = tx.execute(status -> {
+    private void startWorkflow(String runId) {
+        EvalWorkflow workflow = client.newWorkflowStub(EvalWorkflow.class, WorkflowOptions.newBuilder()
+                .setWorkflowId(EvalWorkflow.id(runId))
+                .setTaskQueue(InvestigationWorkflow.TASK_QUEUE)
+                .setWorkflowIdConflictPolicy(WorkflowIdConflictPolicy.WORKFLOW_ID_CONFLICT_POLICY_USE_EXISTING)
+                .setWorkflowIdReusePolicy(WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_REJECT_DUPLICATE)
+                .build());
+        try {
+            WorkflowClient.start(workflow::run, runId);
+        } catch (WorkflowExecutionAlreadyStarted closed) {
+            // it ran and closed: nothing to start
+        }
+    }
+
+    // ── The workflow's activities ────────────────────────────────────────────
+
+    @Override
+    public Plan plan(String runId) {
+        Run run = records.run(runId).orElseThrow();
+        List<String> caseIds = cases.approved(run.split(), run.caseIds()).stream().map(EvalCase::caseId).toList();
+        return new Plan(caseIds, run.versions(), run.trials(), run.capUsd());
+    }
+
+    @Override
+    public boolean earlierRunUnfinished(String runId) {
+        return records.earlierRunUnfinished(runId);
+    }
+
+    @Override
+    public boolean capHolds(String runId) {
+        Run run = records.run(runId).orElseThrow();
+        return run.capUsd().subtract(records.spent(runId)).compareTo(properties.limits().budgetUsd()) >= 0;
+    }
+
+    @Override
+    public ReplayAlert prepare(String caseId) {
+        return replays.prepare(cases.find(caseId).orElseThrow());
+    }
+
+    @Override
+    public String begin(String runId, String caseId, ReplayAlert alert, String version, int trial) {
+        EvalCase c = cases.find(caseId).orElseThrow();
+        String alertId = "eval-%s-%s-%s-t%d".formatted(runId, caseId, version, trial);
+        String inv = tx.execute(status -> records.trialInvestigation(runId, version, caseId, trial).orElseGet(() -> {
             String id = replays.create(c, alert, version, alertId);
-            records.insertTrial(runId, version, c.caseId(), trial, id);
+            records.insertTrial(runId, version, caseId, trial, id);
             return id;
-        });
-        investigations.start(inv);
-        LOG.info("eval run {}: {} trial {} on {} is {}", runId, c.caseId(), trial, version, inv);
+        }));
+        LOG.info("eval run {}: {} trial {} on {} is {}", runId, caseId, trial, version, inv);
         return inv;
     }
 
-    /** The workflow ends itself at its hard limit; past twice that, the trial is graded as it stands. */
-    private void awaitFinished(String inv) {
-        Instant giveUp = Instant.now().plus(properties.limits().hardTime().multipliedBy(2));
-        while (!records.finished(inv) && Instant.now().isBefore(giveUp)) {
-            try {
-                Thread.sleep(Duration.ofMillis(250));
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("interrupted awaiting " + inv, e);
-            }
-        }
+    @Override
+    public void grade(String runId, String caseId, String version, int trial, String investigationId) {
+        records.grade(runId, cases.find(caseId).orElseThrow(), version, trial, investigationId);
     }
 
-    private static String key(String version, String caseId, int trial) {
-        return version + "|" + caseId + "#" + trial;
+    @Override
+    public void finish(String runId, String stopped) {
+        tx.executeWithoutResult(status -> {
+            records.finishRun(runId, stopped);
+            report.write(runId); // reads the run in this transaction: the files exist before anyone sees FINISHED
+        });
     }
 }

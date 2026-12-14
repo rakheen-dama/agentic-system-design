@@ -43,7 +43,7 @@ indent() { sed -e 's/&gt;/>/g; s/&lt;/</g; s/&amp;/\&/g' | fold -s -w 116 | sed 
 die()    { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 compose() {
   local profiles=(); [[ $AGENT_SOURCES == observability ]] && profiles=(--profile observability)
-  docker compose -f "$MODULE/compose.yaml" "${profiles[@]}" "$@"
+  docker compose -f "$MODULE/compose.yaml" ${profiles[@]+"${profiles[@]}"} "$@"
 }
 sql() { compose exec -T postgres psql -U incidents -d incidents -Atq -F ' | ' -c "$1"; }
 api() { curl -sS --fail-with-body "$@"; }

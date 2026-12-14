@@ -37,7 +37,8 @@ import java.util.Set;
 /**
  * One investigation, owned by Temporal (its state is its history, so it carries on whatever worker dies):
  * <ol>
- *   <li>prepare (limits frozen), the head start (harness lookups saved as evidence), the initial assessment;</li>
+ *   <li>prepare (limits frozen) and the hard deadline's timer; then, inside the timed scope, the head start (harness
+ *       lookups saved as evidence), the initial assessment (posted by the update loop) and the lead loop;</li>
  *   <li>the lead loop in a cancellation scope: a model step (reply saved before any tool runs), the turn's read
  *       tools in parallel, control tools (findings, delegation to child workflows, a conclusion that is verified);
  *       beside it, the update loop that keeps responders posted;</li>
@@ -78,6 +79,8 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
     private long startedAt;
     private long lastPostedAt;
     private double budgetUsed;
+    private boolean headStarted;
+    private boolean assessed;
     private boolean finished;
     private String phase = "STARTING";
     private int step;
@@ -92,16 +95,19 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
         limits = InvestigationLimits.of(prep.limits());
         verifier = new VerifierLoop();
         startedAt = Workflow.currentTimeMillis();
-        records.headStart(investigationId);
-        UpdateResult first = notify.initialAssessment(investigationId);
-        lastPostedAt = Workflow.currentTimeMillis();
-        Promise<Void> updates = Async.procedure(this::updateLoop, first.findingsVersion());
-
-        phase = "INVESTIGATING";
-        List<Promise<End>> lead = new ArrayList<>();
-        CancellationScope work = Workflow.newCancellationScope(() -> lead.add(Async.function(this::investigate)));
-        work.run();
+        // The hard deadline runs from here: the head start and the initial assessment count against it too.
         Promise<Void> hardTimer = Workflow.newTimer(Duration.ofMillis(limits.untilHard(elapsed())));
+        Promise<Void> updates = Async.procedure(this::updateLoop); // outside the scope: never cancelled mid-post
+
+        List<Promise<End>> lead = new ArrayList<>();
+        CancellationScope work = Workflow.newCancellationScope(() -> lead.add(Async.function(() -> {
+            records.headStart(investigationId);
+            headStarted = true; // the update loop posts the initial assessment now
+            Workflow.await(() -> assessed); // responders hear first, then the lead starts
+            phase = "INVESTIGATING";
+            return investigate();
+        })));
+        work.run();
         Promise.anyOf(lead.getFirst(), hardTimer).exceptionally(failure -> null).get();
         End ended = lead.getFirst().isCompleted()
                 ? lead.getFirst().exceptionally(failure -> End.hard("a step failed for good (" + failure.getMessage()
@@ -123,8 +129,23 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
         return new Outcome(status, ended.label().name());
     }
 
-    /** Beside the investigation: new findings may be worth an update; silence gets a heartbeat (no model call). */
-    private void updateLoop(int version) {
+    /**
+     * Beside the investigation: the initial assessment once the head start is saved, then an update when new findings
+     * are worth one; silence gets a heartbeat (no model call).
+     */
+    private void updateLoop() {
+        Workflow.await(() -> headStarted || finished);
+        if (!headStarted) {
+            return; // the hard limit came first: the report is the first message
+        }
+        int version = 0;
+        try {
+            version = notify.initialAssessment(prep.investigationId()).findingsVersion();
+        } catch (ActivityFailure e) {
+            // failed for good: skipped, like any update; the lead starts anyway
+        }
+        assessed = true;
+        lastPostedAt = Workflow.currentTimeMillis();
         Duration interval = Duration.ofMillis(prep.limits().updateIntervalMillis());
         while (!Workflow.await(interval, () -> finished)) {
             try {

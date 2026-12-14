@@ -66,15 +66,20 @@ public class AnthropicModel implements ModelAdapter {
     public ModelResponse complete(ModelRequest request, CallOptions options) {
         long start = System.nanoTime();
         BetaMessage message;
+        boolean[] received = {false}; // output arrived: a failure after it may be billed
         try (var stream = client.beta().messages().createStreaming(params(request, options).build())) {
             BetaMessageAccumulator accumulator = BetaMessageAccumulator.create();
-            stream.stream().forEach(accumulator::accumulate);
+            stream.stream().forEach(event -> {
+                received[0] = true;
+                accumulator.accumulate(event);
+            });
             message = accumulator.message();
         } catch (AnthropicServiceException e) {
             boolean transientType = e.type().map(TRANSIENT::contains).orElse(false);
             boolean retryable = transientType || e.statusCode() == 429 || e.statusCode() >= 500;
-            throw new ModelException(e.statusCode(), retryable, retryAfter(e), "Anthropic returned " + e.statusCode()
-                    + e.type().map(t -> " (" + t + ")").orElse("") + ": " + e.getMessage(), e);
+            ModelException failure = new ModelException(e.statusCode(), retryable, retryAfter(e), "Anthropic returned "
+                    + e.statusCode() + e.type().map(t -> " (" + t + ")").orElse("") + ": " + e.getMessage(), e);
+            throw received[0] ? failure.possiblyBilled() : failure;
         } catch (AnthropicIoException e) {
             throw ModelException.network("Anthropic API not reachable: " + e.getMessage(), e);
         }

@@ -59,15 +59,35 @@ class Prometheus {
         String time = BigDecimal.valueOf(to.toEpochMilli(), 3).toPlainString();
         String body = http.get().uri(b -> b.path("/api/v1/query").queryParam("query", "{q}")
                 .queryParam("time", "{t}").build(query, time)).retrieve().body(String.class);
+        return samples(json.readTree(body));
+    }
+
+    /**
+     * The finite samples of a query's answer, in time order. Prometheus writes a value as a string and may write
+     * {@code NaN}, {@code +Inf} or {@code -Inf}: a graph has no point there, so they are dropped here, and a window
+     * with none left reads as "no samples", never as a summary.
+     */
+    static List<Sample> samples(JsonNode answer) {
         List<Sample> samples = new ArrayList<>();
-        for (JsonNode series : json.readTree(body).path("data").path("result")) {
+        for (JsonNode series : answer.path("data").path("result")) {
             for (JsonNode v : series.path("values")) {
-                samples.add(new Sample(Instant.ofEpochMilli(Math.round(v.get(0).asDouble() * 1000)),
-                        Double.parseDouble(v.get(1).asString())));
+                Double value = finite(v.get(1).asString());
+                if (value != null) {
+                    samples.add(new Sample(Instant.ofEpochMilli(Math.round(v.get(0).asDouble() * 1000)), value));
+                }
             }
         }
         samples.sort(Comparator.comparing(Sample::ts));
         return samples;
+    }
+
+    private static Double finite(String value) {
+        try {
+            double d = Double.parseDouble(value);
+            return Double.isFinite(d) ? d : null;
+        } catch (NumberFormatException e) {
+            return null; // "+Inf" and "-Inf" aren't Java's spelling
+        }
     }
 
     /** A PromQL (and LogQL) string literal. */

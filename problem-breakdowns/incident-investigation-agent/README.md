@@ -122,7 +122,7 @@ Plumbing, not the lesson:
 - `temporal`: wiring, workers, activity stubs, heartbeats;
 - the `*Workflow*`, `*ActivitiesImpl`, `*Controller` classes, `AgentStep`, `TurnCalls`, `Payloads`;
 - `sources` (fake and observability adapters) and `world` (the fake Marlow Market, scenarios, snapshots);
-- `evidence`, `slack` (the fake and its page), `trace`, `learning`'s job runner, `evals`' runner and report.
+- `evidence`, `slack` (the fake and its page), `trace`, `learning`'s workflow, `evals`' runner, workflow and report.
 
 ## The scenario
 
@@ -261,14 +261,17 @@ prose, the cited evidence and, unless LIKELY, what was checked and where to look
 
 **Replay evals (13).** `Replays` materialises a seeded case with its post-incident rows into a staging realm, copies
 the rows up to the cutoff into the case realm, and drops the staging realm. The fix isn't filtered out, it's absent.
-The investigation's `as_of` stops at the cutoff, so notes written later are invisible too. `EvalRunner` runs versions
-on the same cases and trials, one investigation at a time (one model resident on Ollama), level-triggered (a trial row
-before its workflow; a restart starts only the missing ones), and starts a trial only while the run's cap still holds a
-whole investigation's budget. `ReplayGrader` grades by comparison (no LLM judge: causes are structured). Partial
+The investigation's `as_of` stops at the cutoff, so notes written later are invisible too. An eval run is a Temporal
+workflow (`EvalWorkflowImpl`, id `eval-<run_id>`): versions on the same cases and trials, one investigation at a time
+(one model resident on Ollama) and one run at a time. Per trial it checks the cap from recorded spend (a trial starts
+only while the cap still holds a whole investigation's budget), makes the case realm, writes the investigation and its
+trial row in one transaction, runs the investigation as a child workflow and awaits it (it always ends: hard limits),
+then grades it. Its steps are activities Temporal retries, so a database away delays a run and never strands it. `ReplayGrader` grades by comparison (no LLM judge: causes are structured). Partial
 credit is scored apart and never counts as correct.
 
 **Feedback (14).** `POST /investigations/{id}/confirmation` records the confirmed cause; `POST
-/investigations/{id}/feedback` a rating with a comment. `Learning` handles each confirmation once, level-triggered.
+/investigations/{id}/feedback` a rating with a comment. `Learning` starts a workflow per confirmation (`learn-<inv>`,
+its steps retried by Temporal; on start, every confirmation without its note or case starts it again).
 When the agent named the cause, `NotesJob` (the 4B) writes a note from the cited evidence, keyed to the confirmation by
 foreign key and dated by the world's clock. When it missed, the investigation's realm up to alert + 10 min becomes a
 CANDIDATE case that expects the confirmed cause, with the agent's wrong change as bait. It joins runs only after `POST
@@ -495,7 +498,7 @@ Core tests (`src/test`), in lesson order:
 | C13 | `aReplayCannotSeeTheFixAndScoresPrecisionAndRecall` | `evals/ReplayEvalTest` |
 | C14 | `aConfirmedMissBecomesACaseAndAHelpfulQueryANote` | `learning/LearningFromRespondersTest` |
 
-Hardening (`src/hardeningTest`, 12 tests in 10 classes):
+Hardening (`src/hardeningTest`, 14 tests in 12 classes):
 - `WorkerRestartTest` (H1): the worker dies mid model call on the Temporal dev server in a container; a fresh worker
   repeats no finished step, re-runs the interrupted one under the same call key, and reports.
 - `PostedOnceTest` (H2): Slack took the post but the activity died before recording the ts; the retry reads the
@@ -509,6 +512,8 @@ Hardening (`src/hardeningTest`, 12 tests in 10 classes):
   invisible characters; a log level prints only as a known name.
 - `SlackTextHardeningTest` (2 tests): model text can't make a Slack link or mention; an overlong evidence number is
   dropped, not thrown.
+- `CallArgsShapeTest`: an object or a list where a control tool expects text is INVALID, not a coercion error.
+- `PrometheusSamplesTest`: NaN and infinite Prometheus samples are dropped; a window of only those has no samples.
 - `ScenarioOnsetTest`: every alert's metric shows the onset, the expected change survives the timeline, the bait
   doesn't.
 - `ScenarioSnapshotTest`: every scenario loads, and a snapshot holds nothing after its cutoff while keeping the
@@ -544,6 +549,29 @@ Those with a guard are listed under [Tests](#tests).
   - each demo incident is its own realm, so incidents don't overlay each other's signals and changes.
 - **Tests:** C12 waits for the gateway to settle the hung call's row (the scripted call released in `finally` before
   the gateway marked it FAILED).
+- **CodeRabbit round** (15 comments; 14 fixed, 1 declined):
+  - an eval run is a Temporal workflow (`eval-<run_id>`): the investigation a child it awaits, grading only after it
+    ended, the cap checked from recorded spend before each trial, failed steps retried instead of a run left RUNNING
+    (C13);
+  - learning from a confirmation is a workflow (`learn-<inv>`) whose note and case steps Temporal retries (C14);
+  - the hard-limit timer starts before the head start and the initial assessment, which now run inside the timed
+    scope (the initial assessment posted by the update loop, so it is never cancelled mid-post);
+  - an alert whose investigation finished before the join signal arrived is moved, under the intake lock, to a new
+    investigation of its own, started before the 202;
+  - an Anthropic error after the stream sent output keeps status, retryable and retry-after but is marked possibly
+    billed (charged its reservation, never $0);
+  - Ollama's `response-timeout` is an idle limit (a watchdog reset by every line), no longer a deadline for the whole
+    streamed reply; the connect timeout stays;
+  - control-tool arguments that are objects or lists where text belongs are INVALID (`CallArgsShapeTest`);
+  - NaN and infinite Prometheus samples are dropped where they are parsed (`PrometheusSamplesTest`);
+  - `Workers` forgets its factory only once it terminated (after `shutdownNow` and a second wait), so a restart never
+    makes a second worker set;
+  - the Slack page clears the old thread, its responder forms and its evidence at once on a change, and drops any
+    response fetched for an earlier selection;
+  - `demo.sh` expands an empty profile list safely under `set -u` on macOS's Bash 3.2;
+  - C11's Docker helpers write output to a file and wait at most 30 s, killing a stalled `docker`;
+  - declined: re-checking LIKELY reports against TIMELINE verdicts in `V18`. Before V18 the timeline check saved only
+    CONTRADICTED verdicts, so no LIKELY report could cite a TIMELINE verdict.
 
 ## Known limits
 

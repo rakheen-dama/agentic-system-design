@@ -31,7 +31,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li><b>Accepted means saved and started.</b> The alert, the investigation (QUEUED, version frozen) and its budget
  *       are written in one transaction, then the workflow is started (or told about the joining alert); only then
  *       does the caller answer 202. If that fails the caller answers 5xx and the sender retries: the retry finds the
- *       row and starts or signals again (both idempotent: the workflow keeps attached alerts as a set).</li>
+ *       row and starts or signals again (both idempotent: the workflow keeps attached alerts as a set). An alert
+ *       whose investigation finished before the signal reached it is moved to a new investigation of its own.</li>
  * </ul>
  */
 @Component
@@ -69,7 +70,7 @@ public class Intake {
 
     public Accepted receive(AlertPayload alert, byte[] rawBody) {
         Saved saved = tx.execute(status -> {
-            jdbc.sql("select 1 from pg_advisory_xact_lock(hashtext('intake'))").query(Integer.class).single();
+            lockIntake();
             String realm = world.currentLiveRealm();
             Optional<String> existing = investigationOf(alert.alertId());
             if (existing.isPresent()) {
@@ -99,10 +100,38 @@ public class Intake {
             try {
                 investigations.attachAlert(id, alert.alertId());
             } catch (WorkflowNotFoundException finished) {
-                // It reported between the match and the signal: the alert stays linked to it, as saved.
+                // It reported between the match and the signal: the alert gets an investigation of its own.
+                Accepted own = reassign(alert, id);
+                investigations.start(own.investigationId()); // accepted only once it started
+                return own;
             }
         }
         return saved.accepted();
+    }
+
+    /**
+     * Under the intake lock, once: the alert leaves the investigation that finished before it could join, for a new
+     * one of its own (in the same realm) with the alert as its primary. A retry that finds it moved gets that one.
+     */
+    private Accepted reassign(AlertPayload alert, String finished) {
+        return tx.execute(status -> {
+            lockIntake();
+            String current = investigationOf(alert.alertId()).orElseThrow();
+            if (!current.equals(finished)) {
+                return new Accepted(current, false);
+            }
+            String realm = jdbc.sql("select realm from investigations where id = :i").param("i", finished)
+                    .query(String.class).single();
+            String own = open(alert, realm);
+            jdbc.sql("update alerts set investigation_id = :own where alert_id = :a")
+                    .param("own", own).param("a", alert.alertId()).update();
+            return new Accepted(own, true);
+        });
+    }
+
+    /** Intake is serialised: a transaction-scoped advisory lock. */
+    private void lockIntake() {
+        jdbc.sql("select 1 from pg_advisory_xact_lock(hashtext('intake'))").query(Integer.class).single();
     }
 
     /**
