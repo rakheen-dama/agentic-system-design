@@ -373,6 +373,15 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     history; Loki refuses a line older than its stream's newest minus an hour (push oldest first; a rerun of the same
     scenario within the hour is refused) and drops an identical line at the same timestamp.
   - Onset must come from the metric the alert fired on: `injection-logs` (notifications) has no error ratio at all.
+  - Replay evals 2026-12-14 (5 cases per split, 1 trial; Wilson intervals all overlap): Haiku lead with the verifier
+    TUNING recall 0.80 / held-out 0.75, LIKELY precision 0.80 / 1.00 (3/3), report p50 24-40 s, ~$0.004-0.005; without
+    the verifier the same recall (0.80 / 1.00) in about half the time and cost, but nothing can be LIKELY; the verifier
+    cost one held-out hit (two-hop `inventory-cache-ttl` left UNRESOLVED) and kept a guess on the unresolvable case at
+    SUSPECTED. All-local (4B lead) recall 0.60 / 0.25, LIKELY only when right (3/3), 87-114 s per report. Both Haiku
+    versions guessed on the unresolvable case; the 4B abstained.
+  - The first all-local run stopped INCOMPLETE 10/10: the lead's ~4.7k fixed prefix plus one turn of results didn't fit
+    an 8K budget even after 39 compactions. Ollama 0.40's MLX runner ignores `num_ctx`, so the 8K was only the harness's
+    bookkeeping: the 4B lead and verifier budget 16K. Read why an eval row is zero before reading it as the model.
     Each demo incident needs its own realm, or incidents overlay each other's signals and changes.
   - Claude's signed thinking blocks aren't kept in turns, so the Anthropic adapter turns thinking off after a tool
     loop's first call.

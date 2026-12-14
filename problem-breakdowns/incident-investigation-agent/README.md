@@ -420,11 +420,40 @@ What the runs say:
 
 ### Replay evals
 
-<!-- EVAL RESULTS: the coordinator fills this section with the replay eval table (versions mixed+verifier, mixed,
-all-local+verifier; split, trials, precision / precision of LIKELY / recall / abstention with Wilson intervals,
-partials, median time to first update and to report, mean cost and calls; run id, date, hardware). -->
+2026-12-14, Apple M1 Pro (32 GB), Ollama 0.40.22 (`qwen3.5:4b`) and the Anthropic API (`claude-haiku-5-5`); 5 cases per
+split, **1 trial** per case and version, frozen snapshots at T+10 min. Costs include Ollama's shadow price. Runs
+`run-a34408bd` and `run-2026139f` (the two Haiku versions; their all-local row is superseded, see below), `run-63d2d29c`
+and `run-ecd4671d` (all-local, after the fix). Intervals are Wilson 95 %.
 
-_Pending: the live eval run is measuring as this is written._
+| version | split | precision (named) | precision (LIKELY) | recall | abstained right | report p50 | cost / inv | calls / inv |
+|---|---|---|---|---|---|---|---|---|
+| `mixed+verifier` | TUNING | 4/5 = 0.80 [0.38, 0.96] | 4/5 = 0.80 [0.38, 0.96] | 4/5 = 0.80 [0.38, 0.96] | – | 23.6 s | $0.0040 | 8.2 |
+| `mixed` (no verifier) | TUNING | 4/5 = 0.80 [0.38, 0.96] | – | 4/5 = 0.80 [0.38, 0.96] | – | 13.9 s | $0.0020 | 5.2 |
+| `all-local+verifier` | TUNING | 3/4 = 0.75 [0.30, 0.95] | 2/2 = 1.00 [0.34, 1.00] | 3/5 = 0.60 [0.23, 0.88] | – | 114.2 s | $0.0037 | 15.4 |
+| `mixed+verifier` | HELD_OUT | 3/4 = 0.75 [0.30, 0.95] | 3/3 = 1.00 [0.44, 1.00] | 3/4 = 0.75 [0.30, 0.95] | 0/1 | 39.8 s | $0.0050 | 10.6 |
+| `mixed` (no verifier) | HELD_OUT | 4/5 = 0.80 [0.38, 0.96] | – | 4/4 = 1.00 [0.51, 1.00] | 0/1 | 14.7 s | $0.0019 | 4.8 |
+| `all-local+verifier` | HELD_OUT | 1/1 = 1.00 [0.21, 1.00] | 1/1 = 1.00 [0.21, 1.00] | 1/4 = 0.25 [0.05, 0.70] | 1/1 | 86.9 s | $0.0032 | 19.4 |
+
+The first update reached the thread in ~0.1 s in every version (the initial assessment is built by code from the head
+start). What the numbers say, at this size (every interval overlaps; one trial each):
+
+- **The verifier buys the label, not the hits.** Without it, Haiku named the same causes (recall 0.80 / 1.00) in about
+  half the time and cost, but every report is SUSPECTED. With it, everything it called LIKELY on held-out cases was
+  right (3/3), and the confident guess on the unresolvable `blip-logs-down` stayed SUSPECTED instead of LIKELY. It also
+  cost a hit: on `inventory-cache-ttl` it couldn't confirm the two-hop cause, so the report said UNRESOLVED where the
+  unverified run was right. This is the lesson's staff-level question (is an extra verification step worth its time?)
+  answered with data rather than taste: here it depends on whether responders act on LIKELY differently.
+- **Both Haiku versions guessed on the unresolvable case** (DEPENDENCY_FAILURE on checkout-api); the 4B said
+  UNRESOLVED. Abstention needs more than one case to measure.
+- **The 4B lead is slower and more cautious, not reckless.** It reached LIKELY only when it was right (3/3 across
+  splits) and otherwise stopped at UNRESOLVED; its recall (0.60 / 0.25) is what that caution costs. It took 87-114 s per
+  report against Haiku's 14-40 s.
+- **Grading is strict by design.** `payments-provider` (expected EXTERNAL) was named DEPENDENCY_FAILURE by Haiku: wrong
+  kind, right service, scored as a partial.
+- **The first all-local run measured the harness, not the 4B.** All 10 all-local replays stopped INCOMPLETE: the lead's
+  fixed prefix (~4.7k tokens, mostly the 12 tool definitions) plus one turn of results didn't fit its 8K budget even
+  after 39 compactions. Ollama 0.40's MLX runner ignores `num_ctx`, so the 8K was only the harness's bookkeeping; the
+  all-local lead and verifier now budget 16K (`application.yaml`), and the rows above are the rerun.
 
 ## Tests
 

@@ -275,10 +275,10 @@ step_responders() {
 }
 
 step_evals() {
-  local split=${EVAL_SPLIT:-TUNING} trials=${EVAL_TRIALS:-1}
+  local split=${EVAL_SPLIT:-TUNING} trials=${EVAL_TRIALS:-1} # EVAL_VERSIONS: a JSON list, default all three
   say "evals: the three versions replayed on the $split cases (frozen snapshots; $trials trial(s) each, capped at \$2.00)"
   local run; run=$(api -X POST "$BASE/evals/runs" -H 'content-type: application/json' \
-      -d "{\"versions\": [\"mixed+verifier\", \"mixed\", \"all-local+verifier\"], \"split\": \"$split\",
+      -d "{\"versions\": ${EVAL_VERSIONS:-[\"mixed+verifier\", \"mixed\", \"all-local+verifier\"]}, \"split\": \"$split\",
            \"trials\": $trials, \"cap_usd\": 2.00}" | jq -r .run_id)
   note "run $run (one investigation at a time; this takes a while)"
   until [[ $(api "$BASE/evals/runs/$run" | jq -r .status) == FINISHED ]]; do sleep 30; done

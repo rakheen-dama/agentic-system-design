@@ -46,9 +46,14 @@ agent:
         summarizer: { provider: ollama, model: "qwen3.5:4b", think: false }
         notes:      { provider: ollama, model: "qwen3.5:4b", think: false }
       # Every role on the local 4B: the laptop-only run, and the evals' third version.
+      # The lead's and verifier's fixed prefix (12 tool definitions ~3k tokens, system prompt, head start) is ~4.7k:
+      # in an 8K budget one turn of results left no room even after compaction (all 10 replays, 2026-12-14). Ollama
+      # 0.40's MLX runner ignores num_ctx (CLAUDE.md), so 16K is the harness's budget, not more memory on the Mac.
       all-local:
-        lead:       { provider: ollama, model: "qwen3.5:4b", think: false }
-        verifier:   { provider: ollama, model: "qwen3.5:4b", think: false }
+        lead:       { provider: ollama, model: "qwen3.5:4b", think: false,
+                      context-window: 16384, compact-at: 10000, compact-to: 6000 }
+        verifier:   { provider: ollama, model: "qwen3.5:4b", think: false,
+                      context-window: 16384, compact-at: 10000, compact-to: 6000 }
         subagent:   { provider: ollama, model: "qwen3.5:4b", think: false }
         summarizer: { provider: ollama, model: "qwen3.5:4b", think: false }
         notes:      { provider: ollama, model: "qwen3.5:4b", think: false }
