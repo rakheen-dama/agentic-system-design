@@ -11,8 +11,8 @@ import java.util.Optional;
  */
 public final class LoopGuard {
 
-    /** Why a run stopped short of an answer. The last three are the gateway's: the guard only names them. */
-    public enum Stop { STEP_LIMIT, TIME_LIMIT, REPAIR_LIMIT, BUDGET, CONTEXT, MODEL_DOWN }
+    /** Why a run stopped short of an answer. Only the first three are counted here; the guard names the rest. */
+    public enum Stop { STEP_LIMIT, TIME_LIMIT, REPAIR_LIMIT, BUDGET, CONTEXT, MODEL_DOWN, FAILED }
 
     private final int maxSteps;
     private final long runTimeoutMillis;
@@ -43,10 +43,6 @@ public final class LoopGuard {
         failuresInARow = 0;
     }
 
-    public int steps() {
-        return steps;
-    }
-
     public Optional<Stop> stop() {
         if (failuresInARow >= repairLimit) {
             return Optional.of(Stop.REPAIR_LIMIT);
@@ -66,6 +62,7 @@ public final class LoopGuard {
             case BUDGET -> "this task has used its budget";
             case CONTEXT -> "the task's details no longer fit what I can read at once";
             case MODEL_DOWN -> "the model isn't answering right now";
+            case FAILED -> "something went wrong on my side";
         };
         return "I stopped working on this for now: " + why + ". Tell me how you'd like to go on.";
     }

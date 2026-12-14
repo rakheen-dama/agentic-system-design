@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agenticsystemdesign.personalassistant.AgentProperties.MemorySettings.Mode;
 import com.agenticsystemdesign.personalassistant.gateway.Message;
 import com.agenticsystemdesign.personalassistant.gateway.ScriptedModel;
+import com.agenticsystemdesign.personalassistant.gateway.ToolCall;
 import com.agenticsystemdesign.personalassistant.memory.Memories.SeedNote;
 import com.agenticsystemdesign.personalassistant.memory.Memory.ProfileFact;
 import com.agenticsystemdesign.personalassistant.support.AgentTestSupport;
 import com.agenticsystemdesign.personalassistant.world.Persona;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,5 +64,19 @@ class TaskContextTest extends AgentTestSupport {
         awaitStatus(maya, c, TaskStatus.DONE);
         assertThat(text(agentCalls(c).getLast())).doesNotContain("diet: vegetarian")
                 .contains("Anniversary dinner at Lotus Leaf");
+
+        // A long task keeps its first message, then the newest steps that fit, each tool call with its result.
+        var call = new ToolCall("c9", "read_more", null, "{}");
+        List<Message> history = new ArrayList<>(List.of(Message.user("Plan the trip")));
+        for (int i = 1; i <= 9; i++) {
+            history.add(Message.assistant("", List.of(call)));
+            history.add(Message.toolResult("c9", "read_more", "page " + i + " " + "words ".repeat(60)));
+        }
+        List<Message> window = ContextAssembler.window(history, 300);
+        assertThat(window.getFirst().content()).startsWith("Plan the trip")
+                .contains("later messages of this task are left out");
+        assertThat(window.get(1).role()).isEqualTo(Message.Role.ASSISTANT); // never a result without its call
+        assertThat(window.getLast().content()).startsWith("page 9");
+        assertThat(window).hasSizeLessThan(history.size());
     }
 }

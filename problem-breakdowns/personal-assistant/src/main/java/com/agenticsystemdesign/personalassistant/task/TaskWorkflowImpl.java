@@ -97,7 +97,7 @@ public class TaskWorkflowImpl implements TaskWorkflow {
         try {
             loop();
         } catch (ActivityFailure failure) {
-            end(Stop.MODEL_DOWN); // an activity gave up: tell the user rather than leave the task RUNNING
+            end(Stop.FAILED); // an activity gave up: tell the user rather than leave the task RUNNING
         }
     }
 
