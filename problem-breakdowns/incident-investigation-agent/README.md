@@ -546,9 +546,9 @@ Those with a guard are listed under [Tests](#tests).
   out-of-order window).
 - Grafana Loki docs: [Loki HTTP API](https://grafana.com/docs/loki/latest/reference/loki-http-api/) (push and
   query_range).
-- Slack API docs: [chat.postMessage](https://api.slack.com/methods/chat.postMessage),
-  [conversations.replies](https://api.slack.com/methods/conversations.replies) and
-  [message metadata](https://api.slack.com/metadata).
+- Slack API docs: [chat.postMessage](https://docs.slack.dev/reference/methods/chat.postMessage),
+  [conversations.replies](https://docs.slack.dev/reference/methods/conversations.replies) and
+  [message metadata](https://docs.slack.dev/messaging/message-metadata).
 - Temporal docs: [Activities](https://docs.temporal.io/activities),
   [Detecting activity failures](https://docs.temporal.io/encyclopedia/detecting-activity-failures) (heartbeats and
   timeouts), [Child workflows](https://docs.temporal.io/child-workflows).
