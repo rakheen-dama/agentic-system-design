@@ -50,7 +50,8 @@ public class TaskWorkflowImpl implements TaskWorkflow {
             options(Duration.ofSeconds(30), 5, Duration.ofSeconds(20)));
     /** A model call or a tool: the gateway retries the provider itself; a second attempt is for a lost worker. */
     private final TaskActivities agent = Workflow.newActivityStub(TaskActivities.class,
-            options(Duration.ofMinutes(10), 2, Duration.ofSeconds(10)));
+            ActivityOptions.newBuilder(options(Duration.ofMinutes(10), 2, Duration.ofSeconds(10)))
+                    .setHeartbeatTimeout(Duration.ofSeconds(30)).build()); // a dead worker is noticed in 30 s
     private final BrokerActivities executor = Workflow.newActivityStub(BrokerActivities.class,
             ActivityOptions.newBuilder(options(Duration.ofMinutes(1), 6, Duration.ofSeconds(10)))
                     .setTaskQueue(BrokerActivities.TASK_QUEUE).build());
@@ -97,6 +98,9 @@ public class TaskWorkflowImpl implements TaskWorkflow {
         // driven by followUp().
         for (int pass = 0; hasNewMessage() || !decided.isEmpty(); pass++) {
             decided.clear();
+            if (!hasNewMessage() && records.runnableActions(taskId).isEmpty()) {
+                continue; // a decision that left nothing to drive (e.g. "it happened"): no run, the task stays as it is
+            }
             run = records.startRun(taskId, Workflow.getInfo().getRunId() + "/" + pass);
             step = 0;
             guard = new LoopGuard(limits.maxSteps(), limits.runTimeoutMillis(), limits.repairLimit());

@@ -131,12 +131,15 @@ class ActionStore {
 
     /**
      * Voids the action if it hasn't started: from AWAITING_APPROVAL, else from APPROVED. Tried in that (forward)
-     * order, an approval landing in between is caught by the second try; an action already EXECUTING is left alone.
+     * order, an approval landing in between is caught by the second try; an action already EXECUTING is left alone,
+     * and so is one sent before (approved again after UNKNOWN): the task's follow-up drives it, it isn't silently
+     * voided.
      */
     boolean voidIfPending(String userId, String actionId, String reason) {
         var owner = Map.of("user", userId);
         return move(actionId, AWAITING_APPROVAL, VOIDED, "harness", reason, "", " and user_id = :user", owner)
-                || move(actionId, APPROVED, VOIDED, "harness", reason, "", " and user_id = :user", owner);
+                || move(actionId, APPROVED, VOIDED, "harness", reason, "",
+                        " and user_id = :user and first_sent_at is null", owner); // sent before: follow it up instead
     }
 
     /** The executor starts: only if still APPROVED and the parameters still hash to what was approved. */

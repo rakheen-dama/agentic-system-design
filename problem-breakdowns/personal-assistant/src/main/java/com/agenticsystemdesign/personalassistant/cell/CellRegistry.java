@@ -104,6 +104,10 @@ public class CellRegistry implements DisposableBean {
         config.setUsername(c.role());
         config.setPassword(c.password());
         config.setMaximumPoolSize(4);
+        // No idle connections kept: a user who isn't active costs the server nothing (with a pool per user, the
+        // default of 4 idle each ran Postgres out of connection slots after ~20 benchmark trials).
+        config.setMinimumIdle(0);
+        config.setIdleTimeout(30_000);
         config.setPoolName("cell-" + userId);
         var pool = new HikariDataSource(config);
         pools.put(userId, pool);

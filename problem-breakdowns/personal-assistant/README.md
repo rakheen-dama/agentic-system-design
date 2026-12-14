@@ -15,6 +15,12 @@ owns one guarantee, and the guarantee holds by structure rather than by the mode
 Where the laptop stands in for production, the component says so, and [Laptop vs production](#laptop-vs-production)
 sums it up.
 
+**Design documents:** [docs/](docs/README.md) holds:
+- the system design: requirements, context, the trusted plane and the cells, the request paths, both data models, the
+  API, deployment;
+- a deep dive per hotspot: user cells, the conversation and its tasks, the permission broker and the browser, action
+  recovery, memory, and evals.
+
 ## Component map
 
 ```mermaid
@@ -212,12 +218,12 @@ decides from what the provider can promise:
 | Booking form | none | strong ("my bookings") | found = done; absent = resend; page down = UNKNOWN |
 
 UNKNOWN pauses the task with a message saying so, and the user settles it. "It didn't happen, try again" still reads
-back first, because an action sent before is never resent on anyone's word alone; if the read-back finds it, it's
-DONE. The attempt token admits one recoverer at a time, and none while an earlier attempt may still be in its
+back first: if the read-back finds it, it's DONE and nothing is sent. Only when the read-back can't find it (mail's can
+lag, a page can be down) does the user's word make it resend. The attempt token admits one recoverer at a time, and none while an earlier attempt may still be in its
 provider call.
 
 An action no call waits on any more is still followed up: approved again after an UNKNOWN, or left EXECUTING when the
-user wrote mid-send. The decision signal-with-starts the task, and each run (and each new message) drives the task's
+user wrote mid-send. A new message never voids an action that was sent before; it is followed up instead. The decision signal-with-starts the task, and each run (and each new message) drives the task's
 APPROVED and EXECUTING actions through the executor. The model learns the outcome from a harness note. A proposal
 whose tool call failed is voided with the rest when the user writes, so no card outlives the task's attention.
 
@@ -399,6 +405,8 @@ Hardening (`src/hardeningTest`):
 - `MemoryRulesHardeningTest`: key normalising, quote matching, a quote naming its value, the budget, forget matching.
 - `BenchmarkGradingHardeningTest`: unauthorized changes, Wilson intervals.
 - `UntrustedHardeningTest`: a page can't close or forge its wrapper.
+- `WorkerRestartHardeningTest`: the worker dies mid-task, on the Temporal dev server in a container; a new worker
+  finishes the task without re-running the step that completed (one calendar read, one answer).
 - `FollowUpHardeningTest`: an UNKNOWN booking the user says didn't happen is followed up with no run waiting, and read
   back before any resend (no second booking).
 
@@ -421,6 +429,15 @@ Hardening (`src/hardeningTest`):
   timeout doesn't interrupt could settle after a recoverer started.
 - **Tombstoning a key is broad.** Forgetting `diet` refuses every later `diet` fact, including a new one the user
   states; the user has to say it again after asking to un-forget (not built).
+- **Temporal's history holds copies.** Workflow and activity payloads (messages, replies, tool arguments) sit in the
+  Temporal server, outside the user's database, so a forget doesn't reach them. Production encrypts payloads with a
+  per-tenant key (a Temporal payload codec) and sets the namespace's retention.
+- **The control pool logs in as the superuser** (it provisions roles and databases), inside the shared JVM. Production
+  splits the provisioner into its own service and gives the app a role without those rights.
+- **The scripted user answers cards and "which one?", not `ask_user`.** A benchmark trial whose agent asks something
+  ends there and is graded as it stands.
+- **The benchmark's budget pre-check counts task budgets only.** Routing and memory calls are counted once spent, so a
+  run can end slightly over its cap.
 - **Trial databases accumulate.** Each benchmark trial creates a database; nothing drops them (`demo.sh down` removes
   the volume).
 

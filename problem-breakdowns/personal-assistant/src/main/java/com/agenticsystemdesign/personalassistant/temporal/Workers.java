@@ -28,7 +28,7 @@ import org.springframework.stereotype.Component;
  *   <li>{@code cell-<user>}: the user's conversation, task and memory workflows, and activities built from the
  *       user's {@link Cell} only (its database role, its broker session). Laptop stand-in for the worker inside the
  *       user's VM: here every cell's worker is a separate {@link WorkerFactory} in one JVM;</li>
- *   <li>{@code broker}: the executor ({@link BrokerActivities}), which alone reads the vault.</li>
+ *   <li>{@code broker}: the executor ({@link BrokerActivities}): the only code that sends anything with the vault's credentials.</li>
  * </ul>
  * A cell opened while running (a user provisioned later) gets its worker then. {@link #kill()} is a crash: in-flight
  * activities time out and are retried, workflows are replayed from history by the next worker.

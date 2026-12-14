@@ -88,6 +88,10 @@ class TaskActivitiesImpl implements TaskActivities {
 
     @Override
     public Step step(StepRequest r) {
+        return beating(() -> doStep(r));
+    }
+
+    private Step doStep(StepRequest r) {
         String key = "r%d/s%d".formatted(r.run(), r.step());
         Optional<Message> saved = store.saved(r.taskId(), key + "/reply");
         if (saved.isPresent()) {
@@ -134,6 +138,10 @@ class TaskActivitiesImpl implements TaskActivities {
 
     @Override
     public Outcome runTool(CallRef c) {
+        return beating(() -> doRunTool(c));
+    }
+
+    private Outcome doRunTool(CallRef c) {
         if (store.saved(c.taskId(), resultKey(c)).isPresent()) {
             return new Outcome(true, null); // ran before this retry
         }
@@ -280,5 +288,29 @@ class TaskActivitiesImpl implements TaskActivities {
 
     private static Step stopped(String stop, RuntimeException e) {
         return new Step("", List.of(), stop, e.getMessage());
+    }
+
+    /**
+     * Heartbeats every 5 s while a model call or a tool runs: a live slow call keeps its activity alive, a dead worker
+     * stops beating and Temporal retries the call on another within the heartbeat timeout (30 s), not after the
+     * 10-minute start-to-close.
+     */
+    private static <T> T beating(java.util.function.Supplier<T> work) {
+        var context = io.temporal.activity.Activity.getExecutionContext();
+        Thread ticker = Thread.ofVirtual().start(() -> {
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    context.heartbeat(null);
+                    Thread.sleep(5_000);
+                }
+            } catch (InterruptedException | RuntimeException stop) {
+                // the work ended (or the activity was cancelled): stop beating
+            }
+        });
+        try {
+            return work.get();
+        } finally {
+            ticker.interrupt();
+        }
     }
 }

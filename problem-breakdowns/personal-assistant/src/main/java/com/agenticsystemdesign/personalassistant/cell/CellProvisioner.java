@@ -75,7 +75,7 @@ public class CellProvisioner {
         return registry.cell(userId);
     }
 
-    /** Once per process: no role connects to the control database (or {@code postgres}) unless granted. */
+    /** Once per process: no role connects to the control database, {@code postgres} or {@code template1} unless granted. */
     private void lockDownServer() {
         if (lockedDown) {
             return;
@@ -83,6 +83,7 @@ public class CellProvisioner {
         String self = control.sql("select current_database()").query(String.class).single();
         control.sql("revoke connect on database " + quoteIdent(self) + " from public").update();
         control.sql("revoke connect on database postgres from public").update();
+        control.sql("revoke connect on database template1 from public").update();
         lockedDown = true;
     }
 

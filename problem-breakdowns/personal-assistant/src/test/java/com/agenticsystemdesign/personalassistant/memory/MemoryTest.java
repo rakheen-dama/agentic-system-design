@@ -181,7 +181,7 @@ class MemoryTest extends AssistantTestSupport {
         commands.taskFinished(maya.userId(), "address-1", run);
         awaitJob(cell, "address-1", run);
         assertThat(jobResult(cell, "address-1", run).refused()).containsExactly(
-                "profile home_address: forgotten", "note New home address: forgotten");
+                "profile home_address: forgotten", "note: forgotten");
         assertThat(memory.profile()).containsExactly(new ProfileFact("diet", "vegetarian"));
         assertThat(memory.search("14 Pine Street", null, null, 4)).isEmpty();
     }

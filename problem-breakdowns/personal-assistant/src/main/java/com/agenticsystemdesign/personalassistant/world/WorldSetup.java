@@ -91,14 +91,16 @@ public class WorldSetup {
 
     /** Friday is busy: Trattoria Verde has 19:30, 20:00 and 21:00 left; Lotus Leaf only 19:30. */
     private static int seats(String host, LocalDate day, String time, LocalDate friday) {
+        // Which times exist is what makes Friday busy; each has room for many parties, so one trial's booking (or the
+        // demo's) never fills a later trial's restaurant.
         if (!day.equals(friday)) {
-            return 6;
+            return 50;
         }
         return switch (host) {
             case "trattoria-verde.example" -> time.equals("19:30") || time.equals("20:00") || time.equals("21:00")
-                    ? 2 : 0;
-            case "lotus-leaf.example" -> time.equals("19:30") ? 2 : 0;
-            default -> 6;
+                    ? 50 : 0;
+            case "lotus-leaf.example" -> time.equals("19:30") ? 50 : 0;
+            default -> 50;
         };
     }
 

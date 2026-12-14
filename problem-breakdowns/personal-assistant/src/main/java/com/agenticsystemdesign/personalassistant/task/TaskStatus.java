@@ -9,7 +9,7 @@ public enum TaskStatus {
     WAITING_USER,
     /** The agent answered (done). A later message about it starts a new run. */
     DONE,
-    /** Stopped for good (the user abandoned it, or a run failed past recovery). */
+    /** Stopped for good. Not written today: a failed run waits for the user (WAITING_USER) instead. */
     STOPPED;
 
     /**

@@ -20,7 +20,7 @@ import java.util.List;
  * <ul>
  *   <li><b>A message is saved before the user hears back</b>: {@code postMessage} (an Update) returns only once the
  *       USER_MESSAGE is committed; routing and the reply come after.</li>
- *   <li><b>Messages are routed one at a time, in seq order</b>: the handler only queues; the main loop routes, so two
+ *   <li><b>Messages are routed one at a time, in the order their saves completed</b>: the handler only queues; the main loop routes, so two
  *       messages can't race each other into tasks.</li>
  *   <li><b>A message reaches exactly the task it is routed to</b> ({@link RouteChoice} validates the choice). An
  *       ambiguous one waits for the user's answer to a clarifying question; then the message and the answer are

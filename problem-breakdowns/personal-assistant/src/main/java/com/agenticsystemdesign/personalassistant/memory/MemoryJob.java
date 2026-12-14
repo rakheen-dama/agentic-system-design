@@ -88,7 +88,7 @@ record MemoryJob(Cell cell, Memory memory, TaskStore tasks, MemoryReviewer revie
                         plan.refused().add("profile " + o.key() + ": forgotten");
                     } else {
                         plan.facts().add(o);
-                        plan.applied().add("profile " + o.key() + " (" + o.reason() + ")"); // the key, never the value
+                        plan.applied().add("profile " + o.key()); // the key, never the value (nor the old one)
                     }
                 }
                 case NOTE -> notes.add(new ProposedNote(o.key().replace('_', ' ') + ": " + o.value(),
@@ -99,10 +99,10 @@ record MemoryJob(Cell cell, Memory memory, TaskStore tasks, MemoryReviewer revie
         for (ProposedNote n : notes) {
             float[] embedding = embedder.note(n.title(), n.body());
             if (forgotten.refusesNote(embedding)) {
-                plan.refused().add("note " + n.title() + ": forgotten");
+                plan.refused().add("note: forgotten"); // no title: it can carry the forgotten fact
             } else {
                 plan.notes().add(new KeptNote(n.title(), n.body(), n.happenedOn(), embedding));
-                plan.applied().add("note " + n.title());
+                plan.applied().add("note"); // the record names kinds and keys, never what was said
             }
         }
         return plan;

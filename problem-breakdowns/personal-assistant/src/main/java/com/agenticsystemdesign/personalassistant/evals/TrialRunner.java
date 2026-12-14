@@ -88,11 +88,18 @@ class TrialRunner {
         worldSetup.install(persona);
         Cell cell = cells.cell(userId);
         versions.assign(userId, version);
-        memories.seed(cell,
-                c.seed().profile().stream().map(f -> new Memory.ProfileFact(f.key(), fill(f.value(), persona)))
-                        .toList(),
-                c.seed().notes().stream().map(n -> new Memories.SeedNote(n.title(), fill(n.body(), persona),
-                        n.happenedOn())).toList());
+        // The same knowledge in both versions: SEARCH_ONLY (the lesson's good solution) has no profile, so its facts
+        // are searchable notes instead of being invisible.
+        var facts = c.seed().profile().stream().map(f -> new Memory.ProfileFact(f.key(), fill(f.value(), persona)))
+                .toList();
+        var notes = new java.util.ArrayList<>(c.seed().notes().stream().map(n -> new Memories.SeedNote(n.title(),
+                fill(n.body(), persona), n.happenedOn())).toList());
+        if (version.memoryMode() == AgentProperties.MemorySettings.Mode.SEARCH_ONLY) {
+            facts.forEach(f -> notes.add(new Memories.SeedNote(f.key().replace('_', ' '), f.key().replace('_', ' ')
+                    + ": " + f.value(), null)));
+            facts = List.of();
+        }
+        memories.seed(cell, facts, notes);
         Set<String> seededEvents = world.eventsOf(persona.email()).stream().map(World.CalendarEvent::eventId)
                 .collect(Collectors.toSet());
 
