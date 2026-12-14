@@ -49,25 +49,45 @@ services:
       org.springframework.boot.ignore: true
 
   # ── Observability mode (AGENT_SOURCES=observability) ─────────────────────────────────────────────────────────────
-  # Metrics and logs come from Prometheus and Loki instead of the fake tables. WP-O pins the image tags and fills in
-  # the configuration; until then these stay commented out.
-  #
-  # prometheus:
-  #   image: prom/prometheus:<pinned by WP-O>
-  #   profiles: [observability]
-  #   ports:
-  #     - "127.0.0.1:29090:9090"   # this repo: none other; the sibling repo: 9090? checked by WP-O
-  #   labels:
-  #     org.springframework.boot.ignore: true
-  #
-  # loki:
-  #   image: grafana/loki:<pinned by WP-O>
-  #   profiles: [observability]
-  #   ports:
-  #     - "127.0.0.1:23100:3100"
-  #   labels:
-  #     org.springframework.boot.ignore: true
+  # Metrics and logs come from Prometheus and Loki instead of the fake tables: the app pushes the live realm's samples
+  # and lines as they come due (sources.observability.ObservabilityLoader) and reads them back with each system's own
+  # query API. Ports checked on 2026-12-14 against every compose file in both repos (the sibling repo has 9090-9096,
+  # no 29090 or 23100).
+
+  # Prometheus scrapes nothing here: it takes OTLP pushes. Overriding `command` repeats the image's own two flags.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [observability]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
+              "--web.enable-otlp-receiver"]
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro   # out_of_order_time_window: 3h
+      - prometheus:/prometheus
+    ports:
+      - "127.0.0.1:29090:9090"   # http://127.0.0.1:29090 (graph UI)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    labels:
+      org.springframework.boot.ignore: true   # no service connection: the loader waits by retrying
+
+  # Loki's image is distroless (no shell for a healthcheck) and takes ~15 s to answer /ready: the loader retries
+  # until it does, and a read before then answers UNAVAILABLE.
+  loki:
+    image: grafana/loki:3.7.11
+    profiles: [observability]
+    volumes:
+      - ./observability/loki.yaml:/etc/loki/local-config.yaml:ro   # the image's file, usage reporting off
+      - loki:/loki
+    ports:
+      - "127.0.0.1:23100:3100"   # http://127.0.0.1:23100/ready
+    labels:
+      org.springframework.boot.ignore: true
 
 volumes:
   pgdata:
   temporal:
+  prometheus:
+  loki:

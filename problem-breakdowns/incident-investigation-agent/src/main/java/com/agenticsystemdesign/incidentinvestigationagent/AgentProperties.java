@@ -48,8 +48,12 @@ public record AgentProperties(
     /** US dollars per million tokens. */
     public record Price(double input, double output, double cacheRead, double cacheWrite, String note) { }
 
-    /** @param mode fake | observability (metrics and logs from Prometheus and Loki) */
-    public record Sources(String mode) { }
+    /**
+     * @param mode      fake | observability (metrics and logs from Prometheus and Loki)
+     * @param timeout   one HTTP call to Prometheus or Loki (observability mode)
+     * @param feedEvery how often rows that came due are pushed (observability mode)
+     */
+    public record Sources(String mode, String prometheusUrl, String lokiUrl, Duration timeout, Duration feedEvery) { }
 
     /**
      * The harness's limits on one investigation.
