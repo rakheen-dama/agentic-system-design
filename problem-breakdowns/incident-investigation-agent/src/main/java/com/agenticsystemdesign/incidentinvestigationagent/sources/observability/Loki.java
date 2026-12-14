@@ -1,7 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent.sources.observability;
 
 import com.agenticsystemdesign.incidentinvestigationagent.sources.LogLine;
-import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.LogRow;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,10 +32,10 @@ class Loki {
     }
 
     /** Lines in time order (Loki refuses a line older than its stream's newest minus an hour). */
-    void push(String realm, List<LogRow> rows) {
+    void push(String realm, List<LogLine> rows) {
         Map<Map<String, String>, List<List<String>>> streams = new LinkedHashMap<>();
         long last = lastNs;
-        for (LogRow r : rows) {
+        for (LogLine r : rows) {
             long ns = nanos(r.ts());
             ns = ns <= last && last - ns < 1_000_000 ? last + 1 : ns;
             last = Math.max(last, ns);

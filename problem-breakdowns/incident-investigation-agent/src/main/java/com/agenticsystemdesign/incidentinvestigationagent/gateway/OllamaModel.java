@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.springframework.http.MediaType;
@@ -63,9 +62,7 @@ public class OllamaModel implements ModelAdapter {
                     .exchange((req, response) -> {
                         if (response.getStatusCode().isError()) {
                             String text = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
-                            toolCallParseError(errorOf(text)).ifPresent(e -> {
-                                throw ModelException.malformedToolCall(e);
-                            });
+                            throwIfToolCallParseError(errorOf(text));
                             throw ModelException.forStatus(response.getStatusCode().value(),
                                     "Ollama returned " + response.getStatusCode().value() + ": " + text);
                         }
@@ -95,9 +92,7 @@ public class OllamaModel implements ModelAdapter {
             JsonNode chunk = json.readTree(line);
             if (chunk.has("error")) {
                 String error = chunk.get("error").asString("");
-                toolCallParseError(error).ifPresent(e -> {
-                    throw ModelException.malformedToolCall(e);
-                });
+                throwIfToolCallParseError(error);
                 throw ModelException.forStatus(500, "Ollama error: " + error);
             }
             JsonNode msg = chunk.path("message");
@@ -178,11 +173,13 @@ public class OllamaModel implements ModelAdapter {
     }
 
     /**
-     * The parser's error, if Ollama says it couldn't parse the model's tool call. qwen3.5's parser reads XML tool calls
+     * Ollama couldn't parse the model's tool call: the model's mistake to fix. qwen3.5's parser reads XML tool calls
      * and fails with Go's {@code XML syntax error on line 3: ...} (seen live in agents-and-harnesses, Ollama 0.40).
      */
-    private static Optional<String> toolCallParseError(String error) {
-        return TOOL_CALL_PARSE_ERRORS.stream().anyMatch(error::startsWith) ? Optional.of(error) : Optional.empty();
+    private static void throwIfToolCallParseError(String error) {
+        if (TOOL_CALL_PARSE_ERRORS.stream().anyMatch(error::startsWith)) {
+            throw ModelException.malformedToolCall(error);
+        }
     }
 
     private static long elapsedMs(long startNanos) {

@@ -63,7 +63,7 @@ public class EvidenceStore {
                             returning\s""" + COLUMNS)
                     .param("i", d.investigationId()).param("key", d.callKey())
                     .param("author", d.author()).param("tool", d.tool())
-                    .param("source", d.source()).param("query", d.queryJson() == null ? "{}" : d.queryJson())
+                    .param("source", d.source()).param("query", d.queryJson())
                     .param("start", ts(d.rangeStart())).param("end", ts(d.rangeEnd()))
                     .param("headline", d.headline()).param("body", d.body()).param("link", d.link())
                     .param("truncated", d.truncated()).param("unavailable", d.unavailable())

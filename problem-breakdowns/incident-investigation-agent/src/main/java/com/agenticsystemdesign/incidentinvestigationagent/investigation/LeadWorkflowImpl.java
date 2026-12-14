@@ -68,8 +68,7 @@ public class LeadWorkflowImpl implements LeadWorkflow {
             if (reported[0] != null) {
                 return reported[0];
             }
-            int invalid = TurnCalls.invalid(outcomes);
-            repairs = invalid == 0 ? 0 : repairs + invalid;
+            repairs = TurnCalls.repairs(repairs, outcomes);
             if (repairs > limits.repairLimit()) {
                 return unresolved(lead, "the subagent's calls kept failing");
             }

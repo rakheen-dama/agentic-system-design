@@ -190,8 +190,7 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
             if (end != null) {
                 return end;
             }
-            int invalid = TurnCalls.invalid(outcomes);
-            repairs = invalid == 0 ? 0 : repairs + invalid;
+            repairs = TurnCalls.repairs(repairs, outcomes);
             if (repairs > prep.limits().repairLimit()) {
                 return End.unresolved("The lead's calls kept failing (repair limit).");
             }

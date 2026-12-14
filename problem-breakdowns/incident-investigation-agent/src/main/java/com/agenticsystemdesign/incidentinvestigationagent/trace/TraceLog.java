@@ -25,7 +25,7 @@ public class TraceLog {
     }
 
     public void record(String investigationId, String kind, Map<String, ?> data) {
-        String body = json.writeValueAsString(data == null ? Map.of() : data);
+        String body = json.writeValueAsString(data);
         HARNESS.info("investigation={} {} {}", investigationId, kind, body);
         jdbc.sql("insert into trace (investigation_id, kind, data) values (:i, :k, cast(:d as jsonb))")
                 .param("i", investigationId).param("k", kind).param("d", body).update();

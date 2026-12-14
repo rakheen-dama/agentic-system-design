@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -21,8 +22,7 @@ public final class ScenarioLoader {
 
     public Scenario load(String id) {
         return cache.computeIfAbsent(id, k -> {
-            var resource = new PathMatchingResourcePatternResolver().getResource("classpath:world/incidents/"
-                    + k + ".yaml");
+            var resource = new ClassPathResource("world/incidents/" + k + ".yaml");
             if (!resource.exists()) {
                 throw new IllegalArgumentException("No scenario '" + k + "'; known: " + ids());
             }

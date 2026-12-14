@@ -2,13 +2,13 @@ package com.agenticsystemdesign.incidentinvestigationagent.sources.observability
 
 import com.agenticsystemdesign.incidentinvestigationagent.catalog.Catalog;
 import com.agenticsystemdesign.incidentinvestigationagent.catalog.ServiceInfo;
+import com.agenticsystemdesign.incidentinvestigationagent.sources.LogLine;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
 import com.agenticsystemdesign.incidentinvestigationagent.world.ScenarioMaterializer;
 import com.agenticsystemdesign.incidentinvestigationagent.world.StartedIncident;
 import com.agenticsystemdesign.incidentinvestigationagent.world.World;
 import com.agenticsystemdesign.incidentinvestigationagent.world.WorldClock;
 import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows;
-import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.LogRow;
 import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.MetricRow;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -48,7 +48,7 @@ class ObservabilityLoader {
     /** Rows not yet due, per live realm. */
     private final Map<String, Pending> pending = new LinkedHashMap<>();
 
-    private record Pending(List<MetricRow> metrics, List<LogRow> logs) { }
+    private record Pending(List<MetricRow> metrics, List<LogLine> logs) { }
 
     ObservabilityLoader(World world, Prometheus prometheus, Loki loki, Catalog catalog, WorldClock clock) {
         this.world = world;
@@ -71,7 +71,7 @@ class ObservabilityLoader {
             p.metrics().addAll(rows.metrics());
             p.metrics().sort(Comparator.comparing(MetricRow::ts));
             p.logs().addAll(rows.logs());
-            p.logs().sort(Comparator.comparing(LogRow::ts));
+            p.logs().sort(Comparator.comparing(LogLine::ts));
         }
         feed();
     }
@@ -81,7 +81,7 @@ class ObservabilityLoader {
         Instant now = clock.now();
         pending.forEach((realm, p) -> {
             push("Prometheus", p.metrics(), MetricRow::ts, now, batch -> prometheus.push(realm, batch, this::job));
-            push("Loki", p.logs(), LogRow::ts, now, batch -> loki.push(realm, batch));
+            push("Loki", p.logs(), LogLine::ts, now, batch -> loki.push(realm, batch));
         });
     }
 

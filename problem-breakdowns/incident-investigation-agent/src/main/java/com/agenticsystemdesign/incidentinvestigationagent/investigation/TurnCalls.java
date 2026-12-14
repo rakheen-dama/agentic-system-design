@@ -49,10 +49,14 @@ public final class TurnCalls {
         return List.of(done);
     }
 
-    /** How many of a turn's calls the model must repair, INVALID or REFUSED (they count toward the repair limit). */
-    public static int invalid(List<ToolOutcome> outcomes) {
-        return (int) outcomes.stream().filter(o -> o.status() == ToolOutcome.Status.INVALID
+    /**
+     * The repair count after a turn: each INVALID or REFUSED call adds one (the model must fix it); a turn without
+     * one starts the count again.
+     */
+    public static int repairs(int before, List<ToolOutcome> outcomes) {
+        int invalid = (int) outcomes.stream().filter(o -> o.status() == ToolOutcome.Status.INVALID
                 || o.status() == ToolOutcome.Status.REFUSED).count();
+        return invalid == 0 ? 0 : before + invalid;
     }
 
     private static ToolOutcome outcome(ToolCall call, Promise<ToolOutcome> read) {

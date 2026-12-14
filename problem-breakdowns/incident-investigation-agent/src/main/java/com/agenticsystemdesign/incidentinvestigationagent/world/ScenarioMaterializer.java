@@ -1,16 +1,16 @@
 package com.agenticsystemdesign.incidentinvestigationagent.world;
 
+import com.agenticsystemdesign.incidentinvestigationagent.sources.Change;
+import com.agenticsystemdesign.incidentinvestigationagent.sources.Commit;
+import com.agenticsystemdesign.incidentinvestigationagent.sources.ErrorEvent;
+import com.agenticsystemdesign.incidentinvestigationagent.sources.LogLine;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Scenario.ChangeSpec;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Scenario.CommitSpec;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Scenario.ErrorSpec;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Scenario.LogSpec;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Scenario.MetricSpec;
 import com.agenticsystemdesign.incidentinvestigationagent.world.Scenario.Step;
-import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.ChangeRow;
-import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.CommitRow;
-import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.ErrorRow;
 import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.FileRow;
-import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.LogRow;
 import com.agenticsystemdesign.incidentinvestigationagent.world.WorldRows.MetricRow;
 import java.time.Duration;
 import java.time.Instant;
@@ -45,7 +45,7 @@ public final class ScenarioMaterializer {
         for (int k = 0; k < s.metrics().size(); k++) {
             metrics.addAll(metric(s.metrics().get(k), alertAt, random(s, "metric", k)));
         }
-        List<ErrorRow> errors = new ArrayList<>();
+        List<ErrorEvent> errors = new ArrayList<>();
         for (int k = 0; k < s.errors().size(); k++) {
             errors.addAll(errors(s.errors().get(k), alertAt, random(s, "error", k)));
         }
@@ -93,20 +93,20 @@ public final class ScenarioMaterializer {
         return value;
     }
 
-    static List<ErrorRow> errors(ErrorSpec spec, Instant alertAt, Random random) {
+    static List<ErrorEvent> errors(ErrorSpec spec, Instant alertAt, Random random) {
         int count = (int) Math.round(spec.perMinute() * (spec.to() - spec.from()));
-        List<ErrorRow> rows = new ArrayList<>();
+        List<ErrorEvent> rows = new ArrayList<>();
         for (double minute : spread(count, spec.from(), spec.to(), random)) {
             String release = spec.newRelease() != null && minute >= spec.newRelease().at()
                     ? spec.newRelease().name() : spec.release();
-            rows.add(new ErrorRow(spec.project(), spec.fingerprint(), spec.exception(), spec.message(), spec.stack(),
+            rows.add(new ErrorEvent(spec.project(), spec.fingerprint(), spec.exception(), spec.message(), spec.stack(),
                     release, at(alertAt, minute)));
         }
         return rows;
     }
 
-    private static List<LogRow> logs(Scenario s, List<LogSpec> specs, String salt, Instant alertAt) {
-        List<LogRow> rows = new ArrayList<>();
+    private static List<LogLine> logs(Scenario s, List<LogSpec> specs, String salt, Instant alertAt) {
+        List<LogLine> rows = new ArrayList<>();
         for (int k = 0; k < specs.size(); k++) {
             LogSpec spec = specs.get(k);
             Random random = random(s, salt, k);
@@ -117,20 +117,20 @@ public final class ScenarioMaterializer {
                 for (var f : spec.fields().entrySet()) {
                     fields.put(f.getKey(), fill(f.getValue(), i + 1, random));
                 }
-                rows.add(new LogRow(spec.stream(), spec.level(), at(alertAt, minutes.get(i)),
+                rows.add(new LogLine(spec.stream(), spec.level(), at(alertAt, minutes.get(i)),
                         fill(template, i + 1, random), fields));
             }
         }
         return rows;
     }
 
-    private static List<ChangeRow> changes(List<ChangeSpec> specs, Instant alertAt) {
-        return specs.stream().map(c -> new ChangeRow(c.id(), c.kind(), c.service(), at(alertAt, c.at()), c.author(),
+    private static List<Change> changes(List<ChangeSpec> specs, Instant alertAt) {
+        return specs.stream().map(c -> new Change(c.id(), c.kind(), c.service(), at(alertAt, c.at()), c.author(),
                 c.summary(), c.ref(), c.before(), c.after())).toList();
     }
 
-    private static List<CommitRow> commits(List<CommitSpec> specs, Instant alertAt) {
-        return specs.stream().map(c -> new CommitRow(c.repo(), c.sha(), c.parent(), at(alertAt, c.at()),
+    private static List<Commit> commits(List<CommitSpec> specs, Instant alertAt) {
+        return specs.stream().map(c -> new Commit(c.repo(), c.sha(), c.parent(), at(alertAt, c.at()),
                 c.message(), c.diff())).toList();
     }
 
