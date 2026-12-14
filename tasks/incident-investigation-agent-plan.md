@@ -235,3 +235,24 @@ must not contain.
   H2) · **WP-D evals** (snapshot, replay, grader, comparison, case promotion, notes job; C13, C14) · **WP-O
   observability** (Prometheus + Loki compose, loader, `ObservabilitySources`; H4).
 - **WP-E integration** (main): merges, wiring, `demo.sh`, liveTest, live eval run, README, docs, CLAUDE.md.
+
+## 6. Research for WP-O (2026-12-14, from docs and source at the pinned tags)
+
+- **Prometheus `prom/prometheus:v3.17.0`**: ingest with OTLP JSON (no new dependency): flag `--web.enable-otlp-receiver`,
+  `POST /api/v1/otlp/v1/metrics`, `Content-Type: application/json` exactly (a charset parameter is a 400). Overriding
+  `command:` must repeat `--config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus`. Old samples
+  need `storage.tsdb.out_of_order_time_window: 3h` in the config (else "out of bounds" beyond newest-1h); >10 min in the
+  future is rejected. Use gauges without units (default translation adds `_total` / unit suffixes); data-point
+  attributes become labels, `service.name` → `job`. Add an `incident`/realm label so reloads don't mix. Query
+  `/api/v1/query_range` (start/end RFC3339 or unix s, step) → `data.result[].values [[s,"v"]]`. Ready: `/-/ready`.
+  Fallback: remote write 1.0 (hand-encoded protobuf + `org.xerial.snappy:snappy-java:1.1.10.12` block format; needs
+  `--enable-native-access=ALL-UNNAMED` on JDK 24+). Prefer OTLP.
+- **Loki `grafana/loki:3.7.11`**: bundled `/etc/loki/local-config.yaml` works (auth off, filesystem, tsdb v13); mount a
+  copy with `analytics.reporting_enabled: false`; image runs as uid 10001. Push `POST /loki/api/v1/push` JSON, ns
+  timestamps as strings. Gotcha: a line older than the stream's newest minus 1 h (`max_chunk_age`/2) is rejected:
+  push each stream oldest-first and keep its span < 1 h (or raise `ingester.max_chunk_age`). Same ts+line in a stream
+  is dropped silently. ~1-2k lines per request; back off on 429. Query `/loki/api/v1/query_range` (limit default 100,
+  max 5000; end exclusive; direction backward default); metric queries return matrix. `/ready` takes ~15 s.
+- **Slack**: `chat.postMessage` has no idempotency key; `metadata {event_type [A-Za-z0-9_-], event_payload}` is read
+  back with `conversations.replies?include_all_metadata=true` (returning it there is inferred; confirm against the real
+  API before claiming it). The fake Slack implements post-with-metadata + replies; README states the gap.
