@@ -1,8 +1,10 @@
 package com.agenticsystemdesign.personalassistant.conversation;
 
+import com.agenticsystemdesign.personalassistant.task.TaskMessage;
 import io.temporal.workflow.UpdateMethod;
 import io.temporal.workflow.WorkflowInterface;
 import io.temporal.workflow.WorkflowMethod;
+import java.util.List;
 
 /**
  * One per user ({@code conv-<user>}), on the user's cell queue: the single place the user's messages are saved and
@@ -26,8 +28,9 @@ public interface ConversationWorkflow {
     /**
      * What a conversation carries across continue-as-new.
      *
-     * @param pendingQuestionSeq seq of an open clarifying question, or 0
-     * @param candidateTaskIds   the tasks that question asked about
+     * @param queue            saved messages not routed yet, in seq order
+     * @param clarifying       the messages an open clarifying question is about (empty: no question open)
+     * @param candidateTaskIds the tasks that question asked about
      */
-    record ConversationState(long pendingQuestionSeq, java.util.List<String> candidateTaskIds) { }
+    record ConversationState(List<TaskMessage> queue, List<TaskMessage> clarifying, List<String> candidateTaskIds) { }
 }
