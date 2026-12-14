@@ -1,59 +1,78 @@
 package com.agenticsystemdesign.incidentinvestigationagent.intake;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
+import com.agenticsystemdesign.incidentinvestigationagent.gateway.ScriptedModel;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationStatus;
-import com.agenticsystemdesign.incidentinvestigationagent.sources.LogPage;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationWorkflow;
 import com.agenticsystemdesign.incidentinvestigationagent.support.IncidentTestSupport;
-import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
-import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
-/**
- * WP0's smoke test: the module runs end to end on the placeholders. WP-C's C1 test
- * ({@code aRetriedAlertStartsOneInvestigationAndARelatedAlertJoinsIt}) takes its place.
- */
+/** Intake: one investigation per alert id, and a related alert joins the investigation that is already open. */
 class AlertIntakeTest extends IncidentTestSupport {
 
     @Test
-    void aSignedAlertStartsOneInvestigationAndAnUnsignedOneIsRefused() throws Exception {
-        model.on(Role.LEAD).says("Checkout fails on payments timeouts.");
-        String alert = startIncident("checkout-timeout");
+    void aRetriedAlertStartsOneInvestigationAndARelatedAlertJoinsIt() throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        model.on(Role.LEAD).answers(r -> { // the checkout investigation stays open until the test lets it go
+            try {
+                release.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return ScriptedModel.text("Checkout fails on payments timeouts.");
+        });
+        String checkout = startIncident("checkout-timeout");
 
-        // The world holds the incident as of now: the errors began 6 minutes ago, the revert hasn't happened.
-        LogPage errors = sources.forRealm(Realm.live()).logs("checkout", null, "ERROR",
-                now().minus(Duration.ofHours(1)), now().plus(Duration.ofHours(1)), 5);
-        assertThat(errors.total()).isBetween(1_000L, 2_500L);
-        assertThat(errors.more()).isTrue();
-
+        // Signed over the raw bytes: a wrong signature is refused before anything is read.
         http().perform(post("/webhooks/alerts").contentType(MediaType.APPLICATION_JSON)
-                        .header(AlertSignature.HEADER, "sha256=00").content(alert))
+                        .header(AlertSignature.HEADER, "sha256=00").content(checkout))
                 .andExpect(status().isUnauthorized());
 
-        String investigation = postAlert(alert);
-        assertThat(postAlert(alert)).isEqualTo(investigation); // a retried webhook: the same investigation
+        // A retried webhook (the sender never saw the 202) gets the same investigation, 202 both times.
+        String inv = postAlert(checkout);
+        assertThat(postAlert(checkout)).isEqualTo(inv);
+        await().atMost(Duration.ofSeconds(20)).until(() -> model.received(Role.LEAD).size() == 1);
 
-        awaitStatus(investigation, InvestigationStatus.REPORTED);
-        // A reply without tools gets one nudge; the second (the empty script's) ends it as UNRESOLVED.
-        assertThat(jdbc.sql("select label from reports where investigation_id = :i")
-                .param("i", investigation).query(String.class).single()).isEqualTo("UNRESOLVED");
-        String alertId = alert.replaceAll(".*\"alert_id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
-        assertThat(jdbc.sql("select id from investigations where primary_alert_id = :a").param("a", alertId)
-                .query(String.class).list()).containsExactly(investigation);
-        // Two lead calls, each reserved before it was sent and settled after: nothing left reserved.
-        assertThat(model.received(Role.LEAD)).hasSize(2);
-        assertThat(jdbc.sql("""
-                        select reserved_usd = 0 and spent_usd > 0 and model_calls = 2 from budgets
-                        where investigation_id = :i""")
-                .param("i", investigation).query(Boolean.class).single()).isTrue();
-        assertThat(jdbc.sql("select outcome from model_calls where investigation_id = :i").param("i", investigation)
-                .query(String.class).list()).containsExactly("OK", "OK");
-        assertThat(jdbc.sql("select spent_usd from budgets where investigation_id = :i").param("i", investigation)
-                .query(BigDecimal.class).single()).isLessThan(new BigDecimal("0.001"));
+        // payments is one edge from checkout-api (checkout calls it): its alert during the investigation joins it.
+        String payments = alert("payments-latency", "payments", "Payments p99 latency above 2 s");
+        assertThat(postAlert(payments)).isEqualTo(inv);
+        assertThat(postAlert(payments)).as("a retried related alert").isEqualTo(inv);
+        assertThat(jdbc.sql("select count(*) from alerts where investigation_id = :i").param("i", inv)
+                .query(Integer.class).single()).isEqualTo(2);
+        InvestigationWorkflow workflow = client.newWorkflowStub(InvestigationWorkflow.class, inv);
+        await().atMost(Duration.ofSeconds(10)).until(() -> workflow.status().alerts() == 2);
+
+        // notifications has no edge to checkout-api: its alert opens its own investigation.
+        String other = postAlert(alert("notifications-bounces", "notifications", "Email bounce rate above 5 %"));
+        assertThat(other).isNotEqualTo(inv);
+
+        release.countDown();
+        awaitStatus(inv, InvestigationStatus.REPORTED);
+        awaitStatus(other, InvestigationStatus.REPORTED);
+        assertThat(workflow.status().alerts()).as("the retried signal counted once").isEqualTo(2);
+        assertThat(jdbc.sql("select primary_alert_id from investigations where id in (:a, :b) order by id")
+                .param("a", inv).param("b", other).query(String.class).list())
+                .hasSize(2).doesNotContain(alertId(payments));
+    }
+
+    /** An alert from the monitoring system, fired at the world's now (postAlert signs it). */
+    private String alert(String name, String service, String summary) {
+        return """
+                {"alert_id":"%s-%d","service":"%s","triggered_at":"%s","summary":"%s",\
+                "source_url":"https://alerts.marlow.example/%s","slack_channel":"#incidents"}"""
+                .formatted(name, now().getEpochSecond(), service, now(), summary, name);
+    }
+
+    private static String alertId(String alertJson) {
+        return alertJson.replaceAll(".*\"alert_id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
     }
 }

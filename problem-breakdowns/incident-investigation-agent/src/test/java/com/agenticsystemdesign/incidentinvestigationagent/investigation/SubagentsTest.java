@@ -70,10 +70,11 @@ class SubagentsTest extends IncidentTestSupport {
                         where l.investigation_id = :i and l.status = 'ESTABLISHED'""")
                 .param("i", inv).query(Integer.class).single()).isEqualTo(2);
 
-        // Every call, the lead's, both subagents' and the verifier's, was reserved on and charged to one budget row.
+        // Every call, the lead's, both subagents', the verifier's and the summarizer's (the report's prose), was
+        // reserved on and charged to one budget row.
         assertThat(jdbc.sql("select distinct author from model_calls where investigation_id = :i order by author")
                 .param("i", inv).query(String.class).list())
-                .containsExactly(inv + "-r1-l1", inv + "-r1-l2", "lead", "verifier-p1");
+                .containsExactly(inv + "-r1-l1", inv + "-r1-l2", "lead", "summarizer", "verifier-p1");
         Map<String, Object> budget = jdbc.sql("""
                         select b.model_calls = (select count(*) from model_calls m where m.investigation_id = b.investigation_id)
                                    as counted,
