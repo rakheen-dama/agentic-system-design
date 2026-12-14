@@ -330,4 +330,51 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     dry in tests. Use `.list()`.
   - `CREATE EXTENSION vector` needs a superuser (pgvector isn't a trusted extension): the provisioner connects to the
     new database as the control pool's superuser.
-- Next: `problem-breakdowns/incident-investigation-agent` (subagents, evidence tracking, synthetic incidents).
+- `problem-breakdowns/incident-investigation-agent`: Marlow Market (a fictional grocer) on call, alert to report,
+  through 14 components: HMAC-signed intake (alert id = PK, 202 only after saved + workflow started) with correlation
+  (same realm, open, 15-min window, one graph edge); sources per realm read as of its clock with a READ credential
+  (OPERATE only on the operator side), down = UNAVAILABLE; a Temporal workflow per investigation with soft (no new
+  leads) and hard limits (budget row CLOSED first, then cancel, INCOMPLETE report with no model call); metered gateway
+  (role -> model by profile, worst case reserved by conditional UPDATE, the call row is the reservation keyed by
+  `call_key`); catalog ids as a tool enum + a harness head start saved as evidence; deny-by-default read tools with log
+  grouping, a 600-token cap and declared truncation, source text in an unforgeable `<untrusted>` wrapper; append-only
+  evidence that every citation references by composite FK; typed findings (OBSERVED/SUSPECTED/RULED_OUT) as the state
+  record + compaction by masking with hysteresis; `delegate_leads` to parallel child workflows (≤3 x 2 rounds) under
+  one budget; `TimelineCheck` (onset from the alert's metric) + a clean-context model verifier, LIKELY only with
+  SUPPORTED and a passed timeline (FK + CHECK); a no-network Docker experiment on queue `sandbox`; responders' updates
+  (code-written initial assessment, summarizer only when findings grew, model-free heartbeat, a row before each post,
+  read back by Slack metadata); replay evals on snapshot realms cut at the cutoff, graded by code with Wilson
+  intervals; confirmations -> notes (FK) or CANDIDATE cases a reviewer approves. Models per role: profile `mixed`
+  (lead + verifier Claude Haiku 5.5, subagents/summarizer/notes `qwen3.5:4b`), `all-local`, `scripted`; this module
+  reads `AGENT_MODEL_PROFILE`, not `AGENT_MODEL_PROVIDER`. App on 127.0.0.1:8091 with a static Slack page; compose
+  project `asd-incident-investigation-agent` (Postgres 18.7 on 127.0.0.1:25439, Temporal dev server gRPC 27236, UI
+  28236; `AGENT_SOURCES=observability` adds Prometheus v3.17.0 on 29090 (OTLP JSON in, out-of-order window 3h) and Loki
+  3.7.11 on 23100 (JSON push), labelled per realm; evals always replay fake snapshots). Built as WP0 + two waves of
+  parallel work packages + integration. Main code 10.9k lines (plan ~8k; a simplification pass took 11.1k -> 10.8k,
+  review fixes added back). Tests: 14 core, 12 hardening (incl. a worker restart on the dev server and Prometheus +
+  Loki containers), 1 live. Findings worth reusing:
+  - One context budget for every role broke the first live run: the Haiku lead's first request was ~4.3k tokens (12
+    tool definitions ≈ 3,060 = 65 %), and after one turn of four parallel results the next call needed ~7.9k + 1k reply
+    > 8,192: a hard limit after 3 calls. The 8K is the Mac's limit for the *local* model, not the task's: budgets now
+    come per role from the model profile (Haiku 32,768 / 20,000 / 12,000 / 2,048; the 4B keeps 8K), checked at startup.
+    The service-id enum repeated in six tool schemas is the biggest single prefix cost (follow-up).
+  - Live 2026-12-14 (M1 Pro, mixed): liveTest LIKELY C-311 (correct), 5 calls, $0.0045, ~40 s. demo: checkout LIKELY
+    C-311, report ~27 s after the alert, $0.0032, lead cached input 7,029 of 10,165 tokens; red-herring partial (the
+    lead ruled out the bait deploy itself, but named orders-db, not inventory's C-402; verifier UNRESOLVED -> SUSPECTED);
+    injection LIKELY D-93 (correct), 0 operator actions, 0 refused calls. Haiku never delegated (2-6 lead calls).
+  - Size a hard-limit demo budget to one call of the lead's model: at $0.003 Haiku finished and the verifier's worst-case
+    reservation was refused (SUSPECTED, not INCOMPLETE); $0.0020 shows the limit.
+  - Every write keyed by the call (`call_key`) for evidence, findings, proposals and model calls: Temporal re-runs an
+    activity whose worker died after the insert committed. Close the budget before cancelling the work at a hard limit.
+  - Slack's `chat.postMessage` has no idempotency key: post with metadata carrying the update id and read the thread
+    back on retry (that real `conversations.replies` returns it is inferred from the docs). Escape `&`, `<`, `>` in model
+    and source text or it can form links and mentions.
+  - Prometheus OTLP needs `Content-Type: application/json` exactly and `out_of_order_time_window` for backfilled
+    history; Loki refuses a line older than its stream's newest minus an hour (push oldest first; a rerun of the same
+    scenario within the hour is refused) and drops an identical line at the same timestamp.
+  - Onset must come from the metric the alert fired on: `injection-logs` (notifications) has no error ratio at all.
+    Each demo incident needs its own realm, or incidents overlay each other's signals and changes.
+  - Claude's signed thinking blocks aren't kept in turns, so the Anthropic adapter turns thinking off after a tool
+    loop's first call.
+- Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
+  the layout.
