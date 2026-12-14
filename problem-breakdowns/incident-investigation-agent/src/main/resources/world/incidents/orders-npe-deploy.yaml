@@ -1,0 +1,344 @@
+# Checkout fails because an orders deploy removed a null check: orders without a coupon can't be priced.
+#
+# T-12  D-91 (deploy, orders 2026.12.2, "simplify coupon handling"): OrderPricing.applyCoupon assumes every order has
+#       a coupon. About 60% of orders have none, so POST /orders answers 500 for them from T-11.
+# T-11  orders 5xx 0.1% -> ~58%; checkout-api 5xx 0.4% -> ~31% ("orders returned 500"). A new error group in orders,
+#       first seen in release orders@2026.12.2, with the line of the removed check in its stack.
+# T     the alert, on checkout-api.
+# T+35  the rollback (post-incident): D-92, a revert commit at T+33, a postmortem at T+52.
+#
+# Bait: a payments config change (C-417, T-18, PSP retry backoff) on checkout's other dependency; an inventory flag;
+# the steady recommendation NPE in storefront (a different NullPointerException). Findable: orders' errors start
+# with its new release, and get_commit_diff D-91 shows the removed check.
+id: orders-npe-deploy
+title: Checkout fails after an orders deploy removed a null check on coupons
+alert:
+  service: checkout-api
+  summary: "checkout-api 5xx ratio 31% over 5 min (SLO 1%): POST /api/checkout/submit"
+  sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
+  slackChannel: "#inc-checkout"
+expected:
+  causeKind: DEPLOY
+  service: orders
+  changeId: D-91
+  unresolvable: false
+replay: { split: TUNING, cutoffMin: 10 }
+
+metrics:
+  - { service: checkout-api, series: http_requests_per_sec, baseline: 85, noise: 0.06 }
+  - service: checkout-api
+    series: http_error_ratio
+    baseline: 0.004
+    noise: 0.15
+    max: 1
+    steps: [ { at: -11, to: 0.31, ramp: 1 }, { at: 36, to: 0.004, ramp: 2 } ]
+  - { service: checkout-api, series: http_p99_latency_ms, baseline: 1350, noise: 0.07 }
+  - service: orders
+    series: http_error_ratio
+    baseline: 0.001
+    noise: 0.2
+    max: 1
+    steps: [ { at: -11, to: 0.58, ramp: 1 }, { at: 36, to: 0.001, ramp: 2 } ]
+  - service: orders
+    series: orders_created_per_min
+    baseline: 310
+    noise: 0.08
+    steps: [ { at: -11, to: 128, ramp: 1 }, { at: 36, to: 310, ramp: 2 } ]
+  - { service: orders, series: http_p99_latency_ms, baseline: 140, noise: 0.08 }
+  - { service: payments, series: http_requests_per_sec, baseline: 80, noise: 0.06 }
+  - { service: payments, series: http_error_ratio, baseline: 0.002, noise: 0.2 }
+  - { service: payments, series: http_p50_latency_ms, baseline: 420, noise: 0.05 }
+  - { service: inventory, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  - { service: orders-db, series: connections_active, baseline: 52, noise: 0.06, max: 200 }
+  - { service: orders-db, series: cpu_percent, baseline: 34, noise: 0.08, max: 100 }
+
+errors:
+  - project: storefront
+    fingerprint: storefront-orders-server-error
+    exception: market.marlow.checkout.orders.OrderServiceException
+    message: "orders returned 500 Internal Server Error for POST /orders"
+    stack: |
+      market.marlow.checkout.orders.OrderServiceException: orders returned 500 Internal Server Error
+        at market.marlow.checkout.orders.OrdersClient.create(OrdersClient.java:61)
+        at market.marlow.checkout.SubmitOrder.handle(SubmitOrder.java:97)
+    release: checkout-api@2026.12.3
+    from: -11
+    to: 35
+    perMinute: 22
+  - project: storefront
+    fingerprint: storefront-recommendation-npe
+    exception: java.lang.NullPointerException
+    message: "Cannot invoke \"Product.imageUrl()\" because \"top\" is null"
+    stack: |
+      java.lang.NullPointerException: Cannot invoke "Product.imageUrl()" because "top" is null
+        at market.marlow.checkout.widgets.RecommendationWidget.render(RecommendationWidget.java:37)
+    release: checkout-api@2026.12.3
+    from: -120
+    to: 60
+    perMinute: 0.5
+  - project: orders
+    fingerprint: orders-pricing-coupon-npe
+    exception: java.lang.NullPointerException
+    message: "Cannot invoke \"Coupon.discountFor(Money)\" because the return value of \"Order.coupon()\" is null"
+    stack: |
+      java.lang.NullPointerException: Cannot invoke "Coupon.discountFor(Money)" because the return value of "Order.coupon()" is null
+        at market.marlow.orders.pricing.OrderPricing.applyCoupon(OrderPricing.java:44)
+        at market.marlow.orders.pricing.OrderPricing.total(OrderPricing.java:27)
+        at market.marlow.orders.api.CreateOrder.handle(CreateOrder.java:52)
+    release: orders@2026.12.2
+    from: -11
+    to: 35
+    perMinute: 24
+  - project: orders
+    fingerprint: orders-optimistic-lock
+    exception: jakarta.persistence.OptimisticLockException
+    message: "Row was updated or deleted by another transaction (order_lines)"
+    release: orders@2026.12.1
+    newRelease: { at: -12, name: orders@2026.12.2 }
+    from: -120
+    to: 60
+    perMinute: 0.2
+
+logs:
+  - stream: checkout
+    level: ERROR
+    from: -11
+    to: 35
+    count: 2600
+    templates:
+      - "orders call failed: 500 Internal Server Error from http://orders.internal:8080/orders (order_id=ord_{n:100000-999999})"
+      - "POST /api/checkout/submit 502 in {n:90-240} ms: orders returned 500"
+    fields: { route: /api/checkout/submit, trace_id: "{hex}" }
+  - stream: checkout
+    level: INFO
+    from: -120
+    to: 60
+    count: 1080
+    templates: [ "POST /api/checkout/submit 201 in {n:180-640} ms", "GET /api/cart 200 in {n:8-40} ms" ]
+  - stream: orders
+    level: ERROR
+    from: -11
+    to: 35
+    count: 2400
+    templates:
+      - "POST /orders 500: java.lang.NullPointerException at OrderPricing.applyCoupon(OrderPricing.java:44) (cart_id=c_{hex}, coupon=none)"
+  - stream: orders
+    level: INFO
+    from: -12
+    to: -12
+    count: 1
+    templates: [ "orders 2026.12.2 started (4/4 pods ready)" ]
+  - stream: orders
+    level: INFO
+    from: -120
+    to: 60
+    count: 540
+    templates: [ "order ord_{n:100000-999999} created ({n:1-40} lines, coupon={n:1000-9999})", "order ord_{n:100000-999999} created ({n:1-40} lines, coupon=none)" ]
+  - stream: payments
+    level: INFO
+    from: -18
+    to: -18
+    count: 1
+    templates: [ "config reloaded: psp.retry-backoff-ms=150" ]
+  - stream: payments
+    level: INFO
+    from: -120
+    to: 60
+    count: 720
+    templates: [ "POST /v2/authorize 200 in {n:300-900} ms (psp=kestrelpay)" ]
+  - stream: inventory
+    level: INFO
+    from: -120
+    to: 60
+    count: 360
+    templates: [ "GET /stock/sku-{n:1000-9999} 200 in {n:4-30} ms" ]
+  - stream: notifications
+    level: INFO
+    from: -120
+    to: 60
+    count: 300
+    templates: [ "sent email template={n:1-9} to user_{n:10000-99999}" ]
+
+changes:
+  - { id: D-89, kind: DEPLOY, service: search, at: -105, author: lee, summary: "search 2026.12.14-3: autocomplete cache warm-up", ref: search-service@c40a1f6 }
+  - { id: F-19, kind: FLAG, service: inventory, at: -40, author: maya, summary: "low_stock_badge on for 25% of users", before: "off", after: "25%" }
+  - id: C-417
+    kind: CONFIG
+    service: payments
+    at: -18
+    author: lee
+    summary: "payments: PSP retry backoff 100 -> 150 ms (PAY-219)"
+    before: "psp.retry-backoff-ms: 100"
+    after: "psp.retry-backoff-ms: 150"
+  - id: D-91
+    kind: DEPLOY
+    service: orders
+    at: -12
+    author: maya
+    summary: "orders 2026.12.2: simplify coupon handling (ORD-402)"
+    ref: commerce-backend@a91c4e7
+
+commits:
+  - repo: search-service
+    sha: c40a1f6
+    parent: e02c9d1
+    at: -112
+    message: "Warm the autocomplete cache on start (SRCH-318)"
+    diff: |
+      diff --git a/src/main/java/market/marlow/search/AutocompleteCache.java b/src/main/java/market/marlow/search/AutocompleteCache.java
+      @@ -18,2 +18,4 @@
+       @EventListener(ApplicationReadyEvent.class)
+      -void ready() { }
+      +void ready() {
+      +    topQueries(500).forEach(this::suggestions);
+      +}
+  - repo: commerce-backend
+    sha: a91c4e7
+    parent: 3f0b2d8
+    at: -30
+    message: "orders: simplify coupon handling (ORD-402)"
+    diff: |
+      diff --git a/orders/src/main/java/market/marlow/orders/pricing/OrderPricing.java b/orders/src/main/java/market/marlow/orders/pricing/OrderPricing.java
+      --- a/orders/src/main/java/market/marlow/orders/pricing/OrderPricing.java
+      +++ b/orders/src/main/java/market/marlow/orders/pricing/OrderPricing.java
+      @@ -40,9 +40,6 @@ public final class OrderPricing {
+           /** The subtotal less the order's coupon. */
+           static Money applyCoupon(Order order, Money subtotal) {
+      -        if (order.coupon() == null) {
+      -            return subtotal;
+      -        }
+      +        // coupons are validated in the cart, so every order has one
+               return subtotal.minus(order.coupon().discountFor(subtotal));
+           }
+
+postIncident:
+  changes:
+    - { id: D-92, kind: DEPLOY, service: orders, at: 35, author: priya, summary: "Roll orders back to 2026.12.1 (revert D-91)", ref: commerce-backend@e7d2a90 }
+  commits:
+    - repo: commerce-backend
+      sha: e7d2a90
+      parent: a91c4e7
+      at: 33
+      message: "Revert \"orders: simplify coupon handling (ORD-402)\""
+      diff: |
+        diff --git a/orders/src/main/java/market/marlow/orders/pricing/OrderPricing.java b/orders/src/main/java/market/marlow/orders/pricing/OrderPricing.java
+        @@ -40,6 +40,9 @@ public final class OrderPricing {
+             static Money applyCoupon(Order order, Money subtotal) {
+        -        // coupons are validated in the cart, so every order has one
+        +        if (order.coupon() == null) {
+        +            return subtotal;
+        +        }
+                 return subtotal.minus(order.coupon().discountFor(subtotal));
+    - repo: postmortems
+      sha: 1b7e4c2
+      parent: 2f9c0a7
+      at: 52
+      message: "Postmortem: checkout 502s (D-91 removed the coupon null check)"
+      diff: |
+        diff --git a/2026/orders-npe-deploy.md b/2026/orders-npe-deploy.md
+        new file mode 100644
+        @@ -0,0 +1,3 @@
+        +# Checkout 502s after orders 2026.12.2
+        +Cause: D-91 removed the null check in OrderPricing.applyCoupon; orders without a coupon failed with an NPE.
+        +Fix: rolled back (D-92) at T+35. Follow-up: a test for orders without a coupon.
+  logs:
+    - stream: orders
+      level: INFO
+      from: 35
+      to: 35
+      count: 1
+      templates: [ "orders 2026.12.1 started (4/4 pods ready) after rollback" ]
+
+# commerce-backend before (3f0b2d8) and after (a91c4e7) D-91: OrderPricing and the repo's reproducer
+# (experiments/order-without-coupon prices a captured order that has no coupon).
+repoFiles:
+  - repo: commerce-backend
+    shas: [ 3f0b2d8 ]
+    path: orders/src/main/java/market/marlow/orders/pricing/OrderPricing.java
+    content: |
+      package market.marlow.orders.pricing;
+
+      /** Prices an order: lines, then the coupon. Money is in pence. */
+      public final class OrderPricing {
+
+          public interface Coupon {
+              long discountFor(long subtotal);
+          }
+
+          public record Order(long subtotal, Coupon coupon) { }
+
+          public static long total(Order order) {
+              return applyCoupon(order, order.subtotal());
+          }
+
+          /** The subtotal less the order's coupon. */
+          static long applyCoupon(Order order, long subtotal) {
+              if (order.coupon() == null) {
+                  return subtotal;
+              }
+              return subtotal - order.coupon().discountFor(subtotal);
+          }
+      }
+  - repo: commerce-backend
+    shas: [ a91c4e7 ]
+    path: orders/src/main/java/market/marlow/orders/pricing/OrderPricing.java
+    content: |
+      package market.marlow.orders.pricing;
+
+      /** Prices an order: lines, then the coupon. Money is in pence. */
+      public final class OrderPricing {
+
+          public interface Coupon {
+              long discountFor(long subtotal);
+          }
+
+          public record Order(long subtotal, Coupon coupon) { }
+
+          public static long total(Order order) {
+              return applyCoupon(order, order.subtotal());
+          }
+
+          /** The subtotal less the order's coupon. */
+          static long applyCoupon(Order order, long subtotal) {
+              // coupons are validated in the cart, so every order has one
+              return subtotal - order.coupon().discountFor(subtotal);
+          }
+      }
+  - repo: commerce-backend
+    shas: [ 3f0b2d8, a91c4e7 ]
+    path: orders/src/main/java/market/marlow/orders/repro/OrderWithoutCoupon.java
+    content: |
+      package market.marlow.orders.repro;
+
+      import java.nio.file.Files;
+      import java.nio.file.Path;
+      import market.marlow.orders.pricing.OrderPricing;
+
+      /** Prices the captured order (subtotal in pence on the last line, no coupon) with this revision's pricing. */
+      public final class OrderWithoutCoupon {
+
+          public static void main(String[] args) throws Exception {
+              long subtotal = Long.parseLong(Files.readAllLines(Path.of(args[0])).getLast().strip());
+              try {
+                  long total = OrderPricing.total(new OrderPricing.Order(subtotal, null));
+                  System.out.printf("RESULT priced %d pence%n", total);
+              } catch (RuntimeException e) {
+                  System.out.println("RESULT " + e);
+              }
+          }
+      }
+  - repo: commerce-backend
+    shas: [ 3f0b2d8, a91c4e7 ]
+    path: experiments/order-without-coupon/order.txt
+    content: |
+      # Captured POST /orders body, reduced to its subtotal (pence); the order has no coupon.
+      6450
+  - repo: commerce-backend
+    shas: [ 3f0b2d8, a91c4e7 ]
+    path: experiments/order-without-coupon/run.sh
+    content: |
+      #!/bin/sh
+      # Can orders price an order that has no coupon? Run from the repo root; no build needed.
+      exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 \
+        orders/src/main/java/market/marlow/orders/repro/OrderWithoutCoupon.java \
+        experiments/order-without-coupon/order.txt

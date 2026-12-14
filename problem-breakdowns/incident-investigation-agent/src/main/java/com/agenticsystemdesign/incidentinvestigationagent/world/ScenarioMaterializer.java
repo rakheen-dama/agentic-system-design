@@ -51,7 +51,8 @@ public final class ScenarioMaterializer {
         }
         return new WorldRows(metrics, errors, logs(s, s.logs(), "log", alertAt), changes(s.changes(), alertAt),
                 commits(s.commits(), alertAt),
-                s.repoFiles().stream().map(f -> new FileRow(f.repo(), f.sha(), f.path(), f.content())).toList());
+                s.repoFiles().stream().flatMap(f -> f.shas().stream()
+                        .map(sha -> new FileRow(f.repo(), sha, f.path(), f.content()))).toList());
     }
 
     /** What appears after the incident (fix commit, revert, postmortem): a snapshot cut before T+40 has none of it. */

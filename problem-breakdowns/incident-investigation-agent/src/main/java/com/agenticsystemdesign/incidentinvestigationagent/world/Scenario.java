@@ -9,10 +9,12 @@ import java.util.Map;
  * deterministically: the same scenario gives the same values relative to {@code T} in every realm.
  *
  * @param expected     the cause, for the evals' grader (code, not a judge)
+ * @param replay       how the evals replay it: its split and the snapshot's cutoff
  * @param postIncident what appears after the incident: the fix, the revert, the postmortem. A replay's snapshot is
  *                     cut before them
  */
-public record Scenario(String id, String title, AlertSpec alert, Expected expected, List<MetricSpec> metrics,
+public record Scenario(String id, String title, AlertSpec alert, Expected expected, Replay replay,
+                       List<MetricSpec> metrics,
                        List<ErrorSpec> errors, List<LogSpec> logs, List<ChangeSpec> changes,
                        List<CommitSpec> commits, List<RepoFileSpec> repoFiles, List<FaultSpec> faults,
                        PostIncident postIncident) {
@@ -33,6 +35,12 @@ public record Scenario(String id, String title, AlertSpec alert, Expected expect
 
     /** @param causeKind a {@code investigation.CauseKind} name (DEPLOY, CONFIG_CHANGE, ...) */
     public record Expected(String causeKind, String service, String changeId, boolean unresolvable) { }
+
+    /**
+     * @param split     TUNING (prompts and tools may be tuned on it) or HELD_OUT (scored only)
+     * @param cutoffMin the snapshot's clock, minutes after the alert: nothing later exists in the replay
+     */
+    public record Replay(String split, int cutoffMin) { }
 
     /**
      * A metric series sampled every 15 s from T-120 to T+60.
@@ -81,8 +89,8 @@ public record Scenario(String id, String title, AlertSpec alert, Expected expect
 
     public record CommitSpec(String repo, String sha, String parent, double at, String message, String diff) { }
 
-    /** A file at a revision (the sandbox's checkout). */
-    public record RepoFileSpec(String repo, String sha, String path, String content) { }
+    /** A file at one or more revisions (the sandbox's checkout): {@code shas} lists every revision that has it. */
+    public record RepoFileSpec(String repo, List<String> shas, String path, String content) { }
 
     /** A source that is down for this incident (e.g. the log store). */
     public record FaultSpec(String source, boolean down) { }

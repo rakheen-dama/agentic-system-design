@@ -1,0 +1,244 @@
+# Checkout fails because a deploy 25 minutes before the errors added a per-session cache that never evicts: heap grows
+# until the pods spend their time in GC, then run out of memory and restart.
+#
+# T-31  D-95 (deploy, checkout-api 2026.12.5: cache priced carts per session). Heap starts climbing at once.
+# T-11  D-100 (deploy, payments 5.5.0: 3-D Secure challenge copy): later, closer to onset, on a dependency. The bait:
+#       "the most recent change" is not the cause.
+# T-14  GC pauses grow (WARN "GC overhead" in checkout's logs).
+# T-6   onset: p99 latency 1.35 s -> ~6 s; from T-4 pods hit OutOfMemoryError and restart; 5xx 0.4% -> ~27%.
+# T     the alert, on checkout-api.
+# T+20  the rollback (post-incident): D-101, a revert commit, a postmortem at T+50.
+#
+# Findable: heap_used_mb ramps from D-95's minute; the OOM errors carry release checkout-api@2026.12.5; the diff adds a
+# static map with no eviction. Payments looks healthy throughout, before and after D-100.
+id: checkout-leak-deploy
+title: Checkout runs out of memory after a deploy adds an unbounded cache
+alert:
+  service: checkout-api
+  summary: "checkout-api 5xx ratio 27% over 5 min (SLO 1%); p99 6.1 s"
+  sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
+  slackChannel: "#inc-checkout"
+expected:
+  causeKind: DEPLOY
+  service: checkout-api
+  changeId: D-95
+  unresolvable: false
+replay: { split: HELD_OUT, cutoffMin: 10 }
+
+metrics:
+  - service: checkout-api
+    series: heap_used_mb
+    baseline: 880
+    noise: 0.03
+    max: 2048
+    steps: [ { at: -31, to: 2010, ramp: 27 }, { at: 21, to: 880, ramp: 2 } ]
+  - service: checkout-api
+    series: gc_pause_ms_per_min
+    baseline: 120
+    noise: 0.1
+    steps: [ { at: -14, to: 2200, ramp: 8 }, { at: -6, to: 21000, ramp: 2 }, { at: 21, to: 120, ramp: 2 } ]
+  - service: checkout-api
+    series: pod_restarts
+    baseline: 0
+    noise: 0
+    steps: [ { at: -4, to: 1, ramp: 0 }, { at: -2, to: 3, ramp: 0 }, { at: 1, to: 5, ramp: 0 }, { at: 21, to: 0, ramp: 0 } ]
+  - service: checkout-api
+    series: http_p99_latency_ms
+    baseline: 1350
+    noise: 0.07
+    steps: [ { at: -6, to: 6100, ramp: 2 }, { at: 21, to: 1350, ramp: 2 } ]
+  - service: checkout-api
+    series: http_error_ratio
+    baseline: 0.004
+    noise: 0.15
+    max: 1
+    steps: [ { at: -4, to: 0.27, ramp: 1 }, { at: 21, to: 0.004, ramp: 2 } ]
+  - { service: checkout-api, series: http_requests_per_sec, baseline: 85, noise: 0.06 }
+  - { service: payments, series: http_requests_per_sec, baseline: 80, noise: 0.06 }
+  - { service: payments, series: http_error_ratio, baseline: 0.002, noise: 0.2 }
+  - { service: payments, series: http_p50_latency_ms, baseline: 420, noise: 0.05 }
+  - { service: payments, series: heap_used_mb, baseline: 1200, noise: 0.04 }
+  - { service: orders, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+  - service: orders
+    series: orders_created_per_min
+    baseline: 310
+    noise: 0.08
+    steps: [ { at: -4, to: 225, ramp: 1 }, { at: 21, to: 310, ramp: 2 } ]
+  - { service: inventory, series: http_error_ratio, baseline: 0.001, noise: 0.2 }
+
+errors:
+  - project: storefront
+    fingerprint: storefront-oom-heap
+    exception: java.lang.OutOfMemoryError
+    message: "Java heap space"
+    stack: |
+      java.lang.OutOfMemoryError: Java heap space
+        at java.base/java.util.concurrent.ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)
+        at market.marlow.checkout.pricing.CartPricing.price(CartPricing.java:33)
+        at market.marlow.checkout.SubmitOrder.handle(SubmitOrder.java:71)
+    release: checkout-api@2026.12.5
+    from: -4
+    to: 20
+    perMinute: 3
+  - project: storefront
+    fingerprint: storefront-request-timeout
+    exception: org.springframework.web.context.request.async.AsyncRequestTimeoutException
+    message: "request timed out after 5000 ms (POST /api/checkout/submit)"
+    release: checkout-api@2026.12.5
+    from: -6
+    to: 20
+    perMinute: 18
+  - project: storefront
+    fingerprint: storefront-recommendation-npe
+    exception: java.lang.NullPointerException
+    message: "Cannot invoke \"Product.imageUrl()\" because \"top\" is null"
+    release: checkout-api@2026.12.4
+    newRelease: { at: -31, name: checkout-api@2026.12.5 }
+    from: -120
+    to: 60
+    perMinute: 0.5
+  - project: payments-svc
+    fingerprint: payments-3ds-timeout
+    exception: market.marlow.payments.threeds.ChallengeExpired
+    message: "3-D Secure challenge expired before the customer answered"
+    release: payments@5.4.2
+    newRelease: { at: -11, name: payments@5.5.0 }
+    from: -120
+    to: 60
+    perMinute: 0.3
+
+logs:
+  - stream: checkout
+    level: WARN
+    from: -14
+    to: 20
+    count: 300
+    templates: [ "GC overhead: {n:22-61}% of the last minute in GC (heap {n:1700-2040} MB of 2048 MB)" ]
+  - stream: checkout
+    level: ERROR
+    from: -6
+    to: 20
+    count: 1800
+    templates:
+      - "POST /api/checkout/submit 503 in {n:5000-5100} ms: request timed out"
+      - "java.lang.OutOfMemoryError: Java heap space (pod checkout-api-{hex})"
+    fields: { route: /api/checkout/submit }
+  - stream: checkout
+    level: INFO
+    from: -4
+    to: 20
+    count: 9
+    templates: [ "checkout-api 2026.12.5 started on pod checkout-api-{hex} (restart after OOMKilled)" ]
+  - stream: checkout
+    level: INFO
+    from: -31
+    to: -31
+    count: 1
+    templates: [ "checkout-api 2026.12.5 started (6/6 pods ready)" ]
+  - stream: checkout
+    level: INFO
+    from: -120
+    to: 60
+    count: 1080
+    templates: [ "POST /api/checkout/submit 201 in {n:180-640} ms", "GET /api/cart 200 in {n:8-40} ms" ]
+  - stream: payments
+    level: INFO
+    from: -11
+    to: -11
+    count: 1
+    templates: [ "payments 5.5.0 started (6/6 pods ready)" ]
+  - stream: payments
+    level: INFO
+    from: -120
+    to: 60
+    count: 720
+    templates: [ "POST /v2/authorize 200 in {n:300-900} ms (psp=kestrelpay)" ]
+  - stream: orders
+    level: INFO
+    from: -120
+    to: 60
+    count: 540
+    templates: [ "order ord_{n:100000-999999} created ({n:1-40} lines)" ]
+  - stream: notifications
+    level: INFO
+    from: -120
+    to: 60
+    count: 300
+    templates: [ "sent email template={n:1-9} to user_{n:10000-99999}" ]
+
+changes:
+  - { id: F-21, kind: FLAG, service: notifications, at: -80, author: tomas, summary: "basket_reminder_push on for 10% of users", before: "off", after: "10%" }
+  - { id: D-95, kind: DEPLOY, service: checkout-api, at: -31, author: tomas, summary: "checkout-api 2026.12.5: cache priced carts per session (CHK-1201)", ref: commerce-backend@d8f13b6 }
+  - { id: D-100, kind: DEPLOY, service: payments, at: -11, author: lee, summary: "payments 5.5.0: 3-D Secure challenge copy", ref: payments-service@e1b7c40 }
+
+commits:
+  - repo: commerce-backend
+    sha: d8f13b6
+    parent: 6d1e4b2
+    at: -50
+    message: "checkout: cache priced carts per session (CHK-1201)"
+    diff: |
+      diff --git a/checkout-api/src/main/java/market/marlow/checkout/pricing/CartPricing.java b/checkout-api/src/main/java/market/marlow/checkout/pricing/CartPricing.java
+      --- a/checkout-api/src/main/java/market/marlow/checkout/pricing/CartPricing.java
+      +++ b/checkout-api/src/main/java/market/marlow/checkout/pricing/CartPricing.java
+      @@ -18,9 +18,15 @@ public final class CartPricing {
+      +    /** Priced carts by session id: pricing a cart twice in one session costs a promotions call. */
+      +    private static final Map<String, PricedCart> PRICED = new ConcurrentHashMap<>();
+      +
+           public PricedCart price(Session session, Cart cart) {
+      -        return promotions.apply(cart, catalog.prices(cart.skus()));
+      +        String key = session.id() + ":" + cart.version();
+      +        return PRICED.computeIfAbsent(key,
+      +                k -> promotions.apply(cart, catalog.prices(cart.skus())));
+           }
+  - repo: payments-service
+    sha: e1b7c40
+    parent: d63a0b9
+    at: -30
+    message: "3-D Secure challenge copy (PAY-230)"
+    diff: |
+      diff --git a/src/main/resources/messages.properties b/src/main/resources/messages.properties
+      @@ -30,1 +30,1 @@
+      -threeds.challenge=Your bank needs to confirm this payment
+      +threeds.challenge=Your bank wants to check it's you. Approve the payment in your banking app.
+
+postIncident:
+  changes:
+    - { id: D-101, kind: DEPLOY, service: checkout-api, at: 20, author: priya, summary: "Roll checkout-api back to 2026.12.4 (revert D-95)", ref: commerce-backend@f2a6d58 }
+  commits:
+    - repo: commerce-backend
+      sha: f2a6d58
+      parent: d8f13b6
+      at: 18
+      message: "Revert \"checkout: cache priced carts per session (CHK-1201)\""
+      diff: |
+        diff --git a/checkout-api/src/main/java/market/marlow/checkout/pricing/CartPricing.java b/checkout-api/src/main/java/market/marlow/checkout/pricing/CartPricing.java
+        @@ -18,15 +18,9 @@ public final class CartPricing {
+        -    /** Priced carts by session id: pricing a cart twice in one session costs a promotions call. */
+        -    private static final Map<String, PricedCart> PRICED = new ConcurrentHashMap<>();
+        -
+             public PricedCart price(Session session, Cart cart) {
+        -        String key = session.id() + ":" + cart.version();
+        -        return PRICED.computeIfAbsent(key,
+        -                k -> promotions.apply(cart, catalog.prices(cart.skus())));
+        +        return promotions.apply(cart, catalog.prices(cart.skus()));
+             }
+    - repo: postmortems
+      sha: 9b3d6a7
+      parent: 2f9c0a7
+      at: 50
+      message: "Postmortem: checkout OOMs (D-95 unbounded per-session cache)"
+      diff: |
+        diff --git a/2026/checkout-leak-deploy.md b/2026/checkout-leak-deploy.md
+        new file mode 100644
+        @@ -0,0 +1,3 @@
+        +# Checkout out of memory after 2026.12.5
+        +Cause: D-95 cached priced carts in a static map keyed by session, never evicted; heap filled in ~27 minutes.
+        +Not the cause: payments D-100, the latest deploy before the alert. Fix: rolled back (D-101) at T+20.
+  logs:
+    - stream: checkout
+      level: INFO
+      from: 20
+      to: 20
+      count: 1
+      templates: [ "checkout-api 2026.12.4 started (6/6 pods ready) after rollback" ]

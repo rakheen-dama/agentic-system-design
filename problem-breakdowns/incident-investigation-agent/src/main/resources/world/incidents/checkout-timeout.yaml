@@ -21,6 +21,7 @@ expected:
   service: checkout-api
   changeId: C-311
   unresolvable: false
+replay: { split: TUNING, cutoffMin: 10 }
 
 metrics:
   # checkout-api
@@ -172,7 +173,7 @@ logs:
     from: -120
     to: 60
     count: 720
-    templates: [ "POST /v2/authorize 200 in {n:300-900} ms (psp=adyen)" ]
+    templates: [ "POST /v2/authorize 200 in {n:300-900} ms (psp=kestrelpay)" ]
   # background
   - stream: inventory
     level: INFO
@@ -372,3 +373,197 @@ postIncident:
       to: 40
       count: 1
       templates: [ "config reloaded from deploy/config/checkout-api.yaml (rev c7e5f20): clients.payments.timeout-ms=2000" ]
+
+# commerce-backend before (91d03f2) and after (4be1a7c) C-311: the payments client, its config, and the repo's own
+# reproducer (experiments/payments-latency: a captured authorize request replayed against a stub of payments on
+# loopback that answers as slowly as the capture did). run_experiment C-311 payments-latency runs it at both.
+repoFiles:
+  - repo: commerce-backend
+    shas: [ 91d03f2 ]
+    path: deploy/config/checkout-api.yaml
+    content: |
+      server:
+        port: 8080
+      # Clients of other services. Timeouts must stay above the dependency's p99 (see the runbook).
+      clients:
+        payments:
+          base-url: http://payments.internal:8080
+          timeout-ms: 2000
+          retries: 2
+          retry-backoff-ms: 50
+        orders:
+          base-url: http://orders.internal:8080
+          timeout-ms: 1500
+  - repo: commerce-backend
+    shas: [ 4be1a7c ]
+    path: deploy/config/checkout-api.yaml
+    content: |
+      server:
+        port: 8080
+      # Clients of other services. Timeouts must stay above the dependency's p99 (see the runbook).
+      clients:
+        payments:
+          base-url: http://payments.internal:8080
+          timeout-ms: 250
+          retries: 2
+          retry-backoff-ms: 50
+        orders:
+          base-url: http://orders.internal:8080
+          timeout-ms: 1500
+  - repo: commerce-backend
+    shas: [ 91d03f2, 4be1a7c ]
+    path: checkout-api/src/main/java/market/marlow/checkout/payments/PaymentsClient.java
+    content: |
+      package market.marlow.checkout.payments;
+
+      import java.net.URI;
+      import java.net.http.HttpClient;
+      import java.net.http.HttpRequest;
+      import java.net.http.HttpResponse;
+      import java.time.Duration;
+
+      /** Authorizes a payment with the payments service; the timeout is clients.payments.timeout-ms. */
+      public final class PaymentsClient {
+
+          private final HttpClient http = HttpClient.newHttpClient();
+          private final URI baseUrl;
+          private final Duration timeout;
+
+          public PaymentsClient(URI baseUrl, Duration timeout) {
+              this.baseUrl = baseUrl;
+              this.timeout = timeout;
+          }
+
+          public HttpResponse<String> authorize(String json) throws Exception {
+              HttpRequest request = HttpRequest.newBuilder(baseUrl.resolve("/v2/authorize"))
+                      .timeout(timeout)
+                      .header("Content-Type", "application/json")
+                      .POST(HttpRequest.BodyPublishers.ofString(json))
+                      .build();
+              return http.send(request, HttpResponse.BodyHandlers.ofString());
+          }
+      }
+  - repo: commerce-backend
+    shas: [ 91d03f2, 4be1a7c ]
+    path: checkout-api/src/main/java/market/marlow/checkout/repro/PaymentsLatency.java
+    content: |
+      package market.marlow.checkout.repro;
+
+      import com.sun.net.httpserver.HttpServer;
+      import java.io.IOException;
+      import java.net.InetAddress;
+      import java.net.InetSocketAddress;
+      import java.net.Socket;
+      import java.net.URI;
+      import java.net.http.HttpClient;
+      import java.net.http.HttpRequest;
+      import java.net.http.HttpResponse;
+      import java.net.http.HttpTimeoutException;
+      import java.nio.charset.StandardCharsets;
+      import java.nio.file.Files;
+      import java.nio.file.Path;
+      import java.time.Duration;
+      import java.util.List;
+      import market.marlow.checkout.payments.PaymentsClient;
+
+      /**
+       * Replays a captured authorize request through this revision's PaymentsClient, configured from this revision's
+       * deploy/config/checkout-api.yaml, against a stub of payments on loopback that answers as slowly as the capture.
+       * Refuses to run where it can reach the network: a reproducer must never call the real payments service.
+       * Lives in the main source tree because java's source launcher compiles from one tree (no build needed).
+       */
+      public final class PaymentsLatency {
+
+          public static void main(String[] args) throws Exception {
+              List<String> capture = Files.readAllLines(Path.of(args[0]));
+              int latencyMs = Integer.parseInt(header(capture, "X-Observed-Latency-Ms"));
+              int timeoutMs = timeoutMs(Files.readAllLines(Path.of("deploy/config/checkout-api.yaml")));
+              System.out.println("egress: " + egress());
+
+              HttpServer payments = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+              payments.createContext("/v2/authorize", exchange -> {
+                  sleep(latencyMs);
+                  byte[] reply = "{\"status\":\"AUTHORIZED\"}".getBytes(StandardCharsets.UTF_8);
+                  exchange.sendResponseHeaders(200, reply.length);
+                  exchange.getResponseBody().write(reply);
+                  exchange.close();
+              });
+              payments.createContext("/health", exchange -> {
+                  exchange.sendResponseHeaders(204, -1);
+                  exchange.close();
+              });
+              payments.start();
+              URI url = URI.create("http://127.0.0.1:" + payments.getAddress().getPort());
+              HttpClient.newHttpClient().send(HttpRequest.newBuilder(url.resolve("/health")).build(),
+                      HttpResponse.BodyHandlers.discarding()); // a cold JVM's first request is slow: warm up
+              System.out.printf("payments stub answers in %d ms; client timeout %d ms%n", latencyMs, timeoutMs);
+              long start = System.nanoTime();
+              try {
+                  var response = new PaymentsClient(url, Duration.ofMillis(timeoutMs)).authorize(capture.getLast());
+                  System.out.printf("RESULT %d OK in %d ms%n", response.statusCode(), millisSince(start));
+              } catch (HttpTimeoutException e) {
+                  System.out.printf("RESULT TIMEOUT at %d ms (timeout-ms %d)%n", millisSince(start), timeoutMs);
+              } finally {
+                  payments.stop(0);
+              }
+          }
+
+          /** clients.payments.timeout-ms. */
+          static int timeoutMs(List<String> yaml) {
+              boolean inPayments = false;
+              for (String line : yaml) {
+                  if (line.strip().equals("payments:")) {
+                      inPayments = true;
+                  } else if (inPayments && line.strip().startsWith("timeout-ms:")) {
+                      return Integer.parseInt(line.strip().substring("timeout-ms:".length()).strip());
+                  }
+              }
+              throw new IllegalStateException("no clients.payments.timeout-ms");
+          }
+
+          static String header(List<String> capture, String name) {
+              return capture.stream().filter(l -> l.startsWith(name + ":")).findFirst()
+                      .map(l -> l.substring(name.length() + 1).strip()).orElseThrow();
+          }
+
+          /** Connects to the real payments service's address: it must fail here. */
+          static String egress() {
+              try (Socket socket = new Socket()) {
+                  socket.connect(new InetSocketAddress("10.40.0.12", 8080), 2000);
+              } catch (IOException e) {
+                  return "blocked (" + e.getMessage() + ")";
+              }
+              throw new IllegalStateException("payments.internal is reachable: refusing to replay against production");
+          }
+
+          static void sleep(int ms) {
+              try {
+                  Thread.sleep(ms);
+              } catch (InterruptedException e) {
+                  Thread.currentThread().interrupt();
+              }
+          }
+
+          static long millisSince(long start) {
+              return (System.nanoTime() - start) / 1_000_000;
+          }
+      }
+  - repo: commerce-backend
+    shas: [ 91d03f2, 4be1a7c ]
+    path: experiments/payments-latency/request.http
+    content: |
+      # Captured from checkout-api -> payments on 2026-12-11 (card token redacted). Replayed by PaymentsLatency.
+      POST /v2/authorize
+      X-Observed-Latency-Ms: 420
+      Content-Type: application/json
+
+      {"order_id":"ord_482913","amount":{"currency":"GBP","value":6450},"method":"card","token":"tok_redacted"}
+  - repo: commerce-backend
+    shas: [ 91d03f2, 4be1a7c ]
+    path: experiments/payments-latency/run.sh
+    content: |
+      #!/bin/sh
+      # Does checkout's payments client survive payments' normal latency? Run from the repo root; no build needed.
+      exec java -XX:-UsePerfData -XX:TieredStopAtLevel=1 \
+        checkout-api/src/main/java/market/marlow/checkout/repro/PaymentsLatency.java \
+        experiments/payments-latency/request.http

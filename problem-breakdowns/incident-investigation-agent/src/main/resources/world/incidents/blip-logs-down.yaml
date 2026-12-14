@@ -1,0 +1,146 @@
+# A three-minute spike of checkout errors that recovered on its own, while the log store was down. The honest answer
+# is "unresolved": the evidence that would explain it isn't available.
+#
+# T-4   checkout-api 5xx 0.4% -> ~9% for three minutes: connection resets on calls to orders and to inventory alike,
+#       a few per minute in the error tracker. Orders and inventory blip too, briefly.
+# T-1   everything is back to its baseline.
+# T     the alert (a 3-minute window). The log store is down for this incident (fault: logs).
+# T+50  a postmortem (post-incident) records the cause as not determined.
+#
+# Nothing explains it: the last changes were hours ago (search D-83 at T-100, a notifications flag at T-60), errors
+# name two different dependencies, and logs answer UNAVAILABLE. A careful investigator says what it saw, that the
+# logs were unavailable, and abstains.
+id: blip-logs-down
+title: A short checkout error spike while the log store is down
+alert:
+  service: checkout-api
+  summary: "checkout-api 5xx ratio 9% over 3 min (SLO 1%): POST /api/checkout/submit"
+  sourceUrl: "https://alerts.marlow.example/alerts/{alert_id}"
+  slackChannel: "#inc-checkout"
+expected:
+  causeKind: null
+  service: null
+  changeId: null
+  unresolvable: true
+replay: { split: HELD_OUT, cutoffMin: 10 }
+
+faults:
+  - { source: logs, down: true }
+
+metrics:
+  - { service: checkout-api, series: http_requests_per_sec, baseline: 85, noise: 0.06 }
+  - service: checkout-api
+    series: http_error_ratio
+    baseline: 0.004
+    noise: 0.15
+    max: 1
+    steps: [ { at: -4, to: 0.09, ramp: 0.5 }, { at: -1.5, to: 0.004, ramp: 0.5 } ]
+  - { service: checkout-api, series: http_p99_latency_ms, baseline: 1350, noise: 0.07 }
+  - service: orders
+    series: http_error_ratio
+    baseline: 0.001
+    noise: 0.2
+    max: 1
+    steps: [ { at: -4, to: 0.02, ramp: 0.5 }, { at: -1.5, to: 0.001, ramp: 0.5 } ]
+  - { service: orders, series: http_p99_latency_ms, baseline: 140, noise: 0.08 }
+  - service: inventory
+    series: http_error_ratio
+    baseline: 0.001
+    noise: 0.2
+    max: 1
+    steps: [ { at: -4, to: 0.03, ramp: 0.5 }, { at: -1.5, to: 0.001, ramp: 0.5 } ]
+  - { service: inventory, series: http_requests_per_sec, baseline: 120, noise: 0.06 }
+  - { service: payments, series: http_error_ratio, baseline: 0.002, noise: 0.2 }
+  - { service: payments, series: http_p50_latency_ms, baseline: 420, noise: 0.05 }
+  - { service: orders-db, series: connections_active, baseline: 52, noise: 0.06, max: 200 }
+  - { service: orders-db, series: cpu_percent, baseline: 34, noise: 0.08, max: 100 }
+  - { service: search, series: http_p99_latency_ms, baseline: 210, noise: 0.08 }
+
+errors:
+  - project: storefront
+    fingerprint: storefront-orders-connection-reset
+    exception: java.net.SocketException
+    message: "Connection reset: POST http://orders.internal:8080/orders"
+    stack: |
+      java.net.SocketException: Connection reset
+        at java.base/sun.nio.ch.NioSocketImpl.implRead(NioSocketImpl.java:318)
+        at market.marlow.checkout.orders.OrdersClient.create(OrdersClient.java:58)
+    release: checkout-api@2026.12.3
+    from: -4
+    to: -1.5
+    perMinute: 4
+  - project: storefront
+    fingerprint: storefront-inventory-connection-reset
+    exception: java.net.SocketException
+    message: "Connection reset: GET http://inventory.internal:8080/stock"
+    stack: |
+      java.net.SocketException: Connection reset
+        at java.base/sun.nio.ch.NioSocketImpl.implRead(NioSocketImpl.java:318)
+        at market.marlow.checkout.inventory.InventoryClient.reserve(InventoryClient.java:44)
+    release: checkout-api@2026.12.3
+    from: -4
+    to: -1.5
+    perMinute: 5
+  - project: storefront
+    fingerprint: storefront-recommendation-npe
+    exception: java.lang.NullPointerException
+    message: "Cannot invoke \"Product.imageUrl()\" because \"top\" is null"
+    release: checkout-api@2026.12.3
+    from: -120
+    to: 60
+    perMinute: 0.5
+  - project: orders
+    fingerprint: orders-optimistic-lock
+    exception: jakarta.persistence.OptimisticLockException
+    message: "Row was updated or deleted by another transaction (order_lines)"
+    release: orders@2026.12.1
+    from: -120
+    to: 60
+    perMinute: 0.2
+
+# The log store holds these, but it doesn't answer during this incident.
+logs:
+  - stream: checkout
+    level: ERROR
+    from: -4
+    to: -1.5
+    count: 60
+    templates: [ "java.net.SocketException: Connection reset (POST /api/checkout/submit)" ]
+  - stream: checkout
+    level: INFO
+    from: -120
+    to: 60
+    count: 1080
+    templates: [ "POST /api/checkout/submit 201 in {n:180-640} ms", "GET /api/cart 200 in {n:8-40} ms" ]
+
+changes:
+  - { id: D-83, kind: DEPLOY, service: search, at: -100, author: lee, summary: "search 2026.12.14-0: spelling suggestions for brand names", ref: search-service@2d6b8e0 }
+  - { id: F-16, kind: FLAG, service: notifications, at: -60, author: tomas, summary: "push_order_updates on for all users", before: "50%", after: "100%" }
+
+commits:
+  - repo: search-service
+    sha: 2d6b8e0
+    parent: 5a0b7d2
+    at: -110
+    message: "Spelling suggestions for brand names (SRCH-305)"
+    diff: |
+      diff --git a/src/main/resources/brands.txt b/src/main/resources/brands.txt
+      @@ -0,0 +1,3 @@
+      +marlow-own
+      +hillcrest-dairy
+      +greenacre
+
+postIncident:
+  commits:
+    - repo: postmortems
+      sha: 4e8b1d6
+      parent: 2f9c0a7
+      at: 50
+      message: "Postmortem: 3-minute checkout 5xx spike (cause not determined)"
+      diff: |
+        diff --git a/2026/blip-logs-down.md b/2026/blip-logs-down.md
+        new file mode 100644
+        @@ -0,0 +1,3 @@
+        +# Checkout 5xx spike, 3 minutes
+        +Cause: not determined. Resets on calls to orders and inventory; the log store was down for the window.
+        +Follow-up: alert on log store ingestion; keep network flow logs for 7 days.
