@@ -65,6 +65,8 @@ public class TaskWorkflowImpl implements TaskWorkflow {
     private int step;
     private String status = "STARTING";
     private String waitingOn;
+    /** The calls of the current step: on a failure, each gets a result. */
+    private List<Call> stepCalls = List.of();
     private TaskActivities.Limits limits;
     private LoopGuard guard;
 
@@ -89,15 +91,35 @@ public class TaskWorkflowImpl implements TaskWorkflow {
         TaskActivities.Begin begin = records.begin(taskId);
         limits = begin.limits();
         taken.addAll(begin.takenSeqs());
-        if (!hasNewMessage()) {
-            return; // a delivery the task already took (a retried signal-with-start): nothing to do
+        // One task run per pass. A message that arrives just as a run ends starts the next run here; none at all
+        // means a delivery the task already took (a retried signal-with-start).
+        for (int pass = 0; hasNewMessage(); pass++) {
+            run = records.startRun(taskId, Workflow.getInfo().getRunId() + "/" + pass);
+            step = 0;
+            guard = new LoopGuard(limits.maxSteps(), limits.runTimeoutMillis(), limits.repairLimit());
+            try {
+                loop();
+            } catch (ActivityFailure failure) {
+                stopAfterFailure();
+                return;
+            }
         }
-        run = records.startRun(taskId, Workflow.getInfo().getRunId());
-        guard = new LoopGuard(limits.maxSteps(), limits.runTimeoutMillis(), limits.repairLimit());
+    }
+
+    /**
+     * An activity gave up. Best effort, so the next run starts clean: void what waits on the user, give every call of
+     * the step a result (a call that has one keeps it), and tell the user rather than leave the task RUNNING.
+     */
+    private void stopAfterFailure() {
         try {
-            loop();
-        } catch (ActivityFailure failure) {
-            end(Stop.FAILED); // an activity gave up: tell the user rather than leave the task RUNNING
+            if (!waiting.isEmpty()) {
+                records.takeMessages(taskId, run, List.of(), List.copyOf(waiting.values()));
+                waiting.clear();
+            }
+            notRun(stepCalls, "Not run: the run stopped.");
+            end(Stop.FAILED);
+        } catch (ActivityFailure again) {
+            // Nothing more the workflow can do: the task row says RUNNING until the user writes again.
         }
     }
 
@@ -116,6 +138,7 @@ public class TaskWorkflowImpl implements TaskWorkflow {
             var request = new StepRequest(taskId, run, step, notes);
             Step out = timed(() -> agent.step(request));
             notes = List.of();
+            stepCalls = out.calls();
             switch (out.stop()) {
                 case "BUDGET", "CONTEXT", "MODEL_DOWN" -> {
                     end(Stop.valueOf(out.stop()));
@@ -137,10 +160,7 @@ public class TaskWorkflowImpl implements TaskWorkflow {
                 }
                 records.finish(taskId, run, step, TaskStatus.DONE.name(), null);
                 status = TaskStatus.DONE.name();
-                if (!hasNewMessage()) {
-                    return;
-                }
-                continue;
+                return;
             }
             if (hasNewMessage()) {
                 notRun(out.calls(), NEW_MESSAGE);

@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -70,11 +71,16 @@ public final class PageView {
     public static Page read(String url, String html) {
         Document doc = Jsoup.parse(html, url);
         List<FormElement> formElements = doc.forms();
-        List<Form> forms = formElements.stream().map(f -> new Form(
-                f.attr("method").isBlank() ? "GET" : f.attr("method").toUpperCase(Locale.ROOT),
-                f.hasAttr("action") ? f.absUrl("action") : url,
-                f.formData().stream().collect(Collectors.toMap(kv -> kv.key(), kv -> kv.value(), (a, b) -> b,
-                        LinkedHashMap::new)))).toList();
+        List<Form> forms = formElements.stream().map(f -> {
+            // A submit button's name and value go only with the click on it (submit), never as a default.
+            Set<String> buttons = f.elements().stream().filter(PageView::isButton).map(b -> b.attr("name"))
+                    .collect(Collectors.toSet());
+            return new Form(f.attr("method").isBlank() ? "GET" : f.attr("method").toUpperCase(Locale.ROOT),
+                    f.hasAttr("action") ? f.absUrl("action") : url,
+                    f.formData().stream().filter(kv -> !buttons.contains(kv.key()))
+                            .collect(Collectors.toMap(kv -> kv.key(), kv -> kv.value(), (a, b) -> b,
+                                    LinkedHashMap::new)));
+        }).toList();
 
         List<Element> elements = new ArrayList<>();
         for (var e : doc.select("a[href], input, select, textarea, button")) {
@@ -89,9 +95,10 @@ public final class PageView {
             int n = elements.size() + 1;
             if (e.is("a")) {
                 elements.add(new Element(n, "link", e.text(), e.absUrl("href"), null, null, null, List.of(), -1));
-            } else if (e.is("button") || type.equals("submit")) {
+            } else if (isButton(e)) {
                 String text = e.is("button") ? e.text() : e.attr("value");
-                elements.add(new Element(n, "button", text, null, null, null, null, List.of(), formIndex));
+                elements.add(new Element(n, "button", text, null, e.attr("name").isEmpty() ? null : e.attr("name"),
+                        "submit", e.attr("value"), List.of(), formIndex));
             } else if (e.is("select")) {
                 List<String> options = e.select("option").eachAttr("value");
                 var selected = e.selectFirst("option[selected]");
@@ -124,6 +131,9 @@ public final class PageView {
         }
         Form form = page.forms().get(button.form());
         Map<String, String> fields = new LinkedHashMap<>(form.fields());
+        if (button.name() != null) {
+            fields.put(button.name(), button.value()); // the clicked button, as a browser sends it
+        }
         for (Element e : page.elements()) {
             if (e.form() == button.form() && e.name() != null && typed.containsKey(Integer.toString(e.n()))) {
                 fields.put(e.name(), typed.get(Integer.toString(e.n())));
@@ -136,6 +146,12 @@ public final class PageView {
                 : form.action();
         return WebRequest.get(base + "?" + fields.entrySet().stream()
                 .map(f -> encode(f.getKey()) + "=" + encode(f.getValue())).collect(Collectors.joining("&")));
+    }
+
+    private static boolean isButton(org.jsoup.nodes.Element e) {
+        String type = e.attr("type").toLowerCase(Locale.ROOT);
+        return (e.is("button") && !type.equals("button") && !type.equals("reset")) || (e.is("input")
+                && type.equals("submit"));
     }
 
     private static String encode(String s) {
