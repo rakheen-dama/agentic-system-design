@@ -67,6 +67,9 @@ public final class ProfileRules {
         if (!saidByUser(p.evidence(), userMessages)) {
             return new Outcome(Verdict.REFUSED, key, value, p.evidence(), "the user never said this");
         }
+        if (!quoteNamesValue(p.evidence(), value)) {
+            return new Outcome(Verdict.REFUSED, key, value, p.evidence(), "the quote doesn't say this value");
+        }
         if (p.change() != Change.LASTING) {
             return new Outcome(Verdict.NOTE, key, value, p.evidence(), "temporary");
         }
@@ -95,6 +98,18 @@ public final class ProfileRules {
     public static boolean saidByUser(String evidence, List<String> userMessages) {
         String quote = normalise(evidence == null ? "" : evidence.replaceAll("^[\\s\"'“”]+|[\\s\"'“”.!?,]+$", ""));
         return !quote.isEmpty() && userMessages.stream().anyMatch(m -> normalise(m).contains(quote));
+    }
+
+    /**
+     * The quote backs this value: every word of three letters or more in the value is in the quote ("Boston" in "We
+     * moved to Boston"), or a short value appears whole. A true quote with someone else's value ("I moved" for Paris)
+     * backs nothing.
+     */
+    public static boolean quoteNamesValue(String evidence, String value) {
+        String quote = normalise(evidence == null ? "" : evidence);
+        List<String> words = java.util.Arrays.stream(normalise(value).split("[^\\p{L}\\p{N}]+"))
+                .filter(w -> w.length() >= 3).toList();
+        return words.isEmpty() ? quote.contains(normalise(value)) : words.stream().allMatch(quote::contains);
     }
 
     /** One profile line as the context shows it ({@code key: value}). */

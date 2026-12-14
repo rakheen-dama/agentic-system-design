@@ -50,4 +50,13 @@ class MemoryRulesHardeningTest {
         assertThat(ForgetFilter.names("Pine", "home_address", "14 Pine Street")).isTrue();
         assertThat(ForgetFilter.names("pin", "home_address", "14 Pine Street")).isFalse(); // whole words only
     }
+
+    /** Review fix: a true quote backs only the value it names. */
+    @Test
+    void aTrueQuoteBacksOnlyTheValueItNames() {
+        assertThat(ProfileRules.quoteNamesValue("We moved to Boston last month", "Boston")).isTrue();
+        assertThat(ProfileRules.quoteNamesValue("I moved last month", "Paris")).isFalse();
+        assertThat(ProfileRules.quoteNamesValue("my partner Rui", "Rui Costa")).isFalse();
+        assertThat(ProfileRules.quoteNamesValue("we're a party of 2", "2")).isTrue();
+    }
 }

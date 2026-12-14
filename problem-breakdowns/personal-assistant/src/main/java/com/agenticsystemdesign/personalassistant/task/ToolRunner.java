@@ -56,11 +56,11 @@ class ToolRunner {
                         .freeBusy(text(a, "person"), time(a, "start"), time(a, "end")).stream()
                         .map(b -> "busy " + b.start() + " to " + b.end()).toList(), text(a, "person")
                         + " is free for the whole time."));
-                case Tools.SEARCH_MEMORY -> ToolResult.ok(lines(memory.get()
+                case Tools.SEARCH_MEMORY -> ToolResult.ok(Untrusted.wrap("notes", Map.of(), lines(memory.get()
                         .search(text(a, "query"), date(a, "from"), date(a, "to"), searchK).stream()
                         .map(n -> (n.happenedOn() == null ? "" : n.happenedOn() + " ") + n.title() + ": "
                                 + n.excerpt() + (n.sourceTaskId() == null ? "" : " (task " + n.sourceTaskId() + ")"))
-                        .toList(), "No notes match."));
+                        .toList(), "No notes match.")));
                 case Tools.SEND_EMAIL -> ToolResult.proposed(cell.broker().propose(new ActionProposal(taskId, callId,
                         ActionKind.SEND_EMAIL, Map.of("to", text(a, "to"), "subject", text(a, "subject"),
                         "body", text(a, "body")))));

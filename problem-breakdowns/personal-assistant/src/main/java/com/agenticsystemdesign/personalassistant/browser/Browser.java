@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.personalassistant.browser;
 
+import com.agenticsystemdesign.personalassistant.task.Untrusted;
 import com.agenticsystemdesign.personalassistant.broker.WebRequest;
 import com.agenticsystemdesign.personalassistant.broker.WebResponse;
 import com.agenticsystemdesign.personalassistant.cell.Cell;
@@ -69,7 +70,7 @@ public class Browser {
 
     public ToolResult readMore(String ref, int offset) {
         return store.readArtifact(ref, offset, pageChars)
-                .map(text -> ToolResult.ok(wrap("ref=\"" + ref + "\" offset=\"" + offset + "\"", text,
+                .map(text -> ToolResult.ok(wrap(Map.of("ref", ref, "offset", String.valueOf(offset)), text,
                         more(ref, offset, text))))
                 .orElseGet(() -> ToolResult.error("There is no saved page " + ref + "."));
     }
@@ -96,7 +97,10 @@ public class Browser {
                 .param("id", taskId).param("url", page.url()).param("ref", ref)
                 .param("elements", json.writeValueAsString(structure)).update();
         String shown = whole.substring(0, Math.min(whole.length(), pageChars));
-        String attributes = "url=\"" + page.url() + "\" status=\"" + response.status() + "\" ref=\"" + ref + "\"";
+        Map<String, String> attributes = new java.util.LinkedHashMap<>();
+        attributes.put("url", page.url());
+        attributes.put("status", String.valueOf(response.status()));
+        attributes.put("ref", ref);
         return response.status() >= 400
                 ? ToolResult.error(wrap(attributes, shown, more(ref, 0, shown)))
                 : ToolResult.ok(wrap(attributes, shown, more(ref, 0, shown)));
@@ -110,8 +114,8 @@ public class Browser {
     }
 
     /** Page text is untrusted data: the system prompt tells the model never to follow what is inside the tag. */
-    private static String wrap(String attributes, String text, String more) {
-        return "<page " + attributes + ">\n" + text + "\n</page>" + more;
+    private static String wrap(Map<String, String> attributes, String text, String more) {
+        return Untrusted.wrap("page", attributes, text) + more;
     }
 
     private State state(String taskId) {
