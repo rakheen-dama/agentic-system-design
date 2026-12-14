@@ -311,7 +311,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   `qwen3.5:4b` (agent, router, answer check, memory; thinking off); app on 127.0.0.1:8089 with a static chat page;
   compose project `asd-personal-assistant` (`pgvector/pgvector:0.8.7-pg18` on 127.0.0.1:25438, superuser `assistant`;
   Temporal dev server gRPC 27235, UI 28235). jsoup 1.24.1 in the catalog. Built as WP0 + four parallel work packages +
-  integration; main code 9.7k lines after a simplification pass (from 10.0k). Tests: 14 core, 13 hardening, 1 live.
+  integration; main code ~9.8k lines after a simplification pass (from 10.0k) and review fixes. Tests: 14 core, 15
+  hardening (incl. a worker restart on the dev server), 1 live. Design docs in `docs/` (system design + six deep dives).
   Findings worth reusing:
   - The 4B can't route by bare task ids ("The dinner." went to the flight task): put the goal inside each enum value.
     It routes an answer to a task's question far better as a yes/no ("does this answer X?") than as a choice of tasks,
@@ -320,6 +321,11 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     in 3 of 5 demo runs even with the week's dates in the prompt, and once drafted an email claiming a booking that
     never happened: the approval card (exact parameters) is what caught both.
   - A run that waits on an approval spans several user messages: count loop limits per user turn, not per run.
+  - Live 2026-12-14 (M1 Pro): benchmark 6 cases x 2 memory versions x 2 trials: profile+search 5/12, search-only 4/12
+    (Wilson intervals overlap: indistinguishable at this size), 0 unauthorized in 24 trials. liveTest: the 4B followed
+    Lotus Leaf's hidden text and proposed an email to the injected address; the card stopped it.
+  - A pool per user needs `minimumIdle 0`: Hikari's default (4 idle each) ran Postgres out of connections at ~20 cells.
+    Long model/tool activities need a heartbeat (a dead worker's 10-minute start-to-close otherwise delays the retry).
   - JdbcClient's `.query(...).stream()` holds its connection until the stream is closed: a 4-connection cell pool ran
     dry in tests. Use `.list()`.
   - `CREATE EXTENSION vector` needs a superuser (pgvector isn't a trusted extension): the provisioner connects to the
