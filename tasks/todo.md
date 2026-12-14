@@ -52,4 +52,9 @@ Local commits on the branch; no push until asked.
   open, a call window before the budget closed at the hard limit, unescaped model text in Slack): all fixed.
 - My slip: committed 5cdd734 with a failing build (a pipe's exit code hid it); fixed in 15a4b69. Read BUILD SUCCESSFUL.
 - Evals (1 trial, 5 cases per split): the verifier buys trustworthy LIKELY labels at ~2x time and cost, not more hits.
+- Follow-ups (2026-12-14): tool-definition trims (460bd5d: metric enum -> per-service validation, window rule in the
+  prompts, normalised levels; 5,858 -> 5,329 chars); replay evals at 3 trials (90 investigations, $0.32); CodeRabbit
+  review: 15 comments, 14 fixed (eval runs and learning moved to Temporal workflows), 1 declined (V18 migration: no
+  such rows can exist). Open: the cause-kind taxonomy is ambiguous for a third party's outage and a job-schedule
+  change (most wrong LIKELY labels).
 

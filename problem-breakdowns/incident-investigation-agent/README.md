@@ -482,13 +482,14 @@ What the numbers say:
   named DEPENDENCY_FAILURE on payments in every Haiku run, and the verifier supported it three times; the case expects
   EXTERNAL. Graded as partial (right service, wrong kind). Either the case or the `cause_kind` descriptions should say
   which applies to a third party's outage; until then, read LIKELY precision with that case in mind. `orders-db-disk`
-  accounts for the other two (right service, wrong kind).
+  accounts for the other two (right service, wrong kind). The same ambiguity shows in the red herring: one verified run named `JOB inventory C-402`, the right change
+  under the kind of what it changed (a batch job's schedule), and was graded partial.
 - **Haiku never abstains; the 4B does.** On `blip-logs-down` every Haiku run named a cause (the verifier kept them all
   at SUSPECTED); the 4B said UNRESOLVED in 2 of 3. With 3 trials of one case, that is a pattern, not a rate.
 - **The 4B lead is slower and gives up more often.** Recall 0.47 / 0.42 at ~2 minutes per report (Haiku: 15-27 s),
   about twice the model calls; its LIKELY labels were right 6 of 8 times. On held-out cases it is measurably below the
   Haiku lead.
-- **The red herring is half-solved.** The bait deploy was never reported, but the true two-hop cause (inventory's
+- **The red herring is half-solved.** The bait deploy D-88 was never named in any version, but the true two-hop cause (inventory's
   C-402) was named in 2 of 3 verified runs, 1 of 3 unverified, 0 of 3 all-local.
 
 #### Earlier 1-trial runs (before the tool-definition trims)
