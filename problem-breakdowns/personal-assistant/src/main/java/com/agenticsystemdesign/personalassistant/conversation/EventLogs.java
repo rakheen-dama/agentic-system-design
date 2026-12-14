@@ -17,6 +17,6 @@ public class EventLogs {
     }
 
     public EventLog of(Cell cell) {
-        return new JdbcEventLog(cell, live, json);
+        return new EventLog(cell, live, json);
     }
 }

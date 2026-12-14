@@ -18,14 +18,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Demo controls, not part of the product: role REVIEWER, and only with dev tokens on (404 otherwise).
- * <ul>
- *   <li>{@code POST /demo/faults}: makes the world misbehave (a lost response, "my bookings" down, a lagging sent
- *       folder); {@code DELETE} puts it back;</li>
- *   <li>{@code GET /demo/isolation?as=jordan&database=user_maya}: asks Postgres to log in to a database as a user's
- *       role, and shows its answer;</li>
- *   <li>{@code GET /demo/world/{userId}}: what the providers hold for a user (bookings, sent mail, calendar).</li>
- * </ul>
+ * Demo controls, not part of the product: role REVIEWER, and only with dev tokens on (404 otherwise). Faults make the
+ * world misbehave; isolation asks Postgres to log in to a database as a user's role ({@code ?as=jordan&database=
+ * user_maya}); world shows what the providers hold for a user.
  */
 @RestController
 @ConditionalOnBooleanProperty("agent.identity.dev-tokens")

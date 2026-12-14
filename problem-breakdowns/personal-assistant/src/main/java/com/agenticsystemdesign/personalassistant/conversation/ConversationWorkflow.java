@@ -6,10 +6,7 @@ import io.temporal.workflow.WorkflowInterface;
 import io.temporal.workflow.WorkflowMethod;
 import java.util.List;
 
-/**
- * One per user ({@code conv-<user>}), on the user's cell queue: the single place the user's messages are saved and
- * routed to a task (WP-B). Started by the first message (Update-with-start).
- */
+/** One per user ({@code conv-<user>}), on the user's cell queue. Started by the first message (Update-with-start). */
 @WorkflowInterface
 public interface ConversationWorkflow {
 

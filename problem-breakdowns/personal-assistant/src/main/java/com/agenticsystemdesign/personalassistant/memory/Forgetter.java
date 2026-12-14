@@ -1,7 +1,7 @@
 package com.agenticsystemdesign.personalassistant.memory;
 
 import com.agenticsystemdesign.personalassistant.cell.Cell;
-import com.agenticsystemdesign.personalassistant.memory.JdbcMemory.Fact;
+import com.agenticsystemdesign.personalassistant.memory.Memory.Fact;
 import com.agenticsystemdesign.personalassistant.memory.MemoryWorkflow.ForgetResult;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,7 +21,7 @@ import java.util.Map;
  * </ul>
  * One transaction, run in the memory workflow's queue, so no job can read before it and write after it.
  */
-record Forgetter(Cell cell, JdbcMemory memory, Embedder embedder, double similarity) {
+record Forgetter(Cell cell, Memory memory, Embedder embedder, double similarity) {
 
     ForgetResult forget(String what) {
         float[] request = embedder.passage(what);
@@ -41,7 +41,7 @@ record Forgetter(Cell cell, JdbcMemory memory, Embedder embedder, double similar
                     removed.add("profile history: " + f.key() + " = " + f.value());
                 }
             }
-            for (JdbcMemory.Note n : memory.notesMatching(what, request, similarity)) {
+            for (Memory.Note n : memory.notesMatching(what, request, similarity)) {
                 memory.forgetNote(n.noteId());
                 removed.add("note: " + n.title());
             }

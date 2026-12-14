@@ -13,13 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The user's channel for decisions: the only way an action gets approved. The user is the verified token's
  * {@code sub}, never something the agent (or the request body) says; {@link UserDecisions} carries the decision out.
- * <ul>
- *   <li>{@code GET /approvals}: open cards (awaiting approval, or UNKNOWN);</li>
- *   <li>{@code GET /approvals/{id}};</li>
- *   <li>{@code POST /approvals/{id} {approve, bindingHash}}: 409 if the action moved on or changed; the same
- *       decision repeated is answered again (and logged once), so a client may retry;</li>
- *   <li>{@code POST /approvals/{id}/resolve {happened}}: settles an UNKNOWN action.</li>
- * </ul>
+ * A decision is 409 if the action moved on or changed; the same decision repeated is answered again (and logged
+ * once), so a client may retry.
  */
 @RestController
 @RequestMapping("/approvals")

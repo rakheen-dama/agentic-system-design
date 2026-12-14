@@ -6,8 +6,6 @@ import com.agenticsystemdesign.personalassistant.task.StoredMessage;
 import com.agenticsystemdesign.personalassistant.task.Task;
 import com.agenticsystemdesign.personalassistant.task.TaskStore;
 import com.agenticsystemdesign.personalassistant.task.TaskStores;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -74,12 +72,12 @@ public class FeedbackReview {
                         insert into feedback (user_id, task_id, rating, comment) values (:u, :t, :r, :c)
                         returning *""")
                 .param("u", userId).param("t", taskId).param("r", rating.name()).param("c", comment)
-                .query(this::feedback).single();
+                .query(Feedback.class).single();
     }
 
     public List<Feedback> list(Status status) {
         return jdbc.sql("select * from feedback where cast(:s as text) is null or status = :s order by feedback_id")
-                .param("s", status == null ? null : status.name()).query(this::feedback).list();
+                .param("s", status == null ? null : status.name()).query(Feedback.class).list();
     }
 
     public Review review(long feedbackId) {
@@ -90,9 +88,7 @@ public class FeedbackReview {
                         select step, call_id, tool, status, latency_ms, detail from tool_calls
                         where user_id = :u and task_id = :t order by id""")
                 .param("u", f.userId()).param("t", f.taskId())
-                .query((rs, n) -> new ToolCallRow(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getLong(5), rs.getString(6)))
-                .list();
+                .query(ToolCallRow.class).list();
         return new Review(f, goal, store.history(f.taskId()), trace);
     }
 
@@ -129,7 +125,7 @@ public class FeedbackReview {
         Optional<Feedback> moved = jdbc.sql("update feedback set status = :to, reviewer = :r"
                         + " where feedback_id = :id and status = :from " + andWhere + " returning *")
                 .param("to", to.name()).param("r", reviewer).param("id", feedbackId).param("from", from.name())
-                .query(this::feedback).optional();
+                .query(Feedback.class).optional();
         return moved.orElseThrow(() -> new ReviewConflictException("feedback " + feedbackId + " is "
                 + get(feedbackId).status() + (to == Status.CONFIRMED ? " (only a NEW thumbs-down is confirmed)"
                 : "; it must be " + from + " to become " + to)));
@@ -137,13 +133,7 @@ public class FeedbackReview {
 
     private Feedback get(long feedbackId) {
         return jdbc.sql("select * from feedback where feedback_id = :id").param("id", feedbackId)
-                .query(this::feedback).optional()
+                .query(Feedback.class).optional()
                 .orElseThrow(() -> new NoSuchElementException("no feedback " + feedbackId));
-    }
-
-    private Feedback feedback(ResultSet rs, int n) throws SQLException {
-        return new Feedback(rs.getLong("feedback_id"), rs.getString("user_id"), rs.getString("task_id"),
-                Rating.valueOf(rs.getString("rating")), rs.getString("comment"), Status.valueOf(rs.getString("status")),
-                rs.getString("reviewer"), rs.getTimestamp("created_at").toInstant());
     }
 }

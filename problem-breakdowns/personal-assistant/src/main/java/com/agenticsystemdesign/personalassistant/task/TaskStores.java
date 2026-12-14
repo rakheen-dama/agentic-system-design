@@ -15,6 +15,6 @@ public class TaskStores {
     }
 
     public TaskStore of(Cell cell) {
-        return new JdbcTaskStore(cell, json);
+        return new TaskStore(cell, json);
     }
 }

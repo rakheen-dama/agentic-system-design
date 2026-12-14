@@ -9,9 +9,7 @@ import java.util.List;
  */
 public interface CellComponent {
 
-    default List<Class<?>> workflowTypes() {
-        return List.of();
-    }
+    List<Class<?>> workflowTypes();
 
     /** Activity implementations bound to this cell (its database, its broker session). */
     List<Object> activitiesFor(Cell cell);

@@ -14,7 +14,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import tools.jackson.databind.JsonNode;
 
@@ -28,10 +27,10 @@ class ToolRunner {
 
     private final Cell cell;
     private final Browser browser;
-    private final Supplier<Memory> memory;
+    private final Memory memory;
     private final int searchK;
 
-    ToolRunner(Cell cell, Browser browser, Supplier<Memory> memory, int searchK) {
+    ToolRunner(Cell cell, Browser browser, Memory memory, int searchK) {
         this.cell = cell;
         this.browser = browser;
         this.memory = memory;
@@ -56,7 +55,7 @@ class ToolRunner {
                         .freeBusy(text(a, "person"), time(a, "start"), time(a, "end")).stream()
                         .map(b -> "busy " + b.start() + " to " + b.end()).toList(), text(a, "person")
                         + " is free for the whole time."));
-                case Tools.SEARCH_MEMORY -> ToolResult.ok(Untrusted.wrap("notes", Map.of(), lines(memory.get()
+                case Tools.SEARCH_MEMORY -> ToolResult.ok(Untrusted.wrap("notes", Map.of(), lines(memory
                         .search(text(a, "query"), date(a, "from"), date(a, "to"), searchK).stream()
                         .map(n -> (n.happenedOn() == null ? "" : n.happenedOn() + " ") + n.title() + ": "
                                 + n.excerpt() + (n.sourceTaskId() == null ? "" : " (task " + n.sourceTaskId() + ")"))

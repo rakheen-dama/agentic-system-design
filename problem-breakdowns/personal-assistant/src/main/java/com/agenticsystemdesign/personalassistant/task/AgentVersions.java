@@ -27,8 +27,4 @@ public class AgentVersions {
     public void assign(String userId, AgentVersion version) {
         assigned.put(userId, version);
     }
-
-    public AgentVersion configured() {
-        return configured;
-    }
 }

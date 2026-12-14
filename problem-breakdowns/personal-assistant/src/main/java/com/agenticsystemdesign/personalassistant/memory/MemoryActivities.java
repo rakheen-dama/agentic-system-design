@@ -4,8 +4,8 @@ import io.temporal.activity.ActivityInterface;
 import java.util.List;
 
 /**
- * The memory workflow's activities, built per cell ({@link MemoryComponent}): they hold that user's database only.
- * Both are safe to retry: a job finds its {@code memory_jobs} row, a forget finds nothing left to remove.
+ * The memory workflow's activities, built per cell: they hold that user's database only. Both are safe to retry: a
+ * job finds its {@code memory_jobs} row, a forget finds nothing left to remove.
  */
 @ActivityInterface(namePrefix = "Memory")
 public interface MemoryActivities {

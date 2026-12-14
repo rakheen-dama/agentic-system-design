@@ -22,10 +22,8 @@ import com.agenticsystemdesign.personalassistant.gateway.ModelUnavailableExcepti
 import com.agenticsystemdesign.personalassistant.gateway.ScriptedModel;
 import com.agenticsystemdesign.personalassistant.gateway.ToolCall;
 import com.agenticsystemdesign.personalassistant.memory.Memory;
-import com.agenticsystemdesign.personalassistant.memory.MemoryWorkflow;
+import com.agenticsystemdesign.personalassistant.memory.MemoryCommands;
 import com.agenticsystemdesign.personalassistant.trace.TraceLog;
-import io.temporal.client.WorkflowClient;
-import io.temporal.client.WorkflowOptions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -38,17 +36,17 @@ class TaskActivitiesImpl implements TaskActivities {
 
     /** What the loop needs from the app, shared by every cell. */
     record Shared(AgentProperties props, ModelGateway gateway, BudgetLedger budgets, LiveStream live,
-                  AgentVersions versions, TraceLog trace, WorkflowClient client, JsonMapper json,
+                  AgentVersions versions, TraceLog trace, MemoryCommands memoryJobs, JsonMapper json,
                   Supplier<java.time.LocalDate> today) { }
 
     private final Cell cell;
     private final Shared app;
     private final TaskStore store;
     private final EventLog log;
-    private final Supplier<Memory> memory;
+    private final Memory memory;
     private final ToolRunner tools;
 
-    TaskActivitiesImpl(Cell cell, Shared app, TaskStore store, EventLog log, Supplier<Memory> memory,
+    TaskActivitiesImpl(Cell cell, Shared app, TaskStore store, EventLog log, Memory memory,
                        ToolRunner tools) {
         this.cell = cell;
         this.app = app;
@@ -61,12 +59,8 @@ class TaskActivitiesImpl implements TaskActivities {
     @Override
     public Begin begin(String taskId) {
         var t = app.props().task();
-        List<Long> taken = cell.jdbc().sql("""
-                        select cast(substring(dedupe_key from 5) as bigint) from task_messages
-                        where task_id = :id and dedupe_key like 'msg:%'""")
-                .param("id", taskId).query(Long.class).list();
         return new Begin(new Limits(t.maxSteps(), t.runTimeout().toMillis(), t.repairLimit(),
-                t.approvalWait().toMillis()), taken);
+                t.approvalWait().toMillis()), store.takenSeqs(taskId));
     }
 
     @Override
@@ -94,16 +88,15 @@ class TaskActivitiesImpl implements TaskActivities {
     @Override
     public Step step(StepRequest r) {
         String key = "r%d/s%d".formatted(r.run(), r.step());
-        Optional<Message> saved = saved(r.taskId(), key + "/reply");
+        Optional<Message> saved = store.saved(r.taskId(), key + "/reply");
         if (saved.isPresent()) {
             return reply(r.taskId(), key, saved.get());
         }
         Task task = store.find(r.taskId()).orElseThrow();
         AgentVersion version = app.versions().forUser(cell.userId());
-        Memory mem = memory.get();
         var context = ContextAssembler.assemble(new ContextAssembler.Inputs(app.today().get(),
-                version.memoryMode() == Mode.PROFILE_AND_SEARCH ? mem.profile() : List.of(),
-                version.preloadNotes() > 0 ? mem.search(task.goal(), null, null, version.preloadNotes()) : List.of(),
+                version.memoryMode() == Mode.PROFILE_AND_SEARCH ? memory.profile() : List.of(),
+                version.preloadNotes() > 0 ? memory.search(task.goal(), null, null, version.preloadNotes()) : List.of(),
                 store.history(r.taskId()), r.notes(), app.props().context().historyTokens()));
         String budget = "task-" + r.taskId();
         app.budgets().open(budget, app.props().task().budgetUsd());
@@ -128,7 +121,7 @@ class TaskActivitiesImpl implements TaskActivities {
         for (int i = 0; i < response.toolCalls().size(); i++) {
             ToolCall c = response.toolCalls().get(i);
             String id = c.id() == null || c.id().isBlank() ? "%s-c%d".formatted(key, i + 1) : c.id();
-            calls.add(new ToolCall(id, c.name(), c.arguments(), raw(c)));
+            calls.add(new ToolCall(id, c.name(), c.arguments(), TaskStore.raw(c)));
         }
         if (!calls.isEmpty()) {
             app.live().deltaReset(cell.userId(), r.taskId()); // text beside tool calls isn't the answer
@@ -140,7 +133,7 @@ class TaskActivitiesImpl implements TaskActivities {
 
     @Override
     public Outcome runTool(CallRef c) {
-        if (saved(c.taskId(), resultKey(c)).isPresent()) {
+        if (store.saved(c.taskId(), resultKey(c)).isPresent()) {
             return new Outcome(true, null); // ran before this retry
         }
         event(EventType.PROGRESS, c.taskId(), "progress:" + c.taskId() + ":" + resultKey(c), "text",
@@ -214,12 +207,7 @@ class TaskActivitiesImpl implements TaskActivities {
         // Every run that ends teaches memory once (per task run): a run that ends with a question back still had
         // things worth keeping ("I'm visiting Seattle next week").
         if (TaskStatus.DONE.name().equals(status) || TaskStatus.WAITING_USER.name().equals(status)) {
-            var memoryWorkflow = app.client().newWorkflowStub(MemoryWorkflow.class, WorkflowOptions.newBuilder()
-                    .setWorkflowId(MemoryWorkflow.id(cell.userId())).setTaskQueue(cell.taskQueue()).build());
-            var start = app.client().newSignalWithStartRequest();
-            start.add(memoryWorkflow::run);
-            start.add(memoryWorkflow::taskFinished, taskId, run);
-            app.client().signalWithStart(start);
+            app.memoryJobs().taskFinished(cell.userId(), taskId, run);
         }
     }
 
@@ -232,8 +220,8 @@ class TaskActivitiesImpl implements TaskActivities {
             event(EventType.ASSISTANT_MESSAGE, taskId, "assistant:" + taskId + ":" + key, "text", m.content(),
                     "asks", String.valueOf(asks)); // a question: the router checks the next message against it
         }
-        return new Step(m.content(), m.toolCalls().stream().map(c -> new Call(c.id(), c.name(), raw(c))).toList(),
-                "OK", null);
+        return new Step(m.content(),
+                m.toolCalls().stream().map(c -> new Call(c.id(), c.name(), TaskStore.raw(c))).toList(), "OK", null);
     }
 
     private void status(String taskId, TaskStatus status, String summary, String key) {
@@ -249,13 +237,6 @@ class TaskActivitiesImpl implements TaskActivities {
             payload.put(fields[i], fields[i + 1]);
         }
         log.append(new EventDraft(type, taskId, dedupeKey, payload));
-    }
-
-    private Optional<Message> saved(String taskId, String dedupeKey) {
-        return cell.jdbc().sql("select seq from task_messages where task_id = :id and dedupe_key = :k")
-                .param("id", taskId).param("k", dedupeKey).query(Integer.class).optional()
-                .flatMap(seq -> store.history(taskId).stream().filter(m -> m.seq() == seq).findFirst())
-                .map(StoredMessage::message);
     }
 
     private DeltaSink sink(String taskId) {
@@ -274,10 +255,6 @@ class TaskActivitiesImpl implements TaskActivities {
 
     private static String resultKey(CallRef c) {
         return "r%d/s%d/%s/result".formatted(c.run(), c.step(), c.call().callId());
-    }
-
-    private static String raw(ToolCall c) {
-        return c.rawArguments() != null ? c.rawArguments() : c.arguments() == null ? "" : c.arguments().toString();
     }
 
     private static Step stopped(String stop, RuntimeException e) {

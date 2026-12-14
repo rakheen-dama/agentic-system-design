@@ -29,7 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
  * </ul>
  * It runs only inside the user's memory workflow, one item at a time, so a forget never interleaves with it.
  */
-record MemoryJob(Cell cell, JdbcMemory memory, TaskStore tasks, MemoryReviewer reviewer, Embedder embedder,
+record MemoryJob(Cell cell, Memory memory, TaskStore tasks, MemoryReviewer reviewer, Embedder embedder,
                  ProfileRules rules, double forgetSimilarity, WorldClock clock, JsonMapper json) {
 
     /** What the job will write, and the reasons for what it won't. */

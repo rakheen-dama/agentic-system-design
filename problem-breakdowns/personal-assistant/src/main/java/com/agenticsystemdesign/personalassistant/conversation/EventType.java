@@ -1,33 +1,27 @@
 package com.agenticsystemdesign.personalassistant.conversation;
 
-import java.util.Arrays;
+import java.util.Locale;
 
 /** What a client sees in the conversation's event log (the SSE {@code event:} name is the wire name). */
 public enum EventType {
-    USER_MESSAGE("user_message"),
-    ASSISTANT_MESSAGE("assistant_message"),
+    USER_MESSAGE,
+    ASSISTANT_MESSAGE,
     /** The router couldn't tell which task a message is about: the question, and the tasks it may be about. */
-    CLARIFY("clarify"),
+    CLARIFY,
     /** A short line the harness writes while a task works ("Checking your calendar"), never a raw tool call. */
-    PROGRESS("progress"),
+    PROGRESS,
     /** A card to approve: carries only the action id; the client reads the card from the broker. */
-    APPROVAL_REQUESTED("approval_requested"),
-    APPROVAL_DECIDED("approval_decided"),
-    ACTION_RESULT("action_result"),
-    TASK_STATUS("task_status");
+    APPROVAL_REQUESTED,
+    APPROVAL_DECIDED,
+    ACTION_RESULT,
+    TASK_STATUS;
 
-    private final String wire;
-
-    EventType(String wire) {
-        this.wire = wire;
-    }
-
+    /** The name in lower case: {@code user_message}. */
     public String wire() {
-        return wire;
+        return name().toLowerCase(Locale.ROOT);
     }
 
     public static EventType ofWire(String wire) {
-        return Arrays.stream(values()).filter(t -> t.wire.equals(wire)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("unknown event type " + wire));
+        return valueOf(wire.toUpperCase(Locale.ROOT));
     }
 }

@@ -3,12 +3,7 @@ package com.agenticsystemdesign.personalassistant.broker;
 import io.temporal.activity.ActivityInterface;
 import io.temporal.activity.ActivityMethod;
 
-/**
- * The executor, on the trusted task queue {@code broker} (WP-A). A task workflow calls it once its action is
- * APPROVED; the executor reads the credential from the vault, sends exactly the approved parameters, and settles the
- * action. Retried by Temporal after a crash: a retry that finds the action EXECUTING recovers it ({@code
- * RecoveryPlan}) instead of sending again blindly.
- */
+/** The executor ({@link BrokerExecutor}), on the trusted task queue {@code broker}. */
 @ActivityInterface
 public interface BrokerActivities {
 

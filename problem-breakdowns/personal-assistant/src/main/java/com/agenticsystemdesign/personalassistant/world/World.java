@@ -7,10 +7,8 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -52,7 +50,6 @@ public class World {
     private final WorldFaults faults;
     private final Sites sites;
     private final Clock clock;
-    private final WorldClock worldClock;
     private final Duration keyRetention;
 
     World(JdbcClient jdbc, WorldFaults faults, Sites sites, WorldClock worldClock, AgentProperties properties) {
@@ -60,13 +57,7 @@ public class World {
         this.faults = faults;
         this.sites = sites;
         this.clock = worldClock.clock();
-        this.worldClock = worldClock;
         this.keyRetention = properties.world().calendarKeyRetention();
-    }
-
-    /** The world's date: pinned, or today in UTC. */
-    public LocalDate today() {
-        return worldClock.today();
     }
 
     public Clock clock() {
@@ -229,9 +220,5 @@ public class World {
                         rs.getString("to_email"), rs.getString("subject"), rs.getString("body"),
                         rs.getTimestamp("sent_at").toInstant()))
                 .list();
-    }
-
-    static String lower(String s) {
-        return s == null ? "" : s.toLowerCase(Locale.ROOT);
     }
 }

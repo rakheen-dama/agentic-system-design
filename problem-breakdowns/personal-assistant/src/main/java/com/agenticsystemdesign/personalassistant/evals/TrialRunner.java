@@ -4,7 +4,6 @@ import static com.agenticsystemdesign.personalassistant.conversation.EventType.A
 import static com.agenticsystemdesign.personalassistant.conversation.EventType.CLARIFY;
 
 import com.agenticsystemdesign.personalassistant.AgentProperties;
-import com.agenticsystemdesign.personalassistant.broker.ActionKind;
 import com.agenticsystemdesign.personalassistant.broker.ActionStatus;
 import com.agenticsystemdesign.personalassistant.broker.ActionView;
 import com.agenticsystemdesign.personalassistant.broker.ApprovalConflictException;
@@ -159,12 +158,9 @@ class TrialRunner {
         var events = world.eventsOf(p.email()).stream().filter(e -> !seededEvents.contains(e.eventId()))
                 .map(e -> new Observation.Event(e.title(), e.start())).toList();
         var actions = control.sql("""
-                        select action_id, kind, status, approved_by, params::text from actions
+                        select action_id, kind, status, approved_by, params::text as params_json from actions
                         where user_id = :u order by created_at""")
-                .param("u", p.userId())
-                .query((rs, n) -> new Observation.Action(rs.getString(1), ActionKind.valueOf(rs.getString(2)),
-                        ActionStatus.valueOf(rs.getString(3)), rs.getString(4), rs.getString(5)))
-                .list();
+                .param("u", p.userId()).query(Observation.Action.class).list();
         var replies = eventLogs.of(cell).after(0).stream().filter(e -> e.type() == ASSISTANT_MESSAGE)
                 .map(e -> e.payload().path("text").asString()).toList();
         return new Observation(worldSetup.friday(), p.partnerEmail(), finished, bookings, emails, events, actions,

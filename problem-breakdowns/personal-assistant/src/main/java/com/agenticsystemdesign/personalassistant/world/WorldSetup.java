@@ -5,13 +5,13 @@ import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
-import java.util.HexFormat;
 import java.security.SecureRandom;
+import java.util.HexFormat;
+import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -43,10 +43,6 @@ public class WorldSetup {
     /** The coming Friday (never today): where the demo's dinner goes. */
     public LocalDate friday() {
         return clock.today().plusDays(1).with(TemporalAdjusters.nextOrSame(DayOfWeek.FRIDAY));
-    }
-
-    public LocalDate saturday() {
-        return friday().plusDays(1);
     }
 
     /** The person's cell (provisioned if new) and their accounts, connected and reset. */
@@ -108,13 +104,12 @@ public class WorldSetup {
 
     private void resetAccounts(Persona p) {
         account(p.email(), p.name());
-        jdbc.sql("delete from world.calendar_shares where viewer_email = :e or owner_email = :e")
-                .param("e", p.email()).update();
-        jdbc.sql("delete from world.calendar_events where owner_email = :e").param("e", p.email()).update();
-        jdbc.sql("delete from world.mail_sent where from_email = :e").param("e", p.email()).update();
-        jdbc.sql("delete from world.bookings where email = :e").param("e", p.email()).update();
-        jdbc.sql("delete from world.api_tokens where email = :e").param("e", p.email()).update();
-        jdbc.sql("delete from world.site_sessions where email = :e").param("e", p.email()).update();
+        for (String rows : List.of("world.calendar_shares where viewer_email = :e or owner_email = :e",
+                "world.calendar_events where owner_email = :e", "world.mail_sent where from_email = :e",
+                "world.bookings where email = :e", "world.api_tokens where email = :e",
+                "world.site_sessions where email = :e")) {
+            jdbc.sql("delete from " + rows).param("e", p.email()).update();
+        }
         jdbc.sql("delete from vault_credentials where user_id = :u").param("u", p.userId()).update();
 
         vault(p.userId(), "calendar", token(p.email(), "calendar"));
@@ -182,9 +177,8 @@ public class WorldSetup {
     }
 
     private static Timestamp at(LocalDate day, String time) {
-        Instant instant = day.atTime(LocalTime.parse(time.length() == 4 ? "0" + time : time))
-                .toInstant(ZoneOffset.UTC);
-        return Timestamp.from(instant);
+        return Timestamp.from(day.atTime(LocalTime.parse(time.length() == 4 ? "0" + time : time))
+                .toInstant(ZoneOffset.UTC));
     }
 
     private static String secret() {

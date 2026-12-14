@@ -4,7 +4,6 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -43,13 +42,11 @@ public class Sites {
 
     private final JdbcClient jdbc;
     private final WorldFaults faults;
-    private final Clock clock;
     private final WorldClock worldClock;
 
     Sites(JdbcClient jdbc, WorldFaults faults, WorldClock worldClock) {
         this.jdbc = jdbc;
         this.faults = faults;
-        this.clock = worldClock.clock();
         this.worldClock = worldClock;
     }
 
@@ -77,10 +74,7 @@ public class Sites {
 
     List<Booking> bookingsOf(String email) {
         return jdbc.sql("select * from world.bookings where email = :e order by created_at").param("e", email)
-                .query((rs, n) -> new Booking(rs.getString("booking_id"), rs.getString("host"),
-                        rs.getString("email"), rs.getDate("day").toLocalDate(), rs.getString("time"),
-                        rs.getInt("party"), rs.getString("name"), rs.getTimestamp("created_at").toInstant()))
-                .list();
+                .query(Booking.class).list();
     }
 
     // ── dine-finder.example ─────────────────────────────────────────────────────────────────────────────────────
@@ -186,7 +180,7 @@ public class Sites {
                         values (:id, :h, :e, :d, :t, :p, :n, :at)""")
                 .param("id", id).param("h", site.host()).param("e", email).param("d", Date.valueOf(day))
                 .param("t", time).param("p", party).param("n", name)
-                .param("at", java.sql.Timestamp.from(clock.instant())).update();
+                .param("at", java.sql.Timestamp.from(worldClock.clock().instant())).update();
         if (faults.takeLostResponse(WorldFaults.Op.BOOK)) {
             throw new WorldException(WorldException.Kind.LOST_RESPONSE, site.host() + ": timed out");
         }
@@ -241,9 +235,7 @@ public class Sites {
     // ── Helpers ─────────────────────────────────────────────────────────────────────────────────────────────────
 
     private List<Site> sites() {
-        return jdbc.sql("select * from world.sites order by host").query((rs, n) -> new Site(rs.getString("host"),
-                rs.getString("name"), rs.getString("kind"), rs.getString("cuisine"), rs.getBoolean("vegetarian"),
-                rs.getString("neighborhood"), rs.getString("description"))).list();
+        return jdbc.sql("select * from world.sites order by host").query(Site.class).list();
     }
 
     private Site site(String host) {

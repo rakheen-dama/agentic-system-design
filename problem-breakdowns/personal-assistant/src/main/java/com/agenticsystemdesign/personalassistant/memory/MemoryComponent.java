@@ -28,7 +28,7 @@ class MemoryComponent implements CellComponent {
         }
     }
 
-    private final MemoryStore store;
+    private final Memories store;
     private final TaskStores tasks;
     private final MemoryReviewer reviewer;
     private final Embedder embedder;
@@ -36,7 +36,7 @@ class MemoryComponent implements CellComponent {
     private final JsonMapper json;
     private final AgentProperties.MemorySettings settings;
 
-    MemoryComponent(MemoryStore store, TaskStores tasks, MemoryReviewer reviewer, Embedder embedder,
+    MemoryComponent(Memories store, TaskStores tasks, MemoryReviewer reviewer, Embedder embedder,
                     WorldClock clock, JsonMapper json, AgentProperties properties) {
         this.store = store;
         this.tasks = tasks;
@@ -54,7 +54,7 @@ class MemoryComponent implements CellComponent {
 
     @Override
     public List<Object> activitiesFor(Cell cell) {
-        JdbcMemory memory = store.of(cell);
+        Memory memory = store.of(cell);
         var job = new MemoryJob(cell, memory, tasks.of(cell), reviewer, embedder,
                 new ProfileRules(settings.profileTokens()), settings.forgetSimilarity(), clock, json);
         return List.of(new CellActivities(job, new Forgetter(cell, memory, embedder, settings.forgetSimilarity())));

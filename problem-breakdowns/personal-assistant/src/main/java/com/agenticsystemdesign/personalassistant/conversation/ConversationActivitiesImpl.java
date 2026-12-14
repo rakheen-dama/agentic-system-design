@@ -140,10 +140,8 @@ class ConversationActivitiesImpl implements ConversationActivities {
                 }).toList();
         String message = r.earlier().isEmpty() ? r.message().text() : r.message().text()
                 + " (the answer to my question about: \"" + r.earlier().getFirst().text() + "\")";
-        String budget = "user-" + cell.userId() + "-" + app.today().get();
         try {
-            app.budgets().open(budget, app.props().user().dailyBudgetUsd());
-            var answer = app.gateway().complete(new ModelRequest(budget, cell.userId(), null,
+            var answer = app.gateway().complete(new ModelRequest(budget(), cell.userId(), null,
                     "route/" + r.message().seq(), ScriptedModel.ROUTER, RouteChoice.prompt(offered, recent, message,
                             r.earlier().isEmpty()), List.of(), 256, app.props().thinking().router(),
                     RouteChoice.schema(offered, r.earlier().isEmpty()), 0.0));

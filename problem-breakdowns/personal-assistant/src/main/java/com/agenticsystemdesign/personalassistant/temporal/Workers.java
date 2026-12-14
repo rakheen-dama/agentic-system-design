@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
@@ -100,15 +101,16 @@ public class Workers implements SmartLifecycle {
     /** Graceful: in-flight activities finish first. */
     @Override
     public synchronized void stop() {
-        factories.values().forEach(WorkerFactory::shutdown);
-        factories.values().forEach(f -> f.awaitTermination(10, TimeUnit.SECONDS));
-        factories.clear();
-        running = false;
+        shutdown(WorkerFactory::shutdown);
     }
 
     /** A crash: stop polling and interrupt in-flight work now. {@link #start()} makes fresh workers. */
     public synchronized void kill() {
-        factories.values().forEach(WorkerFactory::shutdownNow);
+        shutdown(WorkerFactory::shutdownNow);
+    }
+
+    private void shutdown(Consumer<WorkerFactory> how) {
+        factories.values().forEach(how);
         factories.values().forEach(f -> f.awaitTermination(10, TimeUnit.SECONDS));
         factories.clear();
         running = false;

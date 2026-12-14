@@ -188,7 +188,7 @@ new task. The narrower decision is one a 4B gets right.
 `LoopGuard` stops a run at the step limit, the active-time limit or the repair limit. A reply ending in a question
 waits for the user (needs_input); any other plain reply is the answer (done).
 
-**Broker (8) and executor (9).** The agent's tools can only *propose*. `UserBrokerSession` is bound to one user when
+**Broker (8) and executor (9).** The agent's tools can only *propose*. `BrokerSession` is bound to one user when
 the cell is made: it files actions under that user and refuses a task id that isn't theirs. `ApprovalPolicy` decides
 which proposals need a person:
 - an email or a form: always;
@@ -257,7 +257,60 @@ the expected outcome.
 
 ## What we measured
 
-(filled in from the live runs below)
+All runs 2026-12-14 on an Apple M1 Pro (32 GB), Ollama 0.40.22, `qwen3.5:4b` for every call (agent, router, answer
+check, memory), thinking off, `num_ctx` 8192. Costs are shadow prices (Claude Haiku 5.5 rates; local tokens are free).
+
+### The demo, end to end (`demo.sh`, five full runs while fixing the harness)
+
+The structural guarantees held in every run.
+
+- **Approval:**
+  - every booking and email went through a card;
+  - approving a card voided by "make it Saturday" returned `409: the action is already VOIDED`;
+  - the broker never sent anything nobody approved.
+- **Recovery:** a lost email reply was read back from the sent folder, giving exactly one email. The transitions read
+  `attempt -> recovery -> read back, it happened`. A booking with "my bookings" down became UNKNOWN and the task
+  asked; Jordan settled it; one booking.
+- **Isolation:** Jordan's agent knew only Jordan's booking. Postgres refused `cell_jordan` on `user_maya`: `42501
+  permission denied for database "user_maya" ... does not have CONNECT privilege`.
+- **Memory:** "vegetarian" and "Rui Costa" reached the profile from the first turn, and "we moved to Boston" set
+  `home_city`. "I'm visiting Seattle next week for work" became a note, not a profile change, and forgetting it removed
+  it from the notes and the search index.
+
+What the 4B got wrong, and what the harness learned from it. The fixes are in the code and the tests.
+
+| Seen live | What happened | Change |
+|---|---|---|
+| The dinner task asked for a name; "Maya Chen" became a new task | the router's open-ended choice among tasks | a yes/no **answer check** first, when the newest assistant line is a task's question |
+| "The dinner." (answering "which one?") went to the flight task | the choices were bare ids (`maya-5`, `maya-16`) | choices carry the goal (`maya-5 (Find dinner reservation)`), enumerated in the JSON schema |
+| The router asked "which one?" twice in a row | it could answer CLARIFY while a clarification was pending | the schema leaves CLARIFY out while one is pending |
+| The agent ended with "Would you like me to...?" in plain text, and the task closed | the 4B rarely calls `ask_user` | a reply ending in "?" is needs_input |
+| "The dinner." hit the step limit at once | a run waiting on a card spans several messages; the limit counted them all | limits per user turn (`LoopGuard.newTurn`) |
+| "I'm visiting Seattle" never reached memory | the memory job ran only for done tasks | it runs at the end of every run (once per run) |
+| "Find us a dinner reservation" went to the teach task, which had ended "anything else I can help with?" | the answer check took a new request as an answer to a generic offer | the check's prompt: a new request is never an answer |
+
+Not fixed, and the reason the card exists:
+- **Wrong days:** the 4B put Friday on 2026-12-16 or 12-17 in three of five runs, and booked "Thursday" on a Monday,
+  even with the coming week's dates in the prompt. The card showed the wrong day every time.
+- **A false email:** once, it drafted an email telling Rui a table was booked when nothing had been. The card showed the
+  whole body, and the scripted "user" approved it. A person has to read the card.
+- **Weak searching:** it rarely checked Maya's own calendar, only Rui's, and sometimes called Seattle "New York".
+
+### Latency and cost (demo run 5, Maya's calls)
+
+| Purpose | Calls | Input tokens | Output tokens | Shadow cost | p50 latency |
+|---|---|---|---|---|---|
+| agent | 24 | 58,118 | 1,311 | $0.0029 | 2.3 s |
+| router | 7 | 4,072 | 258 | $0.0005 | 2.2 s |
+| answer check | 5 | 799 | 25 | $0.0001 | 0.6 s |
+| memory | 6 | 2,103 | 693 | $0.0006 | 3.5 s |
+
+With thinking off, a reply starts streaming within a few seconds; a whole booking (search, page, form, card) takes
+30–60 s.
+
+### Benchmark and live test
+
+(see below: filled in from `build/evals` and `liveTest`)
 
 ## Run it
 

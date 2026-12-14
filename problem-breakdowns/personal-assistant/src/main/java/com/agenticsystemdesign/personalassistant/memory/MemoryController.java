@@ -20,13 +20,13 @@ class MemoryController {
 
     record ForgetRequest(String what) { }
 
-    record MemoryView(List<Memory.ProfileFact> profile, List<JdbcMemory.Note> notes) { }
+    record MemoryView(List<Memory.ProfileFact> profile, List<Memory.Note> notes) { }
 
     private final CellRegistry cells;
-    private final MemoryStore store;
+    private final Memories store;
     private final MemoryCommands commands;
 
-    MemoryController(CellRegistry cells, MemoryStore store, MemoryCommands commands) {
+    MemoryController(CellRegistry cells, Memories store, MemoryCommands commands) {
         this.cells = cells;
         this.store = store;
         this.commands = commands;
@@ -34,7 +34,7 @@ class MemoryController {
 
     @GetMapping("/memory")
     MemoryView memory(@AuthenticationPrincipal Jwt jwt) {
-        JdbcMemory memory = store.of(cells.cell(jwt.getSubject()));
+        Memory memory = store.of(cells.cell(jwt.getSubject()));
         return new MemoryView(memory.profile(), memory.notes());
     }
 

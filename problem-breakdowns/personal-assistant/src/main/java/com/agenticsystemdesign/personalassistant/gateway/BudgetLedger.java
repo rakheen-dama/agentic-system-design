@@ -84,16 +84,6 @@ public class BudgetLedger {
         });
     }
 
-    public BigDecimal spent(String key) {
-        return jdbc.sql("select spent_usd from budgets where budget_key = :k").param("k", key)
-                .query(BigDecimal.class).optional().orElse(BigDecimal.ZERO);
-    }
-
-    public BigDecimal left(String key) {
-        return jdbc.sql("select limit_usd - spent_usd - reserved_usd from budgets where budget_key = :k")
-                .param("k", key).query(BigDecimal.class).optional().orElse(BigDecimal.ZERO);
-    }
-
     private static BigDecimal usd(double value) {
         return BigDecimal.valueOf(value).setScale(6, RoundingMode.CEILING);
     }

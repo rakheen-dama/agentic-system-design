@@ -2,6 +2,7 @@ package com.agenticsystemdesign.personalassistant.web;
 
 import com.agenticsystemdesign.personalassistant.broker.ApprovalConflictException;
 import com.agenticsystemdesign.personalassistant.cell.CellRegistry.UnknownUserException;
+import com.agenticsystemdesign.personalassistant.evals.FeedbackReview.ReviewConflictException;
 import io.temporal.client.WorkflowUpdateException;
 import io.temporal.failure.ApplicationFailure;
 import java.util.NoSuchElementException;
@@ -29,7 +30,8 @@ class ApiErrors {
     }
 
     /** A decision that lost its race, or a Temporal Update rejected by its validator or failed by its handler. */
-    @ExceptionHandler({ApprovalConflictException.class, WorkflowUpdateException.class, ApplicationFailure.class})
+    @ExceptionHandler({ApprovalConflictException.class, ReviewConflictException.class, WorkflowUpdateException.class,
+            ApplicationFailure.class})
     ProblemDetail conflict(RuntimeException e) {
         return problem(HttpStatus.CONFLICT, "conflict", reason(e));
     }

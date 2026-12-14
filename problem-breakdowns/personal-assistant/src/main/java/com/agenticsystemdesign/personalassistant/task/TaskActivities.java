@@ -41,10 +41,7 @@ public interface TaskActivities {
     /** RUNNING, runs + 1 (idempotent per run key); returns the run number. */
     int startRun(String taskId, String runKey);
 
-    /**
-     * The user wrote again: first void the task's pending actions and save a result for each waiting call, then save
-     * the messages, in seq order.
-     */
+    /** The user wrote again: void the task's pending actions (a result per waiting call), then save the messages. */
     void takeMessages(String taskId, int run, List<TaskMessage> messages, List<CallRef> waiting);
 
     /** One model call: assemble, stream, save the reply and its tool calls before any tool runs. */
@@ -61,10 +58,9 @@ public interface TaskActivities {
     ActionView action(String actionId);
 
     /**
-     * Tells the user where an action stands: a card to approve, a result that couldn't be confirmed, or the result.
-     * A settled action's result is saved for the model.
+     * Tells the user where an action stands; a settled one's result is saved for the model.
      *
-     * @param executed whether the executor just ran it (an ACTION_RESULT event)
+     * @param executed the executor just ran it (an ACTION_RESULT event)
      */
     void actionUpdate(CallRef call, ActionView view, boolean executed);
 

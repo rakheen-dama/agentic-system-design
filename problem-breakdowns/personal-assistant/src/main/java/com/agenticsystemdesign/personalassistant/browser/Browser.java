@@ -1,12 +1,13 @@
 package com.agenticsystemdesign.personalassistant.browser;
 
-import com.agenticsystemdesign.personalassistant.task.Untrusted;
 import com.agenticsystemdesign.personalassistant.broker.WebRequest;
 import com.agenticsystemdesign.personalassistant.broker.WebResponse;
 import com.agenticsystemdesign.personalassistant.cell.Cell;
 import com.agenticsystemdesign.personalassistant.task.TaskStore;
 import com.agenticsystemdesign.personalassistant.task.ToolResult;
+import com.agenticsystemdesign.personalassistant.task.Untrusted;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -97,13 +98,12 @@ public class Browser {
                 .param("id", taskId).param("url", page.url()).param("ref", ref)
                 .param("elements", json.writeValueAsString(structure)).update();
         String shown = whole.substring(0, Math.min(whole.length(), pageChars));
-        Map<String, String> attributes = new java.util.LinkedHashMap<>();
+        Map<String, String> attributes = new LinkedHashMap<>();
         attributes.put("url", page.url());
         attributes.put("status", String.valueOf(response.status()));
         attributes.put("ref", ref);
-        return response.status() >= 400
-                ? ToolResult.error(wrap(attributes, shown, more(ref, 0, shown)))
-                : ToolResult.ok(wrap(attributes, shown, more(ref, 0, shown)));
+        String text = wrap(attributes, shown, more(ref, 0, shown));
+        return response.status() >= 400 ? ToolResult.error(text) : ToolResult.ok(text);
     }
 
     private String more(String ref, int offset, String shown) {

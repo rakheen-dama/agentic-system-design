@@ -10,12 +10,10 @@ import com.agenticsystemdesign.personalassistant.gateway.BudgetLedger;
 import com.agenticsystemdesign.personalassistant.gateway.ModelGateway;
 import com.agenticsystemdesign.personalassistant.memory.Memories;
 import com.agenticsystemdesign.personalassistant.memory.Memory;
+import com.agenticsystemdesign.personalassistant.memory.MemoryCommands;
 import com.agenticsystemdesign.personalassistant.trace.TraceLog;
 import com.agenticsystemdesign.personalassistant.world.WorldClock;
-import io.temporal.client.WorkflowClient;
 import java.util.List;
-import java.util.function.Supplier;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -26,12 +24,12 @@ class TaskComponent implements CellComponent {
     private final TaskActivitiesImpl.Shared shared;
     private final TaskStores stores;
     private final EventLogs logs;
-    private final ObjectProvider<Memories> memories;
+    private final Memories memories;
 
     TaskComponent(AgentProperties props, ModelGateway gateway, BudgetLedger budgets, LiveStream live,
-                  AgentVersions versions, TraceLog trace, WorkflowClient client, JsonMapper json, WorldClock clock,
-                  TaskStores stores, EventLogs logs, ObjectProvider<Memories> memories) {
-        this.shared = new TaskActivitiesImpl.Shared(props, gateway, budgets, live, versions, trace, client, json,
+                  AgentVersions versions, TraceLog trace, MemoryCommands memoryJobs, JsonMapper json, WorldClock clock,
+                  TaskStores stores, EventLogs logs, Memories memories) {
+        this.shared = new TaskActivitiesImpl.Shared(props, gateway, budgets, live, versions, trace, memoryJobs, json,
                 clock::today);
         this.stores = stores;
         this.logs = logs;
@@ -46,7 +44,7 @@ class TaskComponent implements CellComponent {
     @Override
     public List<Object> activitiesFor(Cell cell) {
         TaskStore store = stores.of(cell);
-        Supplier<Memory> memory = () -> memories.getObject().of(cell); // WP-C's memory, opened on first use
+        Memory memory = memories.of(cell);
         var props = shared.props();
         var browser = new Browser(cell, store, shared.json(), props.context().pageChars());
         var tools = new ToolRunner(cell, browser, memory, props.memory().searchK());

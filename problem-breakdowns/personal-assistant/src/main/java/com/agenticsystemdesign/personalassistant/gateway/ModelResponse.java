@@ -26,11 +26,6 @@ public record ModelResponse(String provider, String model, String content, Strin
         return new ModelResponse(provider, model, content, reasoning, toolCalls, finishReason, usage, timings, usd);
     }
 
-    /** The assistant message to append to the conversation: the text and any tool requests, as one turn. */
-    public Message toMessage() {
-        return Message.assistant(content, toolCalls);
-    }
-
     public enum FinishReason {
         STOP, TOOL_CALLS, LENGTH,
         /** The length limit ran out while the model was still reasoning: there is no answer at all. */
