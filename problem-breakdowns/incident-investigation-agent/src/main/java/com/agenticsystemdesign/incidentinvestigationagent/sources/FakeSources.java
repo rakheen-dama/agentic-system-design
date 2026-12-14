@@ -123,8 +123,11 @@ public class FakeSources implements Sources {
         return files;
     }
 
-    /** Checks the credential and the source's fault; returns the instant this query stops at. */
-    private Instant open(SourceKind source) {
+    /**
+     * Checks the credential and the source's fault; returns the instant this query stops at. Observability mode calls
+     * it too: the READ credential and an injected fault hold whichever system answers.
+     */
+    public Instant open(SourceKind source) {
         String scope = jdbc.sql("select scope from world.credentials where token = :t")
                 .param("t", credential.token()).query(String.class).optional()
                 .orElseThrow(() -> new CredentialRefusedException("unknown credential"));

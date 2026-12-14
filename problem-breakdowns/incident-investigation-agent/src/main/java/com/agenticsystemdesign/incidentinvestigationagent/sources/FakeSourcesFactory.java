@@ -27,7 +27,7 @@ public class FakeSourcesFactory implements SourcesFactory {
     }
 
     @Override
-    public Sources forRealm(Realm realm) {
+    public FakeSources forRealm(Realm realm) {
         return new FakeSources(jdbc, json, clock, realm, credential);
     }
 }

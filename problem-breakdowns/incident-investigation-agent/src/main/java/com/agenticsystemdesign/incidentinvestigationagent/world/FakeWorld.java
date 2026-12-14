@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -26,14 +27,17 @@ public class FakeWorld implements World {
     private final TransactionTemplate tx;
     private final JsonMapper json;
     private final WorldClock clock;
+    private final ApplicationEventPublisher events;
     private final ScenarioLoader scenarios = new ScenarioLoader();
 
-    FakeWorld(JdbcClient jdbc, JdbcTemplate batch, TransactionTemplate tx, JsonMapper json, WorldClock clock) {
+    FakeWorld(JdbcClient jdbc, JdbcTemplate batch, TransactionTemplate tx, JsonMapper json, WorldClock clock,
+              ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.batch = batch;
         this.tx = tx;
         this.json = json;
         this.clock = clock;
+        this.events = events;
     }
 
     @Override
@@ -52,8 +56,10 @@ public class FakeWorld implements World {
         String alertId = "alrt-%s-%d".formatted(scenarioId, alertAt.getEpochSecond())
                 + (Realm.LIVE.equals(realm) ? "" : "-" + realm);
         String url = a.sourceUrl() == null ? null : a.sourceUrl().replace("{alert_id}", alertId);
-        return new StartedIncident(realm, scenarioId, alertAt, alertId, a.service(), a.summary(), url,
-                a.slackChannel());
+        StartedIncident started = new StartedIncident(realm, scenarioId, alertAt, alertId, a.service(), a.summary(),
+                url, a.slackChannel());
+        events.publishEvent(started); // observability mode pushes the live realm's metrics and logs as they come due
+        return started;
     }
 
     @Override

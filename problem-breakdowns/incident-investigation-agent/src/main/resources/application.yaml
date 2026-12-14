@@ -91,6 +91,11 @@ agent:
   # Errors, changes and code are fake in both modes; evals always replay frozen fake snapshots.
   sources:
     mode: ${AGENT_SOURCES:fake}
+    # Observability mode only: compose services `prometheus` and `loki` (profile observability).
+    prometheus-url: ${PROMETHEUS_URL:http://127.0.0.1:29090}
+    loki-url: ${LOKI_URL:http://127.0.0.1:23100}
+    timeout: 10s                # one HTTP call; a slower answer is UNAVAILABLE, never empty
+    feed-every: 5s              # the incident keeps happening: rows that came due are pushed this often
 
   # The harness's limits on one investigation (the lesson's caps on time, money and steps).
   limits:

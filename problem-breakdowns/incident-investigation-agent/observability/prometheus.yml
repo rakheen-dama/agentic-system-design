@@ -1,0 +1,10 @@
+# Prometheus for observability mode (AGENT_SOURCES=observability). It scrapes nothing: the app pushes the live
+# realm's metric samples over OTLP (flag --web.enable-otlp-receiver in compose.yaml), each one as it comes due.
+global:
+  scrape_interval: 15s
+
+storage:
+  tsdb:
+    # An incident starts with two hours of history (its metrics run from T-120): without this window, samples older
+    # than the newest minus one hour are rejected as "out of bounds".
+    out_of_order_time_window: 3h
