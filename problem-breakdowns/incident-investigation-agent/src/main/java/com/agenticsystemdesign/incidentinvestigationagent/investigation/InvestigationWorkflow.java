@@ -18,7 +18,7 @@ public interface InvestigationWorkflow {
     @WorkflowMethod
     Outcome run(String investigationId);
 
-    /** A related alert joined this investigation (WP-C's correlation). */
+    /** A related alert joined this investigation (intake's correlation). */
     @SignalMethod
     void alertAttached(String alertId);
 

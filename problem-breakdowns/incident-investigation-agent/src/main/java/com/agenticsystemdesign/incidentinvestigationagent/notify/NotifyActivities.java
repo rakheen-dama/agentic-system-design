@@ -3,7 +3,7 @@ package com.agenticsystemdesign.incidentinvestigationagent.notify;
 import io.temporal.activity.ActivityInterface;
 
 /**
- * Responders' side, running beside the investigation. Guarantee (WP-C): each update is a row first and is posted
+ * Responders' side, running beside the investigation. Guarantee: each update is a row first and is posted
  * once (the post carries the update id; a retry reads the thread back); a heartbeat costs no model call.
  */
 @ActivityInterface(namePrefix = "Notify")

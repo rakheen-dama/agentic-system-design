@@ -2,7 +2,7 @@ package com.agenticsystemdesign.incidentinvestigationagent.notify;
 
 import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties;
 import com.agenticsystemdesign.incidentinvestigationagent.catalog.Catalog;
-import com.agenticsystemdesign.incidentinvestigationagent.catalog.CatalogHeadStart;
+import com.agenticsystemdesign.incidentinvestigationagent.catalog.HeadStart;
 import com.agenticsystemdesign.incidentinvestigationagent.catalog.Relationship;
 import com.agenticsystemdesign.incidentinvestigationagent.catalog.ServiceInfo;
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.Evidence;
@@ -157,7 +157,7 @@ public class NotifyActivitiesImpl implements NotifyActivities {
             changes = null;
         }
         List<Evidence> headStart = evidence.list(inv).stream()
-                .filter(e -> CatalogHeadStart.AUTHOR.equals(e.author())).toList();
+                .filter(e -> HeadStart.AUTHOR.equals(e.author())).toList();
         String name = catalog.service(alert.service()).map(ServiceInfo::displayName).orElse(alert.service());
         return ResponderText.initial(alert.summary(), alert.service(), name, alert.at(), alert.url(), changes,
                 dependencies, catalog.dependents(alert.service()), headStart);

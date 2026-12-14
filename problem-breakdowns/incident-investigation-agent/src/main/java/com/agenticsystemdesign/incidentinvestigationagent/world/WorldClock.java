@@ -35,8 +35,4 @@ public class WorldClock {
     public void advance(Duration by) {
         pinned = now().plus(by);
     }
-
-    public void unpin() {
-        pinned = null;
-    }
 }

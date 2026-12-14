@@ -104,10 +104,6 @@ public class ModelGateway {
         return TokenEstimator.estimate(request.messages(), cpt) + TokenEstimator.estimateTools(request.tools(), cpt);
     }
 
-    public int contextWindow() {
-        return contextWindow;
-    }
-
     /** The active profile's name, recorded in each investigation's version. */
     public String profile() {
         return routes.profile();

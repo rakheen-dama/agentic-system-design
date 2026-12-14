@@ -15,7 +15,7 @@ public interface SandboxActivities {
     /**
      * The verifier's {@code run_experiment{change_id, scenario}} tool call: resolves the change to its repo and the
      * revisions before and after it, runs the scenario's captured request against both in the sandbox, saves the
-     * comparison as evidence (harness-written) and returns what the model sees. Owned by WP-W.
+     * comparison as evidence (harness-written) and returns what the model sees.
      */
     ToolOutcome experiment(ToolContext ctx, ToolCall call);
 }

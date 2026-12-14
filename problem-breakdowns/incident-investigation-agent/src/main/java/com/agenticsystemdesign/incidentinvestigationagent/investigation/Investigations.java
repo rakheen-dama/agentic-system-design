@@ -36,7 +36,7 @@ public class Investigations {
         }
     }
 
-    /** A related alert joined the investigation (WP-C's correlation). */
+    /** A related alert joined the investigation (intake's correlation). */
     public void attachAlert(String investigationId, String alertId) {
         client.newWorkflowStub(InvestigationWorkflow.class, investigationId).alertAttached(alertId);
     }

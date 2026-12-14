@@ -26,14 +26,6 @@ public record Message(Kind kind, String content, List<ToolCall> toolCalls, Strin
         return new Message(Kind.USER, content, null, null, null);
     }
 
-    public static Message assistant(String content) {
-        return new Message(Kind.ASSISTANT, content, null, null, null);
-    }
-
-    public static Message assistant(String content, List<ToolCall> calls) {
-        return new Message(Kind.ASSISTANT, content, calls, null, null);
-    }
-
     public static Message toolResult(String callId, String toolName, String content) {
         return new Message(Kind.TOOL, content, null, callId, toolName);
     }

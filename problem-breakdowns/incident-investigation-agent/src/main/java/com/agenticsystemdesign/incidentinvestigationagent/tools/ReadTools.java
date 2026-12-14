@@ -49,13 +49,13 @@ public class ReadTools {
     private final Catalog catalog;
     private final Notes notes;
     private final EvidenceStore evidence;
-    private final ReadToolCatalog definitions;
+    private final ToolCatalog definitions;
     private final WorldClock clock;
     private final JsonMapper json;
     private final ResultShaper shaper;
 
     ReadTools(SourcesFactory sources, Catalog catalog, Notes notes, EvidenceStore evidence,
-              ReadToolCatalog definitions, WorldClock clock, JsonMapper json, AgentProperties properties) {
+              ToolCatalog definitions, WorldClock clock, JsonMapper json, AgentProperties properties) {
         this.sources = sources;
         this.catalog = catalog;
         this.notes = notes;
