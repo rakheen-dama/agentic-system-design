@@ -33,24 +33,25 @@ public class BudgetLedger {
     }
 
     /**
-     * Reserves {@code worstCaseUsd} for one call, keyed by {@code callKey} (purpose, turn, step). A call retried after
-     * its worker died finds its earlier reservation and reuses it, so a crash never leaves a reservation behind that
-     * nothing will settle.
+     * Reserves {@code worstCaseUsd} for one call, keyed by {@code callKey} (purpose, user, task, step). A call retried
+     * after its worker died finds the dead attempt's reservation and charges it (that send may have been billed), so a
+     * crash neither leaves a reservation behind nor lets a retry spend the same allowance twice.
      *
      * @throws BudgetExceededException if the worst case doesn't fit (nothing is reserved then)
      */
     public void reserve(String key, String callKey, double worstCaseUsd) {
         tx.executeWithoutResult(status -> {
-            int inserted = jdbc.sql("""
-                            insert into budget_reservations (budget_key, call_key, usd) values (:k, :c, :w)
-                            on conflict (budget_key, call_key) do nothing""")
+            // A reservation still held under this call's key belongs to an attempt that never settled: its worker died,
+            // maybe after the provider took the request. That send may be billed, so it is charged at its worst case
+            // before this attempt reserves its own.
+            jdbc.sql("delete from budget_reservations where budget_key = :k and call_key = :c returning usd")
+                    .param("k", key).param("c", callKey).query(BigDecimal.class).optional()
+                    .ifPresent(stale -> charge(key, stale, stale));
+            jdbc.sql("insert into budget_reservations (budget_key, call_key, usd) values (:k, :c, :w)")
                     .param("k", key).param("c", callKey).param("w", usd(worstCaseUsd)).update();
-            if (inserted == 0) {
-                return; // this call's earlier attempt still holds its reservation: it stands for this one
-            }
             int updated = jdbc.sql("""
                             update budgets set reserved_usd = reserved_usd + :w
-                            where budget_key = :k and reserved_usd + spent_usd + :w <= limit_usd""")
+                            where budget_key = :k and reserved_usd + spent_usd + overage_usd + :w <= limit_usd""")
                     .param("k", key).param("w", usd(worstCaseUsd)).update();
             if (updated == 0) {
                 throw new BudgetExceededException(key, worstCaseUsd); // rolls the reservation row back too
@@ -60,8 +61,7 @@ public class BudgetLedger {
 
     /**
      * Releases the call's reservation and records what it cost. The worst case errs high, so the cost fits; if a
-     * provider counted more than the estimate, the row is capped at its limit and the excess is logged (the trace keeps
-     * the real cost).
+     * provider counted more than the estimate, the excess is kept as overage, which later reservations count.
      */
     public void settle(String key, String callKey, double actualUsd) {
         BigDecimal actual = usd(actualUsd);
@@ -69,19 +69,26 @@ public class BudgetLedger {
             BigDecimal reserved = jdbc.sql("""
                             delete from budget_reservations where budget_key = :k and call_key = :c returning usd""")
                     .param("k", key).param("c", callKey).query(BigDecimal.class).optional().orElse(BigDecimal.ZERO);
-            int updated = jdbc.sql("""
-                            update budgets set reserved_usd = reserved_usd - :r,
-                                               spent_usd = least(spent_usd + :a, limit_usd - (reserved_usd - :r))
-                            where budget_key = :k""")
-                    .param("k", key).param("r", reserved).param("a", actual).update();
-            if (updated == 0) {
-                throw new IllegalStateException("no budget row for " + key);
-            }
+            charge(key, reserved, actual);
             if (actual.compareTo(reserved) > 0) {
                 log.warn("budget={} call={} cost ${} above its reserved worst case ${}", key, callKey, actual,
                         reserved);
             }
         });
+    }
+
+    /** Releases {@code reserved} and spends {@code actual}: what fits under the limit as spent, the rest as overage. */
+    private void charge(String key, BigDecimal reserved, BigDecimal actual) {
+        int updated = jdbc.sql("""
+                        update budgets set reserved_usd = reserved_usd - :r,
+                                           spent_usd = least(spent_usd + :a, limit_usd - (reserved_usd - :r)),
+                                           overage_usd = overage_usd
+                                               + greatest(0, spent_usd + :a - (limit_usd - (reserved_usd - :r)))
+                        where budget_key = :k""")
+                .param("k", key).param("r", reserved).param("a", actual).update();
+        if (updated == 0) {
+            throw new IllegalStateException("no budget row for " + key);
+        }
     }
 
     private static BigDecimal usd(double value) {

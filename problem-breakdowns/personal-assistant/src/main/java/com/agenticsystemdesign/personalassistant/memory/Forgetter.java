@@ -19,13 +19,15 @@ import java.util.Map;
  *   <li>each removal leaves a tombstone (the key and the embedding; never the text), plus one for the request itself, which
  *       the memory job checks before every write.</li>
  * </ul>
- * One transaction, run in the memory workflow's queue, so no job can read before it and write after it.
+ * One transaction, under the lock the memory job also takes for its writes (re-reading the tombstones under it), so a
+ * job that read before a forget, even an attempt that outlived its timeout, can't write the forgotten fact after it.
  */
 record Forgetter(Cell cell, Memory memory, Embedder embedder, double similarity) {
 
     ForgetResult forget(String what) {
         float[] request = embedder.passage(what);
         return cell.tx().execute(status -> {
+            memory.lockForWrites(); // the memory job takes it too, and re-reads the tombstones under it
             List<String> removed = new ArrayList<>();
             List<Fact> facts = memory.facts();
             Map<String, String> keys = new LinkedHashMap<>();

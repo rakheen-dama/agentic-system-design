@@ -109,6 +109,9 @@ public class FeedbackReview {
         if (draft.split() == null || draft.turns().isEmpty() || draft.expect().checksNothing()) {
             throw new IllegalArgumentException("a case needs a split, turns, and a check for what was missed");
         }
+        // A case stays in every later run: one the grader can't read would break them all, so check it now (400).
+        draft.expect().bookings().forEach(b -> gradable(b.day(), null));
+        draft.expect().events().forEach(e -> gradable(e.day(), e.notBefore()));
         BenchmarkCase promoted = draft.as("feedback-" + feedbackId, Source.FEEDBACK);
         return tx.execute(s -> {
             move(feedbackId, Status.CONFIRMED, Status.PROMOTED, reviewer, "");
@@ -119,6 +122,20 @@ public class FeedbackReview {
                     .param("body", json.writeValueAsString(promoted)).param("f", feedbackId).update();
             return promoted;
         });
+    }
+
+    private static void gradable(String day, String notBefore) {
+        try {
+            if (day != null) {
+                BenchmarkGrader.day(day, java.time.LocalDate.now());
+            }
+            if (notBefore != null) {
+                java.time.LocalTime.parse(notBefore);
+            }
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("a check's day must be FRIDAY, SATURDAY or an ISO date, and notBefore "
+                    + "HH:mm: " + day + " / " + notBefore);
+        }
     }
 
     private Feedback move(long feedbackId, Status from, Status to, String reviewer, String andWhere) {

@@ -58,7 +58,23 @@ public class CellRegistry implements DisposableBean {
      * @throws UnknownUserException if the user has none (not provisioned)
      */
     public Cell cell(String userId) {
-        return cells.computeIfAbsent(userId, this::open);
+        Cell open = cells.get(userId);
+        if (open != null) {
+            return open;
+        }
+        Cell created;
+        synchronized (this) {
+            open = cells.get(userId);
+            if (open != null) {
+                return open;
+            }
+            created = open(userId);
+            cells.put(userId, created);
+        }
+        // The listeners (the workers) are told after the registry's lock is released: a listener takes its own lock,
+        // and the workers take theirs before opening cells, so holding both here could deadlock.
+        listeners.forEach(l -> l.accept(created));
+        return created;
     }
 
     /** Users with a cell, in id order. */
@@ -114,7 +130,6 @@ public class CellRegistry implements DisposableBean {
         var cell = new Cell(userId, JdbcClient.create(pool),
                 new TransactionTemplate(new DataSourceTransactionManager(pool)),
                 () -> broker.getObject().sessionFor(userId));
-        listeners.forEach(l -> l.accept(cell));
         return cell;
     }
 

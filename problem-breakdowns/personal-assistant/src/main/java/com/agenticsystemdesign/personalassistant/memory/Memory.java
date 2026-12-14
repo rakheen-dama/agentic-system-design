@@ -150,6 +150,11 @@ public class Memory {
         jdbc().sql("delete from notes where note_id = :id").param("id", noteId).update();
     }
 
+    /** Serialises the memory's writers (a job's writes, a forget) in this user's database, until the transaction ends. */
+    void lockForWrites() {
+        jdbc().sql("select pg_advisory_xact_lock(1)").query(Object.class).single();
+    }
+
     /** The text itself isn't kept (forgetting means gone): the key and the embedding are enough to refuse it. */
     void tombstone(String profileKey, float[] embedding) {
         jdbc().sql("insert into tombstones (profile_key, text, embedding) values (:k, '(forgotten)', cast(:v as vector))")

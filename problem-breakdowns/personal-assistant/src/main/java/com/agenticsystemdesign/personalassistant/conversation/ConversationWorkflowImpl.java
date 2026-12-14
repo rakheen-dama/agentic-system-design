@@ -40,6 +40,17 @@ public class ConversationWorkflowImpl implements ConversationWorkflow {
                             .setMaximumAttempts(8).build()) // a message that can't be routed mustn't block the rest
                     .build());
 
+    /**
+     * Creating a task and delivering to it are idempotent (a task id per seq, signal-with-start deduped by seq), so they
+     * retry for as long as it takes: giving up would fail the workflow and strand the messages behind them.
+     */
+    private final ConversationActivities delivery = Workflow.newActivityStub(ConversationActivities.class,
+            ActivityOptions.newBuilder()
+                    .setStartToCloseTimeout(Duration.ofSeconds(30))
+                    .setRetryOptions(RetryOptions.newBuilder().setInitialInterval(Duration.ofSeconds(1))
+                            .setBackoffCoefficient(2).setMaximumInterval(Duration.ofSeconds(30)).build())
+                    .build());
+
     private final List<TaskMessage> queue = new ArrayList<>();
     private final List<TaskMessage> clarifying = new ArrayList<>();
     private List<String> candidateTaskIds = List.of();
@@ -98,7 +109,7 @@ public class ConversationWorkflowImpl implements ConversationWorkflow {
         }
         switch (route.kind()) {
             case "TASK" -> deliver(route.taskId(), message);
-            case "NEW" -> deliver(activities.createTask(message.seq(), route.goal()), message);
+            case "NEW" -> deliver(delivery.createTask(message.seq(), route.goal()), message);
             default -> { // CLARIFY: the question is out; this message waits for the answer with the earlier ones
                 clarifying.add(message);
                 candidateTaskIds = route.candidateTaskIds();
@@ -110,8 +121,8 @@ public class ConversationWorkflowImpl implements ConversationWorkflow {
     private void deliver(String taskId, TaskMessage message) {
         List<TaskMessage> messages = new ArrayList<>(clarifying);
         messages.add(message);
-        clarifying.clear();
+        delivery.deliver(taskId, messages);
+        clarifying.clear(); // only once delivered: a failure mustn't lose the clarification's earlier messages
         candidateTaskIds = List.of();
-        activities.deliver(taskId, messages);
     }
 }

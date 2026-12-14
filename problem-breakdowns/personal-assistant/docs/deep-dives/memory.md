@@ -278,7 +278,7 @@ heuristic: the same thing in very different words can slip through, and a merely
 
 | Invariant | Mechanism |
 |---|---|
-| One writer of a user's memory; a job and a forget never interleave | `MemoryWorkflowImpl`'s queue, one item at a time; the activities are only called from it |
+| One writer of a user's memory; a job and a forget never interleave | `MemoryWorkflowImpl`'s queue, one item at a time; and, for a job attempt that outlived its timeout, both transactions take `pg_advisory_xact_lock(1)` and the job re-reads the tombstones under it (`Memory.lockForWrites`) |
 | A task run teaches memory once | `memory_jobs` primary key `(task_id, run)`, inserted in the job's transaction before its writes |
 | A profile change has a quote from the user that names the value | `ProfileRules.saidByUser` over the user's own messages only; `quoteNamesValue` |
 | A trip is not a move | Only `LASTING` reaches the profile; `TEMPORARY` becomes a note |
@@ -337,9 +337,6 @@ rates.
   fact stay; the job's record holds kinds and keys, never values.
 - **No similarity floor in search**, so a small note set returns unrelated notes in the last slots.
 - **The LASTING/TEMPORARY label is the model's.** The rules bound what a wrong label can do, not whether it's right.
-- **A tombstone check isn't locked against a forget.** The job reads tombstones after its model call and commits
-  moments later. Only an attempt that outlived its activity timeout, with the workflow already moved on to a forget,
-  could straddle one.
 - **Laptop stand-in:** the embedder runs in the shared JVM, and memory sits in a per-user Postgres database rather
   than a per-user VM. A production deletion pipeline with a suppression list would also reach backups and logs.
 

@@ -46,10 +46,17 @@ record MemoryJob(Cell cell, Memory memory, TaskStore tasks, MemoryReviewer revie
         List<Memory.ProfileFact> profile = memory.profile();
         Plan plan = reviewer.ask(cell.userId(), taskId, run, history, profile)
                 .map(reply -> plan(reply, userSaid(history), profile))
-                .orElseGet(() -> new Plan(List.of(), List.of(), List.of(),
-                        List.of("the model's reply was not readable JSON")));
-        JobResult result = new JobResult(plan.applied(), plan.refused());
+                .orElseGet(() -> new Plan(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                        new ArrayList<>(List.of("the model's reply was not readable JSON"))));
         return cell.tx().execute(status -> {
+            // The forget's lock, and the tombstones read again under it: a job attempt that outlived its timeout
+            // (planned before a forget, writing after it) still can't write back what was forgotten.
+            memory.lockForWrites();
+            var forgotten = new ForgetFilter(memory.tombstones(), forgetSimilarity);
+            plan.facts().removeIf(o -> refusedLate(forgotten.refusesKey(o.key())
+                    || forgotten.refusesNote(embedder.note(o.key(), o.value())), plan, "profile " + o.key()));
+            plan.notes().removeIf(n -> refusedLate(forgotten.refusesNote(n.embedding()), plan, "note"));
+            JobResult result = new JobResult(plan.applied(), plan.refused());
             int inserted = cell.jdbc().sql("""
                             insert into memory_jobs (task_id, run, status, result)
                             values (:t, :r, 'DONE', cast(:result as jsonb)) on conflict do nothing""")
@@ -61,6 +68,14 @@ record MemoryJob(Cell cell, Memory memory, TaskStore tasks, MemoryReviewer revie
             plan.notes().forEach(n -> memory.addNote(n.title(), n.body(), n.happenedOn(), taskId, n.embedding()));
             return result;
         });
+    }
+
+    private static boolean refusedLate(boolean refused, Plan plan, String what) {
+        if (refused) {
+            plan.applied().remove(what);
+            plan.refused().add(what + ": forgotten");
+        }
+        return refused;
     }
 
     /** Forgotten keys out first, then the profile rules; temporary and over-budget facts join the notes. */

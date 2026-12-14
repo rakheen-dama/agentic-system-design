@@ -63,12 +63,14 @@ class TrialRunner {
     private final UserDecisions decisions;
     private final EventLogs eventLogs;
     private final TaskStores tasks;
+    private final io.temporal.client.WorkflowClient temporal;
     private final JdbcClient control;
     private final Duration timeout;
 
     TrialRunner(WorldSetup worldSetup, World world, CellRegistry cells, AgentVersions versions,
                 Memories memories, Conversations conversations, Broker broker, UserDecisions decisions,
-                EventLogs eventLogs, TaskStores tasks, JdbcClient control, AgentProperties properties) {
+                EventLogs eventLogs, TaskStores tasks, JdbcClient control, AgentProperties properties,
+                io.temporal.client.WorkflowClient temporal) {
         this.worldSetup = worldSetup;
         this.world = world;
         this.cells = cells;
@@ -79,6 +81,7 @@ class TrialRunner {
         this.decisions = decisions;
         this.eventLogs = eventLogs;
         this.tasks = tasks;
+        this.temporal = temporal;
         this.control = control;
         this.timeout = properties.evals().trialTimeout();
     }
@@ -110,11 +113,28 @@ class TrialRunner {
             long seq = conversations.post(userId, turn.say());
             finished = playUntilQuiet(cell, c, seq, deadline);
             if (!finished) {
+                stop(cell); // past the deadline: no more model calls the trial's cost wouldn't count
                 break;
             }
         }
         long latencyMs = (System.nanoTime() - started) / 1_000_000;
         return new Outcome(observe(persona, cell, seededEvents, finished), latencyMs, cost(userId));
+    }
+
+    /** Terminates the trial user's conversation, tasks and memory workflows (each may already be closed). */
+    private void stop(Cell cell) {
+        var ids = new java.util.ArrayList<String>(List.of(
+                com.agenticsystemdesign.personalassistant.conversation.ConversationWorkflow.id(cell.userId()),
+                com.agenticsystemdesign.personalassistant.memory.MemoryWorkflow.id(cell.userId())));
+        tasks.of(cell).recent(100).forEach(t -> ids.add(
+                com.agenticsystemdesign.personalassistant.task.TaskWorkflow.id(t.taskId())));
+        for (String id : ids) {
+            try {
+                temporal.newUntypedWorkflowStub(id).terminate("benchmark trial timed out");
+            } catch (RuntimeException closedOrNeverStarted) {
+                // nothing running under that id
+            }
+        }
     }
 
     /** The scripted user, until the trial is quiet or the deadline passes. */

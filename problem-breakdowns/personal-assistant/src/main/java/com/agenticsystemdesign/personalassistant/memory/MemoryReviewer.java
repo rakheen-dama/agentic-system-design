@@ -26,9 +26,11 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The memory job's one model call: what in this conversation is worth remembering? It sees the current profile and
- * the conversation as the user lived it (their messages and the assistant's final replies), never tool results: a
- * web page is not the user, so nothing on one can become a memory. Tombstones are not shown (forgotten text stays out
- * of prompts); the job filters against them afterwards. The reply is structured (a JSON schema) and only a proposal:
+ * the conversation as the user lived it (their messages and the assistant's final replies), never tool results or
+ * harness notes. A profile fact must quote the user ({@link ProfileRules}); a note may come from the assistant's reply,
+ * and that reply can echo a page it read, so web text can reach a note. Notes are therefore loaded as data, never as
+ * instructions ({@code task.Untrusted}). Tombstones are not shown (forgotten text stays out of prompts); the job
+ * filters against them afterwards. The reply is structured (a JSON schema) and only a proposal:
  * {@link ProfileRules} and {@link ForgetFilter} decide what is written.
  *
  * <p>Paid from the user's daily budget ({@code user-<id>-<today>}); the oldest lines leave first when a long task

@@ -436,8 +436,50 @@ Hardening (`src/hardeningTest`):
 - `UntrustedHardeningTest`: a page can't close or forge its wrapper.
 - `WorkerRestartHardeningTest`: the worker dies mid-task, on the Temporal dev server in a container; a new worker
   finishes the task without re-running the step that completed (one calendar read, one answer).
+- `BudgetLedgerHardeningTest`: overspend is kept (not clamped away), and a dead attempt's send is charged before its
+  retry reserves.
 - `FollowUpHardeningTest`: an UNKNOWN booking the user says didn't happen is followed up with no run waiting, and read
   back before any resend (no second booking).
+
+## Review fixes
+
+All posted comments were assessed (independent code-review agents, automated security reviews, a local CodeRabbit
+run). The fixes below came from that assessment; those with a hardening test are listed under [Tests](#tests).
+- **Approvals and recovery:**
+  - actions no call waits on are followed up;
+  - a new message voids every pending card, but never one already sent;
+  - a retry after UNKNOWN reads back first;
+  - the executor's attempt token;
+  - a superseded proposal's card is never shown.
+- **Content and memory:**
+  - untrusted wrappers can't be closed by the page;
+  - notes are wrapped as data;
+  - a profile quote must name its value;
+  - late-result notes carry no provider text;
+  - the memory job never sees harness notes;
+  - forget checks profile facts by embedding and keeps no text;
+  - the job record holds no values;
+  - a job attempt that outlived its timeout re-reads the tombstones under the forget's lock.
+- **Durability:**
+  - model and tool activities send a heartbeat;
+  - a message that arrives during failure cleanup gets its own pass;
+  - a failed step's cleanup names only that step's calls;
+  - a settled action whose report failed is reported later;
+  - creating a task and delivering to it retry without limit, and the clarification is cleared only after delivery;
+  - an unroutable message doesn't block the queue.
+- **Budget:** overspend is kept as overage, and a dead attempt's send is charged before its retry reserves.
+- **Plumbing:**
+  - cell pools release idle connections;
+  - a cell opens outside the map's compute step, so it can't deadlock with the workers;
+  - `template1` is locked;
+  - the event append locks before its dedupe check;
+  - Claude's refusal is not saved as an answer.
+- **Evals:**
+  - a timed-out trial's workflows are terminated before its cost is read;
+  - the grader skips a check's day when it has none;
+  - a promoted case must be gradable (400 otherwise);
+  - search-only is seeded with the same facts;
+  - the shared inventory is ample.
 
 ## Known limits
 

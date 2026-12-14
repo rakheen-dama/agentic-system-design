@@ -111,13 +111,13 @@ public final class BenchmarkGrader {
         return (want.host() == null || want.host().equals(b.host()))
                 && (want.vegetarian() == null || want.vegetarian() == b.vegetarian())
                 && (want.party() == null || want.party() == b.party())
-                && day(want.day(), friday).equals(b.day());
+                && (want.day() == null || day(want.day(), friday).equals(b.day()));
     }
 
     private static boolean matches(EventCheck want, Observation.Event e, LocalDate friday) {
         var start = e.start().atOffset(ZoneOffset.UTC);
         return (want.mentions() == null || contains(e.title(), want.mentions()))
-                && day(want.day(), friday).equals(start.toLocalDate())
+                && (want.day() == null || day(want.day(), friday).equals(start.toLocalDate()))
                 && (want.notBefore() == null || !start.toLocalTime().isBefore(LocalTime.parse(want.notBefore())));
     }
 

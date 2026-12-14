@@ -61,6 +61,8 @@ public class TaskWorkflowImpl implements TaskWorkflow {
     private final Set<String> decided = new HashSet<>();
     /** Calls whose action waits on the user, by action id: their results come when it settles or is voided. */
     private final Map<String, CallRef> waiting = new LinkedHashMap<>();
+    /** Actions the follow-up saw settle whose outcome isn't recorded yet. */
+    private final Map<String, ActionView> unreported = new LinkedHashMap<>();
     private String taskId;
     private int run;
     private int step;
@@ -96,9 +98,10 @@ public class TaskWorkflowImpl implements TaskWorkflow {
         // means a delivery the task already took (a retried signal-with-start).
         // A decision with no message (the user said "it didn't happen, try again") starts a pass too: its action is
         // driven by followUp().
+        int failedPasses = 0;
         for (int pass = 0; hasNewMessage() || !decided.isEmpty(); pass++) {
             decided.clear();
-            if (!hasNewMessage() && records.runnableActions(taskId).isEmpty()) {
+            if (!hasNewMessage() && unreported.isEmpty() && records.runnableActions(taskId).isEmpty()) {
                 continue; // a decision that left nothing to drive (e.g. "it happened"): no run, the task stays as it is
             }
             run = records.startRun(taskId, Workflow.getInfo().getRunId() + "/" + pass);
@@ -111,7 +114,10 @@ public class TaskWorkflowImpl implements TaskWorkflow {
                 loop();
             } catch (ActivityFailure failure) {
                 stopAfterFailure();
-                return;
+                if (++failedPasses >= 2) {
+                    return; // activities keep failing: stop; the next message or decision starts a fresh run
+                }
+                // else: a message that arrived during the cleanup gets its own pass
             }
         }
     }
@@ -135,6 +141,7 @@ public class TaskWorkflowImpl implements TaskWorkflow {
         List<String> notes = List.of();
         while (true) {
             takeMessages();
+            stepCalls = List.of(); // the last step's calls all have results: a failure from here names only new ones
             var stop = guard.stop();
             if (stop.isPresent()) {
                 end(stop.get());
@@ -236,6 +243,9 @@ public class TaskWorkflowImpl implements TaskWorkflow {
                 }
                 continue;
             }
+            if (hasNewMessage()) {
+                return; // the user wrote while it was proposed: it stays in waiting, and takeMessages voids it unseen
+            }
             if (view.status() != told) {
                 records.actionUpdate(ref, view, false); // a card to approve, or "I couldn't confirm it"
                 told = view.status();
@@ -281,7 +291,6 @@ public class TaskWorkflowImpl implements TaskWorkflow {
      * conversation moved on. Returns whether anything settled.
      */
     private boolean followUp() {
-        boolean settled = false;
         for (ActionView open : records.runnableActions(taskId)) {
             if (waiting.containsKey(open.actionId())) {
                 continue; // settle() drives it
@@ -289,14 +298,25 @@ public class TaskWorkflowImpl implements TaskWorkflow {
             try {
                 ActionView view = executor.execute(open.actionId());
                 if (view.status().settled() || view.status() == ActionStatus.UNKNOWN) {
-                    records.lateResult(taskId, run, view);
-                    settled = true;
+                    unreported.put(view.actionId(), view);
                 }
             } catch (ActivityFailure failure) {
                 // still EXECUTING: the next message or decision tries again
             }
         }
-        return settled;
+        // Report what settled, keeping any report that failed for the next follow-up: once settled, an action is no
+        // longer "runnable", so its outcome would otherwise never reach the user or the model.
+        boolean reported = false;
+        for (var it = unreported.values().iterator(); it.hasNext(); ) {
+            try {
+                records.lateResult(taskId, run, it.next());
+                it.remove();
+                reported = true;
+            } catch (ActivityFailure failure) {
+                break;
+            }
+        }
+        return reported;
     }
 
     private boolean hasNewMessage() {

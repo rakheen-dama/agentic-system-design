@@ -53,7 +53,7 @@ public final class ForgetFilter {
         if (request.isBlank()) {
             return false;
         }
-        Set<String> said = Set.of(request.split(" "));
+        Set<String> said = new java.util.HashSet<>(Arrays.asList(request.split(" "))); // words may repeat
         boolean keyNamed = Arrays.stream(key.split("_")).filter(w -> !w.isEmpty()).allMatch(said::contains);
         String v = words(value);
         boolean valueNamed = !v.isBlank()

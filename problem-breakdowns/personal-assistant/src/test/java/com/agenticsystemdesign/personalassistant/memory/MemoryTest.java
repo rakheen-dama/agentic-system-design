@@ -153,7 +153,7 @@ class MemoryTest extends AssistantTestSupport {
                  "notes": [{"title": "New home address",
                             "body": "Maya's new home address is 14 Pine Street, Boston.",
                             "happened_on": "2026-12-14"}]}""";
-        model.json(ScriptedModel.MEMORY, proposal);
+        model.when("14 Pine Street", ScriptedModel.MEMORY, request -> ScriptedModel.text(proposal));
         commands.taskFinished(maya.userId(), "address-1", 1);
         awaitJob(cell, "address-1", 1);
         assertThat(rows(cell, "home_address")).containsExactly("9 Elm Road, Seattle (closed)",
@@ -177,7 +177,7 @@ class MemoryTest extends AssistantTestSupport {
 
         // The conversation that taught it runs again; the model proposes it again; the tombstones refuse it.
         int run = tasks.of(cell).startRun("address-1", "r2");
-        model.json(ScriptedModel.MEMORY, proposal);
+        model.when("14 Pine Street", ScriptedModel.MEMORY, request -> ScriptedModel.text(proposal));
         commands.taskFinished(maya.userId(), "address-1", run);
         awaitJob(cell, "address-1", run);
         assertThat(jobResult(cell, "address-1", run).refused()).containsExactly(

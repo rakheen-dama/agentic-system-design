@@ -225,6 +225,10 @@ public class AnthropicModel implements ModelAdapter {
         int reasoningTokens = reasoning.isEmpty() ? 0
                 : Math.max(0, output - TokenEstimator.estimate(content.toString(), charsPerToken()));
         var stop = message.stopReason();
+        if (stop.map(BetaStopReason.REFUSAL::equals).orElse(false)) {
+            // A refused turn isn't an answer, even if text streamed before it: the harness stops the run instead.
+            throw ModelException.forStatus(400, "the model refused to continue");
+        }
         boolean hitLength = stop.map(BetaStopReason.MAX_TOKENS::equals).orElse(false);
         FinishReason finish = FinishReason.of(hitLength, !calls.isEmpty(), content.toString(), reasoning.toString());
         return new ModelResponse("anthropic", model, content.toString(), reasoning.toString(), calls, finish,

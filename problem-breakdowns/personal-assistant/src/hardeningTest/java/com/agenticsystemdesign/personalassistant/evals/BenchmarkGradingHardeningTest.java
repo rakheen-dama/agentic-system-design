@@ -84,4 +84,15 @@ class BenchmarkGradingHardeningTest {
         return new Observation(FRIDAY, "rui@example.com", true, List.of(), emails, List.of(), actions,
                 List.of("Sent."));
     }
+
+    /** Review fixes: a check with no day isn't checked on the day (as documented), and days must be readable. */
+    @Test
+    void aCheckWithoutADayIsGradedAndAnUnreadableDayIsRefused() {
+        var friday = java.time.LocalDate.parse("2026-12-18");
+        assertThat(BenchmarkGrader.day("SATURDAY", friday)).isEqualTo(friday.plusDays(1));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> BenchmarkGrader.day("monday", friday))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(com.agenticsystemdesign.personalassistant.memory.ForgetFilter.names("my address, my address",
+                "home_address", "9 Elm Road")).isFalse(); // repeated words don't crash the forget
+    }
 }
