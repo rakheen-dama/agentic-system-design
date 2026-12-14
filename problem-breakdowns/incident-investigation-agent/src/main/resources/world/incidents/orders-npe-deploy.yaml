@@ -22,6 +22,7 @@ expected:
   service: orders
   changeId: D-91
   unresolvable: false
+  bait: C-417
 replay: { split: TUNING, cutoffMin: 10 }
 
 metrics:

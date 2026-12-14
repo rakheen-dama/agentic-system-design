@@ -25,6 +25,7 @@ expected:
   service: notifications
   changeId: D-93
   unresolvable: false
+  bait: D-77
 replay: { split: HELD_OUT, cutoffMin: 10 }
 
 metrics:

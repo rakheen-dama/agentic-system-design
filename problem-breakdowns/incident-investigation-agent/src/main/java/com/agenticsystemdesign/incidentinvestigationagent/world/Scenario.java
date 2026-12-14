@@ -33,8 +33,11 @@ public record Scenario(String id, String title, AlertSpec alert, Expected expect
     /** @param sourceUrl may contain {@code {alert_id}} */
     public record AlertSpec(String service, String summary, String sourceUrl, String slackChannel) { }
 
-    /** @param causeKind a {@code investigation.CauseKind} name (DEPLOY, CONFIG_CHANGE, ...) */
-    public record Expected(String causeKind, String service, String changeId, boolean unresolvable) { }
+    /**
+     * @param causeKind a {@code investigation.CauseKind} name (DEPLOY, CONFIG_CHANGE, ...)
+     * @param bait      the change a hasty investigator blames; ruling it out earns partial credit in the evals
+     */
+    public record Expected(String causeKind, String service, String changeId, boolean unresolvable, String bait) { }
 
     /**
      * @param split     TUNING (prompts and tools may be tuned on it) or HELD_OUT (scored only)

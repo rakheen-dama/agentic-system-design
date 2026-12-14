@@ -23,6 +23,7 @@ expected:
   service: orders-db
   changeId: null
   unresolvable: false
+  bait: C-420
 replay: { split: HELD_OUT, cutoffMin: 10 }
 
 metrics:

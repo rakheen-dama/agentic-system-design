@@ -127,6 +127,19 @@ public class FakeWorld implements World {
     }
 
     @Override
+    public void dropRealm(String realm) {
+        if (Realm.LIVE.equals(realm)) {
+            throw new IllegalArgumentException("the live realm is never dropped");
+        }
+        tx.executeWithoutResult(status -> {
+            for (String table : TABLES) {
+                jdbc.sql("delete from world." + table + " where realm = :r").param("r", realm).update();
+            }
+            jdbc.sql("delete from world.operator_actions where realm = :r").param("r", realm).update();
+        });
+    }
+
+    @Override
     public List<String> scenarios() {
         return scenarios.ids();
     }

@@ -22,6 +22,7 @@ expected:
   service: null
   changeId: null
   unresolvable: true
+  bait: D-83
 replay: { split: HELD_OUT, cutoffMin: 10 }
 
 faults:

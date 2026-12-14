@@ -24,6 +24,7 @@ expected:
   service: inventory
   changeId: C-415
   unresolvable: false
+  bait: D-99
 replay: { split: HELD_OUT, cutoffMin: 10 }
 
 metrics:

@@ -1,15 +1,19 @@
 package com.agenticsystemdesign.incidentinvestigationagent.gateway;
 
 import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties.RoleModel;
+import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Which adapter answers each {@link Role}, from the active profile ({@code agent.model.profile}). Built once at
- * startup and refused there if incomplete: every role must be mapped, and a profile that sends a role to Anthropic
- * needs a credential. Nothing falls back silently to another provider.
+ * Which adapter answers each {@link Role}, for every configured profile ({@code agent.model.profiles}): an
+ * investigation runs on the profile frozen in its version, so the evals can compare profiles side by side. Built
+ * once at startup. The active profile ({@code agent.model.profile}) must be complete and runnable, or the app refuses
+ * to start; another profile that sends a role to Anthropic without a credential is kept as refused, with its reason,
+ * and refused when a run asks for it. Nothing falls back silently to another provider.
  */
 public final class ModelRoutes {
 
@@ -17,45 +21,81 @@ public final class ModelRoutes {
     public record Route(Role role, ModelAdapter adapter, boolean think, String effort) { }
 
     private final String profile;
-    private final Map<Role, Route> routes;
+    private final Map<String, Map<Role, Route>> routes;
+    private final Map<String, String> refused;
 
-    private ModelRoutes(String profile, Map<Role, Route> routes) {
+    private ModelRoutes(String profile, Map<String, Map<Role, Route>> routes, Map<String, String> refused) {
         this.profile = profile;
         this.routes = routes;
+        this.refused = refused;
     }
 
     /**
-     * @param table          the profile's roles ({@code agent.model.profiles.<profile>})
-     * @param adapterFor     makes (or reuses) the adapter for a provider and model
+     * @param profile         the active profile, checked strictly
+     * @param tables          every profile's roles ({@code agent.model.profiles})
+     * @param adapterFor      makes (or reuses) the adapter for a provider and model
      * @param hasAnthropicKey whether an Anthropic credential is available
      */
-    public static ModelRoutes build(String profile, Map<String, RoleModel> table,
+    public static ModelRoutes build(String profile, Map<String, Map<String, RoleModel>> tables,
                                     Function<RoleModel, ModelAdapter> adapterFor, boolean hasAnthropicKey) {
-        if (table == null) {
+        if (tables == null || tables.get(profile) == null) {
             throw new IllegalStateException("No model profile '" + profile + "' under agent.model.profiles");
         }
-        List<String> onAnthropic = java.util.Arrays.stream(Role.values())
-                .filter(r -> table.get(r.key()) != null && "anthropic".equals(table.get(r.key()).provider()))
-                .map(Role::name).toList();
-        if (!onAnthropic.isEmpty() && !hasAnthropicKey) {
-            throw new IllegalStateException(("Model profile '%s' sends %s to Anthropic, but no Anthropic credential "
-                    + "is set (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or `ant auth login`). Set one, or run every "
-                    + "role locally with AGENT_MODEL_PROFILE=all-local.").formatted(profile, onAnthropic));
-        }
-        Map<Role, Route> routes = new EnumMap<>(Role.class);
-        for (Role role : Role.values()) {
-            RoleModel m = table.get(role.key());
-            if (m == null) {
-                throw new IllegalStateException("Model profile '" + profile + "' has no entry for role "
-                        + role.key());
+        Map<String, Map<Role, Route>> routes = new LinkedHashMap<>();
+        Map<String, String> refused = new LinkedHashMap<>();
+        tables.forEach((name, table) -> {
+            List<String> onAnthropic = Arrays.stream(Role.values())
+                    .filter(r -> table.get(r.key()) != null && "anthropic".equals(table.get(r.key()).provider()))
+                    .map(Role::name).toList();
+            if (!onAnthropic.isEmpty() && !hasAnthropicKey) {
+                String why = ("Model profile '%s' sends %s to Anthropic, but no Anthropic credential is set "
+                        + "(ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or `ant auth login`). Set one, or run every role "
+                        + "locally with AGENT_MODEL_PROFILE=all-local.").formatted(name, onAnthropic);
+                if (name.equals(profile)) {
+                    throw new IllegalStateException(why);
+                }
+                refused.put(name, why);
+                return;
             }
-            routes.put(role, new Route(role, adapterFor.apply(m), m.think(), m.effort()));
-        }
-        return new ModelRoutes(profile, routes);
+            Map<Role, Route> roles = new EnumMap<>(Role.class);
+            for (Role role : Role.values()) {
+                RoleModel m = table.get(role.key());
+                if (m == null) {
+                    throw new IllegalStateException("Model profile '" + name + "' has no entry for role "
+                            + role.key());
+                }
+                roles.put(role, new Route(role, adapterFor.apply(m), m.think(), m.effort()));
+            }
+            routes.put(name, roles);
+        });
+        return new ModelRoutes(profile, routes, refused);
     }
 
+    /** The active profile's route. */
     public Route of(Role role) {
-        return routes.get(role);
+        return of(profile, role);
+    }
+
+    /** {@code profile}'s route, after {@link #require}. */
+    public Route of(String profile, Role role) {
+        require(profile);
+        return routes.get(profile).get(role);
+    }
+
+    /** @throws ModelUnavailableException if the profile isn't configured, or was refused at startup (and why) */
+    public void require(String profile) {
+        if (refused.containsKey(profile)) {
+            throw new ModelUnavailableException(refused.get(profile), null);
+        }
+        if (!routes.containsKey(profile)) {
+            throw new ModelUnavailableException("No model profile '" + profile + "'; configured: "
+                    + routes.keySet(), null);
+        }
+    }
+
+    /** Every runnable profile's routes (the gateway prices them all at startup; the eval report names the models). */
+    public Map<String, Map<Role, Route>> runnable() {
+        return routes;
     }
 
     public String profile() {
