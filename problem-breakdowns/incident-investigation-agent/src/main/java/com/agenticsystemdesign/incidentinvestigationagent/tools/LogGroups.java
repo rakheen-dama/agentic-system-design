@@ -59,7 +59,7 @@ public final class LogGroups {
     public static List<Group> group(String stream, List<LogLine> lines) {
         Map<String, List<LogLine>> byKey = new LinkedHashMap<>();
         for (LogLine line : lines.stream().sorted(Comparator.comparing(LogLine::ts)).toList()) {
-            byKey.computeIfAbsent(line.level() + "\u0000" + fingerprint(line.message()), k -> new ArrayList<>())
+            byKey.computeIfAbsent(level(line.level()) + "\u0000" + fingerprint(line.message()), k -> new ArrayList<>())
                     .add(line);
         }
         return byKey.entrySet().stream()
@@ -69,6 +69,20 @@ public final class LogGroups {
                 })
                 .sorted(Comparator.comparingLong(Group::count).reversed().thenComparing(Group::first))
                 .toList();
+    }
+
+    /**
+     * A level is printed outside the untrusted wrapper, so it is normalised to a known name: a source that writes
+     * anything else (an injected "level") shows as OTHER.
+     */
+    static String level(String raw) {
+        String l = raw == null ? "" : raw.strip().toUpperCase(java.util.Locale.ROOT);
+        return switch (l) {
+            case "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL" -> l;
+            case "WARNING" -> "WARN";
+            case "CRITICAL" -> "FATAL";
+            default -> "OTHER";
+        };
     }
 
     static String id(String stream, String level, String fingerprint) {
