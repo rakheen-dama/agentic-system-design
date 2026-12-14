@@ -85,6 +85,9 @@ public class CaseWorkflowImpl implements CaseWorkflow {
             actionsToExecute.addAll(carried.actionsToExecute());
             stalledTurns = carried.stalledTurns();
             lastCustomerSeq = carried.lastCustomerSeq();
+            if (carried.knownStatus() != null) {
+                knownStatus.putAll(carried.knownStatus()); // a repeated confirm across the boundary still does nothing
+            }
         }
     }
 
@@ -109,7 +112,8 @@ public class CaseWorkflowImpl implements CaseWorkflow {
                 Workflow.await(Workflow::isEveryHandlerFinished);
                 if (readyToContinue() && nextAction() == null && !turnDue()) {
                     Workflow.continueAsNew(new CaseStart(caseId, customerId, new Carried(turns, turnPending,
-                            List.copyOf(actionsToExecute), stalledTurns, lastCustomerSeq)));
+                            List.copyOf(actionsToExecute), stalledTurns, lastCustomerSeq,
+                            java.util.Map.copyOf(knownStatus))));
                 }
             }
         }

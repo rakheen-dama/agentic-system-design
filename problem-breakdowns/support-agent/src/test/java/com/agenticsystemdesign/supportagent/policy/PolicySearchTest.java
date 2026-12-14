@@ -76,14 +76,14 @@ class PolicySearchTest extends SupportTestSupport {
         String publisher = "cust-pub-" + customer.suffix();
         world.installCustomer(publisher, "Publisher test", region, "pub-" + customer.suffix(), false);
         String policyId = "test-repairs-" + customer.suffix();
+        // Publishing indexes: the version is searchable once its insert commits (the indexer listens for it).
         catalog.publish(draft(policyId, region, "## Repairs\nWe repair kettles within 30 days of a fault report."));
-        indexer.indexMissing();
         List<Map<String, Object>> v1Passages = passages(policyId, 1);
+        assertThat(versionsFound(publisher, "how long do kettle repairs take", policyId)).containsExactly(1);
 
         catalog.publish(draft(policyId, region, "## Repairs\nWe repair kettles within 60 days of a fault report."));
-        assertThat(versionsFound(publisher, "how long do kettle repairs take", policyId)).containsExactly(1);
-        assertThat(indexer.indexMissing()).isPositive();
         assertThat(versionsFound(publisher, "how long do kettle repairs take", policyId)).containsExactlyInAnyOrder(1, 2);
+        assertThat(indexer.indexMissing()).isZero(); // nothing left: the index already follows the store
         assertThat(passages(policyId, 1)).isEqualTo(v1Passages);
         assertThat(passages(policyId, 2)).singleElement()
                 .satisfies(p -> assertThat(p.get("text")).asString().contains("60 days"));

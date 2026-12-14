@@ -6,7 +6,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * Everything one model call needs, in one provider-neutral shape.
  *
- * @param budgetKey       who pays: the case id (or a suite run id); the gateway reserves against its budget row
+ * @param budgetKey       who pays: the case id; the gateway reserves against its budget row (a suite's cap is the sum
+ *                        of its cases', checked by the suite runner)
  * @param caseId          for the trace, or null
  * @param turn            the case's AI turn, for the trace (0 if none)
  * @param step            the model call within the turn, for the trace

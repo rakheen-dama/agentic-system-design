@@ -20,15 +20,20 @@ import tools.jackson.databind.json.JsonMapper;
  * versions, the same rule the search applies in SQL.
  */
 @Component
-class JdbcPolicyCatalog implements PolicyCatalog {
+public class JdbcPolicyCatalog implements PolicyCatalog {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
-    JdbcPolicyCatalog(JdbcClient jdbc, JsonMapper json) {
+    JdbcPolicyCatalog(JdbcClient jdbc, JsonMapper json, org.springframework.context.ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.json = json;
+        this.events = events;
     }
+
+    /** A version was published: the indexer derives its passages once the insert has committed. */
+    public record Published(String policyId, int version) { }
 
     @Override
     public List<PolicyVersion> all() {
@@ -62,6 +67,7 @@ class JdbcPolicyCatalog implements PolicyCatalog {
                 .param("rule", draft.rule() == null ? null : draft.rule().toString())
                 .param("author", draft.author())
                 .update();
+        events.publishEvent(new Published(draft.policyId(), next));
         return find(draft.policyId(), next).orElseThrow();
     }
 

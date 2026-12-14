@@ -92,7 +92,8 @@ agent:
     turn-timeout: 3m
     # Failed tool calls in a row (garbled arguments, unknown or withheld tool) before the turn stops and hands off.
     repair-limit: 3
-    # The same tool with the same arguments this many times in a turn: nudge; this many more: hand off.
+    # The same tool with the same arguments in one turn: the 2nd call is followed by a nudge; the 4th isn't run, the
+    # harness hands off.
     repeat-nudge-at: 2
     repeat-stop-at: 4
     # Customer turns in a row that changed nothing on the case (no check, no action, no handoff) before the harness

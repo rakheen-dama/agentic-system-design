@@ -44,6 +44,12 @@ public class PolicyIndexer implements ApplicationRunner {
 
     private record Unindexed(String policyId, int version, String title, String body) { }
 
+    /** Publishing a version indexes it: the index follows the store, after the version's insert has committed. */
+    @org.springframework.transaction.event.TransactionalEventListener(fallbackExecution = true)
+    void onPublished(JdbcPolicyCatalog.Published published) {
+        indexMissing();
+    }
+
     /** Indexes every policy version that has no passages yet. @return how many versions it indexed */
     public int indexMissing() {
         long started = System.nanoTime();

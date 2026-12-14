@@ -83,15 +83,6 @@ class CaseActivitiesImpl implements CaseActivities {
     }
 
     @Override
-    public void setOwner(String caseId, Owner owner, String repId, String noticeCode) {
-        changeOwner(caseId, owner, repId, noticeCode, switch (noticeCode == null ? "" : noticeCode) {
-            case "REP_JOINED" -> Prompts.REP_JOINED;
-            case "REP_LEFT" -> Prompts.REP_LEFT;
-            default -> noticeCode;
-        });
-    }
-
-    @Override
     public RouteDecision route(TurnRef turn) {
         return router.route(turn);
     }

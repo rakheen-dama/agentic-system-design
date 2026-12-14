@@ -22,9 +22,6 @@ public interface CaseActivities {
     /** Appends one event (idempotent by its dedupe key); returns its seq. */
     long append(NewEvent event);
 
-    /** Writes the owner projection and an {@code owner.changed} event, plus a harness notice if {@code noticeCode}. */
-    void setOwner(String caseId, Owner owner, String repId, String noticeCode);
-
     /** Picks the turn's route: the router model, overridden by rules (open actions force STRONG). */
     RouteDecision route(TurnRef turn);
 

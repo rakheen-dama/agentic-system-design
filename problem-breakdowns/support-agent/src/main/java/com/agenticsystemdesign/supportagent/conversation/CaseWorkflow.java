@@ -74,7 +74,7 @@ public interface CaseWorkflow {
      *                        older seq and queues nothing, also across continue-as-new
      */
     record Carried(int turns, boolean turnPending, List<String> actionsToExecute, int stalledTurns,
-                   long lastCustomerSeq) { }
+                   long lastCustomerSeq, java.util.Map<String, String> knownStatus) { }
 
     record CustomerMessage(String clientMessageId, String text) { }
 
