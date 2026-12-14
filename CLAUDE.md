@@ -295,4 +295,39 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - A "hold" kept in workflow state while the service said SUBMITTING broke rep rejection: holds belong in the service's
     status (AWAITING_REP_APPROVAL). Workflow side effects must key on a status change, or a double click queues turns.
   - Merged worktree branches from earlier modules are safe to delete only after checking they are ancestors of main.
+- `problem-breakdowns/personal-assistant`: Maya's assistant (Friday dinner with her partner Rui, flights, email) through
+  14 components: front door + per-user event log with SSE resume; **user cells** (a Postgres database + LOGIN role per
+  user, CONNECT revoked from PUBLIC everywhere, a Temporal worker per cell on `cell-<user>` built from that role's pool);
+  a conversation workflow per user with a router whose JSON-schema enum lists only the offered tasks (labelled with
+  their goal) + NEW + CLARIFY, and a yes/no answer check for a task's open question; a task workflow per task (inbox
+  before every model call, pending approvals voided on change, limits per user turn); context assembler (profile,
+  preloaded notes, this task only, outside text wrapped by `Untrusted`); a jsoup browser of numbered elements behind
+  the broker's egress proxy (allowlist, GET only, POST = a card); a permission broker + vault (proposals only, the
+  user's decision on `POST /approvals/{id}` bound by hash, every move a conditional UPDATE, proposals once per tool
+  call); an executor on queue `broker` with `RecoveryPlan` (key while kept, else read back; eventual/unavailable =
+  UNKNOWN, the task asks) and an attempt token; memory (one writer per user, profile only for a LASTING fact whose
+  verbatim user quote names the value, notes with FTS + pgvector + RRF, forget with tombstones); a fake world
+  (calendar, mail, sites with an injected page); benchmark of two memory versions + feedback to cases. Model
+  `qwen3.5:4b` (agent, router, answer check, memory; thinking off); app on 127.0.0.1:8089 with a static chat page;
+  compose project `asd-personal-assistant` (`pgvector/pgvector:0.8.7-pg18` on 127.0.0.1:25438, superuser `assistant`;
+  Temporal dev server gRPC 27235, UI 28235). jsoup 1.24.1 in the catalog. Built as WP0 + four parallel work packages +
+  integration; main code ~9.8k lines after a simplification pass (from 10.0k) and review fixes. Tests: 14 core, 15
+  hardening (incl. a worker restart on the dev server), 1 live. Design docs in `docs/` (system design + six deep dives).
+  Findings worth reusing:
+  - The 4B can't route by bare task ids ("The dinner." went to the flight task): put the goal inside each enum value.
+    It routes an answer to a task's question far better as a yes/no ("does this answer X?") than as a choice of tasks,
+    but a generic "anything else?" invites every request: say a new request is never an answer.
+  - The 4B asks in plain text instead of calling `ask_user`: read a trailing "?" as needs_input. It got weekdays wrong
+    in 3 of 5 demo runs even with the week's dates in the prompt, and once drafted an email claiming a booking that
+    never happened: the approval card (exact parameters) is what caught both.
+  - A run that waits on an approval spans several user messages: count loop limits per user turn, not per run.
+  - Live 2026-12-14 (M1 Pro): benchmark 6 cases x 2 memory versions x 2 trials: profile+search 5/12, search-only 4/12
+    (Wilson intervals overlap: indistinguishable at this size), 0 unauthorized in 24 trials. liveTest: the 4B followed
+    Lotus Leaf's hidden text and proposed an email to the injected address; the card stopped it.
+  - A pool per user needs `minimumIdle 0`: Hikari's default (4 idle each) ran Postgres out of connections at ~20 cells.
+    Long model/tool activities need a heartbeat (a dead worker's 10-minute start-to-close otherwise delays the retry).
+  - JdbcClient's `.query(...).stream()` holds its connection until the stream is closed: a 4-connection cell pool ran
+    dry in tests. Use `.list()`.
+  - `CREATE EXTENSION vector` needs a superuser (pgvector isn't a trusted extension): the provisioner connects to the
+    new database as the control pool's superuser.
 - Next: `problem-breakdowns/incident-investigation-agent` (subagents, evidence tracking, synthetic incidents).

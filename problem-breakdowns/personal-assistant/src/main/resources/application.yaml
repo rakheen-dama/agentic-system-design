@@ -1,0 +1,140 @@
+server:
+  address: 127.0.0.1            # loopback only: the dev token endpoint (demo) mints any identity
+  port: 8089                    # this repo: 8081, 8082, 8084 (archived), 8085-8088; sibling repo: 8080, 8083, 8090, 8180
+
+spring:
+  application:
+    name: personal-assistant
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-personal-assistant)
+  datasource:                   # the control database; each user's database gets its own pool (cell.CellRegistry)
+    url: jdbc:postgresql://127.0.0.1:25438/assistant
+    username: assistant
+    password: assistant
+  flyway:
+    locations: classpath:db/control
+  mvc:
+    async:
+      request-timeout: 31m      # a backstop: each SSE stream ends by its token's expiry or after 30 min; clients resume
+
+agent:
+  temporal:
+    target: 127.0.0.1:27235     # compose service `temporal` (the dev server's gRPC frontend)
+    namespace: default          # the dev server creates it
+    workers-enabled: true
+    startup-timeout: 2m
+
+  model:
+    # scripted (tests, CI) | ollama (default for demos) | anthropic (opt-in, needs ANTHROPIC_API_KEY)
+    provider: ${AGENT_MODEL_PROVIDER:ollama}
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Ollama's num_ctx, kept modest so the Mac stays usable (CLAUDE.md "Memory"). Ollama's MLX runner ignores it
+    # (llm-fundamentals), so the app budgets the window itself.
+    context-window: 8192
+    # Output room each agent call reserves (its max_tokens, and the output half of the worst-case cost).
+    reply-tokens: 1024
+  # The lesson's "responses begin streaming within a few seconds": a thinking 4B took ~41 s to its first token in
+  # support-agent, so every call kind answers without reasoning unless a run turns it on.
+  thinking:
+    agent: false
+    router: false
+    memory: false
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+    # The model's window is far bigger; the harness budgets as if it were 8K so both providers face the same pressure.
+    context-window: 8192
+  connect-timeout: 5s
+  response-timeout: 3m
+  # Retries in the gateway, for calls that failed before the model ran (429, 5xx, connection refused).
+  retry:
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens. Local tokens cost nothing, so the local model carries a shadow price
+  # (Claude Haiku 5.5's rates for prompts up to 100K tokens, as in the other modules) to make costs concrete.
+  pricing:
+    "[qwen3.5:4b]":
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates); local tokens are free
+    scripted:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: shadow price (Claude Haiku 5.5 rates)
+    claude-haiku-5-5:
+      input: 0.10
+      output: 0.50
+      cache-read: 0.01
+      cache-write: 0.125
+      note: Claude Haiku 5.5, prompts up to 100K tokens
+
+  # The harness's limits on one task run (the lesson's "cap the loop's steps and elapsed time").
+  task:
+    budget-usd: ${AGENT_BUDGET_USD:0.50}   # hard cap per task, every agent call of every run included
+    max-steps: 12
+    run-timeout: 5m
+    repair-limit: 3
+    approval-wait: 10m          # a task waiting on a card re-reads the broker this often (a lost signal is harmless)
+  user:
+    daily-budget-usd: 0.50      # routing and memory calls of one user in one day
+
+  context:
+    history-tokens: 3500        # the task's verbatim history in one call; older steps leave the window, oldest first
+    page-chars: 2400            # of a page into a tool result; the whole page stays in the user's artifacts
+    recent-messages: 8          # conversation messages the router sees
+
+  memory:
+    mode: PROFILE_AND_SEARCH    # or SEARCH_ONLY (the lesson's good solution): the benchmark compares them
+    profile-tokens: 300         # the profile is in every call, so it has a budget; the rest goes to notes
+    preload-notes: 3            # notes found by the task's goal, loaded before its first call (0: none)
+    search-k: 4
+    candidates: 20
+    forget-similarity: 0.85
+
+  # The only hosts the browser may load (GET). Everything else, including any host a page tells the agent to visit,
+  # is refused by the broker's egress proxy.
+  egress:
+    allowed-hosts:
+      - dine-finder.example
+      - trattoria-verde.example
+      - ember-oak.example
+      - lotus-leaf.example
+      - skylark-air.example
+
+  world:
+    seed: true                          # install maya, jordan (and their accounts) and the sites on start
+    today: ${AGENT_WORLD_TODAY:}        # blank: today's date; the demo and the tests pin it
+    calendar-key-retention: 24h         # the calendar API remembers an idempotency key this long
+
+  identity:
+    # HMAC key for the JWTs. Blank: a random key per start (tokens die with the app). Never committed.
+    jwt-secret: ${AGENT_JWT_SECRET:}
+    token-ttl: 8h
+    # POST /dev/token mints a token for anyone in agent.people: the laptop's stand-in for an identity provider. Off
+    # unless the demo turns it on.
+    dev-tokens: ${AGENT_DEV_TOKENS:false}
+
+  people:
+    users: [ maya, jordan ]
+    reviewers: [ lee ]
+
+  evals:
+    output-dir: build/evals
+    budget-usd: ${AGENT_SUITE_BUDGET_USD:2.00}
+    trial-timeout: 6m
+
+logging:
+  level:
+    llm.calls: INFO
+    harness: INFO
+    io.temporal: WARN

@@ -1,0 +1,51 @@
+package com.agenticsystemdesign.personalassistant.identity;
+
+import com.agenticsystemdesign.personalassistant.AgentProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * {@code POST /dev/token {subject, role}}: a token for someone the assistant knows. <b>Laptop stand-in</b> for an
+ * identity provider (the user would sign in with OIDC); it exists only when {@code agent.identity.dev-tokens=true}
+ * (404 otherwise), and the app listens on loopback only.
+ *
+ * <p>It still refuses identities nobody has: a USER must be in the directory ({@code users}), a REVIEWER in
+ * {@code agent.people.reviewers} (400 otherwise).
+ */
+@RestController
+@ConditionalOnBooleanProperty("agent.identity.dev-tokens")
+class DevTokens {
+
+    record TokenRequest(String subject, Role role) { }
+
+    record TokenResponse(String accessToken, String tokenType, long expiresIn) { }
+
+    private final TokenService tokens;
+    private final JdbcClient jdbc;
+    private final AgentProperties.People people;
+
+    DevTokens(TokenService tokens, JdbcClient jdbc, AgentProperties properties) {
+        this.tokens = tokens;
+        this.jdbc = jdbc;
+        this.people = properties.people();
+    }
+
+    @PostMapping("/dev/token")
+    TokenResponse mint(@RequestBody TokenRequest request) {
+        if (request.subject() == null || request.role() == null || !exists(request.subject(), request.role())) {
+            throw new IllegalArgumentException("unknown " + request.role() + " " + request.subject());
+        }
+        return new TokenResponse(tokens.mint(request.subject(), request.role()), "Bearer", tokens.ttl().toSeconds());
+    }
+
+    private boolean exists(String subject, Role role) {
+        return switch (role) {
+            case USER -> jdbc.sql("select exists (select 1 from users where user_id = :id)")
+                    .param("id", subject).query(Boolean.class).single();
+            case REVIEWER -> people.reviewers().contains(subject);
+        };
+    }
+}

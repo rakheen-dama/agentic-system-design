@@ -29,3 +29,4 @@ include(":core-concepts:evals")
 
 // ── Problem breakdowns ───────────────────────────────────────────────
 include(":problem-breakdowns:support-agent")
+include(":problem-breakdowns:personal-assistant")
