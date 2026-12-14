@@ -34,6 +34,9 @@ import tools.jackson.databind.node.ObjectNode;
 /** Plumbing: {@link TaskActivities} for one cell. The loop's rules are in the workflow and the pure classes. */
 class TaskActivitiesImpl implements TaskActivities {
 
+    /** The prefix of every note the harness stores in the user's role; page text can't start a message with it. */
+    static final String HARNESS_NOTE = "[Harness note] ";
+
     /** What the loop needs from the app, shared by every cell. */
     record Shared(AgentProperties props, ModelGateway gateway, BudgetLedger budgets, LiveStream live,
                   AgentVersions versions, TraceLog trace, MemoryCommands memoryJobs, JsonMapper json,
@@ -181,8 +184,10 @@ class TaskActivitiesImpl implements TaskActivities {
             event(EventType.ACTION_RESULT, taskId, "action:" + key, "actionId", a.actionId(), "status",
                     a.status().name(), "summary", a.summary());
         }
-        store.append(taskId, run, Message.user("[Harness note] An earlier action is now " + a.status() + ": "
-                + a.summary() + (a.resultJson() == null ? "" : " " + a.resultJson())), "late:" + key);
+        // The broker's status and summary only, never the provider's result text (a site's page): this row is stored
+        // in the user's role, and the memory job skips harness notes when it looks for what the user said.
+        store.append(taskId, run, Message.user(HARNESS_NOTE + "An earlier action is now " + a.status() + ": "
+                + a.summary()), "late:" + key);
     }
 
     @Override

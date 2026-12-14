@@ -108,7 +108,7 @@ class MemoryReviewer {
         int used = 0;
         for (StoredMessage s : history.reversed()) {
             Message m = s.message();
-            boolean said = m.role() == Message.Role.USER
+            boolean said = (m.role() == Message.Role.USER && !m.content().startsWith("[Harness note]"))
                     || (m.role() == Message.Role.ASSISTANT && !m.hasToolCalls());
             if (!said || m.content().isBlank()) {
                 continue;

@@ -110,7 +110,7 @@ record MemoryJob(Cell cell, Memory memory, TaskStore tasks, MemoryReviewer revie
 
     private static List<String> userSaid(List<StoredMessage> history) {
         return history.stream().map(StoredMessage::message).filter(m -> m.role() == Message.Role.USER)
-                .map(Message::content).toList();
+                .map(Message::content).filter(c -> !c.startsWith("[Harness note]")).toList(); // the user's own words
     }
 
     private Optional<JobResult> recorded(String taskId, int run) {
