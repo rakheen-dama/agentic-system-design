@@ -7,6 +7,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceStore
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.BudgetLedger;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Message;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords.Investigation;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords.Proposal;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.Delegation;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.LeadAssignment;
@@ -26,8 +27,6 @@ import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolContext;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolRunner;
 import com.agenticsystemdesign.incidentinvestigationagent.trace.TraceLog;
-import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -76,18 +75,9 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
         var limits = new RunLimits(l.softTime().toMillis(), l.hardTime().toMillis(), l.softBudgetFraction(),
                 l.maxLeadSteps(), l.maxSubSteps(), l.repairLimit(), l.maxLeadsPerRound(), l.maxRounds(),
                 l.maxVerifyRounds(), n.updateInterval().toMillis(), n.heartbeat().toMillis());
-        return jdbc.sql("""
-                        select i.id, i.service, i.realm, i.as_of, a.triggered_at, i.version, i.slack_channel
-                        from investigations i join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
-                .param("i", investigationId)
-                .query((rs, row) -> {
-                    Timestamp asOf = rs.getTimestamp(4);
-                    String version = rs.getString(6);
-                    return new Preparation(rs.getString(1), rs.getString(2), rs.getString(3),
-                            asOf == null ? null : asOf.toInstant(), rs.getTimestamp(5).toInstant(), version,
-                            InvestigationVersion.parse(version).verifier(), rs.getString(7), limits);
-                })
-                .single();
+        Investigation i = records.investigation(investigationId);
+        return new Preparation(i.id(), i.service(), i.realm().id(), i.realm().asOf(), i.alertAt(), i.version(),
+                InvestigationVersion.parse(i.version()).verifier(), i.slackChannel(), limits);
     }
 
     @Override
@@ -95,19 +85,15 @@ public class InvestigationActivitiesImpl implements InvestigationActivities {
         if (!records.turns(investigationId, "lead").isEmpty()) {
             return; // done before this attempt: the head start's lookups are saved evidence, not repeated
         }
-        Preparation p = prepare(investigationId);
-        String summary = jdbc.sql("""
-                        select a.summary from investigations i join alerts a on a.alert_id = i.primary_alert_id
-                        where i.id = :i""").param("i", investigationId).query(String.class).single();
-        var ctx = new ToolContext(investigationId, HARNESS, AuthorKind.LEAD, new Realm(p.realm(), p.asOf()),
-                p.alertAt());
-        String block = headStart.build(ctx, p.service(), summary);
+        Investigation i = records.investigation(investigationId);
+        var ctx = new ToolContext(investigationId, HARNESS, AuthorKind.LEAD, i.realm(), i.alertAt());
+        String block = headStart.build(ctx, i.service(), i.alertSummary());
         records.appendOnce(investigationId, "lead", "lead/opening", List.of(InvestigationRecords.draft(
                 Message.Kind.USER, """
                         Alert on %s at T = %s: %s
                         Tool times are minutes relative to T (negative = before the alert).
 
-                        %s""".formatted(p.service(), p.alertAt(), summary, block))));
+                        %s""".formatted(i.service(), i.alertAt(), i.alertSummary(), block))));
     }
 
     @Override

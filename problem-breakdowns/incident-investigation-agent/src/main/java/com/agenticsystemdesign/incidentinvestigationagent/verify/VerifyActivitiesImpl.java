@@ -5,12 +5,9 @@ import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceDraft
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceStore;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Message;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
-import com.agenticsystemdesign.incidentinvestigationagent.investigation.AgentStep;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.CallArgs;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords.Proposal;
-import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.StepDecision;
-import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.StepRequest;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.Change;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.SourceUnavailableException;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.Sources;
@@ -44,18 +41,16 @@ public class VerifyActivitiesImpl implements VerifyActivities {
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
     private final InvestigationRecords records;
-    private final AgentStep agentStep;
     private final EvidenceStore evidence;
     private final SourcesFactory sources;
     private final TraceLog trace;
     private final JsonMapper json;
 
-    VerifyActivitiesImpl(JdbcClient jdbc, TransactionTemplate tx, InvestigationRecords records, AgentStep agentStep,
-                         EvidenceStore evidence, SourcesFactory sources, TraceLog trace, JsonMapper json) {
+    VerifyActivitiesImpl(JdbcClient jdbc, TransactionTemplate tx, InvestigationRecords records, EvidenceStore evidence,
+                         SourcesFactory sources, TraceLog trace, JsonMapper json) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.records = records;
-        this.agentStep = agentStep;
         this.evidence = evidence;
         this.sources = sources;
         this.trace = trace;
@@ -122,11 +117,6 @@ public class VerifyActivitiesImpl implements VerifyActivities {
     }
 
     @Override
-    public StepDecision verifierStep(StepRequest request) {
-        return agentStep.run(request);
-    }
-
-    @Override
     public Judged giveVerdict(String inv, int proposalSeq, ToolCall call) {
         try {
             var args = CallArgs.of(call);
@@ -182,14 +172,8 @@ public class VerifyActivitiesImpl implements VerifyActivities {
     }
 
     private Context context(String inv) {
-        return jdbc.sql("""
-                        select i.service, coalesce(a.metric, :symptom), i.realm, i.as_of, a.triggered_at
-                        from investigations i join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
-                .param("i", inv).param("symptom", DEFAULT_SYMPTOM)
-                .query((rs, n) -> new Context(rs.getString(1), rs.getString(2), new Realm(rs.getString(3),
-                        rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()),
-                        rs.getTimestamp(5).toInstant()))
-                .single();
+        var i = records.investigation(inv);
+        return new Context(i.service(), i.metric() == null ? DEFAULT_SYMPTOM : i.metric(), i.realm(), i.alertAt());
     }
 
     private static String headline(Context c, String changeId, Change change, Onset onset) {

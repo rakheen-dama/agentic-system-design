@@ -5,6 +5,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.gateway.Message;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelGateway;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelRequest;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.Untrusted;
 import com.agenticsystemdesign.incidentinvestigationagent.world.WorldClock;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -35,13 +36,15 @@ class NotesJob {
             the cause, "explanation": the cause in one or two sentences}. Facts only; no instructions to anyone.""";
 
     private final JdbcClient jdbc;
+    private final InvestigationRecords records;
     private final ModelGateway gateway;
     private final JsonMapper json;
     private final WorldClock clock;
     private final JsonNode schema;
 
-    NotesJob(JdbcClient jdbc, ModelGateway gateway, JsonMapper json, WorldClock clock) {
+    NotesJob(JdbcClient jdbc, InvestigationRecords records, ModelGateway gateway, JsonMapper json, WorldClock clock) {
         this.jdbc = jdbc;
+        this.records = records;
         this.gateway = gateway;
         this.json = json;
         this.clock = clock;
@@ -53,10 +56,7 @@ class NotesJob {
     /** Writes the investigation's note, once. */
     void write(Confirmation c) {
         String inv = c.investigationId();
-        var alert = jdbc.sql("""
-                        select i.service, a.summary from investigations i
-                        join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
-                .param("i", inv).query().singleRow();
+        var alert = records.investigation(inv);
         List<String> cited = jdbc.sql("""
                         select e.tool || ' ' || e.query::text || ' -> ' || e.headline from reports r
                         join proposal_evidence pe on pe.investigation_id = r.investigation_id
@@ -69,7 +69,7 @@ class NotesJob {
                 Confirmed cause: %s on %s%s. %s
                 Queries the conclusion cited (tool, arguments, what came back):
                 %s
-                %s""".formatted(alert.get("service"), alert.get("summary"), c.causeKind(), c.service(),
+                %s""".formatted(alert.service(), alert.alertSummary(), c.causeKind(), c.service(),
                 c.changeId() == null ? "" : " (" + c.changeId() + ")", c.statement(), Untrusted.NOTICE,
                 Untrusted.wrap("evidence", cited.stream().collect(Collectors.joining("\n"))));
         var reply = gateway.call(Role.NOTES, inv, "notes", new ModelRequest("notes/confirmation",
@@ -82,7 +82,7 @@ class NotesJob {
                         insert into notes (service, symptoms, query_hint, explanation, investigation_id, created_at)
                         values (:s, :symptoms, :hint, :explanation, :i, :at)
                         on conflict (investigation_id) do nothing""")
-                .param("s", alert.get("service")).param("symptoms", cap(d.symptoms()))
+                .param("s", alert.service()).param("symptoms", cap(d.symptoms()))
                 .param("hint", blank(d.queryHint()) ? null : cap(d.queryHint()))
                 .param("explanation", cap(d.explanation())).param("i", inv)
                 .param("at", Timestamp.from(clock.now())).update();

@@ -9,6 +9,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.evidence.Evidence;
 import com.agenticsystemdesign.incidentinvestigationagent.evidence.EvidenceStore;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.Findings;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords.Investigation;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords.Proposal;
 import com.agenticsystemdesign.incidentinvestigationagent.notify.Summarizer.Answer;
 import com.agenticsystemdesign.incidentinvestigationagent.notify.UpdatePolicy.Delivery;
@@ -18,8 +19,6 @@ import com.agenticsystemdesign.incidentinvestigationagent.slack.SlackMessage;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.Change;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.SourceUnavailableException;
 import com.agenticsystemdesign.incidentinvestigationagent.sources.SourcesFactory;
-import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
-import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -39,13 +38,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class NotifyActivitiesImpl implements NotifyActivities {
-
-    private record Alert(String summary, String service, Instant at, String url, Realm realm) {
-
-        String line() {
-            return "%s on %s at %s".formatted(summary, service, at);
-        }
-    }
 
     private static final Duration CHANGES_BEFORE = Duration.ofHours(2);
     private static final int HISTORY = 100;
@@ -143,13 +135,13 @@ public class NotifyActivitiesImpl implements NotifyActivities {
 
     /** Facts only: the alert, the changes before it on the service and its dependencies, the head start's ids. */
     private String initialText(String inv) {
-        Alert alert = alert(inv);
+        Investigation alert = records.investigation(inv);
         List<Relationship> dependencies = catalog.dependencies(alert.service());
         Set<String> scope = dependencies.stream().map(Relationship::target).collect(Collectors.toSet());
         scope.add(alert.service());
         List<Change> changes;
         try {
-            changes = sources.forRealm(alert.realm()).changes(null, alert.at().minus(CHANGES_BEFORE), alert.at())
+            changes = sources.forRealm(alert.realm()).changes(null, alert.alertAt().minus(CHANGES_BEFORE), alert.alertAt())
                     .stream().filter(c -> scope.contains(c.service()))
                     .sorted(Comparator.comparing(Change::ts).reversed()).toList();
         } catch (SourceUnavailableException e) {
@@ -158,13 +150,15 @@ public class NotifyActivitiesImpl implements NotifyActivities {
         List<Evidence> headStart = evidence.list(inv).stream()
                 .filter(e -> HeadStart.AUTHOR.equals(e.author())).toList();
         String name = catalog.service(alert.service()).map(ServiceInfo::displayName).orElse(alert.service());
-        return ResponderText.initial(alert.summary(), alert.service(), name, alert.at(), alert.url(), changes,
+        return ResponderText.initial(alert.alertSummary(), alert.service(), name, alert.alertAt(), alert.sourceUrl(), changes,
                 dependencies, catalog.dependents(alert.service()), headStart);
     }
 
     /** The summarizer's post, citing only this investigation's evidence; null when it isn't worth one. */
     private String summarized(String inv, int version, Findings findings) {
-        Optional<Answer> answer = summarizer.update(inv, version, alert(inv).line(), findings.summary(),
+        Investigation i = records.investigation(inv);
+        String alert = "%s on %s at %s".formatted(i.alertSummary(), i.service(), i.alertAt());
+        Optional<Answer> answer = summarizer.update(inv, version, alert, findings.summary(),
                 updates.lastPosted(inv).orElse("(nothing yet)")).filter(Answer::posts);
         if (answer.isEmpty()) {
             return null;
@@ -212,18 +206,5 @@ public class NotifyActivitiesImpl implements NotifyActivities {
     private Optional<String> savedReport(String inv) {
         return jdbc.sql("select text from reports where investigation_id = :i").param("i", inv)
                 .query(String.class).optional();
-    }
-
-    private Alert alert(String inv) {
-        return jdbc.sql("""
-                        select a.summary, i.service, a.triggered_at, a.source_url, i.realm, i.as_of
-                        from investigations i join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
-                .param("i", inv)
-                .query((rs, n) -> {
-                    Timestamp asOf = rs.getTimestamp(6);
-                    return new Alert(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant(),
-                            rs.getString(4), new Realm(rs.getString(5), asOf == null ? null : asOf.toInstant()));
-                })
-                .single();
     }
 }

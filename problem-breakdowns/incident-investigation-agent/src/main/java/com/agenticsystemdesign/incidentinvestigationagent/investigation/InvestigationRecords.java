@@ -7,6 +7,8 @@ import com.agenticsystemdesign.incidentinvestigationagent.investigation.Findings
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.LeadAssignment;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.LeadResult;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.ProposalDraft;
+import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,14 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class InvestigationRecords {
 
+    /**
+     * An investigation as intake saved it, with its first alert.
+     *
+     * @param metric the series the alert fired on, or null
+     */
+    public record Investigation(String id, String service, Realm realm, String version, String slackChannel,
+                                Instant alertAt, String alertSummary, String metric, String sourceUrl) { }
+
     /** A {@code proposals} row, as the verifier reads it. */
     public record Proposal(int seq, String causeKind, String service, String changeId, String statement,
                            List<Integer> evidence, List<String> unresolved) { }
@@ -40,6 +50,19 @@ public class InvestigationRecords {
         this.jdbc = jdbc;
         this.tx = tx;
         this.json = json;
+    }
+
+    public Investigation investigation(String inv) {
+        return jdbc.sql("""
+                        select i.id, i.service, i.realm, i.as_of, i.version, i.slack_channel, a.triggered_at,
+                               a.summary, a.metric, a.source_url
+                        from investigations i join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
+                .param("i", inv)
+                .query((rs, n) -> new Investigation(rs.getString(1), rs.getString(2), new Realm(rs.getString(3),
+                        rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()), rs.getString(5),
+                        rs.getString(6), rs.getTimestamp(7).toInstant(), rs.getString(8), rs.getString(9),
+                        rs.getString(10)))
+                .single();
     }
 
     // ── Turns ────────────────────────────────────────────────────────────────
@@ -167,7 +190,7 @@ public class InvestigationRecords {
                             returning seq""")
                     .param("i", p.investigationId()).param("author", p.author()).param("kind", p.causeKind().name())
                     .param("service", p.service()).param("change", p.changeId()).param("statement", p.statement())
-                    .param("unresolved", json.writeValueAsString(p.unresolved() == null ? List.of() : p.unresolved()))
+                    .param("unresolved", json.writeValueAsString(p.unresolved()))
                     .query(Integer.class).single();
             cite("proposal_evidence", "proposal_seq", p.investigationId(), seq, p.evidenceSeqs());
             return seq;

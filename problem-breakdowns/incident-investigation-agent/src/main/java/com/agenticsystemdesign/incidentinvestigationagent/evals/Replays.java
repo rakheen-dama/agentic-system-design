@@ -3,6 +3,7 @@ package com.agenticsystemdesign.incidentinvestigationagent.evals;
 import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties;
 import com.agenticsystemdesign.incidentinvestigationagent.evals.EvalCase.Origin;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.BudgetLedger;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords;
 import com.agenticsystemdesign.incidentinvestigationagent.world.StartedIncident;
 import com.agenticsystemdesign.incidentinvestigationagent.world.World;
 import java.sql.Timestamp;
@@ -38,13 +39,16 @@ public class Replays {
 
     private final World world;
     private final JdbcClient jdbc;
+    private final InvestigationRecords records;
     private final BudgetLedger budgets;
     private final JsonMapper json;
     private final AgentProperties properties;
 
-    Replays(World world, JdbcClient jdbc, BudgetLedger budgets, JsonMapper json, AgentProperties properties) {
+    Replays(World world, JdbcClient jdbc, InvestigationRecords records, BudgetLedger budgets, JsonMapper json,
+            AgentProperties properties) {
         this.world = world;
         this.jdbc = jdbc;
+        this.records = records;
         this.budgets = budgets;
         this.json = json;
         this.properties = properties;
@@ -53,13 +57,8 @@ public class Replays {
     /** Makes the case realm (seeded cases; again each run, deterministically) and returns the case's alert. */
     public ReplayAlert prepare(EvalCase c) {
         if (c.origin() == Origin.FEEDBACK) {
-            return jdbc.sql("""
-                            select a.triggered_at, a.service, a.metric, a.summary from investigations i
-                            join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
-                    .param("i", c.sourceInvestigation())
-                    .query((rs, n) -> new ReplayAlert(rs.getTimestamp(1).toInstant(), rs.getString(2),
-                            rs.getString(3), rs.getString(4)))
-                    .single();
+            var source = records.investigation(c.sourceInvestigation());
+            return new ReplayAlert(source.alertAt(), source.service(), source.metric(), source.alertSummary());
         }
         String staging = "staging-" + c.caseId();
         world.dropRealm(staging);

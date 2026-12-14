@@ -31,8 +31,7 @@ import java.util.List;
 public final class VerifierLoop {
 
     private final VerifyActivities records = ActivityStubs.records(VerifyActivities.class);
-    private final VerifyActivities model = ActivityStubs.slow(VerifyActivities.class);
-    private final InvestigationActivities tools = ActivityStubs.slow(InvestigationActivities.class);
+    private final InvestigationActivities model = ActivityStubs.slow(InvestigationActivities.class);
     private final InvestigationActivities turns = ActivityStubs.records(InvestigationActivities.class);
     /**
      * Only the {@code sandbox} worker has Docker; with none polling, the call fails fast instead of waiting. Two
@@ -58,7 +57,7 @@ public final class VerifierLoop {
         List<String> notes = new ArrayList<>();
         int repairs = 0;
         for (int step = 1; step <= maxSteps; step++) {
-            StepDecision d = model.verifierStep(new StepRequest(inv, author, AuthorKind.VERIFIER, step, notes));
+            StepDecision d = model.step(new StepRequest(inv, author, AuthorKind.VERIFIER, step, notes));
             notes = new ArrayList<>();
             switch (d.stop()) {
                 case BUDGET, CONTEXT, MODEL_DOWN -> {
@@ -77,7 +76,7 @@ public final class VerifierLoop {
                 return records.noVerdict(inv, proposalSeq, "The verifier answered without a verdict: " + d.text());
             }
             Verdict[] verdict = new Verdict[1];
-            List<ToolOutcome> outcomes = TurnCalls.run(d.calls(), ctx, tools, call -> {
+            List<ToolOutcome> outcomes = TurnCalls.run(d.calls(), ctx, model, call -> {
                 if (ControlTools.RUN_EXPERIMENT.equals(call.name())) {
                     return experiment(ctx, call);
                 }
@@ -89,8 +88,7 @@ public final class VerifierLoop {
             if (verdict[0] != null) {
                 return verdict[0];
             }
-            int invalid = TurnCalls.invalid(outcomes);
-            repairs = invalid == 0 ? 0 : repairs + invalid;
+            repairs = TurnCalls.repairs(repairs, outcomes);
             if (repairs > repairLimit) {
                 return records.noVerdict(inv, proposalSeq, "The verifier's calls kept failing.");
             }

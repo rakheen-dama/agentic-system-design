@@ -1,8 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent.verify;
 
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
-import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.StepDecision;
-import com.agenticsystemdesign.incidentinvestigationagent.investigation.Payloads.StepRequest;
 import com.agenticsystemdesign.incidentinvestigationagent.tools.ToolOutcome;
 import io.temporal.activity.ActivityInterface;
 
@@ -22,9 +20,6 @@ public interface VerifyActivities {
 
     /** The verifier's opening turn (the proposal and its cited evidence); returns its author, one per proposal. */
     String openVerifier(String investigationId, int proposalSeq);
-
-    /** One model call of the verifier's loop. */
-    StepDecision verifierStep(StepRequest request);
 
     /** {@code give_verdict}: saves the model's verdict on the proposal. */
     Judged giveVerdict(String investigationId, int proposalSeq, ToolCall call);

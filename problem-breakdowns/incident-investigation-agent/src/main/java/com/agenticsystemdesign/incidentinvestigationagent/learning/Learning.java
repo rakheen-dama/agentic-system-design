@@ -8,10 +8,10 @@ import com.agenticsystemdesign.incidentinvestigationagent.evals.ReplayGrader.Out
 import com.agenticsystemdesign.incidentinvestigationagent.feedback.CauseConfirmed;
 import com.agenticsystemdesign.incidentinvestigationagent.feedback.Confirmation;
 import com.agenticsystemdesign.incidentinvestigationagent.investigation.CauseKind;
+import com.agenticsystemdesign.incidentinvestigationagent.investigation.InvestigationRecords;
 import com.agenticsystemdesign.incidentinvestigationagent.world.World;
 import java.sql.Timestamp;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.slf4j.Logger;
@@ -41,14 +41,17 @@ public class Learning {
     static final Duration PRESERVED_WINDOW = Duration.ofMinutes(10);
 
     private final JdbcClient jdbc;
+    private final InvestigationRecords records;
     private final EvalRecords evals;
     private final EvalCases cases;
     private final World world;
     private final NotesJob notes;
     private final ExecutorService oneAtATime = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
 
-    Learning(JdbcClient jdbc, EvalRecords evals, EvalCases cases, World world, NotesJob notes) {
+    Learning(JdbcClient jdbc, InvestigationRecords records, EvalRecords evals, EvalCases cases, World world,
+             NotesJob notes) {
         this.jdbc = jdbc;
+        this.records = records;
         this.evals = evals;
         this.cases = cases;
         this.world = world;
@@ -105,19 +108,15 @@ public class Learning {
         if (cases.find(caseId).isPresent()) {
             return; // cut once: the window is the one preserved when the cause was first confirmed
         }
-        var inv = jdbc.sql("""
-                        select i.realm, a.triggered_at,
-                               coalesce((select w.scenario from world.incidents w
-                                         where w.realm = i.realm and w.alert_at = a.triggered_at limit 1),
-                                        'unknown') as scenario
-                        from investigations i join alerts a on a.alert_id = i.primary_alert_id where i.id = :i""")
-                .param("i", c.investigationId()).query().singleRow();
-        Instant alertAt = ((Timestamp) inv.get("triggered_at")).toInstant();
-        var draft = new EvalCase(caseId, EvalCase.Split.HELD_OUT, (String) inv.get("scenario"),
+        var inv = records.investigation(c.investigationId());
+        String scenario = jdbc.sql("select scenario from world.incidents where realm = :r and alert_at = :t limit 1")
+                .param("r", inv.realm().id()).param("t", Timestamp.from(inv.alertAt())).query(String.class)
+                .optional().orElse("unknown");
+        var draft = new EvalCase(caseId, EvalCase.Split.HELD_OUT, scenario,
                 (int) PRESERVED_WINDOW.toMinutes(), c.causeKind(), c.service(), c.changeId(), false,
                 EvalCase.Status.CANDIDATE, EvalCase.Origin.FEEDBACK, c.investigationId(),
                 outcome.named() == null ? null : outcome.named().changeId());
-        world.snapshot((String) inv.get("realm"), draft.realm(), alertAt.plus(PRESERVED_WINDOW));
+        world.snapshot(inv.realm().id(), draft.realm(), inv.alertAt().plus(PRESERVED_WINDOW));
         cases.addCandidate(draft);
         LOG.info("{}: the agent missed the confirmed cause; CANDIDATE case {} awaits a reviewer", c.investigationId(),
                 draft.caseId());
