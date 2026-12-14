@@ -81,6 +81,9 @@ public class SandboxActivitiesImpl implements SandboxActivities {
                         + "with code: " + withCode.stream().map(c -> c.changeId() + " (" + c.service() + ")").toList());
             }
             String[] ref = change.get().ref().split("@", 2);
+            if (ref.length != 2) {
+                return ToolOutcome.of(call, Status.INVALID, "Change " + changeId + " names no commit to run");
+            }
             String repo = ref[0];
             String after = ref[1];
             Optional<Commit> commit = src.commitDiff(repo, after);

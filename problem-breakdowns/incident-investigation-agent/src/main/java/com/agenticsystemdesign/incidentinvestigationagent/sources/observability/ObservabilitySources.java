@@ -107,6 +107,10 @@ class ObservabilitySources implements Sources {
             return read.get();
         } catch (RestClientException e) {
             throw new SourceUnavailableException(source, system + " did not answer: " + e.getMessage());
+        } catch (SourceUnavailableException e) {
+            throw e;
+        } catch (RuntimeException e) { // a 200 we can't read (a proxy's error page, an empty body): no data, not "none"
+            throw new SourceUnavailableException(source, system + " answered something unreadable: " + e);
         }
     }
 

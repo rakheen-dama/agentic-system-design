@@ -11,8 +11,9 @@ Local commits on the branch; no push until asked.
 - [x] WP0 skeleton (eae435d; 4.8k lines; + wave-1 contracts 912aae5), schemas, contracts, gateway (roles/profiles), Temporal wiring, world + 2 scenarios, fake sources,
       catalog, evidence store, slack fake, test support
 - [x] Wave 1 (worktrees from 912aae5): [x] WP-A tools (91cd03b, + security fixes 247db30) · [x] WP-B investigation (e70b491) · [x] WP-W world + sandbox (d6d6866)
-- [ ] Wave 2 (worktrees from 50a6af9, running): WP-C responders (C1, C6, H2) · WP-D evals + feedback (C13, C14) · WP-O observability (H4)
-- [ ] WP-E integration, demo.sh
+- [x] Wave 2 (worktrees from 50a6af9; merged 5eaf9ad/WP-O, WP-D, WP-C; security fixes 5cdd734, 15a4b69): WP-C responders (C1, C6, H2) · WP-D evals + feedback (C13, C14) · WP-O observability (H4)
+- [x] WP-E part 1 (b70b57a): evidence once per call, onset metric per scenario, demo budget knob, realm per demo incident, demo.sh, liveTest
+- [ ] Simplification pass (running), code review, fixes
 
 ## Integration notes (collected from WP reports)
 
@@ -22,7 +23,7 @@ Local commits on the branch; no push until asked.
 - [x] Faults are per realm: a demo start now gets a fresh live world (`live-<epoch s>`); webhook alerts land in the
       newest one (`World.currentLiveRealm`). Also fixes demo incidents overlaying each other's 2 h of backfilled
       signals and changes in one realm (and Learning's preserved window cut from a mixed realm)
-- [ ] Anthropic adapter drops thinking after a loop's first call (turns don't keep signed thinking blocks): keep or document
+- [ ] (README known limit) Anthropic adapter drops thinking after a loop's first call (turns don't keep signed thinking blocks): keep or document
 - [ ] Size: 8.3k main lines after wave 1 (budget 8k): simplification pass after integration
 - [x] C12 waited ~45 s for a hung call: `agent.temporal.heartbeat-throttle` (WorkerOptions max heartbeat throttle),
       1s in TightLimitsSupport: C12 now ~11 s; heartbeat timeouts unchanged

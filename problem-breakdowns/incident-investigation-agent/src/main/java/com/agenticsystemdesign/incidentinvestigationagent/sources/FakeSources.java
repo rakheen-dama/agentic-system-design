@@ -70,7 +70,7 @@ public class FakeSources implements Sources {
         String where = """
                 where realm = :r and stream = :s and ts >= :from and ts <= :to and ts <= :asOf
                   and (cast(:level as text) is null or level = :level)
-                  and (cast(:contains as text) is null or message ilike '%' || :contains || '%')""";
+                  and (cast(:contains as text) is null or position(lower(:contains) in lower(message)) > 0)""";
         long total = jdbc.sql("select count(*) from world.log_lines " + where)
                 .params(params(stream, contains, level, from, to, asOf)).query(Long.class).single();
         List<LogLine> lines = jdbc.sql("select stream, level, ts, message, fields::text from world.log_lines "

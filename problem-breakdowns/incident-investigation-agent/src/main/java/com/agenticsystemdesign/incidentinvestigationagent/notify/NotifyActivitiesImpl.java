@@ -166,7 +166,7 @@ public class NotifyActivitiesImpl implements NotifyActivities {
         List<Evidence> all = evidence.list(inv);
         Set<Integer> owned = all.stream().map(Evidence::seq).collect(Collectors.toSet());
         List<Integer> cited = UpdatePolicy.cited(String.join(" ", answer.get().evidenceIds()), owned);
-        return ResponderText.withEvidence(UpdatePolicy.withoutStrangers(answer.get().message(), owned),
+        return ResponderText.withEvidence(ResponderText.esc(UpdatePolicy.withoutStrangers(answer.get().message(), owned)),
                 all.stream().filter(e -> cited.contains(e.seq())).toList());
     }
 
