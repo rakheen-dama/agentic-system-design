@@ -79,7 +79,7 @@ class ModelPolicyJudge implements PolicyJudge {
         jdbc.sql("""
                         insert into judge_reviews (review_id, action_id, packet, packet_hash, verdict, cited, reasoning,
                                                    model)
-                        values (:id, :action, cast(:packet as jsonb), :hash, :verdict, cast(:cited as jsonb),
+                        values (:id, :action, :packet, :hash, :verdict, cast(:cited as jsonb),
                                 :reasoning, :model)""")
                 .param("id", reviewId).param("action", actionId).param("packet", packetJson)
                 .param("hash", sha256(packetJson)).param("verdict", answer.verdict().name())

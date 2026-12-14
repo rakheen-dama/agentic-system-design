@@ -17,6 +17,9 @@ public interface CaseEventLog {
     /** Events after {@code afterSeq}, in seq order; INTERNAL ones only if asked. */
     List<CaseEvent> after(String caseId, long afterSeq, boolean includeInternal);
 
+    /** The newest event of this type, if any (e.g. the last compaction marker). */
+    java.util.Optional<CaseEvent> latest(String caseId, EventType type);
+
     /** The event appended with this dedupe key, if any (how a retried activity finds the work it already did). */
     java.util.Optional<CaseEvent> byDedupeKey(String caseId, String dedupeKey);
 }

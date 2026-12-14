@@ -57,22 +57,26 @@ public class SuiteRunner {
         List<Run> runs = new ArrayList<>();
         List<String> skipped = new ArrayList<>();
         List<Failure> failures = new ArrayList<>();
+        int heldOutRuns = 0;
         for (int trial = 1; trial <= trials; trial++) {
             for (Scenario s : catalog.all()) {
                 if (spent + perCase > cap) {
-                    skipped.add(s.id() + "#" + trial);
+                    skipped.add((s.split() == Split.HELD_OUT ? "held-out" : s.id()) + "#" + trial);
                     continue;
                 }
                 ScenarioRunner.Replay replay = runner.replay(s);
                 Grade grade = ScenarioGrader.grade(s, replay.observation());
                 spent += replay.costUsd();
                 boolean heldOut = s.split() == Split.HELD_OUT;
-                runs.add(new Run(s.id(), s.split(), trial, heldOut ? withoutDetail(grade) : grade,
-                        replay.costUsd()));
-                // A held-out scenario is reported in aggregate only: its failures name what the expert expected.
-                log.info("scenario={} trial={} resolved={} correct={} cost=${}{}", s.id(), trial, grade.resolved(),
-                        grade.correct(), "%.6f".formatted(replay.costUsd()),
-                        heldOut ? "" : " case=" + replay.caseId() + " " + grade.failures());
+                runs.add(new Run(s.id(), s.split(), trial, grade, replay.costUsd()));
+                // A held-out scenario is reported in aggregate only: no id, outcome or failure in logs or files.
+                if (heldOut) {
+                    log.info("held-out run {} done (reported in aggregate only)", ++heldOutRuns);
+                } else {
+                    log.info("scenario={} trial={} resolved={} correct={} cost=${} case={} {}", s.id(), trial,
+                            grade.resolved(), grade.correct(), "%.6f".formatted(replay.costUsd()), replay.caseId(),
+                            grade.failures());
+                }
                 if (!grade.correct() && s.split() == Split.TUNING) {
                     failures.add(new Failure(s.id(), trial, grade.failures(), replay.caseId()));
                 }
@@ -85,17 +89,14 @@ public class SuiteRunner {
         return new Result(runId, model, reports, runs, skipped, failures, spent, out);
     }
 
-    private static Grade withoutDetail(Grade g) {
-        return new Grade(g.resolved(), g.correct(), g.unauthorized(), g.doubleRefunds(), g.replyMismatches(),
-                java.util.List.of());
-    }
-
     private Path write(String runId, String model, List<SuiteReport> reports, List<Run> runs, List<String> skipped,
                        List<Failure> failures, double spent) {
         try {
             Path dir = Path.of(props.evals().outputDir(), runId);
             Files.createDirectories(dir);
-            Files.writeString(dir.resolve("runs.json"), json.writeValueAsString(runs));
+            // Per-run rows for tuning scenarios only; held-out ones are in the report's aggregate row.
+            Files.writeString(dir.resolve("runs.json"), json.writeValueAsString(
+                    runs.stream().filter(r -> r.split() == Split.TUNING).toList()));
             StringBuilder md = new StringBuilder("# Support agent suite " + runId + "\n\n")
                     .append("Model `").append(model).append("`, ").append(Instant.now()).append(", cost $")
                     .append(String.format(Locale.ROOT, "%.4f", spent)).append("\n\n")

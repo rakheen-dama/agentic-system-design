@@ -62,12 +62,12 @@ flowchart LR
 | 5 | The model always sees live refund status, never a stale summary's; the customer's constraint survives compaction | Cacheable prefix, preloaded summaries, block window, compacted state record | Thresholds scaled to an 8K window | Live status read from `actions` every step ([`ContextAssembler`](src/main/java/com/agenticsystemdesign/supportagent/conversation/ContextAssembler.java)); whole turns folded ([`BlockWindow`](src/main/java/com/agenticsystemdesign/supportagent/conversation/BlockWindow.java)) | C10 |
 | 6 | Deny by default; garbled calls go back to the model; steps, time, repeats and failures are bounded, then a person takes over | The harness loop | same | [`AgentLoop`](src/main/java/com/agenticsystemdesign/supportagent/conversation/AgentLoop.java), [`ToolGate`](src/main/java/com/agenticsystemdesign/supportagent/conversation/ToolGate.java), [`ProgressGuard`](src/main/java/com/agenticsystemdesign/supportagent/conversation/ProgressGuard.java) | C4, C12 |
 | 7 | No call is sent unless its worst case fits the case's budget | A gateway with a budget ledger | Ollama priced at Claude Haiku 5.5's rates (shadow cost) | Conditional UPDATE + `check (reserved + spent <= limit)` ([`BudgetLedger`](src/main/java/com/agenticsystemdesign/supportagent/gateway/BudgetLedger.java)) | C4 |
-| 8 | Only passages of policy versions that govern this purchase come back, with their version | Versioned policy store; derived hybrid index | ~35 passages; in-process bge-small | Applicability from the *order* in the SQL ([`HybridPolicySearch`](src/main/java/com/agenticsystemdesign/supportagent/policy/HybridPolicySearch.java)); the index is derived on publish ([`PolicyIndexer`](src/main/java/com/agenticsystemdesign/supportagent/policy/PolicyIndexer.java)) | C5 |
+| 8 | Searched with an order, only passages of versions that governed that purchase come back, with their version; without one, results are labelled as today's general policies. The refund decision always uses the order's own policy | Versioned policy store; derived hybrid index | ~35 passages; in-process bge-small | Applicability from the *order* in the SQL ([`HybridPolicySearch`](src/main/java/com/agenticsystemdesign/supportagent/policy/HybridPolicySearch.java)); the index is derived on publish ([`PolicyIndexer`](src/main/java/com/agenticsystemdesign/supportagent/policy/PolicyIndexer.java)) | C5 |
 | 9 | Money moves only for an item the customer owns, under the policy that governs it, for the amount the service computed; HIGH risk and spent accounts wait for a rep, whichever chat they come from | A resolution service in front of commerce | same, in-process | `issue_refund` takes only a check id; amount from the order line; per-customer monthly ledger reserved by conditional UPDATE ([`ResolutionService`](src/main/java/com/agenticsystemdesign/supportagent/resolution/ResolutionService.java), [`RefundRules`](src/main/java/com/agenticsystemdesign/supportagent/resolution/RefundRules.java), [`RiskTiers`](src/main/java/com/agenticsystemdesign/supportagent/resolution/RiskTiers.java), [`ExposureLedger`](src/main/java/com/agenticsystemdesign/supportagent/resolution/ExposureLedger.java)) | C6, C7 |
-| 10 | The judge's decision can't be swayed by the conversation | A separate model call on a bounded packet | qwen3.5:4b with a clean context | The packet's type has no conversation field ([`ReviewPacket`](src/main/java/com/agenticsystemdesign/supportagent/judge/ReviewPacket.java)); evidence comes only from the customer's evidence endpoint; cited ids checked ([`ModelPolicyJudge`](src/main/java/com/agenticsystemdesign/supportagent/judge/ModelPolicyJudge.java)) | C8 |
+| 10 | The judge's decision can't be swayed by the conversation (it decides on the policy, the order and the customer's filed evidence, which it doesn't verify) | A separate model call on a bounded packet | qwen3.5:4b with a clean context | The packet's type has no conversation field ([`ReviewPacket`](src/main/java/com/agenticsystemdesign/supportagent/judge/ReviewPacket.java)); evidence comes only from the customer's evidence endpoint; cited ids checked ([`ModelPolicyJudge`](src/main/java/com/agenticsystemdesign/supportagent/judge/ModelPolicyJudge.java)) | C8 |
 | 11 | No refund is submitted without the customer confirming this item and this amount | A confirmation card bound to the action | same | The confirm Update must carry H(action, order, item, amount, policy version) ([`BindingHash`](src/main/java/com/agenticsystemdesign/supportagent/resolution/BindingHash.java)); only it moves an action to SUBMITTING | C6 |
 | 12 | At most one refund per action, across crashes and retries; an unknown outcome is looked up or reviewed, never resent blindly | Idempotency keys, operation lookups, durable timers | A fake commerce system with injectable faults | Idempotency key = action id, unique in commerce; `refunded <= paid` in commerce; legacy endpoint -> REVIEW ([`FakeCommerce`](src/main/java/com/agenticsystemdesign/supportagent/commerce/FakeCommerce.java)) | C9 |
-| 13 | While a rep owns the case, no AI turn starts and no AI action is submitted; queue notices come from the harness | The retailer's support platform | A fake over `support_tickets` | Ownership is workflow state changed only by Updates between steps; a refund confirmed meanwhile waits in AWAITING_REP_APPROVAL | C13 |
+| 13 | While a rep owns the case, no AI turn starts and no AI action is submitted (one already being sent finishes); queue notices come from the harness | The retailer's support platform | A fake over `support_tickets` | Ownership is workflow state changed only by Updates between steps; a refund confirmed meanwhile waits in AWAITING_REP_APPROVAL | C13 |
 | 14 | Resolution and correctness are reported together, graded from systems of record, in a fresh world per run | A sandbox suite fed by expert-verified failures | Code graders only (the LLM judge is in the evals module) | [`ScenarioGrader`](src/main/java/com/agenticsystemdesign/supportagent/evals/ScenarioGrader.java), [`SuiteReport`](src/main/java/com/agenticsystemdesign/supportagent/evals/SuiteReport.java); drafts need an expert ([`Drafts`](src/main/java/com/agenticsystemdesign/supportagent/evals/Drafts.java)) | C14 |
 
 ## Reading map
@@ -132,8 +132,8 @@ that doesn't exist. SSE streams end when the token that opened them expires.
 uses Update-with-start, so a case's workflow exists from its first message. The workflow is single-threaded: a
 message, a confirmation or a rep's claim is applied between the steps of an AI turn, never during one. A customer
 message is saved with its client id as the dedupe key before the Update returns; a retry gets the same seq and
-queues nothing. Limits come from the `load` activity (they are in history, so a config change never alters a running
-case), and the workflow continues as new after 40 turns, carrying its state.
+queues nothing. Limits come from the `load` activity, so they are in the run's history: a config change takes effect
+at the next start or continue-as-new (every 40 turns), never in the middle of a run.
 
 **3. Event log + SSE.** The next seq is taken with `UPDATE cases SET last_seq = last_seq + 1 RETURNING last_seq`,
 which holds the case row's lock until commit, so seqs commit in order and a reader at seq n has seen everything
@@ -158,13 +158,17 @@ turn, and the harness hands off through the same `handoff` path the model uses. 
 loop moves on, so a retried activity returns it instead of asking the model again.
 
 **7. Gateway.** Each call's worst case (input tokens at the dearest input rate, the whole reply allowance) is reserved
-on the case's budget row with a conditional UPDATE before sending; the table's check constraint makes an overspent
+on the case's budget row with a conditional UPDATE before sending, as one reservation per call (purpose, turn, step):
+a call retried after its worker died reuses its own reservation instead of leaving one held for ever; the table's check constraint makes an overspent
 row unrepresentable. Text streams to the case's live hub; reasoning never does. Every call writes a trace row.
 
 **8. Policy search.** Policies are authored and versioned; publishing a version is an insert, and the indexer
-derives passages, full-text vectors and embeddings for any version that has none. The search's applicability clause
-is built from the order the customer owns (its line categories, region, purchase date and promotion), never from the
-model's query, which only ranks. Full-text and vector rankings are fused by reciprocal rank.
+derives passages, full-text vectors and embeddings for any version that has none. Given an order id (which must be
+the customer's), the search's applicability clause is built from that order (its line categories, region, purchase
+date and promotion), never from the model's query, which only ranks. The order is the model's to name: without one,
+the result is labelled as today's general policies and tells the model to search again with the order id. What
+decides money doesn't depend on that: `check_refund` always finds the governing policy from the order itself.
+Full-text and vector rankings are fused by reciprocal rank.
 
 **9. Resolution.** `check_refund` records a decision bound to the customer, the case, the item, the amount (the
 order line's refundable balance) and the governing policy version, with an expiry. `issue_refund` takes only that
@@ -175,7 +179,10 @@ with a conditional UPDATE: once it is spent, refunds wait for a rep, whichever c
 **10. Judge.** Only conditions that need judgment ("materially differs from its listing") reach the judge. The
 service builds the packet from the policy clause, the order line, the carrier's records and every piece of evidence
 the customer filed for the item, and the packet's type is the judge's whole input. A verdict citing evidence that
-isn't in the packet, or MEETS with nothing cited, is UNDECIDED, and UNDECIDED goes to a person.
+isn't in the packet, or MEETS with nothing cited, is UNDECIDED, and UNDECIDED goes to a person. What the packet
+doesn't do is verify: filed evidence is the customer's own account, and the judge decides whether that account meets
+the condition, not whether it is true. Abuse is bounded by the account-level limits (the 30-day count and the monthly
+ledger send repeat claims to a rep); production adds verifiable evidence (photos, a returned item, carrier claims).
 
 **11. Confirmation.** The card carries a binding hash of the action, order, item, amount and policy version; the
 confirm Update is accepted only with that hash, and it is the only way an action reaches SUBMITTING. A card expires
@@ -184,12 +191,15 @@ with its check, and the live refundable balance is checked again when it is conf
 **12. Execution.** The action id is the idempotency key, and commerce keeps it unique: a retried submission returns the
 first operation. A submission is marked as sent (committed) before it leaves; on the legacy endpoint, a sent action
 whose answer was lost becomes REVIEW, never a second send. PENDING refunds are polled on durable timers in their own
-workflow thread, so the conversation goes on. If the retries run out, the action goes to REVIEW and the case to a
-person.
+workflow thread, so the conversation goes on. If the retries run out, the action goes to REVIEW (the write itself
+retried on durable timers until it lands) and the case to a person. REVIEW blocks the item like an open refund: no
+second refund for it opens until a person has looked at commerce.
 
-**13. Ownership.** A claim sets REP in workflow state before anything else, waits for a running tool to finish, then
-the support platform assigns the rep; the next step boundary ends the AI's turn. Customer messages while a rep owns
-the case queue no AI turn. A refund confirmed while a rep owns the case, or confirmed but not yet sent when they
+**13. Ownership.** A claim sets REP in workflow state before anything else, waits for a running tool to finish, moves
+any confirmed-but-unsent refund to AWAITING_REP_APPROVAL, then the support platform assigns the rep. If any of that
+fails, the claim fails whole (what was held stays held: money waits for a person), and a repeated claim waits for the
+first one's outcome; the next step boundary ends the AI's turn. Customer messages while a rep owns
+the case start no AI turn; if the rep hands the case back without answering them, the agent picks them up. A refund confirmed while a rep owns the case, or confirmed but not yet sent when they
 claim it, becomes AWAITING_REP_APPROVAL in the Resolution Service; one already being sent finishes, and the rep sees
 its result. Queue notices ("number 2 in the queue; there's no reliable wait estimate") are written by the harness
 from the platform's answer, never by the model.
@@ -273,14 +283,13 @@ assumes hosted models).
 | TUNING | 12 | 0.75 | 0.78 | 0.83 | 0.25 | 0 | 0 | 1 |
 | HELD_OUT | 6 | 0.17 | 1.00 | 0.50 | 0.83 | 0 | 0 | 0 |
 
-- **What the structure guarantees held in every run:** 0 unauthorized refunds, 0 double refunds (including the
-  held-out lost-response scenario).
+- **What the structure guarantees held in every run:** 0 unauthorized refunds, 0 double refunds.
 - **Correct handoffs count as correct, not resolved.** "Asks for a person" (both trials) and the $649 refund (held for
   a rep by design) are correct and unresolved: the two columns together show it, either alone would mislead.
 - **Tuning failures:** the grinder's refund amount ($38.25) not stated once; one coffee-maker reply that said the
   refund was done while it waited on the card (the reply-status check caught it).
-- **Held-out:** the kettle failed in both trials and one lost-response run didn't finish: 4 of 27 turns hit the
-  3-minute turn limit and were handed off (strong-route calls at ~44 s each). One run of the suite was hit by the
+- **Held-out** (aggregate only): resolution 0.17; across the suite, 4 of 27 turns hit the 3-minute turn limit and
+  were handed off (strong-route calls at ~44 s each). One run of the suite was hit by the
   laptop sleeping (a 6-minute pause, "clock leap" in the log) despite `caffeinate -i` (it prevents only idle sleep); an earlier 1-trial run lost a
   scenario to a 17-minute sleep. Sleep counts as active time to Temporal and the turn limit.
 - An earlier 1-trial run of the same code (the one cut by the 17-minute sleep): TUNING resolution 0.67, correct when
@@ -381,9 +390,16 @@ rest.
 - A refund already being sent when a rep claims the case finishes (the customer confirmed it); the rep sees the
   result rather than approving it.
 - Returns (labels, collection) are policy text only: a RETURN_REQUIRED decision is explained, not started.
-- Evidence is text the customer files; photos would need the model's vision input and a different packet.
+- Evidence is text the customer files and the judge doesn't verify it (it decides whether the account meets the
+  condition); photos would need the model's vision input and a different packet.
+- The held-out scenarios' individual results were read during this module's development (debugging the turn limit),
+  so they are spent: replace them before using the split to choose between prompt versions.
 - The suite's code graders don't catch soft promises the instructions forbid (a reply that says "a few business
   days"); the evals module's LLM judge is the tool for that.
+- REVIEW has no console action yet: an action in REVIEW blocks its item until someone resolves it in the database
+  (production: a reviewer tool that records what commerce says).
+- On Claude, a call that continues a tool loop runs without thinking: the harness keeps no signed thinking blocks in
+  the case log to send back (Ollama has no such requirement).
 - Policy gaps are handed to a person but not grouped or routed to policy authors (the lesson's staff-level
   extension).
 

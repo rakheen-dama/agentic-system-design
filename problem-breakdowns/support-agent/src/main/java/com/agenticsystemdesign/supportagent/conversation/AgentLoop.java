@@ -147,6 +147,9 @@ final class AgentLoop {
      * summary the harness writes. The model's own handoff and this one leave the same trail.
      */
     private TurnResult handOff(int turn, int step, Route route, String outcome) {
+        if (state.owner() == Owner.REP) {
+            return new TurnResult(REP_TOOK_OVER, step, route, true); // a person has the case already: nothing to queue
+        }
         runTool(harnessHandoff(caseId, customerId, turn, step, "harness-handoff", "CANNOT_RESOLVE",
                 Prompts.harnessStop(outcome)));
         return new TurnResult(outcome, step, route, true);

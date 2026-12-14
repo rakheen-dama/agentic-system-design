@@ -37,8 +37,9 @@ import org.slf4j.Logger;
  *       an action in the execution queue; submission carries the action id as its idempotency key; a PENDING refund
  *       is polled on durable timers, in its own workflow thread so the conversation goes on meanwhile.</li>
  * </ul>
- * Deterministic: activities, workflow time and pure classes only. Limits come from {@code load} (they are in the
- * history), never from config. After {@code continueAsNewAfter} turns it continues as new, carrying its state.
+ * Deterministic: activities, workflow time and pure classes only. Limits come from {@code load}, so they are in the
+ * run's history: a config change applies from the next start or continue-as-new, never mid-run. After
+ * {@code continueAsNewAfter} turns it continues as new, carrying its state.
  */
 public class CaseWorkflowImpl implements CaseWorkflow {
 
@@ -70,6 +71,7 @@ public class CaseWorkflowImpl implements CaseWorkflow {
     /** The last status the workflow acted on, per action: a repeated confirm or decline changes nothing, does nothing. */
     private final java.util.Map<String, String> knownStatus = new java.util.HashMap<>();
     private String executing;
+    private boolean claiming;
 
     /** Runs before any Update is handled (also one that came with the start), so handlers know the case. */
     @WorkflowInit
@@ -214,13 +216,32 @@ public class CaseWorkflowImpl implements CaseWorkflow {
             tellTheCustomer(Prompts.actionResult(actionId, update.status(), update.detail()));
         } catch (ActivityFailure failure) {
             // Not left SUBMITTING: REVIEW tells everyone (the rep console too) that a person checks commerce first.
-            records.review(caseId, actionId, "submission didn't complete: " + reason(failure));
+            markForReview(actionId, "submission didn't complete: " + reason(failure));
             handOffByHarness(turns, "harness-submit-" + actionId, "Refund " + actionId + " could not be submitted ("
                     + reason(failure) + "). Check its status in commerce before doing anything else.");
             tellTheCustomer(Prompts.actionResult(actionId, "waiting for a specialist", "it could not be completed"));
         } finally {
             approvedByRep.remove(actionId);
             executing = null;
+        }
+    }
+
+    /**
+     * The outcome is uncertain (commerce may have the refund): the action must reach REVIEW before anything else
+     * happens to it. Retried on durable timers until the write lands; meanwhile {@code executing} stays set, so no
+     * other refund of this case is sent either.
+     */
+    private void markForReview(String actionId, String why) {
+        Duration wait = Duration.ofMinutes(1);
+        while (true) {
+            try {
+                records.review(caseId, actionId, why);
+                return;
+            } catch (ActivityFailure again) {
+                log.warn("case {}: could not mark {} for review yet: {}", caseId, actionId, reason(again));
+                Workflow.sleep(wait);
+                wait = wait.multipliedBy(2).compareTo(MAX_POLL) > 0 ? MAX_POLL : wait.multipliedBy(2);
+            }
         }
     }
 
@@ -319,27 +340,34 @@ public class CaseWorkflowImpl implements CaseWorkflow {
     public CaseControl repClaim(RepCommand command) {
         require(notBlank(command.repId()), "a claim needs a rep id");
         Workflow.await(() -> loaded);
+        Workflow.await(() -> !claiming); // a claim in progress decides first: a repeat answers from its outcome
         if (owner == Owner.REP) {
             require(command.repId().equals(repId), "the case is already handled by " + repId);
             return control();
         }
+        claiming = true;
         Owner before = owner;
         owner = Owner.REP; // first: no step and no tool starts from here on
         repId = command.repId();
-        Workflow.await(() -> toolsRunning == 0); // a running tool finishes before the rep is assigned
         try {
+            Workflow.await(() -> toolsRunning == 0); // a running tool finishes before the rep is assigned
+            // Confirmed refunds not yet sent now wait for the rep (the service's status: AWAITING_REP_APPROVAL).
+            // Held before the assignment: if anything fails, the claim fails whole, and what was held stays held
+            // (money waits for a person, the safe side).
+            for (String actionId : new ArrayList<>(actionsToExecute)) {
+                if (!actionId.equals(executing)) {
+                    ActionUpdate held = records.holdForRep(caseId, actionId);
+                    knownStatus.put(actionId, held.status()); // so the rep's approval reads as a change and is sent
+                    actionsToExecute.remove(actionId);
+                }
+            }
             records.assignRep(caseId, command.repId());
         } catch (ActivityFailure failure) {
             owner = before;
             repId = null;
-            throw refused("the support platform could not assign the case: " + reason(failure));
-        }
-        // Confirmed refunds not yet sent wait for the rep now: their status says so (AWAITING_REP_APPROVAL).
-        for (String actionId : new ArrayList<>(actionsToExecute)) {
-            if (!actionId.equals(executing)) {
-                records.holdForRep(caseId, actionId);
-                actionsToExecute.remove(actionId);
-            }
+            throw refused("the case could not be handed to the rep: " + reason(failure));
+        } finally {
+            claiming = false;
         }
         return control();
     }

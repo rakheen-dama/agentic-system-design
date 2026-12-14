@@ -22,8 +22,8 @@ public class ModelConfig {
     }
 
     @Bean
-    BudgetLedger budgetLedger(JdbcClient jdbc) {
-        return new BudgetLedger(jdbc);
+    BudgetLedger budgetLedger(JdbcClient jdbc, org.springframework.transaction.support.TransactionTemplate tx) {
+        return new BudgetLedger(jdbc, tx);
     }
 
     @Bean

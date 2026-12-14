@@ -50,4 +50,34 @@ class ConversationHardeningTest extends ConversationTestSupport {
                 + e.payload().path("status").asString()).containsExactly("handoff OK", "check_refund REFUSED");
         assertThat(checks(dana)).isEqualTo(checksBefore);
     }
+
+    @Test
+    void aRefundConfirmedDuringATurnAndHeldByAClaimIsSentOnceTheRepApproves() {
+        TestCustomer dana = newCustomer();
+        String caseId = caseFor(dana, "m1");
+        model.toolCall("check_refund", checkArgs(dana, "O-1001", "I-1001-1"));
+        issueTheLastCheck();
+        model.reply("Please confirm the refund card.");
+        commands.postCustomerMessage(dana.id(), caseId, "m1", "My coffee maker arrived broken. Refund it.");
+        awaitTurns(caseId, 1);
+        ActionView card = resolution.forCase(caseId).getFirst();
+
+        // During the next turn: Dana confirms (the refund queues behind the turn), then Sam claims the case.
+        model.enqueue(ScriptedModel.AGENT, request -> {
+            commands.confirm(dana.id(), caseId, card.actionId(), card.bindingHash(), true);
+            commands.repClaim(caseId, "rep-sam");
+            return ScriptedModel.text("This reply is dropped: a rep owns the case.");
+        });
+        commands.postCustomerMessage(dana.id(), caseId, "m2", "Done, I confirmed it.");
+        awaitTurns(caseId, 2);
+        assertThat(resolution.view(card.actionId()).status())
+                .isEqualTo(com.agenticsystemdesign.supportagent.resolution.ActionStatus.AWAITING_REP_APPROVAL);
+        assertThat(refunded(dana, "O-1001", "I-1001-1")).isZero();
+
+        // Sam approves: the held refund is sent, once.
+        commands.repDecide(caseId, "rep-sam", card.actionId(), true, "ok");
+        await().atMost(Duration.ofSeconds(15)).until(() -> resolution.view(card.actionId()).status()
+                == com.agenticsystemdesign.supportagent.resolution.ActionStatus.SUCCEEDED);
+        assertThat(refunded(dana, "O-1001", "I-1001-1")).isEqualByComparingTo("49.99");
+    }
 }

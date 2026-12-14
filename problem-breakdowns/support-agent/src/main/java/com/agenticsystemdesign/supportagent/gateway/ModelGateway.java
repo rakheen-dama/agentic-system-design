@@ -48,20 +48,22 @@ public class ModelGateway {
                     adapter.contextWindow());
         }
         double worstCase = prices.worstCase(adapter.model(), estimatedInput, request.maxOutputTokens());
+        // One reservation per call: a retried activity (a dead worker) reuses the reservation its first attempt made.
+        String callKey = request.purpose() + "/" + request.caseId() + "/" + request.turn() + "/" + request.step();
 
         for (int attempt = 1; ; attempt++) {
-            budgets.reserve(request.budgetKey(), worstCase);
+            budgets.reserve(request.budgetKey(), callKey, worstCase);
             long start = System.nanoTime();
             ModelResponse priced;
             try {
                 ModelResponse response = adapter.complete(request, sink);
                 priced = response.withCost(prices.cost(adapter.model(), response.usage()));
-                budgets.settle(request.budgetKey(), worstCase, priced.costUsd());
+                budgets.settle(request.budgetKey(), callKey, priced.costUsd());
             } catch (ModelException e) {
                 // A call that may have been billed (it timed out after sending, the model wrote a garbled tool call)
                 // is charged its worst case, so a retry can't spend the same allowance again.
                 double charged = e.maybeBilled() ? worstCase : 0;
-                budgets.settle(request.budgetKey(), worstCase, charged);
+                budgets.settle(request.budgetKey(), callKey, charged);
                 record(request, "failed", ModelResponse.Usage.NONE, charged, -1, elapsedMs(start));
                 CALLS.warn("budget={} purpose={} provider={} attempt={} failed status={} retryable={}: {}",
                         request.budgetKey(), request.purpose(), adapter.provider(), attempt, e.status(),
@@ -77,7 +79,7 @@ public class ModelGateway {
                 throw new ModelUnavailableException("%s gave up after %d attempt(s): %s"
                         .formatted(adapter.provider(), attempt, e.getMessage()), e);
             } catch (RuntimeException e) {
-                budgets.settle(request.budgetKey(), worstCase, 0);
+                budgets.settle(request.budgetKey(), callKey, 0);
                 throw e;
             }
             record(request, "ok", priced.usage(), priced.costUsd(), priced.timings().ttftMs(), elapsedMs(start));

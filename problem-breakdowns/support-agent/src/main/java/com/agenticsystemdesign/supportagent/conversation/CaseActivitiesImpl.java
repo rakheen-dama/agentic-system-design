@@ -189,7 +189,10 @@ class CaseActivitiesImpl implements CaseActivities {
         } catch (IllegalArgumentException | IllegalStateException refused) {
             throw ApplicationFailure.newNonRetryableFailure(refused.getMessage(), "Refused");
         }
-        writer.actionUpdated(caseId, view, "action/" + view.actionId() + "/" + view.status() + keySuffix);
+        // One event per transition: a status reached twice (SUBMITTING after a rep's hold) is shown twice; a retried
+        // activity after the same transition finds the same key (same updated_at) and appends nothing.
+        writer.actionUpdated(caseId, view, "action/" + view.actionId() + "/" + view.status() + "/"
+                + view.updatedAt().toEpochMilli() + keySuffix);
         return new ActionUpdate(view.actionId(), view.status().name(), view.detail());
     }
 }

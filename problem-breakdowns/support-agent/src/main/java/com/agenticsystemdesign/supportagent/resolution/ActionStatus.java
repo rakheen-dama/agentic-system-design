@@ -14,9 +14,12 @@ public enum ActionStatus {
     AWAITING_REP_APPROVAL, REJECTED,
     SUBMITTING, PENDING, SUCCEEDED, FAILED, REVIEW;
 
-    /** Statuses in which money may still move: at most one per item (a partial unique index). */
+    /**
+     * Statuses in which money may still move, or may have moved without our knowing (REVIEW): at most one per item
+     * (a partial unique index), so no second refund opens for the item until a person has looked at commerce.
+     */
     public static final Set<ActionStatus> OPEN = Set.of(AWAITING_CONFIRMATION, AWAITING_REP_APPROVAL, SUBMITTING,
-            PENDING);
+            PENDING, REVIEW);
 
     public boolean isFinal() {
         return this == INELIGIBLE || this == EXPIRED || this == DECLINED || this == REJECTED || this == SUCCEEDED

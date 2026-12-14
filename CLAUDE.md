@@ -273,7 +273,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   log with seq under the case row lock + SSE resume by Last-Event-ID, router whose cheap route has no write tools,
   context assembler with preloaded orders/history + block window + compacted state record + live refund status,
   guarded agent loop (per-call tool gate, repair/repeat/step/time limits, harness handoff), metered streaming gateway,
-  versioned policy store + hybrid search (Postgres FTS + pgvector, RRF) filtered by applicability from the order,
+  versioned policy store + hybrid search (Postgres FTS + pgvector, RRF) filtered by applicability from the order when
+  the model names one (results without one are labelled as today's general policies),
   resolution service (bound checks, risk tiers, monthly exposure ledger), clean-slate policy judge on a bounded packet,
   customer confirmation bound by a hash of item + amount + policy version, idempotent refunds through a fake commerce
   system with faults, handoff + rep ownership, sandbox suite reporting resolution and correctness together + rep
@@ -283,7 +284,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   packages + integration. Tests: 14 core, 14 hardening (incl. a worker restart on the dev server), 1 live. Main code 9.0k lines.
   Findings worth reusing:
   - Live 2026-12-14 (M1 Pro): suite of 9 scenarios x 2 on the 4B: TUNING resolution 0.75 / correct-when-resolved 0.78,
-    HELD_OUT 0.17 / 1.00 (most held-out turns hit the 3-minute limit); 0 unauthorized and 0 double refunds in every
+    HELD_OUT 0.17 / 1.00 in aggregate (4 of 27 suite turns hit the 3-minute limit); 0 unauthorized and 0 double refunds in every
     run; $0.0012 shadow per conversation. Strong route (thinking on) ~400 reasoning tokens, p50 first token ~41 s;
     cheap route ~10 s; router 0.7 s: a 3 s first token is out of reach for a thinking 4B on a laptop.
   - The 4B rarely passes `order_id` to search unprompted; the judge (same 4B, clean context) cited the right evidence.

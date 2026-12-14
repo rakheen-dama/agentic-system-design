@@ -47,13 +47,14 @@ class ContextLoader {
     }
 
     History history(String caseId) {
-        List<CaseEvent> all = log.after(caseId, 0, true);
-        CaseEvent last = all.stream().filter(e -> e.type() == EventType.CONTEXT_COMPACTED)
-                .reduce((a, b) -> b).orElse(null);
+        // Only the live part of the log: everything after the last fold's cut (not after the marker itself, which is
+        // appended later than the events it leaves verbatim). The case workflow is the only writer and compacts
+        // before it steps, so the marker and the tail are read from the same history.
+        CaseEvent last = log.latest(caseId, EventType.CONTEXT_COMPACTED).orElse(null);
         long through = last == null ? 0 : last.payload().path("through_seq").asLong();
         StateRecord record = last == null ? null : new StateRecord(through, last.payload().path("record"));
-        List<CaseEvent> events = all.stream()
-                .filter(e -> e.seq() > through && e.type() != EventType.CONTEXT_COMPACTED).toList();
+        List<CaseEvent> events = log.after(caseId, through, true).stream()
+                .filter(e -> e.type() != EventType.CONTEXT_COMPACTED).toList();
         return new History(record, events);
     }
 

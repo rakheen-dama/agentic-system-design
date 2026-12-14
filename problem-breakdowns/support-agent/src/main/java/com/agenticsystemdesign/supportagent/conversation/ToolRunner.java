@@ -74,8 +74,7 @@ class ToolRunner {
         ToolOutcome outcome;
         try {
             outcome = switch (call.tool()) {
-                case Tools.SEARCH_POLICY -> ok(writer.text("passages", policySearch.search(call.customerId(),
-                        args.path("query").asString(), optional(args, "order_id"), topK)), false);
+                case Tools.SEARCH_POLICY -> ok(searchPolicy(call.customerId(), args), false);
                 case Tools.GET_ORDER -> ok(order(call.customerId(), args.path("order_id").asString()), false);
                 case Tools.CHECK_REFUND -> ok(checkRefund(call, args), true);
                 case Tools.ISSUE_REFUND -> ok(issueRefund(call, args.path("refund_check_id").asString()), true);
@@ -130,8 +129,27 @@ class ToolRunner {
                         + "been sent: don't say the refund is done. Ask them to check the card.");
     }
 
+    /**
+     * The result says which policies it covers: with an order id, only versions that governed that purchase; without
+     * one, today's general policies, which may not be the terms that applied to an older purchase or a promotion.
+     */
+    private String searchPolicy(String customerId, JsonNode args) {
+        String orderId = optional(args, "order_id");
+        var passages = policySearch.search(customerId, args.path("query").asString(), orderId, topK);
+        String scope = orderId == null
+                ? "today's general policies (no order_id given): for a question about a purchase, search again with "
+                        + "its order_id, because the terms that applied to it may differ"
+                : "the policies that governed order " + orderId + " when it was bought";
+        return writer.text("scope", scope, "passages", passages);
+    }
+
     /** The case goes to the human queue: a ticket, owner QUEUED, and a notice the harness writes, not the model. */
     private ToolOutcome handoff(ToolInvocation call, String key, JsonNode args) {
+        if (cases.find(call.caseId()).map(c -> c.owner() == Owner.REP).orElse(false)) {
+            // Belt and braces: the workflow doesn't hand off a rep's case; the projection is never overwritten either.
+            return new ToolOutcome(ToolGate.REFUSED, writer.text("error", "a support specialist already has this case"),
+                    false, null);
+        }
         QueueStatus queued = platform.enqueue(call.caseId(), args.path("reason").asString(),
                 args.path("summary").asString());
         cases.setOwner(call.caseId(), Owner.QUEUED, null);

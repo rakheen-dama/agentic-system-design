@@ -74,6 +74,12 @@ class JdbcCaseEventLog implements CaseEventLog {
     }
 
     @Override
+    public Optional<CaseEvent> latest(String caseId, EventType type) {
+        return jdbc.sql("select * from case_events where case_id = :c and type = :t order by seq desc limit 1")
+                .param("c", caseId).param("t", type.wire()).query(this::row).optional();
+    }
+
+    @Override
     public Optional<CaseEvent> byDedupeKey(String caseId, String dedupeKey) {
         return jdbc.sql("select * from case_events where case_id = :c and dedupe_key = :k")
                 .param("c", caseId).param("k", dedupeKey).query(this::row).optional();

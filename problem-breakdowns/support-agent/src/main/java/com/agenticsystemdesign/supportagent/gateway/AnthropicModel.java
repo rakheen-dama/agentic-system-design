@@ -140,7 +140,13 @@ public class AnthropicModel implements ModelAdapter {
         for (ToolDefinition t : request.tools()) {
             b.addTool(tool(t));
         }
-        if (request.think()) {
+        // Thinking blocks are signed, and Claude expects the last assistant turn's blocks back while a tool loop
+        // continues. The harness keeps no provider state in the case log, so a call that continues a tool loop
+        // (the last assistant message asked for tools) runs without thinking rather than replay it unsigned.
+        Message lastAssistant = request.messages().stream().filter(m -> m.role() == Message.Role.ASSISTANT)
+                .reduce((a, x) -> x).orElse(null);
+        boolean continuesToolLoop = lastAssistant != null && lastAssistant.hasToolCalls();
+        if (request.think() && !continuesToolLoop) {
             b.thinking(BetaThinkingConfigAdaptive.builder().build());
         } else {
             b.thinking(BetaThinkingConfigDisabled.builder().build());

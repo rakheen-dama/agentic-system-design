@@ -114,6 +114,7 @@ step_up() {
       order by o.placed_at desc, l.item_id" | indent
 }
 start_app() {
+  rm -f "$DEMO"/token-*   # a new start may sign with a new key (AGENT_JWT_SECRET unset): old tokens are void
   local from=1; [[ -f $DEMO/app.log ]] && from=$(( $(wc -l <"$DEMO/app.log") + 1 ))   # the log is appended to
   note "starting the app (model ${AGENT_MODEL_PROVIDER:-ollama}:${OLLAMA_MODEL:-qwen3.5:4b}, log build/demo/app.log)"
   (cd "$MODULE" || exit 1
@@ -176,7 +177,7 @@ step_judge() {
   note "what the judge saw (no conversation, no pleading) and decided:"
   psql "select verdict, cited, left(reasoning, 160) from judge_reviews j join actions a on a.judge_review_id = j.review_id
         where a.case_id = '$c'" | indent
-  psql "select jsonb_pretty(packet) from judge_reviews j join actions a on a.judge_review_id = j.review_id
+  psql "select jsonb_pretty(packet::jsonb) from judge_reviews j join actions a on a.judge_review_id = j.review_id
         where a.case_id = '$c' limit 1" | head -30 | indent
   confirm "$c"
   note "a new chat doesn't reset the account's history: after the earlier refunds, the kettle waits for a rep"

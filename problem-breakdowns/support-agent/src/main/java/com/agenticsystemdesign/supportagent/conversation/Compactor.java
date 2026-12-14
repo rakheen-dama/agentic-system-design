@@ -90,6 +90,7 @@ class Compactor {
     private static boolean isRecord(JsonNode node) {
         return node != null && node.isObject()
                 && List.of("items_in_question", "customer_constraints", "verified_facts", "open_questions").stream()
-                .allMatch(f -> node.path(f).isArray());
+                .allMatch(f -> node.path(f).isArray() && java.util.stream.StreamSupport
+                        .stream(node.path(f).spliterator(), false).allMatch(JsonNode::isString));
     }
 }
