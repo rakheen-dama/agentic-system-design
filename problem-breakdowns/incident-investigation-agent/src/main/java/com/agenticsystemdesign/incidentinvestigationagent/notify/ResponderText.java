@@ -27,7 +27,7 @@ public final class ResponderText {
         String changeLines = changes == null ? "• the change system is unavailable: changes unknown"
                 : changes.isEmpty() ? "• none"
                 : changes.stream().map(c -> "• %s %s on %s at %s by %s: %s".formatted(c.changeId(), c.kind(),
-                        c.service(), Window.at(c.ts(), alertAt), c.author(), shorten(c.summary())))
+                        c.service(), Window.at(c.ts(), alertAt), esc(c.author()), esc(shorten(c.summary()))))
                 .collect(Collectors.joining("\n"));
         return """
                 *Investigating:* %s
@@ -38,7 +38,7 @@ public final class ResponderText {
                 *Depended on by:* %s
                 *Head start (saved as evidence):* %s
                 Facts only so far: no cause is suspected yet. Findings follow in this thread.""".formatted(
-                alertSummary, service, displayName, alertAt, sourceUrl == null ? "" : " (<" + sourceUrl + "|alert>)",
+                esc(alertSummary), service, esc(displayName), alertAt, sourceUrl == null ? "" : " (<" + sourceUrl + "|alert>)",
                 service, changeLines, edges(dependencies, Relationship::target), edges(dependents, Relationship::source),
                 headStart.stream().map(Evidence::ref).collect(Collectors.joining(", ")));
     }
@@ -48,12 +48,12 @@ public final class ResponderText {
         List<String> lines = findingsSummary.lines().map(String::strip).filter(l -> !l.isEmpty()).toList();
         String latest = lines.reversed().stream().filter(l -> l.startsWith("- ")).findFirst()
                 .map(l -> l.substring(2)).orElse(lines.isEmpty() ? "nothing established yet" : lines.getLast());
-        return "Still investigating. Latest: " + latest;
+        return "Still investigating. Latest: " + esc(latest);
     }
 
     /** One line per evidence: its id, headline and, when the source has one, a link to it there. */
     public static String evidence(List<Evidence> cited) {
-        return cited.stream().map(e -> "• %s: %s%s".formatted(e.ref(), e.headline(),
+        return cited.stream().map(e -> "• %s: %s%s".formatted(e.ref(), esc(e.headline()),
                         e.link() == null ? "" : " (<" + e.link() + "|open in " + e.source() + ">)"))
                 .collect(Collectors.joining("\n"));
     }
@@ -75,9 +75,9 @@ public final class ResponderText {
                                 List<Evidence> checked, List<String> next) {
         StringBuilder b = new StringBuilder(label.line()).append('\n');
         if (cause != null) {
-            b.append("*Cause:* ").append(cause).append('\n');
+            b.append("*Cause:* ").append(esc(cause)).append('\n');
         }
-        b.append(prose.strip());
+        b.append(esc(prose.strip()));
         if (!cited.isEmpty()) {
             b.append("\n*Evidence:*\n").append(evidence(cited));
         }
@@ -88,7 +88,7 @@ public final class ResponderText {
                     .append(shown.isEmpty() ? "• nothing" : evidence(shown));
             b.append("\n*Where to look next:*\n").append(next.isEmpty()
                     ? "• no open question was recorded: start from the suspected and observed findings above"
-                    : next.stream().map(n -> "• " + n).collect(Collectors.joining("\n")));
+                    : next.stream().map(n -> "• " + esc(n)).collect(Collectors.joining("\n")));
         }
         return b.toString();
     }
@@ -96,6 +96,15 @@ public final class ResponderText {
     private static String edges(List<Relationship> edges, Function<Relationship, String> other) {
         return edges.isEmpty() ? "none" : edges.stream().map(r -> other.apply(r) + " (" + r.kind() + ")")
                 .collect(Collectors.joining(", "));
+    }
+
+    /**
+     * Text a model or a source system wrote, made inert for Slack: its three control characters become entities, so
+     * it can't make a link ({@code <https://…|label>}), a mention ({@code <!channel>}, {@code <@U…>}) or close one.
+     * Only links built here by code (evidence, the alert) are posted as raw mrkdwn.
+     */
+    static String esc(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private static String shorten(String s) {

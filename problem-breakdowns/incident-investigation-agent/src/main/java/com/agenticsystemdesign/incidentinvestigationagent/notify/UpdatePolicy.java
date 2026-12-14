@@ -39,7 +39,7 @@ public final class UpdatePolicy {
         DONE
     }
 
-    private static final Pattern REF = Pattern.compile("\"?\\bev-(\\d+)\\b\"?");
+    private static final Pattern REF = Pattern.compile("\"?\\bev-(\\d{1,9})\\b\"?");
 
     private UpdatePolicy() { }
 

@@ -17,7 +17,9 @@ function escapeHtml(s) {
 function mrkdwn(text) {
   return escapeHtml(text)
     .replace(/&lt;(https?:\/\/[^|&\s]+)\|([^&]*?)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$2</a>')
-    .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+    .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+    // Slack's own entities (&amp;lt; after our escape) show as the characters they stand for, as Slack shows them.
+    .replace(/&amp;(lt|gt|amp);/g, '&$1;');
 }
 
 function item(list, label, current, onClick) {
