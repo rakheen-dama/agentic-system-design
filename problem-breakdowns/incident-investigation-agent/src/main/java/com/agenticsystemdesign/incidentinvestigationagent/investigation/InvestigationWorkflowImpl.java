@@ -30,7 +30,9 @@ import io.temporal.workflow.Promise;
 import io.temporal.workflow.Workflow;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -67,8 +69,8 @@ public class InvestigationWorkflowImpl implements InvestigationWorkflow {
 
     private final InvestigationActivities records = ActivityStubs.records(InvestigationActivities.class);
     private final InvestigationActivities model = ActivityStubs.slow(InvestigationActivities.class);
-    private final NotifyActivities notify = ActivityStubs.records(NotifyActivities.class);
-    private final List<String> attached = new ArrayList<>();
+    private final NotifyActivities notify = ActivityStubs.slow(NotifyActivities.class); // the summarizer is a model call
+    private final Set<String> attached = new LinkedHashSet<>(); // a re-sent signal (an intake retry) counts once
     private Preparation prep;
     private InvestigationLimits limits;
     private VerifierLoop verifier;

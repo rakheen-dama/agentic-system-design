@@ -71,12 +71,16 @@ public final class Findings {
      * get a masked result back.
      */
     public String stateRecord() {
-        List<String> open = leads.stream().filter(l -> !"ESTABLISHED".equals(l.status())
-                        && !"RULED_OUT".equals(l.status()))
-                .map(l -> "- " + l.question() + " (" + l.service() + ")").toList();
+        List<String> open = openQuestions().stream().map(q -> "- " + q).toList();
         return "Working state, kept by the harness (older tool results above were masked to save room; "
                 + "get_evidence reloads any of them):\n" + summary()
                 + (open.isEmpty() ? "" : "\nOpen questions:\n" + String.join("\n", open));
+    }
+
+    /** The leads that neither established nor ruled out their question (the report's "where to look next"). */
+    public List<String> openQuestions() {
+        return leads.stream().filter(l -> !"ESTABLISHED".equals(l.status()) && !"RULED_OUT".equals(l.status()))
+                .map(l -> l.question() + " (" + l.service() + ")").toList();
     }
 
     private void section(List<String> parts, String title, String kind) {

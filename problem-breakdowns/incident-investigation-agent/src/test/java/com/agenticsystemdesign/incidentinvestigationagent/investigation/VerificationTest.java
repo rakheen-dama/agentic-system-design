@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.BudgetLedger;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ScriptedModel;
+import com.agenticsystemdesign.incidentinvestigationagent.notify.ReportLabel;
 import com.agenticsystemdesign.incidentinvestigationagent.support.IncidentTestSupport;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -74,8 +75,8 @@ class VerificationTest extends IncidentTestSupport {
                 .param("i", inv).query().singleRow();
         assertThat(report).containsEntry("label", "LIKELY").containsEntry("verdict", "SUPPORTED")
                 .containsEntry("change_id", "C-402");
-        assertThat(((String) report.get("text")).lines().findFirst().orElseThrow())
-                .startsWith("LIKELY: CONFIG_CHANGE on inventory (C-402)");
+        assertThat((String) report.get("text")).startsWith(ReportLabel.LIKELY.line() + "\n"
+                + "*Cause:* CONFIG_CHANGE on inventory (C-402)");
     }
 
     @Test

@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class FakeSlack implements Slack {
 
-    private static final TypeReference<Map<String, String>> METADATA = new TypeReference<>() { };
+    private static final TypeReference<Map<String, Object>> METADATA = new TypeReference<>() { };
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -33,7 +33,7 @@ public class FakeSlack implements Slack {
     }
 
     @Override
-    public String post(String channel, String threadTs, String text, Map<String, String> metadata) {
+    public String post(String channel, String threadTs, String text, Map<String, Object> metadata) {
         Instant now = clock.now();
         long micros = lastMicros.updateAndGet(last -> Math.max(last + 1,
                 now.getEpochSecond() * 1_000_000 + now.getNano() / 1_000));
@@ -53,6 +53,14 @@ public class FakeSlack implements Slack {
                         select channel, ts, thread_ts, text, metadata::text, created_at from world.slack_messages
                         where channel = :c and (ts = :t or thread_ts = :t) order by ts""")
                 .param("c", channel).param("t", threadTs).query(this::message).list();
+    }
+
+    @Override
+    public List<SlackMessage> history(String channel, int limit) {
+        return jdbc.sql("""
+                        select channel, ts, thread_ts, text, metadata::text, created_at from world.slack_messages
+                        where channel = :c and thread_ts is null order by ts desc limit :n""")
+                .param("c", channel).param("n", limit).query(this::message).list();
     }
 
     private SlackMessage message(ResultSet rs, int n) throws SQLException {
