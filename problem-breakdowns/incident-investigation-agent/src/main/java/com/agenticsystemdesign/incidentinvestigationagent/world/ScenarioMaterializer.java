@@ -55,7 +55,10 @@ public final class ScenarioMaterializer {
                         .map(sha -> new FileRow(f.repo(), sha, f.path(), f.content()))).toList());
     }
 
-    /** What appears after the incident (fix commit, revert, postmortem): a snapshot cut before T+40 has none of it. */
+    /**
+     * What appears after the incident (fix commit, revert, postmortem), all of it after the scenario's cutoff: a
+     * snapshot cut there has none of it.
+     */
     public static WorldRows postIncident(Scenario s, Instant alertAt) {
         var post = s.postIncident();
         return new WorldRows(List.of(), List.of(), logs(s, post.logs(), "post-log", alertAt),

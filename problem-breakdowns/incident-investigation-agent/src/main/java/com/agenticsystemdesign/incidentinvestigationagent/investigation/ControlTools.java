@@ -52,8 +52,9 @@ public final class ControlTools {
     private static final ToolDefinition EXPERIMENT = tool(RUN_EXPERIMENT,
             "Replay the incident's captured request against the code before and after a change, in a sandbox with no "
                     + "network. Shows how a change could fail; only telemetry shows that it did.", """
-            {"type":"object","properties":{"change_id":{"type":"string"},"scenario":{"type":"string"}},
-             "required":["change_id"]}""");
+            {"type":"object","properties":{"change_id":{"type":"string"},
+             "scenario":{"type":"string","description":"an experiment in the change's repo, experiments/<name>"}},
+             "required":["change_id","scenario"]}""");
     private static final ToolDefinition VERDICT = tool(GIVE_VERDICT,
             "Your verdict on the proposed cause. This ends your work.", """
             {"type":"object","properties":{"verdict":{"type":"string","enum":["SUPPORTED","CONTRADICTED","UNRESOLVED"]},

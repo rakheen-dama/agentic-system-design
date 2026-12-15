@@ -1,7 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent.intake;
 
 import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties;
-import com.agenticsystemdesign.incidentinvestigationagent.world.Realm;
 import com.agenticsystemdesign.incidentinvestigationagent.world.SourceKind;
 import com.agenticsystemdesign.incidentinvestigationagent.world.StartedIncident;
 import com.agenticsystemdesign.incidentinvestigationagent.world.World;
@@ -10,7 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -62,8 +60,12 @@ class DemoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "budget_usd must be above 0 and at most the "
                     + "configured cap, " + configuredCap);
         }
-        Instant now = clock.now();
-        StartedIncident s = world.startIncident(scenario, now, Realm.LIVE + "-" + now.getEpochSecond());
+        StartedIncident s;
+        try {
+            s = world.startInNewLiveRealm(scenario, clock.now());
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage() + "; start again");
+        }
         if (budgetUsd != null) {
             budgets.set(s.alertId(), budgetUsd);
         }

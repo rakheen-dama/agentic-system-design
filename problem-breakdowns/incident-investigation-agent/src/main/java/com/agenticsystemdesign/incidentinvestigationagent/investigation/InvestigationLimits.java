@@ -6,8 +6,9 @@ package com.agenticsystemdesign.incidentinvestigationagent.investigation;
  *   <li><b>Soft</b>, at {@code softMillis} or {@code softBudgetFraction} of the budget: no new directions. The lead
  *       gets {@link #SOFT_NOTE} once and {@code delegate_leads} is refused from then on.</li>
  *   <li><b>Hard</b>, at {@code hardMillis} (a durable timer), when the budget row refuses a call, or when the model
- *       calls run out (counted on the same row): the work is cancelled, children included, the budget closed, and the
- *       report is built from saved findings without another model call.</li>
+ *       calls run out (counted on the same row): the budget is closed first (a step still in flight finds it CLOSED),
+ *       then the work is cancelled, children included, and the report is built from saved findings without another
+ *       model call.</li>
  * </ul>
  */
 public record InvestigationLimits(long softMillis, long hardMillis, double softBudgetFraction, int maxLeadsPerRound,

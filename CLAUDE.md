@@ -341,24 +341,27 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   evidence that every citation references by composite FK; typed findings (OBSERVED/SUSPECTED/RULED_OUT) as the state
   record + compaction by masking with hysteresis; `delegate_leads` to parallel child workflows (≤3 x 2 rounds) under
   one budget; `TimelineCheck` (onset from the alert's metric) + a clean-context model verifier, LIKELY only with
-  SUPPORTED and a passed timeline (FK + CHECK); a no-network Docker experiment on queue `sandbox`; responders' updates
-  (code-written initial assessment, summarizer only when findings grew, model-free heartbeat, a row before each post,
-  read back by Slack metadata); replay evals on snapshot realms cut at the cutoff, graded by code with Wilson
-  intervals; confirmations -> notes (FK) or CANDIDATE cases a reviewer approves. Models per role: profile `mixed`
+  the model's SUPPORTED (FK + CHECK) and, for a named change, a passed timeline (code: a change out more than 1 min
+  after the measured onset, or not in the history, is CONTRADICTED); a no-network Docker experiment on queue
+  `sandbox`; responders' updates (code-written initial assessment, summarizer only when findings grew, model-free
+  heartbeat, a row before each post, read back by Slack metadata); replay evals on snapshot realms cut at the cutoff,
+  graded by code with Wilson intervals; confirmations -> notes (FK) or CANDIDATE cases a reviewer approves. Models per role: profile `mixed`
   (lead + verifier Claude Haiku 5.5, subagents/summarizer/notes `qwen3.5:4b`), `all-local`, `scripted`; this module
   reads `AGENT_MODEL_PROFILE`, not `AGENT_MODEL_PROVIDER`. App on 127.0.0.1:8091 with a static Slack page; compose
   project `asd-incident-investigation-agent` (Postgres 18.7 on 127.0.0.1:25439, Temporal dev server gRPC 27236, UI
   28236; `AGENT_SOURCES=observability` adds Prometheus v3.17.0 on 29090 (OTLP JSON in, out-of-order window 3h) and Loki
   3.7.11 on 23100 (JSON push), labelled per realm; evals always replay fake snapshots). Built as WP0 + two waves of
   parallel work packages + integration. Main code 11.4k lines (plan ~8k; a simplification pass took 11.1k -> 10.8k;
-  review fixes, incl. eval runs and learning as Temporal workflows, added back). Tests: 14 core, 14 hardening (incl. a worker restart on the dev server and Prometheus +
+  review fixes, incl. eval runs and learning as Temporal workflows, added back). Tests: 14 core, 16 hardening (incl. a worker restart on the dev server and Prometheus +
   Loki containers), 1 live. Findings worth reusing:
-  - One context budget for every role broke the first live run: the Haiku lead's first request was ~4.3k tokens (12
-    tool definitions ≈ 3,060 = 65 %), and after one turn of four parallel results the next call needed ~7.9k + 1k reply
-    > 8,192: a hard limit after 3 calls. The 8K is the Mac's limit for the *local* model, not the task's: budgets now
-    come per role from the model profile (Haiku 32,768 / 20,000 / 12,000 / 2,048; the 4B keeps 8K), checked at startup.
-    The lead's tool block (12 definitions as JSON) was 5,858 chars / ~2,469 tokens: service-id enum in six schemas 807,
-    window params with defaults in five 612, a metric enum of all 21 series 471. Now 5,329 / ~2,207: metric is a string
+  - One context budget for every role broke the first live run: the Haiku lead's first request was ~4.3k tokens (12 tool
+    definitions ≈ 3,060 = 65 %; estimates at Claude's 2.5 letters/token), and after one turn of four parallel results
+    the next call needed ~7.9k + 1k reply > 8,192: a hard limit after 3 calls. The 8K is the Mac's limit for the *local*
+    model, not the task's: budgets now come per role from the model profile (Haiku 32,768 / 20,000 / 12,000 / 2,048; the
+    all-local lead + verifier 16,384 / 10,000 / 6,000 after 8K failed every all-local replay; other 4B roles keep 8K),
+    checked at startup. The lead's tool block (12 definitions as JSON) was 5,858 chars / ~2,469 tokens (at the 4B's 4.0
+    letters/token; the same block is the ~3,060 above at 2.5): service-id enum in six schemas 807, window params with
+    defaults in five 612, a metric enum of all 21 series 471. Now 5,329 / ~2,207 (~2,744 at 2.5): metric is a string
     checked per service in `ReadTools` before any read (INVALID with that service's list, never "no samples";
     `get_service_context` lists them), the window rule is one sentence in each system prompt, `level` offers only
     normalised levels and both sources match every spelling (`LogLevel`: WARN finds WARNING). Kept: the service enum
@@ -376,8 +379,9 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     back on retry (that real `conversations.replies` returns it is inferred from the docs). Escape `&`, `<`, `>` in model
     and source text or it can form links and mentions.
   - Prometheus OTLP needs `Content-Type: application/json` exactly and `out_of_order_time_window` for backfilled
-    history; Loki refuses a line older than its stream's newest minus an hour (push oldest first; a rerun of the same
-    scenario within the hour is refused) and drops an identical line at the same timestamp.
+    history; Loki refuses a line older than its stream's newest minus an hour (push oldest first; each demo start is its
+    own realm, a stream label, so a rerun no longer collides; a second push into the same realm within the hour would)
+    and drops an identical line at the same timestamp.
   - Onset must come from the metric the alert fired on: `injection-logs` (notifications) has no error ratio at all.
   - Replay evals 2026-12-14, 3 trials x 5 cases per split (90 investigations, $0.32): Haiku lead + verifier recall
     0.73 / 0.83 (TUNING / held-out), LIKELY right 19/24, report p50 24-27 s, ~$0.004-0.005; without the verifier the same
