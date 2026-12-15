@@ -50,9 +50,33 @@ public class World {
 
     /** Materialises a scenario's signals, changes and commits around an alert at {@code alertAt} in {@code realm}. */
     public StartedIncident startIncident(String scenarioId, Instant alertAt, String realm) {
+        return start(scenarioId, alertAt, realm, false);
+    }
+
+    /**
+     * A demo start: the scenario in a live realm of its own ({@link Realm#newLive}), never one that already holds an
+     * incident, so two starts can't mix their telemetry.
+     *
+     * @throws IllegalStateException if the new name is already in use (a start in the same millisecond drew the same
+     *                               suffix): nothing is written, and starting again picks another name
+     */
+    public StartedIncident startInNewLiveRealm(String scenarioId, Instant alertAt) {
+        return start(scenarioId, alertAt, Realm.newLive(alertAt), true);
+    }
+
+    StartedIncident start(String scenarioId, Instant alertAt, String realm, boolean newRealm) {
         Scenario s = scenarios.load(scenarioId);
         WorldRows rows = ScenarioMaterializer.incident(s, alertAt);
         tx.executeWithoutResult(status -> {
+            if (newRealm) {
+                // Serialised per name, so two starts that drew the same one can't both find it free.
+                jdbc.sql("select 1 from pg_advisory_xact_lock(hashtext(:r))").param("r", realm)
+                        .query(Integer.class).single();
+                if (jdbc.sql("select exists (select 1 from world.incidents where realm = :r)").param("r", realm)
+                        .query(Boolean.class).single()) {
+                    throw new IllegalStateException("realm " + realm + " already holds an incident");
+                }
+            }
             write(realm, rows);
             jdbc.sql("""
                             insert into world.incidents (realm, scenario, alert_at) values (:r, :s, :t)
@@ -61,8 +85,9 @@ public class World {
             s.faults().forEach(f -> setFault(realm, SourceKind.valueOf(f.source().toUpperCase()), f.down()));
         });
         AlertSpec a = s.alert();
+        // Unique per realm: two demo starts in the same second are two alerts, not one alert sent twice.
         String alertId = "alrt-%s-%d".formatted(scenarioId, alertAt.getEpochSecond())
-                + (Realm.isLive(realm) ? "" : "-" + realm);
+                + (Realm.LIVE.equals(realm) ? "" : "-" + realm);
         String url = a.sourceUrl() == null ? null : a.sourceUrl().replace("{alert_id}", alertId);
         StartedIncident started = new StartedIncident(realm, scenarioId, alertAt, alertId, a.service(), a.metric(),
                 a.summary(), url, a.slackChannel());
@@ -157,11 +182,14 @@ public class World {
         });
     }
 
-    /** The live world alerts arrive in: the newest live realm with an incident ({@code live} if none). */
+    /**
+     * The live world alerts arrive in: the newest live realm with an incident ({@code live} if none). Newest by alert
+     * time, then by start order (two starts at one instant, under a pinned clock, go by which was written last).
+     */
     public String currentLiveRealm() {
         return jdbc.sql("""
                         select realm from world.incidents where realm = :live or realm like :generations
-                        order by alert_at desc limit 1""")
+                        order by alert_at desc, id desc limit 1""")
                 .param("live", Realm.LIVE).param("generations", Realm.LIVE + "-%")
                 .query(String.class).optional().orElse(Realm.LIVE);
     }

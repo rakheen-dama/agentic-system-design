@@ -14,8 +14,9 @@ import java.util.Optional;
  * onset can't be measured the timeline is UNRESOLVED, and the report can't say LIKELY.
  *
  * <p>Onset is measured, not asked for: the first sustained departure of the metric the alert fired on (its error
- * ratio, latency or failure rate) from its baseline (the lower quartile of the window, so the incident itself can't
- * drag it up), sustained meaning {@link #SUSTAINED} samples in a row.
+ * ratio, latency or failure rate) from its baseline (the lower quartile of the window, so the incident's samples
+ * usually don't drag it up; a heuristic: an incident that fills most of the window raises it and can hide the onset),
+ * sustained meaning {@link #SUSTAINED} samples in a row.
  */
 public final class TimelineCheck {
 

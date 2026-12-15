@@ -30,8 +30,9 @@ guarantee depends on retries, ordering, budgets or untrusted text being handled 
 | [The observability switch](deep-dives/observability-switch.md) | Prometheus and Loki behind `AGENT_SOURCES`: ingesting history, reading as of a realm's clock, failures as UNAVAILABLE, why evals stay on snapshots |
 
 If you read only one deep dive, read [verification and the report label](deep-dives/verification-and-the-report-label.md).
-It is where a confident model could send responders after the wrong change, and every guarantee there (no cause after
-the symptom began, LIKELY only when checked) is held by code and the database's constraints, not by the model.
+It is where a confident model could send responders after the wrong change, and every guarantee there (no cited change
+that went out more than a minute after the measured onset, LIKELY only when checked) is held by code and the
+database's constraints, not by the model.
 
 ## Conventions
 

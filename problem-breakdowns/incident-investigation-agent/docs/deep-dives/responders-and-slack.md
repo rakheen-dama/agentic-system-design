@@ -139,7 +139,14 @@ never land under the report.
 ### Posting once
 
 Every message goes through `NotifyActivitiesImpl.publish`, and the workflow calls it from one place at a time (the
-update loop is sequential, and the report waits for it), so an investigation has one publisher.
+update loop is sequential, and the report waits for it), so the workflow never asks for two posts at once. That
+doesn't stop two *attempts* of one activity overlapping: the notify stub (`ActivityStubs.slow`) retries an attempt
+whose heartbeat lapsed for 30 s, and that attempt may still be running. The guarantee is therefore once per update
+row under the read-back, with one narrow window: if the first attempt's `chat.postMessage` is still in flight when the
+retry reads the thread back, the retry doesn't see it and posts again, a duplicate. Production closes the window with
+a fence (claim the update row with an attempt token in a conditional UPDATE before posting, so a later attempt can't
+post while an earlier one holds it) or with dedupe on the update id on Slack's side where an API offers it. The
+module documents the window rather than fencing it.
 
 ```mermaid
 flowchart TD
@@ -316,7 +323,7 @@ missed) is in [evals and learning](evals-and-learning.md).
 | The summarizer is asked only when findings grew, once per version | `UpdatePolicy.worthAsking`; the loop advances its version even on "no post" |
 | Silence costs no model call | `ResponderText.heartbeat` |
 | Every message is a row before it is a post | `UpdateLog.write` before `Slack.post` in `publish` |
-| Each message is posted once | `resumes`, `delivery`, metadata `update_id`, read-back by `postedTs`; `posted` only `where slack_ts is null` |
+| Each update row is posted once under the read-back (a retry that overlaps a post still in flight can duplicate it; see [Posting once](#posting-once)) | `resumes`, `delivery`, metadata `update_id`, read-back by `postedTs`; `posted` only `where slack_ts is null` |
 | An update cites only this investigation's evidence | `withoutStrangers`, `cited`; `update_evidence`'s composite foreign key |
 | Model and source text can't form a link or a mention | `ResponderText.esc` on every such string; links built by code; `source_url` validated at intake |
 | No model writes the label line | `ReportLabel.line()` first in `ResponderText.report` |

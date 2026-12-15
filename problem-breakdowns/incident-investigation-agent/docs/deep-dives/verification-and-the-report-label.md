@@ -3,7 +3,8 @@
 Components 10 (verifier) and 11 (sandbox), and the label half of 12 (the report). The lead proposes a cause; before
 any responder reads it, code checks that the cause could have come first, a model that didn't investigate tries to
 refute it, and the report's first line says how sure the result is. LIKELY is stored only when the model verifier
-supported the proposal *and* the timeline passed for a named change; anything less is SUSPECTED, UNRESOLVED or
+supported the proposal and, if the proposal names a change, the timeline passed too (a proposal without a change, an
+EXTERNAL cause say, can be LIKELY on the model's SUPPORTED alone); anything less is SUSPECTED, UNRESOLVED or
 INCOMPLETE. Code:
 [`TimelineCheck`](../../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/verify/TimelineCheck.java),
 [`VerifierLoop`](../../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/verify/VerifierLoop.java)
@@ -45,7 +46,7 @@ outage, so the label has to mean something checkable, not the model's confidence
 
 | Label | Meaning | Decided by |
 |---|---|---|
-| LIKELY | Verified: the model verifier supported it, and a named change went out by the time the errors began | `VerifierLoop.reported` and a database CHECK |
+| LIKELY | Verified: the model verifier supported it; if it names a change, the timeline passed too (the change went out no more than a minute after the measured onset). A proposal naming no change needs only the model's SUPPORTED | `VerifierLoop.reported` and a database CHECK |
 | SUSPECTED | A proposal that wasn't verified (the verifier is off, or couldn't confirm it, or the timeline couldn't tell) | `concludeAndVerify` |
 | UNRESOLVED | No cause survived (every proposal contradicted, or the lead ended without one) | `concludeAndVerify`, `investigate` |
 | INCOMPLETE | Stopped at a hard limit; what was found before it | The workflow's hard-limit path |
@@ -85,7 +86,10 @@ over the 90 minutes before the alert (`ONSET_WINDOW`). The metric comes from `al
 back to the service's `http_error_ratio`. It has to be the alert's own metric: notifications alerts on email failures
 and has no error ratio at all (the reason given in `ScenarioOnsetTest`).
 - At least six samples (`SUSTAINED * 2`), or there is no onset.
-- Baseline: the lower quartile of the window's values, so the incident itself can't drag the baseline up.
+- Baseline: the lower quartile of the window's values, so the incident's samples usually don't drag the baseline up.
+  It is a heuristic: when the incident fills most of the 90-minute window (a slow climb, or an onset long before the
+  alert), its samples reach the lower quartile, the baseline and the threshold rise, and the onset can be missed
+  (UNRESOLVED) or measured late.
 - Threshold: three times the baseline, plus 0.001 so a zero baseline still needs a real rise.
 - Onset: the first sample of the first run of three (`SUSTAINED`) in a row above the threshold. A single spike isn't
   an onset.
@@ -115,9 +119,12 @@ older than a week read as "no such change" and was CONTRADICTED.
 
 - **No change named** (an EXTERNAL or RESOURCE_EXHAUSTION proposal, say): it returns null and writes nothing. There
   is no ordering to check.
-- **A source is down** (`SourceUnavailableException` from the change or metrics source): an UNRESOLVED `TIMELINE`
-  verdict with the source's message as the reason ("the timeline couldn't be checked: metrics is not answering") and
-  no evidence, since nothing was read.
+- **No such change** (the change history, read first, doesn't hold it): CONTRADICTED, decided before any metric is
+  read, so metrics being down can't soften it. The evidence row (source `changes`) says "X is not in the change
+  history".
+- **A source is down** (`SourceUnavailableException` from the change source, or from metrics for a change that
+  exists): an UNRESOLVED `TIMELINE` verdict with the source's message as the reason ("the timeline couldn't be
+  checked: metrics is not answering") and no evidence, since nothing was read.
 - **Otherwise:** the measurement is saved first as an evidence row by author `harness`, tool `timeline_check`, with a
   headline built by code ("checkout-api http_error_ratio left its baseline at T-8 min (...); D-88 went out at T-5 min
   (...)") and the baseline, threshold and run length in the body. Then the verdict, citing that evidence through
@@ -149,10 +156,12 @@ loop uses (reply saved before any tool runs).
 - **Its model.** The `verifier` role: Claude Haiku 5.5 with thinking at medium effort in the `mixed` profile, the 4B in
   `all-local` ([`application.yaml`](../../src/main/resources/application.yaml)). It charges the investigation's one
   budget row like every other role.
-- **Bounded, and always ends in a verdict.** At most `max-sub-steps` (8) steps; malformed or empty replies and invalid
-  calls count toward the repair limit (3 in a row). Every way out saves a `MODEL` verdict: `give_verdict` saves the
-  model's; running out of steps, repairs, budget or context, a model that is down, or a reply with no tool call each
-  save UNRESOLVED with the reason (`noVerdict`).
+- **Bounded, and ends in a verdict unless the hard limit cancels it.** At most `max-sub-steps` (8) steps; malformed
+  or empty replies and invalid calls count toward the repair limit (3 in a row). Every way out of `ask` itself saves
+  a `MODEL` verdict: `give_verdict` saves the model's; running out of steps, repairs, budget or context, a model that
+  is down, or a reply with no tool call each save UNRESOLVED with the reason (`noVerdict`). The exception is the
+  hard limit: cancelling the work's scope cancels the step or experiment in flight (`experiment` rethrows the
+  cancel), so `ask` exits with no `MODEL` verdict and the investigation ends INCOMPLETE (see the races table).
 - **Its citations are checked.** `giveVerdict` parses the call with `CallArgs`, and `args.evidence` refuses an id that
   isn't this investigation's before anything is saved; the composite foreign key on `verdict_evidence` refuses it
   again at the database.
@@ -329,14 +338,14 @@ for the CHECK to re-validate LIKELY reports against `TIMELINE` verdicts in V18; 
 
 | Invariant | Mechanism |
 |---|---|
-| A change that went out after the errors began is never the reported cause | `TimelineCheck.check` (CONTRADICTED beyond 1 min); `verify` returns it before the model is asked |
-| A change that doesn't exist (as of the realm's clock) is never the cause | `check` with `changeAt == null`; the lookup reads the whole history up to `realm.asOf` |
+| A change that went out more than a minute after the measured onset is never the reported cause | `TimelineCheck.check` (CONTRADICTED beyond `TOLERANCE`, 1 min); `verify` returns it before the model is asked |
+| A change that doesn't exist (as of the realm's clock) is never the cause, even with metrics down | `timeline` decides "no such change" from the change history before it reads any metric; `check` with `changeAt == null`; the lookup reads the whole history up to `realm.asOf` |
 | Onset is measured from data, not asked of a model | `TimelineCheck.onset` over the alert's own metric |
 | Every timeline outcome on a named change is on record | `VerifyActivitiesImpl.timeline` saves SUPPORTED, CONTRADICTED and UNRESOLVED (source down included) |
 | One verdict per check, whatever retries | `unique (investigation_id, proposal_seq, checked_by)`, `on conflict do nothing`, read back |
 | A verdict cites only this investigation's evidence | `args.evidence`; `verdict_evidence`'s composite foreign key on `evidence` |
 | The verifier doesn't inherit the lead's reasoning | A new author per proposal; `openVerifier` writes only the proposal and its evidence |
-| The verifier always ends, with a verdict | Step, repair and budget bounds in `ask`; every exit saves a `MODEL` verdict |
+| The verifier always ends, with a verdict unless the hard limit cancels it | Step, repair and budget bounds in `ask`; every exit of `ask` saves a `MODEL` verdict; a hard-limit cancellation exits without one (INCOMPLETE) |
 | An experiment runs the repo's own code, isolated, with nothing kept | `SandboxActivitiesImpl` (both revisions must hold the script); `DockerSandbox` flags; queue `sandbox` |
 | LIKELY needs the model's SUPPORTED | The `reports` CHECK and foreign key |
 | LIKELY on a named change needs a timeline that passed | `VerifierLoop.reported` (code) |
@@ -348,9 +357,9 @@ for the CHECK to re-validate LIKELY reports against `TIMELINE` verdicts in V18; 
 | Scenario | What happens | Why it's safe |
 |---|---|---|
 | The timeline activity is retried after saving | The saved verdict and evidence are returned | `saved(...)` first; evidence call key `harness/timeline/p<seq>` |
-| Metrics or changes are down during the check | TIMELINE UNRESOLVED with the reason; the verifier still runs; at best SUSPECTED | `reported` keeps the timeline's UNRESOLVED over the model's SUPPORTED |
+| Metrics or changes are down during the check | TIMELINE UNRESOLVED with the reason; the verifier still runs; at best SUSPECTED. Except a change that isn't in the history: with changes answering, it is CONTRADICTED whether metrics answer or not | `reported` keeps the timeline's UNRESOLVED over the model's SUPPORTED; the missing change is decided before the metrics read |
 | The alert's metric shows no sustained rise | UNRESOLVED "the symptom's metric shows no sustained departure" | Same as above |
-| The lead names a change that never happened | CONTRADICTED "the change history has no change X" | `check` |
+| The lead names a change that never happened | CONTRADICTED "the change history has no change X", with evidence from the change history only | `timeline` (before any metrics read) and `check`; hardening `MissingChangeTest` |
 | Two `give_verdict` calls in one turn | The first is kept; both calls get it back | The unique key and `save`'s read-back |
 | The verifier answers in prose, loops or keeps failing | UNRESOLVED `MODEL` verdict with the reason: SUSPECTED | `noVerdict` on every exit of `ask` |
 | The verifier's reservation is refused (budget) | UNRESOLVED "The verifier stopped: ...": SUSPECTED, not INCOMPLETE | `ask` treats BUDGET as no verdict; the demo's $0.003 attempt did this |
@@ -370,6 +379,7 @@ for the CHECK to re-validate LIKELY reports against `TIMELINE` verdicts in V18; 
 | C11 [`theExperimentReproducesTheTimeoutInsideTheSandbox`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/sandbox/ExperimentTest.java) | Before C-311 200 OK, after it TIMEOUT at 250 ms; both runs printed `egress: blocked (Network unreachable)`; no container left with the investigation's label; an unknown scenario is INVALID with the list, and nothing more is saved. Skipped when the image isn't present |
 | [`ScenarioOnsetTest`](../../src/hardeningTest/java/com/agenticsystemdesign/incidentinvestigationagent/verify/ScenarioOnsetTest.java) | Every scenario's alert metric shows an onset before the alert; every expected change passes the timeline; D-88 is CONTRADICTED; D-95 (25 min before) is SUPPORTED |
 | [`RecordedOncePerCallTest`](../../src/hardeningTest/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/RecordedOncePerCallTest.java) | A retried `conclude` saves one proposal, so one proposal is verified |
+| [`MissingChangeTest`](../../src/hardeningTest/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/MissingChangeTest.java) | With metrics down, a cited change that isn't in the history (C-999) is TIMELINE CONTRADICTED with `changes` evidence "C-999 is not in the change history"; a change that exists (C-311) is UNRESOLVED |
 
 ## Measured
 

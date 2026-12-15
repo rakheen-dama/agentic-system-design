@@ -341,17 +341,18 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   evidence that every citation references by composite FK; typed findings (OBSERVED/SUSPECTED/RULED_OUT) as the state
   record + compaction by masking with hysteresis; `delegate_leads` to parallel child workflows (≤3 x 2 rounds) under
   one budget; `TimelineCheck` (onset from the alert's metric) + a clean-context model verifier, LIKELY only with
-  SUPPORTED and a passed timeline (FK + CHECK); a no-network Docker experiment on queue `sandbox`; responders' updates
-  (code-written initial assessment, summarizer only when findings grew, model-free heartbeat, a row before each post,
-  read back by Slack metadata); replay evals on snapshot realms cut at the cutoff, graded by code with Wilson
-  intervals; confirmations -> notes (FK) or CANDIDATE cases a reviewer approves. Models per role: profile `mixed`
+  the model's SUPPORTED (FK + CHECK) and, for a named change, a passed timeline (code: a change out more than 1 min
+  after the measured onset, or not in the history, is CONTRADICTED); a no-network Docker experiment on queue
+  `sandbox`; responders' updates (code-written initial assessment, summarizer only when findings grew, model-free
+  heartbeat, a row before each post, read back by Slack metadata); replay evals on snapshot realms cut at the cutoff,
+  graded by code with Wilson intervals; confirmations -> notes (FK) or CANDIDATE cases a reviewer approves. Models per role: profile `mixed`
   (lead + verifier Claude Haiku 5.5, subagents/summarizer/notes `qwen3.5:4b`), `all-local`, `scripted`; this module
   reads `AGENT_MODEL_PROFILE`, not `AGENT_MODEL_PROVIDER`. App on 127.0.0.1:8091 with a static Slack page; compose
   project `asd-incident-investigation-agent` (Postgres 18.7 on 127.0.0.1:25439, Temporal dev server gRPC 27236, UI
   28236; `AGENT_SOURCES=observability` adds Prometheus v3.17.0 on 29090 (OTLP JSON in, out-of-order window 3h) and Loki
   3.7.11 on 23100 (JSON push), labelled per realm; evals always replay fake snapshots). Built as WP0 + two waves of
   parallel work packages + integration. Main code 11.4k lines (plan ~8k; a simplification pass took 11.1k -> 10.8k;
-  review fixes, incl. eval runs and learning as Temporal workflows, added back). Tests: 14 core, 14 hardening (incl. a worker restart on the dev server and Prometheus +
+  review fixes, incl. eval runs and learning as Temporal workflows, added back). Tests: 14 core, 16 hardening (incl. a worker restart on the dev server and Prometheus +
   Loki containers), 1 live. Findings worth reusing:
   - One context budget for every role broke the first live run: the Haiku lead's first request was ~4.3k tokens (12 tool
     definitions ≈ 3,060 = 65 %; estimates at Claude's 2.5 letters/token), and after one turn of four parallel results

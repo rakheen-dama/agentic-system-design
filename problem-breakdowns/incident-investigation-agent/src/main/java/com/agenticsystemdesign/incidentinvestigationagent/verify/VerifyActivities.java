@@ -6,7 +6,8 @@ import io.temporal.activity.ActivityInterface;
 
 /**
  * The verifier, apart from the lead: a pure timeline check first, then a model from a clean context. Guarantees: a
- * change that went out after the errors began is never reported as the cause; every verdict is saved with its
+ * change that went out more than a minute after the measured onset, or isn't in the change history, is never reported
+ * as the cause; every verdict is saved with its
  * evidence (foreign keys), one per check; only the model's SUPPORTED, with a timeline that passed when a change is
  * named, lets the report say LIKELY.
  */

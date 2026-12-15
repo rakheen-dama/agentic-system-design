@@ -35,9 +35,10 @@ eval cases.
 An incident is a YAML file in [`world/incidents/`](../src/main/resources/world/incidents/), with times in minutes
 relative to the alert and post-incident rows (a fix commit, a postmortem line) that a replay must never see.
 [`World.startIncident`](../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/world/World.java) plays one
-into a fresh realm (`live-<epoch second>`), so two demo incidents never overlay each other's signals. The demo's main
-incident is `checkout-timeout`: config change C-311 cut checkout's payments-client timeout from 2,000 to 250 ms while
-payments' p50 is 420 ms. The ten scenarios are listed in the [README](../README.md#the-scenario).
+into a fresh realm (`live-<epoch millis>-<random suffix>`, never reused), so two demo incidents never overlay each
+other's signals. The demo's main incident is `checkout-timeout`: config change C-311 cut checkout's payments-client
+timeout from 2,000 to 250 ms while payments' p50 is 420 ms. The ten scenarios are listed in the
+[README](../README.md#the-scenario).
 
 ### Functional requirements
 
@@ -141,6 +142,7 @@ flowchart TB
     C7["7 Evidence store"]
     C12["12 Updates + report"]
     C13["13 Replay evals"]
+    C14L["14 Learning workflow<br/>(a note or a CANDIDATE case)"]
   end
   subgraph QS["Worker, queue sandbox"]
     C11["11 Sandbox experiment"]
@@ -151,11 +153,12 @@ flowchart TB
   C8 -->|"delegate_leads"| C9
   C8 -->|"conclude"| C10
   C10 --> C11
-  C8 & C9 & C10 & C12 --> C4
+  C8 & C9 & C10 & C12 & C14L --> C4
   C5 & C8 & C9 & C10 --> C6
   C6 --> C2 & C7
-  C14 -->|"learn-inv"| C13
-  C13 -->|"child"| C3
+  C14 -->|"start learn-inv, after commit"| C14L
+  C14L --> PG
+  C13 -->|"eval run: one investigation child per trial"| C3
   C4 & C7 & C2 & C12 --> PG
 ```
 
@@ -214,8 +217,11 @@ and in the three workflows that need their own:
 | `LearningWorkflowImpl.learning` | `LearningActivities` (`agentNamedIt`, `writeNote`, `promote`) | investigations | 5 min | 30 s | 10 attempts, interval at most 1 min |
 
 Slow work beats through [`Heartbeats.beating`](../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/temporal/Heartbeats.java)
-every 5 s: the model step, each tool run, the summarizer, the sandbox run and the notes job. A dead worker stops
-beating, so its activity is retried within the 30 s heartbeat timeout rather than after the 5-minute start-to-close.
+every 5 s: the model step, each tool run, the summarizer, the sandbox run and the notes job. For the stubs with a
+heartbeat timeout (`slow` and the learning stub), a dead worker stops beating, so its activity is retried within the
+30 s heartbeat timeout rather than after the 5-minute start-to-close. The sandbox is the exception: its stub sets no
+heartbeat timeout, so a sandbox worker that dies mid-experiment is noticed only when the 3-minute start-to-close
+expires, and the second attempt starts then (README, known limits).
 A cancelled activity (the hard limit) learns it at the next beat and its thread is interrupted. The sandbox stub's
 short schedule-to-start makes `run_experiment` fail fast when no sandbox worker polls; the verifier is then told the
 experiment couldn't run.
@@ -298,8 +304,11 @@ What each hop guarantees:
    starts the workflow if the row is still QUEUED. Only then does the controller answer 202. A failed start is a 5xx
    and the sender retries: the retry finds the alert row and starts again (USE_EXISTING makes that idempotent).
 3. **The clock starts first.** `InvestigationWorkflowImpl.run` calls `prepare` (status INVESTIGATING, limits read once
-   into the workflow's history), then sets a durable timer for the hard limit. The head start, the initial assessment
-   and the lead loop all run inside one cancellation scope that the timer races.
+   into the workflow's history), then sets a durable timer for the hard limit. The head start and the lead loop (its
+   steps, tools, child leads, the verifier and its experiment) run inside one cancellation scope that the timer races,
+   and those are what a hard-limit cancellation stops. The initial assessment is not in that scope: it runs in the
+   update loop (step 5), so its time counts against the deadline but the cancellation never interrupts it, and the
+   workflow waits for it, like any update in flight, before posting the report.
 4. **The head start.** [`HeadStart.build`](../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/catalog/HeadStart.java)
    runs `get_service_context`, `get_dependencies`, the changes to the service and its one-hop dependencies in the last
    two hours, and `find_notes` (notes from confirmed incidents, labelled as hints) through the same read tools. Each is
@@ -371,12 +380,14 @@ sequenceDiagram
 
 What makes it hold:
 
-- **Onset is measured, not asked.** [`TimelineCheck.onset`](../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/verify/TimelineCheck.java)
+- **Onset is measured, not asked.**
+  [`TimelineCheck.onset`](../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/verify/TimelineCheck.java)
   takes the metric the alert fired on (`alerts.metric`, or the service's `http_error_ratio` if none), uses the lower
-  quartile of the 90-minute window as the baseline (so the incident can't drag it up), and finds the first run of
-  three samples above three times that. A cited change that went out more than a minute after onset, or that doesn't
-  exist, is CONTRADICTED. Unmeasurable onset or a source that is down gives UNRESOLVED, which caps the report at
-  SUSPECTED.
+  quartile of the 90-minute window as the baseline (a heuristic: an incident that fills most of the window can raise it
+  and hide the onset), and finds the first run of three samples above three times that. A cited change that went out
+  more than a minute (`TOLERANCE`) after the measured onset, or that doesn't exist (decided from the change history
+  before any metric is read), is CONTRADICTED. Unmeasurable onset or a source that is down gives UNRESOLVED, which caps
+  the report at SUSPECTED.
 - **Code before model.** `VerifierLoop.verify` returns the TIMELINE verdict at once when it is CONTRADICTED; the model
   verifier never sees the proposal. The verdict and its measured evidence are saved once (`harness/timeline/p<seq>`).
 - **Two rounds.** `concludeAndVerify` counts contradicted proposals; at `max-verify-rounds` (2) the investigation ends
@@ -581,9 +592,10 @@ erDiagram
 
 ### The world schema
 
-Every telemetry, change and code table carries `realm`: `live-<epoch>` for a demo incident, a case id for a replay
-snapshot. Source adapters add `ts <= as_of` to every query, where `as_of` is the investigation's fixed clock (a
-replay) or the clock's now (live) ([`Realm`](../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/world/Realm.java)).
+Every telemetry, change and code table carries `realm`: `live-<epoch millis>-<suffix>` for a demo incident, a case id
+for a replay snapshot. Source adapters add `ts <= as_of` to every query, where `as_of` is the investigation's fixed
+clock (a replay) or the clock's now (live)
+([`Realm`](../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/world/Realm.java)).
 
 | Table | Realm | Holds |
 |---|---|---|
@@ -615,7 +627,7 @@ replay) or the clock's now (live) ([`Realm`](../src/main/java/com/agenticsystemd
 | `verdicts unique (investigation_id, proposal_seq, checked_by)` and `unique (investigation_id, proposal_seq, checked_by, verdict)` (V18) | One TIMELINE and one MODEL verdict per proposal; the second is the report's foreign-key target | [verification](deep-dives/verification-and-the-report-label.md) |
 | `reports` foreign key `(investigation_id, proposal_seq, checked_by, verdict) references verdicts` and `check (label <> 'LIKELY' or (proposal_seq is not null and checked_by is not null and verdict is not null and checked_by = 'MODEL' and verdict = 'SUPPORTED'))` | LIKELY can't be stored without the model verifier's SUPPORTED on the reported proposal (the timeline's part is enforced in `VerifierLoop.reported`) | [verification](deep-dives/verification-and-the-report-label.md) |
 | `reports primary key (investigation_id)` with `on conflict (investigation_id) do nothing` | One report; a retried `finalReport` posts the saved text | [responders](deep-dives/responders-and-slack.md) |
-| `updates primary key (investigation_id, seq)`, written before the post; `slack_ts` set after | Each message is posted once: a retry reads the thread back for the update id in the metadata | [responders](deep-dives/responders-and-slack.md) |
+| `updates primary key (investigation_id, seq)`, written before the post; `slack_ts` set after | Each message is posted once: a retry reads the thread back for the update id in the metadata (a retry that overlaps a post still in flight can duplicate it) | [responders](deep-dives/responders-and-slack.md) |
 | `confirmations primary key (investigation_id)`, `on conflict do nothing` (409 on a second) | One confirmed cause per investigation | [evals and learning](deep-dives/evals-and-learning.md) |
 | `notes.investigation_id references confirmations`; `notes_one_per_confirmation` unique index (V14) | A note exists only for a confirmed cause, once | [evals and learning](deep-dives/evals-and-learning.md) |
 | `update eval_cases set status = 'APPROVED' ... where case_id = :id and status = 'CANDIDATE'` | A case from feedback joins runs only after a named reviewer approves it | [evals and learning](deep-dives/evals-and-learning.md) |

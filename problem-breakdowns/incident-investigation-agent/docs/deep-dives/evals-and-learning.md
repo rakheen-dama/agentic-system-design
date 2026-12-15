@@ -49,7 +49,7 @@ travels with each investigation as two columns, `investigations.realm` and `inve
 
 | Realm | Who writes it | `as_of` | Reads stop at |
 |---|---|---|---|
-| `live-<epoch second>` | `DemoController` (one fresh world per demo start) | null | the world clock's now, at each query |
+| `live-<epoch millis>-<suffix>` | `DemoController` (one fresh world per demo start, `Realm.newLive`) | null | the world clock's now, at each query |
 | `staging-<case>` | `Replays.prepare`, dropped once the cut is made | (never investigated) | |
 | `case-<case>` | `World.snapshot` | the case's cutoff | the cutoff |
 

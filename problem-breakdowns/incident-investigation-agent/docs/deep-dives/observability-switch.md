@@ -17,12 +17,14 @@ published by [`World.startIncident`](../../src/main/java/com/agenticsystemdesign
 [`application.yaml`](../../src/main/resources/application.yaml).
 
 By default every source is fake: tables in schema `world`, read with SQL. With `AGENT_SOURCES=observability`, a live
-investigation reads its **metrics from Prometheus and its logs from Loki**, through each system's own query API.
-Errors, changes and code stay fake in both modes, and evals always replay frozen fake snapshots. The app plays each
-live incident into the two systems as it unfolds: everything up to now when it starts, then the rows that came due
-every 5 seconds. The guarantees of the fake sources carry over unchanged. Reads hold a READ credential, injected faults
-still apply, nothing after the realm's clock is read, and anything other than a readable answer is UNAVAILABLE,
-never an empty result. A Spring `@Primary` bean makes the switch, and only for live realms.
+investigation reads its **metrics from Prometheus and its logs from Loki**, through each system's own query API. Errors,
+changes and code stay fake in both modes, and evals always replay frozen fake snapshots. The app plays each live
+incident into the two systems as it unfolds: everything up to now when it starts, then the rows that came due every 5
+seconds. The guarantees of the fake sources carry over unchanged. Reads hold a READ credential, injected faults still
+apply, nothing after the realm's clock is read, and a read error (a transport error, a timeout, an unreadable answer) is
+UNAVAILABLE, never an empty result. Data that never arrived is another matter: a batch the systems refused, or a window
+of only `NaN` samples, reads as "no samples", and the systems trail the tables by up to one feed. A Spring `@Primary`
+bean makes the switch, and only for live realms.
 
 ## The problem
 
@@ -103,7 +105,7 @@ sequenceDiagram
   participant L as ObservabilityLoader
   participant P as Prometheus
   participant K as Loki
-  D->>W: startIncident(scenario, now, live-epoch)
+  D->>W: startInNewLiveRealm(scenario, now)
   W->>W: write T-120..T+60 rows to world tables
   W-->>L: StartedIncident event
   L->>L: materialise the same rows, sort into pending
@@ -118,8 +120,11 @@ sequenceDiagram
 **The trigger.** `World.startIncident` publishes a `StartedIncident` after writing the rows. It is published in both
 modes. In fake mode nothing listens, and in observability mode `ObservabilityLoader.incidentStarted` re-materialises
 the same rows with `ScenarioMaterializer.incident` and adds them to an in-memory pending list per realm, sorted by
-time. Each demo start is its own realm (`live-<epoch second>`, set by `DemoController`), so its `realm` label keeps
-incidents apart in both systems.
+time. Each demo start is its own realm (`live-<epoch millis>-<4 random hex digits>`, named by `Realm.newLive` when
+`DemoController` calls `World.startInNewLiveRealm`), so its `realm` label keeps incidents apart in both systems. Two
+starts in the same second (or under a pinned clock, at the same instant) still get different realms, and the start
+refuses a name that already holds an incident (under a per-name advisory lock) rather than reuse it. Webhook alerts
+land in the newest live realm (`World.currentLiveRealm`: latest alert time, then latest start).
 
 **The feeder.** `feed()` runs when an incident starts (on the publisher's thread: the event is synchronous) and then
 on `@Scheduled(fixedDelayString = "${agent.sources.feed-every}")` (5 s). For each realm it counts the pending rows
@@ -168,7 +173,7 @@ any HTTP call. A refused credential throws `CredentialRefusedException`, and a f
 sends an instant query to `/api/v1/query`:
 
 ```text
-{__name__="http_error_ratio", job="checkout", realm="live-<epoch>"}[<to - from + 1>ms]   evaluated at time = to
+{__name__="http_error_ratio", job="checkout", realm="live-<millis>-<suffix>"}[<to - from + 1>ms]   evaluated at time = to
 ```
 
 A range selector evaluated at `to` returns the samples stored in `(to - range, to]`, exactly as they were written, so
@@ -230,12 +235,12 @@ adapter borrows it through the wrapped `FakeSources`.
 | Invariant | Mechanism |
 |---|---|
 | Evals never read Prometheus or Loki | The factory routes only `Realm.isLive` realms to `ObservabilitySources`; the loader ignores non-live `StartedIncident`s |
-| Observability mode reads the same data as fake mode | Both are fed by the deterministic `ScenarioMaterializer.incident`; H4 compares the headlines |
+| Observability mode reads the same data as fake mode, when ingestion succeeds | Both are fed by the deterministic `ScenarioMaterializer.incident`; H4 compares the headlines. Not when a push fails: a batch refused with a non-429 4xx is dropped while the fake rows remain, and the feeder lags the tables by up to one feed interval (5 s) plus ingestion |
 | Nothing is in the systems before it happened | The feeder pushes only rows with `ts <= WorldClock.now()` |
 | No read goes past the realm's clock | `end = min(to, fake.open(kind))` for both systems |
 | The worker can only read | `fake.open` checks the READ credential before any HTTP call; `Prometheus` and `Loki` have no write path but the loader's push, which the tools never reach |
 | Injected faults still apply | `fake.open` checks `world.source_faults` first |
-| A failure is never an empty result | `ask` maps `RestClientException` and any unreadable answer to `SourceUnavailableException`; 10 s timeouts |
+| A read error is never an empty result | `ask` maps `RestClientException` (transport errors, timeouts of 10 s) and any unreadable answer to `SourceUnavailableException`. This covers only errors `ask` sees: a window of only `NaN` samples (filtered out) or of rows from a dropped batch reads as "no samples" |
 | A metric summary is never NaN | Non-finite samples dropped in `Prometheus.samples` |
 | No log line is lost to Loki's dedupe | Distinct nanoseconds per push (`Loki.lastNs`) |
 | A long log read isn't silently capped at 5,000 | Paging by last timestamp + 1 ns; a count when the tool's limit cut the read |
@@ -255,7 +260,7 @@ adapter borrows it through the wrapped `FakeSources`.
 | A query matches more than 5,000 lines | Read in pages up to the tool's limit; the total comes from a count | `ObservabilitySources.logs` paging |
 | Several identical lines share a millisecond | Each gets its own nanosecond | `Loki.push` |
 | A start and a scheduled feed race | They run one after the other | Both `synchronized` on the loader |
-| A second demo start a minute later | New realm, new label; the first incident's series continue alongside | `live-<epoch second>` from `DemoController` |
+| A second demo start a minute (or a millisecond) later | New realm, new label; the first incident's series continue alongside | `Realm.newLive` (millis + random suffix); `World.startInNewLiveRealm` refuses a realm that holds an incident; hardening `NewLiveRealmTest` |
 | An eval run in observability mode | Replays read fake snapshots only | The factory and the loader both skip non-live realms |
 | A source's credential is refused | `CredentialRefusedException` before any HTTP call | `fake.open` first |
 

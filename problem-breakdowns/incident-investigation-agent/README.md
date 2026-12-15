@@ -94,7 +94,7 @@ One line per component on why it exists:
 | 7 | A conclusion cites only this investigation's evidence | An evidence store with lineage | `evidence` table, append-only | Harness-only appends, `(investigation_id, seq)` under the investigation row's lock; findings, leads, proposals, verdicts and updates cite by composite foreign key ([`EvidenceStore`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/evidence/EvidenceStore.java)) | C5 |
 | 8 | Compaction loses nothing; what was ruled out stays in view | Same, with provider prompt caching | Same | [`Compactor`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/Compactor.java) masks old results behind evidence refs, with hysteresis; the state record is [`Findings`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/Findings.java), typed rows, not a model summary | C7 |
 | 9 | Parallel leads, own context, one budget, no transcripts back | Child workflows on a worker pool | Temporal child workflows in one JVM | ≤ 3 leads per round, ≤ 2 rounds; [`LeadWorkflowImpl`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/LeadWorkflowImpl.java) returns statement, status and evidence ids; every call charges the same budget row | C8 |
-| 10 | LIKELY only for a verified cause; a change after onset is never the cause | An independent verifier | Claude Haiku 5.5 from a clean context | [`TimelineCheck`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/verify/TimelineCheck.java) (code) first; [`VerifierLoop.reported`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/verify/VerifierLoop.java) needs both; `reports` has a FK to `verdicts` and (since `V18`) `CHECK (label <> 'LIKELY' OR (proposal_seq IS NOT NULL AND checked_by IS NOT NULL AND verdict IS NOT NULL AND checked_by = 'MODEL' AND verdict = 'SUPPORTED'))` | C9, C10 |
+| 10 | LIKELY only for a verified cause; a change that went out more than a minute after the measured onset is never the cause | An independent verifier | Claude Haiku 5.5 from a clean context | [`TimelineCheck`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/verify/TimelineCheck.java) (code) first; [`VerifierLoop.reported`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/verify/VerifierLoop.java) needs both; `reports` has a FK to `verdicts` and (since `V18`) `CHECK (label <> 'LIKELY' OR (proposal_seq IS NOT NULL AND checked_by IS NOT NULL AND verdict IS NOT NULL AND checked_by = 'MODEL' AND verdict = 'SUPPORTED'))` | C9, C10 |
 | 11 | An experiment runs the repo's own code with no network, a time limit and nothing kept | MicroVMs (Firecracker, gVisor) on dedicated hosts | Hardened Docker (runc) on its own task queue `sandbox` | `--network none --read-only --cap-drop ALL --pids-limit --memory --user 65534`, `--pull never`, killed at the limit ([`DockerSandbox`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/sandbox/DockerSandbox.java)) | C11 |
 | 12 | Early facts, then only new findings, each posted once; no invented links or mentions | Slack's Web API | `FakeSlack` (`world.slack_messages`) + a static Slack page | An `updates` row before the post; metadata carries the update id and a retry reads the thread back ([`UpdatePolicy`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/notify/UpdatePolicy.java)); [`ResponderText`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/notify/ResponderText.java) escapes model and source text; [`ReportLabel`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/notify/ReportLabel.java) writes the first line | C6, H2 |
 | 13 | A replay can't see the fix; graded by code | Replays on archived telemetry | A snapshot realm in schema `world` | [`Replays`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/evals/Replays.java) cuts the realm at the cutoff and stops the clock there; [`ReplayGrader`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/evals/ReplayGrader.java) compares kind + service + change id; [`Wilson`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/evals/Wilson.java) intervals | C13 |
@@ -251,17 +251,18 @@ the service, the window, the evidence the lead passed) and at most 8 steps, and 
 row. It returns a statement, a status (ESTABLISHED, RULED_OUT, UNRESOLVED) and evidence ids, never its transcript.
 Delegation is offered, not forced.
 
-**Verifier (10).** `conclude` saves a structured proposal (cause kind, catalog service, change id, statement,
-evidence, what is unresolved). `VerifierLoop` checks it in workflow code. First `TimelineCheck`: onset is the first
-run of three samples above three times the baseline (the lower quartile) of the metric the alert fired on, and a cited
-change that went out more than a minute after onset, or doesn't exist, is CONTRADICTED. Then, if the version runs the
-verifier, a model from a clean context (only the proposal and its evidence), with the read tools and `run_experiment`,
-gives a verdict with evidence. `VerifierLoop.reported` lets the model's SUPPORTED stand only if the timeline passed
-(or no change was named). A CONTRADICTED verdict goes back to the lead (two rounds at most); anything unverified is
-SUSPECTED. The `reports` table enforces it: a foreign key `(investigation_id, proposal_seq, checked_by, verdict)` to
-`verdicts` and, since `V18__review_fixes.sql`, `CHECK (label <> 'LIKELY' OR (proposal_seq IS NOT NULL AND checked_by
-IS NOT NULL AND verdict IS NOT NULL AND checked_by = 'MODEL' AND verdict = 'SUPPORTED'))`: LIKELY needs the model
-verifier's own SUPPORTED (the passed timeline is checked in code, by `VerifierLoop.reported`).
+**Verifier (10).** `conclude` saves a structured proposal (cause kind, catalog service, change id, statement, evidence,
+what is unresolved). `VerifierLoop` checks it in workflow code. First `TimelineCheck`: onset is the first run of three
+samples above three times the baseline (the lower quartile, a heuristic an incident filling the window can raise) of the
+metric the alert fired on, and a cited change that went out more than a minute after onset, or doesn't exist (decided
+from the change history before any metric is read), is CONTRADICTED. Then, if the version runs the verifier, a model
+from a clean context (only the proposal and its evidence), with the read tools and `run_experiment`, gives a verdict
+with evidence. `VerifierLoop.reported` lets the model's SUPPORTED stand only if the timeline passed (or no change was
+named). A CONTRADICTED verdict goes back to the lead (two rounds at most); anything unverified is SUSPECTED. The
+`reports` table enforces it: a foreign key `(investigation_id, proposal_seq, checked_by, verdict)` to `verdicts` and,
+since `V18__review_fixes.sql`, `CHECK (label <> 'LIKELY' OR (proposal_seq IS NOT NULL AND checked_by IS NOT NULL AND
+verdict IS NOT NULL AND checked_by = 'MODEL' AND verdict = 'SUPPORTED'))`: LIKELY needs the model verifier's own
+SUPPORTED (the passed timeline is checked in code, by `VerifierLoop.reported`).
 
 **Sandbox (11).** `run_experiment{change_id, scenario}` resolves the change to its commit and parent through the
 realm's sources, then runs `experiments/<scenario>/run.sh`, a reproducer the repository holds at both revisions, once
@@ -366,6 +367,9 @@ a snapshot that holds nothing after its cutoff.
   start is its own realm, so its label keeps incidents apart.
 - **`ObservabilitySources`** keeps the fake sources' guarantees: the READ credential and injected faults are checked
   first, every query ends at the realm's clock, and a failure, a timeout (10 s) or an unreadable answer is UNAVAILABLE.
+  Rows that never arrived are not a read error: a batch refused with a non-429 4xx is dropped (logged at WARN), and
+  the systems trail the tables by up to one feed (5 s), so either can read as fewer lines or "no samples" where fake
+  mode would show them.
 
 ```bash
 AGENT_SOURCES=observability problem-breakdowns/incident-investigation-agent/demo.sh   # compose profile observability
@@ -583,7 +587,7 @@ Core tests (`src/test`), in lesson order:
 | C13 | `aReplayCannotSeeTheFixAndScoresPrecisionAndRecall` | `evals/ReplayEvalTest` |
 | C14 | `aConfirmedMissBecomesACaseAndAHelpfulQueryANote` | `learning/LearningFromRespondersTest` |
 
-Hardening (`src/hardeningTest`, 14 tests in 12 classes):
+Hardening (`src/hardeningTest`, 16 tests in 14 classes):
 - `WorkerRestartTest` (H1): the worker dies mid model call on the Temporal dev server in a container; a fresh worker
   repeats no finished step, re-runs the interrupted one under the same call key, and reports.
 - `PostedOnceTest` (H2): Slack took the post but the activity died before recording the ts; the retry reads the
@@ -603,6 +607,10 @@ Hardening (`src/hardeningTest`, 14 tests in 12 classes):
   doesn't.
 - `ScenarioSnapshotTest`: every scenario loads, and a snapshot holds nothing after its cutoff while keeping the
   expected change and faults.
+- `NewLiveRealmTest`: two demo starts at the same instant get realms and alert ids of their own, alerts go to the
+  newer realm, and a realm that already holds an incident is refused.
+- `MissingChangeTest`: with metrics down, a cited change that isn't in the history is still TIMELINE CONTRADICTED
+  (decided before any metric is read); a change that exists is UNRESOLVED.
 
 Live (`./gradlew :problem-breakdowns:incident-investigation-agent:liveTest`, never in `build`):
 `IncidentInvestigationLiveTest.theCheckoutTimeoutIsInvestigatedToAReportWithinItsLimits`. It runs `checkout-timeout`
@@ -639,8 +647,9 @@ Those with a guard are listed under [Tests](#tests).
     ended, the cap checked from recorded spend before each trial, failed steps retried instead of a run left RUNNING
     (C13);
   - learning from a confirmation is a workflow (`learn-<inv>`) whose note and case steps Temporal retries (C14);
-  - the hard-limit timer starts before the head start and the initial assessment, which now run inside the timed
-    scope (the initial assessment posted by the update loop, so it is never cancelled mid-post);
+  - the hard-limit timer starts before the head start and the initial assessment, which now count against the
+    deadline (the head start inside the cancellation scope; the initial assessment posted by the update loop outside it,
+    so it is never cancelled mid-post);
   - an alert whose investigation finished before the join signal arrived is moved, under the intake lock, to a new
     investigation of its own, started before the 202;
   - an Anthropic error after the stream sent output keeps status, retryable and retry-after but is marked possibly
@@ -657,6 +666,18 @@ Those with a guard are listed under [Tests](#tests).
   - C11's Docker helpers write output to a file and wait at most 30 s, killing a stalled `docker`;
   - declined: re-checking LIKELY reports against TIMELINE verdicts in `V18`. Before V18 the timeline check saved only
     CONTRADICTED verdicts, so no LIKELY report could cite a TIMELINE verdict.
+- **CodeRabbit round on the design docs** (13 comments, all fixed; two in code):
+  - a demo start's realm is `live-<epoch millis>-<random suffix>` (`Realm.newLive`), and `World.startInNewLiveRealm`
+    refuses a name that already holds an incident: two starts in the same second shared `live-<epoch second>` and
+    mixed their telemetry. A demo alert id now ends with its realm, so two such starts aren't one deduplicated alert
+    (`NewLiveRealmTest`);
+  - the timeline check decides "no such change" from the change history before it reads metrics, so a change that
+    doesn't exist is CONTRADICTED even with metrics down (it was UNRESOLVED, and SUSPECTED with the verifier off)
+    (`MissingChangeTest`);
+  - the docs now qualify the timeline's one-minute tolerance, the lower-quartile baseline as a heuristic, LIKELY
+    without a named change, a hard limit ending the verifier without a verdict, the observability mode's "same data"
+    and "never empty" claims, the Slack duplicate window (known limits), the sandbox's missing heartbeat timeout,
+    what the hard-limit cancellation stops, and the learning workflow in the component diagram.
 
 ## Known limits
 
@@ -667,15 +688,19 @@ Those with a guard are listed under [Tests](#tests).
 
 - **Responders are named, not authenticated.** `confirmed_by` and `responder` come from the request body; the app
   listens on loopback only.
+- **A retry overlapping a post can duplicate it.** An update is posted once per row under the read-back, but if a
+  notify attempt's heartbeat lapses while its post is in flight, the retry's read-back may not see that post yet and
+  posts again. Production would fence the row with an attempt token before posting, or dedupe on the update id in
+  Slack where an API offers it.
 - **Slack read-back by metadata is inferred.** That real `conversations.replies` returns message metadata comes from
   Slack's docs; it was not tried against Slack. The fake implements it.
 - **Thinking only on a loop's first call (Anthropic).** Turns don't keep Claude's signed thinking blocks, so a call
   that continues a tool loop runs with thinking off rather than replay them unsigned.
 - **The observability feed lives in memory.** A restart of the app stops feeding an incident already running.
 - **Loki refuses old lines in a stream it already has.** Loki refuses a line older than its stream's newest minus an
-  hour. Each demo start is its own realm (`live-<epoch second>`), and `realm` is a stream label, so a new start pushes
-  to new streams and a rerun of the same scenario is no longer refused. Pushing a scenario again into the *same* realm
-  within the hour would still be.
+  hour. Each demo start is its own realm (`live-<epoch millis>-<random suffix>`, never reused), and `realm` is a
+  stream label, so a new start pushes to new streams and a rerun of the same scenario is not refused. Pushing a
+  scenario again into the *same* realm within the hour (as H4 does with `live`) would still be.
 - **`InvestigationStatus.FAILED` is reserved, never set.** A run always ends REPORTED or INCOMPLETE (a step that failed
   for good is a hard limit).
 - **A dead sandbox worker is noticed late.** The sandbox activity beats, but its stub sets no heartbeat timeout, so a

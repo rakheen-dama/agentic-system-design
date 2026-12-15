@@ -73,27 +73,40 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         Context c = context(inv);
         Sources src = sources.forRealm(c.realm());
         Change change;
-        Onset onset;
+        Onset onset = null;
         try {
             // The whole change history as of the realm's clock: an older change is still a change.
             change = src.changes(null, Instant.EPOCH, c.realm().asOf(clock.now())).stream()
                     .filter(ch -> ch.changeId().equalsIgnoreCase(p.changeId())).findFirst().orElse(null);
-            onset = TimelineCheck.onset(src.metrics(c.service(), c.metric(), c.alertAt().minus(ONSET_WINDOW),
-                    c.alertAt())).orElse(null);
+            // A change that doesn't exist is CONTRADICTED by the history alone: the metrics aren't read for it.
+            if (change != null) {
+                onset = TimelineCheck.onset(src.metrics(c.service(), c.metric(), c.alertAt().minus(ONSET_WINDOW),
+                        c.alertAt())).orElse(null);
+            }
         } catch (SourceUnavailableException e) {
             // A source is down: the timeline can't tell (the verifier still runs, but the report can't say LIKELY).
             return save(new Verdict(inv, proposalSeq, VerdictKind.UNRESOLVED, "TIMELINE",
                     TimelineCheck.Result.undecided(e.getMessage()).reason(), List.of()));
         }
         var result = TimelineCheck.check(p.changeId(), change == null ? null : change.ts(), onset);
-        Evidence measured = evidence.append(new EvidenceDraft(inv, "harness", "timeline_check", "metrics",
-                json.writeValueAsString(Map.of("service", c.service(), "metric", c.metric(), "change_id",
-                        p.changeId())),
-                c.alertAt().minus(ONSET_WINDOW), c.alertAt(), headline(c, p.changeId(), change, onset),
-                headline(c, p.changeId(), change, onset) + (onset == null ? ""
-                        : " (baseline %.4f, threshold %.4f, %d samples in a row)".formatted(onset.baseline(),
-                        onset.threshold(), TimelineCheck.SUSTAINED)),
-                null, false, false, "harness/timeline/p" + proposalSeq));
+        String callKey = "harness/timeline/p" + proposalSeq;
+        EvidenceDraft draft;
+        if (change == null) {
+            String headline = p.changeId() + " is not in the change history";
+            draft = new EvidenceDraft(inv, "harness", "timeline_check", "changes",
+                    json.writeValueAsString(Map.of("change_id", p.changeId())), null, c.realm().asOf(clock.now()),
+                    headline, headline, null, false, false, callKey);
+        } else {
+            String headline = headline(c, change, onset);
+            draft = new EvidenceDraft(inv, "harness", "timeline_check", "metrics",
+                    json.writeValueAsString(Map.of("service", c.service(), "metric", c.metric(), "change_id",
+                            p.changeId())),
+                    c.alertAt().minus(ONSET_WINDOW), c.alertAt(), headline, headline + (onset == null ? ""
+                            : " (baseline %.4f, threshold %.4f, %d samples in a row)".formatted(onset.baseline(),
+                            onset.threshold(), TimelineCheck.SUSTAINED)),
+                    null, false, false, callKey);
+        }
+        Evidence measured = evidence.append(draft);
         return save(new Verdict(inv, proposalSeq, result.verdict(), "TIMELINE", result.reason(),
                 List.of(measured.seq())));
     }
@@ -179,14 +192,13 @@ public class VerifyActivitiesImpl implements VerifyActivities {
         return new Context(i.service(), i.metric() == null ? DEFAULT_SYMPTOM : i.metric(), i.realm(), i.alertAt());
     }
 
-    private static String headline(Context c, String changeId, Change change, Onset onset) {
+    private static String headline(Context c, Change change, Onset onset) {
         String symptom = onset == null
                 ? "%s %s: no sustained departure from baseline found".formatted(c.service(), c.metric())
                 : "%s %s left its baseline at T%+d min (%s)".formatted(c.service(), c.metric(),
                 Duration.between(c.alertAt(), onset.at()).toMinutes(), onset.at());
-        String when = change == null ? changeId + " is not in the change history"
-                : "%s went out at T%+d min (%s)".formatted(changeId, Duration.between(c.alertAt(), change.ts())
-                .toMinutes(), change.ts());
+        String when = "%s went out at T%+d min (%s)".formatted(change.changeId(),
+                Duration.between(c.alertAt(), change.ts()).toMinutes(), change.ts());
         return symptom + "; " + when;
     }
 
