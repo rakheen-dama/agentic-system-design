@@ -7,24 +7,28 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | Wave | Module | P | B | R | L | I |
 |---|---|---|---|---|---|---|
 | 1 | routing | x | x | x | x | #17 |
-| 1 | parallelization | x | x | x | x | |
+| 1 | parallelization | x | x | x | x | #18 |
 | 1 | reflection | x | x | x | x | #16 |
-| 2 | planning | x | x | | | |
-| 2 | goal-monitoring | x | | | | |
-| 2 | resource-aware-optimization | x | x | | | |
-| 3 | guardrails | | | | | |
-| 3 | exception-handling-recovery | x | | | | |
-| 3 | human-in-the-loop | x | | | | |
+| 2 | planning | x | x | x | x | |
+| 2 | goal-monitoring | x | x | x | | |
+| 2 | resource-aware-optimization | x | x | x | | |
+| 3 | guardrails | x | | | | |
+| 3 | exception-handling-recovery | x | x | | | |
+| 3 | human-in-the-loop | x | x | | | |
 | 4 | mcp | x | | | | |
-| 4 | a2a | | | | | |
+| 4 | a2a | x | | | | |
 | 4 | gui-agent | | | | | |
 
 At integration, bring the catalogue entry in line with the approved plan: 8 (code picks the supplier, the model reads the
-needs), 9 (no reassignment, reminders, take-over or feedback report) and 10 (no authorization, input requests or resources).
+needs), 9 (no reassignment, reminders, take-over or feedback report) 10 (no authorization, input requests or resources) and 11 (an application and one agent: the ordering side has no model;
+no relay for `INPUT_REQUIRED`).
 
 Open for the modules not merged yet (CodeRabbit on #17): the install line in the READMEs of planning,
 resource-aware-optimization, human-in-the-loop, goal-monitoring and exception-handling-recovery; the jar path check in
 `demo.sh` of planning, human-in-the-loop, goal-monitoring and exception-handling-recovery; `Retry` validation (skeleton).
+
+Skeleton follow-up for every module, after all merges: `Run.snapshot()` so that `GET /runs/{id}` reads totals and trace
+under one lock (CodeRabbit on #19).
 
 Waves overlap: the next wave is planned while the current one builds, with what the current one taught.
 

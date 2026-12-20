@@ -1,0 +1,29 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8095
+
+spring:
+  application.name: planning
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one job
+  max-steps: 16                                  # model calls per run, retries included: 1 label, at most 9 plans
+  connect-timeout: 5s
+  response-timeout: 3m
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}
+
+desk:
+  age-per-tick: 1        # points a waiting job gains per tick; 0 switches ageing off
+  max-replans: 2
+  plan-tries: 3          # planner answers per round; a supplied plan isn't one of them

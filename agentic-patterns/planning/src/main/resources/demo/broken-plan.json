@@ -1,0 +1,6 @@
+[{"id":"s1","tool":"hold_stock","batch":"B-12","after":[],"expect":"HELD"},
+ {"id":"s2","tool":"test_batch","batch":"B-12","after":["s1"],"expect":"NUTS_FOUND"},
+ {"id":"s3","tool":"trace_shipments","batch":"B-12","after":["s2"],"expect":"SHIPPED"},
+ {"id":"s4","tool":"collect_stock","batch":"B-12","after":["s3","s6"],"expect":"BOOKED"},
+ {"id":"s5","tool":"publish_recall","batch":"B-12","after":["s3"],"expect":"TOLD"},
+ {"id":"s6","tool":"tell_shops","batch":"B-12","after":["s4"],"expect":"TOLD"}]

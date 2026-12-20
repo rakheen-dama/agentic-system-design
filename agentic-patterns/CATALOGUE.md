@@ -17,7 +17,7 @@ the original papers, the MCP and A2A specifications).
 | 1 | [Routing](#1-routing) | [`routing`](routing) | none | 🧪 built, live-run on qwen3.5:4b |
 | 2 | [Parallelization](#2-parallelization) | [`parallelization`](parallelization) | none | 🧪 built, live-run on qwen3.5:4b |
 | 3 | [Reflection](#3-reflection) | [`reflection`](reflection) | none | 🧪 built, live-run on qwen3.5:4b |
-| 4 | [Planning and prioritization](#4-planning-and-prioritization) | `planning` | none | ⚪ planned |
+| 4 | [Planning and prioritization](#4-planning-and-prioritization) | [`planning`](planning) | none | 🧪 built, live-run on qwen3.5:4b |
 | 5 | [Goal monitoring](#5-goal-monitoring) | `goal-monitoring` | none | ⚪ planned |
 | 6 | [Resource-aware optimization](#6-resource-aware-optimization) | `resource-aware-optimization` | none | ⚪ planned |
 | 7 | [Guardrails](#7-guardrails) | `guardrails` | none | ⚪ planned |
