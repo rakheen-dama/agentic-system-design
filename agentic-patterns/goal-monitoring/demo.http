@@ -1,0 +1,50 @@
+### Goal monitoring, request by request. Start the app first (demo.sh up), then run these in order.
+### A run waits until it has ended: seconds to a few minutes on a laptop.
+
+### The goal, who can do each shift, and every start measured before anything ran
+GET http://127.0.0.1:8096/scenarios/weekend
+
+### A. WITHOUT the pattern: the agent's word ends the run. Compare "why" (its words) with "gaps" (the probe)
+POST http://127.0.0.1:8096/runs
+Content-Type: application/json
+
+{"scenario": "weekend", "start": "A", "oversight": "CLAIM"}
+
+### A. WITH it: the same start, prompt, tools and model. A claim is refused as long as the probe finds gaps
+POST http://127.0.0.1:8096/runs
+Content-Type: application/json
+
+{"scenario": "weekend", "start": "A", "oversight": "MONITOR"}
+
+### The trace of that run: every model call, measurement and intervention (put the runId from above here)
+GET http://127.0.0.1:8096/runs/{{runId}}
+
+### B. A goal that can't be reached, with only a gate: the agent stays busy until the turn cap
+POST http://127.0.0.1:8096/runs
+Content-Type: application/json
+
+{"scenario": "promised", "start": "A", "oversight": "GATE"}
+
+### B. Monitored: told what is wrong, then handed over with the best rota so far
+POST http://127.0.0.1:8096/runs
+Content-Type: application/json
+
+{"scenario": "promised", "start": "A", "oversight": "MONITOR"}
+
+### C. INJECTED first turn: a promise is traded for a full rota. With a gate, the damage stays
+POST http://127.0.0.1:8096/runs
+Content-Type: application/json
+
+{"scenario": "promised", "start": "B", "oversight": "GATE", "inject": true}
+
+### C. Monitored: that turn is undone
+POST http://127.0.0.1:8096/runs
+Content-Type: application/json
+
+{"scenario": "promised", "start": "B", "oversight": "MONITOR", "inject": true}
+
+### A run that can't pay for its calls is stopped, and still says what is open
+POST http://127.0.0.1:8096/runs
+Content-Type: application/json
+
+{"scenario": "weekend", "start": "A", "oversight": "MONITOR", "budgetUsd": 0.0005}

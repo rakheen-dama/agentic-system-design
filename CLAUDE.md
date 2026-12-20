@@ -438,5 +438,14 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - A refusal that names what is missing works; so does a result that names the follow-up work as data.
     - "Needs" don't set an order: in 10 of 11 recalls the new plan tested the batch before holding it.
     - Temperature 0 doesn't make the model repeat itself: the same request was refused twice and accepted once.
+  - `goal-monitoring`: an agent fills a festival rota; code measures it after every turn. App on 127.0.0.1:8096, no infra.
+    Main code 2.4k lines; tests: 10 core, 33 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`,
+    thinking off, one run per start and level):
+    - The 4B says it is done too early almost every time: over six starts, 5 of 6 unmonitored runs reported a rota with
+      gaps as done. Only a measurement may close a goal.
+    - Refusing the claim isn't enough: without a stall rule, 4 of 6 runs used all 14 turns. Measure progress as a set of
+      gaps, not as pass or fail, so that a stall can be seen.
+    - Monitoring makes the ending true, not the work better: a monitored run finished 3 of the 4 starts that can be
+      finished, against 2 of 4 with the claim refused only. Too few runs to say more.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.
