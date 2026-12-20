@@ -1,0 +1,14 @@
+[
+  {"message": "How much is a day pass?", "expected": "CENTRE_INFO"},
+  {"message": "Are under-8s allowed in the pool on their own?", "expected": "CENTRE_INFO"},
+  {"message": "Which classes am I signed up for?", "expected": "CLASS_BOOKINGS"},
+  {"message": "Cancel CL-212", "expected": "CLASS_BOOKINGS"},
+  {"message": "I no longer need Studio 2, please cancel it.", "expected": "ROOM_HIRE"},
+  {"message": "Which court did I hire?", "expected": "ROOM_HIRE"},
+  {"message": "Why was I charged £6?", "expected": "PAYMENTS"},
+  {"message": "What did I pay you in December?", "expected": "PAYMENTS"},
+  {"message": "Can you move my booking?", "expected": "SEVERAL_FIT"},
+  {"message": "I need to cancel Thursday.", "expected": "SEVERAL_FIT"},
+  {"message": "What have I got on this week?", "expected": "SEVERAL_FIT"},
+  {"message": "Can you order me a taxi?", "expected": "NONE_FITS"}
+]
