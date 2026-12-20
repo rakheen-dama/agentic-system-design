@@ -416,7 +416,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - Demo scripts: macOS's bash 3.2 reads `"${2:-{\}}"` as `{\}`, and `cd x && java & echo $!` records a subshell's pid, so
       `down` leaves the app running and the next run measures old code.
   - `parallelization`: a contract reviewed section by section, and one question put to a vote. App on 127.0.0.1:8093, no
-    infra. Main code 2.5k lines; tests: 11 core, 27 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`):
+    infra. Main code 2.5k lines; tests: 11 core, 28 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`):
     - Five slots were no faster than one (6.4 s against 6.4-6.7 s): Ollama served one call at a time, so the queue only
       moved to the server. Cancelling a call does free the model.
     - After waiting for a slot, look at the clock again: without that, a branch could start after the group's deadline
