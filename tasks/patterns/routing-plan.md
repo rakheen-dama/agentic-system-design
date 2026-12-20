@@ -263,7 +263,8 @@ start one.
 Dependencies go one way: `web -> gateway -> run`. Nothing in `gateway` or `run` may import the module's own packages.
 `GatewayConfig` holds `@EnableConfigurationProperties(AgentProperties.class)`, so nothing outside the packages is needed.
 The app refuses to start with a budget, step cap, window or price that isn't a finite positive number: the constructors of
-`Runs`, `ModelGateway` and `Price` check, so objects built by hand are covered too.
+`Runs`, `ModelGateway` and `Price` check, so objects built by hand are covered too. `Retry` refuses fewer than one attempt
+and a missing or negative delay.
 
 ### `application.yaml` (the `agent` block is part of the skeleton)
 
@@ -371,7 +372,7 @@ As built, the packages depend one way: `web -> report -> desk -> route -> gatewa
 `decideForced` reads `choice` and dispatches any registered id; an unusable answer is a `Clarify(all)` here too, so the
 baseline differs in one thing only.
 
-`FrontDesk` writes the question. Several: "Is this about your class bookings or your room hire, or something else?"
+`FrontDesk` writes the question. Several: "Is this about your class bookings or your room hire? If not, please put it another way."
 (the model chose the options and may have missed the right one). None, or unusable: "I
 can help with opening hours, prices and rules; your class bookings; your room hire; or a payment. Which is it?" `options`
 carries the ids and labels. Picking is `POST /ask` with the same message and `choice`: the member's decision isn't

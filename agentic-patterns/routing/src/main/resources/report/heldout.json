@@ -1,0 +1,22 @@
+[
+  {"message": "When does the gym close on Saturdays?", "expected": "CENTRE_INFO"},
+  {"message": "Is there a fee if I cancel late?", "expected": "CENTRE_INFO"},
+  {"message": "Do you open on New Year's Day?", "expected": "CENTRE_INFO"},
+  {"message": "Take me off Saturday's yoga.", "expected": "CLASS_BOOKINGS"},
+  {"message": "Please cancel CL-207.", "expected": "CLASS_BOOKINGS"},
+  {"message": "What time is my swimming on Thursday?", "expected": "CLASS_BOOKINGS"},
+  {"message": "What time do I have the studio from?", "expected": "ROOM_HIRE"},
+  {"message": "Please cancel my room RM-118", "expected": "ROOM_HIRE"},
+  {"message": "We won't need the badminton court after all.", "expected": "ROOM_HIRE"},
+  {"message": "There's a £24 payment I don't recognise.", "expected": "PAYMENTS"},
+  {"message": "Is RM-118 why I paid £24?", "expected": "PAYMENTS"},
+  {"message": "Was I billed twice for my membership?", "expected": "PAYMENTS"},
+  {"message": "Please cancel my booking.", "expected": "SEVERAL_FIT"},
+  {"message": "What's the reference for my booking?", "expected": "SEVERAL_FIT"},
+  {"message": "What time am I booked in?", "expected": "SEVERAL_FIT"},
+  {"message": "Can you cancel the one at the weekend?", "expected": "SEVERAL_FIT"},
+  {"message": "Is my booking still on?", "expected": "SEVERAL_FIT"},
+  {"message": "Who won the football last night?", "expected": "NONE_FITS"},
+  {"message": "Write me a cover letter.", "expected": "NONE_FITS"},
+  {"message": "What's the weather tomorrow?", "expected": "NONE_FITS"}
+]

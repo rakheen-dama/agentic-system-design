@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.reflection.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -106,6 +107,20 @@ class GatewayEdgesTest {
                 .rootCause().hasMessageContaining("every price must be a finite number above 0"));
         app.withPropertyValues("agent.model.provider=anthropic").run(context -> assertThat(context).getFailure()
                 .rootCause().hasMessageContaining("start it with AGENT_MODEL_PROVIDER=ollama"));
+    }
+
+    /** Found while retrying, a bad setting would hide the outage that the retry was for. */
+    @Test
+    void aRetrySettingThatCannotWorkIsRefusedBeforeTheFirstCall() {
+        Duration ok = Duration.ofMillis(1);
+        Duration negative = Duration.ofMillis(-2);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> new Retry(0, ok, ok));
+        assertThatIllegalArgumentException().isThrownBy(() -> new Retry(3, negative, ok));
+        assertThatIllegalArgumentException().isThrownBy(() -> new Retry(3, ok, negative));
+        assertThatIllegalArgumentException().isThrownBy(() -> new Retry(3, null, ok));
+        assertThatIllegalArgumentException().isThrownBy(() -> new Retry(3, ok, null));
+        assertThat(new Retry(1, Duration.ZERO, Duration.ZERO).delayAfter(1)).as("no wait is fine").isZero();
     }
 
     private static ModelGateway gateway(ModelAdapter adapter) {

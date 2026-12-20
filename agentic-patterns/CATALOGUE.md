@@ -14,7 +14,7 @@ the original papers, the MCP and A2A specifications).
 
 | # | Pattern | Slug | Infrastructure | Status |
 |---|---|---|---|---|
-| 1 | [Routing](#1-routing) | `routing` | none | ⚪ planned |
+| 1 | [Routing](#1-routing) | [`routing`](routing) | none | 🧪 built, live-run on qwen3.5:4b |
 | 2 | [Parallelization](#2-parallelization) | `parallelization` | none | ⚪ planned |
 | 3 | [Reflection](#3-reflection) | [`reflection`](reflection) | none | 🧪 built, live-run on qwen3.5:4b |
 | 4 | [Planning and prioritization](#4-planning-and-prioritization) | `planning` | none | ⚪ planned |
