@@ -16,6 +16,7 @@ public class ModelException extends RuntimeException {
 
     private final Kind kind;
 
+    /** @param cause for debugging only: its text may name the Ollama URL, so don't log it or send it to a client */
     public ModelException(Kind kind, String message, Throwable cause) {
         super(message, cause);
         this.kind = kind;

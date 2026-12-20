@@ -15,9 +15,16 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 3 | guardrails | | | | | |
 | 3 | exception-handling-recovery | x | | | | |
 | 3 | human-in-the-loop | x | | | | |
-| 4 | mcp | | | | | |
+| 4 | mcp | x | | | | |
 | 4 | a2a | | | | | |
 | 4 | gui-agent | | | | | |
+
+At integration, bring the catalogue entry in line with the approved plan: 8 (code picks the supplier, the model reads the
+needs), 9 (no reassignment, reminders, take-over or feedback report) and 10 (no authorization, input requests or resources).
+
+Open for the modules not merged yet (CodeRabbit on #17): the install line in the READMEs of planning,
+resource-aware-optimization, human-in-the-loop, goal-monitoring and exception-handling-recovery; the jar path check in
+`demo.sh` of planning, human-in-the-loop, goal-monitoring and exception-handling-recovery; `Retry` validation (skeleton).
 
 Waves overlap: the next wave is planned while the current one builds, with what the current one taught.
 

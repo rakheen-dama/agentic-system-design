@@ -37,13 +37,17 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    the build, and five agreeing votes in parallelization hid a 75 % rate. A demo step that can come out either way runs
    several times and prints every result, or injects the failure so that it can't.
    Probe the step *after* the failure first, since that is where designs broke (planning's re-plan was right in 0 of 20 at
-   first). Keep wordings you tuned a prompt on apart from the ones you score it on.
+   first). Keep wordings you tuned a prompt on apart from the ones you score it on. A held-out set is
+   written by an agent that hasn't seen the prompts. Plan about 10 calls per model step the demo shows, not per module.
    With thinking on, read the thinking text too: one vague prompt rule had inflated it by about half.
 3. **Build.** A builder works in its own worktree and branch `patterns/<slug>`, and commits as it goes. Deliberate breaks
    run on an exported copy of the commit (`git archive`), so the worktree stays free and nothing needs restoring.
    `demo.sh` must run the code in the worktree: `down` stops the JVM itself (record the JVM's pid, not a subshell's), and
    `up` refuses or rebuilds when something already answers on the port. Run it with `/bin/bash`: macOS ships 3.2, where
    `"${2:-{\}}"` is invalid JSON.
+   `down` and `up` recognise the app by the absolute path of this worktree's jar: every worktree's command line holds
+   `-jar app.jar`. In the README, install Ollama, start it and pull the model as separate steps: `a && b &` sends both to
+   the background.
 4. **Code review.** A fresh agent reviews the code against the approved plan. Every finding is assessed; true ones are
    fixed. The reviewer breaks the code on a scratch copy, one guarantee at a time, and reports which breaks no test
    notices: 14 of 20 survived the skeleton's first tests although its builder had seen four tests fail.
