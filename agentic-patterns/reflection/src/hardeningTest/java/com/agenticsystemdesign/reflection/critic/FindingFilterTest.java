@@ -33,6 +33,15 @@ class FindingFilterTest {
                 .hasValue("the quote \"the boat is cancelled\" is not in the notice");
     }
 
+    @Test
+    void dashesDoNotMakeAQuoteLongEnough() {
+        ReviewPacket packet = new ReviewPacket(List.of(new Fact("F1", Fact.Kind.CONFIRMED, "A fact.", null, null)),
+                "A refund is automatic.");
+
+        assertThat(FindingFilter.refusal(packet, new Finding(Criterion.CONTRADICTED, "F1", "refund - -", "")))
+                .hasValue("the quote must have 3 to 40 words");
+    }
+
     private static Optional<String> refusal(ReviewPacket packet, int words) {
         return FindingFilter.refusal(packet,
                 new Finding(Criterion.CONTRADICTED, "F1", "word ".repeat(words).strip(), ""));

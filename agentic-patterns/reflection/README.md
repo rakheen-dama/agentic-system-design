@@ -57,7 +57,7 @@ and prints how each one ends.
 | 2 | [Code checks](src/main/java/com/agenticsystemdesign/reflection/check/CodeChecks.java) | A missing detail, a number that is in no usable fact, an overlong notice, or a sentence that names a listed unconfirmed subject with no hedge is always found, with no model call | Pure code, run before the critic | `codeFindsWhatIsMissing...` |
 | 3 | [Critic](src/main/java/com/agenticsystemdesign/reflection/critic/Critic.java) | It can't see the request or the writer's conversation, and an answer it can't prove is never an approval | [`ReviewPacket`](src/main/java/com/agenticsystemdesign/reflection/critic/ReviewPacket.java) has no field for them; `PASSED` is computed from sets that hold unproven accusations and missing reviews | `theCriticReviewsTheNotice...`, `aCritiqueThatProvesNothing...` |
 | 4 | [Finding filter](src/main/java/com/agenticsystemdesign/reflection/critic/FindingFilter.java) | Only a finding that quotes this draft and cites a fact of the right kind reaches the reviser | Substring and enum checks in code. They prove the place, not the fault | `onlyAFindingThatQuotes...` |
-| 5 | [Version history](src/main/java/com/agenticsystemdesign/reflection/version/VersionHistory.java) and [order](src/main/java/com/agenticsystemdesign/reflection/version/VersionOrder.java) | The result never fails a code check that the first draft passed | The search starts at the best version so far, at first version 1, and each move needs a strict subset of known problems | `askingAgain...`, `aFixProvenByCode...`, `whateverTheModelSays...` |
+| 5 | [Version history](src/main/java/com/agenticsystemdesign/reflection/version/VersionHistory.java) and [order](src/main/java/com/agenticsystemdesign/reflection/version/VersionOrder.java) | The result never fails a code check that the first draft passed | The search starts at the best version so far, at first version 1, and each move needs a strict subset of its code failures or, when neither version has any, of its open points | `askingAgain...`, `aFixProvenByCode...`, `whateverTheModelSays...` |
 | 6 | [Stop rule](src/main/java/com/agenticsystemdesign/reflection/version/StopRule.java) | At most 4 versions and 12 model calls, and every end has a named reason | A bounded `for` loop, and the gateway's step cap behind it | `theOpenLoopAdopts...`, `whateverTheModelSays...` |
 | 7 | [Reviser](src/main/java/com/agenticsystemdesign/reflection/write/Reviser.java) | It never reads the critic's prose or the request | [`RevisionOrder`](src/main/java/com/agenticsystemdesign/reflection/write/RevisionOrder.java) is written by code: fixed sentences, facts, and quotes from this run's own versions | `onlyAFindingThatQuotes...` |
 
@@ -97,13 +97,15 @@ Plumbing: `gateway`, `run` and `web/RunController` are the skeleton that every p
 
 ## How the order works
 
-*A version replaces the best one only when it fixes something and breaks nothing we know of.*
+*A version replaces the best one only when it fixes something and breaks nothing of the same rank. Code failures rank
+above the critic's findings.*
 
 1. If the code failures differ, the better version's failures must be a strict subset of the other's.
 2. If both fail the same checks, neither is better.
 3. If both pass them all, the same strict-subset test applies to what is open from the critic.
 
-A tie or a trade-off changes nothing. Four consequences are worth a look:
+So a version that mends a code failure wins even if the critic finds something new in it. A tie, or a trade-off within a
+rank, changes nothing. Four consequences are worth a look:
 
 - **A finding is closed by changing the words it quotes, never by asking again.** If the critic now says OK about the
   same sentence, the finding stays open. A new comma in it changes nothing either: only the words count.

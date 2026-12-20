@@ -9,6 +9,7 @@ public final class Texts {
 
     private static final Pattern BLANK_LINES = Pattern.compile("\\R\\s*\\R");
     private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?][\"')]?) ");
+    private static final Pattern WORD = Pattern.compile("(?U)\\S*\\w\\S*");
 
     private Texts() { }
 
@@ -22,7 +23,8 @@ public final class Texts {
      * nowhere: the critic ends a quote with a full stop of its own, and a new comma mends nothing.
      */
     public static boolean hasQuote(String text, String quote) {
-        return wordsOnly(text).contains(wordsOnly(quote));
+        String words = wordsOnly(quote);
+        return !words.isBlank() && wordsOnly(text).contains(words);
     }
 
     private static String wordsOnly(String text) {
@@ -43,8 +45,8 @@ public final class Texts {
         return BLANK_LINES.splitAsStream(text).flatMap(part -> SENTENCE_END.splitAsStream(normalise(part))).toList();
     }
 
+    /** Split on whitespace. A dash on its own is no word. */
     public static int countWords(String text) {
-        String normalised = normalise(text);
-        return normalised.isEmpty() ? 0 : normalised.split(" ").length;
+        return (int) WORD.matcher(text).results().count();
     }
 }

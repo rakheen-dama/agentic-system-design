@@ -28,8 +28,9 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    reviewer sends the plan's actual prompt and schema to Ollama's REST API (`curl`, under the `probe` lock, about 10–20
    calls) and records the counts in the plan. A demo that rests on a behaviour the model doesn't show gets redesigned
    on paper, not in code. Probe **every model step the demo shows**, including the ordinary ones after the pattern has
-   done its work: routing's router held, and its booking handler acted in 0 of 7 runs. At temperature 0, repeats are
-   one observation: vary the wording instead. Include inputs the model wrote itself, not only hand-made ones, and check
+   done its work: routing's router held, and its booking handler acted in 0 of 7 runs. At temperature 0 with thinking off,
+   repeats are one observation: vary the wording instead. With thinking on they are not: one request took 1,669 to 5,000
+   tokens over four runs, so run each thinking call at least three times. Include inputs the model wrote itself, not only hand-made ones, and check
    that the failure *without* the pattern really happens: reflection's didn't. Set the pass mark before probing, and
    after two rounds that miss it, drop or redesign the part.
    Above temperature 0, run the failing side at least 8 times: reflection's failed 4 of 4 in the probe, then 4 of 5 in
@@ -96,7 +97,8 @@ they arrived, except that builds and probes may pass a live run that has waited 
 for every running build, and everything else waits behind it. Waiting can take longer than a foreground command may run, so start these in the background. Keep a `probe`
 under about three minutes and queue at most one at a time: three in a row from one agent held up everyone else. Only a
 module's full demo may hold `live` longer. Builds can slow a probe down, so give its calls a generous timeout.
-Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).
+When a green build of a finished commit is all you are waiting for, send the coordinator the hash instead: CI builds the
+whole repo in about a minute. Keep the local queue for deliberate breaks, stress runs and demos. Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).
 Live runs use `caffeinate -i`, and pass the provider explicitly (the user's shell exports
 `AGENT_MODEL_PROVIDER=anthropic`). Claude runs are opt-in, Haiku 5.5 only, at most $0.25 per module.
 

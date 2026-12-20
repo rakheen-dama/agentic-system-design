@@ -66,7 +66,7 @@ public class Critic {
             if (!first.readable()) {
                 throw e;
             }
-            return first; // what it proved still counts, and what it didn't prove keeps the run from passing
+            return first.cutShortBy(e);
         }
     }
 

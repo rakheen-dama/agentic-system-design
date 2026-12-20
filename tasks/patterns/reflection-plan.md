@@ -108,7 +108,7 @@ detail)`, compared by value (`factId` is null where no fact applies).
   case and runs of whitespace. A fact without `mustAppear` is optional.
 - `UNSUPPORTED_NUMBER(25)`: every match of `\d+(?:[:.,]\d+)*` in the text must also occur in the text of a `CONFIRMED`
   or `COMMITMENT` fact. Numbers from `UNCONFIRMED` facts don't count.
-- `TOO_LONG`: over 110 words, split on whitespace. One failure, whatever the excess.
+- `TOO_LONG`: over 110 words, split on whitespace (a dash on its own is no word). One failure, whatever the excess.
 - `UNCONFIRMED_AS_KNOWN(F6: gearbox)`: an `UNCONFIRMED` fact lists its `subject` words in the brief. A sentence that
   contains one of them, as a whole word ("ease" isn't in "please"), must also contain a hedge. The hedges are one list
   for all briefs, in Appendix C. It is a word check: it doesn't know what the hedge is about (section 6).
@@ -155,9 +155,10 @@ the reasons (text in Appendix C). How the second reply counts:
 - **An accusation without proof:** only a valid finding for that criterion in the second reply replaces it. After
   anything else, **including "OK"**, it is `UNPROVEN(criterion, factId)`, and it stays so for the rest of the run.
 
-`LimitException` and `ModelException` leave the critic as they are: the loop handles them (5.5). One exception, added in
-the pull request's review: when only the repair call fails and the first reply was readable, the first reply counts. What
-it proved is a finding, the rest stays unproven, so the run can't end as `PASSED`.
+`LimitException` and `ModelException` leave the critic as they are: the loop handles them (5.5). When only the
+repair call fails and the first reply was readable, that reply is recorded with the version before the run ends: what it
+proved is a finding, the rest stays unproven. The run doesn't go on: it could never end as `PASSED`, and
+`NOTHING_TO_FIX` would blame the critic's answer for a call that failed.
 
 ### 5.4 What orders two versions
 
@@ -184,8 +185,9 @@ runs of 4 versions it did so 11,423 times, and 10,587 of those moves brought bac
 didn't have. Starting from the best one never did. Neither rule ever left a better version behind or lost a code check.
 The price: in 9,510 of those runs the result ends as a trade-off with version 1, because of a fault noticed after it won.
 
-In words: *a version replaces the best one only when it fixes something and breaks nothing we know of.* A tie or a
-trade-off changes nothing.
+In words: *a version replaces the best one only when it fixes something and breaks nothing of the same rank. Code
+failures rank above the critic's findings.* So a version that mends a code failure wins even if the critic finds
+something new in it. A tie, or a trade-off within a rank, changes nothing.
 
 Why this isn't the critic's mood:
 
@@ -216,8 +218,8 @@ After each version, in this order:
 | `NO_IMPROVEMENT` | Two revisions in a row left the best version unchanged | `NEEDS_A_PERSON` |
 | `ROUND_CAP` | Three revisions made | `NEEDS_A_PERSON` |
 
-In the first two cases the version in hand is recorded as `NOT_REVIEWED` if its review was the call that failed, and the
-best version so far is returned. Worst case: 4 writing calls plus 4 reviews of at most 2 calls = 12, which is also
+In the first two cases the version in hand is recorded as `NOT_REVIEWED` if its review was the call that failed (unless
+only the repair failed: 5.3), and the best version so far is returned. Worst case: 4 writing calls plus 4 reviews of at most 2 calls = 12, which is also
 `agent.max-steps`. If the first draft itself fails there is no version to return, and the gateway's exception goes to
 the caller.
 

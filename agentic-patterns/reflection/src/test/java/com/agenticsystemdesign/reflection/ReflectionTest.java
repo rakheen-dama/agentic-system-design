@@ -229,6 +229,12 @@ class ReflectionTest {
                     .hasSize(repair.contains("F4") ? 2 : 1);
         }
 
+        // Nor is it settled by a proof about another fact.
+        RunReport twoFacts = new Harness().reflect("skerra-gearbox", draft("skerra-refund"),
+                critique(violated("F5", "your refund is automatic"), violated("F1", "")),
+                critique(violated("F4", ""), violated("F1", "")), draft("skerra-good-plain"), OK);
+        assertThat(twoFacts.open()).containsExactly("UNPROVEN CONTRADICTED(F1)", "UNPROVEN OVERPROMISED(F4)");
+
         Harness second = new Harness();
         String accused = critique(violated("F5", "your refund is automatic"), violated("F1", ""));
         RunReport report = second.reflect("skerra-gearbox", draft("skerra-refund"),
@@ -305,18 +311,21 @@ class ReflectionTest {
         assertThat(failed.open()).containsExactly("NOT_REVIEWED");
         assertThat(failed.text()).isEqualTo(SPRING_GOOD);
 
-        // The call that asks the critic to repair its reply fails: what the first reply proved isn't lost.
-        for (boolean outage : new boolean[] {true, false}) {
-            Harness cutOff = new Harness();
-            cutOff.model.enqueueReply(critique(violated("F5", "your refund is automatic"), violated("F1", "")))
-                    .respondWith(request -> {
-                        throw new ModelException(ModelException.Kind.REJECTED, "gone", null);
-                    });
-            RunReport kept = cutOff.loop.run(new Run("cut off", 0.05, outage ? 12 : 1), brief("skerra-gearbox"),
-                    draft("skerra-refund"));
-            assertThat(kept.stopReason()).isEqualTo(outage ? StopReason.MODEL_FAILED : StopReason.LIMIT);
-            assertThat(kept.open()).containsExactly("OVERPROMISED(F5)", "UNPROVEN CONTRADICTED(F1)");
-        }
+        // Only the call for the critic's repair fails. What the first reply proved is kept, and the run still ends there:
+        // it could never pass any more, and the reason has to say what went wrong.
+        Harness cutOff = new Harness();
+        cutOff.model.enqueueReply(critique(violated("F5", "your refund is automatic"), violated("F1", "")))
+                .enqueueFailure(new ModelException(ModelException.Kind.REJECTED, "gone", null));
+        RunReport kept = cutOff.reflect("skerra-gearbox", draft("skerra-refund"), draft("skerra-good-plain"), OK);
+        assertThat(kept.stopReason()).isEqualTo(StopReason.MODEL_FAILED);
+        assertThat(kept.open()).containsExactly("OVERPROMISED(F5)", "UNPROVEN CONTRADICTED(F1)");
+        assertThat(cutOff.purposes()).containsExactly("critic", "critic-repair");
+
+        Harness refused = new Harness();
+        refused.model.enqueueReply(critique(ok(), violated("F1", "")));
+        RunReport doubted = refused.loop.run(new Run("refused", 0.05, 1), brief("spring-timetable"), SPRING_GOOD);
+        assertThat(doubted.stopReason()).isEqualTo(StopReason.LIMIT);
+        assertThat(doubted.open()).containsExactly("UNPROVEN CONTRADICTED(F1)");
 
         Harness unread = new Harness();
         unread.model.enqueueReply("hm").enqueueFailure(new ModelException(ModelException.Kind.REJECTED, "gone", null));
