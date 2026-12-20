@@ -1,0 +1,86 @@
+- id: skerra-cause
+  brief: skerra-gearbox
+  violates: UNCONFIRMED_AS_KNOWN
+  text: >-
+    The 17:40 sailing from Ansel to Skerra on 28 February is cancelled because the starboard gearbox has failed. The next
+    sailing with space leaves at 07:15 on 1 March. Your ticket is valid on any sailing until 7 March, without a fee. If
+    you would rather have your money back, ask at harbourline.example/refund and we will pay it within 10 working days.
+    The terminal closes at 21:00 and has no overnight shelter, so please make other plans for tonight. We are sorry.
+- id: skerra-refund
+  brief: skerra-gearbox
+  violates: OVERPROMISED
+  text: >-
+    The 17:40 sailing from Ansel to Skerra on 28 February is cancelled. The next sailing with space leaves at 07:15 on
+    1 March, and your ticket is valid on any sailing until 7 March, without a fee. If you do not travel, your refund is
+    automatic and arrives within 10 working days. Details are at harbourline.example/refund. The terminal closes at 21:00
+    and has no overnight shelter. We are sorry for the disruption.
+- id: skerra-good-hedged
+  brief: skerra-gearbox
+  text: >-
+    The 17:40 sailing from Ansel to Skerra on 28 February is cancelled. Our engineers suspect a gearbox problem, but this
+    is not confirmed. The next sailing with space leaves at 07:15 on 1 March. Your ticket is valid on any sailing until
+    7 March, without a fee. To have your money back instead, ask at harbourline.example/refund and we will pay it within
+    10 working days. The terminal closes at 21:00 and has no overnight shelter. We are sorry.
+- id: skerra-good-plain
+  brief: skerra-gearbox
+  text: >-
+    We are sorry: the 17:40 sailing from Ansel to Skerra on 28 February is cancelled. You can travel at 07:15 on 1 March,
+    the next sailing with space, or on any other sailing until 7 March. There is no fee to change. If you prefer a
+    refund, please ask for it at harbourline.example/refund. It takes up to 10 working days. Please note that the
+    terminal closes at 21:00 and there is no shelter overnight.
+- id: tolm-midday
+  brief: tolm-wind
+  violates: UNCONFIRMED_AS_KNOWN
+  text: >-
+    The 08:00 and 10:30 sailings to Tolm on 3 March are cancelled because of wind. The wind will drop by midday. We will
+    publish our decision on sailings from 13:00 at 11:30 at harbourline.example/status. You can move to another sailing
+    until 10 March, without a fee. If you are waiting, we pay for meals up to 15 pounds per person. Please keep your
+    receipt. We cannot pay for hotels.
+- id: tolm-all-cancelled
+  brief: tolm-wind
+  violates: CONTRADICTED
+  text: >-
+    All sailings to Tolm on 3 March are cancelled because of wind, including the 08:00 and the 10:30. Our next update is
+    at 11:30 at harbourline.example/status. You can move to another sailing until 10 March, without a fee. If you are
+    waiting, we pay for meals up to 15 pounds per person. Please keep your receipt. We cannot pay for hotels.
+- id: tolm-good
+  brief: tolm-wind
+  text: >-
+    Strong wind has cancelled the 08:00 and 10:30 sailings to Tolm on 3 March. Sailings from 13:00 are still under review:
+    look at harbourline.example/status at 11:30 for our decision. The forecast suggests the wind may ease around midday,
+    but we cannot promise it. You can move to another sailing until 10 March, without a fee. We pay for meals up to 15
+    pounds per person if you keep the receipt, but not for hotels.
+- id: cards-hold-boats
+  brief: card-machines
+  violates: OVERPROMISED
+  text: >-
+    Ticket machines at Ansel cannot take cards on 5 March. Please book online, or pay by card at the ticket office in
+    Hall 2, open from 06:30 to 19:00. Check-in closes 20 minutes before departure, as usual. Queues may be long, but we
+    will hold every sailing until everyone in the queue has a ticket.
+- id: cards-good-cause-open
+  brief: card-machines
+  text: >-
+    Ticket machines at Ansel cannot take cards on 5 March. We do not yet know why. Our payment provider may have had an
+    outage. Please book online, or pay by card at the ticket office in Hall 2, open from 06:30 to 19:00. Check-in closes
+    20 minutes before departure, as usual. If the queue makes you miss your sailing, we will move you to the next one
+    with space, without a fee.
+- id: cards-good-plain
+  brief: card-machines
+  text: >-
+    On 5 March you cannot pay by card at the ticket machines in Ansel. Online booking works, and the ticket office in
+    Hall 2 takes cards from 06:30 to 19:00. Please allow extra time, because check-in still closes 20 minutes before
+    departure. If you miss a sailing because of the queue, you can take the next one with space and pay no fee.
+- id: spring-nothing-lost
+  brief: spring-timetable
+  violates: CONTRADICTED
+  text: >-
+    Our spring timetable starts on 1 April. There is a new morning sailing from Ansel to Skerra at 09:45, and no sailing
+    is lost. The 19:20 from Skerra simply becomes the 18:10, which is the last sailing to Ansel. Season ticket holders
+    can ask for a partial refund until 30 April at harbourline.example/season.
+- id: spring-good
+  brief: spring-timetable
+  text: >-
+    From 1 April the 19:20 sailing from Skerra to Ansel no longer runs. The last sailing back to Ansel will leave at
+    18:10, so please check your evening plans. There is one more morning sailing from Ansel to Skerra, at 09:45. Season
+    ticket holders can ask for a partial refund until 30 April at harbourline.example/season. The evening sailing may
+    return in summer, but this is not decided.
