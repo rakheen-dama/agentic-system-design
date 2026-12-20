@@ -130,9 +130,10 @@ on the same ballots.
 
 **What the vote is good for, and what it isn't.** `qwen3.5:4b` doesn't always answer this question the same way. At
 temperature 0.8, the setting that makes the votes differ, 15 of 46 votes were wrong (M1 Pro, 32 GB, 2026-12-20). A single
-answer would hide that; a split shows it. But the split is evidence about the model, not proof of the answer: one full
-vote in the recorded run was wrong by 4 to 1. All of this is one question, and a single call at temperature 0 wasn't
-measured, so nothing here shows that voting beats one call.
+answer would hide that; a split shows it. But a clear majority can be wrong: one full vote in the recorded run was, by 4
+to 1. The votes come from one model reading one prompt, so they aren't independent: they share its mistakes, and more
+votes don't fix that. All of this is one question, and a single call at temperature 0 wasn't measured, so nothing here
+shows that voting beats one call.
 
 ## Failure modes
 
@@ -207,7 +208,7 @@ its cache from earlier runs. Prices are the repo's shadow prices.
 **The vote came out worse than planned.** The first probe had five YES out of five. In this run 7 of 15 votes were wrong,
 and 15 of 46 since the build began. Several NO votes first explain, correctly, that Quayside needs no agreement and then
 answer NO: the question's "without" seems to trip the model. Two full votes minutes apart gave opposite answers, both 4
-to 1. So a clear majority isn't proof, and a different question would do more here than more votes.
+to 1.
 
 **Five slots were not faster than one.** The same review, after one warm-up, in seconds. Every run wrote 232 tokens.
 
@@ -238,8 +239,8 @@ another result; this module didn't measure one.
 | C7 | `VotingTest.aMissingVoteShrinksTheSampleButNeverMakesAMajority` | The same ballots, two divisors |
 
 `GatewayTest` belongs to the shared skeleton. The hardening tests (`src/hardeningTest`) cover an interrupted caller, a
-slot that is free only once its cancelled call has ended, a branch's own clock, the step limit, a call cut off halfway
-through its reply, unusable replies, requests with bad limits or faults, and the skeleton's own wire format and races.
+slot that is free only once its cancelled call has ended, a branch's own clock, where the wait for a slot ends, the
+step limit, a call cut off halfway through its reply, unusable replies, requests with bad limits or faults, and the skeleton's own wire format and races.
 `liveTest` runs one review and one vote on the real model and checks structure only.
 
 ## Known limits

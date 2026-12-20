@@ -37,7 +37,8 @@ class IncompleteReviewTest extends ScriptedApp {
         JsonNode review = post("/reviews", ONE_HANGS_ONE_FAILS);
         assertThat(review.path("status").asString()).isEqualTo("PARTIAL");
         assertThat(review.path("text").asString()).startsWith("INCOMPLETE: 3 of 5 sections reviewed.")
-                .contains("Data protection (timed out after 2", "Termination (the model failed: 500 (injected))",
+                .containsPattern("Data protection \\(timed out after [2-9](\\.\\d)? s\\)") // later on a slow machine
+                .contains("Termination (the model failed: 500 (injected))",
                         "In the reviewed sections: 1 issue found: 1.2")
                 .doesNotContainIgnoringCase("no issues");
         assertThat(texts(review.path("gaps"), "id")).containsExactly("data-protection", "termination");

@@ -50,6 +50,8 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
 5. **Live run, then docs.** Demo and `liveTest` on `qwen3.5:4b`, results into the module README.
 6. **Integration.** The coordinator updates the shared files, opens the pull request, and merges it once CI is green and
    every posted review comment is assessed and the true ones fixed (the user's go-ahead, 2026-12-20).
+   CodeRabbit includes about one review an hour here; an on-demand one costs money, so never start one without the user's
+   OK. Ask for the included review once per pull request, after the code reviewer has approved the final code.
 
 ## Size
 
@@ -95,10 +97,10 @@ model call:
 Builds run beside a probe; a live run gets the machine to itself. Commands that need the same thing start in the order
 they arrived, except that builds and probes may pass a live run that has waited less than ten minutes. Hold a build slot for five minutes at most, and split mutation and stress runs into several commands: a live run waits
 for every running build, and everything else waits behind it. Waiting can take longer than a foreground command may run, so start these in the background. Keep a `probe`
-under about three minutes and queue at most one at a time: three in a row from one agent held up everyone else. Only a
+under about three minutes and queue at most one `probe` and one `build` at a time: three in a row from one agent held up everyone else. Only a
 module's full demo may hold `live` longer. Builds can slow a probe down, so give its calls a generous timeout.
 When a green build of a finished commit is all you are waiting for, send the coordinator the hash instead: CI builds the
-whole repo in about a minute. Keep the local queue for deliberate breaks, stress runs and demos. Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).
+whole repo in one to three minutes. Keep the local queue for deliberate breaks, stress runs and demos. Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).
 Live runs use `caffeinate -i`, and pass the provider explicitly (the user's shell exports
 `AGENT_MODEL_PROVIDER=anthropic`). Claude runs are opt-in, Haiku 5.5 only, at most $0.25 per module.
 

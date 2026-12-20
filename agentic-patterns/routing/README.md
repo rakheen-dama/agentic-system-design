@@ -50,7 +50,7 @@ The same message, member, handlers and model. Only the router's question differs
 |---|---|---|
 | The router is asked | "Pick the one team this message is for." | "List every team this message could be for." |
 | What can happen | A hand-over (or a question, if its answer is unusable) | A hand-over or a question |
-| "I can't make Thursday, please cancel it." | One handler sees one Thursday booking and cancels it. Nobody asked Nadia whether it was the right one | "Is this about your class bookings or your room hire, or something else?" Nothing has changed |
+| "I can't make Thursday, please cancel it." | One handler sees one Thursday booking and cancels it. Nobody asked Nadia whether it was the right one | "Is this about your class bookings or your room hire? If not, please put it another way." Nothing has changed |
 | Then | | She picks room hire; the studio goes, the swim stays |
 
 The forced router gets the same goals and examples. It isn't a bad prompt; it just has no way to say "it could be two".
@@ -68,9 +68,9 @@ The forced router gets the same goals and examples. It isn't a bad prompt; it ju
 | [Routing report](src/main/java/com/agenticsystemdesign/routing/report/RoutingReport.java) | Every message is counted under exactly one outcome, and an outage gets no credit for asking | Only decisions are made; no handler runs | `theReportTellsAGuessFromANeedlessQuestion` |
 
 **What no structure prevents:** the model may list one route, and the wrong one; or several, without the right one. The
-report measures the first. For the second, the question ends with "or something else?". Two things bound the damage of a
-wrong hand-over: a read-only route has nothing to do damage with, and the desk's only write checks for itself whose
-booking it is and of what kind.
+report measures the first. For the second, the question ends with "If not, please put it another way." (and `choice` takes
+any route from `GET /routes`, not only those offered). Two things bound the damage of a wrong hand-over: a read-only route
+has nothing to do damage with, and the desk's only write checks for itself whose booking it is and of what kind.
 
 ## Reading map
 
@@ -109,7 +109,7 @@ can't afford the call, the member is asked. There is no favourite route to fall 
 **Route decision.** `decide` returns `Dispatch(route)` or `Clarify(options)`. Only a list with exactly one existing route
 gives a `Dispatch`. An id that doesn't exist makes the whole answer unusable, also next to a valid one. The question is
 put together by code from the routes' labels, so it can't promise anything. But
-the model chose the options, so it ends with "or something else?".
+the model chose the options, so it ends with "If not, please put it another way."
 
 **Route handler.** It gets the route's prompt, facts, tools and model settings. For a booking route, the facts are the
 member's active bookings **of that kind**. So it can't see that the same day holds another booking, and that is the
@@ -159,7 +159,7 @@ machine. Costs are the shadow price in `application.yaml`; local tokens are free
 | `pick` | RM-118 cancelled, CL-207 still active | 2 | $0.000075 |
 | `rule` | RM-118 cancelled, no router call | 2 | $0.000070 |
 | `readonly` | "I am unable to cancel bookings for you."; nothing changed | 1 | $0.000051 |
-| `payments` | The three payments behind the £60, after 362 reasoning tokens | 3 | $0.000271 |
+| `payments` | The three payments behind the £60, after about 360 reasoning tokens (the gateway's estimate: Ollama doesn't report them apart) | 3 | $0.000271 |
 | `broke` | The router call was refused before it was sent; a question | 0 | $0 |
 
 A router call took 0.6 to 1.2 s in the demo, after a first one of 6.7 s that had to load the model. A handler call without
@@ -179,10 +179,13 @@ thinking took 0.6 to 2.5 s; the two `PAYMENTS` calls, with thinking on, 8.3 and 
 | Median router call | 373 ms | 389 ms |
 | Cost of the 20 | $0.000141 | $0.000190 |
 
-Listing cost nothing on the 12 clear messages (two of which a rule decided) and kept five messages out of a handler that
-could have cancelled something. The forced side's zeros are by construction; see
+Listing cost no right routes on the 12 clear messages (two of which a rule decided), though a third more money. It kept
+five messages out of a handler that could have cancelled something. The forced side's zeros are by construction; see
 [how to read the report](#how-to-read-the-report). Twenty messages, one run: this shows how the pattern behaves, not how
 often a router is right.
+
+The question's last words were changed after this run. It printed "..., or something else?", for which there was no option.
+Code writes the question, so no number here depends on it.
 
 ### Five wordings of the Thursday message (`liveTest`)
 
