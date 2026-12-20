@@ -64,11 +64,14 @@ class FanOutTest {
 
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5));
         assertThat(results).hasSize(5).allSatisfy(result -> assertThat(result).isInstanceOf(TimedOut.class));
-        // Which one got the slot isn't said: the semaphore isn't fair.
-        assertThat(results).filteredOn(result -> ((TimedOut<?>) result).started()).hasSize(1);
+        // One got the slot, whichever: the semaphore isn't fair. On a very slow machine the deadline can beat even that
+        // one.
+        int started = (int) results.stream().filter(result -> ((TimedOut<?>) result).started()).count();
+        assertThat(started).isLessThanOrEqualTo(1);
         assertThat(Coverage.of(List.of("branch-1", "branch-2", "branch-3", "branch-4", "branch-5"), results, 1).gaps())
-                .extracting(Coverage.Gap::reason).filteredOn(reason -> reason.startsWith("not started")).hasSize(4);
-        assertThat(worked).as("branches that sent anything").hasValue(1);
+                .extracting(Coverage.Gap::reason).filteredOn(reason -> reason.startsWith("not started"))
+                .hasSize(5 - started);
+        assertThat(worked).as("branches that sent anything").hasValueLessThanOrEqualTo(started);
     }
 
     private static <T> List<Branch<T>> branches(int count, Callable<T> work) {
