@@ -1,3 +1,28 @@
+# agentic-patterns: all 12 modules
+
+Process, ports and size budget: `tasks/patterns/PROCESS.md`. Plans: `tasks/patterns/<slug>-plan.md`. The user delegated
+plan approval to a reviewing agent and the build to agents (2026-12-20); the coordinator integrates and reports.
+Columns: P plan approved, B built, R code reviewed, L live run + README, I integrated (PR).
+
+| Wave | Module | P | B | R | L | I |
+|---|---|---|---|---|---|---|
+| 1 | routing | | | | | |
+| 1 | parallelization | | | | | |
+| 1 | reflection | | | | | |
+| 2 | planning | | | | | |
+| 2 | goal-monitoring | | | | | |
+| 2 | resource-aware-optimization | | | | | |
+| 3 | guardrails | | | | | |
+| 3 | exception-handling-recovery | | | | | |
+| 3 | human-in-the-loop | | | | | |
+| 4 | mcp | | | | | |
+| 4 | a2a | | | | | |
+| 4 | gui-agent | | | | | |
+
+Waves overlap: the next wave is planned while the current one builds, with what the current one taught.
+
+---
+
 # problem-breakdowns/incident-investigation-agent
 
 Plan: `tasks/incident-investigation-agent-plan.md` (agreed 2026-12-14: Haiku 5.5 lead + verifier, 4B elsewhere;

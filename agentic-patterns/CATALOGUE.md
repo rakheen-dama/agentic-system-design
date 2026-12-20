@@ -2,8 +2,9 @@
 
 One module per pattern, each a small reference build under `agentic-patterns/<slug>/`. A core concept covers a whole
 subsystem and a problem breakdown assembles a whole product; a pattern module isolates **one control structure** and
-the guarantee it owns. This file says what each module is for before it is planned. Component maps, ports and demo
-scripts are agreed per module, in the `agent-module` skill's plan step.
+the guarantee it owns. This file says what each module is for before it is planned. Component maps and demo scripts are
+agreed per module, in `tasks/patterns/<slug>-plan.md`; [the process](../tasks/patterns/PROCESS.md) has the stages, the
+review checklist, the size budget and the ports.
 
 The list of patterns comes from *Agentic Design Patterns* by Antonio Gulli (Springer). The descriptions, components
 and failures below are our own; the modules are built from primary sources (Anthropic's "Building effective agents",
