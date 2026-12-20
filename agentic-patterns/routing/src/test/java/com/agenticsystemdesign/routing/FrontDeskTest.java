@@ -58,7 +58,7 @@ class FrontDeskTest {
         JsonNode question = ask(Map.of("member", "nadia", "message", THURSDAY));
         assertThat(question.path("kind").asString()).isEqualTo("QUESTION");
         assertThat(question.path("text").asString())
-                .isEqualTo("Is this about your class bookings or your room hire, or something else?");
+                .isEqualTo("Is this about your class bookings or your room hire? If not, please put it another way.");
         assertThat(question.path("options").findValuesAsString("id")).containsExactly("CLASS_BOOKINGS", "ROOM_HIRE");
         assertThat(model.received()).extracting(ModelRequest::purpose).containsExactly("router");
         assertThat(cancelled()).isEmpty();

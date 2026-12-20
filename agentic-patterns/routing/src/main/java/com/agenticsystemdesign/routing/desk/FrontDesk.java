@@ -75,7 +75,7 @@ public class FrontDesk {
         String last = labels.getLast();
         List<String> others = labels.subList(0, labels.size() - 1);
         return ask.why() == Why.SEVERAL_FIT
-                ? "Is this about " + String.join(", ", others) + " or " + last + ", or something else?"
+                ? "Is this about " + String.join(", ", others) + " or " + last + "? If not, please put it another way."
                 : "I can help with " + String.join("; ", others) + "; or " + last + ". Which is it?";
     }
 

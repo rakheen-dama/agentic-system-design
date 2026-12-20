@@ -26,27 +26,31 @@ class RoutingReportTest {
         RoutingReport report = RoutingReport.of(desk.routes, List.of(
                 outcome("right", "ROOM_HIRE", to("ROOM_HIRE", By.RULE), OptionalLong.empty()),
                 outcome("right to ask", SEVERAL_FIT, ask(Why.SEVERAL_FIT), OptionalLong.of(300)),
+                outcome("right to ask, nothing fits", NONE_FITS, ask(Why.NONE_FITS), OptionalLong.of(350)),
                 outcome("a guess that can cancel", SEVERAL_FIT, to("CLASS_BOOKINGS", By.MODEL), OptionalLong.of(500)),
                 outcome("a harmless guess", NONE_FITS, to("CENTRE_INFO", By.MODEL), OptionalLong.of(400)),
                 outcome("a needless question", "PAYMENTS", ask(Why.SEVERAL_FIT), OptionalLong.of(900)),
                 outcome("asked because the model was down", SEVERAL_FIT, ask(Why.NO_ANSWER), OptionalLong.of(100)),
+                outcome("asked because the answer was unusable", SEVERAL_FIT, ask(Why.UNUSABLE_ANSWER),
+                        OptionalLong.of(600)),
                 outcome("the wrong route", "PAYMENTS", to("ROOM_HIRE", By.MODEL), OptionalLong.of(200))));
 
-        assertThat(report.messages()).isEqualTo(7);
+        assertThat(report.messages()).isEqualTo(9);
         assertThat(report.routedRight()).isEqualTo(1);
-        assertThat(report.askedRight()).isEqualTo(1);
+        assertThat(report.askedRight()).isEqualTo(2);
         assertThat(report.guessed()).isEqualTo(2);
         assertThat(report.guessedIntoAWrite()).isEqualTo(1);
         assertThat(report.askedNeedlessly()).isEqualTo(1);
         assertThat(report.wrongRoute()).isEqualTo(1);
-        assertThat(report.noAnswer()).as("an outage gets no credit for asking").isEqualTo(1);
+        assertThat(report.noAnswer()).as("these get no credit for asking").isEqualTo(2);
         assertThat(report.byRule()).isEqualTo(1);
         assertThat(report.medianRouterMs()).isEqualTo(400);
         assertThat(report.matrix().get(SEVERAL_FIT)).containsEntry("CLASS_BOOKINGS", 1).containsEntry("ASKED", 1)
-                .containsEntry("NO_ANSWER", 1).containsEntry("ROOM_HIRE", 0);
+                .containsEntry("NO_ANSWER", 2).containsEntry("ROOM_HIRE", 0);
         assertThat(report.matrix().get("PAYMENTS")).containsEntry("ASKED", 1).containsEntry("ROOM_HIRE", 1);
         assertThat(report.misses()).extracting(RoutingReport.Miss::message).containsExactly("a guess that can cancel",
-                "a harmless guess", "a needless question", "asked because the model was down", "the wrong route");
+                "a harmless guess", "a needless question", "asked because the model was down",
+                "asked because the answer was unusable", "the wrong route");
     }
 
     private static Outcome outcome(String message, String expected, RouteDecision decision, OptionalLong routerMs) {

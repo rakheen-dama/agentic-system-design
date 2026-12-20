@@ -50,6 +50,8 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
 5. **Live run, then docs.** Demo and `liveTest` on `qwen3.5:4b`, results into the module README.
 6. **Integration.** The coordinator updates the shared files, opens the pull request, and merges it once CI is green and
    every posted review comment is assessed and the true ones fixed (the user's go-ahead, 2026-12-20).
+   CodeRabbit includes about one review an hour here; an on-demand one costs money, so never start one without the user's
+   OK. Ask for the included review once per pull request, after the code reviewer has approved the final code.
 
 ## Size
 

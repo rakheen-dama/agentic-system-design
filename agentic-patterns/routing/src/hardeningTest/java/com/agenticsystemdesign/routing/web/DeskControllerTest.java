@@ -36,6 +36,7 @@ class DeskControllerTest {
 
     @Test
     void theReportRoutesEveryLabelledMessageAndCancelsNothing() {
+        assertThat(http.post().uri("/demo/reset")).hasStatusOk();
         model.respondWith(request -> ScriptedModel.reply("{\"candidates\": [\"ROOM_HIRE\"]}"));
 
         assertThat(http.post().uri("/report?split=tuning")).hasStatusOk().bodyJson()

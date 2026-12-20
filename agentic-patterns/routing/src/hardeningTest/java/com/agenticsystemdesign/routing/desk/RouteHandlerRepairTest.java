@@ -29,6 +29,7 @@ class RouteHandlerRepairTest {
 
         assertThat(reply.kind()).isEqualTo(DeskReply.Kind.STOPPED);
         assertThat(reply.changes()).singleElement().asString().contains("RM-118");
+        assertThat(reply.text()).startsWith("Sorry, I couldn't finish this, but I have cancelled RM-118");
         List<Message> lastSent = desk.model.received().getLast().messages();
         assertThat(lastSent).extracting(Message::content).contains(
                 "Your tool call could not be read. Please write it again.", "Error: ref is missing");
@@ -62,10 +63,13 @@ class RouteHandlerRepairTest {
         assertThat(endless.modelCalls()).isEqualTo(8);
 
         desk.model.reset();
-        desk.model.enqueue(request -> new ModelResponse("scripted", "You can cancel for free up to", "", List.of(),
-                FinishReason.LENGTH, new Usage(0, 300, 0, 0), 0, -1, 0));
-        DeskReply cutOff = desk.nadia(ScriptedDesk.run(), "Is cancelling free?", "CENTRE_INFO");
+        desk.model.enqueueToolCall("cancel_class", "{\"ref\": \"CL-207\"}")
+                .enqueue(request -> new ModelResponse("scripted", "I have cancelled your", "", List.of(),
+                        FinishReason.LENGTH, new Usage(0, 300, 0, 0), 0, -1, 0));
+        DeskReply cutOff = desk.nadia(ScriptedDesk.run(), "Cancel my swim.", "CLASS_BOOKINGS");
         assertThat(cutOff.kind()).as("half an answer").isEqualTo(DeskReply.Kind.STOPPED);
+        assertThat(cutOff.changes()).hasSize(1);
+        assertThat(cutOff.text()).contains("I have cancelled CL-207");
 
         desk.model.enqueueToolCall("cancel_room", "{\"ref\": \"RM-118\"}").enqueueReply("");
         assertThat(desk.nadia(ScriptedDesk.run(), "Cancel the studio.", "ROOM_HIRE").text()).as("a blank reply")

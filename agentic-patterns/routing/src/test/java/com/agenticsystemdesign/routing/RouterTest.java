@@ -13,6 +13,7 @@ import com.agenticsystemdesign.routing.route.RouteDecision;
 import com.agenticsystemdesign.routing.route.RouteDecision.By;
 import com.agenticsystemdesign.routing.route.RouteDecision.Clarify;
 import com.agenticsystemdesign.routing.route.RouteDecision.Dispatch;
+import com.agenticsystemdesign.routing.route.RouteDecision.Why;
 import com.agenticsystemdesign.routing.run.Run;
 import java.util.List;
 import java.util.function.Consumer;
@@ -80,28 +81,33 @@ class RouterTest {
 
     @Test
     void anUnusableRouterAnswerBecomesAQuestionNotADefaultRoute() {
-        assertAsksAboutEverything(run(), model -> model.enqueueReply("{\"candidates\": [\"ROOM_HI"));
-        assertAsksAboutEverything(run(), model -> model.enqueueReply("{\"candidates\": [\"SPA\"]}"));
-        assertAsksAboutEverything(run(), model -> model.enqueueReply("{\"candidates\": [\"ROOM_HIRE\", \"SPA\"]}"));
-        assertAsksAboutEverything(run(), model -> model.enqueueReply("{\"candidates\": []}"));
-        assertAsksAboutEverything(run(), model -> model.respondWith(request -> {
+        assertAsksAboutEverything(Why.UNUSABLE_ANSWER, run(),
+                model -> model.enqueueReply("{\"candidates\": [\"ROOM_HI"));
+        assertAsksAboutEverything(Why.UNUSABLE_ANSWER, run(),
+                model -> model.enqueueReply("{\"candidates\": [\"SPA\"]}"));
+        assertAsksAboutEverything(Why.UNUSABLE_ANSWER, run(),
+                model -> model.enqueueReply("{\"candidates\": [\"ROOM_HIRE\", \"SPA\"]}"));
+        assertAsksAboutEverything(Why.NONE_FITS, run(), model -> model.enqueueReply("{\"candidates\": []}"));
+        assertAsksAboutEverything(Why.NO_ANSWER, run(), model -> model.respondWith(request -> {
             throw new ModelException(ModelException.Kind.RETRYABLE, "the provider is down", null);
         }));
-        assertAsksAboutEverything(new Run("poor", 0.000001, 8), model -> { });
+        assertAsksAboutEverything(Why.NO_ANSWER, new Run("poor", 0.000001, 8), model -> { });
 
         desk.model.reset();
         desk.model.enqueueReply("{\"choice\": \"SPA\"}");
         assertThat(desk.frontDesk.decide(run(), "Something", null, true)).as("the forced router gets no default either")
-                .isInstanceOf(Clarify.class);
+                .isEqualTo(new Clarify(desk.routes.all(), Why.UNUSABLE_ANSWER));
     }
 
-    private void assertAsksAboutEverything(Run run, Consumer<ScriptedModel> script) {
+    private void assertAsksAboutEverything(Why why, Run run, Consumer<ScriptedModel> script) {
         desk.model.reset();
         script.accept(desk.model);
 
         DeskReply reply = desk.nadia(run, "Something about Thursday", null);
 
         assertThat(reply.kind()).isEqualTo(Kind.QUESTION);
+        assertThat(run.trace().getLast().data()).as("only an empty list means that nothing fits")
+                .containsEntry("why", why.name());
         assertThat(reply.options()).extracting(DeskReply.Option::id)
                 .containsExactly("CENTRE_INFO", "CLASS_BOOKINGS", "ROOM_HIRE", "PAYMENTS");
         assertThat(reply.text()).isEqualTo("I can help with opening hours, prices and rules; your class bookings; "
