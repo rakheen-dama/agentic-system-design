@@ -431,5 +431,12 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - A critic that shares the writer's conversation can review the request instead of the draft: no usable finding in
       five wordings of one faulty sentence (clean critic: 5 of 5). On other drafts it did find faults.
     - "Improve it" five times ended wrong in 6 of 8 runs, in different words: show such a step several times.
+  - `planning`: a snack maker's recall desk plans, re-plans and juggles jobs. App on 127.0.0.1:8095, no infra. Main code
+    2.5k lines; tests: 11 core, 28 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, one live run):
+    - The 4B finds the right kind of job and batch; the rules make its plan complete. On wordings the prompt wasn't tuned
+      on, 1 of 4 first plans and 0 of 4 new plans were accepted at once, and every refused one was right at the next try.
+    - A refusal that names what is missing works; so does a result that names the follow-up work as data.
+    - "Needs" don't set an order: in 10 of 11 recalls the new plan tested the batch before holding it.
+    - Temperature 0 doesn't make the model repeat itself: the same request was refused twice and accepted once.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.

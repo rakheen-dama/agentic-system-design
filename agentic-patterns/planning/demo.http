@@ -1,0 +1,48 @@
+### The factory: batches, what was done about them, and what is wrong (from a truth the desk never sees)
+GET http://127.0.0.1:8095/factory
+
+### A recall job: labelled by the model, not planned yet
+POST http://127.0.0.1:8095/jobs
+Content-Type: application/json
+
+{"request": "A customer had an allergic reaction to nuts after eating an Oat & Honey bar from batch B-12. We think nuts got into that batch. Put it on hold right away and get it back from the shops."}
+
+### One tick: the model writes a plan, code checks it
+POST http://127.0.0.1:8095/desk/work?ticks=1
+
+### The job: its labels, plan, finished steps and report (and the runId for the trace)
+GET http://127.0.0.1:8095/jobs/job-1
+
+### WITHOUT the pattern: the same kind of plan, carried out from top to bottom
+POST http://127.0.0.1:8095/blind
+Content-Type: application/json
+
+{"plan": [
+  {"id": "s1", "tool": "hold_stock", "batch": "B-12", "after": [], "expect": "HELD"},
+  {"id": "s2", "tool": "test_batch", "batch": "B-12", "after": ["s1"], "expect": "NUTS_FOUND"},
+  {"id": "s3", "tool": "trace_shipments", "batch": "B-12", "after": ["s2"], "expect": "SHIPPED"},
+  {"id": "s4", "tool": "tell_shops", "batch": "B-12", "after": ["s3"], "expect": "TOLD"},
+  {"id": "s5", "tool": "collect_stock", "batch": "B-12", "after": ["s4"], "expect": "BOOKED"}
+]}
+
+### Three shops threw away good bars, and the nuts are still on sale: look at "wrong", then put the factory back
+POST http://127.0.0.1:8095/demo/reset
+
+### WITH it: work until no job is open
+POST http://127.0.0.1:8095/desk/work
+
+### A plan that can't work (demo/broken-plan.json): s5 is no tool, s4 and s6 wait for each other
+POST http://127.0.0.1:8095/jobs
+Content-Type: application/json
+
+{"request": "Nuts in a bar from batch B-12. Get it back from the shops.", "plan": [
+  {"id": "s1", "tool": "hold_stock", "batch": "B-12", "after": [], "expect": "HELD"},
+  {"id": "s2", "tool": "test_batch", "batch": "B-12", "after": ["s1"], "expect": "NUTS_FOUND"},
+  {"id": "s3", "tool": "trace_shipments", "batch": "B-12", "after": ["s2"], "expect": "SHIPPED"},
+  {"id": "s4", "tool": "collect_stock", "batch": "B-12", "after": ["s3", "s6"], "expect": "BOOKED"},
+  {"id": "s5", "tool": "publish_recall", "batch": "B-12", "after": ["s3"], "expect": "TOLD"},
+  {"id": "s6", "tool": "tell_shops", "batch": "B-12", "after": ["s4"], "expect": "TOLD"}
+]}
+
+### What a run used of its limits, and everything it did: put a job's runId here
+GET http://127.0.0.1:8095/runs/run-00000000

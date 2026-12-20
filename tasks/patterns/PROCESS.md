@@ -45,6 +45,8 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    `demo.sh` must run the code in the worktree: `down` stops the JVM itself (record the JVM's pid, not a subshell's), and
    `up` refuses or rebuilds when something already answers on the port. Run it with `/bin/bash`: macOS ships 3.2, where
    `"${2:-{\}}"` is invalid JSON.
+   Set `LC_ALL=C.UTF-8` in a script that formats numbers: with this Mac's decimal comma, `awk` reads 0.0042 as 0.
+   No test may reach a paid model whatever the shell exports: take the key and the switches out of the test environment.
    `down` and `up` recognise the app by the absolute path of this worktree's jar: every worktree's command line holds
    `-jar app.jar`. In the README, install Ollama, start it and pull the model as separate steps: `a && b &` sends both to
    the background.
@@ -103,6 +105,16 @@ they arrived, except that builds and probes may pass a live run that has waited 
 for every running build, and everything else waits behind it. Waiting can take longer than a foreground command may run, so start these in the background. Keep a `probe`
 under about three minutes and queue at most one `probe` and one `build` at a time: three in a row from one agent held up everyone else. Only a
 module's full demo may hold `live` longer. Builds can slow a probe down, so give its calls a generous timeout.
+**Most tests need no Gradle, and then no lock either.** `plaintest.py` compiles every source set with plain `javac` and runs
+the tests that need no Spring context and no containers, in seconds; with a list of deliberate breaks it applies each one
+to a scratch copy and says whether a test notices. It names the classes it skipped: a break that stays GREEN there may
+still be caught by one of those, so run those breaks through the lock. Run it before every commit.
+
+    "$MAIN/.claude/tools/plaintest.py" agentic-patterns/<slug>                        # add --only RunTest to narrow it
+    "$MAIN/.claude/tools/plaintest.py" agentic-patterns/<slug> --breaks breaks.json   # the format is in --help
+    "$MAIN/.claude/tools/machine-lock.py" build -- "$MAIN/.claude/tools/plaintest.py" agentic-patterns/<slug> --classpath
+                                                                                      # once, and when dependencies change
+
 When a green build of a finished commit is all you are waiting for, send the coordinator the hash instead: CI builds the
 whole repo in one to three minutes. Keep the local queue for deliberate breaks, stress runs and demos. Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).
 Live runs use `caffeinate -i`, and pass the provider explicitly (the user's shell exports
