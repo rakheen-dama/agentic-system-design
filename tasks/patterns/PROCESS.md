@@ -28,8 +28,9 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    reviewer sends the plan's actual prompt and schema to Ollama's REST API (`curl`, under the `probe` lock, about 10–20
    calls) and records the counts in the plan. A demo that rests on a behaviour the model doesn't show gets redesigned
    on paper, not in code. Probe **every model step the demo shows**, including the ordinary ones after the pattern has
-   done its work: routing's router held, and its booking handler acted in 0 of 7 runs. At temperature 0, repeats are
-   one observation: vary the wording instead. Include inputs the model wrote itself, not only hand-made ones, and check
+   done its work: routing's router held, and its booking handler acted in 0 of 7 runs. At temperature 0 with thinking off,
+   repeats are one observation: vary the wording instead. With thinking on they are not: one request took 1,669 to 5,000
+   tokens over four runs, so run each thinking call at least three times. Include inputs the model wrote itself, not only hand-made ones, and check
    that the failure *without* the pattern really happens: reflection's didn't. Set the pass mark before probing, and
    after two rounds that miss it, drop or redesign the part.
    Above temperature 0, run the failing side at least 8 times: reflection's failed 4 of 4 in the probe, then 4 of 5 in
