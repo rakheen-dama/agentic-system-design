@@ -62,7 +62,7 @@ public final class Planner {
     }
 
     /** Asks in a fresh conversation, which holds what was done but no earlier plan. */
-    public Round newPlan(Run run, String request, List<Finished> finished, int firstNewId) {
+    public Round newPlan(Run run, String request, List<Finished> finished, long firstNewId) {
         return ask(run, start(prompt.newPlan(request, finished, firstNewId)), finished, new ArrayList<>());
     }
 

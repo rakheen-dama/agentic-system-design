@@ -25,7 +25,16 @@ class DeskConfig {
 
     /** The {@code desk.*} settings in application.yaml. */
     @ConfigurationProperties("desk")
-    record DeskProperties(int agePerTick, int maxReplans, int planTries) { }
+    record DeskProperties(int agePerTick, int maxReplans, int planTries) {
+
+        /** A desk that may never ask for a plan would only hand jobs over: refused, so the app doesn't start. */
+        DeskProperties {
+            if (agePerTick < 0 || maxReplans < 0 || planTries < 1) {
+                throw new IllegalArgumentException("desk needs age-per-tick and max-replans of 0 or more and "
+                        + "plan-tries of 1 or more, not " + agePerTick + ", " + maxReplans + " and " + planTries);
+            }
+        }
+    }
 
     @Bean
     Factory factory() {

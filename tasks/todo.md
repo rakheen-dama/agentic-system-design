@@ -27,6 +27,9 @@ Open for the modules not merged yet (CodeRabbit on #17): the install line in the
 resource-aware-optimization, human-in-the-loop, goal-monitoring and exception-handling-recovery; the jar path check in
 `demo.sh` of planning, human-in-the-loop, goal-monitoring and exception-handling-recovery; `Retry` validation (skeleton).
 
+Skeleton follow-up for every module, after all merges: `Run.snapshot()` so that `GET /runs/{id}` reads totals and trace
+under one lock (CodeRabbit on #19).
+
 Waves overlap: the next wave is planned while the current one builds, with what the current one taught.
 
 ---

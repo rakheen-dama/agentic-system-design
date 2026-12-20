@@ -10,7 +10,6 @@ import com.agenticsystemdesign.planning.run.Run;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * One job: what has been done, which only grows, and what is still to come, which is one of three things. After a
@@ -32,7 +31,6 @@ public final class Job {
     /** {@code DONE}: every step of the last plan ended as expected. Not that the request was understood. */
     public enum Ending { DONE, NEEDS_A_PERSON }
 
-    private static final Pattern STEP_ID = Pattern.compile("s(\\d{1,6})");
 
     private final String id;
     private final String request;
@@ -102,10 +100,11 @@ public final class Job {
     }
 
     /** One above every step id used so far, so that a reference to a finished step stays clear. */
-    int nextStepId() {
+    long nextStepId() {
         return 1 + versions.stream().flatMap(version -> version.steps().stream())
-                .map(step -> STEP_ID.matcher(step.id())).filter(Matcher::matches)
-                .mapToInt(id -> Integer.parseInt(id.group(1))).max().orElse(0);
+                // every id: the validator refused any other shape
+                .map(step -> Step.ID.matcher(step.id())).filter(Matcher::matches)
+                .mapToLong(id -> Long.parseLong(id.group(1))).max().orElse(0);
     }
 
     public String id() {

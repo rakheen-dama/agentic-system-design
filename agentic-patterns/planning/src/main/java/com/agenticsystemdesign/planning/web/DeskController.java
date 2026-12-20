@@ -9,6 +9,7 @@ import com.agenticsystemdesign.planning.plan.Step;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,13 +26,12 @@ class DeskController {
     private static final int MAX_REQUEST_CHARS = 1_000;
     private static final int MAX_SUPPLIED_STEPS = 20;
     private static final int MAX_TICKS = 100;
+    private static final int MAX_FIELD_CHARS = 40;
 
     /** @param plan a first plan to check instead of asking the model for one; may be left out */
     record JobRequest(String request, List<Step> plan, Double budgetUsd) { }
 
     record BlindRequest(List<Step> plan) { }
-
-    record FactoryView(List<Factory.BatchView> batches, List<String> wrong) { }
 
     private final Desk desk;
     private final BlindRunner blindRunner;
@@ -84,13 +84,13 @@ class DeskController {
     }
 
     @GetMapping("/factory")
-    FactoryView factory() {
-        return new FactoryView(factory.batches(), factory.wrong());
+    Factory.View factory() {
+        return factory.view(); // one lock for both halves, or a step in between could make them disagree
     }
 
     /** Puts the factory back to its first day. Jobs stay, with what they did. */
     @PostMapping("/demo/reset")
-    FactoryView reset() {
+    Factory.View reset() {
         factory.reset();
         return factory();
     }
@@ -98,6 +98,11 @@ class DeskController {
     private static void checkSize(List<Step> plan) {
         if (plan.size() > MAX_SUPPLIED_STEPS || plan.contains(null)) {
             throw badRequest("a plan is a list of at most " + MAX_SUPPLIED_STEPS + " steps");
+        }
+        // Each field goes into the problems the model reads, and into the trace: none may be long.
+        if (plan.stream().flatMap(step -> Stream.concat(Stream.of(step.id(), step.tool(), step.batch(), step.expect()),
+                step.after().stream())).anyMatch(field -> field.length() > MAX_FIELD_CHARS)) {
+            throw badRequest("every field of a step has at most " + MAX_FIELD_CHARS + " characters");
         }
     }
 

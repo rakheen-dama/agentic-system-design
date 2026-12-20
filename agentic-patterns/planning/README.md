@@ -298,6 +298,8 @@ three it hadn't met. It only fails when a job breaks its limits or a shop is tol
   the trace, but the job ends with a person after three refused plans.
 - **Two batches with nuts don't fit one plan**: ten steps, and eight are allowed. The job needs new plans on
   the way, and may run out of them and end with a person.
+- **Step ids are s1 to s999999999.** A plan numbered at the very top leaves no room for a new plan's ids, so that job ends
+  with a person.
 - **A tool is used once per batch**, so an honest hold, release and second hold is refused.
 - A result that is wrong but as expected (a bad lab test) goes unnoticed.
 - Thinking stays off: with it on, the 4B used up 4,000 tokens on a new plan without answering.

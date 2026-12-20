@@ -95,7 +95,7 @@ public final class PlanPrompt {
      * Asks for what is still to come. The surprise stands last and is quoted in full: placed earlier, the 4B planned
      * for the batch the job names instead of the one that was found out.
      */
-    String newPlan(String request, List<Finished> finished, int firstNewId) {
+    String newPlan(String request, List<Finished> finished, long firstNewId) {
         Finished last = finished.getLast();
         Step step = last.step();
         String outcome = last.result().outcome();

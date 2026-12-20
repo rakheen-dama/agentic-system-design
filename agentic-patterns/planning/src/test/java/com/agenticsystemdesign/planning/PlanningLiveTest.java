@@ -62,8 +62,8 @@ class PlanningLiveTest {
             boolean first = true;
             for (var tick = desk.tick(); tick.isPresent(); tick = desk.tick()) {
                 boolean atOnce = tick.get().refused().isEmpty();
-                if (tick.get().did().equals("first plan")) {
-                    firstAtOnce += atOnce ? 1 : 0;
+                if (tick.get().did().equals("first plan")) { // a failed call has no refusals either
+                    firstAtOnce += atOnce && desk.find(id).orElseThrow().plans().size() == 1 ? 1 : 0;
                 } else if (tick.get().did().equals("new plan") && first) {
                     first = false;
                     surpriseCaught++;

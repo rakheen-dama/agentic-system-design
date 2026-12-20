@@ -10,13 +10,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agenticsystemdesign.planning.desk.Desk;
 import com.agenticsystemdesign.planning.desk.JobView;
 import com.agenticsystemdesign.planning.factory.Factory;
+import com.agenticsystemdesign.planning.factory.FactoryTools;
 import com.agenticsystemdesign.planning.gateway.ModelAdapter;
+import com.agenticsystemdesign.planning.plan.Tool;
 import com.agenticsystemdesign.planning.gateway.ScriptedModel;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,7 @@ class DeskWiringTest {
     @Autowired MockMvc http;
     @Autowired JsonMapper json;
     @Autowired ModelAdapter adapter;
+    @Autowired Factory factory;
 
     private DeskHttp desk;
     private ScriptedModel model;
@@ -108,6 +112,36 @@ class DeskWiringTest {
         model.enqueueReply(label("NOW", "SAFETY"));
         desk.post("/jobs", "request", "Nuts in a B-14 bar!", "plan", recall("B-14", 1));
         assertThat(desk.post("/desk/work").get(5).path("job").asString()).as("age-per-tick: 1").isEqualTo(quiet);
+    }
+
+    @Test
+    void theFactoryIsShownAsItWasAtOneMoment() throws Exception {
+        List<Tool> tools = FactoryTools.of(factory);
+        Tool hold = tools.stream().filter(tool -> tool.name().equals("hold_stock")).findFirst().orElseThrow();
+        Tool release = tools.stream().filter(tool -> tool.name().equals("release_hold")).findFirst().orElseThrow();
+        AtomicBoolean done = new AtomicBoolean();
+        try (ExecutorService toggler = Executors.newSingleThreadExecutor()) {
+            try {
+                toggler.submit(() -> {
+                    while (!done.get()) {
+                        hold.action().apply(new Tool.Input("B-14", List.of()));
+                        release.action().apply(new Tool.Input("B-14", List.of()));
+                    }
+                });
+                for (int i = 0; i < 3_000; i++) {
+                    JsonNode view = desk.get("/factory");
+                    boolean held = view.path("batches").valueStream().anyMatch(batch ->
+                            batch.path("batch").asString().equals("B-14") && batch.path("held").asBoolean());
+                    boolean shipping = view.path("wrong").valueStream().anyMatch(line ->
+                            line.asString().equals("B-14 contains nuts, and the warehouse still ships it."));
+                    assertThat(held).as("look %d: on hold or said to be shipping, never both or neither", i)
+                            .isNotEqualTo(shipping);
+                }
+            } finally {
+                done.set(true); // before the executor's close, which waits for the toggler
+            }
+        }
+        desk.post("/demo/reset");
     }
 
     private String submit(String request) {
