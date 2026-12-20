@@ -64,6 +64,11 @@ public final class PlanValidator {
     private static Map<String, Step> checkIds(List<Step> steps, List<Finished> finished, List<String> problems) {
         Map<String, Step> byId = new LinkedHashMap<>();
         for (Step step : steps) {
+            if (!Step.ID.matcher(step.id()).matches()) { // quoted only in part: an id can be any length
+                String shown = step.id().length() <= 12 ? step.id() : step.id().substring(0, 12) + "...";
+                problems.add(shown + ": an id is s and a number of at most nine digits, such as s1");
+                continue;
+            }
             if (byId.put(step.id(), step) != null) {
                 problems.add(step.id() + ": this id is used twice");
             }

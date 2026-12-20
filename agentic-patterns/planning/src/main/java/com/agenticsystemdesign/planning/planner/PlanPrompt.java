@@ -4,7 +4,6 @@ import com.agenticsystemdesign.planning.plan.Finished;
 import com.agenticsystemdesign.planning.plan.Step;
 import com.agenticsystemdesign.planning.plan.Tool;
 import com.agenticsystemdesign.planning.plan.Tool.Fact;
-import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -96,7 +95,7 @@ public final class PlanPrompt {
      * Asks for what is still to come. The surprise stands last and is quoted in full: placed earlier, the 4B planned
      * for the batch the job names instead of the one that was found out.
      */
-    String newPlan(String request, List<Finished> finished, BigInteger firstNewId) {
+    String newPlan(String request, List<Finished> finished, long firstNewId) {
         Finished last = finished.getLast();
         Step step = last.step();
         String outcome = last.result().outcome();
@@ -106,7 +105,7 @@ public final class PlanPrompt {
                 %s
 
                 Nobody expected this: %s %s ended in %s%s. %s
-                The old plan is dropped. Plan what has to be done now that this is known, with ids from s%s. Use what the steps found out, not what the job assumed."""
+                The old plan is dropped. Plan what has to be done now that this is known, with ids from s%d. Use what the steps found out, not what the job assumed."""
                 .formatted(request, finished.stream().map(done -> "- %s: %s. %s".formatted(done.step().label(),
                                 done.result().outcome(), done.result().text())).collect(Collectors.joining("\n")),
                         step.tool(), step.batch(), outcome,

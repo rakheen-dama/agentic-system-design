@@ -152,6 +152,23 @@ class PlanEdgesTest {
     }
 
     @Test
+    void aStepIdOfMoreThanNineDigitsIsRefused() {
+        String huge = "s" + "9".repeat(1_000_000);
+        for (String id : List.of("s1234567890", huge, "s-1", "S1", "")) {
+            assertThat(problems(List.of(new Step(id, "test_batch", "B-12", List.of(), "NO_NUTS"))))
+                    .as("id of %d characters", id.length()).hasSize(1).first().asString()
+                    .endsWith(": an id is s and a number of at most nine digits, such as s1")
+                    .hasSizeLessThan(100);
+        }
+        // So the next id a job suggests is counted from ids of nine digits at most.
+        model.enqueueReply(label("NOW", "SAFETY"));
+        String id = desk.submit("Nuts in B-12!", List.of(new Step(huge, "test_batch", "B-12", List.of(), "NUTS_FOUND")),
+                null).id();
+        desk.tick();
+        assertThat(desk.find(id).orElseThrow().plans()).as("the supplied plan was refused").isEmpty();
+    }
+
+    @Test
     void aStepIdOfAnyLengthIsCountedPast() {
         // A supplied plan may number its steps as it likes. The new plan's ids start above every one of them.
         List<Step> high = recall("B-12", 999_999);

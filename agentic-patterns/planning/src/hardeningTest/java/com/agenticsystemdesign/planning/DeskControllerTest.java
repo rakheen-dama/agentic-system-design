@@ -37,6 +37,9 @@ class DeskControllerTest {
                 "{\"request\": \"x\", \"plan\": " + twentyOneSteps + "}"}) {
             assertRefused("/jobs", body);
         }
+        String longId = "{\"id\": \"s" + "1".repeat(100) + "\", \"tool\": \"test_batch\", \"batch\": \"B-12\"}";
+        assertRefused("/jobs", "{\"request\": \"x\", \"plan\": [" + longId + "]}");
+        assertRefused("/blind", "{\"plan\": [" + longId + "]}");
         assertRefused("/blind", "{}");
         assertRefused("/blind", "{\"plan\": " + twentyOneSteps + "}");
         assertRefused("/desk/work?ticks=0", "");
