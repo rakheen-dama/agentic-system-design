@@ -27,7 +27,7 @@ class GatewayTest {
             new Retry(3, Duration.ofMillis(1), Duration.ofMillis(2)));
 
     @Test
-    void noCallIsSentThatCouldTakeTheRunPastItsBudgetOrStepCap() {
+    void aCallIsSentOnlyWhenItsWorstCaseFitsTheRun() {
         Run oneCallOfMoney = new Run("money", WORST_CASE, 8);
         gateway.complete(oneCallOfMoney, REQUEST);
         assertRefused(oneCallOfMoney, REQUEST, Limit.BUDGET);

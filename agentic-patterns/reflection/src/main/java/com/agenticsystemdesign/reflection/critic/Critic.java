@@ -3,8 +3,10 @@ package com.agenticsystemdesign.reflection.critic;
 import com.agenticsystemdesign.reflection.brief.Fact;
 import com.agenticsystemdesign.reflection.critic.Review.Answer;
 import com.agenticsystemdesign.reflection.gateway.Message;
+import com.agenticsystemdesign.reflection.gateway.ModelException;
 import com.agenticsystemdesign.reflection.gateway.ModelGateway;
 import com.agenticsystemdesign.reflection.gateway.ModelRequest;
+import com.agenticsystemdesign.reflection.run.LimitException;
 import com.agenticsystemdesign.reflection.run.Run;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +60,14 @@ public class Critic {
         List<Message> again = new ArrayList<>(messages);
         again.add(Message.assistant(reply));
         again.add(Message.user(repairMessage(first)));
-        return first.repairedBy(read(call(run, purpose + "-repair", again, schema), packet));
+        try {
+            return first.repairedBy(read(call(run, purpose + "-repair", again, schema), packet));
+        } catch (LimitException | ModelException e) {
+            if (!first.readable()) {
+                throw e;
+            }
+            return first; // what it proved still counts, and what it didn't prove keeps the run from passing
+        }
     }
 
     private String call(Run run, String purpose, List<Message> messages, JsonNode schema) {

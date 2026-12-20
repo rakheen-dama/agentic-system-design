@@ -52,12 +52,12 @@ and prints how each one ends.
 
 | # | Component | Guarantee | What makes it hold | Test |
 |---|---|---|---|---|
-| 0 | [Model gateway](src/main/java/com/agenticsystemdesign/reflection/gateway) | No call past the run's budget or step cap | A call reserves its worst case before it is sent | [`GatewayTest`](src/test/java/com/agenticsystemdesign/reflection/gateway/GatewayTest.java) |
+| 0 | [Model gateway](src/main/java/com/agenticsystemdesign/reflection/gateway) | Never more calls than the step cap, and no call whose estimated worst case doesn't fit what is left of the budget. The estimate can be too low: then a run ends over its budget by that much, and sends nothing more | A call reserves its estimated worst case before it is sent, and is charged for what the provider reports | [`GatewayTest`](src/test/java/com/agenticsystemdesign/reflection/gateway/GatewayTest.java) |
 | 1 | [Writer](src/main/java/com/agenticsystemdesign/reflection/write/Writer.java) | None about quality. It is told every rule the critic uses | [`Rules`](src/main/java/com/agenticsystemdesign/reflection/write/Rules.java) is one text for writer and reviser | `theCriticReviewsTheNotice...` |
 | 2 | [Code checks](src/main/java/com/agenticsystemdesign/reflection/check/CodeChecks.java) | A missing detail, a number that is in no usable fact, an overlong notice, or a sentence that names a listed unconfirmed subject with no hedge is always found, with no model call | Pure code, run before the critic | `codeFindsWhatIsMissing...` |
 | 3 | [Critic](src/main/java/com/agenticsystemdesign/reflection/critic/Critic.java) | It can't see the request or the writer's conversation, and an answer it can't prove is never an approval | [`ReviewPacket`](src/main/java/com/agenticsystemdesign/reflection/critic/ReviewPacket.java) has no field for them; `PASSED` is computed from sets that hold unproven accusations and missing reviews | `theCriticReviewsTheNotice...`, `aCritiqueThatProvesNothing...` |
 | 4 | [Finding filter](src/main/java/com/agenticsystemdesign/reflection/critic/FindingFilter.java) | Only a finding that quotes this draft and cites a fact of the right kind reaches the reviser | Substring and enum checks in code. They prove the place, not the fault | `onlyAFindingThatQuotes...` |
-| 5 | [Version history](src/main/java/com/agenticsystemdesign/reflection/version/VersionHistory.java) and [order](src/main/java/com/agenticsystemdesign/reflection/version/VersionOrder.java) | The result never fails a code check that the first draft passed | The best is found by walking from version 1, and each move needs a strict subset of known problems | `askingAgain...`, `aFixProvenByCode...`, `whateverTheModelSays...` |
+| 5 | [Version history](src/main/java/com/agenticsystemdesign/reflection/version/VersionHistory.java) and [order](src/main/java/com/agenticsystemdesign/reflection/version/VersionOrder.java) | The result never fails a code check that the first draft passed | The search starts at the best version so far, at first version 1, and each move needs a strict subset of known problems | `askingAgain...`, `aFixProvenByCode...`, `whateverTheModelSays...` |
 | 6 | [Stop rule](src/main/java/com/agenticsystemdesign/reflection/version/StopRule.java) | At most 4 versions and 12 model calls, and every end has a named reason | A bounded `for` loop, and the gateway's step cap behind it | `theOpenLoopAdopts...`, `whateverTheModelSays...` |
 | 7 | [Reviser](src/main/java/com/agenticsystemdesign/reflection/write/Reviser.java) | It never reads the critic's prose or the request | [`RevisionOrder`](src/main/java/com/agenticsystemdesign/reflection/write/RevisionOrder.java) is written by code: fixed sentences, facts, and quotes from this run's own versions | `onlyAFindingThatQuotes...` |
 
@@ -103,12 +103,13 @@ Plumbing: `gateway`, `run` and `web/RunController` are the skeleton that every p
 2. If both fail the same checks, neither is better.
 3. If both pass them all, the same strict-subset test applies to what is open from the critic.
 
-A tie or a trade-off keeps the earlier version. Four consequences are worth a look:
+A tie or a trade-off changes nothing. Four consequences are worth a look:
 
 - **A finding is closed by changing the words it quotes, never by asking again.** If the critic now says OK about the
-  same sentence, the finding stays open.
+  same sentence, the finding stays open. A new comma in it changes nothing either: only the words count.
 - **It applies both ways.** A phrase that the critic notices only in version 2 counts against version 1 if it was there
-  too. So the best is worked out again over all versions after each review, and a version rejected earlier can win.
+  too. So after each review all versions are compared again, starting from the best one so far, and a version rejected
+  earlier can win.
 - **An accusation that can't point at the text picks no winner.** It marks every version alike. What it does is keep the
   run from ending as `PASSED`, so that a person looks.
 - **Code outranks the critic.** A missing time that got fixed isn't vetoed by an opinion.
@@ -119,7 +120,9 @@ of the failures it analysed to a bad fix suggested by the feedback, so this revi
 ## Run it
 
 ```bash
-brew install ollama && ollama serve &
+brew install ollama
+ollama serve                  # leave it running, and use a second terminal for the rest
+
 ollama pull qwen3.5:4b
 
 agentic-patterns/reflection/demo.sh            # both failures, the whole loop, and a critic that is wrong
@@ -201,12 +204,13 @@ about "The next sailing with space leaves at 07:15 on 1 March", which is a fact,
 - **Code checks match literally.** "Forty" passes, and "5.40 pm" for 17:40 fails. A number is checked without its unit:
   "boarding takes 5 minutes" passes on a brief that says "5 March".
 - **The check for suspicions reads words, not meaning.**
-  - It misses a claim made with a word the brief doesn't list ("a transmission failure", "gearboxes"). It
-    happened in 2 of 8 runs of the open loop: "due to an external system outage", where the brief lists "bank" and
+  - It misses a claim made with a word the brief doesn't list ("a transmission failure", "gearboxes"). It happened in 2
+    of 8 runs of the open loop ("an external system outage", "a system outage"), where the brief lists "bank" and
     "provider".
   - It misses one that shares its sentence with any hedge: "The gearbox has failed, so you may travel tomorrow", "The
     suspected gearbox fault is now confirmed", "You cannot pay by card because of a confirmed bank outage".
-    Items of a list without full stops count as one sentence, and "may" is a hedge even in "it broke in May".
+    Items of a list without full stops count as one sentence, and so do a heading with a single line break and the
+    line below it. And "may" is a hedge even in "it broke in May".
   - It wrongly flags hedges that aren't in its list ("we think", "likely", "appears to be") and harmless uses of a
     subject word ("Lunch is available"). That costs a revision, or a person's look.
   - Another domain needs its own subject words and a fresh look at the hedges.
@@ -214,8 +218,8 @@ about "The next sailing with space leaves at 07:15 on 1 March", which is a fact,
   refund is automatic" still has the quoted words. It is rejected, and a person has to look.
 - **The retry after a rejected revision can be the same request again,** when the revision failed the very check it was
   meant to mend. Only the temperature of 0.7 makes the second try differ.
-- **A failed repair call loses the whole review.** If the critic's first reply proved a fault and the call for its
-  repair fails, the report says `NOT_REVIEWED` and doesn't show what the first reply found.
+- **The best version can end on a trade-off with the first draft.** It was better when it won. A fault noticed later can
+  turn up in it and not in the first draft, and it isn't given up for that.
 - **The order doesn't weigh failures.** A notice of 112 words with every detail doesn't replace one that misses three
   details, because it fixes three things and breaks one.
 - **Nobody measured whether this is worth its cost.** Huang et al. ask for a comparison with simply drawing another

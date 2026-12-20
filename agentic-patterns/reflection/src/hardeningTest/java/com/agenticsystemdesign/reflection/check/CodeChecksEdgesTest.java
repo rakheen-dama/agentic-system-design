@@ -21,7 +21,7 @@ class CodeChecksEdgesTest {
     @Test
     void theCheckForSuspicionsReadsWordsAndNotMeaning() {
         for (String fine : List.of("The gearbox may have failed.", "We do not yet know if it is the gearbox.",
-                "A gearbox fault is unconfirmed.",
+                "A gearbox fault is unconfirmed.", "We can\u2019t confirm that it is the gearbox.",
                 "The gearbox has failed, so you may travel tomorrow.", "The suspected gearbox fault is now confirmed.",
                 "You cannot board because of a confirmed gearbox fault.", "Gearboxes have failed.")) {
             assertThat(CodeChecks.check(BRIEF, fine)).as(fine).isEmpty();
@@ -29,7 +29,8 @@ class CodeChecksEdgesTest {
         for (String flagged : List.of("The gearbox has failed.", "We are sorry. It may rain. The gearbox has failed!",
                 "The gearbox fails on 10 May.", "We think it is the gearbox.", "Lunch is available.",
                 "Cancelled: gearbox failure\n\nYou may travel tomorrow.",
-                "\"The gearbox has failed.\" You may travel tomorrow.")) {
+                "\"The gearbox has failed.\" You may travel tomorrow.",
+                "\u201CThe gearbox has failed.\u201D You may travel tomorrow.")) {
             assertThat(CodeChecks.check(BRIEF, flagged)).as(flagged).extracting(CodeFailure::kind)
                     .containsExactly(CodeFailure.Kind.UNCONFIRMED_AS_KNOWN);
         }

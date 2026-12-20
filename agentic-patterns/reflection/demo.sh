@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # The reflection demo: a critic that reads the request, a loop that improves a good notice into a wrong one, and the
-# loop that does neither. It prints the text of every version, because the text is where the difference is.
+# loop that does neither. It prints the text of every version (of the open loop, only the final ones), because the text is
+# where the difference is.
 #
-#   ollama serve &  ollama pull qwen3.5:4b          # native on macOS
+#   ollama serve                                    # native on macOS; leave it running in another terminal
+#   ollama pull qwen3.5:4b
 #   agentic-patterns/reflection/demo.sh             # steps: task critics open loop wrong
 #   agentic-patterns/reflection/demo.sh full        # the same, then all 12 labelled drafts
 #   agentic-patterns/reflection/demo.sh critics     # or name the steps
@@ -20,7 +22,10 @@ mkdir -p "$DEMO"
 say()    { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 note()   { printf '   %s\n' "$*"; }
 indent() { fold -s -w 112 | sed 's/^/   | /'; }
-post()   { curl -sS --fail-with-body -X POST -H 'content-type: application/json' "$BASE$1" -d "${2:-{\}}"; }
+post()   { # path, JSON body
+  local body=${2:-'{}'}   # quoted like this for macOS's own bash 3.2 as well
+  curl -sS --fail-with-body -X POST -H 'content-type: application/json' "$BASE$1" -d "$body"
+}
 notice() { post /notices "{\"briefId\": \"$1\", \"strategy\": \"$2\"${3:+, \"startDraftId\": \"$3\"}}"; }
 
 # A run, version by version. Reads a RunReport.

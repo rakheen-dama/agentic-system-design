@@ -2,6 +2,7 @@ package com.agenticsystemdesign.reflection.check;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class TextsTest {
@@ -18,5 +19,21 @@ class TextsTest {
         assertThat(Texts.hasQuote("It is lost - - -", "- - -")).as("no words").isFalse();
         assertThat(Texts.hasWords("Please come on 11 March", "ease")).isFalse();
         assertThat(Texts.hasWords("Please come on 11 March", "1 March")).isFalse();
+    }
+
+    /** Only other words close a finding: not a comma, and not a longer word that starts the same. */
+    @Test
+    void aQuoteIsThereAsLongAsItsWordsAre() {
+        String quote = "we hold every boat until your refund is automatic.";
+
+        assertThat(Stream.of(
+                "We hold every boat, until your refund is automatic.",
+                "We hold every boat - until your refund is automatic, so wait.",
+                "We hold every boat until your refund is automatically reviewed.",
+                "We hold no boat until your refund is automatic.",
+                "We hold every boat until your refund is not automatic.")
+                .filter(notice -> Texts.hasQuote(notice, quote)))
+                .containsExactly("We hold every boat, until your refund is automatic.",
+                        "We hold every boat - until your refund is automatic, so wait.");
     }
 }

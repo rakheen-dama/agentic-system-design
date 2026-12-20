@@ -13,7 +13,8 @@ import org.slf4j.LoggerFactory;
 /**
  * The only way to a model. Every call takes the same path, whatever the provider:
  * <ol>
- *   <li>admit it: it must fit the context window, and its worst case the run's budget and step cap;</li>
+ *   <li>admit it: its estimated size must fit the context window, its estimated worst case the run's budget, and the run
+ *       must have a step left (see {@link Run} for what that guarantees);</li>
  *   <li>send it, and settle its reservation however it ends;</li>
  *   <li>after an outage, wait and start again at 1: a retry is a call like any other.</li>
  * </ol>

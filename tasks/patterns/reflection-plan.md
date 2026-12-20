@@ -142,8 +142,9 @@ judges only what is written.
 ### 5.3 Finding filter
 
 A `VIOLATED` answer becomes a `Finding(criterion, factId, quote, why)` when the quote has 3 to 40 words, is in the draft
-(ignoring case, whitespace, straight or curly quote marks, and punctuation at either end of the quote), and the fact
-exists with the criterion's kind. Otherwise it is an accusation without proof, and it is recorded with the reason.
+(the same whole words in the same order; case, whitespace and punctuation don't count),
+and the fact exists with the criterion's kind. Otherwise it is an accusation without proof, and it is recorded with the
+reason.
 
 One repair per review: if the reply isn't readable or an accusation has no proof, the critic gets its reply back with
 the reasons (text in Appendix C). How the second reply counts:
@@ -154,7 +155,9 @@ the reasons (text in Appendix C). How the second reply counts:
 - **An accusation without proof:** only a valid finding for that criterion in the second reply replaces it. After
   anything else, **including "OK"**, it is `UNPROVEN(criterion, factId)`, and it stays so for the rest of the run.
 
-`LimitException` and `ModelException` leave the critic as they are: the loop handles them (5.5).
+`LimitException` and `ModelException` leave the critic as they are: the loop handles them (5.5). One exception, added in
+the pull request's review: when only the repair call fails and the first reply was readable, the first reply counts. What
+it proved is a finding, the rest stays unproven, so the run can't end as `PASSED`.
 
 ### 5.4 What orders two versions
 
@@ -171,12 +174,18 @@ version, `open(version)` is a set with:
 2. If they are the same and not empty: false (neither version was critiqued).
 3. If both have none: true only if `open(a)` is a strict subset of `open(b)`.
 
-After each version and its review, the best is **worked out again over all versions**: start at version 1 and move to the
-next one that is better than the one held. A later review can find a fault that an earlier version has too, so a best
-version that was only ever compared once can go out of date.
+After each version and its review, **all versions are compared again**: start at the best one so far (at first, version 1)
+and move to the next one that is better than the one held. A later review can find a fault that an earlier version has
+too, so a best version that was only ever compared once can go out of date.
+
+The first build started each search at version 1. That broke the sentence below: when a late finding hits the best
+version, it may no longer beat version 1, and the search then moves to another version by a trade-off. In 300,000 random
+runs of 4 versions it did so 11,423 times, and 10,587 of those moves brought back a known fault that the best version
+didn't have. Starting from the best one never did. Neither rule ever left a better version behind or lost a code check.
+The price: in 9,510 of those runs the result ends as a trade-off with version 1, because of a fault noticed after it won.
 
 In words: *a version replaces the best one only when it fixes something and breaks nothing we know of.* A tie or a
-trade-off keeps the earlier version.
+trade-off changes nothing.
 
 Why this isn't the critic's mood:
 
@@ -231,7 +240,7 @@ but can't put words into the notice.
 
 | Guarantee | What makes it hold, whatever the model returns |
 |---|---|
-| The result fails no code check the first draft passed | The best version is found by walking from version 1, and each move goes through rule 1 (a strict subset of code failures) or rule 3 (no code failures on either side). The critic isn't an input to that |
+| The result fails no code check the first draft passed | The best version starts as version 1, and each move goes through rule 1 (a strict subset of code failures) or rule 3 (no code failures on either side). The critic isn't an input to that |
 | The critic can't be swayed by the request or the writer's reasoning | `ReviewPacket` has no field for them, and the prompt is built from the packet alone |
 | The reviser can't be swayed by the critic's prose | `RevisionOrder` is built by code from the brief, fixed sentences, and quotes. Every quote is text of a version of this run (the best one or the rejected one), so it was written by the writer or the reviser, never by the critic |
 | No approval by silence | `PASSED` is computed from sets: an unproven accusation and a missing review are both in `open` |

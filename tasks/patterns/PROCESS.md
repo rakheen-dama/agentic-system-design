@@ -19,6 +19,8 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    the user go in the plan with a recommended answer.
 2. **Review.** A fresh agent reviews the plan against the checklist below and ends its report with APPROVED or
    CHANGES REQUIRED. The planner revises until it is approved. No code before that.
+   A reviewer may fix small things in the plan. When they change a guarantee or cut a component, the planner checks those
+   edits before the build: nobody approves their own work.
    The reviewer saves the findings to `$MAIN/.claude/reviews/<slug>-plan.md` (code reviews: `<slug>-code.md`), so the
    planner or builder reads them in full; the report to the coordinator is the verdict and the findings' titles. A sketch
    of concurrent code in a plan gets run in a throwaway script: parallelization's had a race that reading missed.
@@ -38,6 +40,9 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    With thinking on, read the thinking text too: one vague prompt rule had inflated it by about half.
 3. **Build.** A builder works in its own worktree and branch `patterns/<slug>`, and commits as it goes. Deliberate breaks
    run on an exported copy of the commit (`git archive`), so the worktree stays free and nothing needs restoring.
+   `demo.sh` must run the code in the worktree: `down` stops the JVM itself (record the JVM's pid, not a subshell's), and
+   `up` refuses or rebuilds when something already answers on the port. Run it with `/bin/bash`: macOS ships 3.2, where
+   `"${2:-{\}}"` is invalid JSON.
 4. **Code review.** A fresh agent reviews the code against the approved plan. Every finding is assessed; true ones are
    fixed. The reviewer breaks the code on a scratch copy, one guarantee at a time, and reports which breaks no test
    notices: 14 of 20 survived the skeleton's first tests although its builder had seen four tests fail.
@@ -87,7 +92,8 @@ model call:
     "$MAIN/.claude/tools/machine-lock.py" live  -- ./demo.sh         # the whole machine: demos, liveTest, anything timed
 
 Builds run beside a probe; a live run gets the machine to itself. Commands that need the same thing start in the order
-they arrived. Waiting can take longer than a foreground command may run, so start these in the background. Keep a `probe`
+they arrived, except that builds and probes may pass a live run that has waited less than ten minutes. Hold a build slot for five minutes at most, and split mutation and stress runs into several commands: a live run waits
+for every running build, and everything else waits behind it. Waiting can take longer than a foreground command may run, so start these in the background. Keep a `probe`
 under about three minutes and queue at most one at a time: three in a row from one agent held up everyone else. Only a
 module's full demo may hold `live` longer. Builds can slow a probe down, so give its calls a generous timeout.
 Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).

@@ -32,7 +32,7 @@ public final class VersionOrder {
         Set<?> adds = minus(byCode ? version.failures : version.open, byCode ? best.failures : best.open);
         Set<?> fixes = minus(byCode ? best.failures : best.open, byCode ? version.failures : version.open);
         if (adds.isEmpty() && fixes.isEmpty()) {
-            return "no better than version " + bestNumber + ", and a tie keeps the earlier one";
+            return "no better than version " + bestNumber + ", and a tie changes nothing";
         }
         return "compared with version " + bestNumber + " it adds " + adds
                 + (fixes.isEmpty() ? "" : ", which its fix of " + fixes + " doesn't pay for");

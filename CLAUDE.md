@@ -405,10 +405,11 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   `anthropic` adapter unless its lesson needs it.
   - `reflection`: passenger notices for a fictional ferry company, drafted, checked by code, criticised in a clean
     context and revised; the best version is kept. App on 127.0.0.1:8094, no infra. Main code 2.4k lines; tests: 13 core,
-    24 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`):
+    29 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`):
     - As a critic the 4B quotes verbatim but is mostly wrong on text it wrote itself (10 findings, 1 right); a plain code
       check found 4 of the 5 faults that were mended. Its false findings delete honest, hedged sentences.
-    - A critic that shares the writer's conversation reviews the request, not the draft.
+    - A critic that shares the writer's conversation can review the request instead of the draft: no usable finding in
+      five wordings of one faulty sentence (clean critic: 5 of 5). On other drafts it did find faults.
     - "Improve it" five times ended wrong in 6 of 8 runs, in different words: show such a step several times.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.

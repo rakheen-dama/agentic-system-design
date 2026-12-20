@@ -32,11 +32,12 @@ public final class VersionHistory {
     }
 
     /**
-     * From the first draft, moves on only to a better version. Worked out over all versions each time: the newest
-     * review may have found a fault that the best one shares, and a version that lost before can win now.
+     * From the best version so far, moves on only to a better one: giving it up for a trade-off could bring back a
+     * fault it had mended. Looks at all versions each time: the newest review may have found a fault that the best one
+     * shares, and a version that lost before can win now.
      */
     private Version findBest() {
-        Version held = versions.getFirst();
+        Version held = best == null ? versions.getFirst() : best;
         for (Version next : versions) {
             if (VersionOrder.better(standing(next), standing(held))) {
                 held = next;
@@ -76,9 +77,9 @@ public final class VersionHistory {
         return best;
     }
 
-    /** The last version, if it was a revision that got the run no further. */
+    /** The last version, if it isn't the best one. Its review can still have made an earlier version the best. */
     public Optional<Version> rejected() {
-        return revisionsWithoutProgress > 0 ? Optional.of(versions.getLast()) : Optional.empty();
+        return Optional.of(versions.getLast()).filter(newest -> newest != best);
     }
 
     /** How many revisions in a row left the best version unchanged. */

@@ -59,6 +59,14 @@ class RunTest {
         }
     }
 
+    /** Among this many ids of eight hexadecimal digits, about ten pairs are equal. */
+    @Test
+    void noTwoRunsShareAnId() {
+        Runs runs = new Runs(0.02, 8);
+
+        assertThat(IntStream.range(0, 300_000).mapToObj(i -> runs.start().id()).distinct()).hasSize(300_000);
+    }
+
     @Test
     void aBadLimitIsRefusedAndAHigherOneIsCapped() {
         Runs runs = new Runs(0.02, 8);

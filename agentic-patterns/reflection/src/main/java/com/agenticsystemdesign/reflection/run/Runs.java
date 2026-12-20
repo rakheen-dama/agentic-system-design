@@ -39,7 +39,7 @@ public final class Runs {
         double budget = budgetUsd == null ? this.budgetUsd
                 : Math.min(Run.positive("budgetUsd", budgetUsd), this.budgetUsd);
         int steps = maxSteps == null ? this.maxSteps : Math.min(Run.positive("maxSteps", maxSteps), this.maxSteps);
-        Run run = new Run("run-" + UUID.randomUUID().toString().substring(0, 8), budget, steps);
+        Run run = new Run("run-" + UUID.randomUUID(), budget, steps);
         synchronized (recent) {
             recent.put(run.id(), run);
         }

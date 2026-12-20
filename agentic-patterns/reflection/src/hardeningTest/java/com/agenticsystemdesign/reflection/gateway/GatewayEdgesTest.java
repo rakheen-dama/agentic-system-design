@@ -49,6 +49,35 @@ class GatewayEdgesTest {
                         e -> assertThat(e.limit()).isEqualTo(LimitException.Limit.CONTEXT));
     }
 
+    @Test
+    void aReservationCoversAPromptServedFromACacheThatCostsMore() {
+        Price dearCache = new Price(1, 1, 2);
+
+        assertThat(dearCache.worstCase(100, 10))
+                .isGreaterThanOrEqualTo(dearCache.cost(new ModelResponse.Usage(100, 10, 100, 0)));
+    }
+
+    /** The estimate can be wrong. Then one call can end over the budget, but it is charged in full and is the last. */
+    @Test
+    void aCallThatReadMoreThanEstimatedIsChargedInFullAndNothingIsSentAfterIt() {
+        ScriptedModel readsMore = new ScriptedModel() {
+            @Override
+            public ModelResponse complete(ModelRequest request) {
+                ModelResponse reply = super.complete(request);
+                return new ModelResponse("scripted", "Hi", "", List.of(), reply.finishReason(),
+                        new ModelResponse.Usage(10_000, 100, 0, 0), 0, -1, 0);
+            }
+        };
+        Run tight = new Run("tight", WORST_CASE, 8);
+
+        double costUsd = gateway(readsMore).complete(tight, REQUEST).costUsd();
+
+        assertThat(costUsd).isEqualTo(PRICE.worstCase(10_000, 100)).isGreaterThan(WORST_CASE);
+        assertThat(tight.totals()).isEqualTo(new Run.Totals(1, costUsd, 0, WORST_CASE, 8));
+        assertThatThrownBy(() -> gateway(readsMore).complete(tight, REQUEST)).isInstanceOf(LimitException.class);
+        assertThat(readsMore.received()).hasSize(1);
+    }
+
     /** The chat template adds far more than we send once there are tools. Recorded: qwen3.5:4b, 2026-12-20. */
     @Test
     void theEstimateCoversWhatTheChatTemplateAddsForTools() {

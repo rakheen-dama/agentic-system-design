@@ -29,6 +29,8 @@ class VersionHistoryTest {
 
         assertThat(history.best().number()).isEqualTo(2);
         assertThat(history.revisionsWithoutProgress()).as("the best version changed").isZero();
+        assertThat(history.rejected()).as("the newest lost all the same, and the reviser should know why")
+                .hasValueSatisfying(v -> assertThat(v.number()).isEqualTo(3));
 
         // An accusation that points at no text marks all versions alike, so version 2 still wins for what it fixed.
         VersionHistory doubted = new VersionHistory();
@@ -36,6 +38,23 @@ class VersionHistoryTest {
         doubted.add("Some boats run.", Set.of(), new Review(true, List.of(), List.of(),
                 List.of(new Review.Unproven(Criterion.OVERPROMISED, "F3", "no quote"))));
         assertThat(doubted.best().number()).isEqualTo(2);
+    }
+
+    @Test
+    void theBestVersionIsNeverGivenUpForATradeOff() {
+        VersionHistory history = new VersionHistory();
+        history.add("All boats run. Refunds are automatic.", Set.of(),
+                review(Criterion.CONTRADICTED, "F1", "all boats run"));
+        history.add("All boats run. We hold every boat.", Set.of(),
+                review(Criterion.CONTRADICTED, "F1", "all boats run"));
+        history.add("Refunds are automatic.", Set.of(), review(Criterion.CONTRADICTED, "F2", "refunds are automatic"));
+        assertThat(history.best().number()).as("version 1 has both faults, version 2 only the first").isEqualTo(2);
+
+        // Version 4's only fault is one that version 2 shares. Version 2 no longer beats version 1, but version 3 does,
+        // and it says the very thing that version 2 had removed.
+        history.add("We hold every boat.", Set.of(), review(Criterion.CONTRADICTED, "F3", "we hold every boat"));
+
+        assertThat(history.best().number()).isEqualTo(4);
     }
 
     @Test

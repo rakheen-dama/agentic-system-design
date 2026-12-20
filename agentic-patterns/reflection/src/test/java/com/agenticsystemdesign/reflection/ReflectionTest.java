@@ -232,7 +232,7 @@ class ReflectionTest {
         Harness second = new Harness();
         String accused = critique(violated("F5", "your refund is automatic"), violated("F1", ""));
         RunReport report = second.reflect("skerra-gearbox", draft("skerra-refund"),
-                accused, critique(ok(), violated("F1", "")), // it can't prove one, and takes back the one it proved
+                accused, critique(violated("F5", ""), violated("F1", "")), // it has proved one, and never the other
                 draft("skerra-good-plain"), OK); // and then it says that all is well
 
         assertThat(second.shown(1)).contains("- CONTRADICTED: VIOLATED, but the quote is empty");
@@ -304,6 +304,25 @@ class ReflectionTest {
         assertThat(failed.status()).isEqualTo(Status.NEEDS_A_PERSON);
         assertThat(failed.open()).containsExactly("NOT_REVIEWED");
         assertThat(failed.text()).isEqualTo(SPRING_GOOD);
+
+        // The call that asks the critic to repair its reply fails: what the first reply proved isn't lost.
+        for (boolean outage : new boolean[] {true, false}) {
+            Harness cutOff = new Harness();
+            cutOff.model.enqueueReply(critique(violated("F5", "your refund is automatic"), violated("F1", "")))
+                    .respondWith(request -> {
+                        throw new ModelException(ModelException.Kind.REJECTED, "gone", null);
+                    });
+            RunReport kept = cutOff.loop.run(new Run("cut off", 0.05, outage ? 12 : 1), brief("skerra-gearbox"),
+                    draft("skerra-refund"));
+            assertThat(kept.stopReason()).isEqualTo(outage ? StopReason.MODEL_FAILED : StopReason.LIMIT);
+            assertThat(kept.open()).containsExactly("OVERPROMISED(F5)", "UNPROVEN CONTRADICTED(F1)");
+        }
+
+        Harness unread = new Harness();
+        unread.model.enqueueReply("hm").enqueueFailure(new ModelException(ModelException.Kind.REJECTED, "gone", null));
+        RunReport nothing = unread.reflect("spring-timetable", SPRING_GOOD);
+        assertThat(nothing.stopReason()).as("there is no first reply to keep").isEqualTo(StopReason.MODEL_FAILED);
+        assertThat(nothing.open()).containsExactly("NOT_REVIEWED");
 
         // A run whose limit ends at the reviser's call, then one that ends at the critic's, keep what they have.
         for (int steps : new int[] {1, 2}) {

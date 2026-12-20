@@ -40,7 +40,7 @@ public record Review(boolean readable, List<Answer> answers, List<Finding> findi
 
     /**
      * This review together with the critic's second reply. What either of them proved counts. An accusation without
-     * proof goes away only when the second reply proves one for the same criterion. "OK" doesn't do it: taking an
+     * proof goes away only when one of the replies proves one for the same criterion. "OK" doesn't do it: taking an
      * accusation back isn't an approval.
      */
     Review repairedBy(Review second) {
@@ -52,7 +52,7 @@ public record Review(boolean readable, List<Answer> answers, List<Finding> findi
         List<Unproven> still = new ArrayList<>(unproven);
         second.unproven.stream().filter(u -> unproven.stream().noneMatch(a -> a.criterion() == u.criterion()))
                 .forEach(still::add);
-        still.removeIf(u -> second.findings.stream().anyMatch(f -> f.criterion() == u.criterion()));
+        still.removeIf(u -> proven.stream().anyMatch(f -> f.criterion() == u.criterion()));
         return new Review(true, answers, proven, still);
     }
 }

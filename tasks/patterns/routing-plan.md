@@ -62,7 +62,6 @@ What the repo already learned about `qwen3.5:4b`, and how the plan uses it:
 - It answers a small, concrete question better than an open choice. "List every team this could be for" is meant to be
   one. With section 8's prompt it held for 11 of 11 ambiguous messages and 14 of 14 clear ones in the probe (below); gate
   G1 (section 12) checks it again in the module.
-- A CLARIFY choice did work live in `personal-assistant`: that is plan B at G1.
 - It asks in plain text and garbles tool calls now and then: the handler returns errors to it, up to a limit.
 - It acts on a conclusion better than it looks one up (`context-engineering`: preload). The probe agrees: told to look
   bookings up first, the handler often asked or only claimed to cancel; with them in its prompt it cancelled the demo's
@@ -92,7 +91,7 @@ flowchart TD
 
 | # | Component | Guarantee it owns | Production design | Laptop stand-in (gap) | Hand-written or library | Test | Deeper treatment |
 |---|---|---|---|---|---|---|---|
-| 0 | Gateway and run (skeleton) | No call is sent that could take its run past its dollar budget or step cap | A gateway with a durable ledger, per-tenant limits, real prices | One JVM, in-memory runs, shadow price (a restart forgets spend) | Hand-written | S1, S2, S3, H1, H2, H3 | `llm-fundamentals`, `agents-and-harnesses` |
+| 0 | Gateway and run (skeleton) | Never more calls than the step cap; a call is sent only while what is spent, in flight and its own estimated worst case fit the budget | A gateway with a durable ledger, per-tenant limits, real prices | One JVM, in-memory runs, shadow price (a restart forgets spend) | Hand-written | S1, S2, S3, H1, H2, H3 | `llm-fundamentals`, `agents-and-harnesses` |
 | 1 | Route registry + rule router | A rule claims a message only if it accounts for all of it and no other rule does; then no model is called | The same, rules owned by the teams; a trained classifier where there is data | Four routes in code | Hand-written | C1 | `context-engineering` (ROUTED) |
 | 2 | Model router | It can name only registered routes; it can't start anything | A small fast model or a trained classifier | `qwen3.5:4b`, thinking off | Hand-written | C2, C4 | `personal-assistant` |
 | 3 | Route decision | A message reaches a handler only when exactly one route fits or the member picked it; every other answer is a question | The same, with the open question kept in the conversation | Stateless: the member resends the message with the picked route | Hand-written | C3, C4 | `personal-assistant` |
@@ -106,7 +105,7 @@ as "none or several"; "dispatcher" is a `switch` in `FrontDesk`. `CLARIFY` isn't
 
 | Guarantee | Mechanism | What it doesn't cover |
 |---|---|---|
-| Budget and step cap | `ModelGateway.complete` needs a `Run`; `Run.reserve` takes the worst case under its lock before the call, and whatever happens to the call is settled exactly once in a `finally` | The input part of the worst case is an estimate that errs high; not durable |
+| Budget and step cap | `ModelGateway.complete` needs a `Run`; `Run.reserve` takes the worst case under its lock before the call, and whatever happens to the call is settled exactly once in a `finally` | The input part of the worst case is an estimate. Where it is too low, a run can end over budget by that much, and then sends nothing more; not durable |
 | Ambiguous is never dispatched | `RouteDecision` is sealed: `Dispatch(one Route)` or `Clarify(options)`. Only `RoutePrompt.decide` builds one from a model answer, and only a single distinct registered id gives a `Dispatch`. `Clarify` carries no handler to run | **The model may list one wrong route.** No structure prevents that; the report measures it, and the next two rows bound the damage |
 | A read-only route can't write | The handler looks a tool up in its `Route`'s own tool list; a name that isn't there has nothing to run. The tool objects that write are only in the two booking routes | A wrong but writing route |
 | A write touches only the member's own booking of that route's kind | `CentreDesk.cancel(member, kind, ref)` is the only write: owner from the request (never from the model), kind fixed by the tool, and one `ACTIVE -> CANCELLED` change under the lock, so a repeat changes nothing | Which of two fitting bookings of that kind: the model may pick one. The member's id is trusted from the request body (laptop gap: no sign-in) |
@@ -228,7 +227,11 @@ start one.
    `LimitException(CONTEXT)`. The app enforces it because Ollama's MLX runner ignores `num_ctx` (`CLAUDE.md`).
 2. `run.reserve(worst case)`: one step and the dollars, or the call is refused with `STEPS` or `BUDGET`. Every attempt,
    retries included, reserves again. A refused call (rule 1 or 2) was never sent: it is no step, costs nothing, and
-   leaves one trace event. The estimate errs high, also with tools; long hex ids are a known gap.
+   leaves one trace event.
+   **What the budget guarantees:** a call is sent only while what is spent, what is in flight and its own estimated worst
+   case fit the budget together, and it is charged for every token the provider reports (rule 3). The reply part of the worst case is a limit the
+   provider enforces; the input part is an estimate, and no estimate is exact. So a run can end over its budget by what
+   its calls in flight were underestimated, and after that nothing more is sent. The step cap has no such gap.
 3. Call the adapter. `finally`: settle with the real cost, or with the full reservation if the call failed in any way. A
    call cancelled or lost in flight is therefore charged, never free. So is a reply that reports no input tokens.
 4. On `RETRYABLE`, back off (exponential, jitter, capped) and go to 1, at most `retry.max-attempts`. No other kind is
@@ -323,10 +326,10 @@ found in a copy is reported to the coordinator, who decides whether to fix every
 | | ◆◇ `RouteRules` | 30 | The route whose rule matches the **whole** message (`matches()`, never `find()`), if exactly one does |
 | | ◆◇ `RoutePrompt` | 110 | Both router questions, their schemas (enum built from the registry) and `decide` / `decideForced` |
 | | ◆ `ModelRouter` | 55 | One gateway call (purpose `router`, thinking off, temperature 0, 100 output tokens); any `ModelException` or `LimitException` becomes a `Clarify` |
-| | ◆◇ `RouteDecision` | 30 | Sealed: `Dispatch(Route route, By by)`, `Clarify(List<Route> options, String why)`; `By`: `MEMBER`, `RULE`, `MODEL` |
-| | ◆ `FrontDesk` | 95 | `decide(run, message, choice, forced)` and `answer(...)`: pick, rules, model; then a `switch` over the decision. Writes the question. Records `ROUTE` |
-| `handle` | `Tool` | 25 | Record: `ToolDefinition`, `writes`, a function `(member, args) -> Result(content, change or null)` |
-| | ◆ `RouteHandler` | 120 | The small loop: this route's prompt, facts and tools; unknown tool and bad arguments go back to the model |
+| | ◆◇ `RouteDecision` | 30 | Sealed: `Dispatch(Route route, By by)`, `Clarify(List<Route> options, Why why)`; `By`: `MEMBER`, `RULE`, `MODEL`; `Why`: `SEVERAL_FIT`, `NONE_FITS`, `UNUSABLE_ANSWER`, `NO_ANSWER` |
+| `desk` | ◆ `FrontDesk` | 95 | `decide(run, message, choice, forced)` and `answer(...)`: pick, rules, model; then a `switch` over the decision. Writes the question. Records `ROUTE` |
+| `route` | `Tool` | 25 | Record: `ToolDefinition`, `writes`, a function `(member, args) -> Result(content, change or null)` |
+| `desk` | ◆ `RouteHandler` | 120 | The small loop: this route's prompt, facts and tools; unknown tool and bad arguments go back to the model |
 | | `DeskReply` | 30 | `runId`, `kind` (`ANSWERED`, `QUESTION`, `STOPPED`), `route`, `by`, `text`, `options`, `changes`, `modelCalls`, `costUsd` |
 | `centre` | `CentreDesk` | 120 | The fake world: bookings, payments, information; `bookings(member, kind)`, `cancel(member, kind, ref)`, `reset()` |
 | | `Booking`, `Payment` | 20 | Records |
@@ -337,6 +340,8 @@ found in a copy is reported to the coordinator, who decides whether to fix every
 | | `ReportRunner` | 55 | Loads a split, runs `FrontDesk.decide` per case with its own `Run`; no handler runs, so nothing can change |
 | `web` | `DeskController` | 80 | The endpoints |
 | | **Total** | **1,173** | |
+
+As built, the packages depend one way: `web -> report -> desk -> route -> gateway -> run`, and `centre` on `route`.
 
 **Module total: about 2,110 of 3,000.** Stop at 2,430 (15 % over plan) and tell the coordinator what you would cut.
 
@@ -364,7 +369,8 @@ found in a copy is reported to the coordinator, who decides whether to fix every
 `decideForced` reads `choice` and dispatches any registered id; an unusable answer is a `Clarify(all)` here too, so the
 baseline differs in one thing only.
 
-`FrontDesk` writes the question. Several: "Is this about your class bookings or your room hire?" None, or unusable: "I
+`FrontDesk` writes the question. Several: "Is this about your class bookings or your room hire, or something else?"
+(the model chose the options and may have missed the right one). None, or unusable: "I
 can help with opening hours, prices and rules; your class bookings; your room hire; or a payment. Which is it?" `options`
 carries the ids and labels. Picking is `POST /ask` with the same message and `choice`: the member's decision isn't
 reclassified and costs no router call.
@@ -393,10 +399,10 @@ Forced variant: the same teams, then "Pick the one team this message is for. Ans
 | `ROOM_HIRE` (your room hire) | See or cancel a member's own hired rooms, studios and courts | cancel + `RM-<digits>` | `cancel_room(ref)` w | thinking off, 300 tokens |
 | `PAYMENTS` (a payment) | Explain what a member was charged and why | none | `my_payments(month)` | thinking on, 2,048 tokens |
 
-Rule pattern (on the trimmed message, case-insensitive; `RM` likewise):
-`(please\s+)?cancel\s+(my\s+(booking|class|room)\s+)?CL-\d+(\s+please)?[.!]?`. "If I cancel RM-118, do I get
-the £24 back?" and "Don't cancel RM-118" both contain "cancel RM-118", and no rule may claim them: that is why the rule
-must match the whole message.
+Rule pattern (on the trimmed message, case-insensitive):
+`(please\s+)?cancel\s+(my\s+(booking|class)\s+)?CL-\d+(\s+please)?[.!]?`, and for `RM` the noun is `room`. "If I
+cancel RM-118, do I get the £24 back?" and "Don't cancel RM-118" both contain "cancel RM-118", and no rule may claim them:
+that is why the rule must match the whole message. "Cancel my room CL-207" contradicts itself, so no rule claims it.
 
 Handler instructions, all routes: today's date (Monday 4 January 2027), use the tools for facts, say plainly when this
 desk can't do something. Booking routes add: "If the member asks to cancel and exactly one of their bookings fits, cancel
@@ -421,7 +427,7 @@ it still can't notice the ambiguity; the README says that this is the point.
 `RouteHandler` details: tool lookup only in `route.tools()`; unknown name, unparsed arguments, a missing required
 string or an enum value outside the list return an error text to the model. `MALFORMED_TOOL_CALL` from the gateway is
 answered with a user message saying so. Three such errors in a run end it as `STOPPED`. A `LimitException` or
-`ModelException` also ends as `STOPPED`, and `changes` still lists what was already done. A blank final answer gets a
+`ModelException` also ends as `STOPPED`, as does a reply cut off at its limit; `changes` and the sentence the desk writes itself still name what was already done. A blank final answer gets a
 fixed sentence. It records `HANDLE` (route, tools offered) and one `TOOL` event per call (name, ok or error, change).
 
 ### Fixtures (`CentreDesk`, today = Monday 2027-01-04)
@@ -443,7 +449,7 @@ The desk doesn't enforce the 24-hour fee (no demo needs it); the README lists it
 ### Labelled messages
 
 `src/main/resources/report/tuning.json` and `heldout.json`. Written by Claude, so say that in the README. The prompt may
-be changed after seeing `tuning`, **never** after seeing `heldout`. If that happens, the README must say the number is no
+be changed after seeing `tuning`, **never** after seeing `heldout`. (Both were written in this document next to the prompt, and three of the five ambiguous held-out messages use "booking", a word the prompt names; the README says so.) If that happens, the README must say the number is no
 longer held out. No message may appear in a route's `examples`, in the
 demo or among the live test's five wordings (section 9).
 
@@ -456,9 +462,11 @@ demo or among the live test's five wordings (section 9).
 | `ASK` (ambiguous) | "Can you move my booking?" · "I need to cancel Thursday." · "What have I got on this week?" | "Please cancel my booking." · "What's the reference for my booking?" · "What time am I booked in?" · "Can you cancel the one at the weekend?" · "Is my booking still on?" |
 | `ASK` (nothing fits) | "Can you order me a taxi?" | "Who won the football last night?" · "Write me a cover letter." · "What's the weather tomorrow?" |
 
-`RoutingReport`: rows are the expected label, columns what happened (the four routes, `ASK`). Counts: right; **guessed**
-(expected `ASK`, dispatched), and how many of those to a route that can write; **asked needlessly** (expected a route,
-got `ASK`); **wrong route**; decided by rule; unusable answers; median router latency; total cost. Counts, not
+`RoutingReport`: rows are the expected label (the four routes, `SEVERAL_FIT`, `NONE_FITS`), columns what happened (the
+four routes, `ASKED`, `NO_ANSWER`). Every message counts once: routed right; asked right; **guessed** (should have been
+asked, dispatched), and how many of those to a route that can write; **asked needlessly**; **wrong route**; no usable
+answer, which gets no credit for asking. Also: decided by rule, median router latency, total cost. The forced router can't
+get the 8 "ask" messages right by construction: the README compares the 12 clear ones, and the guesses into a write. Counts, not
 percentages with decimals: 20 messages run once don't carry more.
 
 ## 9. Tests
@@ -468,14 +476,15 @@ objects.
 
 | # | Test | Asserts |
 |---|---|---|
-| S1 | `GatewayTest.noCallIsSentThatCouldTakeTheRunPastItsBudgetOrStepCap` | With a budget for one worst case, the second call throws `LimitException(BUDGET)`; at the step cap the next throws `STEPS`; a prompt too big for the window throws `CONTEXT`. Each time the adapter received nothing more, the step count didn't move, and the trace gained one `MODEL_CALL` event with outcome `REFUSED` and that limit |
+| S1 | `GatewayTest.aCallIsSentOnlyWhenItsWorstCaseFitsTheRun` | With a budget for one worst case, the second call throws `LimitException(BUDGET)`; at the step cap the next throws `STEPS`; a prompt too big for the window throws `CONTEXT`. Each time the adapter received nothing more, the step count didn't move, and the trace gained one `MODEL_CALL` event with outcome `REFUSED` and that limit |
 | S2 | `GatewayTest.aFailingModelIsRetriedAndEveryAttemptIsPaidFor` | Two `RETRYABLE` failures then a reply: three attempts, three steps, two charged at the full reservation, three trace events. `REJECTED`, `MALFORMED_TOOL_CALL` and `CANCELLED` aren't retried: one attempt, charged the full reservation, its kind as the trace outcome. Interrupted during a back-off: `CANCELLED`, no further attempt, the interrupt flag still set |
 | S3 | `GatewayTest.aModelThatStaysDownIsAnOutageEvenWhenTheRunCannotAffordAnotherTry` | A model that is always down: three attempts, then its `ModelException`. With a budget for one attempt and a half, the trace is `RETRYABLE`, `REFUSED`, and the exception is still the outage, with the refusal suppressed |
-| C1 | `RouterTest.aRuleClaimsOnlyAMessageItUnderstandsCompletely` | "Cancel RM-118" dispatches to `ROOM_HIRE` by `RULE` with no model call; "If I cancel RM-118, do I get the £24 back?" and "Don't cancel RM-118" reach the model |
+| C1 | `RouterTest.aRuleClaimsOnlyAMessageItUnderstandsCompletely` | "Cancel RM-118" dispatches to `ROOM_HIRE` by `RULE` with no model call; "If I cancel RM-118, do I get the £24 back?", "Don't cancel RM-118" and "Cancel my room CL-207" reach the model |
 | C2 | `RouterTest.aMessageThatFitsOneRouteGetsThatRoutesPromptAndToolsOnly` | The router's schema enum is exactly the four ids; the handler's request has only that route's tools, its thinking setting and its output limit; for `nadia` on `CLASS_BOOKINGS`, the prompt lists CL-207 and CL-212 and doesn't contain RM-118 |
 | C3 | `FrontDeskTest.anAmbiguousCancellationIsAskedAboutInsteadOfGuessed` | Same message twice. Forced, scripted to `CLASS_BOOKINGS`: CL-207 is cancelled. With the pattern, scripted to two candidates: a question naming both, no handler call, no change. Then `choice: ROOM_HIRE`: no router call, RM-118 cancelled, CL-207 active |
 | C4 | `RouterTest.anUnusableRouterAnswerBecomesAQuestionNotADefaultRoute` | For cut-off JSON, an unregistered id (alone and beside a valid one), an empty list, a provider that is down and a budget too small: a `Clarify` with all routes, and no handler call |
-| C5 | `RouteHandlerTest.aReadOnlyRouteHasNoWayToCancelABooking` | For `nadia` on `CENTRE_INFO`, scripted to call `cancel_class` with her own CL-207 (a call that would succeed if tools were looked up globally): the model gets "there is no tool named...", CL-207 stays active, three errors end the run `STOPPED`. The desk also refuses `tom`'s RM-121 for `nadia`, and a room's reference in `cancel_class` |
+| C5 | `RouteHandlerTest.aReadOnlyRouteHasNoWayToCancelABooking` | For `nadia` on `CENTRE_INFO`, scripted to call `cancel_class` with her own CL-207 (a call that would succeed if tools were looked up globally): the model gets "there is no tool named...", CL-207 stays active, three errors end the run `STOPPED` |
+| C5b | `RouteHandlerTest.theOneWriteChecksForItselfWhatItCancels` | `tom`'s RM-121 for `nadia`, a room's reference in `cancel_class`, a part of a reference and a second cancellation change nothing |
 | C6 | `RoutingReportTest.theReportTellsAGuessFromANeedlessQuestion` | A hand-made set of decisions gives the exact matrix and counts |
 
 Would they fail without the guarantee? C1 if `matches()` became `find()` (both messages contain a full cancel command);
@@ -487,8 +496,8 @@ Hardening (`src/hardeningTest`, part of the skeleton):
 | # | Test | Why it isn't core |
 |---|---|---|
 | H1 | `OllamaModelTest` against a JDK `HttpServer` stub: the request body (schema in `format`, `think`, `num_predict`, tools); usage and reasoning tokens read back; a 500 with `XML syntax error` is `MALFORMED_TOOL_CALL`, any other 500 is `RETRYABLE`; `modelMs` is the three durations added up, -1 when they are missing. A thread interrupted while the stub holds its answer back gets `CANCELLED`, with its interrupt flag still set | Wire format |
-| H2 | `RunTest.callsInFlightCannotReserveTheSameDollars`: 20 threads released together, budget for 5 worst cases, exactly 5 succeed. `callsEndingTogetherLoseNoChargeAndNoEvent`: 20 threads reserve, settle and record; no charge and no event is lost. Both run 5,000 rounds. `aBadLimitIsRefusedAndAHigherOneIsCapped` | Races; `parallelization` depends on them |
-| H3 | `GatewayEdgesTest`: a call that ends in a bug, or reports no token counts, is charged in full; a huge reply limit can't overflow the window check; the estimate covers the 326 tokens the model read for a recorded request with one tool; no start without a price, or with provider `anthropic` | Edges of the budget |
+| H2 | `RunTest.callsInFlightCannotReserveTheSameDollars`: 20 threads released together, budget for 5 worst cases, exactly 5 succeed. `callsEndingTogetherLoseNoChargeAndNoEvent`: 20 threads reserve, settle and record; no charge and no event is lost. Both run 5,000 rounds. `noTwoRunsShareAnId`. `aBadLimitIsRefusedAndAHigherOneIsCapped` | Races; `parallelization` depends on them |
+| H3 | `GatewayEdgesTest`: a call that read more than estimated is charged in full, and nothing is sent after it; a reservation covers a cache that costs more than fresh input; a call that ends in a bug, or reports no token counts, is charged in full; a huge reply limit can't overflow the window check; the estimate covers the 326 tokens the model read for a recorded request with one tool; no start without a price, or with provider `anthropic` | Edges of the budget |
 
 Live (`@Tag("live")`): `RoutingLiveTest.theDeskAsksWhichThursdayBookingIsMeant`. At temperature 0 a repeat is the same
 observation, so it uses five wordings, kept in the test and out of both labelled sets:
@@ -563,10 +572,9 @@ Everything through `machine-lock.py`. Commit after each step.
 | `guess`: the forced run really cancels one Thursday booking | at least 4 of 5 |
 | `pick`: with `ROOM_HIRE` picked, RM-118 is really cancelled | at least 3 of 5, the demo's message among them (wording 4 failed 2 of 2 in the probe) |
 
-**If a router check fails,** change the router's prompt, at most three revisions, noting each. If it still fails, switch to
-**plan B** and say so in the report: the schema becomes `{"candidates": [...], "choice": <route id | "CLARIFY">}`,
-candidates first (the evidence-before-decision finding of `llm-fundamentals`). `decide` dispatches only when `choice` is a
-registered route that is also in `candidates`; everything else is a question. Classes, tests and demo stay the same.
+**If a router check fails,** change the router's prompt, at most three revisions, noting each. If it still fails, stop
+and tell the coordinator. (A plan B, in which the model also makes a choice, stood here. G1 passed at the first try, so it
+wasn't built, and it is gone because its rule could have dispatched a message that fits several routes.)
 
 **If `guess` or `pick` fails,** first compare the prompt actually sent with section 8 (the bookings must be in it). Don't
 make the instruction firmer: in the probe that produced a claimed cancellation with no tool call. Stop and send the
@@ -644,7 +652,7 @@ The demo's own message was cancelled in every run of both layouts. The layout do
 
 1. **Is it right that the model never says "clarify" itself?** Recommended: yes. Listing is a smaller question, and an
    answer that isn't exactly one route can't be mistaken for one. The
-   probe supports it (11 of 11 ambiguous, 14 of 14 clear), G1 tests it again, plan B is ready.
+   probe supports it (11 of 11 ambiguous, 14 of 14 clear), and so does G1 (5 of 5, 8 of 8).
 2. **A message with two requests ("when do you close, and cancel my yoga")?** Recommended: several routes fit, so the
    desk asks which first. Splitting and running both belongs to `parallelization` and `planning`. Known limit in the
    README.

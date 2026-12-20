@@ -18,12 +18,15 @@ public final class Texts {
     }
 
     /**
-     * Whether {@code text} has the quoted words, next to each other and in that order. Punctuation around the quote
-     * isn't part of it: the critic ends a quote with a full stop where the text goes on with a comma.
+     * Whether {@code text} has the quoted words, whole, next to each other and in that order. Punctuation counts
+     * nowhere: the critic ends a quote with a full stop of its own, and a new comma mends nothing.
      */
     public static boolean hasQuote(String text, String quote) {
-        String words = normalise(quote).replaceAll("(?U)^\\W+|\\W+$", "");
-        return !words.isEmpty() && normalise(text).contains(words);
+        return wordsOnly(text).contains(wordsOnly(quote));
+    }
+
+    private static String wordsOnly(String text) {
+        return " " + normalise(text).replaceAll("(?U)\\W+", " ").strip() + " ";
     }
 
     /** Whether {@code text} has the phrase as whole words: "ease" isn't in "please", nor "1 March" in "11 March". */

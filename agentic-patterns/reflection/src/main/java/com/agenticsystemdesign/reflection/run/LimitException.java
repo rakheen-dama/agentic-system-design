@@ -6,7 +6,7 @@ public class LimitException extends RuntimeException {
     public enum Limit {
         /** The run has made every model call it may make. */
         STEPS,
-        /** The call could take the run past its dollar budget. */
+        /** The call's estimated worst case doesn't fit what is left of the run's dollar budget. */
         BUDGET,
         /** The input plus the room for the reply doesn't fit the model's context window. */
         CONTEXT

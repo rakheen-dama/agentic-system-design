@@ -2,8 +2,9 @@ package com.agenticsystemdesign.reflection.gateway;
 
 /**
  * A quick token count for decisions made before a call: does it fit, and what could it cost? It errs high on purpose,
- * because counting too few overflows a window or a budget. Built and measured in llm-fundamentals. Known gap: long hex
- * ids, where it counted 71 tokens and the model read 83.
+ * because counting too few overflows a window or a budget. Built and measured in llm-fundamentals. Known gap: ids
+ * and random letters, where it counted 71 tokens and the model read 83. {@link com.agenticsystemdesign.reflection.run.Run}
+ * says what that means for a budget.
  *
  * <p>The model reads more than we send: its chat template adds markers and, once there are tools, a page of rules for
  * calling them. The allowances for that were measured on qwen3.5:4b (Ollama 0.40.22, 2026-12-20).

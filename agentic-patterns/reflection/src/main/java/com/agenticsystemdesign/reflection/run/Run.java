@@ -7,11 +7,13 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * One request to the module: its two hard limits, what it has used of them, and its trace. Every model call needs one,
+ * One request to the module: its two limits, what it has used of them, and its trace. Every model call needs one,
  * so a call nobody pays for doesn't compile. Thread-safe: calls sent side by side share one run.
  *
- * <p>Both limits are checked before a call is sent. A call holds its worst-case cost as a reservation until it is
- * settled, so two calls in flight can't both count on the same dollars. In memory: a restart forgets it.
+ * <p>What holds: there are never more calls than the step cap, and a call is only admitted while what is spent, what is
+ * in flight and its own estimated worst case fit the budget together. The estimate can be too low, and a call is charged
+ * for every token the provider reports (its worst case, if it failed). So a run can end over its budget, by what its
+ * calls in flight were underestimated; after that, nothing more is admitted. In memory: a restart forgets it.
  */
 public final class Run {
 
@@ -38,8 +40,8 @@ public final class Run {
      * Claims one step and holds {@code worstCaseUsd} until the call is settled. A budget of exactly n worst cases may
      * admit only n - 1 of them: the sums are floating point, and a doubtful call is refused.
      *
-     * @throws LimitException when the run has no step left, or when the call could take it past its budget; nothing
-     *                        is claimed then
+     * @throws LimitException when the run has no step left, or when {@code worstCaseUsd} doesn't fit the budget;
+     *                        nothing is claimed then
      */
     public synchronized void reserve(double worstCaseUsd) {
         if (calls >= maxSteps) {
