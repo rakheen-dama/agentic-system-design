@@ -2,6 +2,7 @@ package com.agenticsystemdesign.goalmonitoring.monitor;
 
 import com.agenticsystemdesign.goalmonitoring.goal.Measurement;
 import java.util.List;
+import java.util.Locale;
 
 /** What the monitor wants done after a turn. The supervisor carries it out; the agent has no say in it. */
 public sealed interface Intervention {
@@ -25,6 +26,6 @@ public sealed interface Intervention {
 
     /** For the trace and the report, such as {@code TELL_GAPS}. */
     default String label() {
-        return getClass().getSimpleName().replaceAll("(?<=[a-z])(?=[A-Z])", "_").toUpperCase();
+        return getClass().getSimpleName().replaceAll("(?<=[a-z])(?=[A-Z])", "_").toUpperCase(Locale.ROOT);
     }
 }

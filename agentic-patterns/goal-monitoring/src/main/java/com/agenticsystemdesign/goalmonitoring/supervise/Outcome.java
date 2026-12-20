@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.goalmonitoring.supervise;
 
 import com.agenticsystemdesign.goalmonitoring.goal.Measurement;
+import java.util.Locale;
 import java.util.Objects;
 
 /** How a run ended. Every ending carries the measurement of the rota it returns, so none can hide what is open. */
@@ -32,6 +33,6 @@ public sealed interface Outcome {
 
     /** For the report, such as {@code HANDED_OVER}. */
     default String label() {
-        return getClass().getSimpleName().replaceAll("(?<=[a-z])(?=[A-Z])", "_").toUpperCase();
+        return getClass().getSimpleName().replaceAll("(?<=[a-z])(?=[A-Z])", "_").toUpperCase(Locale.ROOT);
     }
 }

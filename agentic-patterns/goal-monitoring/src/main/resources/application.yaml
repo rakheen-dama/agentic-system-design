@@ -17,7 +17,10 @@ agent:
     # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
     price: {input: 0.10, output: 0.50, cache-read: 0.01}
   ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
-  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one request to the module
+  # Shadow dollars per run (a run is one request to the module). A call is sent only while spent + in flight + its
+  # estimated worst case fit; every reported token is charged, so a low estimate can end a run slightly over, and
+  # after an overrun nothing more is sent.
+  budget-usd: ${AGENT_BUDGET_USD:0.02}
   max-steps: 20                                  # model calls per run, retries included
   connect-timeout: 5s
   response-timeout: 3m

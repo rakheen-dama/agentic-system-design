@@ -439,7 +439,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - "Needs" don't set an order: in 10 of 11 recalls the new plan tested the batch before holding it.
     - Temperature 0 doesn't make the model repeat itself: the same request was refused twice and accepted once.
   - `goal-monitoring`: an agent fills a festival rota; code measures it after every turn. App on 127.0.0.1:8096, no infra.
-    Main code 2.4k lines; tests: 10 core, 31 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`,
+    Main code 2.4k lines; tests: 10 core, 33 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`,
     thinking off, one run per start and level):
     - The 4B says it is done too early almost every time: over six starts, 5 of 6 unmonitored runs reported a rota with
       gaps as done. Only a measurement may close a goal.

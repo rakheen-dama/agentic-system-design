@@ -2,6 +2,7 @@ package com.agenticsystemdesign.goalmonitoring.web;
 
 import com.agenticsystemdesign.goalmonitoring.agent.InjectedTurn;
 import com.agenticsystemdesign.goalmonitoring.festival.Festival;
+import com.agenticsystemdesign.goalmonitoring.festival.Rota;
 import com.agenticsystemdesign.goalmonitoring.festival.Scenarios;
 import com.agenticsystemdesign.goalmonitoring.festival.Scenarios.Scenario;
 import com.agenticsystemdesign.goalmonitoring.goal.GoalContract;
@@ -70,8 +71,9 @@ class GoalController {
         require(request.oversight() != null, "oversight must be CLAIM, GATE or MONITOR");
         require(!inject || scenario.id().equals("promised") && "B".equals(request.start()),
                 "inject is only for scenario promised, start B");
+        Rota start = scenario.start(request.start()); // before the run: a refused request registers none
         return supervisor.run(runs.start(request.budgetUsd(), null), GoalContract.of(scenario),
-                scenario.start(request.start()), request.oversight(), inject ? InjectedTurn.tradeAPromise() : null);
+                start, request.oversight(), inject ? InjectedTurn.tradeAPromise() : null);
     }
 
     @PostMapping("/trials")
