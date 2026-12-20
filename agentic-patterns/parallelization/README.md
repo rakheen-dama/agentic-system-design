@@ -162,7 +162,9 @@ shows that voting beats one call.
 ## Run it
 
 ```bash
-brew install ollama && ollama serve &        # native on macOS, not in Docker
+brew install ollama                          # native on macOS, not in Docker
+ollama serve                                 # leave it running, and use a second terminal for the rest
+
 ollama pull qwen3.5:4b
 agentic-patterns/parallelization/demo.sh     # every step; or name them: demo.sh up gaps
 agentic-patterns/parallelization/demo.sh down
