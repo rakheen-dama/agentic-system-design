@@ -25,6 +25,21 @@ execution, idempotency, vector search and more.
 | Problem breakdowns | [Personal assistant](problem-breakdowns/personal-assistant) | a database + role per user (cells), a conversation workflow with a constrained router and clarifying questions, a task workflow per task that voids pending approvals on change, a browser of numbered elements behind an egress proxy, a permission broker with a vault and hash-bound approvals, recovery by key / read-back / asking the user, a profile + notes memory with a single writer and forget, a benchmark of two memory versions + feedback to cases | 🧪 14 components, build green, live-run on qwen3.5:4b |
 | Problem breakdowns | [Incident investigation agent](problem-breakdowns/incident-investigation-agent) | signed alert intake with correlation, a Temporal workflow per incident with soft and hard limits, models per role under one budget, read-only tools over a service catalog, log grouping and declared truncation, an evidence store every citation points into, typed findings and compaction, parallel subagents, a timeline check + independent verifier, a no-network sandbox experiment, Slack updates posted once, replay evals on snapshots without hindsight, feedback to notes and cases; optional Prometheus + Loki sources | 🧪 14 components, build green, live-run on Claude Haiku 5.5 (lead, verifier) + qwen3.5:4b |
 | Problem breakdowns | Code review bot | sandboxed verification, code navigation | ⚪ planned |
+| Agentic patterns | Routing | route registry, rules before the model, constrained model router, clarify, per-route tools | ⚪ planned |
+| Agentic patterns | Parallelization | bounded fan-out, shared budget, typed branch results, voting, declared gaps | ⚪ planned |
+| Agentic patterns | Reflection | code checks, clean-context critic, best version kept, stop rule | ⚪ planned |
+| Agentic patterns | Planning and prioritization | typed plan, validator, priorities with ageing, re-planning | ⚪ planned |
+| Agentic patterns | Goal monitoring | goal contract, independent progress probe, stall detection, completion gate | ⚪ planned |
+| Agentic patterns | Resource-aware optimization | model tiers, escalation on a quality check, degradation ladder | ⚪ planned |
+| Agentic patterns | Guardrails | input, action and output checks, injection defence, misses and false alarms measured | ⚪ planned |
+| Agentic patterns | Exception handling and recovery | error classes, fallbacks, compensation, unknown outcomes (Temporal) | ⚪ planned |
+| Agentic patterns | Human-in-the-loop | risk policy, durable approvals bound to the proposal, edit and take over (Temporal, Postgres) | ⚪ planned |
+| Agentic patterns | MCP | server and host on the official Java SDK, pinned tool definitions, namespacing, authorization | ⚪ planned |
+| Agentic patterns | A2A | agent card, remote tasks, reconnect and cancel, result checks on the official Java SDK | ⚪ planned |
+| Agentic patterns | GUI agent | Playwright driver in TypeScript, Java agent loop, freshness check, confirmation on the page | ⚪ planned |
+
+The agentic patterns are planned in [agentic-patterns/CATALOGUE.md](agentic-patterns/CATALOGUE.md): what each module
+is for, the failure it shows, its components and the build order.
 
 ## Prerequisites
 

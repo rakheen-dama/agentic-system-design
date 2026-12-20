@@ -90,6 +90,10 @@ stop and re-plan the design.
 ```
 core-concepts/<lesson>/        llm-fundamentals, context-engineering, agents-and-harnesses, rag, evals
 problem-breakdowns/<problem>/  support-agent, incident-investigation-agent, code-review-bot, personal-assistant
+agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md lists them, with scope and build order
+                               (routing, parallelization, reflection, planning, goal-monitoring,
+                               resource-aware-optimization, guardrails, exception-handling-recovery,
+                               human-in-the-loop, mcp, a2a, gui-agent)
 articles/<area>/<module>/      blog series per module (git-ignored drafts; voice in articles/STYLE.md)
 build-logic/                   Gradle convention plugin
 ```

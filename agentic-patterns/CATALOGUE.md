@@ -1,0 +1,311 @@
+# Agentic patterns: the catalogue
+
+One module per pattern, each a small reference build under `agentic-patterns/<slug>/`. A core concept covers a whole
+subsystem and a problem breakdown assembles a whole product; a pattern module isolates **one control structure** and
+the guarantee it owns. This file says what each module is for before it is planned. Component maps and demo scripts are
+agreed per module, in `tasks/patterns/<slug>-plan.md`; [the process](../tasks/patterns/PROCESS.md) has the stages, the
+review checklist, the size budget and the ports.
+
+The list of patterns comes from *Agentic Design Patterns* by Antonio Gulli (Springer). The descriptions, components
+and failures below are our own; the modules are built from primary sources (Anthropic's "Building effective agents",
+the original papers, the MCP and A2A specifications).
+
+## Modules, in the proposed build order
+
+| # | Pattern | Slug | Infrastructure | Status |
+|---|---|---|---|---|
+| 1 | [Routing](#1-routing) | `routing` | none | ⚪ planned |
+| 2 | [Parallelization](#2-parallelization) | `parallelization` | none | ⚪ planned |
+| 3 | [Reflection](#3-reflection) | `reflection` | none | ⚪ planned |
+| 4 | [Planning and prioritization](#4-planning-and-prioritization) | `planning` | none | ⚪ planned |
+| 5 | [Goal monitoring](#5-goal-monitoring) | `goal-monitoring` | none | ⚪ planned |
+| 6 | [Resource-aware optimization](#6-resource-aware-optimization) | `resource-aware-optimization` | none | ⚪ planned |
+| 7 | [Guardrails](#7-guardrails) | `guardrails` | none | ⚪ planned |
+| 8 | [Exception handling and recovery](#8-exception-handling-and-recovery) | `exception-handling-recovery` | Temporal | ⚪ planned |
+| 9 | [Human-in-the-loop](#9-human-in-the-loop) | `human-in-the-loop` | Temporal, Postgres | ⚪ planned |
+| 10 | [MCP](#10-mcp) | `mcp` | none | ⚪ planned |
+| 11 | [A2A](#11-a2a) | `a2a` | none | ⚪ planned |
+| 12 | [GUI agent](#12-gui-agent) | `gui-agent` | none (Node and Chromium for the live demo) | ⚪ planned |
+
+"None" means the scripted model for tests and Ollama for the demo, with no `compose.yaml`.
+
+**Why this order**
+
+- **1–3, composing model calls:** the smallest modules, with no infrastructure. They settle how big a pattern module is.
+- **4–6, steering a longer run:** planning uses parallel steps, goal monitoring uses reflection's independent check, and
+  resource-aware optimization is routing by cost.
+- **7–9, making it safe to act:** what may pass, what happens when a step fails, and who decides. 8 and 9 come together
+  because both need Temporal.
+- **10–12, reaching outside the process:** other people's tools, other people's agents and other people's screens. These
+  need the guardrails and approvals from 7 and 9, and carry the newest dependencies.
+
+Modules stand alone, so this is a teaching order, not a dependency: any of them can be built first.
+
+**Components every module has**, not repeated below: the `ModelGateway` with `scripted` and `ollama` adapters, a budget
+cap and a step limit, and a per-run trace.
+
+## Composing model calls
+
+### 1. Routing
+
+- **Job:** classify a request once, then send it to the one handler built for it.
+- **Failure the demo shows:** an ambiguous request is forced into the nearest route and gets a confident wrong answer.
+  With the pattern, it goes to "clarify", and a route that can only read has no write tool to misuse.
+- **Components:**
+  - route registry (goal, examples, allowed tools and model settings per route);
+  - rule router for the clear cases, before any model call;
+  - model router whose schema only allows registered routes, plus `CLARIFY`;
+  - dispatcher that gives a handler only its route's tools;
+  - fallback for an unusable router answer;
+  - routing report: a confusion matrix over a small labelled set.
+- **Overlaps:** `support-agent` (a cheap route without write tools), `personal-assistant` (routing to open tasks, and
+  asking), `context-engineering` (ROUTED tool definitions), `evals` (A/B router: splits traffic, not intent).
+- **Infrastructure:** none.
+
+### 2. Parallelization
+
+- **Job:** run independent model calls at the same time, as sections of one task or as votes on one question, and
+  combine the results by a rule.
+- **Failure the demo shows:** one of five branches hangs and another fails, and the combined answer reads as if it were
+  complete. With the pattern, the answer names the missing section.
+- **Components:**
+  - splitter (sections with no shared state, or N votes);
+  - bounded fan-out on virtual threads, with a deadline per branch and one for the whole group;
+  - budget shared by the branches, reserved before each call;
+  - typed branch results: done, failed, timed out;
+  - aggregator in code: merge by section, or majority with the split reported;
+  - completeness check: a minimum number of branches, and gaps declared in the answer.
+- **Overlaps:** `incident-investigation-agent` (parallel subagents under one budget), `evals` (judge votes), `rag`
+  (parallel BM25 and vector search).
+- **Infrastructure:** none. One local model may run concurrent calls one after another, so the module measures the
+  speed-up on Ollama rather than assuming it.
+
+### 3. Reflection
+
+- **Job:** produce a draft, critique it against explicit criteria, and revise until it passes or stops improving.
+- **Failure the demo shows:** a critic that shares the writer's context approves a wrong draft, and an open-ended loop
+  makes a good draft worse. With the pattern, the critic sees only the task and the draft, and the best version is kept.
+- **Components:**
+  - generator;
+  - code checks first (whatever can be verified without a model);
+  - clean-context critic that returns typed findings, each quoting the draft;
+  - reviser that gets only the findings;
+  - version store that returns the best-scoring version, not the last;
+  - stop rule: passed, no improvement, or the round cap;
+  - lessons carried to the next attempt, as in Reflexion.
+- **Overlaps:** `agents-and-harnesses` (independent verifier), `support-agent` (clean-slate policy judge),
+  `incident-investigation-agent` (clean-context verifier), `evals` (judge calibration).
+- **Infrastructure:** none.
+
+## Steering a longer run
+
+### 4. Planning and prioritization
+
+- **Job:** turn a goal into an explicit plan of dependent steps, run them in priority order, and re-plan when the facts
+  change.
+- **Failure the demo shows:** the plan calls a tool that doesn't exist and has a cycle, then a step's result makes the
+  remaining steps wrong and the agent carries on regardless. With the pattern, the first plan is rejected before
+  anything runs, and the second is revised midway.
+- **Components:**
+  - planner that returns typed steps with dependencies, inputs and expected results;
+  - plan validator in code (known tools, no cycles, inputs produced upstream, within budget);
+  - prioritizer: the model labels urgency and importance, code computes the order, and waiting steps age so none starves;
+  - executor that runs only steps whose dependencies are done;
+  - step checker (expected result against actual);
+  - re-planner that changes only unfinished steps, with a cap on revisions;
+  - plan versions, so the run shows what changed and why.
+- **Overlaps:** `agents-and-harnesses` (a loop without an explicit plan), `incident-investigation-agent` (delegating
+  leads), `personal-assistant` (a workflow per task).
+- **Infrastructure:** none. The plan lives in memory, and the README says what a crash loses.
+
+### 5. Goal monitoring
+
+- **Job:** hold a run to a measurable goal by checking progress from outside the agent, and stop, correct or escalate.
+- **Failure the demo shows:** the agent reports "done" when it isn't, and in a second run stays busy while nothing
+  improves. With the pattern, only the measurement closes the goal, and the stall is caught.
+- **Components:**
+  - goal contract: success criteria as code checks, constraints and a deadline, fixed before the run;
+  - progress probe that reads the world's state, never the agent's claims;
+  - progress ledger (one measurement per turn);
+  - detectors for stalls, regressions and broken constraints;
+  - intervention policy: nudge, re-plan, escalate, stop;
+  - completion gate that only the probe can open.
+- **Overlaps:** `agents-and-harnesses` (hidden cases decide "done", repeat detection),
+  `incident-investigation-agent` (soft and hard limits), `evals` (code graders over state). Reflection judges a draft's
+  quality; this module judges a run's progress.
+- **Infrastructure:** none.
+
+### 6. Resource-aware optimization
+
+- **Job:** spend the least money, time and context that still meets the quality a task needs.
+- **Failure the demo shows:** every request takes the most expensive path, so the budget runs out halfway through the
+  queue. With the pattern, easy requests stay cheap, hard ones escalate, and the run degrades in declared steps.
+- **Components:**
+  - price and latency table per tier;
+  - difficulty estimate (signals in code first);
+  - tier policy: cheapest tier likely to pass, given the remaining budget and deadline;
+  - quality check that triggers escalation to the next tier;
+  - budget ledger that reserves before each call;
+  - degradation ladder (shorter context, no thinking, cached answer, honest refusal), reported in the reply;
+  - cost-against-quality report per policy.
+- **Overlaps:** `llm-fundamentals` (budgets, thinking on and off), `incident-investigation-agent` (a model per role),
+  `support-agent` (cheap and strong routes), `context-engineering` (prefix caching).
+- **Infrastructure:** none. Only one local model is loaded at a time (`CLAUDE.md`), so the tiers are `qwen3.5:4b` with
+  thinking off, the same with thinking on, and opt-in Claude Haiku 5.5.
+
+## Making it safe to act
+
+### 7. Guardrails
+
+- **Job:** check what goes into the model, what it asks to do and what comes out, with rules the model can't talk its
+  way past.
+- **Failure the demo shows:** an instruction hidden in a document makes the agent send private data out. With the
+  pattern, each layer is switched off in turn, to show which one stops it and which ones don't.
+- **Components:**
+  - input checks (size, format, personal data redaction, scope);
+  - wrapper that marks outside text as data;
+  - clean-context classifier for what rules can't express, whose failure counts as a block;
+  - action guard: deny by default, with arguments and destinations checked against policy;
+  - output checks (leaked secrets, unsupported claims, schema);
+  - decision log (layer, rule, verdict);
+  - attack and benign sets that report both misses and false alarms.
+- **Overlaps:** `personal-assistant` (untrusted wrapper, egress allowlist), `agents-and-harnesses` (tool policy),
+  `incident-investigation-agent` (log injection), `support-agent` (policy judge), `llm-fundamentals` (grounding check).
+- **Infrastructure:** none.
+
+### 8. Exception handling and recovery
+
+- **Job:** when a step fails, classify the failure and retry, work around it, undo what was done, or stop with the
+  truth.
+- **Failure the demo shows:** step three of a three-step booking fails for good, or the worker dies there, and the first
+  two bookings stay behind while the agent says "all sorted". With the pattern, they are cancelled and the reply says so.
+- **Components:**
+  - error taxonomy (transient, the model's mistake, permanent, outcome unknown);
+  - recovery policy per class, in code;
+  - retries with backoff and an idempotency key;
+  - circuit breaker and fallback tool, with the substitution reported;
+  - error results the model can act on, with a repair limit;
+  - compensation: an undo registered with each side effect, run in reverse order;
+  - reconciler for unknown outcomes (read back before retrying);
+  - closing report built from recorded state, not from the model.
+- **Overlaps:** `agents-and-harnesses` (activity retries, worker crash), `support-agent` (idempotent refunds),
+  `personal-assistant` (recovery plan, UNKNOWN outcomes), `llm-fundamentals` (gateway retries). Compensation is the part
+  no module covers yet.
+- **Infrastructure:** Temporal dev server. The undo has to survive a crash, and `CLAUDE.md` gives retries across crashes
+  to a workflow engine.
+
+### 9. Human-in-the-loop
+
+- **Job:** pause at the decisions a person must own, show them exactly what they are deciding, and resume with their
+  answer.
+- **Failure the demo shows:** the proposal changes after the person approved it, and the old approval still goes
+  through; meanwhile every trivial action asks, so people click yes without reading. With the pattern, the stale
+  approval is refused and only risky actions ask.
+- **Components:**
+  - risk policy: act, act and notify, ask, or never;
+  - proposal card with exact parameters, reason and consequences;
+  - durable wait with a reminder, an expiry and a default of "no";
+  - decision endpoint for people only: approve, edit, reject with a reason, take over;
+  - approval bound to a hash of the proposal;
+  - executor that runs an approved proposal once;
+  - reviewer queue with claim and reassignment;
+  - feedback report (edit and rejection rates per action) that tunes the policy.
+- **Overlaps:** `agents-and-harnesses` (hash-bound approval), `personal-assistant` (permission broker),
+  `support-agent` (customer card, hand-off to a rep), `evals` (review queue). The risk policy, the edit path and
+  approval fatigue are what this module adds.
+- **Infrastructure:** Temporal dev server (the wait) and Postgres (proposals and decisions).
+
+## Reaching outside the process
+
+### 10. MCP
+
+- **Job:** offer tools and data to any agent through one protocol, and use other people's servers without trusting them.
+- **Failure the demo shows:** a connected server changes a tool's description after it was approved, and a second server
+  offers a tool with the same name. With the pattern, the changed tool is blocked until reviewed, and names can't
+  collide.
+- **Components:**
+  - MCP server with narrow tools and resources, over Streamable HTTP;
+  - a second, local server over stdio;
+  - host: the agent loop with one client per server;
+  - tool catalogue: names prefixed by server, definitions pinned by hash at approval;
+  - tool policy (deny by default; a server's own annotations are hints, not permissions);
+  - result handling: size limit, marked as outside text;
+  - input requests from a server, shown to the user with the server's name;
+  - authorization: tokens issued for one server, checked by it and never passed on.
+- **Overlaps:** `context-engineering` (tool definitions' cost, loading on demand), `agents-and-harnesses` (tool policy),
+  `personal-assistant` (vault, untrusted text). No module uses the protocol yet.
+- **Infrastructure:** none. The servers are processes of this module.
+- **Library:** `io.modelcontextprotocol.sdk:mcp` (see [SDK checks](#sdk-checks)).
+
+### 11. A2A
+
+- **Job:** let an agent find another team's agent, give it a task and follow it to the end, without seeing inside it.
+- **Failure the demo shows:** the connection drops during a long remote task and the retry starts the work twice; then
+  the remote agent reports success with a result that doesn't meet the request. With the pattern, the client picks the
+  same task up again and checks the result itself.
+- **Components:**
+  - agent card (skills, endpoint, security) served by the remote agent;
+  - remote agent: an `AgentExecutor` around its own loop, mapped to task states;
+  - task store, with each task visible only to the caller that created it;
+  - client agent: discovery from an allowlist, and choice by skill;
+  - task follower: stream, reconnect, poll, cancel;
+  - duplicate-send guard on the message id;
+  - relay for `INPUT_REQUIRED`, back to the user;
+  - result check: a remote answer is outside data, validated before use.
+- **Overlaps:** `agents-and-harnesses` and `incident-investigation-agent` (subagents inside one process and one trust
+  boundary), `support-agent` (stream resume), `personal-assistant` (separate identities). No module crosses an
+  organisation's boundary yet.
+- **Infrastructure:** none. Two processes on two ports. The SDK's in-memory task store loses tasks on restart, which
+  goes in "Laptop vs production".
+- **Library:** `org.a2aproject.sdk` (see [SDK checks](#sdk-checks)).
+
+### 12. GUI agent
+
+- **Job:** operate an application that has no API by looking at the screen, acting, and looking again.
+- **Failure the demo shows:** the page shifts between the look and the click, so the agent presses the wrong button and
+  reports success. With the pattern, the stale action is refused and the result is confirmed on the page.
+- **Components:**
+  - browser driver in TypeScript with Playwright (`ts/`): observe and act, nothing else;
+  - observation: numbered elements from the accessibility tree, with a screenshot when the tree isn't enough;
+  - small action set (click, type, select, scroll, done), typed and validated;
+  - freshness check: an action names the observation it was based on;
+  - the agent loop in Java, with step and repeat limits;
+  - confirmation that reads the page again after each action;
+  - boundaries: a fresh browser profile per run, an allowlist of origins, and approval before submitting;
+  - recording: a screenshot and an action per step.
+- **Overlaps:** `personal-assistant` (numbered elements parsed from HTML with jsoup, no scripts or layout; egress proxy;
+  web form cards), `agents-and-harnesses` (a throwaway sandbox). A real rendered page is what this module adds.
+- **Infrastructure:** no containers. The live demo needs Node and Playwright's Chromium, plus a small demo site served
+  by the module.
+- **TypeScript:** only the driver. The loop, gateway and policy stay in Java, and the Java tests use a scripted driver,
+  so `./gradlew build` never needs Node (`CLAUDE.md`).
+
+## SDK checks
+
+Checked 2026-12-20 on Maven Central, npm and the projects' docs, and by resolving each SDK's dependencies beside
+`spring-boot-starter-webmvc` 4.2.0. Nothing has been compiled or run against them yet. Check again when the module is
+planned, then record the version and the check in `gradle/libs.versions.toml`.
+
+**MCP: `io.modelcontextprotocol.sdk:mcp:2.2.1`** (2026-12-10)
+
+- The `mcp` artifact is `mcp-core` plus `mcp-json-jackson3`. No Spring AI and no Spring modules: the HTTP server
+  transport is a servlet, registered with a `ServletRegistrationBean`.
+- Built for Java 17. It uses Jackson 3, like Boot, but its JSON schema validator lifts Jackson 3 from Boot's 3.1.8 to
+  3.2.1 for the whole module.
+- **Two APIs in one jar.** The specification's 2026-07-28 revision removed sessions and the `initialize` handshake. The
+  SDK implements it in `io.modelcontextprotocol.modern` (since 2.2.0), beside the older API, which stops at 2025-11-25.
+  Build on `modern`. Most examples online use the older one.
+- That revision deprecates sampling, roots and logging, so the module leaves them out.
+
+**A2A: `org.a2aproject.sdk`, version `1.6.0.Final`** (2026-12-17), protocol 1.0
+
+- Artifacts: `a2a-java-sdk-client` and `a2a-java-sdk-client-transport-jsonrpc` for the client;
+  `a2a-java-sdk-server-common` and `a2a-java-sdk-transport-jsonrpc` for the server.
+- **The ready-made servers (`a2a-java-sdk-reference-*`) run on Quarkus**, so they aren't used. The SDK documents wiring
+  `server-common` as Spring beans; the module writes the HTTP endpoints (agent card, JSON-RPC, streaming) itself. That
+  is the main unknown, so it is the first thing to try when the module is planned.
+- Built for Java 17. It uses Gson and protobuf, so it doesn't touch Boot's Jackson. It brings the CDI API jars, unused.
+
+**GUI agent: `playwright` 1.66.1** (npm), needs Node 20 or later
+
+- `CLAUDE.md` refers to an `.nvmrc`, which doesn't exist yet. This module adds it.
