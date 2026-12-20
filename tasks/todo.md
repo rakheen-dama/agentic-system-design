@@ -6,7 +6,7 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 
 | Wave | Module | P | B | R | L | I |
 |---|---|---|---|---|---|---|
-| 1 | routing | x | x | x | x | |
+| 1 | routing | x | x | x | x | #17 |
 | 1 | parallelization | x | x | x | x | |
 | 1 | reflection | x | x | x | x | #16 |
 | 2 | planning | x | x | | | |
