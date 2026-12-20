@@ -9,13 +9,13 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 1 | routing | x | x | x | x | #17 |
 | 1 | parallelization | x | x | x | x | #18 |
 | 1 | reflection | x | x | x | x | #16 |
-| 2 | planning | x | x | x | x | |
-| 2 | goal-monitoring | x | x | x | | |
+| 2 | planning | x | x | x | x | #19 |
+| 2 | goal-monitoring | x | x | x | x | |
 | 2 | resource-aware-optimization | x | x | x | | |
-| 3 | guardrails | x | | | | |
+| 3 | guardrails | x | x | | | |
 | 3 | exception-handling-recovery | x | x | | | |
 | 3 | human-in-the-loop | x | x | | | |
-| 4 | mcp | x | | | | |
+| 4 | mcp | x | x | | | |
 | 4 | a2a | x | | | | |
 | 4 | gui-agent | | | | | |
 

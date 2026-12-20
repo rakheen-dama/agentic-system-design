@@ -38,7 +38,8 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    several times and prints every result, or injects the failure so that it can't.
    Probe the step *after* the failure first, since that is where designs broke (planning's re-plan was right in 0 of 20 at
    first). Keep wordings you tuned a prompt on apart from the ones you score it on. A held-out set is
-   written by an agent that hasn't seen the prompts. Plan about 10 calls per model step the demo shows, not per module.
+   written by an agent that hasn't seen the prompts. Plan about 10 calls per model step the demo shows, not per module. Record the cached
+   token count with every call: the same request gave another answer when the cache state differed.
    With thinking on, read the thinking text too: one vague prompt rule had inflated it by about half.
 3. **Build.** A builder works in its own worktree and branch `patterns/<slug>`, and commits as it goes. Deliberate breaks
    run on an exported copy of the commit (`git archive`), so the worktree stays free and nothing needs restoring.
