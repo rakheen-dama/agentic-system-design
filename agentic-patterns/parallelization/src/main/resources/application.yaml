@@ -1,0 +1,34 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8093
+
+spring:
+  application.name: parallelization
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one request to the module
+  max-steps: 15                                  # model calls per run, retries included: five branches with three
+                                                 # attempts each, so failing ones can't use up another's call
+  connect-timeout: 5s
+  response-timeout: 3m
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}
+
+  fan-out:
+    slots: 3                                     # branches at the model at once; the server may queue them anyway
+    branch-deadline: 60s                         # one branch, from its slot on: queue at the model, retries, all of it
+    group-deadline: 180s                         # the whole request; response-timeout must stay above branch-deadline
+  review.minimum-sections: 3                     # with fewer of the five read, there is no verdict
+  vote.votes: 5                                  # odd, so that a full vote can't tie
+  demo.faults: true                              # lets a request hang or fail its own branches; production has no
+                                                 # such switch

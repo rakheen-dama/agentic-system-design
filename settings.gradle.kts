@@ -34,4 +34,5 @@ include(":problem-breakdowns:incident-investigation-agent")
 
 // ── Agentic patterns ─────────────────────────────────────────────────
 include(":agentic-patterns:routing")
+include(":agentic-patterns:parallelization")
 include(":agentic-patterns:reflection")

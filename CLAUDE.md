@@ -415,6 +415,14 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       act and invents a rule: read the recorded change, not the reply.
     - Demo scripts: macOS's bash 3.2 reads `"${2:-{\}}"` as `{\}`, and `cd x && java & echo $!` records a subshell's pid, so
       `down` leaves the app running and the next run measures old code.
+  - `parallelization`: a contract reviewed section by section, and one question put to a vote. App on 127.0.0.1:8093, no
+    infra. Main code 2.5k lines; tests: 11 core, 30 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`):
+    - Five slots were no faster than one (6.4 s against 6.4-6.7 s): Ollama served one call at a time, so the queue only
+      moved to the server. Cancelling a call does free the model.
+    - After waiting for a slot, look at the clock again: without that, a branch could start after the group's deadline
+      (up to 24 of 300 rounds).
+    - Votes from one model on one prompt share its mistakes: 15 of 46 were wrong, and one majority was wrong 4 to 1.
+    - A plain "report the problems" prompt invents problems in fair text; naming what counts as one fixed it.
   - `reflection`: passenger notices for a fictional ferry company, drafted, checked by code, criticised in a clean
     context and revised; the best version is kept. App on 127.0.0.1:8094, no infra. Main code 2.4k lines; tests: 13 core,
     32 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`):

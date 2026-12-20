@@ -1,0 +1,54 @@
+### The parallelization demo, one request at a time (demo.sh runs the same story end to end).
+### Start: AGENT_MODEL_PROVIDER=ollama ./gradlew :agentic-patterns:parallelization:bootRun   (qwen3.5:4b on Ollama)
+@base = http://127.0.0.1:8093
+
+### 1. Review: five sections, five calls, one answer
+POST {{base}}/reviews
+
+### 2. Naive: one call hangs, one fails, and the answer says "complete" (takes the branch deadline, 60 s)
+POST {{base}}/reviews/naive
+Content-Type: application/json
+
+{"faults": {"data-protection": "HANG", "termination": "ERROR"}}
+
+### 2b. Seen from the server: the hung call is still OPEN
+GET {{base}}/demo/hangs
+
+### 2c. End it
+DELETE {{base}}/demo/hangs
+
+### 3. Gaps: the same request with the pattern. Then send 2b again: HUNG_UP
+POST {{base}}/reviews
+Content-Type: application/json
+
+{"faults": {"data-protection": "HANG", "termination": "ERROR"}}
+
+### 4. Budget: five calls at once, and money for two
+POST {{base}}/reviews
+Content-Type: application/json
+
+{"slots": 5, "budgetUsd": 0.000615}
+
+### 5. Vote: one question, asked five times
+POST {{base}}/votes
+
+### 5b. One injected failure: a smaller sample. Three of the other four have to agree, or it is UNDECIDED
+POST {{base}}/votes
+Content-Type: application/json
+
+{"faults": {"vote-3": "ERROR"}}
+
+### 6. Quorum: four injected failures leave one vote. Compare "decision" with "amongSurvivors"
+POST {{base}}/votes
+Content-Type: application/json
+
+{"faults": {"vote-1": "ERROR", "vote-2": "ERROR", "vote-4": "ERROR", "vote-5": "ERROR"}}
+
+### 7. Timing: compare wallMs and outputTokens at 1 slot and at 5 (send each twice, after a warm-up)
+POST {{base}}/reviews
+Content-Type: application/json
+
+{"slots": 1}
+
+### A run's limits, what it used, and its trace
+GET {{base}}/runs/run-12345678
