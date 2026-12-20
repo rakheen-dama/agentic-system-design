@@ -49,7 +49,8 @@ thursday() { # Nadia's two Thursday bookings as they are now
 
 stop_app() { # the app an earlier `up` of this worktree started, and no other
   local pid; pid=$(cat "$DEMO/app.pid" 2>/dev/null) || return 0
-  if ps -p "$pid" -o command= | grep -q -- '-jar app.jar'; then
+  # Pids are reused, and other worktrees run this demo too: only this worktree's jar will do. -ww: never cut the path.
+  if [[ $(ps -ww -p "$pid" -o command=) == *" -jar $DEMO/app.jar" ]]; then
     kill "$pid"
     while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
   fi
@@ -68,7 +69,7 @@ step_up() { # always builds and starts the code in this worktree: numbers from a
   rm -f "$DEMO/guess.txt"
   local java; java=$(cd "$ROOT" && ./gradlew -q :agentic-patterns:routing:printJavaLauncher)
   (cd "$DEMO"
-   AGENT_MODEL_PROVIDER=ollama nohup "$java" -jar app.jar >app.log 2>&1 </dev/null &
+   AGENT_MODEL_PROVIDER=ollama nohup "$java" -jar "$DEMO/app.jar" >app.log 2>&1 </dev/null &
    echo $! >app.pid)
   until curl -sf -o /dev/null "$BASE/routes"; do
     kill -0 "$(cat "$DEMO/app.pid")" 2>/dev/null || { tail -5 "$DEMO/app.log"; exit 1; }

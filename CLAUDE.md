@@ -404,7 +404,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   copies a small skeleton (gateway, `Run` with budget and step cap, trace; under 1,000 lines) and leaves out the
   `anthropic` adapter unless its lesson needs it.
   - `routing`: a leisure centre's help desk with four routes; holds the skeleton (`gateway`, `run`, `RunController`) the
-    other pattern modules copy. App on 127.0.0.1:8092, no infra. Main code 2.1k lines (skeleton 990); tests: 10 core, 21
+    other pattern modules copy. App on 127.0.0.1:8092, no infra. Main code 2.1k lines (skeleton 1.0k); tests: 10 core, 22
     hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, 20 held-out messages, one run):
     - Ask the 4B which routes *could* fit and let code decide: all 5 ambiguous and 3 out-of-scope messages became
       questions, with no needless question on 12 clear ones (11 went to the right route). Forced to pick one, it sent
@@ -417,7 +417,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       `down` leaves the app running and the next run measures old code.
   - `reflection`: passenger notices for a fictional ferry company, drafted, checked by code, criticised in a clean
     context and revised; the best version is kept. App on 127.0.0.1:8094, no infra. Main code 2.4k lines; tests: 13 core,
-    31 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`):
+    32 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`):
     - As a critic the 4B quotes verbatim but is mostly wrong on text it wrote itself (10 findings, 1 right); a plain code
       check found 4 of the 5 faults that were mended. Its false findings delete honest, hedged sentences.
     - A critic that shares the writer's conversation can review the request instead of the draft: no usable finding in

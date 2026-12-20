@@ -207,8 +207,9 @@ Code writes the question, so no number here depends on it.
 ## Run it
 
 ```bash
-brew install ollama && ollama serve &      # native on macOS: Docker there can't use the GPU
-ollama pull qwen3.5:4b
+brew install ollama                        # native on macOS: Docker there can't use the GPU
+ollama serve                               # keep it running, in a terminal of its own
+ollama pull qwen3.5:4b                     # in another one, as is the rest
 agentic-patterns/routing/demo.sh           # builds the app, starts it on 127.0.0.1:8092, runs every step
 agentic-patterns/routing/demo.sh down      # stops it
 ```

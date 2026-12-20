@@ -263,7 +263,8 @@ start one.
 Dependencies go one way: `web -> gateway -> run`. Nothing in `gateway` or `run` may import the module's own packages.
 `GatewayConfig` holds `@EnableConfigurationProperties(AgentProperties.class)`, so nothing outside the packages is needed.
 The app refuses to start with a budget, step cap, window or price that isn't a finite positive number: the constructors of
-`Runs`, `ModelGateway` and `Price` check, so objects built by hand are covered too.
+`Runs`, `ModelGateway` and `Price` check, so objects built by hand are covered too. `Retry` refuses fewer than one attempt
+and a missing or negative delay.
 
 ### `application.yaml` (the `agent` block is part of the skeleton)
 
