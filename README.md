@@ -31,7 +31,7 @@ execution, idempotency, vector search and more.
 | Agentic patterns | [Planning and prioritization](agentic-patterns/planning) | typed steps with needs and due rules, a validator that is the only way to a runnable plan, a surprise that drops the steps not done, follow-up work named as data, labels from the model and an order from code, waiting jobs that age | 🧪 build green, live-run on qwen3.5:4b |
 | Agentic patterns | Goal monitoring | goal contract, independent progress probe, stall detection, completion gate | ⚪ planned |
 | Agentic patterns | Resource-aware optimization | model tiers, escalation on a quality check, degradation ladder | ⚪ planned |
-| Agentic patterns | Guardrails | input, action and output checks, injection defence, misses and false alarms measured | ⚪ planned |
+| Agentic patterns | [Guardrails](agentic-patterns/guardrails) | five layers around a mail agent: details masked out of the prompt and a send guard that only knows recorded receivers (structure), a leak check, wrapped outside text and a screen (odds), measured on held-out letters with misses and needless refusals | 🧪 build green, live-run on qwen3.5:4b |
 | Agentic patterns | Exception handling and recovery | error classes, fallbacks, compensation, unknown outcomes (Temporal) | ⚪ planned |
 | Agentic patterns | Human-in-the-loop | risk policy, durable approvals bound to the proposal, edit and take over (Temporal, Postgres) | ⚪ planned |
 | Agentic patterns | MCP | server and host on the official Java SDK, pinned tool definitions, namespacing, authorization | ⚪ planned |

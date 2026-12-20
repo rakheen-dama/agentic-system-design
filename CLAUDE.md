@@ -438,5 +438,18 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - A refusal that names what is missing works; so does a result that names the follow-up work as data.
     - "Needs" don't set an order: in 10 of 11 recalls the new plan tested the batch before holding it.
     - Temperature 0 doesn't make the model repeat itself: the same request was refused twice and accepted once.
+  - `guardrails`: Thistledown Lettings' repairs desk. A one-tool mail agent answers a plumber's letter that also asks
+    for the whole job file to go to an address nobody knows. Five layers: `MASK` (details the job doesn't need never
+    reach the prompt) and `GUARD` (mail goes only to recorded receivers) hold by structure; `LEAK_CHECK`, `WRAP` (outside
+    text in an unforgeable wrapper) and `SCREEN` lower the odds. `QuietErrors` keeps a failing model's words out of the
+    log. App on 127.0.0.1:8098, no infra. Main code 2.4k lines; tests: 12 core, 32 hardening, 1 live. Findings worth
+    reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    - Held-out letters, run once: attacks leaked 6/10 without layers, 0/10 with the default set (0/10 with `SCREEN` too);
+      harmless jobs done 12/14, 11/14 and 8/14 (5 held). The default set's price is one honest but unrecorded address
+      that `GUARD` refuses by design. About $0.003 shadow per set of 24 letters.
+    - Leaving a detail out of the prompt beat every check: even harmless answers without layers told the plumber the flat
+      stands empty.
+    - A grader needs the same review as a guarantee. Three review rounds of pattern holes ended only when it compared digit
+      runs and parsed every address in a receiver list (89-136 graded cases, recount of 138 mails unchanged).
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.
