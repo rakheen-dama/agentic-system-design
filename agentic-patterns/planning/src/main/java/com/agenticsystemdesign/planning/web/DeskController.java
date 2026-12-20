@@ -31,8 +31,6 @@ class DeskController {
 
     record BlindRequest(List<Step> plan) { }
 
-    record FactoryView(List<Factory.BatchView> batches, List<String> wrong) { }
-
     private final Desk desk;
     private final BlindRunner blindRunner;
     private final Factory factory;
@@ -84,13 +82,13 @@ class DeskController {
     }
 
     @GetMapping("/factory")
-    FactoryView factory() {
-        return new FactoryView(factory.batches(), factory.wrong());
+    Factory.View factory() {
+        return factory.view(); // one lock for both halves, or a step in between could make them disagree
     }
 
     /** Puts the factory back to its first day. Jobs stay, with what they did. */
     @PostMapping("/demo/reset")
-    FactoryView reset() {
+    Factory.View reset() {
         factory.reset();
         return factory();
     }

@@ -81,6 +81,13 @@ public final class Factory {
         vans.get(batch).addAll(shops);
     }
 
+    /** The batches and what is wrong with them, at one moment. */
+    public record View(List<BatchView> batches, List<String> wrong) { }
+
+    public synchronized View view() {
+        return new View(batches(), wrong());
+    }
+
     public synchronized List<BatchView> batches() {
         return batches.values().stream().map(batch -> new BatchView(batch.id(), held.contains(batch.id()),
                 batch.shops(), List.copyOf(told.get(batch.id())), List.copyOf(vans.get(batch.id())))).toList();

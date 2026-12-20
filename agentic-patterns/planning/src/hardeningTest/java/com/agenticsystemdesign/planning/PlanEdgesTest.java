@@ -5,6 +5,7 @@ import static com.agenticsystemdesign.planning.Scripted.label;
 import static com.agenticsystemdesign.planning.Scripted.recall;
 import static com.agenticsystemdesign.planning.Scripted.step;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.agenticsystemdesign.planning.desk.Desk;
 import com.agenticsystemdesign.planning.desk.JobView;
@@ -15,7 +16,10 @@ import com.agenticsystemdesign.planning.gateway.ScriptedModel;
 import com.agenticsystemdesign.planning.plan.PlanValidator;
 import com.agenticsystemdesign.planning.plan.PlanValidator.Rejected;
 import com.agenticsystemdesign.planning.plan.Step;
+import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -130,6 +134,39 @@ class PlanEdgesTest {
 
         assertThat(factory.batches().getLast().told()).containsExactly("Station Kiosk", "Harbour Deli");
         assertThat(factory.batches().getLast().vans()).containsExactly("Station Kiosk", "Harbour Deli");
+    }
+
+    @Test
+    void aDeskThatMayNotAskForAPlanHandsTheJobOver() {
+        Desk noTries = Scripted.desk(model, new Factory(), 0);
+        model.enqueueReply(label("NOW", "SAFETY"));
+        String id = noTries.submit("Nuts in B-14!", null, null).id();
+
+        Scripted.workItOff(noTries);
+
+        assertThat(noTries.find(id).orElseThrow().state()).isEqualTo("NEEDS_A_PERSON");
+        for (int[] bad : new int[][] {{1, 2, 0}, {-1, 2, 3}, {1, -1, 3}}) {
+            assertThatIllegalArgumentException().as("the app doesn't start with %s", Arrays.toString(bad))
+                    .isThrownBy(() -> new DeskConfig.DeskProperties(bad[0], bad[1], bad[2]));
+        }
+    }
+
+    @Test
+    void aStepIdOfAnyLengthIsCountedPast() {
+        // A supplied plan may number its steps as it likes. The new plan's ids start above every one of them.
+        List<Step> high = recall("B-12", 999_999);
+        model.enqueueReply(label("NOW", "SAFETY"));
+        model.respondWith(request -> {
+            Matcher from = Pattern.compile("with ids from s(\\d+)").matcher(request.messages().getLast().content());
+            return ScriptedModel.reply(from.find() ? answer(recall("B-14", Integer.parseInt(from.group(1)))) : "");
+        });
+
+        String id = desk.submit("Nuts in B-12!", high, null).id();
+        Scripted.workItOff(desk);
+
+        JobView job = desk.find(id).orElseThrow();
+        assertThat(job.state()).isEqualTo("DONE");
+        assertThat(job.done().getLast().id()).isEqualTo("s1000008");
     }
 
     @Test

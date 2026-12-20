@@ -29,8 +29,10 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    calls) and records the counts in the plan. A demo that rests on a behaviour the model doesn't show gets redesigned
    on paper, not in code. Probe **every model step the demo shows**, including the ordinary ones after the pattern has
    done its work: routing's router held, and its booking handler acted in 0 of 7 runs. At temperature 0 with thinking off,
-   repeats are one observation: vary the wording instead. With thinking on they are not: one request took 1,669 to 5,000
-   tokens over four runs, so run each thinking call at least three times. Include inputs the model wrote itself, not only hand-made ones, and check
+   repeats are one observation: vary the wording instead. The same request can still give
+   another answer, and with thinking on another length (1,669 to 5,000 tokens), when the model read something else before
+   it: what is in Ollama's prompt cache differs. From a freshly loaded model, the same calls in the same order repeat
+   exactly. So vary the order or what comes before, not only the count. Include inputs the model wrote itself, not only hand-made ones, and check
    that the failure *without* the pattern really happens: reflection's didn't. Set the pass mark before probing, and
    after two rounds that miss it, drop or redesign the part.
    Above temperature 0, run the failing side at least 8 times: reflection's failed 4 of 4 in the probe, then 4 of 5 in
@@ -38,7 +40,8 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    several times and prints every result, or injects the failure so that it can't.
    Probe the step *after* the failure first, since that is where designs broke (planning's re-plan was right in 0 of 20 at
    first). Keep wordings you tuned a prompt on apart from the ones you score it on. A held-out set is
-   written by an agent that hasn't seen the prompts. Plan about 10 calls per model step the demo shows, not per module.
+   written by an agent that hasn't seen the prompts. Plan about 10 calls per model step the demo shows, not per module. Record the cached
+   token count with every call: the same request gave another answer when the cache state differed.
    With thinking on, read the thinking text too: one vague prompt rule had inflated it by about half.
 3. **Build.** A builder works in its own worktree and branch `patterns/<slug>`, and commits as it goes. Deliberate breaks
    run on an exported copy of the commit (`git archive`), so the worktree stays free and nothing needs restoring.
@@ -53,6 +56,8 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
 4. **Code review.** A fresh agent reviews the code against the approved plan. Every finding is assessed; true ones are
    fixed. The reviewer breaks the code on a scratch copy, one guarantee at a time, and reports which breaks no test
    notices: 14 of 20 survived the skeleton's first tests although its builder had seen four tests fail.
+   Whatever decides a count (a grader, a check, a report) gets the same review as a guarantee, before any number
+   that it produces is written down.
 5. **Live run, then docs.** Demo and `liveTest` on `qwen3.5:4b`, results into the module README.
 6. **Integration.** The coordinator updates the shared files, opens the pull request, and merges it once CI is green and
    every posted review comment is assessed and the true ones fixed (the user's go-ahead, 2026-12-20).
@@ -96,7 +101,7 @@ need, and say so in the plan.
 One laptop (10 cores, 32 GB, one GPU, one local model) runs everything. Wrap every Gradle command, container start and
 model call:
 
-    "$MAIN/.claude/tools/machine-lock.py" build -- ./gradlew ...     # one of two build slots
+    "$MAIN/.claude/tools/machine-lock.py" build -- ./gradlew ...     # the one build slot
     "$MAIN/.claude/tools/machine-lock.py" probe -- python3 probe.py  # the model only: for what it answers, not how fast
     "$MAIN/.claude/tools/machine-lock.py" live  -- ./demo.sh         # the whole machine: demos, liveTest, anything timed
 
@@ -105,6 +110,11 @@ they arrived, except that builds and probes may pass a live run that has waited 
 for every running build, and everything else waits behind it. Waiting can take longer than a foreground command may run, so start these in the background. Keep a `probe`
 under about three minutes and queue at most one `probe` and one `build` at a time: three in a row from one agent held up everyone else. Only a
 module's full demo may hold `live` longer. Builds can slow a probe down, so give its calls a generous timeout.
+**Containers run on GitHub, not here.** One build runs at a time on this laptop (a second one fought the first over CPU
+and Docker). A full build and every test that needs Postgres, Temporal or another container run in CI: send the
+coordinator the hash. Locally: `plaintest.py`, live runs, and at most a few breaks that only a container test can catch,
+one hold each.
+
 **Most tests need no Gradle, and then no lock either.** `plaintest.py` compiles every source set with plain `javac` and runs
 the tests that need no Spring context and no containers, in seconds; with a list of deliberate breaks it applies each one
 to a scratch copy and says whether a test notices. It names the classes it skipped: a break that stays GREEN there may

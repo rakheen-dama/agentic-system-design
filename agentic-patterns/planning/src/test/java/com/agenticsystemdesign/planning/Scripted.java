@@ -71,11 +71,15 @@ final class Scripted {
     }
 
     static Desk desk(ModelAdapter model, Factory factory) {
+        return desk(model, factory, 3);
+    }
+
+    static Desk desk(ModelAdapter model, Factory factory, int planTries) {
         List<Tool> tools = FactoryTools.of(factory);
         ModelGateway gateway = new ModelGateway(model, new Price(0.10, 0.50, 0.01), 8192,
                 new Retry(1, Duration.ofMillis(1), Duration.ofMillis(1)));
         return new Desk(tools, new Labeller(gateway),
-                new Planner(gateway, new PlanPrompt(tools), new PlanValidator(tools), 3), new Backlog(1),
+                new Planner(gateway, new PlanPrompt(tools), new PlanValidator(tools), planTries), new Backlog(1),
                 new Runs(0.02, 16), 2);
     }
 

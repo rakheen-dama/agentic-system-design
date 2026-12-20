@@ -91,7 +91,8 @@ public final class Desk {
             if (round.plan() != null) {
                 job.adopt(round);
             } else {
-                job.handOver("the last answer was refused too: " + String.join("; ", refused.getLast()));
+                job.handOver(refused.isEmpty() ? "nobody was asked for one"
+                        : "the last answer was refused too: " + String.join("; ", refused.getLast()));
             }
         } catch (ModelException | LimitException e) {
             job.handOver(e.getMessage());

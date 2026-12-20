@@ -7,6 +7,7 @@ import com.agenticsystemdesign.planning.plan.Tool.Result;
 import com.agenticsystemdesign.planning.plan.ValidPlan;
 import com.agenticsystemdesign.planning.planner.Planner.Round;
 import com.agenticsystemdesign.planning.run.Run;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -32,7 +33,7 @@ public final class Job {
     /** {@code DONE}: every step of the last plan ended as expected. Not that the request was understood. */
     public enum Ending { DONE, NEEDS_A_PERSON }
 
-    private static final Pattern STEP_ID = Pattern.compile("s(\\d{1,6})");
+    private static final Pattern STEP_ID = Pattern.compile("s(\\d+)");
 
     private final String id;
     private final String request;
@@ -101,11 +102,15 @@ public final class Job {
         state = new Closed(Ending.NEEDS_A_PERSON, why + "; no usable plan: " + whyNoPlan);
     }
 
-    /** One above every step id used so far, so that a reference to a finished step stays clear. */
-    int nextStepId() {
-        return 1 + versions.stream().flatMap(version -> version.steps().stream())
+    /**
+     * One above every step id used so far, so that a reference to a finished step stays clear. Every id the validator
+     * accepts is counted, however many digits it has; ids of another shape can't clash with this one.
+     */
+    BigInteger nextStepId() {
+        return versions.stream().flatMap(version -> version.steps().stream())
                 .map(step -> STEP_ID.matcher(step.id())).filter(Matcher::matches)
-                .mapToInt(id -> Integer.parseInt(id.group(1))).max().orElse(0);
+                .map(id -> new BigInteger(id.group(1))).max(BigInteger::compareTo).orElse(BigInteger.ZERO)
+                .add(BigInteger.ONE);
     }
 
     public String id() {

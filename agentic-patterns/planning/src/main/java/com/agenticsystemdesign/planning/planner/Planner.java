@@ -10,6 +10,7 @@ import com.agenticsystemdesign.planning.plan.PlanValidator.Rejected;
 import com.agenticsystemdesign.planning.plan.Step;
 import com.agenticsystemdesign.planning.plan.ValidPlan;
 import com.agenticsystemdesign.planning.run.Run;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,7 +63,7 @@ public final class Planner {
     }
 
     /** Asks in a fresh conversation, which holds what was done but no earlier plan. */
-    public Round newPlan(Run run, String request, List<Finished> finished, int firstNewId) {
+    public Round newPlan(Run run, String request, List<Finished> finished, BigInteger firstNewId) {
         return ask(run, start(prompt.newPlan(request, finished, firstNewId)), finished, new ArrayList<>());
     }
 
