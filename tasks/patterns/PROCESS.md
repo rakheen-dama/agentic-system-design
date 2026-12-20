@@ -19,11 +19,31 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    the user go in the plan with a recommended answer.
 2. **Review.** A fresh agent reviews the plan against the checklist below and ends its report with APPROVED or
    CHANGES REQUIRED. The planner revises until it is approved. No code before that.
-3. **Build.** A builder works in its own worktree and branch `agentic-patterns/<slug>`, and commits as it goes.
+   The reviewer saves the findings to `$MAIN/.claude/reviews/<slug>-plan.md` (code reviews: `<slug>-code.md`), so the
+   planner or builder reads them in full; the report to the coordinator is the verdict and the findings' titles. A sketch
+   of concurrent code in a plan gets run in a throwaway script: parallelization's had a race that reading missed.
+   **Probe the riskiest model assumption first.** If the demo depends on how `qwen3.5:4b` behaves, the planner or the
+   reviewer sends the plan's actual prompt and schema to Ollama's REST API (`curl`, under the `probe` lock, about 10–20
+   calls) and records the counts in the plan. A demo that rests on a behaviour the model doesn't show gets redesigned
+   on paper, not in code. Probe **every model step the demo shows**, including the ordinary ones after the pattern has
+   done its work: routing's router held, and its booking handler acted in 0 of 7 runs. At temperature 0, repeats are
+   one observation: vary the wording instead. Include inputs the model wrote itself, not only hand-made ones, and check
+   that the failure *without* the pattern really happens: reflection's didn't. Set the pass mark before probing, and
+   after two rounds that miss it, drop or redesign the part.
+   Above temperature 0, run the failing side at least 8 times: reflection's failed 4 of 4 in the probe, then 4 of 5 in
+   the build, and five agreeing votes in parallelization hid a 75 % rate. A demo step that can come out either way runs
+   several times and prints every result, or injects the failure so that it can't.
+   Probe the step *after* the failure first, since that is where designs broke (planning's re-plan was right in 0 of 20 at
+   first). Keep wordings you tuned a prompt on apart from the ones you score it on.
+   With thinking on, read the thinking text too: one vague prompt rule had inflated it by about half.
+3. **Build.** A builder works in its own worktree and branch `patterns/<slug>`, and commits as it goes. Deliberate breaks
+   run on an exported copy of the commit (`git archive`), so the worktree stays free and nothing needs restoring.
 4. **Code review.** A fresh agent reviews the code against the approved plan. Every finding is assessed; true ones are
-   fixed.
+   fixed. The reviewer breaks the code on a scratch copy, one guarantee at a time, and reports which breaks no test
+   notices: 14 of 20 survived the skeleton's first tests although its builder had seen four tests fail.
 5. **Live run, then docs.** Demo and `liveTest` on `qwen3.5:4b`, results into the module README.
-6. **Integration.** The coordinator updates the shared files and opens the pull request.
+6. **Integration.** The coordinator updates the shared files, opens the pull request, and merges it once CI is green and
+   every posted review comment is assessed and the true ones fixed (the user's go-ahead, 2026-12-20).
 
 ## Size
 
@@ -42,20 +62,35 @@ need, and say so in the plan.
 - What is new here compared with the overlapping modules is stated, and is most of the code.
 - Claims about a pattern cite a primary source that was actually opened. No text, code or diagrams from the Gulli book.
 - Nothing speculative: no component, option or abstraction that no demo step or core test uses.
-- Core tests read as a path through the lesson and would fail if the guarantee were removed.
+- Core tests read as a path through the lesson and would fail if the guarantee were removed. Trace each test's input
+  through the broken version to check (routing's first C1 passed either way).
 - Library APIs the plan relies on were checked in the docs or the jar, not recalled.
 - It fits the size budget, the assigned ports and `CLAUDE.md`'s defaults (Temporal for waits and crashes, one local
   model, budget and step caps).
 
+## What planners take from the modules before them
+
+- The skeleton (gateway, `Run`, trace, adapters) is fixed in `routing-plan.md` section 7. Copy it; list what your module
+  changes and why. Use its real names.
+- Write the prompts, schemas and fixture texts in the plan, and probe them yourself before review. Two of the first
+  plans failed review on an ordinary prompt, not on the pattern.
+- Give the 4B what it needs in the prompt (the records in play) rather than a lookup tool it must remember to call.
+- A known limit of the model that no demo step depends on is written down as a limit, not engineered around.
+
 ## Sharing the machine
 
-One laptop (10 cores, 32 GB, one GPU) runs everything. Wrap every Gradle command, container start and live run:
+One laptop (10 cores, 32 GB, one GPU, one local model) runs everything. Wrap every Gradle command, container start and
+model call:
 
-    "$MAIN/.claude/tools/machine-lock.py" build -- ./gradlew ...
-    "$MAIN/.claude/tools/machine-lock.py" live  -- ./demo.sh
+    "$MAIN/.claude/tools/machine-lock.py" build -- ./gradlew ...     # one of two build slots
+    "$MAIN/.claude/tools/machine-lock.py" probe -- python3 probe.py  # the model only: for what it answers, not how fast
+    "$MAIN/.claude/tools/machine-lock.py" live  -- ./demo.sh         # the whole machine: demos, liveTest, anything timed
 
-Two builds run at a time; a live run gets the machine to itself. Waiting in the queue can take longer than a
-foreground command may run, so start these in the background. Build only your module (`:agentic-patterns:<slug>:build`).
+Builds run beside a probe; a live run gets the machine to itself. Commands that need the same thing start in the order
+they arrived. Waiting can take longer than a foreground command may run, so start these in the background. Keep a `probe`
+under about three minutes and queue at most one at a time: three in a row from one agent held up everyone else. Only a
+module's full demo may hold `live` longer. Builds can slow a probe down, so give its calls a generous timeout.
+Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).
 Live runs use `caffeinate -i`, and pass the provider explicitly (the user's shell exports
 `AGENT_MODEL_PROVIDER=anthropic`). Claude runs are opt-in, Haiku 5.5 only, at most $0.25 per module.
 
@@ -73,12 +108,12 @@ Stop what you start: the app, its containers, background jobs. Leave containers 
 | resource-aware-optimization | 8097 | |
 | guardrails | 8098 | |
 | exception-handling-recovery | 8099 | Temporal 27237, UI 28237 |
-| human-in-the-loop | 8100 | Postgres 25440, Temporal 27238, UI 28238 |
-| mcp | 8101 | MCP HTTP server 8102 |
-| a2a | 8103 | remote agent 8104 |
-| gui-agent | 8105 | demo site 8106, driver 8107 |
+| human-in-the-loop | 8110 | Postgres 25440, Temporal 27238, UI 28238 |
+| mcp | 8111 | MCP HTTP server 8112 |
+| a2a | 8113 | remote agent 8114 |
+| gui-agent | 8115 | demo site 8116, driver 8117 |
 
-All on 127.0.0.1.
+All on 127.0.0.1. Checked against both repos on 2026-12-20 (the sibling's news-feed uses 8100-8103).
 
 ## Git
 

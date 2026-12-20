@@ -31,3 +31,6 @@ include(":core-concepts:evals")
 include(":problem-breakdowns:support-agent")
 include(":problem-breakdowns:personal-assistant")
 include(":problem-breakdowns:incident-investigation-agent")
+
+// ── Agentic patterns ─────────────────────────────────────────────────
+include(":agentic-patterns:reflection")

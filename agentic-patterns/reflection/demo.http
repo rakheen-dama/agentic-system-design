@@ -1,0 +1,42 @@
+# The same requests as demo.sh. Start the app first:
+#   AGENT_MODEL_PROVIDER=ollama ./gradlew :agentic-patterns:reflection:bootRun
+@base = http://127.0.0.1:8094
+
+### Failure A: one notice, the same questions, two critics. Look at where each quote comes from
+POST {{base}}/lab/critics/spring-nothing-lost
+
+### ...and the loop from the same notice
+POST {{base}}/notices
+Content-Type: application/json
+
+{"briefId": "spring-timetable", "strategy": "REFLECT", "startDraftId": "spring-nothing-lost"}
+
+### Failure B: "improve it", five times, from a notice that is right
+POST {{base}}/notices
+Content-Type: application/json
+
+{"briefId": "card-machines", "strategy": "OPEN_LOOP", "startDraftId": "cards-good-plain"}
+
+### ...and the loop from the same notice
+POST {{base}}/notices
+Content-Type: application/json
+
+{"briefId": "card-machines", "strategy": "REFLECT", "startDraftId": "cards-good-plain"}
+
+### The whole loop, from the request alone
+POST {{base}}/notices
+Content-Type: application/json
+
+{"briefId": "skerra-gearbox", "strategy": "REFLECT"}
+
+### A critic that is wrong about a good notice
+POST {{base}}/notices
+Content-Type: application/json
+
+{"briefId": "tolm-wind", "strategy": "REFLECT", "startDraftId": "tolm-good"}
+
+### One labelled draft through the loop: MENDED, STILL_WRONG, KEPT_GOOD or BROKEN
+POST {{base}}/lab/revisions/tolm-all-cancelled
+
+### Every model call, version and stop of a run (put a runId from above here)
+GET {{base}}/runs/run-00000000

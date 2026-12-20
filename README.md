@@ -27,7 +27,7 @@ execution, idempotency, vector search and more.
 | Problem breakdowns | Code review bot | sandboxed verification, code navigation | ⚪ planned |
 | Agentic patterns | Routing | route registry, rules before the model, constrained model router, clarify, per-route tools | ⚪ planned |
 | Agentic patterns | Parallelization | bounded fan-out, shared budget, typed branch results, voting, declared gaps | ⚪ planned |
-| Agentic patterns | Reflection | code checks, clean-context critic, best version kept, stop rule | ⚪ planned |
+| Agentic patterns | [Reflection](agentic-patterns/reflection) | code checks first, a clean-context critic whose findings must quote the draft, findings that close only when the words change, a version order without scores, a reviser that never sees the critic's prose, an open loop and a shared-context critic for comparison | 🧪 build green, live-run on qwen3.5:4b |
 | Agentic patterns | Planning and prioritization | typed plan, validator, priorities with ageing, re-planning | ⚪ planned |
 | Agentic patterns | Goal monitoring | goal contract, independent progress probe, stall detection, completion gate | ⚪ planned |
 | Agentic patterns | Resource-aware optimization | model tiers, escalation on a quality check, degradation ladder | ⚪ planned |
