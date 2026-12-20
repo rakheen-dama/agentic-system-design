@@ -371,7 +371,7 @@ As built, the packages depend one way: `web -> report -> desk -> route -> gatewa
 `decideForced` reads `choice` and dispatches any registered id; an unusable answer is a `Clarify(all)` here too, so the
 baseline differs in one thing only.
 
-`FrontDesk` writes the question. Several: "Is this about your class bookings or your room hire, or something else?"
+`FrontDesk` writes the question. Several: "Is this about your class bookings or your room hire? If not, please put it another way."
 (the model chose the options and may have missed the right one). None, or unusable: "I
 can help with opening hours, prices and rules; your class bookings; your room hire; or a payment. Which is it?" `options`
 carries the ids and labels. Picking is `POST /ask` with the same message and `choice`: the member's decision isn't
