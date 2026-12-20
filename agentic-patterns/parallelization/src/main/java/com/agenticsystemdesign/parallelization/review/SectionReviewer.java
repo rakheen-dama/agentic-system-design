@@ -89,11 +89,11 @@ public class SectionReviewer {
     }
 
     private static Finding finding(JsonNode finding, Section section) {
-        String clause = finding.path("clause").asString("");
+        String clause = finding.path("clause").stringValue(""); // a number or a boolean is no string
         if (!section.clauses().contains(clause)) {
             throw new UnusableAnswer("a finding names clause '" + clause + "', which isn't in this section");
         }
-        String problem = finding.path("problem").asString("");
+        String problem = finding.path("problem").stringValue("");
         if (problem.isBlank()) {
             throw new UnusableAnswer("the finding on clause " + clause + " doesn't say what the problem is");
         }

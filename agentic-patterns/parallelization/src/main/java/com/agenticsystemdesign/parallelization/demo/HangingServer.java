@@ -32,13 +32,16 @@ public class HangingServer implements AutoCloseable {
         }
     }
 
+    /** Named once for both ends: the machine's own "loopback address" may be ::1 instead. */
+    private static final String HOST = "127.0.0.1";
+
     private final ServerSocket listener;
     private final List<Connection> connections = new CopyOnWriteArrayList<>();
 
     /** Listens on a free port, on loopback only. */
     public HangingServer() {
         try {
-            listener = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+            listener = new ServerSocket(0, 50, InetAddress.getByName(HOST));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -47,12 +50,14 @@ public class HangingServer implements AutoCloseable {
 
     /** The base URL for one branch's calls. The run and the branch are in it, so the server knows who called. */
     public String baseUrl(String runId, String branch) {
-        return "http://127.0.0.1:" + listener.getLocalPort() + "/" + runId + "/" + branch;
+        return "http://" + HOST + ":" + listener.getLocalPort() + "/" + runId + "/" + branch;
     }
 
     public List<Hang> hangs() {
-        return connections.stream().filter(c -> c.path != null).map(c -> new Hang(c.path[1], c.path[2],
-                c.hungUpAfterMs == null ? State.OPEN : State.HUNG_UP, c.hungUpAfterMs)).toList();
+        return connections.stream().filter(c -> c.path != null).map(c -> {
+            Long hungUpAfterMs = c.hungUpAfterMs; // read once: the client may hang up at this very moment
+            return new Hang(c.path[1], c.path[2], hungUpAfterMs == null ? State.OPEN : State.HUNG_UP, hungUpAfterMs);
+        }).toList();
     }
 
     /** Ends every call still waiting here, and forgets all of them. */

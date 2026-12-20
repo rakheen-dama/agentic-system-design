@@ -71,7 +71,7 @@ public class Voter {
         } catch (JacksonException e) {
             throw new UnusableAnswer("it isn't JSON");
         }
-        String reasoning = vote.path("reasoning").asString("").strip();
+        String reasoning = vote.path("reasoning").stringValue("").strip();
         if (reasoning.isEmpty()) {
             throw new UnusableAnswer("it gives no reasoning");
         }
