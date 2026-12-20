@@ -3,9 +3,13 @@ package com.agenticsystemdesign.parallelization.gateway;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.agenticsystemdesign.parallelization.gateway.ModelException.Kind;
 import com.agenticsystemdesign.parallelization.gateway.ModelResponse.FinishReason;
 import com.agenticsystemdesign.parallelization.gateway.ModelResponse.Usage;
+import com.agenticsystemdesign.parallelization.run.Run;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -19,6 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -55,8 +60,12 @@ class OllamaModelTest {
             exchange.close();
         });
         server.start();
-        model = new OllamaModel(RestClient.builder(), JSON, "http://127.0.0.1:" + server.getAddress().getPort(),
-                "qwen3.5:4b", 8192, Duration.ofSeconds(2), Duration.ofSeconds(30));
+        model = model("http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    private static OllamaModel model(String baseUrl) {
+        return new OllamaModel(RestClient.builder(), JSON, baseUrl, "qwen3.5:4b", 8192, Duration.ofSeconds(2),
+                Duration.ofSeconds(30));
     }
 
     @AfterEach
@@ -121,6 +130,8 @@ class OllamaModelTest {
                 .isEqualTo(Kind.MALFORMED_TOOL_CALL);
         assertThat(failure(500, "{\"error\": \"error parsing tool call: raw='{'\"}"))
                 .isEqualTo(Kind.MALFORMED_TOOL_CALL);
+        assertThat(failure(500, "{\"padding\": \"" + "x".repeat(1_000) + "\", \"error\": \"XML syntax error\"}"))
+                .as("found in the whole body, not in the part that is shown").isEqualTo(Kind.MALFORMED_TOOL_CALL);
         assertThat(failure(500, "{\"error\": \"model runner has unexpectedly stopped\"}")).isEqualTo(Kind.RETRYABLE);
         assertThat(failure(503, "busy")).isEqualTo(Kind.RETRYABLE);
         assertThat(failure(429, "slow down")).isEqualTo(Kind.RETRYABLE);
@@ -134,6 +145,38 @@ class OllamaModelTest {
         this.status = status;
         this.answer = answer;
         return catchThrowableOfType(ModelException.class, () -> model.complete(REQUEST)).kind();
+    }
+
+    /** A failure is logged and can be read in the run's trace, and a base URL may hold a password. */
+    @Test
+    void aFailureNamesNoUrlAndOnlyTheStartOfALongAnswer() {
+        Logger calls = (Logger) LoggerFactory.getLogger("llm.calls");
+        ListAppender<ILoggingEvent> logged = new ListAppender<>();
+        logged.start();
+        calls.addAppender(logged);
+        try {
+            for (String host : List.of("127.0.0.1:1", "no_such_host")) { // a closed port; a name the client refuses
+                Run run = new Run("secret", 1.00, 8);
+                ModelGateway gateway = new ModelGateway(model("http://maya:s3cret@" + host), new Price(1, 1, 1), 8192,
+                        new Retry(1, Duration.ofMillis(1), Duration.ofMillis(1)));
+
+                ModelException failure = catchThrowableOfType(ModelException.class,
+                        () -> gateway.complete(run, REQUEST));
+
+                assertThat(failure).hasMessageStartingWith("no answer from Ollama (is it running?): ");
+                assertThat(failure.getMessage() + run.trace() + logged.list).doesNotContain("maya", "s3cret", host);
+            }
+            assertThat(logged.list).hasSize(2);
+        } finally {
+            calls.detachAppender(logged);
+        }
+
+        for (int code : new int[] {400, 200}) {
+            status = code;
+            answer = "{\"error\": \"" + "x".repeat(100_000) + "\"}";
+            assertThat(catchThrowableOfType(ModelException.class, () -> model.complete(REQUEST)).getMessage())
+                    .contains("xxx").hasSizeLessThan(400);
+        }
     }
 
     @Test

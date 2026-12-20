@@ -97,7 +97,8 @@ they arrived, except that builds and probes may pass a live run that has waited 
 for every running build, and everything else waits behind it. Waiting can take longer than a foreground command may run, so start these in the background. Keep a `probe`
 under about three minutes and queue at most one at a time: three in a row from one agent held up everyone else. Only a
 module's full demo may hold `live` longer. Builds can slow a probe down, so give its calls a generous timeout.
-Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).
+When a green build of a finished commit is all you are waiting for, send the coordinator the hash instead: CI builds the
+whole repo in about a minute. Keep the local queue for deliberate breaks, stress runs and demos. Keep throwaway files in your own subfolder of the scratchpad, since agents share it. Build only your module (`:agentic-patterns:<slug>:build`).
 Live runs use `caffeinate -i`, and pass the provider explicitly (the user's shell exports
 `AGENT_MODEL_PROVIDER=anthropic`). Claude runs are opt-in, Haiku 5.5 only, at most $0.25 per module.
 

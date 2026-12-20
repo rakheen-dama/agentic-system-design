@@ -61,7 +61,7 @@ public class OllamaModel implements ModelAdapter {
                         }
                         return parse(json.readTree(body));
                     });
-        } catch (RestClientException | JacksonException e) {
+        } catch (RestClientException | JacksonException | IllegalArgumentException e) { // the last: a bad base URL
             throw broken(e);
         }
     }
@@ -114,7 +114,7 @@ public class OllamaModel implements ModelAdapter {
     private ModelResponse parse(JsonNode body) {
         JsonNode message = body.path("message");
         if (!message.isObject()) {
-            throw new ModelException(Kind.RETRYABLE, "Ollama's answer holds no message: " + body, null);
+            throw new ModelException(Kind.RETRYABLE, "no message in Ollama's answer: " + start(body.toString()), null);
         }
         String reasoning = message.path("thinking").asString("");
         List<ToolCall> calls = new ArrayList<>();
@@ -145,11 +145,16 @@ public class OllamaModel implements ModelAdapter {
 
     /** Ollama answered, with an error status. */
     private ModelException refused(int status, String body) {
-        String message = "Ollama returned " + status + ": " + body;
+        String message = "Ollama returned " + status + ": " + start(body);
         if (status == 500 && TOOL_CALL_PARSE_ERRORS.stream().anyMatch(errorIn(body)::startsWith)) {
             return new ModelException(Kind.MALFORMED_TOOL_CALL, message, null);
         }
         return new ModelException(status == 429 || status >= 500 ? Kind.RETRYABLE : Kind.REJECTED, message, null);
+    }
+
+    /** Enough of an answer to recognise it: the message goes into the log and the trace. */
+    private static String start(String body) {
+        return body.length() <= 300 ? body : body.substring(0, 300) + "... (cut)";
     }
 
     private String errorIn(String body) {
@@ -160,9 +165,9 @@ public class OllamaModel implements ModelAdapter {
         }
     }
 
-    /** No whole answer came back. An interrupt is looked for first: Spring reports it as a network failure. */
+    /** No whole answer came back. Never quotes the exception: its text holds the URL, which may hold a password. */
     private static ModelException broken(RuntimeException e) {
-        boolean interrupted = Thread.currentThread().isInterrupted();
+        boolean interrupted = Thread.currentThread().isInterrupted(); // Spring calls this a network failure too
         for (Throwable cause = e; cause != null && !interrupted; cause = cause.getCause()) {
             interrupted = cause instanceof InterruptedException;
         }
@@ -170,7 +175,9 @@ public class OllamaModel implements ModelAdapter {
             Thread.currentThread().interrupt();
             return new ModelException(Kind.CANCELLED, "interrupted while waiting for Ollama", e);
         }
-        return new ModelException(Kind.RETRYABLE, "no answer from Ollama (is it running?): " + e.getMessage(), e);
+        Throwable reason = e.getCause() != null ? e.getCause() : e; // Spring wraps what went wrong
+        String kind = reason.getClass().getSimpleName();
+        return new ModelException(Kind.RETRYABLE, "no answer from Ollama (is it running?): " + kind, e);
     }
 
     @Override

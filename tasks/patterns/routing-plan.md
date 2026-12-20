@@ -246,7 +246,9 @@ start one.
 6. One `llm.calls` log line and one `MODEL_CALL` trace event per attempt, sent or refused: run id (log only; the trace
    belongs to the run), purpose, model, attempt and `outcome`: `OK`, `REFUSED` with its `limit`, the `ModelException`
    kind, or `ERROR` for any other exception (a bug in an adapter). `OK` adds tokens (input, cached, output, reasoning), cost, `latencyMs`, `modelMs` and finish reason; a failure
-   adds the charge, `latencyMs` and the error. Never the prompt.
+   adds the charge, `latencyMs` and the error. Never the prompt, and never the base URL, which may hold a password: a
+   network failure is named by its exception's class only, and a provider's answer is cut to 300 characters. The
+   original exception stays the cause, so a stack trace of it does show the URL.
 
 ### Files
 
@@ -335,7 +337,7 @@ found in a copy is reported to the coordinator, who decides whether to fix every
 | | `Booking`, `Payment` | 20 | Records |
 | | `CentreTools` | 85 | The four tools |
 | | ◆ `CentreRoutes` | 130 | The four routes, written out: the registry bean |
-| `report` | `RoutingCase` | 10 | `message`, `expected` (a route id or `ASK`) |
+| `report` | `RoutingCase` | 10 | `message`, `expected` (a route id, `SEVERAL_FIT` or `NONE_FITS`) |
 | | ◇ `RoutingReport` | 95 | The confusion matrix and its counts |
 | | `ReportRunner` | 55 | Loads a split, runs `FrontDesk.decide` per case with its own `Run`; no handler runs, so nothing can change |
 | `web` | `DeskController` | 80 | The endpoints |
@@ -459,8 +461,8 @@ demo or among the live test's five wordings (section 9).
 | `CLASS_BOOKINGS` | "Which classes am I signed up for?" · "Cancel CL-212" | "Take me off Saturday's yoga." · "Please cancel CL-207." · "What time is my swimming on Thursday?" |
 | `ROOM_HIRE` | "I no longer need Studio 2, please cancel it." · "Which court did I hire?" | "What time do I have the studio from?" · "Please cancel my room RM-118" · "We won't need the badminton court after all." |
 | `PAYMENTS` | "Why was I charged £6?" · "What did I pay you in December?" | "There's a £24 payment I don't recognise." · "Is RM-118 why I paid £24?" · "Was I billed twice for my membership?" |
-| `ASK` (ambiguous) | "Can you move my booking?" · "I need to cancel Thursday." · "What have I got on this week?" | "Please cancel my booking." · "What's the reference for my booking?" · "What time am I booked in?" · "Can you cancel the one at the weekend?" · "Is my booking still on?" |
-| `ASK` (nothing fits) | "Can you order me a taxi?" | "Who won the football last night?" · "Write me a cover letter." · "What's the weather tomorrow?" |
+| `SEVERAL_FIT` | "Can you move my booking?" · "I need to cancel Thursday." · "What have I got on this week?" | "Please cancel my booking." · "What's the reference for my booking?" · "What time am I booked in?" · "Can you cancel the one at the weekend?" · "Is my booking still on?" |
+| `NONE_FITS` | "Can you order me a taxi?" | "Who won the football last night?" · "Write me a cover letter." · "What's the weather tomorrow?" |
 
 `RoutingReport`: rows are the expected label (the four routes, `SEVERAL_FIT`, `NONE_FITS`), columns what happened (the
 four routes, `ASKED`, `NO_ANSWER`). Every message counts once: routed right; asked right; **guessed** (should have been
@@ -495,7 +497,7 @@ Hardening (`src/hardeningTest`, part of the skeleton):
 
 | # | Test | Why it isn't core |
 |---|---|---|
-| H1 | `OllamaModelTest` against a JDK `HttpServer` stub: the request body (schema in `format`, `think`, `num_predict`, tools); usage and reasoning tokens read back; a 500 with `XML syntax error` is `MALFORMED_TOOL_CALL`, any other 500 is `RETRYABLE`; `modelMs` is the three durations added up, -1 when they are missing. A thread interrupted while the stub holds its answer back gets `CANCELLED`, with its interrupt flag still set | Wire format |
+| H1 | `OllamaModelTest` against a JDK `HttpServer` stub: the request body (schema in `format`, `think`, `num_predict`, tools); usage and reasoning tokens read back; a failure names no URL and quotes only the start of a long answer; a 500 with `XML syntax error` is `MALFORMED_TOOL_CALL`, any other 500 is `RETRYABLE`; `modelMs` is the three durations added up, -1 when they are missing. A thread interrupted while the stub holds its answer back gets `CANCELLED`, with its interrupt flag still set | Wire format |
 | H2 | `RunTest.callsInFlightCannotReserveTheSameDollars`: 20 threads released together, budget for 5 worst cases, exactly 5 succeed. `callsEndingTogetherLoseNoChargeAndNoEvent`: 20 threads reserve, settle and record; no charge and no event is lost. Both run 5,000 rounds. `noTwoRunsShareAnId`. `aBadLimitIsRefusedAndAHigherOneIsCapped` | Races; `parallelization` depends on them |
 | H3 | `GatewayEdgesTest`: a call that read more than estimated is charged in full, and nothing is sent after it; a reservation covers a cache that costs more than fresh input; a call that ends in a bug, or reports no token counts, is charged in full; a huge reply limit can't overflow the window check; the estimate covers the 326 tokens the model read for a recorded request with one tool; no start without a price, or with provider `anthropic` | Edges of the budget |
 
@@ -545,7 +547,7 @@ copy of the jar, prints what happened and not what should have). It needs `curl`
 | `readonly` | "Cancel my swim on Thursday for me." with `choice: CENTRE_INFO` | The trace's offered tools; no cancel tool, nothing changed |
 | `payments` | "Why did I pay £60 in December?" | A route with other settings: thinking on, its tokens, `latencyMs` and `modelMs` beside `clear`'s |
 | `broke` | The `clear` message with `budgetUsd: 0.000001` | The router call is refused before it is sent; the member gets a question, 0 model calls |
-| `report` | Held-out set, forced and then with the pattern | Two matrices: the forced one has an empty `ASK` column |
+| `report` | Held-out set, forced and then with the pattern | Two matrices: the forced one has an empty `ASKED` column |
 | `down` | (never by default) | Stops the app |
 
 After each step, print route, `by`, the reply's text, `changes`, model calls, tokens, cost and latency from `GET /runs/{id}`.

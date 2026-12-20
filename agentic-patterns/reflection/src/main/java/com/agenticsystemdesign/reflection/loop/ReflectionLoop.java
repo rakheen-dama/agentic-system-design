@@ -85,5 +85,8 @@ public class ReflectionLoop {
             run.record("VERSION", Map.of("number", history.versions().size(), "failures", failures.toString(),
                     "findings", review.findings().size(), "best", history.best().number()));
         }
+        if (review.failure() != null) {
+            throw review.failure();
+        }
     }
 }
