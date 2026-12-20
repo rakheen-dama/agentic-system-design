@@ -1,0 +1,35 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8099
+
+spring:
+  application.name: exception-handling-recovery
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+  docker.compose.file: compose.yaml    # bootRun only: the jar has no Docker support, demo.sh starts the file itself
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per plan, and per naive run
+  max-steps: 12                                  # model calls per plan: three questions, the rest is for retries
+  connect-timeout: 5s
+  response-timeout: 30s
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}
+  temporal: {target: "${TEMPORAL_TARGET:127.0.0.1:27237}", startup-timeout: 60s}
+
+plan:
+  # What one question to the model may take off the plan's budget, the gateway's retries included (Spend).
+  # Three worst cases of one question are about $0.0006.
+  turn-budget-usd: 0.001
+  turn-calls: 3
+
+# The suppliers are other companies, so what they know survives our crash: a file of their own (SupplierBook).
+outside.file: ${OUTSIDE_FILE:build/outside/suppliers.jsonl}

@@ -86,6 +86,8 @@ need, and say so in the plan.
 - Library APIs the plan relies on were checked in the docs or the jar, not recalled.
 - It fits the size budget, the assigned ports and `CLAUDE.md`'s defaults (Temporal for waits and crashes, one local
   model, budget and step caps).
+- An endpoint where a person decides (an approval, a card) refuses a Host other than 127.0.0.1/localhost on its port,
+  and every state-changing endpoint is JSON-only: a page in the user's browser can otherwise approve by DNS rebinding.
 
 ## What planners take from the modules before them
 
@@ -112,8 +114,12 @@ under about three minutes and queue at most one `probe` and one `build` at a tim
 module's full demo may hold `live` longer. Builds can slow a probe down, so give its calls a generous timeout.
 **Containers run on GitHub, not here.** One build runs at a time on this laptop (a second one fought the first over CPU
 and Docker). A full build and every test that needs Postgres, Temporal or another container run in CI: send the
-coordinator the hash. Locally: `plaintest.py`, live runs, and at most a few breaks that only a container test can catch,
-one hold each.
+coordinator the hash. Locally: `plaintest.py` and live runs. A break that only a Spring or container test can catch
+also goes to CI: commit it alone on a local branch `break/<slug>-<name>` on top of the commit it breaks, don't push,
+and send the coordinator the branch and hash. The coordinator pushes it, runs CI, reports red or green and deletes the
+remote branch. A local hold for a break only when CI can't show it (timing on this laptop, a demo).
+GitHub's API allows 5,000 calls an hour for every tool and agent together: poll a run every minute or so, never
+`gh run watch` on many runs at once (it polls every 3 s; two dozen at once used the hour up in minutes).
 
 **Most tests need no Gradle, and then no lock either.** `plaintest.py` compiles every source set with plain `javac` and runs
 the tests that need no Spring context and no containers, in seconds; with a list of deliberate breaks it applies each one

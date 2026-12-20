@@ -438,5 +438,19 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - A refusal that names what is missing works; so does a result that names the follow-up work as data.
     - "Needs" don't set an order: in 10 of 11 recalls the new plan tested the batch before holding it.
     - Temperature 0 doesn't make the model repeat itself: the same request was refused twice and accepted once.
+  - `exception-handling-recovery`: Hartwell Days Out books a hall, a coach and a lunch for a club day, and every way the
+    plan ends leaves nothing standing that it didn't mean to. An undo ledger (an entry under the key `<plan>-<n>` before
+    every call; what to undo is worked out from states), a plan workflow with one way out through a detached undo and a
+    second look for a call-off, a recovery policy (book 4 tries, undo 6, then a person), suppliers with one fate per key,
+    a closing report written by code, and the model ticking needs on a list while code picks the supplier. App on
+    127.0.0.1:8099; compose project `asd-exception-handling-recovery` (Temporal dev server gRPC 27237, UI 28237). Main code
+    2.6k lines; tests: 10 core, 22 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    - Every demo step as planned (a real `kill -9` mid-plan: it finished by itself and undid everything); liveTest 14 of
+      14 as a person would want, 0 unsuitable suppliers booked. The naive version's reply never mentions the coach that
+      still stands. 2-3 model calls, $0.00009-0.00017 shadow per plan.
+    - 160 plans through 4 real `kill -9`s and 320 call-offs (179 during the final undo): 0 wrong reports, 0 left open, 0
+      double effects. A random key per register (instead of `<plan>-<n>`) broke five tests at once.
+    - After `shutdownNow`, an interrupted activity's failure never reaches Temporal, so the retry waits out start-to-close,
+      as after `kill -9`. A cancel's rethrow must survive: without it a late request still booked.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.

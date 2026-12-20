@@ -32,7 +32,7 @@ execution, idempotency, vector search and more.
 | Agentic patterns | Goal monitoring | goal contract, independent progress probe, stall detection, completion gate | ⚪ planned |
 | Agentic patterns | Resource-aware optimization | model tiers, escalation on a quality check, degradation ladder | ⚪ planned |
 | Agentic patterns | Guardrails | input, action and output checks, injection defence, misses and false alarms measured | ⚪ planned |
-| Agentic patterns | Exception handling and recovery | error classes, fallbacks, compensation, unknown outcomes (Temporal) | ⚪ planned |
+| Agentic patterns | [Exception handling and recovery](agentic-patterns/exception-handling-recovery) | an undo registered under its key before every call, one way out that runs the same undo for every ending, a recovery policy that ends with a person, suppliers with one fate per key, a closing report written by code from the ledger (Temporal) | 🧪 build green, live-run on qwen3.5:4b |
 | Agentic patterns | Human-in-the-loop | risk policy, durable approvals bound to the proposal, edit and take over (Temporal, Postgres) | ⚪ planned |
 | Agentic patterns | MCP | server and host on the official Java SDK, pinned tool definitions, namespacing, authorization | ⚪ planned |
 | Agentic patterns | A2A | agent card, remote tasks, reconnect and cancel, result checks on the official Java SDK | ⚪ planned |
