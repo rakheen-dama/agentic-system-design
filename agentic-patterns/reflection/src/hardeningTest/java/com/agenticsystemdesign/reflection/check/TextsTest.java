@@ -17,6 +17,7 @@ class TextsTest {
         assertThat(Texts.hasQuote(notice, "no sailings are lost")).isFalse();
         assertThat(Texts.hasQuote(notice, "\"No sailing is lost.\"")).as("the notice has a comma there").isTrue();
         assertThat(Texts.hasQuote("It is lost - - -", "- - -")).as("no words").isFalse();
+        assertThat(Texts.hasQuote("...", "- - -")).as("no words on either side").isFalse();
         assertThat(Texts.hasWords("Please come on 11 March", "ease")).isFalse();
         assertThat(Texts.hasWords("Please come on 11 March", "1 March")).isFalse();
     }

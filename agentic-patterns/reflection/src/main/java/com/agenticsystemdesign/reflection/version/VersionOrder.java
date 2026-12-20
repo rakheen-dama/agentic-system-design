@@ -5,7 +5,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * When one version is better than another: when it fixes something and breaks nothing we know of. There is no score.
+ * When one version is better than another: when it fixes something and breaks nothing of the same rank. Code failures
+ * rank above the critic's findings. There is no score.
  * A tie or a trade-off is no improvement, and what code found outranks what the critic found.
  */
 public final class VersionOrder {
