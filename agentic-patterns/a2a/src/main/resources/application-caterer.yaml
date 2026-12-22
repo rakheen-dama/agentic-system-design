@@ -1,0 +1,12 @@
+server.port: 8114
+spring.application.name: copperpan-kitchen
+
+caterer:
+  url: http://127.0.0.1:${server.port}/a2a       # what the card tells callers
+  today: 2027-01-04
+  pace: 2s                                       # slow work that isn't the model's, per course
+  # Who may call, and the bearer token each was given. Development values, worth nothing anywhere else.
+  callers:
+    wren-street: dev-wren-street
+    marsh-lane: dev-marsh-lane
+  staff-token: dev-kitchen-staff                 # for the back office; no caller, and as worthless elsewhere

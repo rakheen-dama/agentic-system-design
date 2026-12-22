@@ -16,7 +16,7 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 3 | exception-handling-recovery | x | x | x | x | PR |
 | 3 | human-in-the-loop | x | x | | | |
 | 4 | mcp | x | x | x | x | PR |
-| 4 | a2a | x | | | | |
+| 4 | a2a | x | x | x | x | PR |
 | 4 | gui-agent | | | | | |
 
 At integration, bring the catalogue entry in line with the approved plan: 8 (code picks the supplier, the model reads the

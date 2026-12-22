@@ -24,7 +24,7 @@ the original papers, the MCP and A2A specifications).
 | 8 | [Exception handling and recovery](#8-exception-handling-and-recovery) | [`exception-handling-recovery`](exception-handling-recovery) | Temporal | 🧪 built, live-run on qwen3.5:4b |
 | 9 | [Human-in-the-loop](#9-human-in-the-loop) | `human-in-the-loop` | Temporal, Postgres | ⚪ planned |
 | 10 | [MCP](#10-mcp) | [`mcp`](mcp) | none | 🧪 built, live-run on qwen3.5:4b |
-| 11 | [A2A](#11-a2a) | `a2a` | none | ⚪ planned |
+| 11 | [A2A](#11-a2a) | [`a2a`](a2a) | none | 🧪 built, live-run on qwen3.5:4b |
 | 12 | [GUI agent](#12-gui-agent) | `gui-agent` | none (Node and Chromium for the live demo) | ⚪ planned |
 
 "None" means the scripted model for tests and Ollama for the demo, with no `compose.yaml`.
@@ -239,7 +239,8 @@ cap and a step limit, and a per-run trace.
 
 ### 11. A2A
 
-- **Job:** let an agent find another team's agent, give it a task and follow it to the end, without seeing inside it.
+- **Job:** let a caller (here an application with no model) find another team's agent, give it a task and follow it to an
+  end it can vouch for, without seeing inside it.
 - **Failure the demo shows:** the connection drops during a long remote task and the retry starts the work twice; then
   the remote agent reports success with a result that doesn't meet the request. With the pattern, the client picks the
   same task up again and checks the result itself.
@@ -247,10 +248,10 @@ cap and a step limit, and a per-run trace.
   - agent card (skills, endpoint, security) served by the remote agent;
   - remote agent: an `AgentExecutor` around its own loop, mapped to task states;
   - task store, with each task visible only to the caller that created it;
-  - client agent: discovery from an allowlist, and choice by skill;
+  - caller (no model): a partner directory from an allowlist, a card read for its address, streaming and skill;
   - task follower: stream, reconnect, poll, cancel;
   - duplicate-send guard on the message id;
-  - relay for `INPUT_REQUIRED`, back to the user;
+  - `INPUT_REQUIRED`: cancelled and quoted (a relay is described, not built);
   - result check: a remote answer is outside data, validated before use.
 - **Overlaps:** `agents-and-harnesses` and `incident-investigation-agent` (subagents inside one process and one trust
   boundary), `support-agent` (stream resume), `personal-assistant` (separate identities). No module crosses an

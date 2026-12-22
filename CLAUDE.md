@@ -505,5 +505,24 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       cap. 6 of 49 `THINK` readings hit that cap. Shuffles that assumed fixed call lengths predicted 3-8 right.
     - liveTest on fresh notes: 8 right, 0 wrong, 2 to a person (both `THINK` cut off), $0.0077 shadow.
     - The control-total check is blind to swaps of equal price and to ambiguous notes; handovers to a person are unpriced.
+  - `a2a`: Wren Street Hall (an application, no model) orders lunch from Copperpan Kitchen (one agent) over A2A 1.0, on the
+    A2A Java SDK 1.6.0.Final wired into Spring by hand (its DefaultRequestHandler must not be a bean; a ServiceLoader entry
+    registers JSON-RPC). Hall: a partner directory (the token only to the configured origin, a one-address copy of the
+    card), a partner adapter turning every SDK outcome into one reply, a task follower whose "not arranged" needs proof
+    that nothing started (no connection, or HTTP 401/403) or the partner's record, and an offer check that refuses what it
+    doesn't understand. Kitchen: bearer callers plus a staff token for the back office, one message id = one task = one
+    booking with the owner recorded before work, and one decision between finish and cancel. Model `qwen3.5:4b` at the
+    kitchen only; desk 127.0.0.1:8113 (Host check), kitchen 8114; no infra. Main code 3.2k lines (1.0k skeleton); tests:
+    13 core, 53 hardening, 1 live. Findings worth reusing (2026-12-22, `qwen3.5:4b`, M1 Pro):
+    - Live: every demo step as planned; a deadline ended CANCELED with no place held; after a restart the hall said
+      UNKNOWN with the task id and sent nothing again; liveTest 4/4 with one task and one place each; 19 model calls,
+      $0.00037 shadow in all.
+    - The SDK's subscribe and cancel both read the task and then start listening: a last event in between is lost and the
+      stream or the cancel waits forever. Look at the store once more after listening.
+    - The SDK's client throws the same error class for a real refusal and for a good answer it can't decode: no JSON-RPC
+      error may count as "nothing started".
+    - A cancel's interrupt can reach the worker inside an emit; the SDK's queue then throws and fails the task. The worker
+      that lost must swallow it (found in 2 of 30 runs, now a deterministic test). Spring encodes SSE with the response's
+      content type, not the per-send media type; the SDK runs the agent again for a message that names a running task.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.

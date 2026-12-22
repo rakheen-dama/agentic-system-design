@@ -53,6 +53,13 @@ jsoup = "1.24.1"
 # module of this one module from Boot 4.2.0's 3.1.8. The module's tests send real messages over both transports and use
 # Boot's JSON in the whole app, so `./gradlew build` catches a break.
 mcp = "2.2.1"
+# a2a: the A2A Java SDK (agentic-patterns/a2a), protocol 1.0 over JSON-RPC. It is not a model-access library and brings
+# no Spring: the module wires the server parts as beans itself (A2aConfig), and Boot upgrades touch only that wiring.
+# Checked 2026-12-20: 1.6.0.Final (2026-12-17) is the latest org.a2aproject.sdk on Maven Central. Built for Java 17;
+# compiled and run on the Java 25 toolchain beside Spring Boot 4.2.0. It brings Gson, protobuf, mutiny-zero and the CDI
+# and jakarta.inject API jars, and no Jackson. Those annotations are why its DefaultRequestHandler must not be a Spring
+# bean: Spring would honour its @Inject fields and the context wouldn't start.
+a2a = "1.6.0.Final"
 
 [libraries]
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic-java" }
@@ -63,4 +70,8 @@ langchain4j-embeddings-bge-small = { module = "dev.langchain4j:langchain4j-embed
 langchain4j-onnx-scoring = { module = "dev.langchain4j:langchain4j-onnx-scoring", version.ref = "langchain4j-in-process" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 mcp = { module = "io.modelcontextprotocol.sdk:mcp", version.ref = "mcp" }
+a2a-server-common = { module = "org.a2aproject.sdk:a2a-java-sdk-server-common", version.ref = "a2a" }
+a2a-transport-jsonrpc = { module = "org.a2aproject.sdk:a2a-java-sdk-transport-jsonrpc", version.ref = "a2a" }
+a2a-client = { module = "org.a2aproject.sdk:a2a-java-sdk-client", version.ref = "a2a" }
+a2a-client-transport-jsonrpc = { module = "org.a2aproject.sdk:a2a-java-sdk-client-transport-jsonrpc", version.ref = "a2a" }
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }

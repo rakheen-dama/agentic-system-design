@@ -1,0 +1,10 @@
+server.port: 8113
+spring.application.name: wren-street-hall
+
+desk:
+  today: 2027-01-04
+  call-limit: 10s                                # for one plain call to a partner; a stream ends with the order's limit
+  partners:
+    - name: Copperpan Kitchen
+      url: http://127.0.0.1:8114                 # the token goes to this origin and to no other
+      token: ${COPPERPAN_TOKEN:dev-wren-street}
