@@ -119,18 +119,24 @@ public class OllamaModel implements ModelAdapter {
         String reasoning = message.path("thinking").asString("");
         List<ToolCall> calls = new ArrayList<>();
         message.path("tool_calls").forEach(call -> calls.add(toolCall(call)));
-        FinishReason finish = !calls.isEmpty() ? FinishReason.TOOL_CALLS
-                : body.path("done_reason").asString("").equals("length") ? FinishReason.LENGTH : FinishReason.STOP;
+        // A turn cut off at its limit is cut off, also when tool calls came before the cut: none of them may run.
+        FinishReason finish = body.path("done_reason").asString("").equals("length") ? FinishReason.LENGTH
+                : !calls.isEmpty() ? FinishReason.TOOL_CALLS : FinishReason.STOP;
 
-        int output = body.path("eval_count").asInt(0);
+        int output = count(body, "eval_count");
         // Ollama counts reasoning as output and doesn't say how much of it there was, so that part is an estimate.
-        Usage usage = new Usage(body.path("prompt_eval_count").asInt(0), output,
-                body.path("prompt_eval_cached_count").asInt(0), Math.min(output, TokenEstimator.estimate(reasoning)));
+        Usage usage = new Usage(count(body, "prompt_eval_count"), output, count(body, "prompt_eval_cached_count"),
+                Math.min(output, TokenEstimator.estimate(reasoning)));
         // Time queued behind other calls is in none of the three.
         long nanos = body.path("load_duration").asLong(0) + body.path("prompt_eval_duration").asLong(0)
                 + body.path("eval_duration").asLong(0);
         return new ModelResponse(model, message.path("content").asString(""), reasoning, calls, finish, usage, 0,
                 nanos == 0 ? -1 : TimeUnit.NANOSECONDS.toMillis(nanos), 0);
+    }
+
+    /** A count below zero would lower what a run is charged: it is read as none. */
+    private static int count(JsonNode body, String field) {
+        return Math.max(0, body.path(field).asInt(0));
     }
 
     private static ToolCall toolCall(JsonNode call) {

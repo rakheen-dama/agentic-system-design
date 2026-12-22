@@ -47,7 +47,7 @@ public final class PinnedToolbox implements Toolbox {
         }
         Map<String, Object> arguments = ArgumentCheck.require(call, approval.tool());
         try {
-            return approval.server().callIfUnchanged(run, approval, arguments);
+            return approval.server().callIfUnchanged(run, approval, arguments, approvals::usable);
         } catch (ToolChangedException e) {
             approvals.hold(approval); // also when it couldn't be read: an approval that can't be checked doesn't count
             throw heldBack(approval, Character.toUpperCase(e.getMessage().charAt(0)) + e.getMessage().substring(1));

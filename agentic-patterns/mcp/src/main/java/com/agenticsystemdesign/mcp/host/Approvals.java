@@ -43,14 +43,19 @@ public final class Approvals {
     public Review review() {
         List<Shown> tools = new ArrayList<>();
         List<String> noAnswer = new ArrayList<>();
+        List<ServerConnection> unread = new ArrayList<>();
         for (ServerConnection server : servers) {
             try {
                 server.list().forEach(tool -> tools.add(new Shown(server, tool)));
             } catch (ServerException e) {
                 noAnswer.add(e.getMessage());
+                unread.add(server);
             }
         }
         synchronized (this) {
+            // As in a call: what can't be read now can't be compared, so it isn't trusted either.
+            current.values().stream().filter(approval -> unread.contains(approval.server())).toList()
+                    .forEach(this::hold);
             shown.clear();
             return new Review(tools.stream().map(this::card).toList(), noAnswer);
         }

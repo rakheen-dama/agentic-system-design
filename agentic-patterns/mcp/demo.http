@@ -37,6 +37,9 @@ GET {{courier}}/demo/received
 
 ### Forget all approvals
 POST {{host}}/demo/reset
+Content-Type: application/json
+
+{}
 
 ### A web page can't call the courier: the SDK answers 403 to any Origin
 POST {{courier}}/mcp

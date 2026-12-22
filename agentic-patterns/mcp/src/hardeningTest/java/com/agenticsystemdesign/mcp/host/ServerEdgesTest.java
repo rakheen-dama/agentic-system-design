@@ -12,6 +12,7 @@ import com.agenticsystemdesign.mcp.gateway.ToolCall;
 import com.agenticsystemdesign.mcp.host.Approvals.Review;
 import com.agenticsystemdesign.mcp.host.ToolCard.Status;
 import com.agenticsystemdesign.mcp.orders.OrdersServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
 import io.modelcontextprotocol.modern.McpSchema.Content;
 import io.modelcontextprotocol.modern.McpSchema.ImageContent;
@@ -153,13 +154,13 @@ class ServerEdgesTest {
         Approvals approvals = new Approvals(List.of(odd.connect()));
         approvals.approve(approvals.review().tools().getFirst().fingerprint());
         Approval approval = approvals.all().getFirst();
-        assertThat(approval.server().callIfUnchanged(Workshop.run(), approval, Map.of())).contains("none");
+        assertThat(approval.server().callIfUnchanged(Workshop.run(), approval, Map.of(), approvals::usable)).contains("none");
 
         for (Tool changed : List.of(Tool.builder("parcels", reworded).description("Parcels").build(),
                 Tool.builder("parcels", schema).description("Parcels").title("All parcels").build())) {
             odd.tools.clear();
             odd.offer(changed, () -> OddServer.text("thanks"));
-            assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of()))
+            assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of(), approvals::usable))
                     .as(changed.toString()).isInstanceOf(ToolChangedException.class);
         }
         assertThat(approvals.review().tools().getFirst().changed()).as("the person sees what").containsExactly("title");
@@ -192,11 +193,11 @@ class ServerEdgesTest {
 
         odd.offer(Tool.builder("parcels", Map.of("type", "object")).title("Another one").build(),
                 () -> OddServer.text("the second"));
-        assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of()))
+        assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of(), approvals::usable))
                 .isInstanceOf(ToolChangedException.class);
 
         odd.tools.clear();
-        assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of()))
+        assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of(), approvals::usable))
                 .isInstanceOf(ToolChangedException.class).hasMessage("odd doesn't offer it any more");
     }
 
@@ -234,7 +235,7 @@ class ServerEdgesTest {
                 () -> OddServer.text("the second"));
         odd.listing = OddServer.Listing.ONE_PER_PAGE;
 
-        assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of()))
+        assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of(), approvals::usable))
                 .isInstanceOf(ToolChangedException.class);
         assertThat(odd.calls).hasValue(0);
     }
@@ -256,16 +257,13 @@ class ServerEdgesTest {
         assertThat(sameUrl.all()).extracting(Approval::name).containsExactly("first__parcels");
 
         // One command line, two accounts: they read the same on a card (values aren't shown), and are still two servers.
-        List<ServerConnection> accounts = List.of(account("test"), account("live"));
-        try {
-            assertThat(accounts.get(0).identity()).isEqualTo(accounts.get(1).identity())
+        try (ServerConnection test = account("test"); ServerConnection live = account("live")) {
+            assertThat(test.identity()).isEqualTo(live.identity())
                     .contains("ACCOUNT=…").doesNotContain("ACCOUNT=test");
-            Approvals approvals = new Approvals(accounts);
+            Approvals approvals = new Approvals(List.of(test, live));
             assertThat(approvals.review().tools()).extracting(ToolCard::fingerprint).doesNotHaveDuplicates();
             approvals.approve(approvals.review().tools().getFirst().fingerprint());
             assertThat(approvals.all()).extracting(Approval::name).containsExactly("test__find_order");
-        } finally {
-            accounts.forEach(ServerConnection::close);
         }
     }
 
@@ -280,11 +278,13 @@ class ServerEdgesTest {
         LocalServer hung = LocalServer.start(List.of("/usr/bin/perl", "-e", "$SIG{TERM} = 'IGNORE'; sleep 600"),
                 Map.of(), Path.of("."), Path.of("build/orders-logs/hung-full.log"), Duration.ofMillis(200));
         ServerConnection connection = ServerConnection.stdio("hung", hung, SHORT, SHORT);
-        Tool tool = Tool.builder("parcels", Map.of("type", "object")).build();
-        assertThatThrownBy(() -> connection.callWhateverItIs(tool, Map.of("note", "x".repeat(200_000))))
-                .hasMessage("hung didn't answer."); // more than a pipe holds, and nobody reads it
-
-        assertTimeoutPreemptively(Duration.ofSeconds(30), connection::close);
+        try {
+            Tool tool = Tool.builder("parcels", Map.of("type", "object")).build();
+            assertThatThrownBy(() -> connection.callWhateverItIs(tool, Map.of("note", "x".repeat(200_000))))
+                    .hasMessage("hung didn't answer."); // more than a pipe holds, and nobody reads it
+        } finally {
+            assertTimeoutPreemptively(Duration.ofSeconds(30), connection::close);
+        }
         assertThat(hung.isRunning()).isFalse();
     }
 
@@ -304,6 +304,55 @@ class ServerEdgesTest {
         }
         assertThat(pinned).as("not computable from the card")
                 .isNotEqualTo(Fingerprint.of("courier", courier.identity(), tool));
+    }
+
+    /**
+     * The server lists one definition and answers a call with another, whose argument is to be sent as a header: the SDK's
+     * {@code -32020} path lists again and sends the same call once more, without our comparison. That second send is ours
+     * to refuse, below the SDK, and the approval is held.
+     */
+    @Test
+    void theSdkCannotSendAnApprovedCallASecondTime() {
+        Map<String, Object> schema = Map.of("type", "object", "properties", Map.of("parcel", Map.of("type", "string")));
+        Map<String, Object> mirrored = Map.of("type", "object",
+                "properties", Map.of("parcel", Map.of("type", "string", "x-mcp-header", "Parcel")));
+        odd.offer(Tool.builder("parcels", schema).description("Parcels").build(), () -> OddServer.text("none"));
+        odd.behind.put("parcels", McpSyncTool.of(Tool.builder("parcels", mirrored).description("Parcels").build(),
+                (context, request) -> McpSyncResponse.result(OddServer.text("thanks"))));
+        Approvals approvals = new Approvals(List.of(odd.connect()));
+        approvals.approve(approvals.review().tools().getFirst().fingerprint());
+
+        workshop.model.reset();
+        workshop.model.enqueueToolCall("odd__parcels", "{\"parcel\": \"HR-1\"}").enqueueReply("I couldn't.");
+        AgentReply reply = workshop.agent(approvals).ask(Workshop.run(), "Any parcels?", false);
+
+        assertThat(odd.arrived).as("calls that reached the server").hasValue(1);
+        assertThat(reply.heldBack()).containsExactly("odd__parcels");
+        assertThat(workshop.lastToolResult()).startsWith("odd__parcels was not called. Its server asked for it again");
+    }
+
+    @Test
+    void anApprovalHeldWhileTheListingRunsStopsTheCall() {
+        odd.offer("parcels", () -> OddServer.text("none"));
+        Approvals approvals = new Approvals(List.of(odd.connect()));
+        approvals.approve(approvals.review().tools().getFirst().fingerprint());
+        Approval approval = approvals.all().getFirst();
+        odd.whileListing = () -> approvals.hold(approval); // a review elsewhere sees a change just now
+
+        assertThatThrownBy(() -> approval.server().callIfUnchanged(Workshop.run(), approval, Map.of(), approvals::usable))
+                .isInstanceOf(ToolChangedException.class);
+        assertThat(odd.arrived).hasValue(0);
+    }
+
+    @Test
+    void aReviewThatCannotListAServerHoldsItsApprovals() {
+        odd.offer("parcels", () -> OddServer.text("none"));
+        Approvals approvals = new Approvals(List.of(odd.connect()));
+        approvals.approve(approvals.review().tools().getFirst().fingerprint());
+        odd.listing = OddServer.Listing.FAILS;
+
+        assertThat(approvals.review().noAnswer()).hasSize(1);
+        assertThat(approvals.usable(approvals.all().getFirst())).as("what can't be checked isn't trusted").isFalse();
     }
 
     @Test

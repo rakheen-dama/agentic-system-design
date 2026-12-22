@@ -117,7 +117,7 @@ can't be used here.
 | Results | Validate before use (SHOULD) | A size limit of 16 MiB | Cut at 4,000 characters, marked as outside text |
 | A local process | Runs with your rights; isolation is yours | Framing, shutdown of processes it started. Its launcher passes on your **whole** environment | An empty environment; own process handling |
 | A browser page that calls a local server | Check `Origin` (MUST) | Refuses any `Origin`; checks `Host` only if told to | `allowedHost` set |
-| An answer that never came | Nothing | Times out. `call()` sends a call again when the server asks for input; any call, after two errors (known limits) | `callOnce()`; says "didn't answer" to the model |
+| An answer that never came | Nothing | Times out. `call()` sends a call again when the server asks for input; any call, after two errors | `callOnce()`, and a transport that lets one send per call through; says "didn't answer" to the model |
 | Input requests | Only if the client declared it (MUST NOT otherwise) | Throws if no handler is there | Declares nothing |
 
 ## Reading map
@@ -146,8 +146,12 @@ means. So `callIfUnchanged` asks the server for its list, compares, and sends, a
 uses `skipCache()`: without it the SDK returns its kept listing for as long as the server's `ttlMs` says, and a server that
 plans to change its text chooses that number (our courier says one hour). For the same reason the host doesn't listen for
 change notices: an honest server's notice would be faster, a dishonest one sends none. The price is one more request per
-call; the trace shows how long it took. The call itself goes out once, with `callOnce()`. The SDK's `call()` would send it
-again, without a new comparison, each time the server answers that it needs more input (up to ten times).
+call; the trace shows how long it took. The call itself goes out once. The SDK's `call()` would send it again, without a new
+comparison, each time the server answers that it needs more input (up to ten times), and even `callOnce()` sends it again
+after two kinds of error, with a definition the SDK fetched itself. So every call carries an id of ours in `_meta`, which the
+SDK copies into each send, and [`OneSendPerCall`](src/main/java/com/agenticsystemdesign/mcp/host/OneSendPerCall.java), the
+transport under the SDK, lets one send per id through. Just before sending, the approval is read once more: a review that
+held it while the listing ran stops the call.
 
 **The model never reads a live listing.** `PinnedToolbox.definitions()` is built from stored approvals, taken when the run
 starts. If a person approves a new version in the meantime, this run can't call it: its model never read that text. A live listing is used
@@ -165,8 +169,8 @@ beside it (readable by the app only, never on a card or in a log), or every rest
 never sees: a list of exceptions is one more thing to get wrong.
 
 **One mismatch ends an approval,** in a call or in a review, for every run, until a person approves a definition again. So
-does a listing that fails, times out or reads more than five pages: what can't be compared isn't sent, and isn't trusted
-afterwards either. A server that is down for a minute then needs a person, as a changed one does. A
+does a listing that fails, times out or reads more than five pages, in a call or in a review: what can't be compared isn't
+sent, and isn't trusted afterwards either. A server that is down for a minute then needs a person, as a changed one does. A
 server that shows one text to whoever checks and another to somebody else would otherwise get through every second time.
 The cost is a click after an honest mistake.
 
@@ -364,7 +368,8 @@ order server as a child process, the courier over HTTP on a free port.
 
 **Hardening** (`src/hardeningTest`): servers that are down, silent, hung or odd, results that try to break out of their mark,
 `Origin` and `Host`, a field that changes alone, a run that keeps to the approvals it started with, listings that fail, hang,
-never end or hide a twin on page two, a server that asks for input, two servers that look alike, and a hung child with a full
+never end or hide a twin on page two, a server that asks for input, the SDK sending one call twice, a review that holds
+an approval while a call lists, two servers that look alike, and a hung child with a full
 pipe that ignores SIGTERM (`ServerEdgesTest`); a model that makes mistakes (`AgentLoopRepairTest`); the whole application over
 HTTP (`AssistantControllerTest`); half an emoji in a result (`HalfCharacterTest`); one version for all of Jackson, which the
 SDK lifts above Spring Boot's (`JacksonVersionsTest`); the skeleton's `OllamaModelTest`, `RunTest` and `GatewayEdgesTest`.
@@ -382,9 +387,10 @@ gets anything on the pinned side after the change.
 - **A held-back answer doesn't say why.** The model mostly says that tracking is unavailable. The reason is in `heldBack`.
 - **A local server that died isn't restarted.** Its tools are held back until the host restarts and a person approves them
   again. Processes that a local server starts itself aren't tracked.
-- **Two resends in the SDK, even with `callOnce()`:** if a server answers a call with "header mismatch" (`-32020`), the SDK
-  lists the tools itself and sends the same call once more; if it answers that the protocol version isn't supported (`-32022`),
-  the SDK sends it again with another version. The arguments are the approved ones and go to the same server.
+- **The SDK's own resends are refused, so a call can fail where it might have worked:** after "header mismatch" (`-32020`)
+  the SDK lists the tools itself and sends the call again; after "unsupported protocol version" (`-32022`) it sends it again
+  with another version. `OneSendPerCall`, below the SDK, lets one send per call through, and the approval is held as for a
+  change. An honest server that answers `-32022` once costs a click.
 - Only text results are passed on; pictures and other content are left out, and the model is told. Structured content reaches
   the model only as the text beside it (servers built with this SDK add it); an empty result reads "(no text)".
 - **A slow review can hold back a newer approval.** A review that listed version 1 before a person approved version 2 holds

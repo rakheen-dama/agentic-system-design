@@ -15,6 +15,7 @@ import io.modelcontextprotocol.modern.McpException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -30,6 +31,12 @@ final class OddServer implements McpSyncToolRepository, AutoCloseable {
     final List<McpSyncTool> tools = new CopyOnWriteArrayList<>();
     final AtomicInteger calls = new AtomicInteger();
     final AtomicInteger pages = new AtomicInteger();
+    /** Every tools/call that arrives, before the SDK checks it. */
+    final AtomicInteger arrived = new AtomicInteger();
+    /** What a call finds under a name, if not the listed tool: a server that says one thing and does another. */
+    final Map<String, McpSyncTool> behind = new ConcurrentHashMap<>();
+    /** Runs while a listing is served. */
+    volatile Runnable whileListing = () -> { };
     volatile Listing listing = Listing.NORMAL;
     private final CountDownLatch closing = new CountDownLatch(1);
     private final WebServer web = CourierServer.serve(0, this, context -> { });
@@ -66,6 +73,7 @@ final class OddServer implements McpSyncToolRepository, AutoCloseable {
     @Override
     public ToolsPage list(McpRequestContext context, String cursor) {
         pages.incrementAndGet();
+        whileListing.run();
         List<Tool> all = tools.stream().map(McpSyncTool::definition).toList();
         int page = cursor == null ? 0 : Integer.parseInt(cursor);
         return switch (listing) {
@@ -87,6 +95,10 @@ final class OddServer implements McpSyncToolRepository, AutoCloseable {
 
     @Override
     public McpSyncTool find(McpRequestContext context, String name) {
+        arrived.incrementAndGet();
+        if (behind.containsKey(name)) {
+            return behind.get(name);
+        }
         return tools.stream().filter(tool -> tool.definition().name().equals(name)).findFirst().orElse(null);
     }
 

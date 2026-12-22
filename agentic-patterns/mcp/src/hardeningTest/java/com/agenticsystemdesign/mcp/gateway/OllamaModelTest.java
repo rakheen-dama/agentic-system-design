@@ -124,6 +124,17 @@ class OllamaModelTest {
         assertThat(cutOff.modelMs()).as("no durations reported").isEqualTo(-1);
     }
 
+    /** A turn cut off at its limit isn't a turn, also when tool calls came before the cut. Counts can't be negative. */
+    @Test
+    void aCutOffTurnRunsNoToolsAndCountsAreNeverNegative() {
+        answer = """
+                {"message": {"content": "", "tool_calls": [{"function": {"name": "look_up", "arguments": {}}}]},
+                 "done_reason": "length", "prompt_eval_count": -50, "eval_count": -7, "prompt_eval_cached_count": -3}""";
+        ModelResponse reply = model.complete(REQUEST);
+        assertThat(reply.finishReason()).isEqualTo(FinishReason.LENGTH);
+        assertThat(reply.usage()).isEqualTo(new Usage(0, 0, 0, 0));
+    }
+
     @Test
     void aGarbledToolCallIsTheModelsMistakeAndNotAnOutage() {
         assertThat(failure(500, "{\"error\": \"XML syntax error on line 3: element <function> closed by </p>\"}"))

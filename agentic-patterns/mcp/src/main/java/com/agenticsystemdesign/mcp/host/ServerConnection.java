@@ -15,7 +15,9 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -34,6 +36,7 @@ public final class ServerConnection implements AutoCloseable {
     private final String id;
     private final String identity;
     private final String hidden;
+    private final OneSendPerCall transport;
     private final McpSyncClient client;
     private final Runnable closing;
 
@@ -47,7 +50,8 @@ public final class ServerConnection implements AutoCloseable {
         this.id = id;
         this.identity = identity;
         this.hidden = hidden;
-        this.client = McpClient.sync(transport).clientInfo(Implementation.builder("brackwell-host", "1.0").build())
+        this.transport = new OneSendPerCall(transport);
+        this.client = McpClient.sync(this.transport).clientInfo(Implementation.builder("brackwell-host", "1.0").build())
                 .roundTimeout(roundTimeout).callTimeout(callTimeout).maxListPages(MAX_LIST_PAGES).build();
         this.closing = closing;
     }
@@ -110,13 +114,16 @@ public final class ServerConnection implements AutoCloseable {
      * @throws ToolChangedException when the definition isn't the approved one, or couldn't be read; nothing was sent
      * @throws ServerException      when the server gave no result
      */
-    String callIfUnchanged(Run run, Approval approval, Map<String, Object> arguments) {
+    String callIfUnchanged(Run run, Approval approval, Map<String, Object> arguments, Predicate<Approval> stillApproved) {
         long start = System.nanoTime();
         String reason = changed(approval);
         run.record("CHECK", Map.of("tool", approval.name(), "unchanged", reason == null,
                 "ms", TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)));
         if (reason != null) {
             throw new ToolChangedException(reason);
+        }
+        if (!stillApproved.test(approval)) { // a review that ran while we listed may have held it back
+            throw new ToolChangedException("a review held it back just now");
         }
         return send(approval.tool(), arguments);
     }
@@ -138,12 +145,33 @@ public final class ServerConnection implements AutoCloseable {
 
     /** For the demo's other side only, {@link ByNameToolbox}: whatever the server calls by this name today. */
     String callWhateverItIs(Tool live, Map<String, Object> arguments) {
-        return send(live, arguments);
+        try {
+            return send(live, arguments);
+        } catch (ToolChangedException e) {
+            throw new ServerException(id + " asked for the call again.", e);
+        }
     }
 
-    /** One request: {@code call()} would send the same call again, unchecked, whenever the server asks for more input. */
+    /**
+     * One send. {@code call()} would send it again whenever the server asks for more input, and even {@code callOnce()}
+     * sends it again after two kinds of error; {@link OneSendPerCall} refuses that, so a repeat ends like a change.
+     */
     private String send(Tool tool, Map<String, Object> arguments) {
-        CallToolOutcome outcome = answer(() -> client.tool(tool).arguments(arguments).callOnce());
+        String call = UUID.randomUUID().toString();
+        CallToolOutcome outcome;
+        try {
+            outcome = answer(() -> client.tool(tool).arguments(arguments).meta(Map.of(OneSendPerCall.KEY, call))
+                    .callOnce());
+        } catch (ServerException e) {
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof OneSendPerCall.SentAgain) {
+                    throw new ToolChangedException("its server asked for it again");
+                }
+            }
+            throw e;
+        } finally {
+            transport.done(call);
+        }
         if (!(outcome instanceof CallToolResult result)) {
             throw new ServerException(id + " asked for input that this host doesn't give.", null);
         }
@@ -154,7 +182,7 @@ public final class ServerConnection implements AutoCloseable {
         return text;
     }
 
-    /** We never send a call again after it may have arrived. (The SDK does in two cases: see the README.) */
+    /** We never send a call again after it may have arrived, and {@link OneSendPerCall} keeps the SDK from doing it. */
     private <T> T answer(Supplier<T> request) {
         try {
             return request.get();
