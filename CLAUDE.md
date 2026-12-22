@@ -474,5 +474,24 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       double effects. A random key per register (instead of `<plan>-<n>`) broke five tests at once.
     - After `shutdownNow`, an interrupted activity's failure never reaches Temporal, so the retry waits out start-to-close,
       as after `kill -9`. A cancel's rethrow must survive: without it a late request still booked.
+  - `mcp`: Brackwell Cycles' staff assistant with two MCP servers (`io.modelcontextprotocol.sdk:mcp` 2.2.1, `modern`
+    API, revision 2026-07-28): the workshop's order server as a stdio child the host starts itself with an empty
+    environment, and another company's courier over Streamable HTTP on 127.0.0.1:8112. An approval is one exact
+    definition on one server (a fingerprint over our id, the URL or command line, and every field of the `Tool`;
+    environment values only under a per-process HMAC key). The model reads the approved copy; each call lists
+    (`skipCache()`, at most 5 pages), compares and sends with `callOnce()`; a mismatch or a listing that fails ends the
+    approval until a person approves again. App on 127.0.0.1:8111 (Host check, changes JSON-only), no infra. Main code
+    2.7k lines; tests: 10 core, 47 hardening, 3 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    - By name, a changed tool got the customer's name, phone and address 5/5; pinned, the courier got nothing 5/5 and
+      the answer said it couldn't check 5/5. A same-name tool from the courier answered "paid in full" 3/3 by name;
+      pinned, 3/3 said £140 open. Comparing before each call cost 2-6 ms.
+    - What made the 4B hand over personal data: one more sentence in a description, 0/5; the description and a field's
+      text both changed (no type or required field touched), 2/3; a new required field, 5/5.
+      Offering a held-back tool in its approved wording, with the refusal as its result, worked (5/5 said it couldn't
+      look it up); hiding it made the model keep quiet or invent a time.
+    - The SDK's `call()` resends a call, unchecked, whenever the server answers `input_required` (up to 10 times): use
+      `callOnce()`. Its kept listing lasts the server's `ttlMs`: always `skipCache()`. Its shared schema validator caches
+      by `$id`: a new one per check. `close()` must end a stdio child's input on another thread, or a hung child with a
+      full pipe blocks it forever.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.

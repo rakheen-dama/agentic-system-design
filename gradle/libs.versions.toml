@@ -44,6 +44,15 @@ langchain4j-in-process = "1.25.0-beta35"
 # No runtime dependencies (its pom has only test-scoped JUnit, Gson and Netty); built for Java 8 bytecode with a
 # Java 11 multi-release part, runs on the Java 25 toolchain. Independent of Spring Boot.
 jsoup = "1.24.1"
+# mcp: the Model Context Protocol's Java SDK (the mcp pattern module), servers and clients of protocol revision 2026-07-28.
+# Only its `io.modelcontextprotocol.modern` packages; the older ones beside them speak the revisions with sessions.
+# Checked 2026-12-20: 2.2.1 (2026-12-10) is the latest release on Maven Central. Its docs say that the `modern` API "may
+# change in minor releases until 3.0", so read the changelog before a bump. Java 17 bytecode, runs on the Java 25 toolchain.
+# No Spring: the servlet transport runs in Boot's Tomcat by hand (the Spring transports belong to Spring AI, not used here).
+# JSON is Jackson 3, like Boot's. Its json-schema-validator 3.0.8 brings jackson-bom 3.2.1, which lifts every Jackson 3
+# module of this one module from Boot 4.2.0's 3.1.8. The module's tests send real messages over both transports and use
+# Boot's JSON in the whole app, so `./gradlew build` catches a break.
+mcp = "2.2.1"
 
 [libraries]
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic-java" }
@@ -53,4 +62,5 @@ java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", versio
 langchain4j-embeddings-bge-small = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15", version.ref = "langchain4j-in-process" }
 langchain4j-onnx-scoring = { module = "dev.langchain4j:langchain4j-onnx-scoring", version.ref = "langchain4j-in-process" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+mcp = { module = "io.modelcontextprotocol.sdk:mcp", version.ref = "mcp" }
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
