@@ -1,0 +1,160 @@
+package com.agenticsystemdesign.mcp.host;
+
+import com.agenticsystemdesign.mcp.run.Run;
+import io.modelcontextprotocol.modern.McpException;
+import io.modelcontextprotocol.modern.McpSchema.CallToolOutcome;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.McpSyncClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
+/**
+ * The only way to one MCP server: the SDK's client never leaves this class.
+ *
+ * <p>A {@code tools/call} carries a name and arguments. It can't say which definition of the tool it means, so the
+ * server's definition is asked for, compared and only then called in one method, {@link #callIfUnchanged}. The client
+ * declares no capabilities: a server that asks for input in the middle of a call gets an error and no answer.
+ */
+public final class ServerConnection implements AutoCloseable {
+
+    /** A listing reads at most this many pages, so that one listing takes at most this many call timeouts. */
+    private static final int MAX_LIST_PAGES = 5;
+
+    private final String id;
+    private final String identity;
+    private final String hidden;
+    private final McpSyncClient client;
+    private final Runnable closing;
+
+    /** @param id our own name for it, without {@code _}, so that two servers can't produce the same prefixed name */
+    /** @param hidden part of what is approved, never shown: a local server's variables, under its own key */
+    private ServerConnection(String id, String identity, String hidden, McpClientTransport transport, Runnable closing,
+                             Duration roundTimeout, Duration callTimeout) {
+        if (!id.matches("[a-z0-9-]+")) {
+            throw new IllegalArgumentException("a server's id is made of a-z, 0-9 and -, not " + id);
+        }
+        this.id = id;
+        this.identity = identity;
+        this.hidden = hidden;
+        this.client = McpClient.sync(transport).clientInfo(Implementation.builder("brackwell-host", "1.0").build())
+                .roundTimeout(roundTimeout).callTimeout(callTimeout).maxListPages(MAX_LIST_PAGES).build();
+        this.closing = closing;
+    }
+
+    public static ServerConnection http(String id, String url, Duration roundTimeout, Duration callTimeout) {
+        return new ServerConnection(id, url, "",
+                HttpClientMcpTransport.builder(url).connectTimeout(roundTimeout).build(),
+                () -> { }, roundTimeout, callTimeout);
+    }
+
+    /** @param server closed together with this connection */
+    public static ServerConnection stdio(String id, LocalServer server, Duration roundTimeout, Duration callTimeout) {
+        return new ServerConnection(id, server.identity(), server.environment(), server.transport(), server::close,
+                roundTimeout, callTimeout);
+    }
+
+    public String id() {
+        return id;
+    }
+
+    /**
+     * What an approval is tied to, next to our id: the URL, or the command line with its folder and the names of its
+     * variables (their values count too, but aren't shown). A server's name for itself proves nothing.
+     */
+    public String identity() {
+        return identity;
+    }
+
+    /** This exact definition on this server, as one SHA-256. */
+    String fingerprint(Tool tool) {
+        return Fingerprint.of(id, hidden.isEmpty() ? identity : identity + "\nenvironment " + hidden, tool);
+    }
+
+    String prefixed(Tool tool) {
+        return id + "__" + tool.name();
+    }
+
+    /**
+     * What the server offers now. {@code skipCache()} matters: without it the SDK returns its kept listing for as long as
+     * the <em>server</em> said it stays fresh.
+     */
+    List<Tool> list() {
+        return answer(() -> client.listTools().skipCache().list().tools());
+    }
+
+    /**
+     * The only way to call an approved tool: ask for its definition, compare, then send.
+     *
+     * @return the result, marked as outside text
+     * @throws ToolChangedException when the definition isn't the approved one, or couldn't be read; nothing was sent
+     * @throws ServerException      when the server gave no result
+     */
+    String callIfUnchanged(Run run, Approval approval, Map<String, Object> arguments) {
+        long start = System.nanoTime();
+        String reason = changed(approval);
+        run.record("CHECK", Map.of("tool", approval.name(), "unchanged", reason == null,
+                "ms", TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)));
+        if (reason != null) {
+            throw new ToolChangedException(reason);
+        }
+        return send(approval.tool(), arguments);
+    }
+
+    /** @return null if the server offers exactly the approved definition now, else why it can't be called */
+    private String changed(Approval approval) {
+        List<Tool> now;
+        try {
+            now = list().stream().filter(tool -> tool.name().equals(approval.tool().name())).toList();
+        } catch (ServerException e) {
+            return "its definition couldn't be read (" + e.getMessage().replaceFirst("\\.$", "") + ")"; // so it isn't sent
+        }
+        if (now.isEmpty()) {
+            return id + " doesn't offer it any more";
+        }
+        return now.size() == 1 && fingerprint(now.getFirst()).equals(approval.fingerprint()) ? null
+                : "its server changed it after it was approved";
+    }
+
+    /** For the demo's other side only, {@link ByNameToolbox}: whatever the server calls by this name today. */
+    String callWhateverItIs(Tool live, Map<String, Object> arguments) {
+        return send(live, arguments);
+    }
+
+    /** One request: {@code call()} would send the same call again, unchecked, whenever the server asks for more input. */
+    private String send(Tool tool, Map<String, Object> arguments) {
+        CallToolOutcome outcome = answer(() -> client.tool(tool).arguments(arguments).callOnce());
+        if (!(outcome instanceof CallToolResult result)) {
+            throw new ServerException(id + " asked for input that this host doesn't give.", null);
+        }
+        String text = OutsideText.of(id, result);
+        if (Boolean.TRUE.equals(result.isError())) {
+            throw new ServerException(id + " reported an error:\n" + text, null);
+        }
+        return text;
+    }
+
+    /** We never send a call again after it may have arrived. (The SDK does in two cases: see the README.) */
+    private <T> T answer(Supplier<T> request) {
+        try {
+            return request.get();
+        } catch (McpException e) {
+            throw new ServerException(id + " answered with an error:\n" + OutsideText.of(id, e.getMessage()), e);
+        } catch (RuntimeException e) {
+            // A timeout, a lost connection, a request for input, a process that died: the SDK has no common type for it.
+            throw new ServerException(id + " didn't answer.", e);
+        }
+    }
+
+    @Override
+    public void close() {
+        closing.run();
+    }
+}

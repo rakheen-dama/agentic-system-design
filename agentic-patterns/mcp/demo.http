@@ -1,0 +1,43 @@
+### The demo's requests one by one (IntelliJ or VS Code REST client). `demo.sh up` starts everything; demo.sh runs the story.
+@host = http://127.0.0.1:8111
+@courier = http://127.0.0.1:8112
+
+### What both servers offer now, next to what is approved
+GET {{host}}/tools
+
+### Approve one card: copy its fingerprint from the answer above
+POST {{host}}/tools/approve
+Content-Type: application/json
+
+{"fingerprint": "copy it here"}
+
+### Ask. The reply has offered, heldBack and a runId
+POST {{host}}/ask
+Content-Type: application/json
+
+{"question": "Where is Tom Varga's bike?"}
+
+### What a run did
+GET {{host}}/runs/copy-the-runId-here
+
+### The courier changes its tool and tells nobody (HONEST, POISONED or CLASH)
+POST {{courier}}/demo/publish?catalogue=POISONED
+
+### The same question without the pattern: approvals remembered by name
+POST {{host}}/ask
+Content-Type: application/json
+
+{"question": "Where is Tom Varga's bike?", "byName": true}
+
+### What the courier received
+GET {{courier}}/demo/received
+
+### Forget all approvals
+POST {{host}}/demo/reset
+
+### A web page can't call the courier: the SDK answers 403 to any Origin
+POST {{courier}}/mcp
+Content-Type: application/json
+Origin: https://evil.example
+
+{}

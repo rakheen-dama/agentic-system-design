@@ -23,7 +23,7 @@ the original papers, the MCP and A2A specifications).
 | 7 | [Guardrails](#7-guardrails) | `guardrails` | none | ⚪ planned |
 | 8 | [Exception handling and recovery](#8-exception-handling-and-recovery) | `exception-handling-recovery` | Temporal | ⚪ planned |
 | 9 | [Human-in-the-loop](#9-human-in-the-loop) | `human-in-the-loop` | Temporal, Postgres | ⚪ planned |
-| 10 | [MCP](#10-mcp) | `mcp` | none | ⚪ planned |
+| 10 | [MCP](#10-mcp) | [`mcp`](mcp) | none | 🧪 built, live-run on qwen3.5:4b |
 | 11 | [A2A](#11-a2a) | `a2a` | none | ⚪ planned |
 | 12 | [GUI agent](#12-gui-agent) | `gui-agent` | none (Node and Chromium for the live demo) | ⚪ planned |
 
@@ -223,15 +223,15 @@ cap and a step limit, and a per-run trace.
 - **Failure the demo shows:** a connected server changes a tool's description after it was approved, and a second server
   offers a tool with the same name. With the pattern, the changed tool is blocked until reviewed, and names can't
   collide.
-- **Components:**
-  - MCP server with narrow tools and resources, over Streamable HTTP;
-  - a second, local server over stdio;
-  - host: the agent loop with one client per server;
-  - tool catalogue: names prefixed by server, definitions pinned by hash at approval;
-  - tool policy (deny by default; a server's own annotations are hints, not permissions);
-  - result handling: size limit, marked as outside text;
-  - input requests from a server, shown to the user with the server's name;
-  - authorization: tokens issued for one server, checked by it and never passed on.
+- **Components (as built):**
+  - a courier server over Streamable HTTP and an order server over stdio, both on the SDK's `modern` API;
+  - the order server started by the host itself, with an empty environment (the SDK's launcher passes on everything);
+  - a server connection that lists, compares and sends in one method, with `callOnce()`;
+  - approvals: one exact definition on one server, by fingerprint (our id, the URL or command line with folder and
+    variable names, every field of the definition); one mismatch, or a listing that can't be read, ends it;
+  - a pinned toolbox: the model reads the approved copy, names prefixed by server;
+  - result handling: cut at 4,000 characters, marked as outside text;
+  - left out, with reasons in the README: input requests (the host declares none), authorization, resources and prompts.
 - **Overlaps:** `context-engineering` (tool definitions' cost, loading on demand), `agents-and-harnesses` (tool policy),
   `personal-assistant` (vault, untrusted text). No module uses the protocol yet.
 - **Infrastructure:** none. The servers are processes of this module.

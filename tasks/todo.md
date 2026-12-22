@@ -15,7 +15,7 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 3 | guardrails | x | x | | | |
 | 3 | exception-handling-recovery | x | x | | | |
 | 3 | human-in-the-loop | x | x | | | |
-| 4 | mcp | x | x | | | |
+| 4 | mcp | x | x | x | x | PR |
 | 4 | a2a | x | | | | |
 | 4 | gui-agent | | | | | |
 

@@ -34,7 +34,7 @@ execution, idempotency, vector search and more.
 | Agentic patterns | Guardrails | input, action and output checks, injection defence, misses and false alarms measured | ⚪ planned |
 | Agentic patterns | Exception handling and recovery | error classes, fallbacks, compensation, unknown outcomes (Temporal) | ⚪ planned |
 | Agentic patterns | Human-in-the-loop | risk policy, durable approvals bound to the proposal, edit and take over (Temporal, Postgres) | ⚪ planned |
-| Agentic patterns | MCP | server and host on the official Java SDK, pinned tool definitions, namespacing, authorization | ⚪ planned |
+| Agentic patterns | [MCP](agentic-patterns/mcp) | two servers on the official Java SDK (a stdio child with an empty environment, Streamable HTTP), approvals pinned to one exact definition on one server and compared inside every call, names prefixed by server | 🧪 build green, live-run on qwen3.5:4b |
 | Agentic patterns | A2A | agent card, remote tasks, reconnect and cancel, result checks on the official Java SDK | ⚪ planned |
 | Agentic patterns | GUI agent | Playwright driver in TypeScript, Java agent loop, freshness check, confirmation on the page | ⚪ planned |
 
