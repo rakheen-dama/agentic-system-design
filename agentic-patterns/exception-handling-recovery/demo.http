@@ -6,6 +6,7 @@ GET {{base}}/suppliers
 
 ### Forget everything: bookings and faults
 POST {{base}}/demo/reset
+Content-Type: application/json
 
 ### The coach firm will book, and its answer will get lost. Kinds: BUSY, LOSE_ANSWER, LATE, and for CANCEL also REFUSE
 POST {{base}}/demo/faults

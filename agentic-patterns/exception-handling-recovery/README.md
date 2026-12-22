@@ -283,7 +283,7 @@ port. Temporal's web UI is on <http://127.0.0.1:28237>. To run the app by itself
 | `POST /naive` | The agent without the pattern; answers when it is done |
 | `GET /suppliers` | What is really booked, and every key's fate |
 | `POST /demo/faults` | `{"supplier", "operation", "kind", "times", "seconds"}`: orders an accident |
-| `POST /demo/reset` | Clears the suppliers and the faults |
+| `POST /demo/reset` | Clears the suppliers and the faults. JSON content type only, so that a form on another page can't |
 | `GET /runs/{id}` | A naive run's limits and trace |
 
 ## Tests

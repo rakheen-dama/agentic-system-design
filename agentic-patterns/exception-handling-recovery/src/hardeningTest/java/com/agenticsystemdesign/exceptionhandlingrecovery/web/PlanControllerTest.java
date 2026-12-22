@@ -45,7 +45,7 @@ class PlanControllerTest {
     void reset() {
         model.reset();
         model.respondWith(request -> PlanBench.ticks(request, PlanBench.NEEDS));
-        assertThat(http.post().uri("/demo/reset")).hasStatusOk();
+        assertThat(http.post().uri("/demo/reset").contentType(MediaType.APPLICATION_JSON)).hasStatusOk();
     }
 
     @Test
@@ -102,8 +102,9 @@ class PlanControllerTest {
         assertThat(http.post().uri("http://evil.example/demo/reset")).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(http.post().uri("/demo/reset").header("Origin", "https://evil.example"))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(http.post().uri("/plans").contentType(MediaType.TEXT_PLAIN).content(plan))
-                .as("a body that isn't JSON").hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(http.post().uri("/demo/reset").contentType(MediaType.APPLICATION_FORM_URLENCODED))
+                .as("a form posted from another page").hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(http.post().uri("/demo/reset")).as("no content type").hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         assertThat(model.received()).as("nothing started").isEmpty();
 
         assertThat(book.standing()).as("nothing was reset").extracting(SupplierBook.Line::key)

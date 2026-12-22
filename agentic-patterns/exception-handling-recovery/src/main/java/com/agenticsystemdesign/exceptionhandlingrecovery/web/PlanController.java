@@ -70,7 +70,7 @@ class PlanController {
         this.limits = new Spend.Limits(planUsd, planCalls, turnUsd, turnCalls);
     }
 
-    @PostMapping(path = "/plans", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/plans")
     @ResponseStatus(HttpStatus.ACCEPTED)
     Started start(@RequestBody PlanRequest request) {
         check(request);
@@ -102,7 +102,7 @@ class PlanController {
         plan.cancel();
     }
 
-    @PostMapping(path = "/naive", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/naive")
     NaiveReply naive(@RequestBody PlanRequest request) {
         check(request);
         Run run = runs.start();
@@ -120,12 +120,16 @@ class PlanController {
                         line.fate().name(), line.text(), faults.requests(Operation.BOOK, line.key()))).toList());
     }
 
-    @PostMapping(path = "/demo/faults", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/demo/faults")
     void arm(@RequestBody Faults.Fault fault) {
         faults.arm(fault);
     }
 
-    @PostMapping("/demo/reset")
+    /**
+     * Takes no body, so a form on another page could post it without a preflight. JSON only: a page can't send that
+     * across sites without one. (The POSTs with a body are JSON-only already: their converter refuses anything else.)
+     */
+    @PostMapping(path = "/demo/reset", consumes = MediaType.APPLICATION_JSON_VALUE)
     void reset() {
         faults.clear();
         book.reset();
