@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * The real thing without Spring: the demo site on a free port, a Node driver with a real Chromium per run, and the
- * agent with whatever model it is given. {@code GUI_NODE} names a Node of 22.18 or newer (ts/.nvmrc says 24).
+ * agent with whatever model it is given. {@code GUI_NODE} names a Node of 22.18+, 23.6+ or 24+ (ts/.nvmrc says 24).
  */
 final class LiveWorld implements AutoCloseable {
 
@@ -24,8 +24,9 @@ final class LiveWorld implements AutoCloseable {
 
     LiveWorld(ModelAdapter model) {
         String node = System.getenv().getOrDefault("GUI_NODE", "node");
-        assertThat(version(node)).as("GUI_NODE must be Node 22.18 or newer: it runs the driver's .ts files as they are")
-                .matches(v -> v.compareTo(List.of(22, 18)) >= 0, ">= 22.18");
+        assertThat(version(node)).as("GUI_NODE must be Node 22.18+, 23.6+ or 24+: it runs the driver's .ts files as they are")
+                .matches(v -> v.major() >= 24 || v.major() == 23 && v.minor() >= 6 || v.major() == 22 && v.minor() >= 18,
+                        "22.18+, 23.6+ or 24+");
         String driver = Path.of("ts/src/driver.ts").toAbsolutePath().toString();
         harness = new Harness(model, name -> new NodeBrowser(List.of(node, driver, site.url()), Duration.ofSeconds(15),
                 null, name), site.url(), Duration.ofMinutes(5), Duration.ofMillis(300));
@@ -56,11 +57,7 @@ final class LiveWorld implements AutoCloseable {
         }
     }
 
-    record ComparableVersion(int major, int minor, String text) {
-        int compareTo(List<Integer> other) {
-            return major != other.get(0) ? Integer.compare(major, other.get(0)) : Integer.compare(minor, other.get(1));
-        }
-    }
+    record ComparableVersion(int major, int minor, String text) { }
 
     @Override
     public void close() {

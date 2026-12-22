@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
 
 /**
  * The test pages' own helpers. tell() reports synchronously, so a report has arrived before the driver answers its next
@@ -76,19 +77,22 @@ export interface Pressed { verdict: string; detail: string }
 export class Driver {
   readonly exited: Promise<number | null>;
   private readonly process;
-  private readonly answers: ((line: unknown) => void)[] = [];
+  private readonly answers: { answer: (line: unknown) => void; fail: (why: Error) => void }[] = [];
 
-  constructor(site: string, script = new URL('../src/driver.ts', import.meta.url).pathname) {
+  constructor(site: string, script = fileURLToPath(new URL('../src/driver.ts', import.meta.url))) {
     this.process = spawn(process.execPath, [script, site], { stdio: ['pipe', 'pipe', 'inherit'] });
-    createInterface({ input: this.process.stdout }).on('line', line => this.answers.shift()?.(JSON.parse(line)));
-    this.exited = new Promise(done => this.process.on('exit', code => done(code)));
+    createInterface({ input: this.process.stdout }).on('line', line => this.answers.shift()?.answer(JSON.parse(line)));
+    this.exited = new Promise(done => this.process.on('exit', code => {
+      this.answers.splice(0).forEach(waiting => waiting.fail(new Error(`the driver exited (${code}) before answering`)));
+      done(code);
+    }));
   }
 
   get pid(): number { return this.process.pid ?? -1; }
 
   send<T>(command: object): Promise<T> {
-    return new Promise(answer => {
-      this.answers.push(answer as (line: unknown) => void);
+    return new Promise((answer, fail) => {
+      this.answers.push({ answer: answer as (line: unknown) => void, fail });
       this.process.stdin.write(JSON.stringify(command) + '\n');
     });
   }
@@ -99,7 +103,7 @@ export class Driver {
 
   /** Closes its input, as Java does at the end of a run, and waits for the exit code. */
   stop(): Promise<number | null> {
-    this.process.stdin.end();
+    if (!this.process.stdin.writableEnded) this.process.stdin.end();
     return this.exited;
   }
 }

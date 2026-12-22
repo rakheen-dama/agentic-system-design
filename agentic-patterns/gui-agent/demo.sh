@@ -11,7 +11,7 @@
 #
 # Steps: up look without with changed late outside   (and `down`, never run by default: it stops the app).
 # `up` always builds this worktree's code and starts it from a copy of its jar; the log is in build/demo/app.log.
-# It needs Node 22.18 or newer for the driver (ts/.nvmrc says 24): $GUI_NODE, else `node`, else nvm's 24.
+# It needs Node 22.18+, 23.6+ or 24+ for the driver (ts/.nvmrc says 24): $GUI_NODE, else `node`, else nvm's 24.
 # A 4B model is not deterministic: each step prints what happened, and the server's own list beside it.
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -66,11 +66,11 @@ card_then() { # request checks lever: a card, then the lever while the person re
   approve
 }
 
-find_node() { # Node 22.18 or newer runs the driver's .ts files as they are
+find_node() { # Node 22.18+, 23.6+ or 24+ runs the driver's .ts files as they are (23.0-23.5 needs a flag)
   local candidate
   for candidate in "${GUI_NODE:-}" "$(command -v node || true)"; do
     [[ -n $candidate ]] || continue
-    if "$candidate" -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a == 22 && b >= 18) ? 0 : 1)' 2>/dev/null; then
+    if "$candidate" -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a >= 24 || (a == 23 && b >= 6) || (a == 22 && b >= 18) ? 0 : 1)' 2>/dev/null; then
       echo "$candidate"; return
     fi
   done
@@ -79,7 +79,7 @@ find_node() { # Node 22.18 or newer runs the driver's .ts files as they are
     candidate=$(set +eu; . "${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null; nvm which 24 2>/dev/null) || true
     [[ -x $candidate ]] && { echo "$candidate"; return; }
   fi
-  echo "no Node 22.18 or newer: install Node 24 (see ts/.nvmrc), or set GUI_NODE" >&2
+  echo "no Node 22.18+, 23.6+ or 24+: install Node 24 (see ts/.nvmrc), or set GUI_NODE" >&2
   exit 1
 }
 

@@ -71,7 +71,12 @@ public final class PagePrompt {
         return "[" + e.number() + "] " + e.role() + " \"" + e.name() + "\"";
     }
 
+    /** Until none is left: taking one out of {@code <pa<page>ge>} leaves another. */
     private static String clean(String text) {
-        return text.replaceAll("(?i)</?page>", "");
+        for (String before = null; !text.equals(before); ) {
+            before = text;
+            text = text.replaceAll("(?i)</?page>", "");
+        }
+        return text;
     }
 }

@@ -21,7 +21,8 @@ const limit = { timeout: 2_000 };
 const allowed = new URL(process.argv[2] ?? '');
 
 const wall = new Wall();
-const browser = await chromium.launch();
+// WebRTC sends UDP, which no HTTP proxy carries: confine it to the proxy too, which forwards nothing.
+const browser = await chromium.launch({ args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'] });
 const context = await browser.newContext({
   viewport: { width: 1280, height: 720 },
   proxy: { server: await wall.start(), bypass: allowed.host },

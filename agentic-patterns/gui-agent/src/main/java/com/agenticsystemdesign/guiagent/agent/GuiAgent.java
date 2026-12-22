@@ -144,8 +144,22 @@ public class GuiAgent {
         int errors = 0;
         try {
             while (true) {
-                ModelResponse reply = gateway.complete(run, new ModelRequest("agent", conversation,
-                        List.of(PagePrompt.PRESS), 200, false, null, 0.0));
+                ModelResponse reply;
+                try {
+                    reply = gateway.complete(run, new ModelRequest("agent", conversation,
+                            List.of(PagePrompt.PRESS), 200, false, null, 0.0));
+                } catch (ModelException e) {
+                    if (e.kind() != ModelException.Kind.MALFORMED_TOOL_CALL) {
+                        throw e;
+                    }
+                    // A 4B model garbles a call now and then: say so, and let it try again, as with a refused press.
+                    conversation.add(Message.user("Error: your last press couldn't be read. Call press with the number"
+                            + " of one link or button on the page."));
+                    if (++errors >= MAX_ERRORS) {
+                        return stop(run, MAX_ERRORS + " presses were refused or couldn't be read", listedPressed);
+                    }
+                    continue;
+                }
                 if (reply.finishReason() == FinishReason.LENGTH) {
                     return stop(run, "the agent's reply was cut off", listedPressed);
                 }
@@ -197,7 +211,7 @@ public class GuiAgent {
                 if (error != null) {
                     conversation.add(Message.toolResult(call, error));
                     if (++errors >= MAX_ERRORS) {
-                        return stop(run, MAX_ERRORS + " presses were refused", listedPressed);
+                        return stop(run, MAX_ERRORS + " presses were refused or couldn't be read", listedPressed);
                     }
                 }
             }

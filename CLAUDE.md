@@ -553,7 +553,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     CHANGED or NOT_PRESSED allow a second press, site rules (links free, "Cancel" in a listed row asks, all else never),
     a card bound to heading, role, name and row and taken once, a safe press that finds the one row that reads the same,
     proof from a freshly loaded page, a Host filter and JSON-only POSTs. Model `qwen3.5:4b`; app on 127.0.0.1:8115, demo
-    site 8116; no compose project. Main code 2.4k lines; tests: 10 core, 26 hardening, 29 driver (CI job
+    site 8116; no compose project. Main code 2.4k lines; tests: 10 core, 28 hardening, 30 driver (CI job
     `gui-agent-driver`), 1 live, plus WholePathTest (CI job `gui-agent-whole-path`). Findings worth reusing
     (2026-12-23, `qwen3.5:4b`, Ollama 0.40.22, M1 Pro):
     - "Check, then click" is a race at any distance: on a row that changes every millisecond a row locator clicked wrong

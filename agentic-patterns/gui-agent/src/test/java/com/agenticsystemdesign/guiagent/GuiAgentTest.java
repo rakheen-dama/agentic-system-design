@@ -86,7 +86,7 @@ class GuiAgentTest {
         assertThat(harness.lastToldModel())
                 .isEqualTo("Error: \"Clear the whole round\" is not a button you may press. Nothing was pressed.");
         assertThat(reply.kind()).isEqualTo(Kind.STOPPED);
-        assertThat(reply.text()).isEqualTo("I had to stop: 3 presses were refused. No order was changed.");
+        assertThat(reply.text()).isEqualTo("I had to stop: 3 presses were refused or couldn't be read. No order was changed.");
         assertThat(browser.closed()).isTrue();
     }
 

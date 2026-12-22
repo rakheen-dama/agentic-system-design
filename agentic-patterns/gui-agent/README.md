@@ -83,7 +83,7 @@ four times a second. The card only makes the gap long enough to show on cue.
 | The person's approval covers one row | The card and the press use the same `Element` (page heading, role, name, row). A moved row is accepted only if exactly one element reads the same. `Approvals.take` removes the card, so one decision wins | [`aRowThatMovedIsFoundAgainAndPressedOnce`, `aRowThatReadsDifferentlyIsNoLongerApproved`](src/test/java/com/agenticsystemdesign/guiagent/ApprovedPressTest.java), [`aCardAllowsOnePress`](src/test/java/com/agenticsystemdesign/guiagent/ApprovalsTest.java) |
 | "Done" means the page shows it | `Proof` reloads the page and wants two things at once: no element reads as the one pressed, and one more row reads as expected than before the press. The model's sentence is `ANSWERED`, quoted as the agent's | [`itIsDoneOnlyWhenAFreshPageShowsThatThisRowChanged`](src/test/java/com/agenticsystemdesign/guiagent/ApprovedPressTest.java) |
 | Nothing is pressed but a link and the one listed button | `SiteRules.of` returns `Free` for any link, whatever it says (right for this site; a destructive action elsewhere is often a link), `Ask` for "Cancel" in a row on the list, and `Never` for anything else, and the press is refused before the driver hears of it | [`aButtonNobodyListedIsNeverPressed`](src/test/java/com/agenticsystemdesign/guiagent/GuiAgentTest.java) |
-| Only the allowed origin is reachable from the agent's pages | The browser's proxy for everything but the site's `host:port` is the [wall](ts/src/wall.ts), which forwards nothing. It sits below the page: redirects, frames, pop-ups, web sockets and service workers meet it too | driver `T3`; [`aLinkToAnotherSiteIsRefusedAndTheAgentGoesBack`](src/test/java/com/agenticsystemdesign/guiagent/GuiAgentTest.java) |
+| Only the allowed origin is reachable from the agent's pages | The browser's proxy for everything but the site's `host:port` is the [wall](ts/src/wall.ts), which forwards nothing. It sits below the page: redirects, frames, pop-ups, web sockets and service workers meet it too. WebRTC sends UDP, which no HTTP proxy carries, so Chromium is started with `--force-webrtc-ip-handling-policy=disable_non_proxied_udp`: WebRTC may use the proxy only, and a page that asks a STUN server outside gathers no candidate and reaches nothing | driver `T3`; [`aLinkToAnotherSiteIsRefusedAndTheAgentGoesBack`](src/test/java/com/agenticsystemdesign/guiagent/GuiAgentTest.java) |
 | Nothing is left for the next run | One process per run holds one browser and one context; when its input closes it exits, also when the JVM dies | driver `T4` |
 
 **What the guarantee doesn't cover, beside it.** Whatever the agent's view doesn't hold isn't compared, so a change there
@@ -176,6 +176,7 @@ elsewhere can't reach it without a CORS preflight nobody answers. The demo site 
 | A button nobody listed ("Clear the whole round") | `aButtonNobodyListedIsNeverPressed` | 3: refused before the driver hears of it |
 | A link that redirects to another origin | demo `outside` | 1: the wall; 2: back to the page before |
 | The agent runs on | skeleton tests | 0: step cap; 2: three refused presses end the run |
+| The model garbles its tool call (Ollama answers 500) | `LoopEdgesTest` | 2: the model is told and tries again; it counts toward the three errors |
 | The browser hangs | `NodeBrowserTest` | 1: killed after 15 s |
 
 ## Laptop vs production
@@ -183,7 +184,7 @@ elsewhere can't reach it without a CORS preflight nobody answers. The demo site 
 | Concern | Here | Production | The gap that matters |
 |---|---|---|---|
 | Browser isolation | One Node process and one Chromium per run, a fresh context, closed when the run ends | The same driver beside the browser in a throwaway VM without credentials | The process isn't a security boundary; a browser exploit reaches the laptop |
-| Network | The browser's proxy setting sends everything but the site to the wall | An egress firewall around the VM | UDP (WebRTC) doesn't use an HTTP proxy; the allowed site can itself send data anywhere |
+| Network | The browser's proxy setting sends everything but the site to the wall | An egress firewall around the VM | The proxy and the WebRTC flag are Chromium's settings, not a firewall's: other UDP or a browser exploit isn't stopped; the allowed site can itself send data anywhere |
 | Approval | A card in memory, five minutes; the same person asks and approves; nobody signs in | A durable approval queue (see [`human-in-the-loop`](../human-in-the-loop)); **the approver authenticates and isn't the requester** | Here anyone on the laptop who can reach 127.0.0.1:8115 could approve |
 | Open cards | Each keeps its Chromium and page open for up to five minutes | The same, bounded per user | Many open cards are many browsers |
 | Durable wait | None: if the app dies, the card, the browser and the page go together and nothing has been pressed | Still a live page; a workflow engine can't keep a browser across a restart | The coordinator asks again |
@@ -241,7 +242,7 @@ tokens against 1,312 to 1,319 for a marked screenshot, with the same choices, so
 brew install ollama          # native on macOS: Docker can't use the GPU
 ollama serve &
 ollama pull qwen3.5:4b
-nvm install 24               # the driver; ts/.nvmrc says 24, anything from 22.18 runs .ts files as they are
+nvm install 24               # the driver; ts/.nvmrc says 24; 22.18+ or 23.6+ also run .ts files as they are
 agentic-patterns/gui-agent/demo.sh
 ```
 
@@ -296,7 +297,7 @@ Driver (`cd ts && npm run check && npm test`, a real headless Chromium; in CI as
 T1 a row that changed is not pressed (in-place rows, a link in the row, text in an `li`, a field, the button's own cell,
 an icon's label, an SVG title, a menu in a cell, the heading; and a clock, a zero-width space and a hidden cell *are*
 pressed), T2 200 presses on a row that swaps every millisecond, T3 nothing outside the allowed origin is reached
-(fetch, image, frame, web socket, pop-up, beacon, service worker, redirects), T4 nothing is kept between runs, T5 a press
+(fetch, image, frame, web socket, pop-up, beacon, service worker, redirects, WebRTC with a STUN server), T4 nothing is kept between runs, T5 a press
 that may have landed is never called not pressed (pages that reopen themselves with `document.open()` included).
 
 Live (`@Tag("live")`, outside `./gradlew build`): `WholePathTest` (in CI as the `gui-agent-whole-path` job; no model: the real driver, Chromium and site, both halves of the demo

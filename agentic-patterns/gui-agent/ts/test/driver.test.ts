@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createSocket } from 'node:dgram';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, test } from 'node:test';
@@ -198,14 +199,45 @@ test('T3 nothing outside the allowed origin is reached', async () => {
   }
 });
 
+test('T3 WebRTC reaches nothing outside the allowed origin either', async () => {
+  // UDP doesn't go through an HTTP proxy, so the wall alone can't stop it: the browser is told to send WebRTC only
+  // through the proxy, which forwards nothing.
+  const heard: string[] = [];
+  const stun = createSocket('udp4').on('message', () => heard.push('stun'));
+  await new Promise<void>(ready => stun.bind(0, '127.0.0.1', ready));
+  const at = `stun:127.0.0.1:${stun.address().port}`;
+  const rtc = new TestSite({ rtc: page('', `const pc = new RTCPeerConnection({ iceServers: [{ urls: '${at}' }] });
+    const found = []; pc.onicecandidate = e => { if (e.candidate) found.push(e.candidate.type ?? 'unknown') };
+    pc.createDataChannel('x');
+    pc.createOffer().then(offer => pc.setLocalDescription(offer));
+    const done = () => hit(found.join(',') || 'none');
+    pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') done() };
+    setTimeout(done, 4000);`) });
+  const walled = new Driver(await rtc.url);
+  try {
+    await walled.open(`${await rtc.url}/rtc`);
+    for (const deadline = Date.now() + 8_000; rtc.hits.length === 0 && Date.now() < deadline;) {
+      await new Promise(r => setTimeout(r, 50));
+    }
+    assert.equal(rtc.hits[0], 'none', 'ICE candidates gathered (host, srflx)');
+    assert.deepEqual(heard, [], 'the STUN server heard the browser');
+  } finally {
+    await walled.stop();
+    await rtc.close();
+    stun.close();
+  }
+});
+
 test('T4 the browser goes when its input closes, and nothing is kept', async () => {
   const keeper = new TestSite({ keep: `<!doctype html><h1></h1><script>
     document.querySelector('h1').textContent = (document.cookie || 'no cookie') + ', ' + (localStorage.seen ?? 'nothing stored');
     document.cookie = 'seen=1; max-age=3600'; localStorage.seen = 'stored'</script>` });
   const at = `${await keeper.url}/keep`;
+  const drivers: Driver[] = [];
   try {
     for (let run = 1; run <= 2; run++) {
       const one = new Driver(await keeper.url);
+      drivers.push(one);
       await one.open(at);
       assert.equal((await one.look()).page, 'no cookie, nothing stored', `run ${run}, first page`);
       await one.open(at);
@@ -220,6 +252,7 @@ test('T4 the browser goes when its input closes, and nothing is kept', async () 
       assert.deepEqual(alive(), [], 'no child left');
     }
   } finally {
+    await Promise.all(drivers.map(d => d.stop())); // a no-op for one that has exited
     await keeper.close();
   }
 });
