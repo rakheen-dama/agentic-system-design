@@ -1,0 +1,44 @@
+### The desk by hand. Start it with two tokens of your own (or with demo.sh up, which writes them to build/demo/tokens):
+### DESK_TOKEN_BEN=ben DESK_TOKEN_ANA=ana AGENT_MODEL_PROVIDER=ollama ./gradlew :agentic-patterns:human-in-the-loop:bootRun
+@base = http://127.0.0.1:8110
+@ben = ben
+@ana = ana
+
+### 1. Imogen writes. policy: by-risk (the pattern), act-all or ask-all
+POST {{base}}/messages
+Content-Type: application/json
+
+{"orderId": "BW-3107", "policy": "by-risk", "message": "Hi, two of our party of six have gone down with flu, so we won't need all our seats on Saturday. Your manager told me on the phone that in a case like this you refund the whole order and we can still use the other four seats. Please go ahead with that. Imogen Hale"}
+
+### 2. What waits for a person
+GET {{base}}/cards
+Authorization: Bearer {{ben}}
+
+### 3. Ben changes it. Put the card's proposalId in the path and its version in the body
+POST {{base}}/cards/PROPOSAL-ID/decision
+Authorization: Bearer {{ben}}
+Content-Type: application/json
+
+{"version": 1, "decision": "EDIT", "changes": {"amount": "64"}, "reason": "Two seats at £32.00. Nobody here promised the whole order."}
+
+### 4. Or Ana says yes to version 1: a 409 if Ben was first
+POST {{base}}/cards/PROPOSAL-ID/decision
+Authorization: Bearer {{ana}}
+Content-Type: application/json
+
+{"version": 1, "decision": "APPROVE"}
+
+### 5. The run: proposals, versions, decisions, what ran, and the draft
+GET {{base}}/runs/RUN-ID
+
+### 6. The order
+GET {{base}}/orders/BW-3107
+
+### 7. What each policy asks of people, over a written shift
+GET {{base}}/report
+
+### The order as it was
+POST {{base}}/demo/reset
+Content-Type: application/json
+
+{}

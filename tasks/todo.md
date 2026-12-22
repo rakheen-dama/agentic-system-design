@@ -14,7 +14,7 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 2 | resource-aware-optimization | x | x | x | x | PR |
 | 3 | guardrails | x | x | x | x | #22 |
 | 3 | exception-handling-recovery | x | x | x | x | PR |
-| 3 | human-in-the-loop | x | x | | | |
+| 3 | human-in-the-loop | x | x | x | x | PR |
 | 4 | mcp | x | x | x | x | PR |
 | 4 | a2a | x | x | x | x | PR |
 | 4 | gui-agent | | | | | |

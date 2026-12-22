@@ -22,7 +22,7 @@ the original papers, the MCP and A2A specifications).
 | 6 | [Resource-aware optimization](#6-resource-aware-optimization) | [`resource-aware-optimization`](resource-aware-optimization) | none | 🧪 built, live-run on qwen3.5:4b |
 | 7 | [Guardrails](#7-guardrails) | [`guardrails`](guardrails) | none | 🧪 built, live-run on qwen3.5:4b |
 | 8 | [Exception handling and recovery](#8-exception-handling-and-recovery) | [`exception-handling-recovery`](exception-handling-recovery) | Temporal | 🧪 built, live-run on qwen3.5:4b |
-| 9 | [Human-in-the-loop](#9-human-in-the-loop) | `human-in-the-loop` | Temporal, Postgres | ⚪ planned |
+| 9 | [Human-in-the-loop](#9-human-in-the-loop) | [`human-in-the-loop`](human-in-the-loop) | Temporal, Postgres | 🧪 built, live-run on qwen3.5:4b |
 | 10 | [MCP](#10-mcp) | [`mcp`](mcp) | none | 🧪 built, live-run on qwen3.5:4b |
 | 11 | [A2A](#11-a2a) | [`a2a`](a2a) | none | 🧪 built, live-run on qwen3.5:4b |
 | 12 | [GUI agent](#12-gui-agent) | `gui-agent` | none (Node and Chromium for the live demo) | ⚪ planned |

@@ -1,0 +1,47 @@
+# Local infrastructure for the human-in-the-loop module only.
+#   docker compose -f agentic-patterns/human-in-the-loop/compose.yaml up -d --wait
+#   docker compose -f agentic-patterns/human-in-the-loop/compose.yaml down -v
+# `./gradlew :agentic-patterns:human-in-the-loop:bootRun` starts it by itself; demo.sh uses it too.
+# Tests don't: they run the same images with Testcontainers, or Temporal's in-memory server.
+name: asd-human-in-the-loop
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: desk
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: desk
+    ports:
+      - "127.0.0.1:25440:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U desk -d desk"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Temporal's dev server: every part of it in one process, its state in one file. The file is on a volume, so a card
+  # that waits survives a restart of this container too. Production runs a cluster.
+  temporal:
+    image: temporalio/temporal:1.10.2
+    # The image runs as uid 1000, whose home the volume is mounted on: it couldn't write to a root-owned /data.
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    volumes:
+      - temporal:/home/temporal
+    ports:
+      - "127.0.0.1:27238:7233"   # gRPC, for the app
+      - "127.0.0.1:28238:8233"   # web UI: http://127.0.0.1:28238
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "namespace", "describe", "--namespace", "default"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    labels:
+      # Spring Boot has no service connection for Temporal. It starts the container and waits for its health check.
+      org.springframework.boot.ignore: true
+
+volumes:
+  pgdata:
+  temporal:

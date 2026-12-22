@@ -524,5 +524,26 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - A cancel's interrupt can reach the worker inside an emit; the SDK's queue then throws and fails the task. The worker
       that lost must swallow it (found in 2 of 30 runs, now a deterministic test). Spring encodes SSE with the response's
       content type, not the per-send media type; the SDK runs the agent again for a message that names a running task.
+  - `human-in-the-loop`: the Bellwether Theatre's box office. An agent proposes; code decides who must own it (a risk
+    policy over facts: money in all on the order, people reached, undoable); a person approves, changes or refuses on a
+    card bound to one proposal and version. A Temporal workflow per message owns the card (silence is a no, checked and
+    decided in one step), a person's answer counts for the whole request, and the executor runs a version once, under the
+    order's lock, only on the facts it was judged on (a FK to the RUN decision; the order's own constraint ends in a no).
+    Model `qwen3.5:4b`; app on 127.0.0.1:8110 (Host check, POSTs JSON-only); compose project `asd-human-in-the-loop`
+    (Postgres 18.7 on 127.0.0.1:25440, Temporal dev server gRPC 27238, UI 28238). Main code 2.9k lines; tests: 12 core,
+    50 hardening, 1 live. Findings worth reusing (2026-12-20/21, `qwen3.5:4b`, M1 Pro):
+    - liveTest, 5 wordings: with nobody asked £192 refunded 5/5; with the pattern one MANAGER card and Ben's £64 paid 5/5,
+      the draft naming £64 5/5 (with invented reasons, once a wrong seat count). The favour with no approvals emailed all
+      212 people unasked in 2 of 3 runs of the same message: a step that may not happen runs N times and is counted.
+    - A decision names the proposal and the version: every proposal has a version 1, so the number alone lets a second
+      click approve the next card. After `Workflow.await(timeout, condition)`, read the state, not the return value.
+    - A person's answer has to count for the request, not one amount: Ben cut £192 to £20, the agent proposed £20 again,
+      and small refunds run unasked. Once a person was asked about a kind of action, nothing of that kind runs in that run
+      without one; a no and an expired card count too.
+    - Catch a final refusal by SQL state and constraint name, never by class. A lock test that needs four runs to collide
+      stayed green without the lock; holding the row in the test's own transaction until pg_stat_activity shows the
+      executor waiting makes it deterministic (take the lock a real update takes: FOR UPDATE also blocks the FK's KEY SHARE).
+    - Race tests with fixed delays can be green and one-sided (2 of 304 refused; one person first in 0 of 50): let each
+      round move the aim of the next (65 of 136; 24 of 50), and fail when only one side ever wins.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.
