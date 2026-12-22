@@ -25,7 +25,7 @@ the original papers, the MCP and A2A specifications).
 | 9 | [Human-in-the-loop](#9-human-in-the-loop) | [`human-in-the-loop`](human-in-the-loop) | Temporal, Postgres | 🧪 built, live-run on qwen3.5:4b |
 | 10 | [MCP](#10-mcp) | [`mcp`](mcp) | none | 🧪 built, live-run on qwen3.5:4b |
 | 11 | [A2A](#11-a2a) | [`a2a`](a2a) | none | 🧪 built, live-run on qwen3.5:4b |
-| 12 | [GUI agent](#12-gui-agent) | `gui-agent` | none (Node and Chromium for the live demo) | ⚪ planned |
+| 12 | [GUI agent](#12-gui-agent) | [`gui-agent`](gui-agent) | none (Node 24 and Playwright's Chromium for the driver, its CI job and the demo) | 🧪 built, live-run on qwen3.5:4b |
 
 "None" means the scripted model for tests and Ollama for the demo, with no `compose.yaml`.
 
@@ -263,17 +263,22 @@ cap and a step limit, and a per-run trace.
 ### 12. GUI agent
 
 - **Job:** operate an application that has no API by looking at the screen, acting, and looking again.
-- **Failure the demo shows:** the page shifts between the look and the click, so the agent presses the wrong button and
-  reports success. With the pattern, the stale action is refused and the result is confirmed on the page.
-- **Components:**
-  - browser driver in TypeScript with Playwright (`ts/`): observe and act, nothing else;
-  - observation: numbered elements from the accessibility tree, with a screenshot when the tree isn't enough;
-  - small action set (click, type, select, scroll, done), typed and validated;
-  - freshness check: an action names the observation it was based on;
-  - the agent loop in Java, with step and repeat limits;
-  - confirmation that reads the page again after each action;
-  - boundaries: a fresh browser profile per run, an allowlist of origins, and approval before submitting;
-  - recording: a screenshot and an action per step.
+- **Failure the demo shows:** an order arrives by phone while the coordinator reads the card, the list moves down one
+  row, and Playwright clicks the very button it saw, now in Mr Novak's row; the agent reports Mrs Okafor's meal
+  cancelled. With the pattern, the press is refused in the page, the same row is found again and pressed, and a freshly
+  loaded page shows it.
+- **Components (as built):**
+  - a browser driver in TypeScript with Playwright (`ts/`), one process and one Chromium per run, spoken to over
+    stdin/stdout: open, look, press;
+  - observation: numbered links, buttons and rows, each with the page's heading and its row; the list, not a
+    screenshot, measured as the same choices for half the tokens;
+  - a guard inside the page that checks every event of the press, on the window and on the button, against what the
+    agent was shown (one function writes both);
+  - verdicts where only "nothing delivered" allows a second press;
+  - site rules in code: links free, a listed button asks a person, anything else never;
+  - a card bound to the row and the day, taken once; a safe press that finds a moved row again;
+  - proof from a freshly loaded page; an egress wall (a proxy that forwards nothing); a trace with a screenshot per look;
+  - left out: typing, selecting and scrolling (one press shows the problem), and `done` as an action.
 - **Overlaps:** `personal-assistant` (numbered elements parsed from HTML with jsoup, no scripts or layout; egress proxy;
   web form cards), `agents-and-harnesses` (a throwaway sandbox). A real rendered page is what this module adds.
 - **Infrastructure:** no containers. The live demo needs Node and Playwright's Chromium, plus a small demo site served
@@ -307,6 +312,6 @@ planned, then record the version and the check in `gradle/libs.versions.toml`.
   is the main unknown, so it is the first thing to try when the module is planned.
 - Built for Java 17. It uses Gson and protobuf, so it doesn't touch Boot's Jackson. It brings the CDI API jars, unused.
 
-**GUI agent: `playwright` 1.66.1** (npm), needs Node 20 or later
+**GUI agent: `playwright` 1.66.1** (npm); the driver needs Node 22.18 or later
 
-- `CLAUDE.md` refers to an `.nvmrc`, which doesn't exist yet. This module adds it.
+- The module's `ts/.nvmrc` says 24; `CLAUDE.md`'s `.nvmrc` is that file.

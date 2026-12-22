@@ -6,12 +6,18 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Every job only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -25,3 +31,59 @@ jobs:
       # locally against Ollama. Testcontainers uses the runner's Docker daemon.
       - name: Build and smoke tests
         run: ./gradlew build
+
+  # agentic-patterns/gui-agent's browser driver (TypeScript, Playwright): its guarantees live in the page, where
+  # ./gradlew build can't see them. A real headless Chromium; no model.
+  gui-agent-driver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: agentic-patterns/gui-agent/ts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: agentic-patterns/gui-agent/ts/.nvmrc
+          cache: npm
+          cache-dependency-path: agentic-patterns/gui-agent/ts/package-lock.json
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - run: npm test
+
+  # The same module through both halves of its demo without a model: Java, the Node driver and Chromium together
+  # (WholePathTest, tagged live, so ./gradlew build leaves it out).
+  gui-agent-whole-path:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: agentic-patterns/gui-agent/ts/.nvmrc
+          cache: npm
+          cache-dependency-path: agentic-patterns/gui-agent/ts/package-lock.json
+
+      - name: Driver packages and Chromium
+        working-directory: agentic-patterns/gui-agent/ts
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: WholePathTest
+        run: GUI_NODE="$(command -v node)" ./gradlew :agentic-patterns:gui-agent:liveTest --tests '*WholePathTest'

@@ -1,0 +1,32 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8115
+
+spring:
+  application.name: gui-agent
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one request to the module
+  max-steps: 8                                   # model calls per run, retries included
+  connect-timeout: 5s
+  response-timeout: 3m
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}
+
+gui:
+  site-port: 8116                        # the demo site, Applegarth Meals' round
+  node: ${GUI_NODE:node}                 # Node 24: see ts/.nvmrc. Started with the first run, so the app starts without it
+  driver: ${GUI_DRIVER:ts/src/driver.ts} # demo.sh passes the absolute path
+  screenshots: ${GUI_SCREENSHOTS:}       # a folder; empty: none are taken
+  answer-timeout: 15s                    # per command to the driver; then its browser is killed
+  hold-approval: 5m                      # how long a card keeps its browser open

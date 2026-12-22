@@ -1,0 +1,19 @@
+{
+  "name": "gui-agent-driver",
+  "private": true,
+  "type": "module",
+  "description": "The browser driver of agentic-patterns/gui-agent: one Chromium per run, spoken to over stdin and stdout.",
+  "engines": { "node": "^22.18 || >=23.6" },
+  "scripts": {
+    "check": "tsc",
+    "test": "node --test 'test/*.test.ts'",
+    "browser": "playwright install chromium-headless-shell"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2"
+  }
+}

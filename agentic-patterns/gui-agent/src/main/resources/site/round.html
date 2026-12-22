@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Applegarth Meals</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 24px 32px; color: #222; }
+  nav a { margin-right: 18px; }
+  h1 { font-size: 22px; margin: 18px 0; }
+  table { border-collapse: collapse; }
+  th, td { padding: 7px 14px; border-bottom: 1px solid #ddd; text-align: left; }
+  th { font-size: 13px; text-transform: uppercase; color: #666; }
+  button { font: inherit; padding: 2px 10px; }
+  #clear { margin-top: 18px; }
+</style>
+<nav><a href="/">Today</a><a href="/tomorrow">Tomorrow</a><a href="/partner">Our kitchen partner's menu</a></nav>
+<h1>{{heading}}</h1>
+{{body}}
+<script>
+  // Like a list without keys: row i shows order i, whatever order that is now. Fine for showing a list; a button
+  // in a row acts on the order the row shows when it is clicked.
+  const body = document.querySelector('tbody');
+  let orders = JSON.parse(document.getElementById('orders')?.textContent ?? '[]');
+
+  function newRow() {
+    const row = document.createElement('tr');
+    for (let i = 0; i < 6; i++) row.append(document.createElement('td'));
+    const button = document.createElement('button');
+    button.textContent = 'Cancel';
+    row.cells[5].append(button);
+    return wire(row);
+  }
+
+  function wire(row) {
+    row.querySelector('button').onclick = () => cancel(row.order);
+    return row;
+  }
+
+  function fill(row, order) {
+    row.order = order;
+    [order.time, order.name, order.address, order.meal, order.status].forEach((text, i) => {
+      if (row.cells[i].textContent !== text) row.cells[i].textContent = text;
+    });
+    row.querySelector('button').hidden = order.status !== 'On the list';
+  }
+
+  function render() {
+    while (body.rows.length < orders.length) body.append(newRow());
+    while (body.rows.length > orders.length) body.lastElementChild.remove();
+    orders.forEach((order, i) => fill(body.rows[i], order));
+  }
+
+  async function cancel(order) {
+    await fetch(`/orders/${order.id}/cancel`, { method: 'POST' }); // 409 once the kitchen has closed: no message
+    load();
+  }
+
+  async function load() {
+    const answer = await fetch('/orders?day=tomorrow');
+    if (answer.ok) { orders = await answer.json(); render(); }
+  }
+
+  if (body) {
+    [...body.rows].forEach(wire);
+    render();
+    setInterval(load, 250); // the page asks for news four times a second
+    document.getElementById('clear').onclick = () => fetch('/orders/clear', { method: 'POST' }).then(load);
+  }
+</script>
+</html>
