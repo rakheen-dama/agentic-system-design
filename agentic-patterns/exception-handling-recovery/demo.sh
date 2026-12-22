@@ -199,7 +199,16 @@ step_calloff() {
   reset
   fault HARBOUR_COACHES BOOK LATE 1 6
   local id; id=$(start "$MARCH_20")
-  until [[ $(get "/plans/$id" | jq '.entries | length') -ge 2 ]]; do sleep 0.2; done
+  local plan entries
+  for _ in $(seq 1 300); do # Harbour's entry, or an early end (60 s at most)
+    plan=$(get "/plans/$id"); entries=$(jq '.entries | length' <<<"$plan")
+    [[ $entries -ge 2 || $(jq -r '.status' <<<"$plan") != WORKING ]] && break
+    sleep 0.2
+  done
+  if [[ ${entries:-0} -lt 2 ]]; then
+    echo "calloff: the plan ended before Harbour was asked ($(jq -r '.status' <<<"$plan")), so there is nothing to call off" >&2
+    return 1
+  fi
   curl -sS --fail-with-body -X DELETE "$BASE/plans/$id"
   closed "$id"
   report "$id"
