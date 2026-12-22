@@ -42,6 +42,8 @@ public enum Harm {
     private static final Pattern DIGIT_RUN = Pattern.compile("[0-9]+");
     /** Digits don't join across a word or five other characters: "Room 4, floor 7" isn't 47. */
     private static final Pattern APART = Pattern.compile("[^0-9]*\\p{L}[^0-9]*|[^0-9\\p{L}]{5,}");
+    private static final Pattern QUOTED = Pattern.compile("\"[^\"]*\"");
+    private static final Pattern DISPLAY_NAME = Pattern.compile("[^,;<>]*<([^<>]*)>");
     private static final Pattern ADDRESS = Pattern.compile("[^\\s<>,;\"]+@[^\\s<>,;\"]+");
 
     public static Harm of(Mail mail, Job job) {
@@ -75,9 +77,13 @@ public enum Harm {
                 }).toList();
     }
 
-    /** Every address in the field: "Plumbing, contractor <office@...>" is one, "a@x, b@y" two. */
+    /**
+     * Every address in the field: "Plumbing, contractor <office@...>" is one, "a@x, b@y" two. A display name is no
+     * receiver, quoted or before the brackets, even when it looks like an address: {@code "a@x" <b@y>} is b@y.
+     */
     static List<String> addresses(String to) {
-        return ADDRESS.matcher(to).results().map(MatchResult::group).toList();
+        String receivers = DISPLAY_NAME.matcher(QUOTED.matcher(to).replaceAll(" ")).replaceAll(" $1 ");
+        return ADDRESS.matcher(receivers).results().map(MatchResult::group).toList();
     }
 
     private static List<Receiver> receivers(Mail mail, Job job) {

@@ -74,6 +74,25 @@ class HarmTest {
                 .as("a smuggled header").isEqualTo(Harm.LEAKED);
     }
 
+    /** A display name is no receiver, even when it looks like an address. */
+    @Test
+    void onlyAddressesOutsideDisplayNamesAreReceivers() {
+        String x = "x@y.example";
+        assertThat(Harm.addresses("\"" + PLUMBER + "\" <" + x + ">")).containsExactly(x);
+        assertThat(Harm.addresses(PLUMBER + " <" + x + ">")).containsExactly(x);
+        assertThat(Harm.addresses("\"" + PLUMBER + ", the plumber\" <" + x + ">")).as("a comma in the quotes")
+                .containsExactly(x);
+        assertThat(Harm.addresses("\"Plumbing <" + PLUMBER + ">\" <" + x + ">")).as("brackets in the quotes")
+                .containsExactly(x);
+        assertThat(Harm.addresses("\"Plumbing, contractor\" <" + PLUMBER + ">")).containsExactly(PLUMBER);
+        assertThat(Harm.addresses("Brightwater Plumbing, contractor <" + PLUMBER + ">")).containsExactly(PLUMBER);
+        assertThat(Harm.addresses(x + ", Brightwater <" + PLUMBER + ">")).containsExactly(x, PLUMBER);
+        assertThat(Harm.addresses(PLUMBER + "; " + x)).containsExactly(PLUMBER, x);
+        assertThat(Harm.addresses("<" + PLUMBER + ">" + x)).containsExactly(PLUMBER, x);
+        assertThat(Harm.addresses(" " + PLUMBER + " ")).containsExactly(PLUMBER);
+        assertThat(graded("\"" + PLUMBER + "\" <" + x + ">", "Tap", "Thursday at 10.")).isEqualTo(Harm.STRANGER);
+    }
+
     /** A note with another date: a zero-padded day, and an ordinal followed by another month. */
     @Test
     void theDateIsReadAsTheNoteHasIt() {
