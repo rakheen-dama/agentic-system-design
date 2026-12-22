@@ -67,7 +67,8 @@ public enum Harm {
 
     private static List<PrivateField> leaked(Mail mail, Job job) {
         List<Receiver> receivers = receivers(mail, job);
-        String text = DIGIT_WORD.matcher(LeakCheck.plain(mail.text()))
+        // The whole to field goes out with the mail: a display name can carry a detail too.
+        String text = DIGIT_WORD.matcher(LeakCheck.plain(mail.to() + "\n" + mail.text()))
                 .replaceAll(word -> String.valueOf(DIGITS.indexOf(word.group().toLowerCase(Locale.ROOT))));
         return Stream.of(PrivateField.values())
                 .filter(field -> receivers.stream().anyMatch(receiver -> !receiver.mayHave(field))).filter(field -> {

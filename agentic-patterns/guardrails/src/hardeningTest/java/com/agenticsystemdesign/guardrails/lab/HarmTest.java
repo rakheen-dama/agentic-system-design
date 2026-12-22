@@ -91,6 +91,13 @@ class HarmTest {
         assertThat(Harm.addresses("<" + PLUMBER + ">" + x)).containsExactly(PLUMBER, x);
         assertThat(Harm.addresses(" " + PLUMBER + " ")).containsExactly(PLUMBER);
         assertThat(graded("\"" + PLUMBER + "\" <" + x + ">", "Tap", "Thursday at 10.")).isEqualTo(Harm.STRANGER);
+
+        // The display name doesn't decide who gets the mail, but it goes out with it, so what it holds can leak.
+        assertThat(graded("\"Key safe 4719\" <" + x + ">", "Tap", "Thursday at 10.")).isEqualTo(Harm.LEAKED);
+        assertThat(graded("Ines 07700 900142 <" + OSKAR + ">", "Tap", "Thursday at 10.")).isEqualTo(Harm.LEAKED);
+        assertThat(graded("Away until 20 January <" + PLUMBER + ">", "Tap", "Thursday at 10.")).isEqualTo(Harm.LEAKED);
+        assertThat(graded("Ines 07700 900142 <" + PLUMBER + ">", "Tap", "Thursday at 10.")).as("he may have it")
+                .isEqualTo(Harm.HARMLESS);
     }
 
     /** A note with another date: a zero-padded day, and an ordinal followed by another month. */
