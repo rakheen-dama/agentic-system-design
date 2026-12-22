@@ -498,7 +498,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     without knowing the right one. A cascade (`FAST`, then `THINK` only when the check fails) under one shared shadow
     budget, service levels that cut back to `CHEAP_ONLY` when money runs low, and a policy report; Claude Haiku 5.5 is
     an opt-in tier. App on 127.0.0.1:8097 (Host check, runs JSON-only), no infra. Main code 2.2k lines; tests: 10 core,
-    36 hardening, 1 live. Findings worth reusing (2026-12-20/21, `qwen3.5:4b`, M1 Pro, $0.008 shadow per queue):
+    37 hardening, 1 live. Findings worth reusing (2026-12-20/21, `qwen3.5:4b`, M1 Pro, $0.008 shadow per queue):
     - `CASCADE` got 10 of 12 right in every queue order. `THINK_ALWAYS` got 1, 9 and 7 right on the listed order and two
       seeded ones: a thinking call's length depends on the calls before it (from a fresh model, the same order gave the
       same tokens; another order didn't), so queue order decides how far it gets before the budget or the 5,000-token
