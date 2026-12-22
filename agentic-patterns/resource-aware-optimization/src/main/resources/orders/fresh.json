@@ -1,0 +1,12 @@
+[
+  {"id": "N-01", "shop": "Willow Books", "note": "Could you send 22 gel pens and 3 boxes of HB pencils? Thank you.", "formUnits": 58, "formPence": 4080},
+  {"id": "N-02", "shop": "Harbour Road Stationers", "note": "16 plain A5 notebooks and 7 ring binders for the Harbour Road shop.", "formUnits": 23, "formPence": 5800},
+  {"id": "N-03", "shop": "Post & Parcel", "note": "Please top us up: 4 boxes of C5 envelopes, 10 highlighters.", "formUnits": 210, "formPence": 4100},
+  {"id": "N-04", "shop": "Copperfield Print", "note": "One box of ballpoints, please, and 5 ruled A4 notebooks.", "formUnits": 25, "formPence": 3000},
+  {"id": "N-05", "shop": "Castle Street Office", "note": "Invoice to head office as always. We need 45 HB pencils and 12 sticky note pads.", "formUnits": 57, "formPence": 2880},
+  {"id": "N-06", "shop": "Teamworks Training", "note": "We are 6 teams of 8. Every team gets one ring binder, and every person gets a gel pen and half as many sticky note pads as pens per team.", "formUnits": 78, "formPence": 9600},
+  {"id": "N-07", "shop": "Old Mill Stationers", "note": "Start from 36 ballpoints, take off a quarter, and add the same number of HB pencils as you took off.", "formUnits": 36, "formPence": 1980},
+  {"id": "N-08", "shop": "Seaside News", "note": "We sold 17 ruled and 9 plain A5 notebooks this week. Replace what we sold, and send double that again of the plain ones for the fair.", "formUnits": 44, "formPence": 10560},
+  {"id": "N-09", "shop": "Quayside Pens", "note": "70 pens, please: five gel for every two ballpoints.", "formUnits": 70, "formPence": 7200},
+  {"id": "N-10", "shop": "Marker & Sons", "note": "We ordered 30 highlighters but you sent 12. Please send the rest, and 4 more than that in sticky note pads.", "formUnits": 40, "formPence": 3960}
+]

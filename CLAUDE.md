@@ -493,5 +493,17 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       `callOnce()`. Its kept listing lasts the server's `ttlMs`: always `skipCache()`. Its shared schema validator caches
       by `$id`: a new one per check. `close()` must end a stdio child's input on another thread, or a hung child with a
       full pipe blocks it forever.
+  - `resource-aware-optimization`: Quillfen Paper's order desk reads twelve shops' free-text notes into order lines. The
+    model never sees the totals the shop typed; code prices the lines and compares, so it can tell a reading is wrong
+    without knowing the right one. A cascade (`FAST`, then `THINK` only when the check fails) under one shared shadow
+    budget, service levels that cut back to `CHEAP_ONLY` when money runs low, and a policy report; Claude Haiku 5.5 is
+    an opt-in tier. App on 127.0.0.1:8097 (Host check, runs JSON-only), no infra. Main code 2.2k lines; tests: 10 core,
+    37 hardening, 1 live. Findings worth reusing (2026-12-20/21, `qwen3.5:4b`, M1 Pro, $0.008 shadow per queue):
+    - `CASCADE` got 10 of 12 right in every queue order. `THINK_ALWAYS` got 1, 9 and 7 right on the listed order and two
+      seeded ones: a thinking call's length depends on the calls before it (from a fresh model, the same order gave the
+      same tokens; another order didn't), so queue order decides how far it gets before the budget or the 5,000-token
+      cap. 6 of 49 `THINK` readings hit that cap. Shuffles that assumed fixed call lengths predicted 3-8 right.
+    - liveTest on fresh notes: 8 right, 0 wrong, 2 to a person (both `THINK` cut off), $0.0077 shadow.
+    - The control-total check is blind to swaps of equal price and to ambiguous notes; handovers to a person are unpriced.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.
