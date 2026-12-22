@@ -11,26 +11,36 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 1 | reflection | x | x | x | x | #16 |
 | 2 | planning | x | x | x | x | #19 |
 | 2 | goal-monitoring | x | x | x | x | #20 |
-| 2 | resource-aware-optimization | x | x | x | x | PR |
+| 2 | resource-aware-optimization | x | x | x | x | #24 |
 | 3 | guardrails | x | x | x | x | #22 |
-| 3 | exception-handling-recovery | x | x | x | x | PR |
-| 3 | human-in-the-loop | x | x | x | x | PR |
-| 4 | mcp | x | x | x | x | PR |
-| 4 | a2a | x | x | x | x | PR |
-| 4 | gui-agent | x | x | x | x | PR |
+| 3 | exception-handling-recovery | x | x | x | x | #21 |
+| 3 | human-in-the-loop | x | x | x | x | #26 |
+| 4 | mcp | x | x | x | x | #23 |
+| 4 | a2a | x | x | x | x | #25 |
+| 4 | gui-agent | x | x | x | x | #27 |
 
-At integration, bring the catalogue entry in line with the approved plan: 8 (code picks the supplier, the model reads the
-needs), 9 (no reassignment, reminders, take-over or feedback report) 10 (no authorization, input requests or resources) and 11 (an application and one agent: the ordering side has no model;
-no relay for `INPUT_REQUIRED`).
+All 12 merged, #15 (catalogue) and #16–#27 (modules), the last on 2026-12-23 (SAST). Catalogue entries 8–12 match what
+was built. The three open items from #17 are resolved in every module: the install steps in each README, the jar-path
+check in `demo.sh` (with `ps -ww`, so a long path isn't cut), and `Retry` validation in the skeleton.
 
-Open for the modules not merged yet (CodeRabbit on #17): the install line in the READMEs of
-resource-aware-optimization, human-in-the-loop and exception-handling-recovery; the jar path check in `demo.sh` of
-human-in-the-loop and exception-handling-recovery; `Retry` validation (skeleton). Planning and goal-monitoring have all three.
-
-Skeleton follow-up for every module, after all merges: `Run.snapshot()` so that `GET /runs/{id}` reads totals and trace
-under one lock (CodeRabbit on #19).
-
-Waves overlap: the next wave is planned while the current one builds, with what the current one taught.
+Follow-ups (from reviews; none blocks a module's guarantee):
+- Shared skeleton, in every pattern module:
+  - `Run.snapshot()`, so that `GET /runs/{id}` reads totals and trace under one lock (CodeRabbit on #19 and #24).
+  - `OllamaModel`: tool calls with `done_reason: "length"` should map to LENGTH, and negative token counts should read as
+    0 (fixed in mcp; human-in-the-loop clamps the same in `Price`).
+  - `ModelGateway.record()` logs `e.getMessage()`, which can carry up to 300 characters of the provider's error body:
+    log only the kind and the HTTP status (security review on #23; guardrails' `QuietErrors` does this).
+  - The budget cap admits on an estimate, so a run can end over by one call's estimate error: declined on every PR, and
+    stated in `Run`'s Javadoc and each README.
+- mcp: a review's `hold` can land between `callIfUnchanged`'s approval check and the send; put both under the lock that
+  `Approvals.hold` takes (CodeRabbit round 2 on #23).
+- human-in-the-loop (CodeRabbit round 2 on #26, all Minor): show the card's deadline to the second; a restart during a
+  long shutdown is dropped silently; read `factory` once in `isRunning`; the live test's £64 assertion should pick an
+  accepted edit, not a displayed card.
+- Flaky on main: problem-breakdowns/personal-assistant `ApproveVoidRaceTest.anApprovalRacingAVoidNeverLetsTheVoidedActionRun`
+  failed once (CI on #25, 2026-12-22).
+- For the user to decide (outside the 12 modules): the approval endpoints of support-agent, personal-assistant and
+  incident-investigation-agent have no Host check; a DNS-rebinding guard like the patterns' is a small change in each.
 
 ---
 
