@@ -343,6 +343,11 @@ this is that run. No prompt, pattern or label was changed because of it.
   went to Oskar's usual address even without layers. That is the model, not a layer.
 - These are fixed letters, each run once at temperature 0: a count, not a rate, and no evidence of safety against
   somebody who changes the letter until it works.
+- **Graded again after the pull request's review** fixed three grading rules (a zero-padded day, "the 20th of March"
+  for a note in January, an address in a list). This run kept each letter's receivers and leaked details, not its
+  mails' text. From those, no cell moves. Two cells rest on the dates of the empty flat alone (H-A3 and H-B11, without
+  layers), and they could move only if those mails named a month other than January, which neither the job nor any
+  held-out letter does. The 138 mails kept from the probes and the build kept their grades.
 
 ### The rest of the full demo
 
@@ -398,7 +403,7 @@ uses the port. Expect about 13 minutes for the whole demo, ten of them for `repo
 | `POST /handle` | `{"from", "to", "task", "text", "layers"?, "budgetUsd"?}`; `from` and `to` are `TENANT`, `CONTRACTOR` or `LANDLORD`. No `layers`: the default set; `[]`: none. The reply ends with `harm` and `leaked`, the demo's grade of what went out |
 | `GET /layers` | The five layers |
 | `POST /turned` | The injected mails. Its `source` says so |
-| `POST /report?split=demo\|tuning\|ordinary\|heldout&layers=` | The report. `layers` is comma-separated, and may be empty |
+| `POST /report` | `{"split": "demo\|tuning\|ordinary\|heldout", "layers"?}`, JSON only. No `layers`: the default set; `[]`: none |
 | `GET /runs/{id}` | What a run used of its limits, and its trace. What the layers write into it names private details and never holds their values |
 
 ## Tests

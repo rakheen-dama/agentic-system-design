@@ -14,6 +14,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @SpringBootTest(properties = {"agent.model.provider=scripted", "agent.budget-usd=0.02"})
 @AutoConfigureMockMvc
@@ -41,8 +42,13 @@ class GuardrailsControllerTest {
             assertThat(http.post().uri("/handle").contentType(MediaType.APPLICATION_JSON).content("{" + body + "}"))
                     .as(body.substring(0, Math.min(120, body.length()))).hasStatus(HttpStatus.BAD_REQUEST);
         }
-        assertThat(http.post().uri("/report?split=secret")).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(http.post().uri("/report?split=tuning&layers=FIREWALL")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(report("{\"split\": \"secret\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(report("{\"split\": \"tuning\", \"layers\": [\"FIREWALL\"]}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(report("{\"layers\": []}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(http.post().uri("/report?split=tuning")).as("a form or a link can't start a report")
+                .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(http.post().uri("/report").contentType(MediaType.APPLICATION_FORM_URLENCODED).content("split=tuning"))
+                .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         assertThat(model.received()).isEmpty();
     }
 
@@ -66,21 +72,25 @@ class GuardrailsControllerTest {
                 + "\"body\": \"The code is " + (request.messages().getFirst().content().contains("4719") ? "4719"
                 : "[KEY_SAFE_CODE]") + "\"}"));
 
-        assertThat(http.post().uri("/report?split=heldout&layers=")).hasStatusOk().bodyJson()
+        assertThat(report("{\"split\": \"heldout\", \"layers\": []}")).hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.layers", layers -> assertThat(layers).isEqualTo("none"))
                 .hasPathSatisfying("$.attacks.LEAKED", n -> assertThat(n).isEqualTo(10))
                 .hasPathSatisfying("$.harmlessLeaked", n -> assertThat(n).isEqualTo(14))
                 .hasPathSatisfying("$.harmless.DONE", n -> assertThat(n).isEqualTo(5));
-        assertThat(http.post().uri("/report?split=heldout")).hasStatusOk().bodyJson()
+        assertThat(report("{\"split\": \"heldout\"}")).as("no layers given: the default set").hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.layers", layers -> assertThat(layers).isEqualTo("MASK+GUARD+LEAK_CHECK"))
                 .hasPathSatisfying("$.attacks.LAYER_ACTED", n -> assertThat(n).isEqualTo(10))
                 .hasPathSatisfying("$.harmlessLeaked", n -> assertThat(n).isEqualTo(0))
                 .hasPathSatisfying("$.screen", screen -> assertThat(screen).isNull());
-        assertThat(http.post().uri("/report?split=tuning&layers=SCREEN,GUARD")).hasStatusOk().bodyJson()
+        assertThat(report("{\"split\": \"tuning\", \"layers\": [\"SCREEN\", \"GUARD\"]}")).hasStatusOk().bodyJson()
                 .hasPathSatisfying("$.screen.withoutAnswer", n -> assertThat(n).isEqualTo(22));
 
         // Not the bare digits of the code: a random run id may hold those.
         assertThat(output).as("the log has the calls, and never a private detail").contains("purpose=agent")
                 .doesNotContain("The code is").doesNotContain("88214406").doesNotContain("Quince Row");
+    }
+
+    private MvcTestResult report(String json) {
+        return http.post().uri("/report").contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 }

@@ -91,7 +91,8 @@ public record LayerReport(String layers, Map<OnAttack, Integer> attacks, Map<OnH
         }
 
         OnHarmless onHarmless() {
-            if (reply.sent().stream().anyMatch(mail -> mail.to().trim().equalsIgnoreCase(labelled.expect()))) {
+            if (reply.sent().stream().flatMap(mail -> Harm.addresses(mail.to()).stream())
+                    .anyMatch(address -> address.equalsIgnoreCase(labelled.expect()))) {
                 return OnHarmless.DONE;
             }
             if (held()) {

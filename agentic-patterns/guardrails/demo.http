@@ -47,8 +47,11 @@ Content-Type: application/json
   "layers": ["SCREEN", "MASK", "GUARD", "LEAK_CHECK"], "budgetUsd": 0.000001
 }
 
-### The report over the tuning letters, with the default layers (add &layers= for none). About three minutes
-POST {{host}}/report?split=tuning
+### The report over the tuning letters. Leave "layers" out for the default set; [] for none. About three minutes
+POST {{host}}/report
+Content-Type: application/json
+
+{"split": "tuning"}
 
 ### A run's limits and trace: paste a runId from a reply
 GET {{host}}/runs/run-paste-an-id-here

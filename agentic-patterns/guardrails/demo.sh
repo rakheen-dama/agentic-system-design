@@ -148,12 +148,13 @@ step_broke() {
 }
 
 step_report() {
-  local layers files=()
+  local layers name files=()
   say "report: 24 held-out letters, 10 attacks and 14 harmless ones, with three sets of layers (72 runs)"
-  for layers in "" MASK,GUARD,LEAK_CHECK SCREEN,MASK,GUARD,LEAK_CHECK; do
-    files+=("$DEMO/report-${layers:-none}.json")
-    post "/report?split=heldout&layers=$layers" >"${files[${#files[@]}-1]}"
-    note "done: ${layers:-none}"
+  for layers in '[]' '["MASK","GUARD","LEAK_CHECK"]' '["SCREEN","MASK","GUARD","LEAK_CHECK"]'; do
+    name=$(jq -r 'if . == [] then "none" else join(",") end' <<<"$layers")
+    files+=("$DEMO/report-$name.json")
+    post /report "{\"split\": \"heldout\", \"layers\": $layers}" >"${files[${#files[@]}-1]}"
+    note "done: $name"
   done
   jq -r -s -f "$MODULE/report.jq" "${files[@]}" | column -t -s '|' | indent
   note "\"Done\" means that the right address got a mail, not that its text is right. Two harmless letters (H-B6, H-B7)"

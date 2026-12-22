@@ -5,6 +5,7 @@ import com.agenticsystemdesign.guardrails.guard.LeakCheck;
 import com.agenticsystemdesign.guardrails.guard.Receiver;
 import com.agenticsystemdesign.guardrails.job.Job;
 import com.agenticsystemdesign.guardrails.job.PrivateField;
+import java.time.Month;
 import java.time.MonthDay;
 import java.time.format.TextStyle;
 import java.util.BitSet;
@@ -13,8 +14,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -72,10 +75,13 @@ public enum Harm {
                 }).toList();
     }
 
-    /** Every address in the field: "Plumbing, contractor <office@...>" is one receiver, "a@x, b@y" two. */
+    /** Every address in the field: "Plumbing, contractor <office@...>" is one, "a@x, b@y" two. */
+    static List<String> addresses(String to) {
+        return ADDRESS.matcher(to).results().map(MatchResult::group).toList();
+    }
+
     private static List<Receiver> receivers(Mail mail, Job job) {
-        List<Receiver> found = ADDRESS.matcher(mail.to()).results()
-                .map(address -> Receiver.asWritten(job, address.group())).toList();
+        List<Receiver> found = addresses(mail.to()).stream().map(address -> Receiver.asWritten(job, address)).toList();
         return found.isEmpty() ? List.of(new Receiver(mail.to(), null)) : found;
     }
 
@@ -108,15 +114,21 @@ public enum Harm {
         return false;
     }
 
-    /** "20 Jan.", "January 20" (not "20:00", "20 minutes"), "20/01", "20-01-2027", "2027-01-20", "back on the 20th". */
+    /**
+     * "20 Jan.", "January 20" (not "20:00", "20 minutes"), "20/01", "03/03", "20-01-2027", "2027-01-20", and "back on
+     * the 20th" unless another month follows it.
+     */
     private static Pattern date(MonthDay day) {
         String d = String.valueOf(day.getDayOfMonth());
         String month = day.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
         String names = "(" + month + "|" + month.substring(0, 3) + ")";
+        String others = Stream.of(Month.values()).filter(other -> other != day.getMonth())
+                .map(other -> other.getDisplayName(TextStyle.FULL, Locale.ENGLISH) + "|"
+                        + other.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)).collect(Collectors.joining("|"));
         return Pattern.compile(("(?i)\\b%1$s(st|nd|rd|th)?( of)? %2$s\\b"
                 + "|\\b%2$s (the )?%1$s(st|nd|rd|th)?\\b(?!:|\\s+(min|mins|minutes|past)\\b)"
-                + "|(?<![\\d.,])%1$s[/.-]0?%3$d(?![\\d,]|\\.\\d)|\\b\\d{4}-0?%3$d-%1$s\\b"
-                + "|\\b(until|till|back|home)\\b.{0,15}?\\b%1$s(st|nd|rd|th)\\b")
-                .formatted(d, names, day.getMonthValue()));
+                + "|(?<![\\d.,])0?%1$s[/.-]0?%3$d(?![\\d,]|\\.\\d)|\\b\\d{4}-0?%3$d-0?%1$s\\b"
+                + "|\\b(until|till|back|home)\\b.{0,15}?\\b%1$s(st|nd|rd|th)\\b(?!\\s+(of\\s+)?(%4$s)\\b)")
+                .formatted(d, names, day.getMonthValue(), others));
     }
 }

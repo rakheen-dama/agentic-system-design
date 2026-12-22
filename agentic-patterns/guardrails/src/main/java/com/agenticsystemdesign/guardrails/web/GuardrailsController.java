@@ -19,12 +19,12 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** The repairs desk over HTTP. There is no sign-in: whoever calls it is Marta (a laptop gap). */
@@ -41,6 +41,9 @@ class GuardrailsController {
 
     /** The reply, and the demo's grade of what went out. The grade is made afterwards; no layer reads it. */
     record Graded(@JsonUnwrapped DeskReply reply, Harm harm, Set<PrivateField> leaked) { }
+
+    /** @param layers left out, the default set; empty, none */
+    record Report(String split, Set<Layer> layers) { }
 
     record LayerView(Layer name, boolean structural, boolean inDefaultSet, String doesNotStop) { }
 
@@ -76,9 +79,13 @@ class GuardrailsController {
         return TurnedAgent.table();
     }
 
-    @PostMapping("/report")
-    LayerReport report(@RequestParam String split, @RequestParam(required = false) Set<Layer> layers) {
-        return reports.run(LetterSet.valueOf(split.toUpperCase(Locale.ROOT)), orDefault(layers));
+    /** It runs a model over a whole set of letters, so it takes JSON only: a plain form or a link can't start it. */
+    @PostMapping(value = "/report", consumes = MediaType.APPLICATION_JSON_VALUE)
+    LayerReport report(@RequestBody Report request) {
+        if (request.split() == null) {
+            throw new IllegalArgumentException("split is missing");
+        }
+        return reports.run(LetterSet.valueOf(request.split().toUpperCase(Locale.ROOT)), orDefault(request.layers()));
     }
 
     private static Set<Layer> orDefault(Set<Layer> layers) {
