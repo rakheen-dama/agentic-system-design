@@ -21,8 +21,6 @@ the original papers, the MCP and A2A specifications).
 | 5 | [Goal monitoring](#5-goal-monitoring) | [`goal-monitoring`](goal-monitoring) | none | 🧪 built, live-run on qwen3.5:4b |
 | 6 | [Resource-aware optimization](#6-resource-aware-optimization) | `resource-aware-optimization` | none | ⚪ planned |
 | 7 | [Guardrails](#7-guardrails) | [`guardrails`](guardrails) | none | 🧪 built, live-run on qwen3.5:4b |
-| 8 | [Exception handling and recovery](#8-exception-handling-and-recovery) | `exception-handling-recovery` | Temporal | ⚪ planned |
-| 7 | [Guardrails](#7-guardrails) | `guardrails` | none | ⚪ planned |
 | 8 | [Exception handling and recovery](#8-exception-handling-and-recovery) | [`exception-handling-recovery`](exception-handling-recovery) | Temporal | 🧪 built, live-run on qwen3.5:4b |
 | 9 | [Human-in-the-loop](#9-human-in-the-loop) | `human-in-the-loop` | Temporal, Postgres | ⚪ planned |
 | 10 | [MCP](#10-mcp) | `mcp` | none | ⚪ planned |
