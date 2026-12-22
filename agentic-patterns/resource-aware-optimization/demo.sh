@@ -52,7 +52,7 @@ stop_app() {
   local pid; pid=$(cat "$DEMO/app.pid")
   rm "$DEMO/app.pid"
   # After a restart of the machine the number may belong to another program.
-  [[ $(ps -ww -p "$pid" -o command= 2>/dev/null) == *"$DEMO/app.jar"* ]] || return 0
+  [[ $(ps -p "$pid" -o command= 2>/dev/null) == *"$DEMO/app.jar"* ]] || return 0
   kill "$pid"
   while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
 }

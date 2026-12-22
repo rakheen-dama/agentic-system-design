@@ -1,0 +1,34 @@
+### The same flow by hand. demo.sh does it all, the two crashes included.
+@base = http://127.0.0.1:8099
+
+### What the suppliers hold
+GET {{base}}/suppliers
+
+### Forget everything: bookings and faults
+POST {{base}}/demo/reset
+Content-Type: application/json
+
+### The coach firm will book, and its answer will get lost. Kinds: BUSY, LOSE_ANSWER, LATE, and for CANCEL also REFUSE
+POST {{base}}/demo/faults
+Content-Type: application/json
+
+{"supplier": "HARBOUR_COACHES", "operation": "BOOK", "kind": "LOSE_ANSWER", "times": 1, "seconds": 0}
+
+### Without the pattern: the reply comes back at once. Then look at /suppliers
+POST {{base}}/naive
+Content-Type: application/json
+
+{"day": "2027-03-13", "people": 40, "wishes": "Our spring outing. One of us uses a wheelchair, and two are coeliac, so lunch has to be gluten-free."}
+
+### With it: returns an id (reset and order the fault again first)
+# @name plan
+POST {{base}}/plans
+Content-Type: application/json
+
+{"day": "2027-03-13", "people": 40, "wishes": "Our spring outing. One of us uses a wheelchair, and two are coeliac, so lunch has to be gluten-free."}
+
+### The plan, and once it has ended, its report
+GET {{base}}/plans/{{plan.response.body.id}}
+
+### Call it off
+DELETE {{base}}/plans/{{plan.response.body.id}}

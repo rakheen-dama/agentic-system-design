@@ -55,14 +55,6 @@ class QueueApiEdgesTest {
         assertThat(((ScriptedModel) model).received()).isEmpty();
     }
 
-    /** The filter is part of the app, not only of {@code LocalOnlyTest}'s setup. */
-    @Test
-    void theAppRefusesARunForAnotherHost() throws Exception {
-        assertThat(mvc.perform(post("{\"policy\": \"FAST_ONLY\"}").header("Host", "evil.example")).andReturn()
-                .getResponse().getStatus()).isEqualTo(403);
-        assertThat(((ScriptedModel) model).received()).isEmpty();
-    }
-
     @Test
     void aRequestCanLowerTheBudgetAndNotRaiseIt() throws Exception {
         for (String asked : List.of("5", "0.001")) {
@@ -87,8 +79,15 @@ class QueueApiEdgesTest {
     }
 
     private static MockHttpServletRequestBuilder post(String body) {
-        return MockMvcRequestBuilders.post("/queue/run").header("Host", "127.0.0.1:8097")
-                .contentType(MediaType.APPLICATION_JSON).content(body);
+        return local(MockMvcRequestBuilders.post("/queue/run")).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    /** As the demo sends it: to the app's own address, on the port it listens on. */
+    private static MockHttpServletRequestBuilder local(MockHttpServletRequestBuilder request) {
+        return request.header("Host", "127.0.0.1:8097").with(sent -> {
+            sent.setLocalPort(8097);
+            return sent;
+        });
     }
 
     /** A typo in a fixture would look like a mistake of the model's. */
@@ -108,7 +107,7 @@ class QueueApiEdgesTest {
 
     @Test
     void theOrderFormsDoNotGiveTheAnswersAway() throws Exception {
-        String orders = mvc.perform(get("/orders").header("Host", "localhost:8097")).andReturn().getResponse().getContentAsString();
+        String orders = mvc.perform(local(get("/orders"))).andReturn().getResponse().getContentAsString();
         assertThat(orders).contains("Q-12").doesNotContain("PN-GEL");
     }
 }

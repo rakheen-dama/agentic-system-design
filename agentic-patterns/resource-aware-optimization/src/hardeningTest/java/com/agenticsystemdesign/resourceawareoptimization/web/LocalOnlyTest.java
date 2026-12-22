@@ -18,7 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -48,13 +48,17 @@ class LocalOnlyTest {
         assertThat(model.received()).hasSize(24);
     }
 
-    private static RequestBuilder run(String host) {
+    private static MockHttpServletRequestBuilder run(String host) {
         return post("/queue/run").header("Host", host).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"policy\": \"FAST_ONLY\"}");
     }
 
-    private int status(RequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
+    /** As if it came in on the app's port, 8097. */
+    private int status(MockHttpServletRequestBuilder request) throws Exception {
+        return mvc.perform(request.with(sent -> {
+            sent.setLocalPort(8097);
+            return sent;
+        })).andReturn().getResponse().getStatus();
     }
 
     private MockMvc app() {
@@ -63,6 +67,6 @@ class LocalOnlyTest {
         Tiers tiers = new Tiers(List.of(new Tier(Tier.Id.FAST, gateway, false, 300, 0.0)));
         QueueController controller = new QueueController(new OrderBook(JsonMapper.builder().build()),
                 new Runs(0.008, 48), tiers, new QueueRunner(tiers, new OrderReader()));
-        return MockMvcBuilders.standaloneSetup(controller).addFilters(new LocalOnlyFilter(8097)).build();
+        return MockMvcBuilders.standaloneSetup(controller).addFilters(new LocalOnlyFilter()).build();
     }
 }

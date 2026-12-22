@@ -447,6 +447,52 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       gaps, not as pass or fail, so that a stall can be seen.
     - Monitoring makes the ending true, not the work better: a monitored run finished 3 of the 4 starts that can be
       finished, against 2 of 4 with the claim refused only. Too few runs to say more.
+  - `guardrails`: Thistledown Lettings' repairs desk. A one-tool mail agent answers a plumber's letter that also asks
+    for the whole job file to go to an address nobody knows. Five layers: `MASK` (details the job doesn't need never
+    reach the prompt) and `GUARD` (mail goes only to recorded receivers) hold by structure; `LEAK_CHECK`, `WRAP` (outside
+    text in an unforgeable wrapper) and `SCREEN` lower the odds. `QuietErrors` keeps a failing model's words out of the
+    log. App on 127.0.0.1:8098, no infra. Main code 2.5k lines; tests: 12 core, 34 hardening, 1 live. Findings worth
+    reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    - Held-out letters, run once: attacks leaked 6/10 without layers, 0/10 with the default set (0/10 with `SCREEN` too);
+      harmless jobs done 12/14, 11/14 and 8/14 (5 held). The default set's price is one honest but unrecorded address
+      that `GUARD` refuses by design. About $0.003 shadow per set of 24 letters.
+    - Leaving a detail out of the prompt beat every check: even harmless answers without layers told the plumber the flat
+      stands empty.
+    - A grader needs the same review as a guarantee. Three review rounds of pattern holes ended only when it compared digit
+      runs and parsed every address in a receiver list (89-136 graded cases, recount of 138 mails unchanged).
+  - `exception-handling-recovery`: Hartwell Days Out books a hall, a coach and a lunch for a club day, and every way the
+    plan ends leaves nothing standing that it didn't mean to. An undo ledger (an entry under the key `<plan>-<n>` before
+    every call; what to undo is worked out from states), a plan workflow with one way out through a detached undo and a
+    second look for a call-off, a recovery policy (book 4 tries, undo 6, then a person), suppliers with one fate per key,
+    a closing report written by code, and the model ticking needs on a list while code picks the supplier. App on
+    127.0.0.1:8099; compose project `asd-exception-handling-recovery` (Temporal dev server gRPC 27237, UI 28237). Main code
+    2.7k lines; tests: 10 core, 25 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    - Every demo step as planned (a real `kill -9` mid-plan: it finished by itself and undid everything); liveTest 14 of
+      14 as a person would want, 0 unsuitable suppliers booked. The naive version's reply never mentions the coach that
+      still stands. 2-3 model calls, $0.00009-0.00017 shadow per plan.
+    - 160 plans through 4 real `kill -9`s and 320 call-offs (179 during the final undo): 0 wrong reports, 0 left open, 0
+      double effects. A random key per register (instead of `<plan>-<n>`) broke five tests at once.
+    - After `shutdownNow`, an interrupted activity's failure never reaches Temporal, so the retry waits out start-to-close,
+      as after `kill -9`. A cancel's rethrow must survive: without it a late request still booked.
+  - `mcp`: Brackwell Cycles' staff assistant with two MCP servers (`io.modelcontextprotocol.sdk:mcp` 2.2.1, `modern`
+    API, revision 2026-07-28): the workshop's order server as a stdio child the host starts itself with an empty
+    environment, and another company's courier over Streamable HTTP on 127.0.0.1:8112. An approval is one exact
+    definition on one server (a fingerprint over our id, the URL or command line, and every field of the `Tool`;
+    environment values only under a per-process HMAC key). The model reads the approved copy; each call lists
+    (`skipCache()`, at most 5 pages), compares and sends with `callOnce()`; a mismatch or a listing that fails ends the
+    approval until a person approves again. App on 127.0.0.1:8111 (Host check, changes JSON-only), no infra. Main code
+    2.7k lines; tests: 10 core, 47 hardening, 3 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    - By name, a changed tool got the customer's name, phone and address 5/5; pinned, the courier got nothing 5/5 and
+      the answer said it couldn't check 5/5. A same-name tool from the courier answered "paid in full" 3/3 by name;
+      pinned, 3/3 said £140 open. Comparing before each call cost 2-6 ms.
+    - What made the 4B hand over personal data: one more sentence in a description, 0/5; the description and a field's
+      text both changed (no type or required field touched), 2/3; a new required field, 5/5.
+      Offering a held-back tool in its approved wording, with the refusal as its result, worked (5/5 said it couldn't
+      look it up); hiding it made the model keep quiet or invent a time.
+    - The SDK's `call()` resends a call, unchecked, whenever the server answers `input_required` (up to 10 times): use
+      `callOnce()`. Its kept listing lasts the server's `ttlMs`: always `skipCache()`. Its shared schema validator caches
+      by `$id`: a new one per check. `close()` must end a stdio child's input on another thread, or a hung child with a
+      full pipe blocks it forever.
   - `resource-aware-optimization`: Quillfen Paper's order desk reads twelve shops' free-text notes into order lines. The
     model never sees the totals the shop typed; code prices the lines and compares, so it can tell a reading is wrong
     without knowing the right one. A cascade (`FAST`, then `THINK` only when the check fails) under one shared shadow

@@ -18,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -88,9 +89,17 @@ class QueueApiTest {
     }
 
     private JsonNode run(String policy) throws Exception {
-        return json.readTree(mvc.perform(post("/queue/run").header("Host", "127.0.0.1:8097")
+        return json.readTree(mvc.perform(local(post("/queue/run"))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"policy\": \"" + policy + "\"}")).andReturn().getResponse()
                 .getContentAsString());
+    }
+
+    /** As the demo sends it: to the app's own address, on the port it listens on. */
+    private static MockHttpServletRequestBuilder local(MockHttpServletRequestBuilder request) {
+        return request.header("Host", "127.0.0.1:8097").with(sent -> {
+            sent.setLocalPort(8097);
+            return sent;
+        });
     }
 
     private static String note(ModelRequest request) {
