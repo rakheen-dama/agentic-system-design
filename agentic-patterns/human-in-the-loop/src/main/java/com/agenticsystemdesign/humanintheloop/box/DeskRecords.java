@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -98,7 +99,8 @@ public class DeskRecords implements DeskSteps.Records {
                 .param("status", done ? "DONE" : "STOPPED").param("reply", reply).param("id", runId).update();
     }
 
-    /** What one turn used. Not repeatable, and not repeated: a turn has one attempt. */
+    /** What one turn used, totals and trace in one transaction. Not repeated: a turn has one attempt. */
+    @Transactional
     public void used(Run run, int turn) {
         jdbc.sql("update runs set calls = calls + :calls, cost_usd = cost_usd + :cost where id = :id")
                 .param("calls", run.totals().calls()).param("cost", run.totals().costUsd()).param("id", run.id())

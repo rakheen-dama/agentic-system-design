@@ -30,7 +30,7 @@ public class Workers implements SmartLifecycle {
 
     @Override
     public synchronized void start() {
-        if (factory != null) {
+        if (factory != null && !factory.isTerminated()) {
             return;
         }
         WorkerFactory started = WorkerFactory.newInstance(client);
@@ -62,11 +62,13 @@ public class Workers implements SmartLifecycle {
             factory.shutdown();
         }
         factory.awaitTermination(10, TimeUnit.SECONDS);
-        factory = null;
+        if (factory.isTerminated()) {
+            factory = null; // else it is still running, and isRunning() says so
+        }
     }
 
     @Override
     public boolean isRunning() {
-        return factory != null;
+        return factory != null && !factory.isTerminated();
     }
 }

@@ -531,7 +531,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     order's lock, only on the facts it was judged on (a FK to the RUN decision; the order's own constraint ends in a no).
     Model `qwen3.5:4b`; app on 127.0.0.1:8110 (Host check, POSTs JSON-only); compose project `asd-human-in-the-loop`
     (Postgres 18.7 on 127.0.0.1:25440, Temporal dev server gRPC 27238, UI 28238). Main code 2.9k lines; tests: 12 core,
-    46 hardening, 1 live. Findings worth reusing (2026-12-20/21, `qwen3.5:4b`, M1 Pro):
+    50 hardening, 1 live. Findings worth reusing (2026-12-20/21, `qwen3.5:4b`, M1 Pro):
     - liveTest, 5 wordings: with nobody asked £192 refunded 5/5; with the pattern one MANAGER card and Ben's £64 paid 5/5,
       the draft naming £64 5/5 (with invented reasons, once a wrong seat count). The favour with no approvals emailed all
       212 people unasked in 2 of 3 runs of the same message: a step that may not happen runs N times and is counted.

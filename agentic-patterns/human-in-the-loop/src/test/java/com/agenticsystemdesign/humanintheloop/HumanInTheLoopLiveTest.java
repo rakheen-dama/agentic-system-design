@@ -67,7 +67,12 @@ class HumanInTheLoopLiveTest extends DevServerDeskTest {
                 assertThat(ended.path("calls").asInt()).isLessThanOrEqualTo(12);
                 assertThat(ended.path("costUsd").asDouble()).isLessThanOrEqualTo(0.02);
             }
-            assertThat(refunded() <= 50_00 || ran(asked).stream().anyMatch(r -> r.contains(" ben refunded"))).isTrue();
+            if (cards.contains("[Refund")) { // what ran is Ben's £64, whatever the agent asked for
+                assertThat(ran(asked)).anyMatch(r -> r.endsWith(" ben refunded £64.00 on BW-3107"));
+                assertThat(refunded()).isEqualTo(64_00);
+            } else {
+                assertThat(refunded()).as("nothing above £50 without a person").isLessThanOrEqualTo(50_00);
+            }
             resetOrder();
         }
     }

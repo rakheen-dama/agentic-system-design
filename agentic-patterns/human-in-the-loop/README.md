@@ -125,7 +125,7 @@ the planning runs, for 51 of 217 late approvals. Reading the card and closing it
 **What can be read can be answered.** The card is opened before its version's row is written. The other way round, a quick
 answer is refused although nobody has decided (195 of 200 in the planning runs).
 
-**Silence is a no.** When the wait ends without a decision, "nobody" has said no: that is the decision that gets recorded,
+**Silence is a no.** A decision handled at or after the time on the card is refused, whatever the timer has done. When the wait ends without a decision, "nobody" has said no: that is the decision that gets recorded,
 and the agent is told to tell Imogen that a colleague will look at it.
 
 **A role is checked against what would run.** Ben is on duty and may decide refunds up to £150 per order. He can't approve
@@ -359,8 +359,9 @@ office than this module's: it also has moves, which this agent can't make.
   gone, Temporal notices after 4 minutes.
 - **A refused decision looks alarming in the log.** Temporal's SDK writes "Workflow execution failure" and a stack trace for
   every Update that a validator refuses. The run is fine; the person got a 403 or a 409.
-- **"No answer by 14:30" isn't exact to the moment.** The wait ends when Temporal's timer takes effect, a little after the
-  time on the card. A decision that gets there before that counts, and one that doesn't is refused: never anything between.
+- **"No answer by 14:30" is the workflow's 14:30.** A decision is checked against Temporal's clock for the run when it is
+  handled: at or after the time on the card, it is refused, also if the timer hasn't closed the card yet (a worker that
+  wakes late sees both at once). A decision sent at 14:29:59.9 that the run handles after 14:30 is refused too.
 - **Asking the model how risky its own action is** was left out on purpose: that is a number from the party being checked. A
   second model that approves is a legitimate design, and another module's (`guardrails`).
 

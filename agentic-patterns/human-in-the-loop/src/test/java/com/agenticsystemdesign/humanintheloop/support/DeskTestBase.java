@@ -55,6 +55,15 @@ public abstract class DeskTestBase {
             scripted.reset();
         }
         workers.start(); // nothing, unless a test killed them
+        for (String open : jdbc.sql("select id from runs where status = 'RUNNING'").query(String.class).list()) {
+            try { // an earlier test's run mustn't take this test's script steps
+                temporal.newUntypedWorkflowStub(open).terminate("the next test starts");
+            } catch (RuntimeException e) {
+                // it ended meanwhile, or never started
+            }
+            jdbc.sql("update runs set status = 'STOPPED' where id = :id and status = 'RUNNING'").param("id", open)
+                    .update();
+        }
         resetOrder();
     }
 

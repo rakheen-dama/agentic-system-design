@@ -32,11 +32,11 @@ public final class Card {
     }
 
     /** Whether this decision can't count; null when it can.  */
-    public Refusal refuse(Decision d) {
+    public Refusal refuse(Decision d, long nowMillis) {
         if (!d.proposalId().equals(proposal.id())) {
             return new Refusal(Refused.CLOSED, "this card isn't open");
         }
-        if (closed || decided()) {
+        if (closed || decided() || nowMillis >= expiresAt) { // the timer may not have closed it yet: the clock has
             return new Refusal(Refused.CLOSED, closedBecause(decided() ? decision.by().name() : Person.NOBODY.name(),
                     expiresAt));
         }

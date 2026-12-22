@@ -15,8 +15,9 @@ public record Price(double input, double output, double cacheRead) {
     }
 
     public double cost(Usage usage) {
-        int uncached = usage.inputTokens() - usage.cachedInputTokens();
-        return (uncached * input + usage.cachedInputTokens() * cacheRead + usage.outputTokens() * output) / PER_MILLION;
+        int read = Math.max(0, usage.inputTokens()); // a count below zero, or more cached than read, can't lower spend
+        int cached = Math.min(read, Math.max(0, usage.cachedInputTokens()));
+        return ((read - cached) * input + cached * cacheRead + Math.max(0, usage.outputTokens()) * output) / PER_MILLION;
     }
 
     /** The most a call with this much input can cost: every token at the dearer rate, and the whole reply limit used. */

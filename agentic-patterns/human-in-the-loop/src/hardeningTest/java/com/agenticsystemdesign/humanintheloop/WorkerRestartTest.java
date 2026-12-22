@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.humanintheloop.support.CrashingExecutor.Accident;
 import com.agenticsystemdesign.humanintheloop.support.DevServerDeskTest;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,6 +35,24 @@ class WorkerRestartTest extends DevServerDeskTest {
         finished(run);
         assertThat(ran(run)).containsExactly("2 ben refunded £64.00 on BW-3107");
         assertThat(refunded()).isEqualTo(64_00);
+    }
+
+    /** No worker while the deadline passes: the decision and the timer meet in one wake-up. The deadline wins. */
+    @Test
+    void aDecisionThatArrivesWhileNoWorkerRunsIsRefusedOnceItsDeadlineHasPassed() throws Exception {
+        model().enqueueToolCall("refund_order", WHOLE).enqueueReply("Goodbye");
+        String run = write(Map.of("orderId", "BW-3107", "message", CLAIM, "expirySeconds", 2));
+        JsonNode card = card(run, "Refund £192.00", 1);
+        workers.kill();
+        Thread.sleep(3_000);
+        CompletableFuture<Answer> late = CompletableFuture.supplyAsync(() -> decide("ana", card, approve()));
+        Thread.sleep(500); // the decision waits for a worker, as the timer does
+        workers.start();
+
+        assertThat(late.get(60, TimeUnit.SECONDS).status()).isEqualTo(409);
+        finished(run);
+        assertThat(ran(run)).isEmpty();
+        assertThat(refunded()).isZero();
     }
 
     @Test

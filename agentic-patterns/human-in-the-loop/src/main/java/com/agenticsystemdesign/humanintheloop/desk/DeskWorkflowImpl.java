@@ -166,7 +166,7 @@ public class DeskWorkflowImpl implements DeskWorkflow {
     @Override
     public void mayDecide(Decision decision) {
         Card.Refusal refusal = card == null ? new Card.Refusal(Card.Refused.CLOSED, "nobody is asked about this")
-                : card.refuse(decision);
+                : card.refuse(decision, Workflow.currentTimeMillis());
         if (refusal != null) {
             throw ApplicationFailure.newNonRetryableFailure(refusal.message(), refusal.kind().name());
         }

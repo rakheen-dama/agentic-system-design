@@ -23,5 +23,7 @@ class PeopleTest {
         assertThatThrownBy(() -> people.from(null)).hasMessageContaining("401");
         assertThatThrownBy(() -> people.from("secret")).hasMessageContaining("401");
         assertThat(people.from("Bearer secret")).isEqualTo(new Person("ana", Role.MANAGER));
+        assertThat(people.from("bearer secret")).as("the scheme's case doesn't matter").isEqualTo(new Person("ana", Role.MANAGER));
+        assertThatThrownBy(() -> people.from("Bearer SECRET")).as("the token's does").hasMessageContaining("401");
     }
 }

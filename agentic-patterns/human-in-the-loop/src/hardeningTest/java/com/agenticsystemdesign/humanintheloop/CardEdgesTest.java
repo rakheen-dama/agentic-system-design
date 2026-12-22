@@ -25,23 +25,33 @@ class CardEdgesTest {
     @Test
     void theLastVersionCanBeAnsweredButNotChanged() {
         Card last = new Card(refund(Card.LAST_VERSION, "Because"), 0);
-        assertThat(last.refuse(decision(Card.LAST_VERSION, Kind.EDIT, ANA)).kind()).isEqualTo(Refused.LAST);
-        assertThat(last.refuse(decision(Card.LAST_VERSION, Kind.APPROVE, ANA))).isNull();
+        assertThat(last.refuse(decision(Card.LAST_VERSION, Kind.EDIT, ANA), -1).kind()).isEqualTo(Refused.LAST);
+        assertThat(last.refuse(decision(Card.LAST_VERSION, Kind.APPROVE, ANA), -1)).isNull();
         assertThat(new Card(refund(Card.LAST_VERSION - 1, "Because"), 0)
-                .refuse(decision(Card.LAST_VERSION - 1, Kind.EDIT, BEN))).isNull();
+                .refuse(decision(Card.LAST_VERSION - 1, Kind.EDIT, BEN), -1)).isNull();
     }
 
     @Test
     void aClosedCardTakesNothingMoreAndADecisionMadeInTimeIsKept() {
         Card expired = new Card(refund(1, "Because"), 0);
         assertThat(expired.close().kind()).isEqualTo(Kind.EXPIRE);
-        assertThat(expired.refuse(decision(1, Kind.APPROVE, ANA)).kind()).isEqualTo(Refused.CLOSED);
+        assertThat(expired.refuse(decision(1, Kind.APPROVE, ANA), -1).kind()).isEqualTo(Refused.CLOSED);
 
         Card answered = new Card(refund(1, "Because"), 0);
         Decision yes = decision(1, Kind.APPROVE, ANA);
         answered.decide(yes);
-        assertThat(answered.refuse(decision(1, Kind.REJECT, BEN)).message()).isEqualTo("already decided by ana");
+        assertThat(answered.refuse(decision(1, Kind.REJECT, BEN), -1).message()).isEqualTo("already decided by ana");
         assertThat(answered.close()).isSameAs(yes);
+    }
+
+    /** The deadline is the card's, not the timer's: a worker that wakes late may see a decision before the timer. */
+    @Test
+    void aDecisionAtOrAfterTheDeadlineIsRefusedBeforeTheTimerHasClosedTheCard() {
+        Card card = new Card(refund(1, "Because"), 1_000);
+        assertThat(card.refuse(decision(1, Kind.APPROVE, ANA), 999)).isNull();
+        Card.Refusal late = card.refuse(decision(1, Kind.APPROVE, ANA), 1_000);
+        assertThat(late.kind()).isEqualTo(Refused.CLOSED);
+        assertThat(late.message()).startsWith("expired: nobody decided by");
     }
 
     /** The card's lines are ours. A line break in somebody else's text mustn't start a new one. */

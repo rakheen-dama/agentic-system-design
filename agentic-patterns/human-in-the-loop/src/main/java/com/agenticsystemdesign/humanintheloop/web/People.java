@@ -33,7 +33,7 @@ class People {
 
     /** @throws ResponseStatusException 401 for anybody else */
     Person from(String authorization) {
-        if (authorization != null && authorization.startsWith(BEARER)) {
+        if (authorization != null && authorization.regionMatches(true, 0, BEARER, 0, BEARER.length())) {
             byte[] token = authorization.substring(BEARER.length()).getBytes(StandardCharsets.UTF_8);
             for (Desk.Colleague c : desk.people()) {
                 // A token that isn't configured belongs to nobody, also if somebody sends an empty one.

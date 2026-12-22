@@ -123,6 +123,15 @@ class GatewayEdgesTest {
         assertThat(new Retry(1, Duration.ZERO, Duration.ZERO).delayAfter(1)).as("no wait is fine").isZero();
     }
 
+    /** A provider that reports nonsense mustn't lower what a run has spent. */
+    @Test
+    void impossibleTokenCountsCostNothingAndNeverLessThanNothing() {
+        Price price = new Price(1, 1, 0.1); // reading from the cache is cheaper, so claiming more of it would pay
+        assertThat(price.cost(new ModelResponse.Usage(-50, -7, -3, 0))).isZero();
+        assertThat(price.cost(new ModelResponse.Usage(10, 0, 30, 0))).as("more cached than read")
+                .isEqualTo(price.cost(new ModelResponse.Usage(10, 0, 10, 0)));
+    }
+
     private static ModelGateway gateway(ModelAdapter adapter) {
         return new ModelGateway(adapter, PRICE, 1_000, new Retry(3, Duration.ofMillis(1), Duration.ofMillis(2)));
     }

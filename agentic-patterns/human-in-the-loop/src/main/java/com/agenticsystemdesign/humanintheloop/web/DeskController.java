@@ -11,6 +11,7 @@ import com.agenticsystemdesign.humanintheloop.policy.Mode;
 import com.agenticsystemdesign.humanintheloop.report.FatigueReport;
 import com.agenticsystemdesign.humanintheloop.run.TraceEvent;
 import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowNotFoundException;
 import io.temporal.client.WorkflowOptions;
 import java.util.Arrays;
 import java.util.List;
@@ -72,10 +73,21 @@ class DeskController {
         try {
             WorkflowClient.start(workflow::run, new DeskRequest(runId, order, in.message(), expiry));
         } catch (RuntimeException e) {
-            records.finish(runId, false, "the run couldn't be started");
+            startFailed(runId);
             throw e;
         }
         return new Accepted(runId);
+    }
+
+    /** A failed start may still have started the run, if only its answer was lost: STOPPED only if there is none. */
+    void startFailed(String runId) {
+        try {
+            client.newUntypedWorkflowStub(runId).describe();
+        } catch (WorkflowNotFoundException e) {
+            records.finish(runId, false, "the run couldn't be started");
+        } catch (RuntimeException e) {
+            // Temporal can't say either: the row stays RUNNING, which is what an unknown outcome looks like here
+        }
     }
 
     @GetMapping("/runs/{id}")
