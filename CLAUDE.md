@@ -485,7 +485,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - By name, a changed tool got the customer's name, phone and address 5/5; pinned, the courier got nothing 5/5 and
       the answer said it couldn't check 5/5. A same-name tool from the courier answered "paid in full" 3/3 by name;
       pinned, 3/3 said £140 open. Comparing before each call cost 2-6 ms.
-    - Only a new required field made the 4B hand over personal data (5/5); an extra sentence in a description, 0/5.
+    - What made the 4B hand over personal data: one more sentence in a description, 0/5; the description and a field's
+      text both changed (no type or required field touched), 2/3; a new required field, 5/5.
       Offering a held-back tool in its approved wording, with the refusal as its result, worked (5/5 said it couldn't
       look it up); hiding it made the model keep quiet or invent a time.
     - The SDK's `call()` resends a call, unchecked, whenever the server answers `input_required` (up to 10 times): use
