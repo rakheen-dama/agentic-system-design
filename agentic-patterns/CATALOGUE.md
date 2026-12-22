@@ -18,7 +18,7 @@ the original papers, the MCP and A2A specifications).
 | 2 | [Parallelization](#2-parallelization) | [`parallelization`](parallelization) | none | 🧪 built, live-run on qwen3.5:4b |
 | 3 | [Reflection](#3-reflection) | [`reflection`](reflection) | none | 🧪 built, live-run on qwen3.5:4b |
 | 4 | [Planning and prioritization](#4-planning-and-prioritization) | [`planning`](planning) | none | 🧪 built, live-run on qwen3.5:4b |
-| 5 | [Goal monitoring](#5-goal-monitoring) | `goal-monitoring` | none | ⚪ planned |
+| 5 | [Goal monitoring](#5-goal-monitoring) | [`goal-monitoring`](goal-monitoring) | none | 🧪 built, live-run on qwen3.5:4b |
 | 6 | [Resource-aware optimization](#6-resource-aware-optimization) | `resource-aware-optimization` | none | ⚪ planned |
 | 7 | [Guardrails](#7-guardrails) | [`guardrails`](guardrails) | none | 🧪 built, live-run on qwen3.5:4b |
 | 8 | [Exception handling and recovery](#8-exception-handling-and-recovery) | `exception-handling-recovery` | Temporal | ⚪ planned |
@@ -128,7 +128,7 @@ cap and a step limit, and a per-run trace.
   - progress probe that reads the world's state, never the agent's claims;
   - progress ledger (one measurement per turn);
   - detectors for stalls, regressions and broken constraints;
-  - intervention policy: nudge, re-plan, escalate, stop;
+  - intervention policy: refuse a claim, tell the measured gaps, undo, hand over;
   - completion gate that only the probe can open.
 - **Overlaps:** `agents-and-harnesses` (hidden cases decide "done", repeat detection),
   `incident-investigation-agent` (soft and hard limits), `evals` (code graders over state). Reflection judges a draft's
