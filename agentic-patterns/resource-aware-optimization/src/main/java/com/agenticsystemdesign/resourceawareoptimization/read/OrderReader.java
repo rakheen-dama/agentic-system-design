@@ -7,6 +7,7 @@ import com.agenticsystemdesign.resourceawareoptimization.gateway.ModelResponse;
 import com.agenticsystemdesign.resourceawareoptimization.orders.Order;
 import com.agenticsystemdesign.resourceawareoptimization.run.LimitException;
 import com.agenticsystemdesign.resourceawareoptimization.run.Run;
+import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,6 +20,7 @@ public class OrderReader {
     public Attempt read(Run run, Tier tier, Order order) {
         // The reply's own cost leaves out the tries that failed before it, so the run is asked. One call at a time.
         double before = run.totals().costUsd();
+        long start = System.nanoTime();
         ModelResponse reply;
         try {
             reply = tier.gateway().complete(run, OrderPrompt.request(tier, order.note()));
@@ -28,7 +30,8 @@ public class OrderReader {
             if (failure.kind() == ModelException.Kind.CANCELLED) {
                 throw failure; // nobody is waiting for the rest of the queue
             }
-            return new Attempt(tier.id(), true, null, failure.getMessage(), run.totals().costUsd() - before, 0, 0);
+            long waitedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            return new Attempt(tier.id(), true, null, failure.getMessage(), run.totals().costUsd() - before, 0, waitedMs);
         }
         Verdict verdict = null;
         String problem = null;

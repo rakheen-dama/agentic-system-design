@@ -6,7 +6,10 @@ import com.agenticsystemdesign.resourceawareoptimization.queue.Reply;
 import com.agenticsystemdesign.resourceawareoptimization.read.Attempt;
 import com.agenticsystemdesign.resourceawareoptimization.read.Attempt.Outcome;
 import com.agenticsystemdesign.resourceawareoptimization.read.Tier;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Predicate;
 
 /**
@@ -75,8 +78,8 @@ public record PolicyReport(Policy policy, int orders, int right, int wrong, int 
         TierRow first = tiers.getFirst();
         double costRatio = first.meanUsd() / tiers.getLast().meanUsd();
         return new CheapFirst((double) first.passed() / first.sent(), costRatio,
-                "trying %s first pays while it passes more than 1 order in %d".formatted(first.tier(),
-                        (int) (1 / costRatio)));
+                "trying %s first pays while more than %s%% of its readings pass".formatted(first.tier(),
+                        new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.ROOT)).format(100 * costRatio)));
     }
 
     private static boolean accepted(Reply reply) {

@@ -34,5 +34,17 @@ class OrderReaderEdgesTest {
     @Test
     void withoutAModelTimeTheWaitIsReported() {
         assertThat(new OrderReader().read(run, tier, ORDER).modelMs()).isNotNegative();
+
+        model.enqueue(request -> {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            throw new ModelException(ModelException.Kind.REJECTED, "model not found", null);
+        });
+        Attempt failed = new OrderReader().read(run, tier, ORDER);
+        assertThat(failed.outcome()).isEqualTo(Attempt.Outcome.UNUSABLE);
+        assertThat(failed.modelMs()).as("a failed send was waited for too").isGreaterThanOrEqualTo(50);
     }
 }

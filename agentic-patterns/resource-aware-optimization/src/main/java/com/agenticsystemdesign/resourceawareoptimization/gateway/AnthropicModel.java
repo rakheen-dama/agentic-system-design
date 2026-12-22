@@ -136,6 +136,10 @@ public class AnthropicModel implements ModelAdapter {
         if (Thread.currentThread().isInterrupted()) {
             return new ModelException(Kind.CANCELLED, "interrupted while waiting for Claude", e);
         }
+        if (e instanceof IllegalArgumentException) { // a key that can't be a header, say: no try will get further
+            return new ModelException(Kind.REJECTED, "Claude: the request can't be sent: "
+                    + e.getClass().getSimpleName(), e);
+        }
         if (!(e instanceof AnthropicServiceException answered)) {
             Throwable reason = e.getCause() != null ? e.getCause() : e;
             return new ModelException(Kind.RETRYABLE, "no answer from Claude: " + reason.getClass().getSimpleName(), e);

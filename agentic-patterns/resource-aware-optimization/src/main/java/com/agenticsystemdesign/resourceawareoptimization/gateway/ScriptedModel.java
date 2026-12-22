@@ -68,8 +68,9 @@ public class ScriptedModel implements ModelAdapter {
         received.add(request);
         Function<ModelRequest, ModelResponse> step = script.poll();
         ModelResponse r = (step != null ? step : fallback).apply(request);
-        Usage usage = new Usage(TokenEstimator.estimate(request), r.usage().outputTokens(),
-                r.usage().cachedInputTokens(), r.usage().reasoningTokens());
+        int input = TokenEstimator.estimate(request);
+        Usage usage = new Usage(input, r.usage().outputTokens(), Math.min(r.usage().cachedInputTokens(), input),
+                r.usage().reasoningTokens());
         return new ModelResponse(r.model(), r.content(), r.reasoning(), r.toolCalls(), r.finishReason(), usage, 0,
                 r.modelMs(), 0);
     }

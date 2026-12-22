@@ -190,7 +190,7 @@ to 4,591. And box sizes aren't in the prompt at all: with them there, `FAST` mul
 conversion, so code converts.
 
 **No difficulty estimate.** Trying the cheap tier first costs `c1 + (1 - p) x c2` an order, against `c2`. So it pays as long
-as the share it gets through, `p`, is above `c1 / c2`, here 1 order in 31 (probe) or in 18 to 23 (the module's four live cascades). A model that predicts which orders are
+as the share it gets through, `p`, is above `c1 / c2`, here 3.2 % (probe) or 4.3 % to 5.4 % (the module's four live cascades). A model that predicts which orders are
 hard could save at most the cheap try, and it can be wrong. It is worth having when the tiers' prices are close, when
 waiting twice hurts, or when nothing can check the answer ([RouteLLM](https://arxiv.org/abs/2406.18665)'s case). The report
 prints `p` and `c1 / c2`, so you can see when it would flip.

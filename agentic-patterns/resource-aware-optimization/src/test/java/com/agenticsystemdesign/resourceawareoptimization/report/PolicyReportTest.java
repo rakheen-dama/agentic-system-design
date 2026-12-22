@@ -72,7 +72,7 @@ class PolicyReportTest {
         assertThat(report.cheapFirst().sharePassed()).isEqualTo(0.4);
         assertThat(report.cheapFirst().costRatio()).isCloseTo(0.04, within(1e-12));
         assertThat(report.cheapFirst().meaning())
-                .isEqualTo("trying FAST first pays while it passes more than 1 order in 25");
+                .isEqualTo("trying FAST first pays while more than 4% of its readings pass");
     }
 
     private interface Reading {

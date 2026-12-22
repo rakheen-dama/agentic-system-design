@@ -79,6 +79,17 @@ class GatewayEdgesTest {
         assertThat(readsMore.received()).hasSize(1);
     }
 
+    /** A scripted reply that claims more cached tokens than the request has: no negative charge for the rest. */
+    @Test
+    void aScriptedReplyCannotCacheMoreThanItsInput() {
+        ScriptedModel model = new ScriptedModel().enqueue(request -> new ModelResponse("scripted", "Hi", "", List.of(),
+                ModelResponse.FinishReason.STOP, new ModelResponse.Usage(0, 10, 1_000_000, 0), 0, -1, 0));
+        ModelResponse reply = gateway(model).complete(run, REQUEST);
+
+        assertThat(reply.usage().cachedInputTokens()).isEqualTo(reply.usage().inputTokens());
+        assertThat(reply.costUsd()).isPositive();
+    }
+
     /** The chat template adds far more than we send once there are tools. Recorded: qwen3.5:4b, 2026-12-20. */
     @Test
     void theEstimateCoversWhatTheChatTemplateAddsForTools() {

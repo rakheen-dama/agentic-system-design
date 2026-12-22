@@ -158,7 +158,15 @@ class AnthropicModelTest {
     void aKeyWithAStrayLineBreakIsAFailedCall() {
         model = new AnthropicModel("made-up\r", "http://127.0.0.1:" + server.getAddress().getPort(), "claude-haiku-5-5",
                 Duration.ofSeconds(10), JSON);
-        assertThat(message()).startsWith("no answer from Claude: ").doesNotContain("made-up");
+        ModelException failure = catchThrowableOfType(ModelException.class, () -> model.complete(request(true)));
+        assertThat(failure.kind()).as("sending it again can't help").isEqualTo(Kind.REJECTED);
+        assertThat(failure.getMessage()).startsWith("Claude: the request can't be sent: ").doesNotContain("made-up");
+
+        Run run = new Run("run", 1.00, 8);
+        ModelGateway gateway = new ModelGateway(model, new Price(0.10, 0.50, 0.01), 8192,
+                new Retry(3, Duration.ofMillis(1), Duration.ofMillis(2)));
+        assertThatThrownBy(() -> gateway.complete(run, request(true))).isInstanceOf(ModelException.class);
+        assertThat(run.totals().calls()).as("one try, paid for once, not three").isEqualTo(1);
         assertThat(calls).hasValue(0);
     }
 
