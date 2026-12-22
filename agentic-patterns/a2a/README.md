@@ -322,7 +322,7 @@ The SDK wires itself only under Quarkus. Three things its guide for other framew
 
 ## Size
 
-About 3,240 lines of main Java: the skeleton's 994 and 2,246 of the module's own. That is more than the other pattern
+About 3,264 lines of main Java: the skeleton's 994 and 2,270 of the module's own. That is more than the other pattern
 modules (3,000 at most), because this is the only one with two parties. Each has its own record of an order and an offer,
 its own wiring and its own endpoints, since two organisations share a JSON shape and no class. The hall also needs a
 translation of every way the SDK's client can report a call, and the kitchen the SDK's server wired into Spring by hand.
@@ -335,8 +335,8 @@ translation of every way the SDK's client can report a call, and the kitchen the
   `UNKNOWN`. Listing its tasks (§3.1.4) might find the order again, but an agent needn't keep the message that opened a task.
 - One partner, and no second one to fall back on.
 - The kitchen doesn't check its model's choice against the order. How good its agent is, is its own business.
-- A plain `SendMessage` waits for the task's end (ten minutes at most), also when the caller asks for an immediate return.
-  It goes through the streamed send's admission, so one message id is one task either way.
+- A plain `SendMessage` waits for the task's end (ten minutes at most), or with `returnImmediately` answers with the task
+  as it is after admission. It goes through the streamed send's admission, so one message id is one task either way.
 
 ## Built in more depth in
 

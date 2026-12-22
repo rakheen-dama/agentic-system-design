@@ -1,16 +1,7 @@
 package com.agenticsystemdesign.a2a.desk.partner;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
-import com.agenticsystemdesign.a2a.desk.partner.Reply.Failed;
-import com.agenticsystemdesign.a2a.desk.partner.Reply.Finished;
-import com.agenticsystemdesign.a2a.desk.partner.Reply.Lost;
-import com.agenticsystemdesign.a2a.desk.partner.Reply.NoConnection;
-import com.agenticsystemdesign.a2a.desk.partner.Reply.Refused;
-import com.agenticsystemdesign.a2a.desk.partner.Reply.Seen;
-import com.agenticsystemdesign.a2a.run.Run;
-import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -22,9 +13,21 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.agenticsystemdesign.a2a.desk.partner.Reply.Failed;
+import com.agenticsystemdesign.a2a.desk.partner.Reply.Finished;
+import com.agenticsystemdesign.a2a.desk.partner.Reply.Lost;
+import com.agenticsystemdesign.a2a.desk.partner.Reply.NoConnection;
+import com.agenticsystemdesign.a2a.desk.partner.Reply.Refused;
+import com.agenticsystemdesign.a2a.desk.partner.Reply.Seen;
+import com.agenticsystemdesign.a2a.run.Run;
+import com.sun.net.httpserver.HttpServer;
+import org.a2aproject.sdk.client.http.A2AHttpClient;
+import org.a2aproject.sdk.client.http.A2AHttpResponse;
 import org.a2aproject.sdk.client.http.JdkA2AHttpClient;
+import org.a2aproject.sdk.client.http.ServerSentEvent;
 import org.a2aproject.sdk.spec.AgentCapabilities;
 import org.a2aproject.sdk.spec.AgentCard;
 import org.a2aproject.sdk.spec.AgentExtension;
@@ -51,7 +54,6 @@ class PartnerTest {
     private volatile String type;
     private volatile String answer;
     private volatile boolean staysOpen;
-    private volatile boolean flood;
     private volatile CompletableFuture<Boolean> hungUp = new CompletableFuture<>();
     private volatile String authorization;
     private volatile String extensions;
@@ -79,11 +81,6 @@ class PartnerTest {
             exchange.sendResponseHeaders(status, body.length == 0 ? -1 : 0);
             exchange.getResponseBody().write(body);
             try {
-                byte[] working = ("data: {\"jsonrpc\": \"2.0\", \"id\": \"" + requestId + "\", \"result\": "
-                        + update("t1", "TASK_STATE_WORKING") + "}\n\n").getBytes(StandardCharsets.UTF_8);
-                while (flood) { // a WORKING update after another, as fast as the line takes them
-                    exchange.getResponseBody().write(working);
-                }
                 while (staysOpen) { // a comment line now and then, until nobody is there to read it
                     exchange.getResponseBody().flush();
                     Thread.sleep(20);
@@ -101,7 +98,6 @@ class PartnerTest {
     void stop() {
         testIsOver.countDown();
         staysOpen = false;
-        flood = false;
         server.stop(0);
         threads.shutdownNow();
     }
@@ -223,13 +219,101 @@ class PartnerTest {
                 lost -> assertThat(lost.why()).contains("does not support resubscription"));
     }
 
+    /**
+     * The order's time runs out while events are waiting in the queue. The test holds the run, whose trace the partner
+     * writes each event into, so the partner stops at its first event; meanwhile the rest arrive and the deadline
+     * passes. Without a look at the time on every event, it would read on and report the task COMPLETED.
+     */
     @Test
-    void aPartnerThatNeverStopsTalkingIsLeftAtTheDeadline() {
-        flood = true;
-        events(task("t1", "TASK_STATE_WORKING"));
-        Reply reply = assertTimeoutPreemptively(Duration.ofSeconds(20),
-                () -> partner(Duration.ofSeconds(1), Duration.ofMillis(500)).send(ORDER));
-        assertThat(reply).isInstanceOfSatisfying(Lost.class, lost -> assertThat(lost.why()).isEqualTo("no end in time"));
+    void anEventThatWaitedPastTheDeadlineIsNotRead() throws Exception {
+        events(task("t1", "TASK_STATE_WORKING"), update("t1", "TASK_STATE_WORKING"),
+                update("t1", "TASK_STATE_COMPLETED"));
+        Run run = new Run("test", 1, 1);
+        CountDownLatch queued = new CountDownLatch(3);
+        A2aPartner partner = partner(new CountingLine(queued), run, Duration.ofMillis(300));
+        CompletableFuture<Reply> reply;
+        synchronized (run) {
+            reply = CompletableFuture.supplyAsync(() -> partner.send(ORDER), threads);
+            assertThat(queued.await(30, TimeUnit.SECONDS)).as("all three events are in the partner's queue").isTrue();
+            while (partner.timeLeft().isPositive()) {
+                Thread.sleep(10);
+            }
+        }
+        assertThat(reply.get(30, TimeUnit.SECONDS)).isInstanceOfSatisfying(Lost.class, lost -> {
+            assertThat(lost.why()).isEqualTo("no end in time");
+            assertThat(lost.last().id()).isEqualTo("t1");
+        });
+    }
+
+    /** The real HTTP client, counting the events it has handed on to the SDK's client. */
+    private static final class CountingLine implements A2AHttpClient {
+        private final A2AHttpClient line = new JdkA2AHttpClient();
+        private final CountDownLatch handedOn;
+
+        private CountingLine(CountDownLatch handedOn) {
+            this.handedOn = handedOn;
+        }
+
+        @Override
+        public GetBuilder createGet() {
+            return line.createGet();
+        }
+
+        @Override
+        public DeleteBuilder createDelete() {
+            return line.createDelete();
+        }
+
+        @Override
+        public PostBuilder createPost() {
+            PostBuilder post = line.createPost();
+            return new PostBuilder() {
+                @Override
+                public CompletableFuture<Void> postAsyncSSE(Consumer<ServerSentEvent> events,
+                                                            Consumer<Throwable> error, Runnable end)
+                        throws IOException, InterruptedException {
+                    return post.postAsyncSSE(event -> {
+                        events.accept(event); // by now it is in the partner's queue
+                        handedOn.countDown();
+                    }, error, end);
+                }
+
+                @Override
+                public A2AHttpResponse post() throws IOException, InterruptedException {
+                    return post.post();
+                }
+
+                @Override
+                public PostBuilder url(String url) {
+                    post.url(url);
+                    return this;
+                }
+
+                @Override
+                public PostBuilder addHeader(String name, String value) {
+                    post.addHeader(name, value);
+                    return this;
+                }
+
+                @Override
+                public PostBuilder addHeaders(Map<String, String> headers) {
+                    post.addHeaders(headers);
+                    return this;
+                }
+
+                @Override
+                public PostBuilder body(String body) {
+                    post.body(body);
+                    return this;
+                }
+
+                @Override
+                public PostBuilder followRedirects(boolean follow) {
+                    post.followRedirects(follow);
+                    return this;
+                }
+            };
+        }
     }
 
     @Test
@@ -293,7 +377,16 @@ class PartnerTest {
         return partner(callLimit, limit, streaming, List.of());
     }
 
+    private A2aPartner partner(A2AHttpClient http, Run run, Duration limit) {
+        return partner(Duration.ofSeconds(30), limit, true, List.of(), http, run);
+    }
+
     private A2aPartner partner(Duration callLimit, Duration limit, boolean streaming, List<String> extensions) {
+        return partner(callLimit, limit, streaming, extensions, new JdkA2AHttpClient(), new Run("test", 1, 1));
+    }
+
+    private A2aPartner partner(Duration callLimit, Duration limit, boolean streaming, List<String> extensions,
+                               A2AHttpClient http, Run run) {
         String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/a2a";
         AgentCard card = AgentCard.builder().name("Stub").description("d").version("1")
                 .supportedInterfaces(List.of(new AgentInterface("JSONRPC", url)))
@@ -302,6 +395,6 @@ class PartnerTest {
                 .defaultInputModes(List.of("application/json")).defaultOutputModes(List.of("application/json"))
                 .skills(List.of(AgentSkill.builder().id("event-menu").name("n").description("d").tags(List.of("t"))
                         .build())).build();
-        return new A2aPartner("Stub", card, new JdkA2AHttpClient(), "secret", callLimit, new Run("test", 1, 1), limit, Drop.NEVER);
+        return new A2aPartner("Stub", card, http, "secret", callLimit, run, limit, Drop.NEVER);
     }
 }

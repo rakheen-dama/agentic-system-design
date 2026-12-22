@@ -23,6 +23,7 @@ import org.a2aproject.sdk.server.agentexecution.RequestContext;
 import org.a2aproject.sdk.server.tasks.AgentEmitter;
 import org.a2aproject.sdk.spec.InvalidParamsError;
 import org.a2aproject.sdk.spec.Message;
+import org.a2aproject.sdk.spec.MessageSendConfiguration;
 import org.a2aproject.sdk.spec.UnsupportedOperationError;
 import org.a2aproject.sdk.spec.MessageSendParams;
 import org.a2aproject.sdk.spec.TaskState;
@@ -47,6 +48,11 @@ class SendOnceTest {
             }
             out.complete();
         }
+    }
+
+    private static MessageSendParams configured(MessageSendParams params, boolean returnImmediately, Integer history) {
+        return MessageSendParams.builder().message(params.message()).configuration(MessageSendConfiguration.builder()
+                .returnImmediately(returnImmediately).historyLength(history).build()).build();
     }
 
     @Test
@@ -96,6 +102,26 @@ class SendOnceTest {
                     .as("and the same plain send again is the same task").isEqualTo(firstPlain.taskId());
             assertThat(agent.starts).hasValue(2);
 
+            agent.mayFinish = new CountDownLatch(1);
+            MessageSendParams atOnce = configured(message("plain-2", "lunch for 8"), true, null);
+            Heard early = sdk.plain("wren-street", atOnce);
+            assertThat(early.ended()).as("returnImmediately: the task as it is, right after admission").singleElement()
+                    .matches(state -> !state.isFinal());
+            assertThat(sdk.plain("wren-street", atOnce).taskId()).as("asked again, the same task")
+                    .isEqualTo(early.taskId());
+            agent.mayFinish.countDown();
+            Heard waited = sdk.plain("wren-street", configured(message("plain-2", "lunch for 8"), false, 0));
+            assertThat(waited.ended()).containsExactly(TaskState.TASK_STATE_COMPLETED);
+            assertThat(waited.taskId()).isEqualTo(early.taskId());
+            assertThat(agent.starts).hasValue(3);
+            assertThat(sdk.plain("wren-street", configured(message("plain-2", "lunch for 8"), false, 0)).history())
+                    .as("historyLength 0, on the repeat's read too").isEmpty();
+            assertThat(sdk.plain("wren-street", message("plain-2", "lunch for 8")).history()).as("no limit")
+                    .isNotEmpty();
+            Heard streamedRepeat = sdk.stream("wren-street", configured(message("plain-2", "lunch for 8"), false, 0));
+            streamedRepeat.ended();
+            assertThat(streamedRepeat.history()).as("historyLength 0 on a streamed repeat").isEmpty();
+
             Heard other = sdk.stream("wren-street", message("order-1", "lunch for 50"));
             assertThat(other.refusal()).as("an id can't smuggle in another order")
                     .isInstanceOf(InvalidParamsError.class);
@@ -107,7 +133,7 @@ class SendOnceTest {
                     .isInstanceOf(UnsupportedOperationError.class);
             agent.mayFinish.countDown();
             assertThat(running.ended()).last().isEqualTo(TaskState.TASK_STATE_COMPLETED);
-            assertThat(agent.starts).as("plain-1 and order-2, and nothing for the continuation").hasValue(3);
+            assertThat(agent.starts).as("plain-1, plain-2 and order-2, nothing for the continuation").hasValue(4);
 
             Heard neighbour = sdk.stream("marsh-lane", order);
             neighbour.ended();

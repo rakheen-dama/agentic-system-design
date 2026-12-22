@@ -83,6 +83,9 @@ public final class SdkInOneJvm implements AutoCloseable {
         Heard heard = new Heard();
         try {
             var response = once.send(new SendMessageRequest("1", params), as(caller));
+            if (response.getResult() instanceof Task task) {
+                heard.history = task.history();
+            }
             heard.add(response.getError() != null ? new SendStreamingMessageResponse("1", response.getError())
                     : new SendStreamingMessageResponse("1", (Task) response.getResult()));
         } catch (A2AError e) {
@@ -116,6 +119,12 @@ public final class SdkInOneJvm implements AutoCloseable {
         private final List<TaskState> states = new CopyOnWriteArrayList<>();
         private final CompletableFuture<List<TaskState>> end = new CompletableFuture<>();
         private final CompletableFuture<Void> lastState = new CompletableFuture<>();
+        private volatile List<Message> history = List.of();
+
+        /** The task's history as a plain send returned it, or as the first event of a stream carried it. */
+        public List<Message> history() {
+            return history;
+        }
 
         /** The task's id, as soon as it is known; it fails the test when the stream ends without one. */
         public String taskId() {
@@ -160,7 +169,10 @@ public final class SdkInOneJvm implements AutoCloseable {
                 return;
             }
             switch (response.getResult()) {
-                case Task task -> saw(task.id(), task.status().state());
+                case Task task -> {
+                    history = task.history();
+                    saw(task.id(), task.status().state());
+                }
                 case TaskStatusUpdateEvent update -> saw(update.taskId(), update.status().state());
                 case TaskArtifactUpdateEvent update -> taskId.complete(update.taskId());
                 case Message message -> throw new IllegalStateException("a message instead of a task: " + message);

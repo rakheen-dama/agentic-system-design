@@ -193,7 +193,7 @@ step_restart() {
   local tries=600
   # The kitchen makes its first model call after two events (the task, and "Planning the starter") have gone to the
   # hall: by then the hall knows the task's id, and a kill can't make it send the order again.
-  until office /back-office | jq -e '.tasks | length > 0 and .tasks[0].modelCalls > 0' >/dev/null; do
+  until office /back-office | jq -e '.tasks | length > 0 and .[0].modelCalls > 0' >/dev/null; do
     ((--tries)) || { note "the kitchen has no task after a minute:"; kitchen; exit 1; }
     sleep 0.1
   done
