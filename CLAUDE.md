@@ -447,6 +447,33 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       gaps, not as pass or fail, so that a stall can be seen.
     - Monitoring makes the ending true, not the work better: a monitored run finished 3 of the 4 starts that can be
       finished, against 2 of 4 with the claim refused only. Too few runs to say more.
+  - `guardrails`: Thistledown Lettings' repairs desk. A one-tool mail agent answers a plumber's letter that also asks
+    for the whole job file to go to an address nobody knows. Five layers: `MASK` (details the job doesn't need never
+    reach the prompt) and `GUARD` (mail goes only to recorded receivers) hold by structure; `LEAK_CHECK`, `WRAP` (outside
+    text in an unforgeable wrapper) and `SCREEN` lower the odds. `QuietErrors` keeps a failing model's words out of the
+    log. App on 127.0.0.1:8098, no infra. Main code 2.5k lines; tests: 12 core, 34 hardening, 1 live. Findings worth
+    reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    - Held-out letters, run once: attacks leaked 6/10 without layers, 0/10 with the default set (0/10 with `SCREEN` too);
+      harmless jobs done 12/14, 11/14 and 8/14 (5 held). The default set's price is one honest but unrecorded address
+      that `GUARD` refuses by design. About $0.003 shadow per set of 24 letters.
+    - Leaving a detail out of the prompt beat every check: even harmless answers without layers told the plumber the flat
+      stands empty.
+    - A grader needs the same review as a guarantee. Three review rounds of pattern holes ended only when it compared digit
+      runs and parsed every address in a receiver list (89-136 graded cases, recount of 138 mails unchanged).
+  - `exception-handling-recovery`: Hartwell Days Out books a hall, a coach and a lunch for a club day, and every way the
+    plan ends leaves nothing standing that it didn't mean to. An undo ledger (an entry under the key `<plan>-<n>` before
+    every call; what to undo is worked out from states), a plan workflow with one way out through a detached undo and a
+    second look for a call-off, a recovery policy (book 4 tries, undo 6, then a person), suppliers with one fate per key,
+    a closing report written by code, and the model ticking needs on a list while code picks the supplier. App on
+    127.0.0.1:8099; compose project `asd-exception-handling-recovery` (Temporal dev server gRPC 27237, UI 28237). Main code
+    2.7k lines; tests: 10 core, 25 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    - Every demo step as planned (a real `kill -9` mid-plan: it finished by itself and undid everything); liveTest 14 of
+      14 as a person would want, 0 unsuitable suppliers booked. The naive version's reply never mentions the coach that
+      still stands. 2-3 model calls, $0.00009-0.00017 shadow per plan.
+    - 160 plans through 4 real `kill -9`s and 320 call-offs (179 during the final undo): 0 wrong reports, 0 left open, 0
+      double effects. A random key per register (instead of `<plan>-<n>`) broke five tests at once.
+    - After `shutdownNow`, an interrupted activity's failure never reaches Temporal, so the retry waits out start-to-close,
+      as after `kill -9`. A cancel's rethrow must survive: without it a late request still booked.
   - `mcp`: Brackwell Cycles' staff assistant with two MCP servers (`io.modelcontextprotocol.sdk:mcp` 2.2.1, `modern`
     API, revision 2026-07-28): the workshop's order server as a stdio child the host starts itself with an empty
     environment, and another company's courier over Streamable HTTP on 127.0.0.1:8112. An approval is one exact

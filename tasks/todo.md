@@ -12,8 +12,8 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 2 | planning | x | x | x | x | #19 |
 | 2 | goal-monitoring | x | x | x | x | #20 |
 | 2 | resource-aware-optimization | x | x | x | | |
-| 3 | guardrails | x | x | | | |
-| 3 | exception-handling-recovery | x | x | | | |
+| 3 | guardrails | x | x | x | x | #22 |
+| 3 | exception-handling-recovery | x | x | x | x | PR |
 | 3 | human-in-the-loop | x | x | | | |
 | 4 | mcp | x | x | x | x | PR |
 | 4 | a2a | x | | | | |

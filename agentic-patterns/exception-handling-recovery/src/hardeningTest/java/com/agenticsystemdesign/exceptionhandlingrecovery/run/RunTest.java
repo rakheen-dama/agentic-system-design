@@ -1,0 +1,83 @@
+package com.agenticsystemdesign.exceptionhandlingrecovery.run;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+
+class RunTest {
+
+    private static final int CALLS = 20;
+
+    @Test
+    void callsInFlightCannotReserveTheSameDollars() throws Exception {
+        raceManyTimes(5, run -> {
+            try {
+                run.reserve(1);
+            } catch (LimitException e) {
+                // expected for all but five
+            }
+        }, run -> assertThat(run.totals()).isEqualTo(new Run.Totals(5, 0, 5, 5, 100)));
+    }
+
+    @Test
+    void callsEndingTogetherLoseNoChargeAndNoEvent() throws Exception {
+        raceManyTimes(100, run -> {
+            run.reserve(1);
+            run.settle(1, 1);
+            run.record("CALL", Map.of());
+        }, run -> {
+            assertThat(run.totals()).isEqualTo(new Run.Totals(CALLS, CALLS, 0, 100, 100));
+            assertThat(run.trace()).hasSize(CALLS).doesNotContainNull();
+        });
+    }
+
+    /** Twenty threads released together, each round on a fresh run: a single round rarely catches a race. */
+    private static void raceManyTimes(double budgetUsd, Consumer<Run> call, Consumer<Run> check) throws Exception {
+        try (ExecutorService threads = Executors.newFixedThreadPool(CALLS)) {
+            for (int round = 0; round < 5_000; round++) {
+                Run run = new Run("race", budgetUsd, 100);
+                CountDownLatch start = new CountDownLatch(1);
+                var calls = IntStream.range(0, CALLS).<Future<?>>mapToObj(i -> threads.submit(() -> {
+                    start.await();
+                    call.accept(run);
+                    return null;
+                })).toList();
+                start.countDown();
+                for (Future<?> one : calls) {
+                    one.get();
+                }
+                check.accept(run);
+            }
+        }
+    }
+
+    /** Among this many ids of eight hexadecimal digits, about ten pairs are equal. */
+    @Test
+    void noTwoRunsShareAnId() {
+        Runs runs = new Runs(0.02, 8);
+
+        assertThat(IntStream.range(0, 300_000).mapToObj(i -> runs.start().id()).distinct()).hasSize(300_000);
+    }
+
+    @Test
+    void aBadLimitIsRefusedAndAHigherOneIsCapped() {
+        Runs runs = new Runs(0.02, 8);
+        for (double bad : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
+            assertThatIllegalArgumentException().isThrownBy(() -> runs.start(bad, null));
+            assertThatIllegalArgumentException().isThrownBy(() -> new Run("bad", bad, 8));
+            assertThatIllegalArgumentException().isThrownBy(() -> new Runs(bad, 8));
+        }
+        assertThatIllegalArgumentException().isThrownBy(() -> runs.start(null, 0));
+
+        assertThat(runs.start(0.01, 2).totals()).isEqualTo(new Run.Totals(0, 0, 0, 0.01, 2));
+        assertThat(runs.start(5.0, 100).totals()).isEqualTo(new Run.Totals(0, 0, 0, 0.02, 8));
+    }
+}
