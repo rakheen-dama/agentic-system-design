@@ -19,7 +19,9 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 4 | a2a | x | x | x | x | #25 |
 | 4 | gui-agent | x | x | x | x | #27 |
 
-All 12 merged by 2026-12-23 (#15 catalogue, #16–#27 modules). Catalogue entries 8–12 match what was built.
+All 12 merged, #15 (catalogue) and #16–#27 (modules), the last on 2026-12-23 (SAST). Catalogue entries 8–12 match what
+was built. The three open items from #17 are resolved in every module: the install steps in each README, the jar-path
+check in `demo.sh` (with `ps -ww`, so a long path isn't cut), and `Retry` validation in the skeleton.
 
 Follow-ups (from reviews; none blocks a module's guarantee):
 - Shared skeleton, in every pattern module:
