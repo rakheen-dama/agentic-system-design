@@ -1,0 +1,43 @@
+### The two houses must be running: demo.sh up
+@desk = http://127.0.0.1:8113
+@caterer = http://127.0.0.1:8114
+
+### What the hall can know about the kitchen: its card
+GET {{caterer}}/.well-known/agent-card.json
+
+### Without the pattern: the line drops, the order goes out twice, and "completed" is "arranged"
+POST {{desk}}/lunches
+Content-Type: application/json
+
+{"order": {"date": "2027-03-12", "guests": 40, "vegans": 6, "noNuts": true}, "trusting": true, "drop": "BEFORE_FIRST_EVENT"}
+
+### With it: one task, and an offer that doesn't meet the order
+POST {{desk}}/lunches
+Content-Type: application/json
+
+{"order": {"date": "2027-03-12", "guests": 40, "vegans": 6, "noNuts": true}, "drop": "BEFORE_FIRST_EVENT"}
+
+### An order the kitchen can meet; the line drops after three events
+POST {{desk}}/lunches
+Content-Type: application/json
+
+{"order": {"date": "2027-03-19", "guests": 25, "vegans": 4, "noNuts": false}, "drop": "MIDWAY"}
+
+### What the desk did: put the runId of an answer here
+GET {{desk}}/runs/run-id
+
+### Inside the kitchen, for its staff: tasks, model calls, places held
+GET {{caterer}}/back-office
+Authorization: Bearer dev-kitchen-staff
+
+### As Marsh Lane, ask for the hall's task: put its id here, then a made-up one
+POST {{caterer}}/a2a
+Content-Type: application/json
+A2A-Version: 1.0
+Authorization: Bearer dev-marsh-lane
+
+{"jsonrpc": "2.0", "id": 1, "method": "GetTask", "params": {"id": "task-id"}}
+
+### Clear the kitchen's books
+POST {{caterer}}/demo/reset
+Authorization: Bearer dev-kitchen-staff

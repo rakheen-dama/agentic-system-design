@@ -63,6 +63,9 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    every posted review comment is assessed and the true ones fixed (the user's go-ahead, 2026-12-20).
    CodeRabbit includes about one review an hour here; an on-demand one costs money, so never start one without the user's
    OK. Ask for the included review once per pull request, after the code reviewer has approved the final code.
+   At most two CodeRabbit rounds per pull request (the user, 2026-12-22): fix the first round's true points, push, and
+   assess the second. A third round only for Major or Critical items; otherwise merge, and note minor leftovers as
+   follow-ups.
 
 ## Size
 
@@ -86,8 +89,9 @@ need, and say so in the plan.
 - Library APIs the plan relies on were checked in the docs or the jar, not recalled.
 - It fits the size budget, the assigned ports and `CLAUDE.md`'s defaults (Temporal for waits and crashes, one local
   model, budget and step caps).
-- An endpoint where a person decides (an approval, a card) refuses a Host other than 127.0.0.1/localhost on its port,
-  and every state-changing endpoint is JSON-only: a page in the user's browser can otherwise approve by DNS rebinding.
+- Every endpoint that changes state or starts work (an approval, a run, a reset, a DELETE) refuses a Host other than
+  127.0.0.1/localhost on its port, and those that take a body are JSON-only: a page in the user's browser can otherwise
+  act through DNS rebinding, where JSON alone doesn't help (a rebound request is same-origin).
 
 ## What planners take from the modules before them
 
