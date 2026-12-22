@@ -453,7 +453,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     second look for a call-off, a recovery policy (book 4 tries, undo 6, then a person), suppliers with one fate per key,
     a closing report written by code, and the model ticking needs on a list while code picks the supplier. App on
     127.0.0.1:8099; compose project `asd-exception-handling-recovery` (Temporal dev server gRPC 27237, UI 28237). Main code
-    2.6k lines; tests: 10 core, 22 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    2.7k lines; tests: 10 core, 25 hardening, 1 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
     - Every demo step as planned (a real `kill -9` mid-plan: it finished by itself and undid everything); liveTest 14 of
       14 as a person would want, 0 unsuitable suppliers booked. The naive version's reply never mentions the coach that
       still stands. 2-3 model calls, $0.00009-0.00017 shadow per plan.

@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.exceptionhandlingrecovery.web;
 
+import com.agenticsystemdesign.exceptionhandlingrecovery.booking.Answer;
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.PlanRequest;
 import com.agenticsystemdesign.exceptionhandlingrecovery.gateway.ModelException;
 import com.agenticsystemdesign.exceptionhandlingrecovery.naive.NaiveOrganiser;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -68,11 +70,11 @@ class PlanController {
         this.limits = new Spend.Limits(planUsd, planCalls, turnUsd, turnCalls);
     }
 
-    @PostMapping("/plans")
+    @PostMapping(path = "/plans", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
     Started start(@RequestBody PlanRequest request) {
         check(request);
-        String id = "plan-" + UUID.randomUUID().toString().substring(0, 8);
+        String id = "plan-" + UUID.randomUUID(); // the whole id: every supplier key starts with it
         PlanWorkflow plan = temporal.newWorkflowStub(PlanWorkflow.class, WorkflowOptions.newBuilder()
                 .setWorkflowId(id).setTaskQueue(PlanWorkflow.TASK_QUEUE).build());
         try {
@@ -100,7 +102,7 @@ class PlanController {
         plan.cancel();
     }
 
-    @PostMapping("/naive")
+    @PostMapping(path = "/naive", consumes = MediaType.APPLICATION_JSON_VALUE)
     NaiveReply naive(@RequestBody PlanRequest request) {
         check(request);
         Run run = runs.start();
@@ -110,13 +112,15 @@ class PlanController {
 
     @GetMapping("/suppliers")
     SuppliersView suppliers() {
+        List<SupplierBook.Line> fates = book.fates(); // read once, so that both lists show the same moment
         return new SuppliersView(
-                book.standing().stream().map(line -> line.supplier() + " " + line.reference()).toList(),
-                book.fates().stream().map(line -> new Fate(line.key(), line.supplier(), line.reference(),
+                fates.stream().filter(line -> line.fate() == Answer.Fate.BOOKED)
+                        .map(line -> line.supplier() + " " + line.reference()).toList(),
+                fates.stream().map(line -> new Fate(line.key(), line.supplier(), line.reference(),
                         line.fate().name(), line.text(), faults.requests(Operation.BOOK, line.key()))).toList());
     }
 
-    @PostMapping("/demo/faults")
+    @PostMapping(path = "/demo/faults", consumes = MediaType.APPLICATION_JSON_VALUE)
     void arm(@RequestBody Faults.Fault fault) {
         faults.arm(fault);
     }

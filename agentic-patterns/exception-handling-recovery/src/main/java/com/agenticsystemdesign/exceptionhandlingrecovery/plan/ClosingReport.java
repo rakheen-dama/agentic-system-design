@@ -3,6 +3,7 @@ package com.agenticsystemdesign.exceptionhandlingrecovery.plan;
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.Ending;
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.Entry;
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.Entry.State;
+import com.agenticsystemdesign.exceptionhandlingrecovery.booking.Need;
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.PlanRequest;
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.Requirement;
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.UndoLedger;
@@ -41,8 +42,7 @@ public record ClosingReport(boolean booked, int needsAPerson, String headline, L
             case COMPLETE -> "We can only look for: " + Arrays.stream(Requirement.values()).map(Requirement::label)
                     .collect(Collectors.joining(", ")) + ". If you need anything else, such as food without another "
                     + "allergen, nobody has checked it: please tell us.";
-            case NOTHING_SUITS -> "Nobody who offers what the " + understood.getLast().need().label()
-                    + " needs could take you.";
+            case NOTHING_SUITS -> nobodyConfirmed(understood.getLast().need(), entries);
             case CALLED_OFF -> "You called it off.";
             case ASSISTANT_UNAVAILABLE -> "Our assistant couldn't work out what you need.";
         });
@@ -55,6 +55,15 @@ public record ClosingReport(boolean booked, int needsAPerson, String headline, L
         }
         entries.forEach(entry -> lines.add(line(entry)));
         return new ClosingReport(booked, stuck, headline, List.copyOf(lines));
+    }
+
+    /** Only a supplier that said no is said to have said no: one that never answered may have booked. */
+    private static String nobodyConfirmed(Need need, List<Entry> entries) {
+        List<Entry> asked = entries.stream().filter(entry -> entry.need() == need).toList();
+        String what = " offers what the " + need.label() + " needs";
+        return asked.isEmpty() ? "Nobody we work with" + what + "."
+                : asked.stream().allMatch(entry -> entry.state() == State.REFUSED) ? "Nobody who" + what
+                + " could take you." : "Nobody who" + what + " confirmed a booking in time.";
     }
 
     private static String lookedFor(PlanRequest request, Needs needs) {

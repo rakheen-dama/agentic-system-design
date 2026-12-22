@@ -209,7 +209,7 @@ step_calloff() {
   if get /suppliers | jq -e '.keys[] | select(.supplier == "HARBOUR_COACHES" and .requests > 0)' >/dev/null; then
     note "Seven seconds later the request has arrived, and was refused:"
   else
-    note "Seven seconds later: the call-off came before the request had left, so it never arrived:"
+    note "Seven seconds later no request has arrived. Should it ever come, the mark on its key refuses it:"
   fi
   truth
   note "That works because this supplier marks a key that is cancelled before it was booked. Many real APIs don't:"

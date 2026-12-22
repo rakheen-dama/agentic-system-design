@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.exceptionhandlingrecovery.supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.Answer;
 import com.agenticsystemdesign.exceptionhandlingrecovery.booking.Answer.Fate;
@@ -74,6 +75,30 @@ class SupplierBookTest {
         }
         assertThat(Files.readAllLines(file())).hasSize(20);
         assertThat(book.book("last", "ST_ANNES", MARCH_13, 40).reference()).isEqualTo("B-0021");
+    }
+
+    /** The disk fills up halfway through a line: the next write must not join it. */
+    @Test
+    void aFailedWriteLeavesNothingBehindForTheNextOne() throws IOException {
+        SupplierBook book = new SupplierBook(file(), JSON) {
+            private boolean first = true;
+
+            @Override
+            void append(byte[] line) throws IOException {
+                if (first) {
+                    first = false;
+                    Files.write(file(), java.util.Arrays.copyOf(line, line.length / 2), StandardOpenOption.CREATE,
+                            StandardOpenOption.APPEND);
+                    throw new IOException("no space left on device");
+                }
+                super.append(line);
+            }
+        };
+        assertThatThrownBy(() -> book.book("a", "ST_ANNES", MARCH_13, 40)).isInstanceOf(NoAnswerException.class);
+        assertThat(book.book("b", "VALE_TRAVEL", MARCH_13, 40).reference()).isEqualTo("B-0001");
+
+        assertThat(open().fates()).as("after a restart: one whole line, and a never had a fate")
+                .extracting(SupplierBook.Line::key).containsExactly("b");
     }
 
     @Test

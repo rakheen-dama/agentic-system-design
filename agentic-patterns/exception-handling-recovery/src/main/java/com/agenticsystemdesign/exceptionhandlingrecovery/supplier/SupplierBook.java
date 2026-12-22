@@ -53,6 +53,8 @@ public class SupplierBook implements Suppliers {
     private final JsonMapper json;
     private final Map<String, Line> fates = new LinkedHashMap<>();
     private int references;
+    /** The file's length after its last whole line: anything past it is a write that failed halfway. */
+    private long goodLength;
 
     public SupplierBook(@Value("${outside.file}") Path file, JsonMapper json) {
         this.file = file.toAbsolutePath();
@@ -62,6 +64,7 @@ public class SupplierBook implements Suppliers {
             for (String line : wholeLines()) {
                 remember(json.readValue(line, Line.class));
             }
+            goodLength = Files.exists(this.file) ? Files.size(this.file) : 0;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -110,19 +113,36 @@ public class SupplierBook implements Suppliers {
         }
         fates.clear();
         references = 0;
+        goodLength = 0;
     }
 
     /** On file first, then in memory, then the answer. */
     private Answer write(String key, String supplier, Fate fate, String reference, String text) {
         Line line = new Line(key, supplier, fate, reference, text);
+        byte[] bytes = (json.writeValueAsString(line) + "\n").getBytes(StandardCharsets.UTF_8);
         try {
-            Files.writeString(file, json.writeValueAsString(line) + "\n", StandardOpenOption.CREATE,
-                    StandardOpenOption.APPEND);
+            cutOffAFailedWrite();
+            append(bytes);
+            goodLength += bytes.length;
         } catch (IOException e) {
             throw new NoAnswerException(supplier);
         }
         remember(line);
         return answer(line);
+    }
+
+    /** A write that failed may have left part of its line: the next line must not join it. */
+    private void cutOffAFailedWrite() throws IOException {
+        if (Files.exists(file) && Files.size(file) > goodLength) {
+            try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
+                channel.truncate(goodLength);
+            }
+        }
+    }
+
+    /** One line at the end of the file. A test replaces it to make a write fail halfway. */
+    void append(byte[] bytes) throws IOException {
+        Files.write(file, bytes, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 
     private void remember(Line line) {

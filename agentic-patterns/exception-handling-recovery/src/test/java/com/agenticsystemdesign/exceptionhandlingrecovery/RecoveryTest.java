@@ -107,6 +107,17 @@ class RecoveryTest {
         assertThat(bench.standing()).containsExactly("ST_ANNES", "VALE_TRAVEL", "GREEN_TABLE");
         assertThat(bench.model.received()).as("one question per need, whatever goes wrong").hasSize(3);
 
+        // Both coach firms silent for good: the day is off, and nobody said no.
+        bench.reset();
+        bench.fault(HARBOUR, Operation.BOOK, Kind.LOSE_ANSWER, 99);
+        bench.fault("VALE_TRAVEL", Operation.BOOK, Kind.BUSY, 99);
+        plan = bench.plan(MARCH_20);
+        assertThat(plan.status()).isEqualTo("NOTHING_SUITS");
+        assertThat(bench.standing()).isEmpty();
+        assertThat(plan.report().lines())
+                .contains("Nobody who offers what the coach needs confirmed a booking in time.")
+                .doesNotContain("Nobody who offers what the coach needs could take you.");
+
         // Not only because the plan stops asking: the ledger has no room for a second coach.
         UndoLedger ledger = new UndoLedger("plan");
         ledger.answered(ledger.register(Need.COACH, HARBOUR).key(), new Answer(Fate.BOOKED, "B-0001", ""));

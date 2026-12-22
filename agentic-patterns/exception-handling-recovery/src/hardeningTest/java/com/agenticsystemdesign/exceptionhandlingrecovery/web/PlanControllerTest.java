@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.agenticsystemdesign.exceptionhandlingrecovery.gateway.ModelException;
 import com.agenticsystemdesign.exceptionhandlingrecovery.gateway.ScriptedModel;
 import com.agenticsystemdesign.exceptionhandlingrecovery.support.InMemoryTemporal;
+import com.agenticsystemdesign.exceptionhandlingrecovery.supplier.SupplierBook;
 import com.agenticsystemdesign.exceptionhandlingrecovery.support.PlanBench;
 import io.temporal.api.enums.v1.PendingActivityState;
 import io.temporal.client.WorkflowClient;
@@ -37,6 +38,8 @@ class PlanControllerTest {
     private ScriptedModel model;
     @Autowired
     private WorkflowClient temporal;
+    @Autowired
+    private SupplierBook book;
 
     @BeforeEach
     void reset() {
@@ -67,6 +70,8 @@ class PlanControllerTest {
         assertThat(post("/demo/faults", "{\"supplier\": \"HARBOUR_COACHES\", \"operation\": \"BOOK\", "
                 + "\"kind\": \"LATE\", \"times\": 1, \"seconds\": 3}")).hasStatusOk();
         String id = body(post("/plans", json.writeValueAsString(PlanBench.MARCH_20))).path("id").stringValue();
+        assertThat(id).as("the whole id: supplier keys start with it")
+                .matches("plan-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
         // Called off once Harbour's booking is on its way: a call-off before it starts would mean that it never comes.
         // Once Harbour's entry exists, its booking is the only activity that can be running.
         await().atMost(Duration.ofSeconds(20)).until(() -> plan(id).path("entries").size() == 2
@@ -86,6 +91,23 @@ class PlanControllerTest {
         JsonNode suppliers = body(http.get().uri("/suppliers").exchange());
         assertThat(suppliers.path("standing")).as("the late request came and booked nothing").isEmpty();
         assertThat(suppliers.at("/keys/1/fate").stringValue()).isEqualTo("NOTHING_THERE");
+    }
+
+    @Test
+    void anotherHostStartsAndResetsNothing() {
+        book.book("standing", "ST_ANNES", PlanBench.MARCH_20.day(), 40);
+        String plan = json.writeValueAsString(PlanBench.MARCH_20);
+        assertThat(http.post().uri("http://evil.example/plans").contentType(MediaType.APPLICATION_JSON).content(plan))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(http.post().uri("http://evil.example/demo/reset")).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(http.post().uri("/demo/reset").header("Origin", "https://evil.example"))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(http.post().uri("/plans").contentType(MediaType.TEXT_PLAIN).content(plan))
+                .as("a body that isn't JSON").hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(model.received()).as("nothing started").isEmpty();
+
+        assertThat(book.standing()).as("nothing was reset").extracting(SupplierBook.Line::key)
+                .containsExactly("standing");
     }
 
     @Test
