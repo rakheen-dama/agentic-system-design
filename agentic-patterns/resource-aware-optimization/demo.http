@@ -1,0 +1,55 @@
+### The resource-aware-optimization demo as requests (IntelliJ HTTP client / VS Code REST Client).
+### demo.sh runs the same steps and prints tables. Start the app with: demo.sh up
+### Model: qwen3.5:4b on Ollama. Dollars are shadow dollars unless a field says "billed".
+### A queue with thinking takes minutes, and the request stays open: raise your client's timeout to 30 minutes.
+@base = http://127.0.0.1:8097
+
+### up: twelve order forms, each with a note and the two totals the shop typed
+GET {{base}}/orders
+
+### expensive: the good tier reads every order until the budget can't pay for another
+POST {{base}}/queue/run
+content-type: application/json
+
+{"policy": "THINK_ALWAYS"}
+
+### cascade: FAST reads all twelve, THINK only those that don't add up
+POST {{base}}/queue/run
+content-type: application/json
+
+{"policy": "CASCADE"}
+
+> {% client.global.set("run", response.body.runId); %}
+
+### What the cascade did, call by call (each call says whether its dollars are shadow or billed)
+GET {{base}}/runs/{{run}}
+
+### cheap: no second reading for anybody
+POST {{base}}/queue/run
+content-type: application/json
+
+{"policy": "FAST_ONLY"}
+
+### squeeze: everybody is read once, and the second readings run out (CHEAP_ONLY)
+POST {{base}}/queue/run
+content-type: application/json
+
+{"policy": "CASCADE", "budgetUsd": 0.0045}
+
+### broke: not even a first reading for everybody (NOT_READ)
+POST {{base}}/queue/run
+content-type: application/json
+
+{"policy": "CASCADE", "budgetUsd": 0.0004}
+
+### The fresh notes, which nothing was tuned on
+POST {{base}}/queue/run
+content-type: application/json
+
+{"policy": "CASCADE", "set": "fresh"}
+
+### haiku (real money): 400 unless the app was started with HAIKU_TIER=true and a key
+POST {{base}}/queue/run
+content-type: application/json
+
+{"policy": "CASCADE_HAIKU"}

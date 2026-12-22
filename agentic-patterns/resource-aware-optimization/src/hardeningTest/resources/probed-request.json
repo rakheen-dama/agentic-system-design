@@ -1,0 +1,49 @@
+{
+  "system": "You turn a shop's note into order lines for Quillfen Paper, a stationery wholesaler.\nProducts (sku: name):\n- NB-A5R: A5 notebook, ruled\n- NB-A5P: A5 notebook, plain\n- NB-A4R: A4 notebook, ruled\n- PN-GEL: gel pen\n- PN-BAL: ballpoint pen\n- PC-HB: HB pencil\n- HL-YEL: highlighter, yellow\n- SN-PAD: sticky note pad\n- RB-A4: A4 ring binder\n- EN-C5: C5 envelope\n\nRules:\n- One line per product, with the final quantity the shop wants.\n- \"sold_as\" is BOX only if the note says \"box\" for that product. Otherwise it is SINGLE. Don't convert between them.\n- Leave out a product the shop doesn't want.\nAnswer with JSON only: {\"lines\": [{\"sku\": ..., \"quantity\": ..., \"sold_as\": ...}]}",
+  "format": {
+    "type": "object",
+    "properties": {
+      "lines": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "sku": {
+              "type": "string",
+              "enum": [
+                "NB-A5R",
+                "NB-A5P",
+                "NB-A4R",
+                "PN-GEL",
+                "PN-BAL",
+                "PC-HB",
+                "HL-YEL",
+                "SN-PAD",
+                "RB-A4",
+                "EN-C5"
+              ]
+            },
+            "quantity": {
+              "type": "integer"
+            },
+            "sold_as": {
+              "type": "string",
+              "enum": [
+                "SINGLE",
+                "BOX"
+              ]
+            }
+          },
+          "required": [
+            "sku",
+            "quantity",
+            "sold_as"
+          ]
+        }
+      }
+    },
+    "required": [
+      "lines"
+    ]
+  }
+}

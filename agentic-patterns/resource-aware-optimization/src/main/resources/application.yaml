@@ -1,0 +1,36 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8097
+
+spring:
+  application.name: resource-aware-optimization
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  budget-usd: ${AGENT_BUDGET_USD:0.008}          # hard cap per run; one run is one whole queue
+  max-steps: 48                                  # 12 orders x 2 tiers, with room for retries
+  tiers:
+    fast: {max-output-tokens: 300}
+    think: {max-output-tokens: 5000}             # thinking counts toward it
+    haiku:                                       # opt in: real money, and the notes leave the laptop
+      enabled: ${HAIKU_TIER:false}
+      api-key: ${ANTHROPIC_API_KEY:}
+      base-url: https://api.anthropic.com
+      model: claude-haiku-5-5
+      max-output-tokens: 5000
+      # US dollars per million tokens, prompts up to 100K tokens, checked 2026-12-20 on
+      # https://platform.claude.com/docs/en/about-claude/pricing
+      price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  connect-timeout: 5s
+  response-timeout: 3m
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}

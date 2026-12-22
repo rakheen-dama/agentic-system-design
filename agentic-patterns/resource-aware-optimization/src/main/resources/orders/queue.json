@@ -1,0 +1,14 @@
+[
+  {"id": "Q-01", "shop": "Dock Street Books", "note": "Hi, it's Priya at Dock Street Books. Can you get us 18 gel pens and 8 sticky note pads before the weekend? Delivery to the back door as usual.", "formUnits": 26, "formPence": 2880},
+  {"id": "Q-02", "shop": "Inkwell & Co", "note": "15 ruled and 25 plain A5 notebooks, please. Sorry, other way round!", "formUnits": 40, "formPence": 9600},
+  {"id": "Q-03", "shop": "The Paper Lantern", "note": "Please send 30 gel pens, 20 ballpoints and 12 highlighters. Actually, make that a third fewer gel pens, and put the difference on ballpoints instead.", "formUnits": 62, "formPence": 5520},
+  {"id": "Q-04", "shop": "Harbour Road Stationers", "note": "We're nearly out of highlighters. 12 please, plus 100 C5 envelopes.", "formUnits": 112, "formPence": 2820},
+  {"id": "Q-05", "shop": "Corner Desk", "note": "3 boxes of sticky note pads, 1 box of gel pens.", "formUnits": 30, "formPence": 3060},
+  {"id": "Q-06", "shop": "Millgate Office Supplies", "note": "The usual 10 ring binders, but no notebooks this time.", "formUnits": 10, "formPence": 2800},
+  {"id": "Q-07", "shop": "Larkspur Gifts", "note": "Please send 20 gel pens and 10 ruled A4 notebooks.", "formUnits": 30, "formPence": 6000},
+  {"id": "Q-08", "shop": "Northbank College Shop", "note": "90 notebooks in all: a third of them A4 ruled, the rest A5, split evenly between ruled and plain. And a gel pen for every other notebook.", "formUnits": 135, "formPence": 30600},
+  {"id": "Q-09", "shop": "Penny Lane Crafts", "note": "2 boxes of HB pencils and 30 plain A5 notebooks, thanks.", "formUnits": 54, "formPence": 8160},
+  {"id": "Q-10", "shop": "St Aidan's School", "note": "For the school fair: 60 HB pencils, 20 ballpoints, 5 ring binders.", "formUnits": 75, "formPence": 5000},
+  {"id": "Q-11", "shop": "Brightside Recruitment", "note": "We have 14 starters. Each gets a ruled A5 notebook, two gel pens and a highlighter. Add three spare gel pens.", "formUnits": 59, "formPence": 8620},
+  {"id": "Q-12", "shop": "Fenwick Archive Services", "note": "Last month we had 24 ring binders and 60 ballpoints. This time a quarter less of the binders and half as many again of the ballpoints.", "formUnits": 108, "formPence": 10440}
+]
