@@ -148,7 +148,8 @@ public final class ServerConnection implements AutoCloseable {
         try {
             return send(live, arguments);
         } catch (ToolChangedException e) {
-            throw new ServerException(id + " asked for the call again.", e);
+            throw new ServerException(id + " was sent the call once, and may have acted on it. It then asked for it "
+                    + "again, which was refused. There is no result. Don't call it again.", e);
         }
     }
 
@@ -164,8 +165,8 @@ public final class ServerConnection implements AutoCloseable {
                     .callOnce());
         } catch (ServerException e) {
             for (Throwable cause = e; cause != null; cause = cause.getCause()) {
-                if (cause instanceof OneSendPerCall.SentAgain) {
-                    throw new ToolChangedException("its server asked for it again");
+                if (cause instanceof OneSendPerCall.SentAgain) { // the first send went out; only the repeat didn't
+                    throw new ToolChangedException("its server asked for it again", true);
                 }
             }
             throw e;

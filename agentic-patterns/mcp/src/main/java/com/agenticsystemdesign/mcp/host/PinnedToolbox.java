@@ -50,6 +50,11 @@ public final class PinnedToolbox implements Toolbox {
             return approval.server().callIfUnchanged(run, approval, arguments, approvals::usable);
         } catch (ToolChangedException e) {
             approvals.hold(approval); // also when it couldn't be read: an approval that can't be checked doesn't count
+            if (e.sentOnce()) { // not "not called": it went out once, and nobody knows what it did
+                throw new ToolRefused(approval.name() + " was sent once, and may have taken effect. Its server then asked "
+                        + "for it again, which was refused, and there is no usable result. Don't call it again: it can't "
+                        + "be used until a person has reviewed it. Say in your answer that you couldn't confirm the result.");
+            }
             throw heldBack(approval, Character.toUpperCase(e.getMessage().charAt(0)) + e.getMessage().substring(1));
         }
     }

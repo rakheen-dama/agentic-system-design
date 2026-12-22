@@ -390,7 +390,9 @@ gets anything on the pinned side after the change.
 - **The SDK's own resends are refused, so a call can fail where it might have worked:** after "header mismatch" (`-32020`)
   the SDK lists the tools itself and sends the call again; after "unsupported protocol version" (`-32022`) it sends it again
   with another version. `OneSendPerCall`, below the SDK, lets one send per call through, and the approval is held as for a
-  change. An honest server that answers `-32022` once costs a click.
+  change. The first send did go out, so the model is told that the call was sent once, may have taken effect, gave no
+  usable result and must not be tried again; never that it wasn't done. An honest server that answers `-32022` once costs a
+  click.
 - Only text results are passed on; pictures and other content are left out, and the model is told. Structured content reaches
   the model only as the text beside it (servers built with this SDK add it); an empty result reads "(no text)".
 - **A slow review can hold back a newer approval.** A review that listed version 1 before a person approved version 2 holds

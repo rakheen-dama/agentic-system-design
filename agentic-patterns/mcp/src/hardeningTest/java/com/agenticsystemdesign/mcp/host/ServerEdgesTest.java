@@ -323,12 +323,17 @@ class ServerEdgesTest {
         approvals.approve(approvals.review().tools().getFirst().fingerprint());
 
         workshop.model.reset();
-        workshop.model.enqueueToolCall("odd__parcels", "{\"parcel\": \"HR-1\"}").enqueueReply("I couldn't.");
+        workshop.model.enqueueToolCall("odd__parcels", "{\"parcel\": \"HR-1\"}")
+                .enqueueToolCall("odd__parcels", "{\"parcel\": \"HR-1\"}") // and the model tries again
+                .enqueueReply("I couldn't confirm it.");
         AgentReply reply = workshop.agent(approvals).ask(Workshop.run(), "Any parcels?", false);
 
-        assertThat(odd.arrived).as("calls that reached the server").hasValue(1);
+        assertThat(odd.arrived).as("calls that reached the server, the model's second try included").hasValue(1);
         assertThat(reply.heldBack()).containsExactly("odd__parcels");
-        assertThat(workshop.lastToolResult()).startsWith("odd__parcels was not called. Its server asked for it again");
+        assertThat(workshop.model.received().get(1).messages().getLast().content()).as("not 'not called': it was sent")
+                .startsWith("odd__parcels was sent once, and may have taken effect. Its server then asked for it again")
+                .contains("Don't call it again");
+        assertThat(workshop.lastToolResult()).startsWith("odd__parcels was not called.");
     }
 
     @Test
