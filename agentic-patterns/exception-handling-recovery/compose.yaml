@@ -1,0 +1,31 @@
+# Local infrastructure for the exception-handling-recovery module only.
+#   docker compose -f agentic-patterns/exception-handling-recovery/compose.yaml up -d --wait
+#   docker compose -f agentic-patterns/exception-handling-recovery/compose.yaml down -v
+# `./gradlew :agentic-patterns:exception-handling-recovery:bootRun` starts it automatically.
+# Tests do NOT use this file: they use Temporal's in-memory test server, and the crash test the image below in a
+# container of its own.
+name: asd-exception-handling-recovery
+
+services:
+  # Temporal's dev server: frontend, history, matching and the UI in one process, state in one SQLite file on the
+  # named volume, so a plan also survives a restart of this container. Production runs a cluster.
+  temporal:
+    image: temporalio/temporal:1.10.2   # Temporal CLI 1.10.2, embeds Temporal Server 1.32.3
+    # The image runs as uid 1000 and has no /data: the volume goes on the user's home (agents-and-harnesses).
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    volumes:
+      - temporal:/home/temporal
+    ports:
+      - "127.0.0.1:27237:7233"   # gRPC frontend (the app). This repo: 27233-27236; the sibling repo: 7233, 7243
+      - "127.0.0.1:28237:8233"   # web UI, http://127.0.0.1:28237. This repo: 28233-28236; the sibling repo: 8233, 8243
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "namespace", "describe", "--namespace", "default"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    labels:
+      # Spring Boot has no service connection for Temporal: Workers waits for the frontend itself.
+      org.springframework.boot.ignore: true
+
+volumes:
+  temporal:
