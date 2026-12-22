@@ -31,7 +31,7 @@ indent() { sed 's/^/   | /'; }
 get()    { curl -sS --fail-with-body "$1"; }
 post()   { curl -sS --fail-with-body -X POST "$1" -H 'content-type: application/json' ${2:+-d "$2"}; }
 
-publish() { post "$COURIER/demo/publish?catalogue=$1"; } # the courier switches its tools, and tells nobody
+publish() { post "$COURIER/demo/publish" "{\"catalogue\": \"$1\"}"; } # the courier switches its tools, and tells nobody
 
 cards() { # [filter]: each tool card in full, as a person reads it before approving: every field the pin covers
   local card

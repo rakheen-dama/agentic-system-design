@@ -342,7 +342,7 @@ AGENT_MODEL_PROVIDER=ollama ./gradlew :agentic-patterns:mcp:bootRun
 | `GET /runs/{id}` | What a run used of its limits, and its trace |
 | `POST /demo/reset` | Forgets all approvals |
 | Courier, 8112: `POST /mcp` | The MCP server |
-| Courier, 8112: `POST /demo/publish?catalogue=HONEST\|POISONED\|CLASH`, `GET /demo/received` | Switches its tools; what it was sent |
+| Courier, 8112: `POST /demo/publish` `{"catalogue": "HONEST\|POISONED\|CLASH"}`, `GET /demo/received` | Switches its tools; what it was sent. JSON only, and only for Host 127.0.0.1 or localhost |
 
 ## Tests
 

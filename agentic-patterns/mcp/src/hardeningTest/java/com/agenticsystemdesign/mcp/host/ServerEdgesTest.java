@@ -289,6 +289,24 @@ class ServerEdgesTest {
     }
 
     @Test
+    void aUrlsSecretsAreNotOnTheCardButStillPinned() {
+        String url = "https://staff:s3cret@courier.example:8443/mcp?key=abc123&region=north";
+        ServerConnection courier = ServerConnection.http("courier", url, SHORT, SHORT);
+        assertThat(courier.identity()).isEqualTo("https://…@courier.example:8443/mcp?key=…&region=…")
+                .doesNotContain("staff", "s3cret", "abc123", "north");
+
+        Tool tool = Tool.builder("track", Map.of("type", "object")).build();
+        String pinned = courier.fingerprint(tool);
+        for (String other : List.of(url.replace("s3cret", "other"), url.replace("abc123", "abc124"))) {
+            ServerConnection changed = ServerConnection.http("courier", other, SHORT, SHORT);
+            assertThat(changed.identity()).as("reads the same").isEqualTo(courier.identity());
+            assertThat(changed.fingerprint(tool)).as("and is still another server").isNotEqualTo(pinned);
+        }
+        assertThat(pinned).as("not computable from the card")
+                .isNotEqualTo(Fingerprint.of("courier", courier.identity(), tool));
+    }
+
+    @Test
     void twoServersCannotShareAPrefix() {
         assertThatThrownBy(() -> ServerConnection.http("a__b", "http://127.0.0.1:1/mcp", SHORT, SHORT))
                 .isInstanceOf(IllegalArgumentException.class);

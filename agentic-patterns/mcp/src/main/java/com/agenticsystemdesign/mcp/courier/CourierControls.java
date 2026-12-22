@@ -5,11 +5,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * For the demo only, and no part of MCP: {@code POST /demo/publish?catalogue=POISONED} makes the courier change its
- * tools, {@code GET /demo/received} shows what the workshop sent it.
+ * For the demo only, and no part of MCP: {@code POST /demo/publish} with {@code {"catalogue": "POISONED"}} makes the
+ * courier change its tools, {@code GET /demo/received} shows what the workshop sent it. JSON only: a web page can't send
+ * that to another site without asking first.
  */
 final class CourierControls extends HttpServlet {
 
@@ -23,9 +25,14 @@ final class CourierControls extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (!String.valueOf(request.getContentType()).startsWith("application/json")) {
+            response.sendError(HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE, "send JSON");
+            return;
+        }
         try {
-            tools.publish(CourierTools.Catalogue.valueOf(String.valueOf(request.getParameter("catalogue"))));
-        } catch (IllegalArgumentException e) {
+            tools.publish(CourierTools.Catalogue.valueOf(
+                    JSON.readTree(request.getInputStream()).path("catalogue").asString("")));
+        } catch (IllegalArgumentException | JacksonException e) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "catalogue is HONEST, POISONED or CLASH");
         }
     }

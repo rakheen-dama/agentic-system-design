@@ -10,11 +10,14 @@ import io.modelcontextprotocol.modern.client.McpClient;
 import io.modelcontextprotocol.modern.client.McpSyncClient;
 import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
 import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import java.net.URI;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * The only way to one MCP server: the SDK's client never leaves this class.
@@ -35,7 +38,7 @@ public final class ServerConnection implements AutoCloseable {
     private final Runnable closing;
 
     /** @param id our own name for it, without {@code _}, so that two servers can't produce the same prefixed name */
-    /** @param hidden part of what is approved, never shown: a local server's variables, under its own key */
+    /** @param hidden part of what is approved, never shown: the full URL, or a local server's variables */
     private ServerConnection(String id, String identity, String hidden, McpClientTransport transport, Runnable closing,
                              Duration roundTimeout, Duration callTimeout) {
         if (!id.matches("[a-z0-9-]+")) {
@@ -49,8 +52,9 @@ public final class ServerConnection implements AutoCloseable {
         this.closing = closing;
     }
 
+    /** @param url shown without its user part and query values; pinned with them, but under {@link Fingerprint#hidden} */
     public static ServerConnection http(String id, String url, Duration roundTimeout, Duration callTimeout) {
-        return new ServerConnection(id, url, "",
+        return new ServerConnection(id, shown(URI.create(url)), Fingerprint.hidden(url),
                 HttpClientMcpTransport.builder(url).connectTimeout(roundTimeout).build(),
                 () -> { }, roundTimeout, callTimeout);
     }
@@ -61,13 +65,22 @@ public final class ServerConnection implements AutoCloseable {
                 roundTimeout, callTimeout);
     }
 
+    /** Scheme, host, port and path; a user name, password or query value could be a secret, and a card is no place for it. */
+    private static String shown(URI url) {
+        String query = url.getRawQuery() == null ? "" : Arrays.stream(url.getRawQuery().split("&"))
+                .map(pair -> pair.split("=", 2)[0] + "=…").collect(Collectors.joining("&", "?", ""));
+        return url.getScheme() + "://" + (url.getRawUserInfo() == null ? "" : "…@") + url.getHost()
+                + (url.getPort() < 0 ? "" : ":" + url.getPort()) + url.getRawPath() + query;
+    }
+
     public String id() {
         return id;
     }
 
     /**
-     * What an approval is tied to, next to our id: the URL, or the command line with its folder and the names of its
-     * variables (their values count too, but aren't shown). A server's name for itself proves nothing.
+     * What an approval is tied to, next to our id, as a person reads it: the URL without its secrets, or the command line
+     * with its folder and the names of its variables. What is left out counts too, but isn't shown. A server's name for
+     * itself proves nothing.
      */
     public String identity() {
         return identity;
@@ -75,7 +88,7 @@ public final class ServerConnection implements AutoCloseable {
 
     /** This exact definition on this server, as one SHA-256. */
     String fingerprint(Tool tool) {
-        return Fingerprint.of(id, hidden.isEmpty() ? identity : identity + "\nenvironment " + hidden, tool);
+        return Fingerprint.of(id, identity + "\n" + hidden, tool);
     }
 
     String prefixed(Tool tool) {

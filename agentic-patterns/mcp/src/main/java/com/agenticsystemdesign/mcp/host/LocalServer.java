@@ -3,15 +3,9 @@ package com.agenticsystemdesign.mcp.host;
 import io.modelcontextprotocol.modern.client.transport.StdioMcpClientTransport;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.GeneralSecurityException;
-import java.security.SecureRandom;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.time.Duration;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -78,22 +72,11 @@ public final class LocalServer implements AutoCloseable {
                 .collect(Collectors.joining(" "));
     }
 
-    /**
-     * The values, for the fingerprint only: an HMAC under a key that this server object makes and keeps, so that no card
-     * and no fingerprint gives a value away. A restart makes a new key, and approvals don't survive a restart anyway.
-     */
+    /** The values, for the fingerprint only, never shown. */
     private static String keyed(Map<String, String> environment) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            byte[] key = new byte[32];
-            new SecureRandom().nextBytes(key);
-            mac.init(new SecretKeySpec(key, "HmacSHA256"));
-            new TreeMap<>(environment).forEach((name, value) ->
-                    mac.update((name + "=" + value + "\0").getBytes(StandardCharsets.UTF_8)));
-            return HexFormat.of().formatHex(mac.doFinal());
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("every Java has HmacSHA256", e);
-        }
+        StringBuilder all = new StringBuilder();
+        new TreeMap<>(environment).forEach((name, value) -> all.append(name).append('=').append(value).append('\0'));
+        return Fingerprint.hidden(all.toString());
     }
 
     String identity() {

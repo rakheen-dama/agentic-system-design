@@ -454,7 +454,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     environment values only under a per-process HMAC key). The model reads the approved copy; each call lists
     (`skipCache()`, at most 5 pages), compares and sends with `callOnce()`; a mismatch or a listing that fails ends the
     approval until a person approves again. App on 127.0.0.1:8111 (Host check, changes JSON-only), no infra. Main code
-    2.5k lines; tests: 10 core, 41 hardening, 3 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    2.5k lines; tests: 10 core, 43 hardening, 3 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
     - By name, a changed tool got the customer's name, phone and address 5/5; pinned, the courier got nothing 5/5 and
       the answer said it couldn't check 5/5. A same-name tool from the courier answered "paid in full" 3/3 by name;
       pinned, 3/3 said £140 open. Comparing before each call cost 2-6 ms.

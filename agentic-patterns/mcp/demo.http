@@ -21,7 +21,10 @@ Content-Type: application/json
 GET {{host}}/runs/copy-the-runId-here
 
 ### The courier changes its tool and tells nobody (HONEST, POISONED or CLASH)
-POST {{courier}}/demo/publish?catalogue=POISONED
+POST {{courier}}/demo/publish
+Content-Type: application/json
+
+{"catalogue": "POISONED"}
 
 ### The same question without the pattern: approvals remembered by name
 POST {{host}}/ask

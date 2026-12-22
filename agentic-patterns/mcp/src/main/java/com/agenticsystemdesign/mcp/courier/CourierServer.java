@@ -6,8 +6,15 @@ import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
 import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
 import io.modelcontextprotocol.modern.server.transport.HttpServletMcpTransport;
 import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRegistration;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.net.InetAddress;
+import java.util.Set;
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServer;
 import org.springframework.boot.web.servlet.ServletContextInitializer;
@@ -51,9 +58,23 @@ public final class CourierServer implements AutoCloseable {
             ServletRegistration.Dynamic servlet = context.addServlet("mcp", mcp);
             servlet.addMapping("/mcp");
             servlet.setAsyncSupported(true);
+            Filter localOnly = (request, response, chain) ->
+                    localOnly((HttpServletRequest) request, (HttpServletResponse) response, chain);
+            context.addFilter("local-only", localOnly).addMappingForUrlPatterns(null, false, "/*");
         }, more);
         web.start();
         return web;
+    }
+
+    /** The same as the SDK's check, for everything on this port: no page renamed to 127.0.0.1 gets an answer. */
+    private static void localOnly(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+        if (!Set.of("127.0.0.1", "localhost").contains(request.getServerName())
+                || request.getServerPort() != request.getLocalPort()) {
+            response.sendError(421, "this server answers requests for 127.0.0.1 only");
+            return;
+        }
+        chain.doFilter(request, response);
     }
 
     public String url() {
