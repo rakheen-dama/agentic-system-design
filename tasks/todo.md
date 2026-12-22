@@ -17,7 +17,7 @@ Columns: P plan approved, B built, R code reviewed, L live run + README, I integ
 | 3 | human-in-the-loop | x | x | x | x | PR |
 | 4 | mcp | x | x | x | x | PR |
 | 4 | a2a | x | x | x | x | PR |
-| 4 | gui-agent | | | | | |
+| 4 | gui-agent | x | x | x | x | PR |
 
 At integration, bring the catalogue entry in line with the approved plan: 8 (code picks the supplier, the model reads the
 needs), 9 (no reassignment, reminders, take-over or feedback report) 10 (no authorization, input requests or resources) and 11 (an application and one agent: the ordering side has no model;

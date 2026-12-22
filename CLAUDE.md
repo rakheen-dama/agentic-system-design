@@ -545,5 +545,26 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       executor waiting makes it deterministic (take the lock a real update takes: FOR UPDATE also blocks the FK's KEY SHARE).
     - Race tests with fixed delays can be green and one-sided (2 of 304 refused; one person first in 0 of 50): let each
       round move the aim of the next (65 of 136; 24 of 50), and fail when only one side ever wins.
+  - `gui-agent`: Applegarth Meals' round (a fictional charity). The coordinator asks the agent to cancel Mrs Okafor's
+    meal, and the list moves while a card waits. A TypeScript driver (`ts/`, Playwright 1.66.1, Node 24 from
+    `ts/.nvmrc`) per run over stdin/stdout, with a guard inside the page: `identity()` writes both the model's line and
+    the line compared at every event of the press, on the window and again on the button; after `document.open()` a
+    probe makes a stopped press UNKNOWN. An egress wall (a proxy that forwards nothing). Java: verdicts where only
+    CHANGED or NOT_PRESSED allow a second press, site rules (links free, "Cancel" in a listed row asks, all else never),
+    a card bound to heading, role, name and row and taken once, a safe press that finds the one row that reads the same,
+    proof from a freshly loaded page, a Host filter and JSON-only POSTs. Model `qwen3.5:4b`; app on 127.0.0.1:8115, demo
+    site 8116; no compose project. Main code 2.4k lines; tests: 10 core, 26 hardening, 29 driver (CI job
+    `gui-agent-driver`), 1 live, plus WholePathTest (CI job `gui-agent-whole-path`). Findings worth reusing
+    (2026-12-23, `qwen3.5:4b`, Ollama 0.40.22, M1 Pro):
+    - "Check, then click" is a race at any distance: on a row that changes every millisecond a row locator clicked wrong
+      110 of 200 times, and the guard inside the click 0. The click counts only on the button's own listener.
+    - `document.open()` erases the window's listeners, so a page can then hear a press before the guard: probe that
+      yours still answer, when the press is armed and again when it's read back. Hover isn't guarded (a stated limit).
+    - Chromium's error page has no init script and is still loading after `goto` fails: wait for load, and offer
+      nothing to press on a page without the guard.
+    - Live, 5 wordings x 2: the right row on the card 5/5; without the pattern the wrong meal cancelled 5/5 with 4 false
+      success reports; with it the right meal 5/5, each shown by a fresh page; 25 calls, p50 1.3 s, $0.0010 shadow. The
+      model chose a wrong row in 2 of 8 fresh wordings at review: the guard presses what was chosen, the card is the check.
+    - The list cost ~715 tokens against ~1,315 for a marked screenshot, with the same choices.
 - Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
   the layout.
