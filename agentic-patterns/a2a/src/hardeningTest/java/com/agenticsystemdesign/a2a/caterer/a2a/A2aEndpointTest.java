@@ -74,8 +74,6 @@ class A2aEndpointTest {
         assertThat(code(TwoHouses.post(houses.catererUrl("/a2a"), HALL, "{\"jsonrpc\": \"2.0\", \"id\": 1}")))
                 .isEqualTo(-32600);
         assertThat(code(houses.call(HALL, "NoSuchMethod", "{}"))).isEqualTo(-32601);
-        assertThat(code(houses.call(HALL, "SendMessage", message("plain", "ROLE_USER", LUNCH))))
-                .as("only the streamed send is guarded, so it is the only one").isEqualTo(-32004);
         assertThat(code(houses.call(HALL, "GetTask", "{}"))).isEqualTo(-32602);
         assertThat(code(houses.call(HALL, "GetTask", "{\"task\": \"t\"}"))).isEqualTo(-32602);
         assertThat(code(houses.call(HALL, "GetTask", "{\"id\": {}}"))).isEqualTo(-32600);
@@ -94,6 +92,19 @@ class A2aEndpointTest {
 
         assertThat(houses.call(HALL, "SendStreamingMessage", message("first", "ROLE_USER", LUNCH)).body())
                 .as("a task, not \"send it again\"").contains("TASK_STATE_COMPLETED");
+        assertThat(houses.tasks()).hasSize(1);
+        assertThat(houses.holds()).hasSize(1);
+    }
+
+    /** A2A 1.0's plain send, through the same admission as the streamed one. */
+    @Test
+    void aPlainSendIsOneTaskAndItsRepeatIsTheSameTask() {
+        JsonNode first = TwoHouses.JSON.readTree(houses.call(HALL, "SendMessage", message("plain", "ROLE_USER", LUNCH))
+                .body()).at("/result/task");
+        assertThat(first.at("/status/state").asString()).isEqualTo("TASK_STATE_COMPLETED");
+        JsonNode again = TwoHouses.JSON.readTree(houses.call(HALL, "SendMessage", message("plain", "ROLE_USER", LUNCH))
+                .body()).at("/result/task");
+        assertThat(again.path("id").asString()).isEqualTo(first.path("id").asString());
         assertThat(houses.tasks()).hasSize(1);
         assertThat(houses.holds()).hasSize(1);
     }

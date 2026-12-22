@@ -40,7 +40,7 @@ class TaskBookTest {
             assertThat(houses.call("dev-wren-street", "ListTasks", "{}").body()).contains(taskId);
 
             mayFinish.countDown();
-            assertThat(ours.get()).as("nothing the stranger did stopped it").contains("TASK_STATE_COMPLETED");
+            assertThat(ours.get(60, TimeUnit.SECONDS)).as("nothing the stranger did stopped it").contains("TASK_STATE_COMPLETED");
             assertThat(houses.holds()).singleElement().satisfies(hold -> {
                 assertThat(hold.taskId()).isEqualTo(taskId);
                 assertThat(hold.caller()).isEqualTo("wren-street");

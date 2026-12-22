@@ -3,6 +3,7 @@ package com.agenticsystemdesign.a2a;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.a2a.TwoHouses.Answer;
+import java.util.regex.Matcher;
 import org.junit.jupiter.api.Test;
 
 /** A task id is the partner's word too: what the customer and the trace show of it is made fit to show. */
@@ -17,7 +18,7 @@ class PartnerWordsTest {
             relay.event = event -> { // the task's id, not the envelope's: that one goes first
                 int result = event.json().indexOf("\"result\"");
                 return event.json().substring(0, result) + event.json().substring(result)
-                        .replaceAll("\"(id|taskId)\"\\s*:\\s*\"[0-9a-f-]{36}\"", "\"$1\": \"" + ODD + "\"");
+                        .replaceAll("\"(id|taskId)\"\\s*:\\s*\"[0-9a-f-]{36}\"", "\"$1\": \"" + Matcher.quoteReplacement(ODD) + "\"");
             };
 
             Answer done = hall.lunch(TwoHouses.FRIDAY_19);

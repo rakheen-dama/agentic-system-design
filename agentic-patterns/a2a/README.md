@@ -275,7 +275,7 @@ model's, and it makes a task long enough to follow. So how long a lunch takes he
 |---|---|
 | Hall: `POST /lunches` | `{"order": {"date", "guests", "vegans", "noNuts"}, "trusting"?, "drop"?, "limitSeconds"?}`. `drop` is `BEFORE_FIRST_EVENT` or `MIDWAY`; the limit is 1 to 300 seconds, 120 by default |
 | Both: `GET /runs/{id}` | What was done. At the hall: sends, subscriptions, states, the outcome |
-| Kitchen: `GET /.well-known/agent-card.json`, `POST /a2a` | A2A, JSON-RPC binding: streamed send, subscribe, get, list, cancel |
+| Kitchen: `GET /.well-known/agent-card.json`, `POST /a2a` | A2A, JSON-RPC binding: send (plain and streamed, one admission for both), subscribe, get, list, cancel |
 | Kitchen: `GET /back-office` | Tasks, model calls and places held. Staff only: it has a token of its own, which no caller has. The demo looks in here; the hall never does |
 | Kitchen: `POST /demo/reset`, `POST /demo/withdraw?caller=&after=` | Staff only. Clear the books; make a caller's token fail after that many more requests |
 
@@ -322,7 +322,7 @@ The SDK wires itself only under Quarkus. Three things its guide for other framew
 
 ## Size
 
-About 3,120 lines of main Java: the skeleton's 994 and 2,129 of the module's own. That is more than the other pattern
+About 3,240 lines of main Java: the skeleton's 994 and 2,246 of the module's own. That is more than the other pattern
 modules (3,000 at most), because this is the only one with two parties. Each has its own record of an order and an offer,
 its own wiring and its own endpoints, since two organisations share a JSON shape and no class. The hall also needs a
 translation of every way the SDK's client can report a call, and the kitchen the SDK's server wired into Spring by hand.
@@ -335,9 +335,8 @@ translation of every way the SDK's client can report a call, and the kitchen the
   `UNKNOWN`. Listing its tasks (§3.1.4) might find the order again, but an agent needn't keep the message that opened a task.
 - One partner, and no second one to fall back on.
 - The kitchen doesn't check its model's choice against the order. How good its agent is, is its own business.
-- A plain `SendMessage` is refused as unsupported, although the specification expects every agent to answer it (§3). The
-  guard against repeats sits on the streamed send; a plain send would need a second guard, or a wait for the stream's end.
-  The card says that the kitchen streams, and the hall only streams.
+- A plain `SendMessage` waits for the task's end (ten minutes at most), also when the caller asks for an immediate return.
+  It goes through the streamed send's admission, so one message id is one task either way.
 
 ## Built in more depth in
 

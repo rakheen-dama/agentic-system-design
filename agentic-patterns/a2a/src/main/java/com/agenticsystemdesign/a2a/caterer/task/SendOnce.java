@@ -1,5 +1,10 @@
 package com.agenticsystemdesign.a2a.caterer.task;
 
+import org.a2aproject.sdk.spec.TaskStatusUpdateEvent;
+import org.a2aproject.sdk.spec.TaskArtifactUpdateEvent;
+import org.a2aproject.sdk.jsonrpc.common.wrappers.SendMessageResponse;
+import org.a2aproject.sdk.jsonrpc.common.wrappers.SendMessageRequest;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
@@ -85,6 +90,24 @@ public final class SendOnce {
                 ? ZeroPublisher.fromItems(new SendStreamingMessageResponse(request.getId(), now)) : events;
     }
 
+    /** A plain send is the streamed one, read to its end: one admission for both, so one message id is one task. */
+    public SendMessageResponse send(SendMessageRequest request, ServerCallContext context) {
+        CompletableFuture<SendStreamingMessageResponse> end = new CompletableFuture<>();
+        stream(new SendStreamingMessageRequest(request.getId(), request.getParams()), context)
+                .subscribe(lastEventInto(end));
+        SendStreamingMessageResponse last = end.orTimeout(10, TimeUnit.MINUTES).join(); // a task ends long before
+        if (last.getError() != null) {
+            return new SendMessageResponse(request.getId(), last.getError());
+        }
+        String taskId = switch (last.getResult()) {
+            case Task task -> task.id();
+            case TaskStatusUpdateEvent update -> update.taskId();
+            case TaskArtifactUpdateEvent update -> update.taskId();
+            case Message message -> message.taskId();
+        };
+        return new SendMessageResponse(request.getId(), read(taskId, context));
+    }
+
     private Task taskOf(TaskBook.Opening first, Message message, ServerCallContext context) {
         if (!first.parts().equals(message.parts())) {
             throw new InvalidParamsError("this message id was used for a message with other parts");
@@ -105,5 +128,32 @@ public final class SendOnce {
             throw response.getError();
         }
         return response.getResult();
+    }
+
+    private static Flow.Subscriber<SendStreamingMessageResponse> lastEventInto(
+            CompletableFuture<SendStreamingMessageResponse> end) {
+        return new Flow.Subscriber<>() {
+            private SendStreamingMessageResponse last;
+
+            @Override
+            public void onSubscribe(Flow.Subscription subscription) {
+                subscription.request(Long.MAX_VALUE);
+            }
+
+            @Override
+            public void onNext(SendStreamingMessageResponse response) {
+                last = response;
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                end.completeExceptionally(error);
+            }
+
+            @Override
+            public void onComplete() {
+                end.complete(last);
+            }
+        };
     }
 }

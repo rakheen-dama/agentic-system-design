@@ -30,10 +30,6 @@ GET {{desk}}/runs/run-id
 GET {{caterer}}/back-office
 Authorization: Bearer dev-kitchen-staff
 
-### Clear the kitchen's books
-POST {{caterer}}/demo/reset
-Authorization: Bearer dev-kitchen-staff
-
 ### As Marsh Lane, ask for the hall's task: put its id here, then a made-up one
 POST {{caterer}}/a2a
 Content-Type: application/json
@@ -41,3 +37,7 @@ A2A-Version: 1.0
 Authorization: Bearer dev-marsh-lane
 
 {"jsonrpc": "2.0", "id": 1, "method": "GetTask", "params": {"id": "task-id"}}
+
+### Clear the kitchen's books
+POST {{caterer}}/demo/reset
+Authorization: Bearer dev-kitchen-staff

@@ -31,6 +31,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import org.a2aproject.sdk.jsonrpc.common.wrappers.CancelTaskRequest;
@@ -43,6 +44,7 @@ import org.a2aproject.sdk.spec.CancelTaskParams;
 import org.a2aproject.sdk.spec.DataPart;
 import org.a2aproject.sdk.spec.Message;
 import org.a2aproject.sdk.spec.MessageSendParams;
+import org.a2aproject.sdk.spec.Task;
 import org.a2aproject.sdk.spec.TaskNotCancelableError;
 import org.a2aproject.sdk.spec.TaskState;
 import org.a2aproject.sdk.spec.TaskStatusUpdateEvent;
@@ -63,6 +65,7 @@ class CancelRaceTest {
         private final CompletableFuture<Thread> planned = new CompletableFuture<>();
         private volatile CountDownLatch mayDecide = new CountDownLatch(0);
         private volatile boolean untilInterrupted;
+        private final CountDownLatch atTheInterruptWait = new CountDownLatch(1);
 
         private GatedKitchen() {
             super(SETTINGS);
@@ -72,6 +75,9 @@ class CancelRaceTest {
         @Override
         public MenuPlanner.Choice checkStock(MenuPlanner.Choice choice, LocalDate date) throws InterruptedException {
             MenuPlanner.Choice checked = super.checkStock(choice, date);
+            if (untilInterrupted) {
+                atTheInterruptWait.countDown();
+            }
             long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
             while (untilInterrupted && !Thread.currentThread().isInterrupted() && System.nanoTime() < giveUp) {
                 Thread.onSpinWait(); // and returns with the flag set: the next thing the worker does is an emit
@@ -102,9 +108,19 @@ class CancelRaceTest {
     private final ScriptedModel model = new ScriptedModel().respondWith(TwoHouses::asTheLiveModelDid);
     private final GatedKitchen kitchen = new GatedKitchen();
     private final TaskBook book = new TaskBook();
+    /** The checkpoint of the gate test: the executor's own look at the book, from the cancel. */
+    private volatile CountDownLatch executorLooked = new CountDownLatch(0);
+    private final TaskBook executorsBook = new TaskBook() {
+        @Override
+        public Task get(String taskId) {
+            Task task = book.get(taskId);
+            executorLooked.countDown();
+            return task;
+        }
+    };
     private final MenuExecutor agent = new MenuExecutor(SETTINGS, new MenuPlanner(new ModelGateway(model,
             new Price(0.1, 0.5, 0.01), 8_192, new Retry(1, Duration.ZERO, Duration.ZERO)), TwoHouses.JSON), kitchen,
-            new Runs(0.02, 8), book);
+            new Runs(0.02, 8), executorsBook);
 
     @Test
     void theCancelWins() throws Exception {
@@ -160,10 +176,12 @@ class CancelRaceTest {
     void aWorkerInterruptedInTheMiddleOfAnEmitEndsWithoutAWord() throws Exception {
         kitchen.untilInterrupted = true;
         List<Object> said = new CopyOnWriteArrayList<>();
+        AtomicBoolean refusedAnInterruptedEmit = new AtomicBoolean();
         EventQueue queue = new EventQueue() { // like the SDK's: an interrupted thread can't enqueue
             @Override
             public void enqueueItem(EventQueueItem item) {
                 if (Thread.currentThread().isInterrupted()) {
+                    refusedAnInterruptedEmit.set(true);
                     throw new EnqueueInterruptedException(new InterruptedException());
                 }
                 said.add(item.getEvent());
@@ -210,11 +228,12 @@ class CancelRaceTest {
                 worker.complete(escaped);
             }
         });
-        TwoHouses.await("the first course", () -> model.received().size() == 1);
+        assertThat(kitchen.atTheInterruptWait.await(60, TimeUnit.SECONDS)).as("planned, and about to emit").isTrue();
 
         agent.cancel(context, new AgentEmitter(context, queue));
 
         assertThat(worker.get(60, TimeUnit.SECONDS)).as("what escaped from the worker").isNull();
+        assertThat(refusedAnInterruptedEmit).as("the emit met the interrupt, as in the race").isTrue();
         assertThat(said).last().as("the last word is the cancel's").isInstanceOfSatisfying(TaskStatusUpdateEvent.class,
                 update -> assertThat(update.status().state()).isEqualTo(TaskState.TASK_STATE_CANCELED));
         assertThat(kitchen.diary()).isEmpty();
@@ -253,6 +272,7 @@ class CancelRaceTest {
 
             int after = read;
             CountDownLatch reached = new CountDownLatch(1);
+            executorLooked = reached; // or the end comes after the SDK's last read: then the executor looks
             CompletableFuture<CancelTaskResponse> cancel = new CompletableFuture<>();
             Thread.ofVirtual().start(() -> {
                 gate[0].afterRead(after, () -> {
@@ -262,7 +282,7 @@ class CancelRaceTest {
                 });
                 cancel.complete(cancel(sdk, order));
             });
-            reached.await(300, TimeUnit.MILLISECONDS); // or there is no such read; the answer is the same either way
+            assertThat(reached.await(60, TimeUnit.SECONDS)).as("a checkpoint for read " + read).isTrue();
             mayHold.countDown();
 
             assertThat(cancel.get(30, TimeUnit.SECONDS).getError()).as("the end came after read " + read)

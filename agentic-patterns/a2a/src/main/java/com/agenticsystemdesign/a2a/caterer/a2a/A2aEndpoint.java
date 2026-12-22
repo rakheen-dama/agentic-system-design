@@ -18,6 +18,7 @@ import org.a2aproject.sdk.jsonrpc.common.wrappers.A2AResponse;
 import org.a2aproject.sdk.jsonrpc.common.wrappers.CancelTaskRequest;
 import org.a2aproject.sdk.jsonrpc.common.wrappers.GetTaskRequest;
 import org.a2aproject.sdk.jsonrpc.common.wrappers.ListTasksRequest;
+import org.a2aproject.sdk.jsonrpc.common.wrappers.SendMessageRequest;
 import org.a2aproject.sdk.jsonrpc.common.wrappers.SendStreamingMessageRequest;
 import org.a2aproject.sdk.jsonrpc.common.wrappers.SubscribeToTaskRequest;
 import org.a2aproject.sdk.server.ServerCallContext;
@@ -88,11 +89,10 @@ class A2aEndpoint {
             return switch (request) {
                 case SendStreamingMessageRequest r -> SseRelay.relay(sends.stream(r, context), context);
                 case SubscribeToTaskRequest r -> SseRelay.relay(sends.subscribe(r, context), context);
+                case SendMessageRequest r -> json(sends.send(r, context));
                 case GetTaskRequest r -> json(sdk.onGetTask(r, context));
                 case ListTasksRequest r -> json(sdk.onListTasks(r, context));
                 case CancelTaskRequest r -> json(sdk.onCancelTask(r, context));
-                // A plain SendMessage too: the guard is on the streamed send, and a second guard would be a second
-                // place to get it wrong. The card says that we stream; the specification expects both (a known limit).
                 default -> json(new A2AErrorResponse(id, new UnsupportedOperationError()));
             };
         } catch (A2AError e) {

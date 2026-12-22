@@ -513,7 +513,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     doesn't understand. Kitchen: bearer callers plus a staff token for the back office, one message id = one task = one
     booking with the owner recorded before work, and one decision between finish and cancel. Model `qwen3.5:4b` at the
     kitchen only; desk 127.0.0.1:8113 (Host check), kitchen 8114; no infra. Main code 3.2k lines (1.0k skeleton); tests:
-    13 core, 53 hardening, 1 live. Findings worth reusing (2026-12-22, `qwen3.5:4b`, M1 Pro):
+    13 core, 56 hardening, 1 live. Findings worth reusing (2026-12-22, `qwen3.5:4b`, M1 Pro):
     - Live: every demo step as planned; a deadline ended CANCELED with no place held; after a restart the hall said
       UNKNOWN with the task id and sent nothing again; liveTest 4/4 with one task and one place each; 19 model calls,
       $0.00037 shadow in all.

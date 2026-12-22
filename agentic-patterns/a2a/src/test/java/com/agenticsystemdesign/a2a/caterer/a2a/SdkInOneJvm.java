@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import org.a2aproject.sdk.jsonrpc.common.wrappers.SendMessageRequest;
 import org.a2aproject.sdk.jsonrpc.common.wrappers.SendStreamingMessageRequest;
 import org.a2aproject.sdk.jsonrpc.common.wrappers.SendStreamingMessageResponse;
 import org.a2aproject.sdk.server.ServerCallContext;
@@ -75,6 +76,20 @@ public final class SdkInOneJvm implements AutoCloseable {
 
     public Heard stream(String caller, MessageSendParams params) {
         return hear(() -> once.stream(new SendStreamingMessageRequest("1", params), as(caller)));
+    }
+
+    /** What a plain send came to, in the same shape. */
+    public Heard plain(String caller, MessageSendParams params) {
+        Heard heard = new Heard();
+        try {
+            var response = once.send(new SendMessageRequest("1", params), as(caller));
+            heard.add(response.getError() != null ? new SendStreamingMessageResponse("1", response.getError())
+                    : new SendStreamingMessageResponse("1", (Task) response.getResult()));
+        } catch (A2AError e) {
+            heard.add(new SendStreamingMessageResponse("1", e));
+        }
+        heard.onComplete();
+        return heard;
     }
 
     public static Heard hear(Supplier<Flow.Publisher<SendStreamingMessageResponse>> call) {

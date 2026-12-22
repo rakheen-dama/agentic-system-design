@@ -126,7 +126,7 @@ final class A2aPartner implements Partner {
             }
             while (true) {
                 Object next = heard.poll(timeLeft().toNanos(), TimeUnit.NANOSECONDS);
-                if (next == null) {
+                if (next == null || !timeLeft().isPositive()) { // a partner that keeps talking doesn't keep us
                     return new Reply.Lost("no end in time", last);
                 }
                 if (next == END) {

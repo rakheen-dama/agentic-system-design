@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.a2a.desk.partner;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.agenticsystemdesign.a2a.desk.partner.Reply.Failed;
 import com.agenticsystemdesign.a2a.desk.partner.Reply.Finished;
@@ -50,6 +51,7 @@ class PartnerTest {
     private volatile String type;
     private volatile String answer;
     private volatile boolean staysOpen;
+    private volatile boolean flood;
     private volatile CompletableFuture<Boolean> hungUp = new CompletableFuture<>();
     private volatile String authorization;
     private volatile String extensions;
@@ -64,6 +66,7 @@ class PartnerTest {
             extensions = exchange.getRequestHeaders().getFirst("A2A-Extensions");
             String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             Matcher id = ID.matcher(request);
+            String requestId = id.find() ? id.group(1) : "";
             if (answer == null) { // accepts the call and stays silent
                 waitForTheEnd();
                 exchange.close();
@@ -71,11 +74,16 @@ class PartnerTest {
             }
             boolean plain = request.contains("GetTask") || request.contains("CancelTask"); // wants bare JSON
             byte[] body = (plain ? answer.replaceFirst("^data: ", "") : answer)
-                    .replace("$ID", id.find() ? id.group(1) : "").getBytes(StandardCharsets.UTF_8);
+                    .replace("$ID", requestId).getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", type);
             exchange.sendResponseHeaders(status, body.length == 0 ? -1 : 0);
             exchange.getResponseBody().write(body);
             try {
+                byte[] working = ("data: {\"jsonrpc\": \"2.0\", \"id\": \"" + requestId + "\", \"result\": "
+                        + update("t1", "TASK_STATE_WORKING") + "}\n\n").getBytes(StandardCharsets.UTF_8);
+                while (flood) { // a WORKING update after another, as fast as the line takes them
+                    exchange.getResponseBody().write(working);
+                }
                 while (staysOpen) { // a comment line now and then, until nobody is there to read it
                     exchange.getResponseBody().flush();
                     Thread.sleep(20);
@@ -93,6 +101,7 @@ class PartnerTest {
     void stop() {
         testIsOver.countDown();
         staysOpen = false;
+        flood = false;
         server.stop(0);
         threads.shutdownNow();
     }
@@ -212,6 +221,15 @@ class PartnerTest {
         Reply reply = partner(Duration.ofSeconds(30), Duration.ofSeconds(60), false).subscribe("t");
         assertThat(reply).isInstanceOfSatisfying(Lost.class,
                 lost -> assertThat(lost.why()).contains("does not support resubscription"));
+    }
+
+    @Test
+    void aPartnerThatNeverStopsTalkingIsLeftAtTheDeadline() {
+        flood = true;
+        events(task("t1", "TASK_STATE_WORKING"));
+        Reply reply = assertTimeoutPreemptively(Duration.ofSeconds(20),
+                () -> partner(Duration.ofSeconds(1), Duration.ofMillis(500)).send(ORDER));
+        assertThat(reply).isInstanceOfSatisfying(Lost.class, lost -> assertThat(lost.why()).isEqualTo("no end in time"));
     }
 
     @Test

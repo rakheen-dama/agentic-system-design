@@ -79,12 +79,22 @@ class SendOnceTest {
             for (Future<Heard> send : sends) {
                 assertThat(send.get().ended()).last().isEqualTo(TaskState.TASK_STATE_COMPLETED);
             }
+            Heard plain = sdk.plain("wren-street", order);
+            assertThat(plain.ended()).as("a plain send of the same message").containsExactly(TaskState.TASK_STATE_COMPLETED);
+            guarded.add(plain.taskId());
             Heard late = sdk.stream("wren-street", order);
             assertThat(late.ended()).as("after the end: the finished task, as the only event")
                     .containsExactly(TaskState.TASK_STATE_COMPLETED);
             guarded.add(late.taskId());
-            assertThat(guarded).as("eight at once, and a late one").hasSize(1);
+            assertThat(guarded).as("eight at once, a plain one and a late one").hasSize(1);
             assertThat(agent.starts).hasValue(1);
+
+            Heard firstPlain = sdk.plain("wren-street", message("plain-1", "lunch for 12"));
+            assertThat(firstPlain.ended()).as("a plain send opens a task and waits for its end")
+                    .containsExactly(TaskState.TASK_STATE_COMPLETED);
+            assertThat(sdk.plain("wren-street", message("plain-1", "lunch for 12")).taskId())
+                    .as("and the same plain send again is the same task").isEqualTo(firstPlain.taskId());
+            assertThat(agent.starts).hasValue(2);
 
             Heard other = sdk.stream("wren-street", message("order-1", "lunch for 50"));
             assertThat(other.refusal()).as("an id can't smuggle in another order")
@@ -97,7 +107,7 @@ class SendOnceTest {
                     .isInstanceOf(UnsupportedOperationError.class);
             agent.mayFinish.countDown();
             assertThat(running.ended()).last().isEqualTo(TaskState.TASK_STATE_COMPLETED);
-            assertThat(agent.starts).hasValue(2);
+            assertThat(agent.starts).as("plain-1 and order-2, and nothing for the continuation").hasValue(3);
 
             Heard neighbour = sdk.stream("marsh-lane", order);
             neighbour.ended();

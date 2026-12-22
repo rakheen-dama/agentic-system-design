@@ -70,9 +70,7 @@ public class LunchDesk {
                 case Verdict.Met(Offer offer) -> answer(run, Kind.ARRANGED,
                         "%s has arranged your lunch. %s".formatted(partner.name(), menu(offer)), task.id());
                 case Verdict.Unmet(List<String> reasons, String hold) -> answer(run, Kind.NOT_MET,
-                        "%s says it is done, but its offer doesn't meet your order: %s. It holds a place all the same%s."
-                                .formatted(partner.name(), String.join("; ", reasons),
-                                        hold == null ? "" : " (" + hold + ")"), reasons, task.id());
+                        notMet(partner.name(), reasons, hold), reasons, task.id());
             };
             case TASK_STATE_FAILED, TASK_STATE_REJECTED, TASK_STATE_CANCELED -> answer(run, Kind.NOT_ARRANGED,
                     "Your lunch isn't arranged. %s's record says %s%s.".formatted(partner.name(),
@@ -80,6 +78,13 @@ public class LunchDesk {
                             why.isEmpty() ? "" : " (" + why + ")"), task.id());
             default -> unknown(run, partner, task.id(), "a state we don't know");
         };
+    }
+
+    /** @param hold null when the offer couldn't be read: then we don't know whether a place is held */
+    static String notMet(String partner, List<String> reasons, String hold) {
+        return "%s says it is done, but its offer doesn't meet your order: %s. %s".formatted(partner,
+                String.join("; ", reasons), hold == null ? "We couldn't confirm whether it holds a place: please ring them."
+                        : "It holds a place all the same (" + hold + ").");
     }
 
     private static LunchAnswer unknown(Run run, Partner partner, String taskId, String why) {

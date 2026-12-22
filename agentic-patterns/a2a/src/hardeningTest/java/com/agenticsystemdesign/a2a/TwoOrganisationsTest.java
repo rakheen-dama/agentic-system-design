@@ -35,7 +35,7 @@ class TwoOrganisationsTest {
         Path app = Path.of(A2aApplication.class.getResource("A2aApplication.class").toURI()).getParent();
         try (Stream<Path> files = Files.walk(app.resolve(house))) {
             return files.filter(file -> file.toString().endsWith(".class"))
-                    .filter(file -> !file.toString().contains("Test")).toList();
+                    .filter(file -> !file.getFileName().toString().contains("Test")).toList();
         }
     }
 }

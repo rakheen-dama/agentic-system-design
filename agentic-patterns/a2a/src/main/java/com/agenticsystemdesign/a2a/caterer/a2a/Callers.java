@@ -29,8 +29,10 @@ public class Callers {
     /** Empty when the header holds no token that is valid now. */
     Optional<String> identify(String authorization) {
         return tokens.entrySet().stream().filter(e -> holds(authorization, e.getValue())).map(Map.Entry::getKey).findAny()
-                .filter(caller -> !requestsLeft.containsKey(caller)
-                        || requestsLeft.get(caller).getAndDecrement() > 0);
+                .filter(caller -> {
+                    AtomicInteger left = requestsLeft.get(caller); // once: a reset may come in between
+                    return left == null || left.getAndDecrement() > 0;
+                });
     }
 
     /** The kitchen's own people are no caller, and a caller is none of them: 403 for a caller, 401 for anybody else. */
