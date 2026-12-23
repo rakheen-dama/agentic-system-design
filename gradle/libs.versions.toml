@@ -60,6 +60,10 @@ mcp = "2.2.1"
 # and jakarta.inject API jars, and no Jackson. Those annotations are why its DefaultRequestHandler must not be a Spring
 # bean: Spring would honour its @Inject fields and the context wouldn't start.
 a2a = "1.6.0.Final"
+# jgit: code-review-bot reads pinned commits straight from git's object store (not a model-access library).
+# Checked 2026-12-23: 8.0.0.202612020050-r (2026-12-09) is the latest org.eclipse.jgit on Maven Central. Its pom brings
+# JavaEWAH, slf4j-api and commons-codec, no Spring, so a Boot upgrade can't break it.
+jgit = "8.0.0.202612020050-r"
 
 [libraries]
 anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic-java" }
@@ -68,6 +72,7 @@ temporal-testing = { module = "io.temporal:temporal-testing", version.ref = "tem
 java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
 langchain4j-embeddings-bge-small = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15", version.ref = "langchain4j-in-process" }
 langchain4j-onnx-scoring = { module = "dev.langchain4j:langchain4j-onnx-scoring", version.ref = "langchain4j-in-process" }
+jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 mcp = { module = "io.modelcontextprotocol.sdk:mcp", version.ref = "mcp" }
 a2a-server-common = { module = "org.a2aproject.sdk:a2a-java-sdk-server-common", version.ref = "a2a" }

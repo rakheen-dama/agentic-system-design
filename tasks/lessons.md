@@ -141,3 +141,18 @@ hit the 2-minute turn limit and were handed off, and the step looked like a mode
 - While a live run (demo, liveTest, eval suite) is running, start no Gradle build, test run or container work on the
   same machine. Do review fixes and docs that need no build, or wait.
 - Before blaming the model for a timeout, compare its per-call latency with an uncontended run of the same step.
+
+## Know who pays before a run, and don't state billing from one command (2026-12-23)
+
+**What happened:** building code-review-bot, I queued a paid live test without saying whose account it would bill. Asked,
+I ran a sign-in check in a child process that had an API key in its environment, and reported its answer as if it
+described the whole session. It didn't.
+
+**Rule:**
+- Only the application under test gets an API key, passed to that one command; every other command runs without it
+  (`env -u ANTHROPIC_API_KEY`).
+- Before the first paid run of a session, say what it uses, its cap and the estimate; afterwards, what it cost.
+- A check run in a child process describes the child. Say what the evidence shows and what it can't.
+- Give commands that start containers a time limit, so that a hang shows in minutes.
+- A paid run saves its results as it goes, and gets a time limit well above its expected length: on 2026-12-23 a tight
+  limit cut two benchmark runs off seconds before their reports, and $0.84 of calls gave no scores.

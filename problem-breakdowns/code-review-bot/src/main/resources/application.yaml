@@ -1,0 +1,97 @@
+server:
+  address: 127.0.0.1            # loopback only: the demo endpoints push commits and break things
+  port: 8117                    # this repo: 8081-8099, 8110-8116; sibling repo: 8080, 8083, 8084, 8090, 8100, 8180
+
+spring:
+  application:
+    name: code-review-bot
+  threads:
+    virtual:
+      enabled: true
+  docker:
+    compose:
+      file: compose.yaml        # this module's own compose project (asd-code-review-bot)
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:25441/reviews
+    username: reviews
+    password: reviews
+  flyway:
+    locations: classpath:db/migration
+
+agent:
+  temporal:
+    target: 127.0.0.1:27239
+    namespace: default
+    workers-enabled: true
+    startup-timeout: 2m
+
+  # Which model plays each role. This module reads AGENT_MODEL_PROFILE and ignores AGENT_MODEL_PROVIDER. A profile that
+  # sends a role to Anthropic needs a credential: without one the app refuses to start. Nothing falls back silently.
+  model:
+    profile: ${AGENT_MODEL_PROFILE:mixed}
+    profiles:
+      # A cheap model finds, a different and stronger one tries to disprove: only what survives is posted.
+      mixed:
+        reviewer: { provider: anthropic, model: claude-haiku-5-5, think: true, effort: medium,
+                    context-window: 32768, reply-tokens: 3072 }
+        verifier: { provider: anthropic, model: claude-sonnet-5-6, think: true, effort: medium,
+                    context-window: 32768, reply-tokens: 4096 }   # its thinking can't be turned off
+      # Free, but the verifier shares the reviewer's blind spots (one local model at a time, CLAUDE.md "Memory").
+      all-local:
+        reviewer: { provider: ollama, model: "qwen3.5:4b", think: false }
+        verifier: { provider: ollama, model: "qwen3.5:4b", think: false }
+      scripted:                 # tests and CI: never a real model
+        reviewer: { provider: scripted, model: scripted }
+        verifier: { provider: scripted, model: scripted }
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  connect-timeout: 5s
+  response-timeout: 3m
+  retry:                        # in the gateway, for calls that failed before the model ran (429, 5xx, refused)
+    max-attempts: 3
+    base-delay: 500ms
+    max-delay: 8s
+  # US dollars per million tokens (platform.claude.com pricing page, read 2026-12-23).
+  pricing:
+    claude-haiku-5-5:  { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125, note: prompts up to 100K tokens }
+    claude-sonnet-5-6: { input: 2.00, output: 10.00, cache-read: 0.10, cache-write: 2.50, note: list price }
+    "[qwen3.5:4b]":    { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125, note: shadow price (Claude Haiku 5.5); local tokens are free }
+    scripted:          { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125, note: shadow price (Claude Haiku 5.5) }
+
+  limits:
+    budget-usd: ${AGENT_BUDGET_USD:0.50}   # laptop stand-in for the lesson's $3 cap
+    verification-share: 0.8     # the verifier's model costs 20x the reviewer's
+    soft-time: 5m
+    hard-time: 10m              # the lesson's longest review
+    max-reviewer-calls: 20
+    max-verifier-calls: 30      # every finding's verifier together
+    max-verifier-steps: 8       # one finding's verifier
+    max-findings: 5
+    repair-limit: 3
+
+  context:                      # a profile's role entry may override the window and the reply
+    context-window: 16384
+    result-tokens: 1200
+    reply-tokens: 1024
+
+  github:
+    webhook-secret: ${GITHUB_WEBHOOK_SECRET:}   # blank: a random key per start. Never logged, never committed
+    bot-login: review-bot
+    repositories: ${AGENT_REPOSITORIES:build/repositories}   # bare git repositories, made from the fixtures
+
+  sandbox:
+    image: eclipse-temurin:25-jdk-alpine
+    time-limit: 60s
+    worker-enabled: true
+
+  evals:
+    max-run-usd: 5.00           # no benchmark run may ask for more
+    parallel: ${AGENT_EVAL_PARALLEL:4}
+
+  # A version that also reviews every request, keeping its findings to itself: compare them at GET /shadow.
+  shadow-version: ${AGENT_SHADOW_VERSION:}
+
+logging:
+  level:
+    llm.calls: INFO
+    io.temporal: WARN

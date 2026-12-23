@@ -400,6 +400,32 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     Each demo incident needs its own realm, or incidents overlay each other's signals and changes.
   - Claude's signed thinking blocks aren't kept in turns, so the Anthropic adapter turns thinking off after a tool
     loop's first call.
+- `problem-breakdowns/code-review-bot`: Marrow Lane Allotments (fictional); a mention on a pull request becomes one posted
+  review, through 13 components: HMAC webhook intake (delivery id = PK, row before 202, a sweep starts reviews without a
+  workflow), a Temporal workflow per review with one way out (FINDINGS / NO_BUGS / INCOMPLETE / SUPERSEDED), a snapshot read
+  from git objects by commit (JGit 8, no checkout), a code graph from `javac`'s Tree API (base layer shared and insert-only,
+  an overlay per PR = a full index of its head), five read-only tools with no repo or commit argument, a gateway with two
+  pots (REVIEW / VERIFICATION), a finding gate (changed line, cites only `shown_code`), a verifier per finding in a clean
+  context, a base/head experiment on queue `sandbox` (`reproduced` is a generated column), a publisher (one create-review
+  call, marker read back, retried for a day; FK to a SUPPORTED verdict), a benchmark of 12 PRs whose answers are proved by
+  running them, shadow reviews, feedback and audits (a second person approves a case). Profiles by `AGENT_MODEL_PROFILE`:
+  `mixed` (Claude Haiku 5.5 reviews, Sonnet 5.6 verifies), `all-local`, `scripted`. App on 127.0.0.1:8117; compose project
+  `asd-code-review-bot` (Postgres 18.7 on 127.0.0.1:25441, Temporal dev server gRPC 27239, UI 28239). Tests: 23 core, 64
+  hardening, 2 live. Main code 6.5k lines. Findings worth reusing:
+  - Sonnet 5.6 can't turn thinking off (400) and wants its signed thinking back: store Claude's assistant turn as it came
+    (`Message.Replay`, `BetaContentBlock.toParam()`) and keep prompt and tools the same on every step. The older modules'
+    adapters send `disabled` inside a tool loop and would fail on it.
+  - `javac` resolves a few files against in-memory sources for the rest and survives code that doesn't compile. It wraps
+    file objects (identify them by URI) and calls a record's implicit accessor EXPLICIT (tell it by its missing tree).
+  - Benchmark 2026-12-23 (M1 Pro): `mixed` found 24/24 known bugs, 24/26 findings right, 10/12 clean changes left alone, $0.013 and 12-14 s a
+    review. The verifier removed nothing and the graph changed nothing measurable: the set is too easy and the repo too
+    small to show either. The 4B found 0/8 and mostly says "no bugs".
+  - Prove a benchmark's answers by running them (a check that passes on base and fails on head only for a bug).
+  - Escaping model text for Markdown: entities, the backslash included; its own backslash undoes backslash escapes.
+  - A paid run saves results as it goes: a tight time limit cost $0.84 of calls with no scores.
+  - `String.lines()` splits at a lone `\r`, git and GitHub don't; a file name can hold a line break and `@mentions`: treat
+    paths as untrusted text, and count lines by `\n` only.
+  - A verifier says whether a claim is true, not whether it is worth posting (it backed 5 of 5 true but useless ones).
 - `agentic-patterns/` (being built by agents; process, ports and size budget in `tasks/patterns/PROCESS.md`). Each module
   copies a small skeleton (gateway, `Run` with budget and step cap, trace; under 1,000 lines) and leaves out the
   `anthropic` adapter unless its lesson needs it.
@@ -566,5 +592,4 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       success reports; with it the right meal 5/5, each shown by a fresh page; 25 calls, p50 1.3 s, $0.0010 shadow. The
       model chose a wrong row in 2 of 8 fresh wordings at review: the guard presses what was chosen, the card is the check.
     - The list cost ~715 tokens against ~1,315 for a marked screenshot, with the same choices.
-- Next: `problem-breakdowns/code-review-bot` (sandboxed verification, code navigation), the last problem breakdown in
-  the layout.
+- Next: nothing planned in the layout; follow-ups are in `tasks/todo.md`.
