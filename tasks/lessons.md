@@ -156,3 +156,13 @@ described the whole session. It didn't.
 - Give commands that start containers a time limit, so that a hang shows in minutes.
 - A paid run saves its results as it goes, and gets a time limit well above its expected length: on 2026-12-23 a tight
   limit cut two benchmark runs off seconds before their reports, and $0.84 of calls gave no scores.
+
+## A migration is only tested when an old database meets the new code (2026-12-23)
+
+**What happened:** I added a column to personal-assistant's per-user databases and told the user that Flyway would bring it
+to existing users. It ran only when a user's database was created. Every test starts from a new database, so all of them
+passed; CodeRabbit found it.
+
+**Rule:**
+- Before relying on a migration, find where it runs and for which databases. "Flyway is set up" isn't an answer.
+- With a schema change, test a database from the previous version: put it back to that state, reopen it, and check.

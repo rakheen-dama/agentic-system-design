@@ -23,4 +23,14 @@ class ThinkingKeptHardeningTest extends AssistantTestSupport {
         store.append("think-1", run, Message.assistant("Looking.", List.of()).withReplay(replay), "model-1");
         assertThat(store.history("think-1")).extracting(m -> m.message().replay()).containsExactly(null, replay);
     }
+
+    @Test
+    void aHistoryThatIsCutToFitGoesWithoutItsThinking() {
+        var replay = new Message.Replay("anthropic", "[]", "prefix", 500);
+        List<Message> history = List.of(Message.user("Book a table."),
+                Message.assistant("Looking.").withReplay(replay), Message.assistant("Found two.").withReplay(replay));
+
+        assertThat(ContextAssembler.window(history, 2_000)).isEqualTo(history);
+        assertThat(ContextAssembler.window(history, 200)).hasSize(3).allMatch(m -> m.replay() == null);
+    }
 }

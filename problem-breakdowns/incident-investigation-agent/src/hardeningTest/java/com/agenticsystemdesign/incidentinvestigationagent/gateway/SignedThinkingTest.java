@@ -46,6 +46,15 @@ class SignedThinkingTest {
         assertThat(body(talk).at("/thinking/type").asText()).isEqualTo("adaptive");
     }
 
+    @Test
+    void thinkingThatIsLeftOutTakesNoRoomInTheEstimate() {
+        List<Message> talk = start("Be brief.");
+        step(talk, 1);
+        int with = TokenEstimator.estimate(request(talk), 4);
+        talk.set(0, Message.system("Be short."));   // as long as before
+        assertThat(TokenEstimator.estimate(request(talk), 4)).isEqualTo(with - 10);
+    }
+
     private static List<Message> start(String system) {
         return new ArrayList<>(List.of(Message.system(system), Message.user("Check the stock.")));
     }

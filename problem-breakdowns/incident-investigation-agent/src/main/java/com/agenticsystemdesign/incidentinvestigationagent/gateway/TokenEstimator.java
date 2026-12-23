@@ -72,7 +72,7 @@ public final class TokenEstimator {
     /** A request's input: its messages, and its tool definitions (rendered as JSON: name, description, schema). */
     public static int estimate(ModelRequest request, double lettersPerToken) {
         int total = 0;
-        for (Message m : request.messages()) {
+        for (Message m : SignedThinking.of(request).messages()) {     // thinking that no longer fits isn't sent
             total += estimate(m, lettersPerToken);
         }
         for (ToolDefinition t : request.tools()) {

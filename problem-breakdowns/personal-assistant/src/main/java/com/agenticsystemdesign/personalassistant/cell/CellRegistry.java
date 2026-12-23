@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -113,8 +114,18 @@ public class CellRegistry implements DisposableBean {
         return superuser;
     }
 
+    /** Brings a user's database up to the schema this version of the app needs. Does nothing if it already is. */
+    void migrate(String database, String role, String password) {
+        Flyway.configure()
+                .dataSource(url(database), role, password)
+                .locations("classpath:db/user")
+                .load()
+                .migrate();
+    }
+
     private Cell open(String userId) {
         Credentials c = credentials(userId);
+        migrate(c.dbName(), c.role(), c.password());   // the cell may be older than this version of the app
         var config = new HikariConfig();
         config.setJdbcUrl(url(c.dbName()));
         config.setUsername(c.role());

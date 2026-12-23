@@ -39,7 +39,8 @@ public class ModelGateway {
     }
 
     public ModelResponse complete(ModelRequest request) {
-        int estimatedInput = estimateTokens(request.messages(), request.tools());
+        // as it will be sent: thinking that no longer fits is left out, so it takes no room
+        int estimatedInput = estimateTokens(SignedThinking.of(request).messages(), request.tools());
         if (estimatedInput + request.maxOutputTokens() > adapter.contextWindow()) {
             throw new ContextOverflowException(request.purpose(), estimatedInput, request.maxOutputTokens(),
                     adapter.contextWindow());

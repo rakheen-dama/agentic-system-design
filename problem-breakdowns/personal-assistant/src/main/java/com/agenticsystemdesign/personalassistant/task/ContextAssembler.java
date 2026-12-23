@@ -84,8 +84,15 @@ public final class ContextAssembler {
         return out.toString().strip();
     }
 
-    /** The first message, then the newest blocks that fit; a block is a message with the tool results after it. */
-    static List<Message> window(List<Message> history, int historyTokens) {
+    /**
+     * The first message, then the newest blocks that fit; a block is a message with the tool results after it. A history
+     * that has to be cut goes without Claude's thinking: it was written after messages that are no longer there.
+     */
+    static List<Message> window(List<Message> whole, int historyTokens) {
+        if (tokens(whole) <= historyTokens) {
+            return whole;
+        }
+        List<Message> history = whole.stream().map(m -> m.withReplay(null)).toList();
         List<List<Message>> blocks = new ArrayList<>();
         for (Message m : history) {
             if (m.role() == Message.Role.TOOL && !blocks.isEmpty()) {
