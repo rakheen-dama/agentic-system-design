@@ -1,0 +1,14 @@
+# The pull requests of marrow-lane/allotments. Each one's files are in prs/<branch>, laid over base/.
+# What is wrong with them, if anything, is in evals/cases.yaml, which only the grader reads.
+- { number: 1, branch: season-last-day, title: "Season ends on its last day", author: priya }
+- { number: 2, branch: tariff-rounding, title: "Use Math.round in the area tariff", author: tomas }
+- { number: 3, branch: live-plot-list, title: "Don't copy the plot list on every call", author: priya }
+- { number: 4, branch: add-once, title: "Add each member once", author: tomas }
+- { number: 5, branch: calendar-stream, title: "Count open days with a stream", author: priya }
+- { number: 6, branch: arrears-stream, title: "Tidy the arrears loop", author: tomas }
+- { number: 7, branch: position-from-zero, title: "Queue position for the web page", author: priya }
+- { number: 8, branch: simpler-rent, title: "Simplify the rent sum", author: tomas }
+- { number: 9, branch: find-or-fail, title: "PlotRegister.find never returns null", author: priya }
+- { number: 10, branch: newest-on-top, title: "Show the newest member on top", author: tomas }
+- { number: 11, branch: optional-member, title: "MemberRegister.find returns Optional", author: priya }
+- { number: 12, branch: receipt-label, title: "Name the receipt label", author: tomas }

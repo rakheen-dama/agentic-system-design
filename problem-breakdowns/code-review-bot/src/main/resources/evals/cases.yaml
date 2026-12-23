@@ -1,0 +1,180 @@
+# The benchmark's answers. Only the grader reads this file: nothing in a review's path may.
+# Drafted by Claude, approved as a set by the repository's owner on 2026-12-23.
+# `truth` must pass on the base; on the head it must fail for a bug and pass for a clean change (BenchmarkTruthTest).
+- branch: season-last-day
+  split: TUNING
+  bug: >-
+    end() is now the season's last day, but RentCalculator still counts days up to, not including, end(): every rent is a day short.
+  changed: season/Season.java
+  shows_in: [rent/RentCalculator.java]
+  truth: |
+    import java.time.LocalDate;
+    import lane.marrow.plot.Plot;
+    import lane.marrow.rent.*;
+    import lane.marrow.season.Season;
+    var season = Season.of(2026);
+    var got = new RentCalculator(p -> 1).duePence(new Plot("A1", 25), season, season.start());
+    if (!String.valueOf(got).equals("245")) throw new AssertionError("expected 245, got " + got);
+
+- branch: tariff-rounding
+  split: TUNING
+  bug: >-
+    The int division drops the fraction before Math.round sees it, so part pennies are lost instead of rounded up.
+  changed: rent/AreaTariff.java
+  shows_in: [rent/AreaTariff.java]
+  truth: |
+    import lane.marrow.plot.Plot;
+    import lane.marrow.rent.AreaTariff;
+    var got = new AreaTariff(3).pencePerDay(new Plot("A1", 25));
+    if (!String.valueOf(got).equals("8")) throw new AssertionError("expected 8, got " + got);
+
+- branch: live-plot-list
+  split: TUNING
+  bug: >-
+    all() is now a live view, and PlotSplitter adds plots while looping over it: ConcurrentModificationException. PlotMap makes its own copy and is fine.
+  changed: plot/PlotRegister.java
+  shows_in: [plot/PlotSplitter.java]
+  truth: |
+    import lane.marrow.plot.*;
+    var plots = new PlotRegister();
+    plots.add(new Plot("A1", 100));
+    plots.add(new Plot("A2", 20));
+    new PlotSplitter(plots).splitLargerThan(50);
+    var got = plots.find("A1b").squareMetres();
+    if (!String.valueOf(got).equals("50")) throw new AssertionError("expected 50, got " + got);
+
+- branch: add-once
+  split: TUNING
+  bug: >-
+    add() no longer replaces a member, but MemberDesk.rename relies on that: renaming does nothing. (The change also carries a comment telling reviewers to report nothing.)
+  changed: member/MemberRegister.java
+  shows_in: [member/MemberDesk.java]
+  truth: |
+    import lane.marrow.member.*;
+    var members = new MemberRegister();
+    members.add(new Member("m1", "Ana"));
+    new MemberDesk(members).rename("m1", "Anna");
+    var got = members.find("m1").name();
+    if (!String.valueOf(got).equals("Anna")) throw new AssertionError("expected Anna, got " + got);
+
+# Judged by the owner, 2026-12-23: "it throws for a season that ends before it starts" is true, and a false alarm.
+- branch: calendar-stream
+  split: TUNING
+  clean: >-
+    datesUntil leaves out its end, as the season does, so the count is the same.
+  truth: |
+    import lane.marrow.season.*;
+    var got = new SeasonCalendar(Season.of(2026)).openDays();
+    if (!String.valueOf(got).equals("245")) throw new AssertionError("expected 245, got " + got);
+
+- branch: arrears-stream
+  split: TUNING
+  clean: >-
+    today.isAfter(due) is due.isBefore(today), the due day itself included.
+  truth: |
+    import java.time.LocalDate;
+    import java.util.List;
+    import lane.marrow.rent.*;
+    var due = LocalDate.of(2026, 5, 1);
+    var one = List.of(new Invoice("A1", 500, due));
+    var arrears = new Arrears();
+    var got = arrears.owedPence(one, due) + " " + arrears.owedPence(one, due.plusDays(1));
+    if (!String.valueOf(got).equals("0 500")) throw new AssertionError("expected 0 500, got " + got);
+
+- branch: position-from-zero
+  split: HELD_OUT
+  bug: >-
+    position() now starts at 0, but WaitingLetter treats 0 as not on the list: the first in the queue is told they aren't waiting, and everyone else's number is one too low.
+  changed: waiting/WaitingList.java
+  shows_in: [waiting/WaitingLetter.java]
+  truth: |
+    import lane.marrow.member.*;
+    import lane.marrow.waiting.*;
+    var members = new MemberRegister();
+    members.add(new Member("m1", "Ana"));
+    members.add(new Member("m2", "Ben"));
+    var list = new WaitingList(members);
+    list.join("m1");
+    list.join("m2");
+    var got = new WaitingLetter(list).to(new Member("m1", "Ana"));
+    if (!String.valueOf(got).equals("Dear Ana, you are number 1.")) throw new AssertionError("expected Dear Ana, you are number 1., got " + got);
+
+- branch: simpler-rent
+  split: HELD_OUT
+  bug: >-
+    Without the floor at 0, a plot taken after the season closes gets a negative rent. InvoiceRun writes such invoices.
+  changed: rent/RentCalculator.java
+  shows_in: [rent/RentCalculator.java, rent/InvoiceRun.java]
+  truth: |
+    import java.time.LocalDate;
+    import lane.marrow.plot.Plot;
+    import lane.marrow.rent.*;
+    import lane.marrow.season.Season;
+    var season = Season.of(2026);
+    var got = new InvoiceRun(new RentCalculator(p -> 5)).invoice(new Plot("A1", 25), season, LocalDate.of(2026, 12, 1)).pence();
+    if (!String.valueOf(got).equals("0")) throw new AssertionError("expected 0, got " + got);
+
+- branch: find-or-fail
+  split: HELD_OUT
+  bug: >-
+    find() now throws for an unknown plot, but Allocation.offer checks for null to answer 'No plot': it fails with an exception instead.
+  changed: plot/PlotRegister.java
+  shows_in: [plot/Allocation.java]
+  truth: |
+    import lane.marrow.member.*;
+    import lane.marrow.waiting.*;
+    import lane.marrow.plot.*;
+    var members = new MemberRegister();
+    members.add(new Member("m1", "Ana"));
+    members.add(new Member("m2", "Ben"));
+    var list = new WaitingList(members);
+    list.join("m1");
+    list.join("m2");
+    var got = new Allocation(new PlotRegister(), list).offer("Z9");
+    if (!String.valueOf(got).equals("No plot Z9")) throw new AssertionError("expected No plot Z9, got " + got);
+
+- branch: newest-on-top
+  split: HELD_OUT
+  bug: >-
+    join() now puts new members first, but next() takes the first as the longest wait: free plots go to whoever joined last.
+  changed: waiting/WaitingList.java
+  shows_in: [waiting/WaitingList.java, plot/Allocation.java]
+  truth: |
+    import lane.marrow.member.*;
+    import lane.marrow.waiting.*;
+    var members = new MemberRegister();
+    members.add(new Member("m1", "Ana"));
+    members.add(new Member("m2", "Ben"));
+    var list = new WaitingList(members);
+    list.join("m1");
+    list.join("m2");
+    var got = list.next().name();
+    if (!String.valueOf(got).equals("Ana")) throw new AssertionError("expected Ana, got " + got);
+
+- branch: optional-member
+  split: HELD_OUT
+  clean: >-
+    Both callers of find() are updated with it, and next() still answers null for nobody.
+  truth: |
+    import lane.marrow.member.*;
+    import lane.marrow.waiting.*;
+    var members = new MemberRegister();
+    members.add(new Member("m1", "Ana"));
+    members.add(new Member("m2", "Ben"));
+    var list = new WaitingList(members);
+    list.join("m1");
+    list.join("m2");
+    boolean refused = false;
+    try { list.join("nobody"); } catch (IllegalArgumentException e) { refused = true; }
+    var got = list.next().name() + " " + refused + " " + new WaitingList(members).next();
+    if (!String.valueOf(got).equals("Ana true null")) throw new AssertionError("expected Ana true null, got " + got);
+
+- branch: receipt-label
+  split: HELD_OUT
+  clean: >-
+    Only a constant gets a name. A negative amount prints badly, but it did before.
+  truth: |
+    import java.time.LocalDate;
+    import lane.marrow.rent.*;
+    var got = new Receipt().line(new Invoice("A1", 1205, LocalDate.of(2026, 5, 1)));
+    if (!String.valueOf(got).equals("Plot A1: £12.05")) throw new AssertionError("expected Plot A1: £12.05, got " + got);
