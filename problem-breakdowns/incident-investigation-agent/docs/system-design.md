@@ -700,8 +700,8 @@ bookkeeping, not more memory. Trimming the tool block took the lead's 12 definit
 Details are in the [README](../README.md#models-per-role) and the
 [lead loop deep dive](deep-dives/lead-loop-context-and-subagents.md).
 
-Turns don't keep Claude's signed thinking blocks, so on Anthropic only a loop's first call thinks; the calls that
-continue a tool loop run with thinking off (a [known limit](../README.md#known-limits)).
+On Anthropic, each turn keeps Claude's signed thinking, which goes back with it while everything before it is unchanged;
+after a compaction, the thinking written since the masked result is left out (a [known limit](../README.md#known-limits)).
 
 ### Budgets and cost
 

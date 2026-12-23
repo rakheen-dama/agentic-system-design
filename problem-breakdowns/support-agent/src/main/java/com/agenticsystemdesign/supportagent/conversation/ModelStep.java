@@ -87,7 +87,7 @@ class ModelStep {
                 requests.add(writer.draft(r.caseId(), EventType.TOOL_REQUEST, "agent",
                         "t%d/s%d/call/%s".formatted(r.turn(), r.step(), id),
                         "turn", r.turn(), "step", r.step(), "call_id", id, "tool", call.name(), "arguments", raw,
-                        "text", response.content()));
+                        "text", response.content(), "replay", i > 0 || response.replay() == null ? "" : response.replay().text()));
                 calls.add(new RequestedCall(id, call.name(), raw, ToolGate.parse(raw) != null));
             }
             live.deltaReset(r.caseId(), r.turn()); // text written beside tool calls isn't the reply

@@ -5,6 +5,7 @@ import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelResponse.
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
+import com.anthropic.core.ObjectMappers;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.helpers.BetaMessageAccumulator;
@@ -24,6 +25,8 @@ import com.anthropic.models.beta.messages.BetaTool;
 import com.anthropic.models.beta.messages.BetaToolResultBlockParam;
 import com.anthropic.models.beta.messages.BetaToolUseBlockParam;
 import com.anthropic.models.beta.messages.MessageCreateParams;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -83,7 +86,7 @@ public class AnthropicModel implements ModelAdapter {
         } catch (AnthropicIoException e) {
             throw ModelException.network("Anthropic API not reachable: " + e.getMessage(), e);
         }
-        return parse(message, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+        return parse(request, message, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
     }
 
     MessageCreateParams.Builder params(ModelRequest request, CallOptions options) {
@@ -96,7 +99,7 @@ public class AnthropicModel implements ModelAdapter {
         List<BetaMessageParam> messages = new ArrayList<>();
         String role = null;
         List<BetaContentBlockParam> blocks = new ArrayList<>();
-        for (Message m : request.messages()) {
+        for (Message m : SignedThinking.of(request).messages()) {
             if (m.kind() == Message.Kind.SYSTEM && messages.isEmpty() && blocks.isEmpty()) {
                 system.add(BetaTextBlockParam.builder().text(m.content()).build());
                 continue;
@@ -123,13 +126,7 @@ public class AnthropicModel implements ModelAdapter {
         for (ToolDefinition t : request.tools()) {
             b.addTool(tool(t));
         }
-        // Thinking blocks are signed, and Claude expects the last assistant turn's blocks back while a tool loop
-        // continues. The harness keeps no provider state in its turns, so a call that continues a tool loop (the last
-        // assistant message asked for tools) runs without thinking rather than replay it unsigned.
-        Message lastAssistant = request.messages().stream().filter(m -> m.kind() == Message.Kind.ASSISTANT)
-                .reduce((a, x) -> x).orElse(null);
-        boolean continuesToolLoop = lastAssistant != null && lastAssistant.hasToolCalls();
-        if (options.think() && !continuesToolLoop) {
+        if (options.think()) {
             b.thinking(BetaThinkingConfigAdaptive.builder().build());
         } else {
             b.thinking(BetaThinkingConfigDisabled.builder().build()); // accepted at effort high or below
@@ -153,8 +150,28 @@ public class AnthropicModel implements ModelAdapter {
         return b;
     }
 
+    /** A turn's blocks in Claude's own form: thinking with its signature, text and tool calls, in their order. */
+    static String storable(List<BetaContentBlock> blocks) {
+        try {
+            return ObjectMappers.jsonMapper().writeValueAsString(blocks.stream().map(BetaContentBlock::toParam).toList());
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Claude's turn can't be stored", e);
+        }
+    }
+
+    private static List<BetaContentBlockParam> stored(String blocks) {
+        try {
+            return ObjectMappers.jsonMapper().readValue(blocks, new TypeReference<>() { });
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("a stored turn can't be read", e);
+        }
+    }
+
     private List<BetaContentBlockParam> blocks(Message m) {
         List<BetaContentBlockParam> out = new ArrayList<>();
+        if (m.replay() != null && m.replay().provider().equals(provider())) {
+            return stored(m.replay().content());
+        }
         if (m.kind() == Message.Kind.TOOL) {
             out.add(BetaContentBlockParam.ofToolResult(BetaToolResultBlockParam.builder()
                     .toolUseId(m.toolCallId()).content(m.content()).build()));
@@ -194,7 +211,7 @@ public class AnthropicModel implements ModelAdapter {
         return BetaTool.builder().name(t.name()).description(t.description()).inputSchema(input.build()).build();
     }
 
-    private ModelResponse parse(BetaMessage message, long latencyMs) {
+    private ModelResponse parse(ModelRequest request, BetaMessage message, long latencyMs) {
         StringBuilder content = new StringBuilder();
         StringBuilder reasoning = new StringBuilder();
         List<ToolCall> calls = new ArrayList<>();
@@ -226,7 +243,9 @@ public class AnthropicModel implements ModelAdapter {
         boolean hitLength = stop.map(BetaStopReason.MAX_TOKENS::equals).orElse(false);
         FinishReason finish = FinishReason.of(hitLength, !calls.isEmpty(), content.toString(), reasoning.toString());
         return new ModelResponse("anthropic", model, content.toString(), reasoning.toString(), calls, finish,
-                new Usage(input, output, cacheRead, cacheWrite, reasoningTokens), latencyMs, 0);
+                new Usage(input, output, cacheRead, cacheWrite, reasoningTokens), latencyMs, 0,
+                new Message.Replay(provider(), storable(message.content()), SignedThinking.of(request).prefix(),
+                        reasoningTokens));
     }
 
     /**

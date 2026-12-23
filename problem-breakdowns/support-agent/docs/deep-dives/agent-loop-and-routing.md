@@ -223,9 +223,9 @@ sequenceDiagram
   each visible text piece to the sink as it arrives; thinking is collected separately, counted as reasoning tokens,
   and never streamed or saved. When Ollama's parser fails on the model's tool call (`XML syntax error ...`, seen with
   qwen3.5), the adapter raises a malformed-tool-call error instead of a server error. On Claude
-  ([`AnthropicModel`](../../src/main/java/com/agenticsystemdesign/supportagent/gateway/AnthropicModel.java)), a call that
-  continues a tool loop (the last assistant message asked for tools) runs without thinking, because Claude expects
-  its signed thinking blocks back and the case log doesn't keep them.
+  ([`AnthropicModel`](../../src/main/java/com/agenticsystemdesign/supportagent/gateway/AnthropicModel.java)), a step's
+  signed thinking is kept with its tool requests (internal events, never shown to a customer) and goes back only while
+  everything before it is unchanged; Claude refuses it otherwise.
 - **Trace.** Every attempt that returns, or fails with a provider error, writes a `model_calls` row (ok or failed)
   and a log line with tokens, cost and timings, never the prompt. A call refused by the window check or the budget
   was never sent and writes no row.

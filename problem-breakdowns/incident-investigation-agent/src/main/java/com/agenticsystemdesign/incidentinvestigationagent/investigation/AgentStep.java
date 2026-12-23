@@ -113,7 +113,7 @@ public class AgentStep {
             throw e;
         }
         records.appendOnce(inv, r.author(), key, List.of(new Turn(0, Message.Kind.ASSISTANT, null, reply.content(),
-                reply.toolCalls(), null, null, null, null)));
+                reply.toolCalls(), null, null, null, null, reply.replay())));
         return decision(inv, reply.content(), reply.toolCalls());
     }
 

@@ -7,7 +7,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
-import org.flywaydb.core.Flyway;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -64,11 +63,7 @@ public class CellProvisioner {
             control.sql("create database " + db + " owner " + role).update();
             control.sql("revoke all on database " + db + " from public").update();
             createExtensions(db);
-            Flyway.configure()
-                    .dataSource(registry.url(db), role, password)
-                    .locations("classpath:db/user")
-                    .load()
-                    .migrate();
+            registry.migrate(db, role, password);
             control.sql("insert into cells (user_id, db_name, db_role, db_password) values (:u, :d, :r, :p)")
                     .param("u", userId).param("d", db).param("r", role).param("p", password).update();
         }

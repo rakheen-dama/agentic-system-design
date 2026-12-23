@@ -404,8 +404,10 @@ rest.
   days"); the evals module's LLM judge is the tool for that.
 - REVIEW has no console action yet: an action in REVIEW blocks its item until someone resolves it in the database
   (production: a reviewer tool that records what commerce says).
-- On Claude, a call that continues a tool loop runs without thinking: the harness keeps no signed thinking blocks in
-  the case log to send back (Ollama has no such requirement).
+- On Claude, a step's signed thinking is kept in the case log and goes back only while everything before it is unchanged
+  ([`SignedThinking`](src/main/java/com/agenticsystemdesign/supportagent/gateway/SignedThinking.java)). The live status at
+  the end of the prompt moves with every step, so here most of it is left out: Claude thinks on every step of the strong
+  route, but without its earlier thinking.
 - Policy gaps are handed to a person but not grouped or routed to policy authors (the lesson's staff-level
   extension).
 

@@ -41,7 +41,7 @@ public class InvestigationRecords {
                            List<Integer> evidence, List<String> unresolved) { }
 
     private record Body(String key, String content, List<ToolCall> toolCalls, String toolCallId, String toolName,
-                        List<Integer> evidence, Integer maskThrough) { }
+                        List<Integer> evidence, Integer maskThrough, Message.Replay replay) { }
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -74,7 +74,7 @@ public class InvestigationRecords {
                 .query((rs, n) -> {
                     Body b = json.readValue(rs.getString(3), Body.class);
                     return new Turn(rs.getInt(1), Message.Kind.valueOf(rs.getString(2)), b.key(), b.content(),
-                            b.toolCalls(), b.toolCallId(), b.toolName(), b.evidence(), b.maskThrough());
+                            b.toolCalls(), b.toolCallId(), b.toolName(), b.evidence(), b.maskThrough(), b.replay());
                 }).list();
     }
 
@@ -90,7 +90,7 @@ public class InvestigationRecords {
             }
             for (Turn t : turns) {
                 Body b = new Body(key, t.content(), t.toolCalls(), t.toolCallId(), t.toolName(), t.evidence(),
-                        t.maskThrough());
+                        t.maskThrough(), t.replay());
                 jdbc.sql("""
                                 insert into turns (investigation_id, author, seq, kind, body)
                                 select :i, :a, coalesce(max(seq), 0) + 1, :kind, cast(:body as jsonb)

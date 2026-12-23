@@ -694,8 +694,10 @@ Those with a guard are listed under [Tests](#tests).
   Slack where an API offers it.
 - **Slack read-back by metadata is inferred.** That real `conversations.replies` returns message metadata comes from
   Slack's docs; it was not tried against Slack. The fake implements it.
-- **Thinking only on a loop's first call (Anthropic).** Turns don't keep Claude's signed thinking blocks, so a call
-  that continues a tool loop runs with thinking off rather than replay them unsigned.
+- **Thinking after a compaction (Anthropic).** Claude's signed thinking goes back with each turn while everything before
+  it is unchanged ([`SignedThinking`](src/main/java/com/agenticsystemdesign/incidentinvestigationagent/gateway/SignedThinking.java)). Compaction
+  masks older results, so the thinking written after them is left out from then on: Claude refuses it once its past has
+  changed.
 - **The observability feed lives in memory.** A restart of the app stops feeding an incident already running.
 - **Loki refuses old lines in a stream it already has.** Loki refuses a line older than its stream's newest minus an
   hour. Each demo start is its own realm (`live-<epoch millis>-<random suffix>`, never reused), and `realm` is a

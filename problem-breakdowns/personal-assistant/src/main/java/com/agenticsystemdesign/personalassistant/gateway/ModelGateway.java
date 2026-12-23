@@ -106,7 +106,8 @@ public class ModelGateway {
     }
 
     public int estimateInput(ModelRequest request) {
-        return TokenEstimator.estimate(request.messages(), adapter.charsPerToken())
+        // as it will be sent: thinking that no longer fits is left out, so it takes no room
+        return TokenEstimator.estimate(SignedThinking.of(request).messages(), adapter.charsPerToken())
                 + TokenEstimator.estimateTools(request.tools(), adapter.charsPerToken());
     }
 

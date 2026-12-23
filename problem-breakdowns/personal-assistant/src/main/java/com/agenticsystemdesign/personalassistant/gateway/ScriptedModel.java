@@ -139,7 +139,7 @@ public class ScriptedModel implements ModelAdapter {
         return new ModelResponse(provider(), model(), response.content(), response.reasoning(),
                 response.toolCalls(), response.finishReason(),
                 new Usage(input, response.usage().outputTokens(), 0, 0, response.usage().reasoningTokens()),
-                new Timings(ttft, -1, -1, 1), 0);
+                new Timings(ttft, -1, -1, 1), 0, response.replay());
     }
 
     /** The first queued step of this purpose that matches the call's context, taken off the queue. */

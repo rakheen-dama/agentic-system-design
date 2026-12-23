@@ -7,6 +7,7 @@ import com.agenticsystemdesign.evals.tokens.TokenEstimator;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
+import com.anthropic.core.ObjectMappers;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.ErrorType;
@@ -25,6 +26,8 @@ import com.anthropic.models.beta.messages.BetaTool;
 import com.anthropic.models.beta.messages.BetaToolResultBlockParam;
 import com.anthropic.models.beta.messages.BetaToolUseBlockParam;
 import com.anthropic.models.beta.messages.MessageCreateParams;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -63,14 +66,14 @@ public class AnthropicModel implements ModelAdapter {
 
     @Override
     public ModelResponse complete(ModelRequest request) {
-        return send(params(request).build());
+        return send(request);
     }
 
-    private ModelResponse send(MessageCreateParams params) {
+    private ModelResponse send(ModelRequest request) {
         long start = System.nanoTime();
         BetaMessage message;
         try {
-            message = client.beta().messages().create(params);
+            message = client.beta().messages().create(params(request).build());
         } catch (AnthropicServiceException e) {
             boolean transientType = e.type().map(TRANSIENT::contains).orElse(false);
             boolean retryable = transientType || e.statusCode() == 429 || e.statusCode() >= 500;
@@ -79,7 +82,7 @@ public class AnthropicModel implements ModelAdapter {
         } catch (AnthropicIoException e) {
             throw ModelException.network("Anthropic API not reachable: " + e.getMessage(), e);
         }
-        return parse(message, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+        return parse(request, message, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
     }
 
     MessageCreateParams.Builder params(ModelRequest request) {
@@ -92,7 +95,7 @@ public class AnthropicModel implements ModelAdapter {
         List<BetaMessageParam> messages = new ArrayList<>();
         String role = null;
         List<BetaContentBlockParam> blocks = new ArrayList<>();
-        for (Message m : request.messages()) {
+        for (Message m : SignedThinking.of(request).messages()) {
             if (m.role() == Message.Role.SYSTEM && messages.isEmpty() && blocks.isEmpty()) {
                 system.add(BetaTextBlockParam.builder().text(m.content()).build());
                 continue;
@@ -140,8 +143,28 @@ public class AnthropicModel implements ModelAdapter {
         return b;
     }
 
+    /** A turn's blocks in Claude's own form: thinking with its signature, text and tool calls, in their order. */
+    static String storable(List<BetaContentBlock> blocks) {
+        try {
+            return ObjectMappers.jsonMapper().writeValueAsString(blocks.stream().map(BetaContentBlock::toParam).toList());
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Claude's turn can't be stored", e);
+        }
+    }
+
+    private static List<BetaContentBlockParam> stored(String blocks) {
+        try {
+            return ObjectMappers.jsonMapper().readValue(blocks, new TypeReference<>() { });
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("a stored turn can't be read", e);
+        }
+    }
+
     private List<BetaContentBlockParam> blocks(Message m) {
         List<BetaContentBlockParam> out = new ArrayList<>();
+        if (m.replay() != null && m.replay().provider().equals(provider())) {
+            return stored(m.replay().content());
+        }
         if (m.role() == Message.Role.TOOL) {
             out.add(BetaContentBlockParam.ofToolResult(BetaToolResultBlockParam.builder()
                     .toolUseId(m.toolCallId()).content(m.content()).build()));
@@ -181,7 +204,7 @@ public class AnthropicModel implements ModelAdapter {
         return BetaTool.builder().name(t.name()).description(t.description()).inputSchema(input.build()).build();
     }
 
-    private ModelResponse parse(BetaMessage message, long totalMs) {
+    private ModelResponse parse(ModelRequest request, BetaMessage message, long totalMs) {
         StringBuilder content = new StringBuilder();
         StringBuilder reasoning = new StringBuilder();
         List<ToolCall> calls = new ArrayList<>();
@@ -201,13 +224,18 @@ public class AnthropicModel implements ModelAdapter {
         int cacheWrite = u.cacheCreationInputTokens().map(Long::intValue).orElse(0);
         int input = (int) u.inputTokens() + cacheRead + cacheWrite;
         int output = (int) u.outputTokens();
-        int reasoningTokens = reasoning.isEmpty() ? 0
-                : Math.max(0, output - TokenEstimator.estimate(content.toString(), charsPerToken()));
+        // Claude leaves the thinking's text out by default: what is left of the output beyond the answer is thinking.
+        boolean thought = message.content().stream().anyMatch(b -> b.thinking().isPresent());
+        int visible = TokenEstimator.estimate(content.toString(), charsPerToken()) + calls.stream()
+                .mapToInt(c -> TokenEstimator.estimate(String.valueOf(c.arguments()), charsPerToken())).sum();
+        int reasoningTokens = thought ? Math.max(0, output - visible) : 0;
         var stop = message.stopReason();
         boolean hitLength = stop.map(BetaStopReason.MAX_TOKENS::equals).orElse(false);
         FinishReason finish = FinishReason.of(hitLength, !calls.isEmpty(), content.toString(), reasoning.toString());
         return new ModelResponse("anthropic", model, content.toString(), reasoning.toString(), calls, finish,
-                new Usage(input, output, cacheRead, cacheWrite, reasoningTokens), new Timings(-1, -1, -1, totalMs), 0);
+                new Usage(input, output, cacheRead, cacheWrite, reasoningTokens), new Timings(-1, -1, -1, totalMs), 0,
+                new Message.Replay(provider(), storable(message.content()), SignedThinking.of(request).prefix(),
+                        reasoningTokens));
     }
 
     /**

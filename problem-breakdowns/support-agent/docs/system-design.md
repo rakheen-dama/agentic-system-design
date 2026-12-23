@@ -608,7 +608,7 @@ All settings are under `agent.*` in [`application.yaml`](../src/main/resources/a
 
 | Key | Default | Meaning |
 |---|---|---|
-| `agent.model.provider` | `ollama` (`AGENT_MODEL_PROVIDER`) | `scripted`, `ollama` or `anthropic` (on Claude, a call that continues a tool loop runs without thinking) |
+| `agent.model.provider` | `ollama` (`AGENT_MODEL_PROVIDER`) | `scripted`, `ollama` or `anthropic` |
 | `agent.model.name` | `qwen3.5:4b` (`OLLAMA_MODEL`) | The local model |
 | `agent.model.context-window` | 8192 | Ollama's `num_ctx`, and the window the gateway enforces |
 | `agent.model.reply-tokens` | 1024 | Output room of an agent call (thinking included) |
