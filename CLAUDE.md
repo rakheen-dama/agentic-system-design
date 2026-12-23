@@ -398,8 +398,9 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     an 8K budget even after 39 compactions. Ollama 0.40's MLX runner ignores `num_ctx`, so the 8K was only the harness's
     bookkeeping: the 4B lead and verifier budget 16K. Read why an eval row is zero before reading it as the model.
     Each demo incident needs its own realm, or incidents overlay each other's signals and changes.
-  - Claude's signed thinking blocks aren't kept in turns, so the Anthropic adapter turns thinking off after a tool
-    loop's first call.
+  - Claude's signed thinking goes back with its turn only while everything before it is unchanged (`SignedThinking`, also in
+    evals, support-agent and personal-assistant). Measured 2026-12-23 on Haiku 5.5 and Sonnet 5.6: thinking sent back after
+    the prompt or an earlier message changed is a 400; leaving it out always works.
 - `problem-breakdowns/code-review-bot`: Marrow Lane Allotments (fictional); a mention on a pull request becomes one posted
   review, through 13 components: HMAC webhook intake (delivery id = PK, row before 202, a sweep starts reviews without a
   workflow), a Temporal workflow per review with one way out (FINDINGS / NO_BUGS / INCOMPLETE / SUPERSEDED), a snapshot read
@@ -413,8 +414,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   `asd-code-review-bot` (Postgres 18.7 on 127.0.0.1:25441, Temporal dev server gRPC 27239, UI 28239). Tests: 23 core, 68
   hardening, 2 live. Main code 6.5k lines. Findings worth reusing:
   - Sonnet 5.6 can't turn thinking off (400) and wants its signed thinking back: store Claude's assistant turn as it came
-    (`Message.Replay`, `BetaContentBlock.toParam()`) and keep prompt and tools the same on every step. The older modules'
-    adapters send `disabled` inside a tool loop and would fail on it.
+    (`Message.Replay`, `BetaContentBlock.toParam()`) and keep prompt and tools the same on every step. A loop
+    that edits its history needs `SignedThinking` (incident-investigation-agent) as well.
   - `javac` resolves a few files against in-memory sources for the rest and survives code that doesn't compile. It wraps
     file objects (identify them by URI) and calls a record's implicit accessor EXPLICIT (tell it by its missing tree).
   - Benchmark 2026-12-23 (M1 Pro): `mixed` found 24/24 known bugs, 24/26 findings right, 10/12 clean changes left alone, $0.013 and 12-14 s a

@@ -131,7 +131,7 @@ class TaskActivitiesImpl implements TaskActivities {
         if (!calls.isEmpty()) {
             app.live().deltaReset(cell.userId(), r.taskId()); // text beside tool calls isn't the answer
         }
-        Message message = Message.assistant(response.content(), calls);
+        Message message = Message.assistant(response.content(), calls).withReplay(response.replay());
         store.append(r.taskId(), r.run(), message, key + "/reply"); // saved before any tool runs
         return reply(r.taskId(), key, message);
     }

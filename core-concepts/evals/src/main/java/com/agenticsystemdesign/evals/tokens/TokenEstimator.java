@@ -64,7 +64,8 @@ public final class TokenEstimator {
     }
 
     public static int estimate(Message m, double lettersPerToken) {
-        int total = TOKENS_PER_MESSAGE + estimate(m.content(), lettersPerToken);
+        int total = TOKENS_PER_MESSAGE + estimate(m.content(), lettersPerToken)
+                + (m.replay() == null ? 0 : m.replay().tokens());
         for (ToolCall call : m.toolCalls()) {
             total += TOKENS_PER_MESSAGE + estimate(call.name(), lettersPerToken)
                     + estimate(call.arguments() != null ? call.arguments().toString() : call.rawArguments(),

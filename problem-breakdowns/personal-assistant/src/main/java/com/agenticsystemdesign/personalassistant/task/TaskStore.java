@@ -67,7 +67,7 @@ public class TaskStore {
                             where task_id = :id returning runs""")
                     .param("id", taskId).query(Integer.class).single();
             // A marker row, so the same run key never starts a second run (it is not sent to the model).
-            insert(taskId, run, "USER", "", "[]", null, "run-marker", "run:" + runKey);
+            insert(taskId, run, "USER", "", "[]", null, "run-marker", "run:" + runKey, null);
             return run;
         });
     }
@@ -81,7 +81,7 @@ public class TaskStore {
                 return existing.get();
             }
             return insert(taskId, run, m.role().name(), m.content(), toolCalls(m.toolCalls()), m.toolCallId(),
-                    m.toolName(), dedupeKey);
+                    m.toolName(), dedupeKey, m.replay() == null ? null : m.replay().text());
         });
     }
 
@@ -129,16 +129,16 @@ public class TaskStore {
     }
 
     private int insert(String taskId, int run, String role, String content, String toolCalls, String toolCallId,
-                       String toolName, String dedupeKey) {
+                       String toolName, String dedupeKey, String replay) {
         int seq = cell.jdbc().sql("select coalesce(max(seq), 0) + 1 from task_messages where task_id = :id")
                 .param("id", taskId).query(Integer.class).single();
         cell.jdbc().sql("""
                         insert into task_messages (task_id, seq, run, role, content, tool_calls, tool_call_id,
-                                                   tool_name, dedupe_key)
-                        values (:id, :seq, :run, :role, :content, cast(:calls as jsonb), :callId, :tool, :key)""")
+                                                   tool_name, dedupe_key, replay)
+                        values (:id, :seq, :run, :role, :content, cast(:calls as jsonb), :callId, :tool, :key, :replay)""")
                 .param("id", taskId).param("seq", seq).param("run", run).param("role", role)
                 .param("content", content).param("calls", toolCalls).param("callId", toolCallId)
-                .param("tool", toolName).param("key", dedupeKey).update();
+                .param("tool", toolName).param("key", dedupeKey).param("replay", replay).update();
         return seq;
     }
 
@@ -162,7 +162,7 @@ public class TaskStore {
             calls.add(new ToolCall(c.get("id").asString(), c.get("name").asString(), args, raw));
         }
         var message = new Message(Message.Role.valueOf(rs.getString("role")), rs.getString("content"), calls,
-                rs.getString("tool_call_id"), rs.getString("tool_name"));
+                rs.getString("tool_call_id"), rs.getString("tool_name"), Message.Replay.parse(rs.getString("replay")));
         return new StoredMessage(rs.getString("task_id"), rs.getInt("seq"), rs.getInt("run"), message);
     }
 }

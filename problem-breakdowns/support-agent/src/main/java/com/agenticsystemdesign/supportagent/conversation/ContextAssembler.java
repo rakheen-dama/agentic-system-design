@@ -125,7 +125,8 @@ public final class ContextAssembler {
                     }
                     String text = step.stream().map(r -> r.payload().path("text").asString(""))
                             .filter(t -> !t.isBlank()).findFirst().orElse("");
-                    out.add(Message.assistant(text, step.stream().map(ContextAssembler::toolCall).toList()));
+                    out.add(Message.assistant(text, step.stream().map(ContextAssembler::toolCall).toList())
+                            .withReplay(Message.Replay.parse(e.payload().path("replay").asString(""))));
                     for (CaseEvent request : step) {
                         CaseEvent result = results.get(callKey(request));
                         placed.add(callKey(request));

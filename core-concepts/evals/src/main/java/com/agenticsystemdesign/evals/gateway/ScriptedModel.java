@@ -101,7 +101,7 @@ public class ScriptedModel implements ModelAdapter {
         return new ModelResponse(response.provider(), response.model(), response.content(), response.reasoning(),
                 response.toolCalls(), response.finishReason(),
                 new Usage(input, response.usage().outputTokens(), 0, 0, response.usage().reasoningTokens()),
-                response.timings(), 0);
+                response.timings(), 0, response.replay());
     }
 
     public static ModelResponse reply(String content) {

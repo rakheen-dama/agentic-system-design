@@ -9,10 +9,16 @@ import java.util.List;
  * @param reasoning  the model's scratchpad, kept apart and never shown to end users
  * @param toolCalls  tools the model asked for; non-empty means its turn ended to wait for them
  * @param costUsd    filled in by the gateway from the price table
+ * @param replay    what the provider needs back while the conversation goes on, or null
  */
 public record ModelResponse(String provider, String model, String content, String reasoning,
                             List<ToolCall> toolCalls, FinishReason finishReason, Usage usage, Timings timings,
-                            double costUsd) {
+                            double costUsd, Message.Replay replay) {
+
+    public ModelResponse(String provider, String model, String content, String reasoning, List<ToolCall> toolCalls,
+                         FinishReason finishReason, Usage usage, Timings timings, double costUsd) {
+        this(provider, model, content, reasoning, toolCalls, finishReason, usage, timings, costUsd, null);
+    }
 
     public ModelResponse {
         content = content == null ? "" : content;
@@ -24,12 +30,12 @@ public record ModelResponse(String provider, String model, String content, Strin
 
     public ModelResponse withCost(double usd) {
         return new ModelResponse(provider, model, content, reasoning, toolCalls, finishReason, usage, timings,
-                usd);
+                usd, replay);
     }
 
     /** The assistant message to append to the conversation: the text and any tool requests, as one turn. */
     public Message toMessage() {
-        return Message.assistant(content, toolCalls);
+        return Message.assistant(content, toolCalls).withReplay(replay);
     }
 
     public enum FinishReason {

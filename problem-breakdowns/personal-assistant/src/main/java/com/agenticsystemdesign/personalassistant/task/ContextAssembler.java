@@ -109,7 +109,7 @@ public final class ContextAssembler {
             Message first = kept.removeFirst();
             kept.addFirst(new Message(first.role(), first.content() + "\n\n(" + omitted + " later messages of this "
                     + "task are left out here to fit; the newest follow.)", first.toolCalls(), first.toolCallId(),
-                    first.toolName()));
+                    first.toolName(), null));
         }
         blocks.subList(firstKept, blocks.size()).forEach(kept::addAll);
         return kept;

@@ -346,8 +346,10 @@ Claude Haiku 5.5 (`claude-haiku-5-5`, Anthropic API) and `qwen3.5:4b` (Ollama, t
   `ContextAssembler.masks` skips it: a large reloaded result stays in the view until the run ends.
 - **A lead's service isn't checked against the catalog.** `delegate_leads` takes `service` as free text; a child with a
   wrong service learns it from its read tools' INVALID answers.
-- **Thinking only on a loop's first call (Anthropic).** Turns don't keep Claude's signed thinking blocks, so
-  `AnthropicModel` turns thinking off when a call continues a tool loop rather than replay them unsigned.
+- **Thinking after a compaction (Anthropic).** Claude's signed thinking goes back with each turn while everything before
+  it is unchanged ([`SignedThinking`](../../src/main/java/com/agenticsystemdesign/incidentinvestigationagent/gateway/SignedThinking.java)). Compaction
+  masks older results, so the thinking written after them is left out from then on: Claude refuses it once its past has
+  changed.
 - **Delegation is unmeasured where it matters.** Haiku never used it; whether parallel leads pay for their calls is
   open.
 - **Different windows for one local model.** In `all-local`, the lead's 16K and a subagent's 8K mean different
