@@ -93,10 +93,14 @@ public class ReviewRequests {
         return review;
     }
 
-    /** Starts every saved review that has no workflow yet. */
+    /**
+     * Starts every saved review that has no workflow, or whose workflow ended without an outcome (a long outage, someone
+     * stopped it). Starting one that is still running does nothing. What a dead one had saved is found, not repeated.
+     */
     @Scheduled(fixedDelayString = "${agent.limits.sweep-every:10s}")
     public void startWaiting() {
-        jdbc.sql("select id from reviews where status = 'QUEUED' and mode <> 'EVAL' and created_at < now() - interval '2 seconds'")
+        jdbc.sql("select id from reviews where mode <> 'EVAL' and (status = 'QUEUED' and created_at < now() - interval '2 seconds'"
+                        + " or status = 'RUNNING' and created_at < now() - interval '15 minutes')")
                 .query(String.class).list().forEach(id -> {
                     try {
                         start(id);
@@ -109,7 +113,7 @@ public class ReviewRequests {
     private void start(String reviewId) {
         ReviewWorkflow workflow = temporal.newWorkflowStub(ReviewWorkflow.class, WorkflowOptions.newBuilder()
                 .setTaskQueue(ReviewWorkflow.TASK_QUEUE).setWorkflowId(reviewId)
-                .setWorkflowIdReusePolicy(WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_REJECT_DUPLICATE).build());
+                .setWorkflowIdReusePolicy(WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE_FAILED_ONLY).build());
         try {
             WorkflowClient.start(workflow::review, reviewId, ReviewWorkflow.Limits.of(limits));
         } catch (WorkflowExecutionAlreadyStarted running) {

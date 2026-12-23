@@ -92,6 +92,7 @@ public final class PinnedSnapshot implements AutoCloseable {
         try (var diff = new DiffFormatter(out)) {
             diff.setRepository(repository);
             diff.setDetectRenames(true);
+            diff.setBinaryFileThreshold(MAX_FILE_BYTES);   // a bigger file is named, and its text never loaded
             List<ChangedFile> files = new ArrayList<>();
             for (DiffEntry entry : diff.scan(trees.get(Side.BASE), trees.get(Side.HEAD))) {
                 out.reset();

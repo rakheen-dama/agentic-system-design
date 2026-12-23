@@ -11,8 +11,10 @@ import com.agenticsystemdesign.codereviewbot.intake.ReviewRequests;
 import com.agenticsystemdesign.codereviewbot.support.DevServerTemporal;
 import com.agenticsystemdesign.codereviewbot.support.PostgresContainer;
 import com.agenticsystemdesign.codereviewbot.temporal.Workers;
+import io.temporal.client.WorkflowClient;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +36,13 @@ class WorkerRestartTest {
     @Autowired JdbcClient jdbc;
     @Autowired GitHub github;
     @Autowired ReviewRequests requests;
+    @Autowired WorkflowClient temporal;
+
+    @BeforeEach
+    void freshModel() {
+        await().atMost(Duration.ofSeconds(60)).until(() -> model.hanging() == 0);
+        model.reset();
+    }
 
     @Test
     void aWorkerThatDiesMidReviewIsReplacedAndNoFinishedStepIsPaidForTwice() {
@@ -50,6 +59,25 @@ class WorkerRestartTest {
         assertThat(outcomes(review, "reviewer/step-2")).hasSize(2).last().isEqualTo("OK");
         assertThat(outcomes(review, "reviewer/step-2").getFirst()).isIn("FAILED", "ABANDONED");
         assertThat(github.reviews(MarrowLane.REPO, 1)).hasSize(1);
+    }
+
+    /** Stopped by hand, or failed after a day's outage: the review used to stay unanswered for good. */
+    @Test
+    void aReviewWhoseWorkflowDiedIsPickedUpAgainAndAnswered() {
+        model.on(Role.REVIEWER).hangs().calls("report_findings", "{\"findings\":[]}");
+        String review = requests.accept("dead-1", MarrowLane.REPO, 2, "priya");
+        await().atMost(Duration.ofSeconds(60)).until(() -> model.hanging() == 1);
+        temporal.newUntypedWorkflowStub(review).terminate("stopped by hand");
+        assertThat(github.reviews(MarrowLane.REPO, 2)).isEmpty();
+
+        jdbc.sql("update reviews set created_at = now() - interval '1 hour' where id = :i").param("i", review).update();
+        requests.startWaiting();
+        await().atMost(Duration.ofSeconds(60)).until(() -> "DONE".equals(jdbc.sql(
+                "select status from reviews where id = :i").param("i", review).query(String.class).single()));
+
+        requests.startWaiting();       // a finished review isn't started again
+        assertThat(github.reviews(MarrowLane.REPO, 2)).singleElement()
+                .satisfies(r -> assertThat(r.body()).contains("no bugs found"));
     }
 
     private List<String> outcomes(String review, String call) {

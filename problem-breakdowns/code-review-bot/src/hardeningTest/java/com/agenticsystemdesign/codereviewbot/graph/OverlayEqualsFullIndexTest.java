@@ -57,6 +57,23 @@ class OverlayEqualsFullIndexTest {
     }
 
     @Test
+    void modulesAndOddFileNamesAreIndexedToo() {
+        Map<String, String> before = Map.of(
+                "module-a/src/main/java/p/A.java", "package p; public class A { public int one() { return 1; } }",
+                "module-b/src/main/java/q/B.java", "package q; class B { int x(p.A a) { return a.one(); } }",
+                "docs/[old] 100% #1?/Sample.java", "class Sample { }");
+        Map<String, String> after = new TreeMap<>(before);
+        after.put("module-a/src/main/java/p/A.java", "package p; public class A { public long one() { return 1; } }");
+        var indexer = new JavaIndexer();
+        Map<String, FileFacts> base = indexer.index(before);
+        assertThat(base).containsOnlyKeys(before.keySet());
+        assertThat(CodeGraphTest.callers(base, "p.A#one()")).containsExactly("module-b/src/main/java/q/B.java:1");
+        var overlay = PullRequestOverlay.of(indexer, base, before, after);
+        assertThat(overlay.replaced()).contains("module-b/src/main/java/q/B.java");
+        assertThat(overlay.over(base)).isEqualTo(indexer.index(after));
+    }
+
+    @Test
     void aTypeThatMovesToAnotherPackageIsNewToWhoeverWritesItsName() {
         Map<String, String> before = Map.of("src/main/java/o/Foo.java", "package o; public class Foo { }",
                 "src/main/java/p/Foo.java", "package p; public class Foo { }",

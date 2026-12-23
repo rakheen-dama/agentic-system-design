@@ -72,8 +72,10 @@ An independent review found 11 issues, all real. Ten fixed, with regression test
 (HostileFilesTest, AwkwardModelsTest, OverlayEqualsFullIndexTest): a file name that could write into a comment, an absurd line number that
 crashed a step, one broken verifier abandoning the others, unfinished reviews scored as quiet, a moved type missed by the
 overlay, an overlapping retry's reply, a refusal by GitHub, lone carriage returns, two reports in one reply, a trial retried
-forever, and the "Reproduced" wording. The eleventh (the grader checks the place, not the words) is a documented limit; the
-18 findings it applies to were read and are right. Result: 23 core, 64 hardening, 2 live tests; 6.5k lines of main code
+forever, and the "Reproduced" wording. The eleventh (the grader checks the place, not the words) was fixed after
+CodeRabbit raised it too; Claude read the 18 past findings it applies to, and they are right. CodeRabbit round 1 on PR #29: 7 comments, all true, all fixed (the grader leaves a match on place alone to a person,
+odd file names, multi-module repositories, the end of a review retried through an outage, dead workflows restarted by
+the sweep, huge files named without loading their diff). Result: 23 core, 68 hardening, 2 live tests; 6.5k lines of main code
 (budget 7.5k).
 - [x] WP0 contracts, schema, gateway, Temporal wiring, fixtures (C6)
 - [x] WP-A intake, github, publish (C1, C11, H4)

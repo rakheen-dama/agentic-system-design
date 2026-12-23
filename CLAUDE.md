@@ -410,7 +410,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   call, marker read back, retried for a day; FK to a SUPPORTED verdict), a benchmark of 12 PRs whose answers are proved by
   running them, shadow reviews, feedback and audits (a second person approves a case). Profiles by `AGENT_MODEL_PROFILE`:
   `mixed` (Claude Haiku 5.5 reviews, Sonnet 5.6 verifies), `all-local`, `scripted`. App on 127.0.0.1:8117; compose project
-  `asd-code-review-bot` (Postgres 18.7 on 127.0.0.1:25441, Temporal dev server gRPC 27239, UI 28239). Tests: 23 core, 64
+  `asd-code-review-bot` (Postgres 18.7 on 127.0.0.1:25441, Temporal dev server gRPC 27239, UI 28239). Tests: 23 core, 68
   hardening, 2 live. Main code 6.5k lines. Findings worth reusing:
   - Sonnet 5.6 can't turn thinking off (400) and wants its signed thinking back: store Claude's assistant turn as it came
     (`Message.Replay`, `BetaContentBlock.toParam()`) and keep prompt and tools the same on every step. The older modules'
@@ -425,6 +425,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - A paid run saves results as it goes: a tight time limit cost $0.84 of calls with no scores.
   - `String.lines()` splits at a lone `\r`, git and GitHub don't; a file name can hold a line break and `@mentions`: treat
     paths as untrusted text, and count lines by `\n` only.
+  - Terminating a workflow with a running activity on Temporal's shared in-memory test server stops its clock for every
+    later test: do that on the dev server.
   - A verifier says whether a claim is true, not whether it is worth posting (it backed 5 of 5 true but useless ones).
 - `agentic-patterns/` (being built by agents; process, ports and size budget in `tasks/patterns/PROCESS.md`). Each module
   copies a small skeleton (gateway, `Run` with budget and step cap, trace; under 1,000 lines) and leaves out the

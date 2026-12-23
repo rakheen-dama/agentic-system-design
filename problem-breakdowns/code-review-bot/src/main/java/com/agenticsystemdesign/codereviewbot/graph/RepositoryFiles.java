@@ -2,6 +2,7 @@ package com.agenticsystemdesign.codereviewbot.graph;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -29,9 +30,18 @@ final class RepositoryFiles extends ForwardingJavaFileManager<StandardJavaFileMa
         private final String text;
 
         Source(String path, String text) {
-            super(URI.create("repo:///" + path.replace(" ", "%20")), Kind.SOURCE);
+            super(uri(path), Kind.SOURCE);
             this.path = path;
             this.text = text;
+        }
+
+        /** Quoted part by part: git allows names that a URI doesn't. */
+        private static URI uri(String path) {
+            try {
+                return new URI("repo", null, "/" + path, null);
+            } catch (URISyntaxException e) {
+                throw new IllegalArgumentException("no such path can come from git: " + path, e);
+            }
         }
 
         @Override
@@ -70,10 +80,16 @@ final class RepositoryFiles extends ForwardingJavaFileManager<StandardJavaFileMa
         return source == null ? null : source.path;
     }
 
-    /** {@code src/main/java/a/B.java} is {@code a.B}. */
+    /** {@code src/main/java/a/B.java} is {@code a.B}, in any module of the repository. */
     static String typeOf(String path) {
-        String relative = ROOTS.stream().filter(path::startsWith).findFirst()
-                .map(root -> path.substring(root.length())).orElse(path);
+        String relative = path;
+        for (String root : ROOTS) {
+            int at = ("/" + path).indexOf("/" + root);
+            if (at >= 0) {
+                relative = path.substring(at + root.length());
+                break;
+            }
+        }
         return relative.substring(0, relative.length() - ".java".length()).replace('/', '.');
     }
 

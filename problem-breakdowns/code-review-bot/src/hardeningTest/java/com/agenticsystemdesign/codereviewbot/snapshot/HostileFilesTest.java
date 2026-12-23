@@ -31,6 +31,20 @@ class HostileFilesTest {
     }
 
     @Test
+    void aHugeTextFileIsNamedWithoutLoadingItsDiff() {
+        var git = new GitRepositories(folder);
+        String big = "a line of generated data\n".repeat(40_000);
+        String base = git.commit(REPO, null, "base", Map.of("data.txt", big));
+        String head = git.commit(REPO, base, "head", Map.of("data.txt", big.replace("line", "row")));
+        try (var snapshot = git.pin(REPO, base, head)) {
+            assertThat(snapshot.changes()).singleElement().satisfies(f -> {
+                assertThat(f.path()).isEqualTo("data.txt");
+                assertThat(f.patch()).hasSizeLessThan(500).contains("Binary files ");
+            });
+        }
+    }
+
+    @Test
     void aLoneCarriageReturnDoesNotShiftTheLineNumbers() {
         var git = new GitRepositories(folder);
         String base = git.commit(REPO, null, "base", Map.of("A.java", "one\rstill one\ntwo\nthree\n"));

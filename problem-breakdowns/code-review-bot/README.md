@@ -51,7 +51,7 @@ flowchart LR
 
 | # | Guarantee | Mechanism, whatever the model does | Test |
 |---|---|---|---|
-| 1 | One delivery, one review; an accepted request is never lost | The delivery id is a primary key; the row is committed before the 202; a sweep starts any saved review without a workflow ([`ReviewRequests`](src/main/java/com/agenticsystemdesign/codereviewbot/intake/ReviewRequests.java)) | `ReviewRequestTest` |
+| 1 | One delivery, one review; an accepted request is never lost | The delivery id is a primary key; the row is committed before the 202; a sweep starts any saved review whose workflow is missing or dead ([`ReviewRequests`](src/main/java/com/agenticsystemdesign/codereviewbot/intake/ReviewRequests.java)) | `ReviewRequestTest`, `WorkerRestartTest` |
 | 2 | Finished steps never run again; every review ends in a posted outcome | Temporal history; a cancellation scope with a deadline, and one way out after it ([`ReviewWorkflowImpl`](src/main/java/com/agenticsystemdesign/codereviewbot/review/ReviewWorkflowImpl.java)); `CHECK` that a finished review has an outcome | `ReviewFlowTest`, `WorkerRestartTest`, `GitHubOutageTest` |
 | 3 | Every read is of the two recorded commits | Files come from git's object store by commit id; there is no checkout to escape from ([`PinnedSnapshot`](src/main/java/com/agenticsystemdesign/codereviewbot/snapshot/PinnedSnapshot.java)) | `PinnedSnapshotTest` |
 | 4 | A pull request's graph is what a full index of its head would say, and no other review sees it | Insert-only layers named by commit; an overlay of the files that changed or may mean something new ([`PullRequestOverlay`](src/main/java/com/agenticsystemdesign/codereviewbot/graph/PullRequestOverlay.java)) | `CodeGraphTest`, `OverlayEqualsFullIndexTest` |
@@ -217,7 +217,7 @@ One run shows the path, not a rate: that the planted comment failed here doesn't
 
 **Hardening:** `OverlayEqualsFullIndexTest`, `ClaudeTurnReplayTest`, `GitHubOutageTest`, `WorkerRestartTest` (a real Temporal
 server), `BenchmarkTruthTest`,
-`HostileFilesTest`, `AwkwardModelsTest` (what an independent review of the code found).
+`HostileFilesTest`, `AwkwardModelsTest`, `GraderTest` (what reviews of the code found).
 
 **Live, never in CI:** `CodeReviewLiveTest` (one review), `BenchmarkLiveTest` (`EVAL_SPLIT`, `EVAL_VERSIONS`, `EVAL_TRIALS`,
 `EVAL_CAP_USD`; reports in `build/evals`).
@@ -234,9 +234,12 @@ server), `BenchmarkTruthTest`,
 - **Two top-level types in one file** make the overlay fall back to a full index.
 - **A very large diff** is cut at a file, and the model is told which files to read for itself. The posted review doesn't
   say so. The same goes for a changed file that the diff treats as binary.
-- **The grader checks the place, not the words.** In three cases the bug shows in the changed file itself, so any finding
-  there that cites it counts. All 18 such findings in the runs above were read, and gave the right reason.
-- **After a day of failures the publisher gives up,** and the review stays unposted.
+- **Three of the benchmark's bugs show in the changed file itself,** so code can't tell a right finding there from a wrong
+  one, and the grader now leaves those to a person. The runs above were made before that rule. Claude read all 18 of their
+  findings that this concerns, and each gave the right reason; no person has checked them.
+- **Two modules that declare the same type** are told apart by nothing: the graph uses the first.
+- **After a day of failures the publisher gives up,** and the sweep starts the
+  review again.
 - **An experiment runs once per version,** in one process with the repository's code. A flaky check, or a pull request
   that sets out to look broken, can produce a false "passes before, fails after".
 

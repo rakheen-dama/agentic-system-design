@@ -20,13 +20,15 @@ import java.util.List;
  * Prepare, investigate, verify every finding side by side, publish.
  *
  * <p>Guarantee: every review ends in a posted outcome. The investigation runs in a scope with a deadline; whatever
- * happens inside it (a limit, a failure, the deadline), the lines after it settle what was verified and publish.
+ * happens inside it (a limit, a failure, the deadline), the lines after it settle what was verified and publish, and
+ * keep trying through an outage.
  * A crash repeats at most the step it interrupted: Temporal replays the finished ones.
  */
 public class ReviewWorkflowImpl implements ReviewWorkflow {
 
     private final ReviewActivities work = ActivityStubs.slow(ReviewActivities.class);
     private final ReviewActivities records = ActivityStubs.records(ReviewActivities.class);
+    private final ReviewActivities ending = ActivityStubs.persistent(ReviewActivities.class);
     private final PublishActivities publisher = ActivityStubs.persistent(PublishActivities.class);
 
     private final ExperimentActivities sandbox = ActivityStubs.sandboxed(ExperimentActivities.class,
@@ -56,8 +58,8 @@ public class ReviewWorkflowImpl implements ReviewWorkflow {
             complete[0] = false;
         }
         deadline.cancel();
-        records.closeBudget(reviewId);
-        return publisher.publish(reviewId, Outcome.of(complete[0], records.settleVerdicts(reviewId)));
+        ending.closeBudget(reviewId);
+        return publisher.publish(reviewId, Outcome.of(complete[0], ending.settleVerdicts(reviewId)));
     }
 
     /** @return whether the reviewer and every verifier came to a conclusion */

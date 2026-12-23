@@ -18,7 +18,7 @@ public record Experiment(ReviewScope scope, String code) {
     /** The revision's main code with the check beside it. */
     Map<String, String> over(Map<String, String> revision) {
         Map<String, String> files = revision.entrySet().stream()
-                .filter(f -> f.getKey().startsWith("src/main/java/") && f.getKey().endsWith(".java"))
+                .filter(f -> ("/" + f.getKey()).contains("/src/main/java/") && f.getKey().endsWith(".java"))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, TreeMap::new));
         files.put(FILE, source());
         return files;
