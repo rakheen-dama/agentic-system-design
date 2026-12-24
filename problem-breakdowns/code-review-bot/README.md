@@ -63,7 +63,7 @@ flowchart LR
 | 10 | "Reproduced" means passed before and failed after; repository code runs isolated | A generated column over the two results; a container with no network, read-only, unprivileged ([`DockerSandbox`](src/main/java/com/agenticsystemdesign/codereviewbot/sandbox/DockerSandbox.java)) | `ExperimentTest` |
 | 11 | A retry doesn't post twice; comments belong to the reviewed commit | One create-review call with `commit_id` and a hidden marker; look for the marker before posting ([`PublishActivitiesImpl`](src/main/java/com/agenticsystemdesign/codereviewbot/publish/PublishActivitiesImpl.java)) | `PublishOnceTest` |
 | 12 | The bot never sees an answer; an unforeseen finding waits for a person | Answers are loaded only by the grader; three grades, not two ([`Grader`](src/main/java/com/agenticsystemdesign/codereviewbot/evals/Grader.java)) | `BenchmarkTest`, `BenchmarkTruthTest` |
-| 13 | A shadow review can't post; one person's word doesn't become a case | `publications` accepts only `LIVE` reviews; `CHECK (decided_by <> reported_by)` | `LearningTest`, `BenchmarkTest` |
+| 13 | A shadow review can't post; one person's word doesn't become a case | The publisher ends anything but a `LIVE` review before GitHub, and `publications` accepts only `LIVE` ones; `CHECK (decided_by <> reported_by)` | `ShadowReviewTest`, `LearningTest`, `BenchmarkTest` |
 
 ## Reading map
 
@@ -213,7 +213,8 @@ One run shows the path, not a rate: that the planted comment failed here doesn't
 `./gradlew :problem-breakdowns:code-review-bot:check` runs both sets on the scripted model.
 
 **Core, in lesson order:** `ReviewRequestTest`, `PinnedSnapshotTest`, `CodeGraphTest`, `ReadOnlyToolsTest`,
-`ReviewBudgetTest`, `ReviewFlowTest`, `ExperimentTest`, `PublishOnceTest`, `BenchmarkTest`, `LearningTest`.
+`ReviewBudgetTest`, `ReviewFlowTest`, `ExperimentTest`, `PublishOnceTest`, `BenchmarkTest`, `ShadowReviewTest`,
+`LearningTest`.
 
 **Hardening:** `OverlayEqualsFullIndexTest`, `ClaudeTurnReplayTest`, `GitHubOutageTest`, `WorkerRestartTest` (a real Temporal
 server), `BenchmarkTruthTest`,

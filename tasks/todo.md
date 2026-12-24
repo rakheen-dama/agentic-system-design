@@ -37,8 +37,9 @@ Follow-ups (from reviews; none blocks a module's guarantee):
 - human-in-the-loop (CodeRabbit round 2 on #26, all Minor): show the card's deadline to the second; a restart during a
   long shutdown is dropped silently; read `factory` once in `isRunning`; the live test's £64 assertion should pick an
   accepted edit, not a displayed card.
-- Timing-bound on main: problem-breakdowns/incident-investigation-agent `ResponderUpdatesTest` fails when the lead's second
-  step takes longer than its 2 s heartbeat (seen under heavy load, 2026-12-23; reproduced with a 3.5 s delay).
+- **Open items after PRs #29 and #30: `tasks/open-items-handover.md`** (1 and 2 done on 2026-12-25: `ResponderUpdatesTest`
+  no longer depends on timing, `ShadowReviewTest` added; left: evals and personal-assistant on Claude with thinking on,
+  Sonnet 5.6, a harder review benchmark, merged branches).
 - Flaky on main: problem-breakdowns/personal-assistant `ApproveVoidRaceTest.anApprovalRacingAVoidNeverLetsTheVoidedActionRun`
   failed once (CI on #25, 2026-12-22).
 - For the user to decide (outside the 12 modules): the approval endpoints of support-agent, personal-assistant and

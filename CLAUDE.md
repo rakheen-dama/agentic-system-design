@@ -411,7 +411,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   call, marker read back, retried for a day; FK to a SUPPORTED verdict), a benchmark of 12 PRs whose answers are proved by
   running them, shadow reviews, feedback and audits (a second person approves a case). Profiles by `AGENT_MODEL_PROFILE`:
   `mixed` (Claude Haiku 5.5 reviews, Sonnet 5.6 verifies), `all-local`, `scripted`. App on 127.0.0.1:8117; compose project
-  `asd-code-review-bot` (Postgres 18.7 on 127.0.0.1:25441, Temporal dev server gRPC 27239, UI 28239). Tests: 23 core, 68
+  `asd-code-review-bot` (Postgres 18.7 on 127.0.0.1:25441, Temporal dev server gRPC 27239, UI 28239). Tests: 24 core, 68
   hardening, 2 live. Main code 6.5k lines. Findings worth reusing:
   - Sonnet 5.6 can't turn thinking off (400) and wants its signed thinking back: store Claude's assistant turn as it came
     (`Message.Replay`, `BetaContentBlock.toParam()`) and keep prompt and tools the same on every step. A loop
