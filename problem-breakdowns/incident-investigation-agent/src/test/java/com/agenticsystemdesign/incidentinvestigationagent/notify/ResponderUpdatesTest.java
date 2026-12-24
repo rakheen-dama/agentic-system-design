@@ -35,7 +35,8 @@ import org.springframework.test.context.event.RecordApplicationEvents;
 /**
  * Responders' side: an assessment from facts before the agent has said anything, then a post only when the findings
  * changed and the summarizer judged them worth it, a heartbeat that costs no model call, and the report last, its
- * label line written by code. The update loop ticks every second here, the heartbeat after two quiet seconds.
+ * label line written by code. The update loop ticks every second here, the heartbeat after two quiet seconds, so on a
+ * slow machine one may come before the finding too: the test asks only for one after it.
  */
 @RecordApplicationEvents
 @TestPropertySource(properties = {"agent.limits.soft-time=40s", "agent.limits.hard-time=60s",
@@ -70,7 +71,7 @@ class ResponderUpdatesTest extends IncidentTestSupport {
                             changes.get())));
                 })
                 .answers(r -> { // the agent works on quietly: one update for the finding, then a heartbeat
-                    await().atMost(Duration.ofSeconds(15)).until(() -> posted(alertId, "HEARTBEAT"));
+                    await().atMost(Duration.ofSeconds(15)).until(() -> heartbeatSinceTheFinding(alertId));
                     summarizerCallsAtHeartbeat.set(model.received(Role.SUMMARIZER).size());
                     return ScriptedModel.toolCalls(model.call("conclude", """
                             {"cause_kind":"CONFIG_CHANGE","service":"checkout-api","change_id":"C-311",\
@@ -98,15 +99,17 @@ class ResponderUpdatesTest extends IncidentTestSupport {
                         select seq, kind, text, slack_ts from updates where investigation_id = :i order by seq""")
                 .param("i", inv).query().listOfRows();
         assertThat(updates).allSatisfy(u -> assertThat(u.get("slack_ts")).isNotNull());
-        assertThat(updates).extracting(u -> u.get("kind")).startsWith("INITIAL", "FINDING", "HEARTBEAT")
-                .endsWith("FINAL").containsOnlyOnce("FINDING");
+        List<Object> kinds = updates.stream().map(u -> u.get("kind")).toList();
+        assertThat(kinds).filteredOn(kind -> !"HEARTBEAT".equals(kind)).containsExactly("INITIAL", "FINDING", "FINAL");
+        assertThat(kinds).startsWith("INITIAL").endsWith("FINAL");
+        List<Map<String, Object>> sinceTheFinding = updates.subList(kinds.indexOf("FINDING"), updates.size());
         assertThat(text(updates, "INITIAL")).contains("C-311 CONFIG on checkout-api at T-", "payments (CALLS)");
 
         // One findings change, one summarizer call, one post; quiet ticks asked nothing; the heartbeat cost no call.
         assertThat(summarizerCallsAtHeartbeat).hasValue(1);
         assertThat(model.received(Role.SUMMARIZER)).hasSize(2); // that update, and the report's prose
         assertThat(summarizerSaw.get()).contains("Observed:\n- " + OBSERVED, "*Investigating:*");
-        assertThat(text(updates, "HEARTBEAT")).isEqualTo("Still investigating. Latest: " + OBSERVED + " [\""
+        assertThat(text(sinceTheFinding, "HEARTBEAT")).isEqualTo("Still investigating. Latest: " + OBSERVED + " [\""
                 + changes.get() + "\"]");
 
         // The update cites only this investigation's evidence: ev-999 is gone from the text and the citations.
@@ -160,6 +163,15 @@ class ResponderUpdatesTest extends IncidentTestSupport {
                         select exists (select 1 from updates u join investigations i on i.id = u.investigation_id
                                        where i.primary_alert_id = :a and u.kind = :k and u.slack_ts is not null)""")
                 .param("a", alertId).param("k", kind).query(Boolean.class).single();
+    }
+
+    private boolean heartbeatSinceTheFinding(String alertId) {
+        return jdbc.sql("""
+                        select exists (select 1 from updates f join updates h on h.investigation_id = f.investigation_id
+                                         and h.seq > f.seq join investigations i on i.id = f.investigation_id
+                                       where i.primary_alert_id = :a and f.kind = 'FINDING' and h.kind = 'HEARTBEAT'
+                                         and h.slack_ts is not null)""")
+                .param("a", alertId).query(Boolean.class).single();
     }
 
     private static String text(List<Map<String, Object>> updates, String kind) {
