@@ -2,7 +2,7 @@
 
 Start from `tasks/course-modules/HANDOVER.md` (mandate, process, ports); briefs in `tasks/course-modules/MODULES.md`. One
 module and one pull request at a time. Started 2026-12-25.
-Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0
+Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.02
 of $45 (at most $3 per module on average).
 
 - [x] Setup PR #35 (language rule, catalogue entries 13-18, these files)
@@ -10,7 +10,7 @@ of $45 (at most $3 per module on average).
 | # | Module | P | B | C | L | V | M |
 |---|---|---|---|---|---|---|---|
 | 1 | prompt-chaining | x | x | x | x | x | #36 |
-| 2 | data-analyst-agent | | | | | | |
+| 2 | data-analyst-agent | x | x | x | x | | PR |
 | S | voice spike (result to the user, no PR) | | | | | | |
 | 3 | memory | | | | | | |
 | 4 | quarantined-reader | | | | | | |

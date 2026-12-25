@@ -116,7 +116,8 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
 - **Fiction.** New invented business per module, no real company or person. Already used: Larkfield Home, Marlow Market,
   Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
   Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
-  Snacks, Hollow Road Couriers, Skarrow Harbour Museum. Search the repository for a new name before using it.
+  Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas.
+  Search the repository for a new name before using it.
 - **Shared code.** Copy the skeleton from `agentic-patterns/prompt-chaining`: it has the shared follow-ups of `tasks/todo.md`
   (`Run.snapshot()`, `done_reason: length`, no provider error text in logs).
 
@@ -136,6 +137,20 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
   Nothing about plans, reviewers, probes or where code was copied from.
 - **Episodes** end on what the viewer should keep, limits included; a class on screen is one that the episode's demo steps use. A
   takeaway is one sentence, and claims no more than the runs.
+
+### Learned from module 2
+
+- **Two leaks in one rule: change the design.** The desk's word rule was patched three times and rebuilt after the fourth leak. That
+  cost most of an afternoon.
+- **Attack the core rule on paper.** Before a plan is approved, a fresh agent writes about 30 cases meant to fool its main guarantee, and
+  the planner's script runs them.
+- **Settle the rival in the plan:** the strongest simple version, with everything the module's own prompt knows. Run every row of
+  the final table in one go.
+- **A person's click is a component.** Measure a perfect reader and a careless one, and say on the first screen which row is which.
+- **Live tests** save each result as it comes, ask again after a failed call, and carry on from the file. Refuse a wrong key first.
+- **Fresh agents.** A builder's context fills up in about three passes: hand the final runs and the README to a new one, with a
+  short brief and the results' folder. Split a large code review in two halves by subject.
+- **Security claims** are tried on a real server before the plan is approved, and again on the running code.
 
 ## 5. Working without the user
 

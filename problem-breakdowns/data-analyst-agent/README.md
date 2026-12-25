@@ -30,7 +30,7 @@ The rival is SQL that a model writes over good, clean tables, with the meaning o
 | **The desk, first offer clicked unread** | 22 | 7 | 1 | 0 | 2 | **16** |
 | SQL with every definition, by Claude Haiku 5.5 | 13 | 10 | 24 | 1 | 0 | **0** |
 
-- **The desk is only as good as its reader.** Its 0 holds if every offer is read. Click unread, and you get 16 official figures for something you didn't ask, about as bad as the small model's SQL.
+- **The desk is only as good as its reader.** Its 0 is a best case: a program that knows the right answer picks the offer, or none. Real people are between the two rows. Click unread, and you get 16 official figures for something you didn't ask, about as bad as the small model's SQL.
 - **A stronger model gets to 0 without the desk,** and needs no careful reader. It gets there by asking, mostly about what was settled already ([more](#with-claude-haiku-55-writing-the-queries)): 13 right answers, the desk 25. That, and answers
   that say whose definition they use and who agreed, is what the desk still buys.
 - **The desk costs clicks:** 20 of its 25 right answers needed one. The rival got no second turn.
@@ -198,7 +198,7 @@ A login of its own asks for the plan, without costs or row estimates: they would
 - **A grouping in other words:** "as two separate amounts", "Coast and Inland separately".
 - **Days that hang on an event, or a range said its own way:** "since Otters! came out", "from its opening on 6 March up to yesterday". For "by Sunday 22 March" it offers that Sunday alone.
 - **A nickname** ("the Quay"), and a cinema named only in passing, which it takes for the one you ask about.
-- **A figure described instead of named:** "for every ticket we sold, how much did we take in food and drink" is offered as snack sales. And "total takings for each week" became takings per open day.
+- **A figure described instead of named:** "For every ticket we sold in March, how much did we also take in food and drink?" is offered as snack sales. And "total takings for each week" became takings per open day.
 
 **The plan check**
 
