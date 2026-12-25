@@ -1,0 +1,125 @@
+package com.agenticsystemdesign.memory.read;
+
+import static com.agenticsystemdesign.memory.file.Subject.ACCESS;
+import static com.agenticsystemdesign.memory.file.Subject.ADDRESS;
+import static com.agenticsystemdesign.memory.file.Subject.PITCH;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.agenticsystemdesign.memory.gateway.ModelException;
+import com.agenticsystemdesign.memory.gateway.ModelRequest;
+import com.agenticsystemdesign.memory.gateway.ModelResponse;
+import com.agenticsystemdesign.memory.support.ReadingModel;
+import com.agenticsystemdesign.memory.support.WithDatabase;
+import com.agenticsystemdesign.memory.tidy.Desk;
+import com.agenticsystemdesign.memory.tidy.Desk.Pointer;
+import java.util.function.Function;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/** H3: every message is read once and in order, whatever the model or another reader does meanwhile. */
+class ReaderTest extends WithDatabase {
+
+    @Autowired private Desk desk;
+
+    private final ReadingModel reads = new ReadingModel().changes(PITCH, "tune it to 435").changes(PITCH, "440 from now on")
+            .changes(ADDRESS, "at 14 Cooper's Row").changes(ACCESS, "under the flowerpot");
+
+    @Test
+    void twoReadersOfOneMessageFileItOnce() {
+        String vera = customer("Vera Hallam");
+        log.post(vera, log.time("2026-02-20"), "Please tune it to 435 again.");
+        log.post(vera, log.time("2026-11-03"), "Please make it 440 from now on.");
+        model.enqueue(request -> { // while the first one waits for its first answer, the second reads everything
+            model.respondWith(reads);
+            reader.readAll(runs.start(), vera);
+            return reads.apply(request);
+        });
+        assertThat(reader.readAll(runs.start(), vera)).as("nothing is left for the first").isEmpty();
+        assertThat(file(vera, "2026-12-01").facts()).hasSize(2);
+        assertThat(now(vera, PITCH, "2026-12-01")).contains("440");
+    }
+
+    @Test
+    void aMessageThatNobodyCanReadDoesNotStopTheNext() {
+        String vera = customer("Vera Hallam");
+        log.post(vera, log.time("2026-02-20"), "Please tune it to 435 again.");
+        log.post(vera, log.time("2026-11-03"), "Please make it 440 from now on.");
+        model.respondWith(reads);
+        model.enqueueReply("no JSON").enqueueReply("{\"ADDRESS\": ");
+        reader.readAll(runs.start(), vera);
+        assertThat(now(vera, PITCH, "2026-12-01")).contains("440");
+        assertThat(files.today(vera).notes()).containsExactly("1 message could not be read");
+
+        String tom = customer("Tom Garrity");
+        model.enqueueReply("no JSON");
+        tell(tom, "2026-02-20", "Please tune it to 435 again.", reads);
+        assertThat(now(tom, PITCH, "2026-12-01")).as("the second try is as good").contains("435");
+        model.enqueue(reads).enqueueReply("not a verdict");
+        tell(tom, "2026-11-03", "Please make it 440 from now on.", reads);
+        assertThat(now(tom, PITCH, "2026-12-01")).contains("435");
+        assertThat(files.today(tom).print(false)).contains("also said on 3 November 2026, not settled: ");
+    }
+
+    @Test
+    void withTheModelAwayAMessageStaysUnreadAndIsReadLater() {
+        String vera = customer("Vera Hallam");
+        log.post(vera, log.time("2026-02-20"), "Please tune it to 435 again.");
+        model.respondWith(request -> {
+            throw new ModelException(ModelException.Kind.RETRYABLE, "no answer from Ollama", null);
+        });
+        assertThatThrownBy(() -> reader.readAll(runs.start(), vera)).isInstanceOf(ModelException.class);
+        assertThat(files.today(vera).notes()).containsExactly("1 message not read yet");
+        model.respondWith(reads);
+        reader.readAll(runs.start(), vera);
+        assertThat(now(vera, PITCH, "2026-12-01")).contains("435");
+    }
+
+    /** The model compares with the file as it was. If a person changes it meanwhile, the comparison is worth nothing. */
+    @Test
+    void aFileThatChangedWhileTheModelWasThinkingLeavesARemark() {
+        String vera = customer("Vera Hallam");
+        tell(vera, "2026-02-20", "Please tune it to 435 again.", reads);
+        tell(vera, "2026-03-01", "We play at 442 in the band.", new ReadingModel());
+        log.post(vera, log.time("2026-11-03"), "Please make it 440 from now on.");
+        model.respondWith(during("judge", () -> desk.point(vera,
+                new Pointer(PITCH, sentence(vera, "442").id(), null, null))));
+        reader.readAll(runs.start(), vera);
+        assertThat(now(vera, PITCH, "2026-12-01")).contains("442");
+        assertThat(files.today(vera).remarks()).singleElement().satisfies(remark ->
+                assertThat(remark.sentence().text()).contains("440"));
+    }
+
+    @Test
+    void aMailThatComesLateIsARemark() {
+        String vera = customer("Vera Hallam");
+        tell(vera, "2026-11-03", "Please make it 440 from now on.", reads);
+        tell(vera, "2026-02-20", "Please tune it to 435 again.", reads);
+        assertThat(now(vera, PITCH, "2026-03-01")).as("a person may know better").isNull();
+        assertThat(files.today(vera).print(false)).contains("also said on 20 February 2026, not settled: ");
+    }
+
+    /** The key in the message that tells the move is for the new house, so it isn't compared with the old one's. */
+    @Test
+    void theRestOfAMessageIsHeldAgainstTheFileAfterTheMove() {
+        String vera = customer("Vera Hallam");
+        tell(vera, "2026-02-03", "The piano is at 14 Cooper's Row. The key is under the flowerpot.", reads);
+        ReadingModel move = new ReadingModel().changes(ADDRESS, "8 Weir Street")
+                .says(ACCESS, "the key is under a flowerpot", "THIS_CUSTOMER", "NOW_ON", "SAME");
+        tell(vera, "2026-06-01", "We live at 8 Weir Street these days. Again the key is under a flowerpot.", move);
+        assertThat(now(vera, ACCESS, "2026-06-01")).startsWith("Again");
+        assertThat(model.received().getLast().messages().getLast().content()).contains("The file says: nothing yet");
+    }
+
+    private Function<ModelRequest, ModelResponse> during(String purpose, Runnable meanwhile) {
+        boolean[] done = {false};
+        return request -> {
+            ModelResponse reply = reads.apply(request);
+            if (request.purpose().equals(purpose) && !done[0]) {
+                done[0] = true;
+                meanwhile.run();
+            }
+            return reply;
+        };
+    }
+}

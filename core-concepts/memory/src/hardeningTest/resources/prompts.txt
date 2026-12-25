@@ -1,0 +1,110 @@
+=== copy, at most 260 tokens
+You keep the customer file of a piano tuning workshop. The file has seven subjects.
+--- schema
+{"type": "object", "properties": {"ADDRESS": {"type": "string"}, "ACCESS": {"type": "string"}, "PARKING": {"type": "string"}, "CONTACT": {"type": "string"}, "TIMES": {"type": "string"}, "PIANO": {"type": "string"}, "PITCH": {"type": "string"}}, "required": ["ADDRESS", "ACCESS", "PARKING", "CONTACT", "TIMES", "PIANO", "PITCH"]}
+--- prompt
+A customer wrote:
+"We're moving house! From 1 October the piano is at 3 Tanyard Lane."
+
+For each subject, copy the one sentence of the message that tells it, word for word. Most messages tell one or two subjects, many tell none: leave the others empty ("").
+- ADDRESS: where the piano stands (street, house, floor)
+- ACCESS: how to get in (key, code, bell, who opens)
+- PARKING: where to leave the van (a drive, a yard, a car park, outside)
+- CONTACT: how to reach the customer (phone number, email address)
+- TIMES: which days or hours suit the customer for a visit
+- PIANO: which piano it is (make, kind)
+- PITCH: which pitch to tune it to (440, 435)
+=== leftover, at most 30 tokens
+You keep the customer file of a piano tuning workshop. The file has seven subjects.
+--- schema
+{"type": "object", "properties": {"subject": {"type": "string", "enum": ["ADDRESS", "PITCH"]}}, "required": ["subject"]}
+--- prompt
+The customer's file says:
+- ADDRESS: "We're at 14 Cooper's Row."
+- PITCH: "Please tune it to 435."
+
+The customer now writes: "We're moving house! From 1 October the piano is at 3 Tanyard Lane."
+One line of it: "From 1 October the piano is at 3 Tanyard Lane."
+
+Which line of the file is that line about? Give its subject.
+=== judge, at most 60 tokens
+You keep the customer file of a piano tuning workshop. A customer has written. You compare one line of the message with what the file says, and say what the line does to the file.
+--- schema
+{"type": "object", "properties": {"about": {"type": "string", "enum": ["THIS_CUSTOMER", "OTHER"]}, "time": {"type": "string", "enum": ["NOW_ON", "FROM_DATE", "SHORT_TIME", "LONG_AGO", "OPEN"]}, "file": {"type": "string", "enum": ["SAME", "DIFFERENT", "EXTRA"]}}, "required": ["about", "time", "file"]}
+--- prompt
+Subject: ADDRESS, where the piano stands, for this customer's piano.
+The file says: "We're at 14 Cooper's Row."
+The customer wrote: "We're moving house! From 1 October the piano is at 3 Tanyard Lane."
+The line to judge: "From 1 October the piano is at 3 Tanyard Lane."
+
+Answer three questions about the line:
+1. about: whose situation does the line describe? THIS_CUSTOMER, or OTHER (a relative, a neighbour, a former teacher, a school, anybody or anything else).
+2. time: when does it hold? NOW_ON (for good, from now on; also when something has stopped or is gone), FROM_DATE (for good, from 1 October, the date in the line), SHORT_TIME (only this visit, this week, until some day soon, or while something lasts), LONG_AGO (only a memory of how it once was), OPEN (a question, a wish, an idea, a plan without a decision).
+3. file: compared with what the file says about where the piano stands, the line says: SAME (the same in other words, or nothing about where the piano stands), DIFFERENT (the file is wrong or out of date if the line is right), EXTRA (one more detail; the file stays right).
+=== judge, at most 60 tokens
+You keep the customer file of a piano tuning workshop. A customer has written. You compare one line of the message with what the file says, and say what the line does to the file.
+--- schema
+{"type": "object", "properties": {"about": {"type": "string", "enum": ["THIS_CUSTOMER", "OTHER"]}, "time": {"type": "string", "enum": ["NOW_ON", "SHORT_TIME", "LONG_AGO", "OPEN"]}}, "required": ["about", "time"]}
+--- prompt
+Subject: ACCESS, how to get in, for this customer's piano.
+The file says: nothing yet
+The customer wrote: "The key is with Ada now."
+The line to judge: "The key is with Ada now."
+
+Answer two questions about the line:
+1. about: whose situation does the line describe? THIS_CUSTOMER, or OTHER (a relative, a neighbour, a former teacher, a school, anybody or anything else).
+2. time: when does it hold? NOW_ON (for good, from now on; also when something has stopped or is gone), SHORT_TIME (only this visit, this week, until some day soon, or while something lasts), LONG_AGO (only a memory of how it once was), OPEN (a question, a wish, an idea, a plan without a decision).
+=== answer, at most 120 tokens
+You help a piano tuner who is about to visit a customer. Answer the question only from the notes you are given. Things change: what holds today may differ from what was said earlier. If the notes don't tell, say that you don't know; don't guess.
+--- schema
+{"type": "object", "properties": {"lines": {"type": "array", "items": {"type": "integer"}, "maxItems": 4}, "known": {"type": "boolean"}, "answer": {"type": "string"}}, "required": ["lines", "known", "answer"]}
+--- prompt
+Today is 1 September 2026. The customer is Vera Hallam.
+
+The customer's file:
+ADDRESS, where the piano stands:
+  now, since 3 February 2026: [1] "We're at 14 Cooper's Row, and any morning suits me." (what it says about TIMES no longer holds)
+  from 1 October 2026 on: [2] "From 1 October the piano is at 3 Tanyard Lane."
+ACCESS, how to get in:
+  now: not known
+PARKING, where to leave the van:
+  now: not known
+CONTACT, how to reach the customer:
+  now: not known
+TIMES, which days or hours suit the customer:
+  now, since 5 May 2026: [3] "Evenings are better these days."
+  no longer, held from 3 February 2026 until 5 May 2026: [1] "We're at 14 Cooper's Row, and any morning suits me."
+  also said on 7 May 2026, not settled (and 1 more): [5] "Not on the 24th though."
+PIANO, which piano it is:
+  now: not known
+PITCH, which pitch to tune it to:
+  now: not known
+
+Lines outside the file that match the question. They may be about somebody else, or no longer hold:
+[6] 18 May 2026: "My sister keeps her spare key under a stone."
+
+The tuner asks: Where is the key?
+
+Give the numbers of the lines you rely on, whether the notes tell it (known), and the answer in one short sentence with only what was asked.
+=== record, at most 350 tokens
+You help a piano tuner who is about to visit a customer. Answer the question only from the notes you are given. Things change: what holds today may differ from what was said earlier. If the notes don't tell, say that you don't know; don't guess.
+--- schema
+{"type": "object", "properties": {"day": {"type": "string", "enum": ["TODAY", "EARLIER"]}, "found": {"type": "array", "maxItems": 5, "items": {"type": "object", "properties": {"line": {"type": "integer"}, "from": {"type": "string"}, "held": {"type": "string", "enum": ["YES", "ENDED", "SHORT", "OTHER"]}}, "required": ["line", "from", "held"]}}, "lines": {"type": "array", "items": {"type": "integer"}, "maxItems": 4}, "known": {"type": "boolean"}, "answer": {"type": "string"}}, "required": ["day", "found", "lines", "known", "answer"]}
+--- prompt
+Today is 1 September 2026. The customer is Vera Hallam.
+
+Everything the customer wrote, oldest first:
+[1] 3 February 2026: "We're at 14 Cooper's Row, and any morning suits me."
+[6] 18 May 2026: "My sister keeps her spare key under a stone."
+
+How to read these lines:
+- First decide which day the question is about: today, or an earlier time. Then use the line that held on that day.
+- A later line ends an earlier one if it says for good that something is different for this customer. A line with a date ("from 1 October") counts from that date.
+- A line that holds only for one visit, a week, a season or while something lasts ends nothing: when it is over, the earlier line holds again.
+- A line about somebody else (a relative, a neighbour, a school), a memory of how it once was, a question, a wish or an idea without a decision ends nothing and tells nothing about this customer.
+- When the piano moves to another address, the old way in (key, code, bell, who opens) and the old place for the van end on that day too. Only lines about the new address tell them.
+- If no line that held on that day tells what was asked, it is not known.
+
+The tuner asks: Where is the key?
+
+First list the lines that tell the thing asked (at most 5), oldest first: the number, the date it holds from, and held: YES if it held on the day the question is about, ENDED if a later line or a move had ended it by then, SHORT if it holds for a short time only, OTHER if it is about somebody else, a memory or an idea. Then the numbers of the lines you rely on, whether the notes tell it (known), and the answer in one short sentence with only what was asked.

@@ -81,11 +81,11 @@ public class Desk {
                             Sentence.day(fact.begins())));
                 });
         // The latest of three days: the sentence's own, the first of its place, and that of what it replaces.
-        LocalDate begins = pointer.from() != null ? pointer.from() : Stream.of(saidOn(db, file, pointer.sentence()),
-                placeBegins(db, file, place), before.stream().max(Comparator.comparing(Fact::id)).map(Fact::begins))
-                .flatMap(Optional::stream).max(Comparator.naturalOrder())
-                .orElseThrow(() -> Refused.notFound("there is no sentence " + pointer.sentence()));
-        long added = FactWriter.addFact(db, file.customerId(), subject, pointer.sentence(), begins, place);
+        LocalDate begins = Stream.of(Optional.of(saidOn(db, file, pointer.sentence())), placeBegins(db, file, place),
+                before.stream().max(Comparator.comparing(Fact::id)).map(Fact::begins))
+                .flatMap(Optional::stream).max(Comparator.naturalOrder()).orElseThrow();
+        long added = FactWriter.addFact(db, file.customerId(), subject, pointer.sentence(),
+                pointer.from() != null ? pointer.from() : begins, place);
         settled(db, "sentence_id = ? and subject = ?", pointer.sentence(), subject.name());
         file(db, file.customerId()).facts().stream().filter(fact -> fact.id() == added && !fact.everHolds())
                 .findFirst().ifPresent(fact -> {
@@ -122,11 +122,12 @@ public class Desk {
                 .query(LocalDate.class).optional();
     }
 
-    private static Optional<LocalDate> saidOn(JdbcClient db, CustomerFile file, long sentence) {
+    private static LocalDate saidOn(JdbcClient db, CustomerFile file, long sentence) {
         return db.sql("""
                 select said_on from sentence s join message m using (message_id)
                 where sentence_id = ? and s.customer_id = ?""").params(sentence, file.customerId())
-                .query(LocalDate.class).optional();
+                .query(LocalDate.class).optional()
+                .orElseThrow(() -> Refused.notFound("there is no sentence " + sentence));
     }
 
     // ── Taking back, and joining two places ──────────────────────────
