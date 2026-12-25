@@ -570,7 +570,7 @@ change in any facts answer that ran in more than one cache state. Cost per versi
 | 13 with a maker in the file | 13 right | 13 right | 13 right, 0 refusals |
 | 5 by nobody in the file | 1 right, 4 wrong (the gate would refuse 1) | 1 right, 4 wrong | 1 stopped, **4 wrong and passed** |
 
-So on unseen objects the chain and its gate changed nothing. They still do on the compass and the telescope, which were chosen for it. The
+So on unseen objects the chain and its gate changed no answer. They still do on the compass and the telescope, which were chosen for it. The
 README opens with this, and the demo says it at the end of episode 1. The demo came out as in section 11.
 
 ## 14. Held-out objects for `liveTest` (`src/test/resources/held-out.yaml`)
@@ -668,6 +668,15 @@ close the gate's blind spots, such as trades in the makers file: they are shown 
 
 All prompts and schemas were compared by a script with the ones the plan's reviewer had built from section 12: the same for the
 four exhibits, all five requests and both repairs.
+- **After the viewer review** (`b8fdb6f`): the README is about half as long and written for somebody who hasn't seen this plan; it says when to use a
+  chain and when not. `limits` is split: `sold` (the barograph) ends episode 1, `sisters` (the quilt) is an extra. On screen: episode 1
+  `OnePrompt`, `FactsPrompt`, `CheckedFacts`, `Steps`, `Chain`; episode 2 `GatedStep`, `Outcome`, `Chain`, `Exhibit`. `ChainRecord` goes with
+  `resume`. The takeaways are "Check the answer that everything else copies, against data the model didn't write" and "Send a refusal back once.
+  If the answer still doesn't fit, stop and ask a person": section 11's versions said more than the runs show. The rule for the year (first sold by
+  the maker's shop) is stated in the README and on screen, since a "bought new" date isn't a date of making by itself. This replaces section 11's tables.
+- **Differences from `gui-agent`'s skeleton**: `Run.snapshot()` reads totals and trace under one lock; a reply cut off at its limit counts as cut off even
+  with tool calls in it; negative token counts read as 0; an error from Ollama is reported by its status only, since its text can repeat the prompt;
+  limit messages say "the run". The tool classes are unused here and stay so that the copies remain comparable.
 - **After the second look** (`d964149`): surnames in the notes match however an accent is stored; the live test counts per kind of object, and
   also grades the first answer, which is what a chain without gates would go on with. Unloading the model before each version was tried
   for the cost table and dropped: on Ollama 0.40.22 a reloaded model still had 41 of 45 prompt tokens cached. The table shows the
