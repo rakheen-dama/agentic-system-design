@@ -43,3 +43,9 @@ versions:
     promptId: v2-payment-result
     policyTopK: 2
     think: false
+  - name: v2-haiku-think
+    description: v2 on Claude Haiku 5.5 with thinking on (opt-in, needs ANTHROPIC_API_KEY).
+    model: { provider: anthropic, model: claude-haiku-5-5 }
+    promptId: v2-payment-result
+    policyTopK: 2
+    think: true

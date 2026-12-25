@@ -50,7 +50,7 @@ class IdsUnchangedHardeningTest {
         return ids;
     }
 
-    /** Computed before the simplification pass (2026-12-13), from the code as it was. */
+    /** Computed before the simplification pass (2026-12-13), from the code as it was; later versions when added. */
     private static final Map<String, String> EXPECTED = pairs(
             "version v1-baseline", "v1-baseline@3e763f22",
             "version v2-payment-result", "v2-payment-result@9e368cb5",
@@ -59,6 +59,7 @@ class IdsUnchangedHardeningTest {
             "version v1-topk1", "v1-topk1@b8b61c0c",
             "version v2-think", "v2-think@43abdce4",
             "version v2-haiku", "v2-haiku@c5c69419",
+            "version v2-haiku-think", "v2-haiku-think@f7da4bb6",
             "judge v1-lax", "judge:v1-lax@a749a6c2",
             "judge v2-evidence", "judge:v2-evidence@bfcc08f0",
             "judge v3-evidence", "judge:v3-evidence@834119d0",
