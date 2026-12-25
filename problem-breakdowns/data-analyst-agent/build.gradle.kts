@@ -12,7 +12,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
-    runtimeOnly("org.postgresql:postgresql")
+    // Not only at run time: the watchdog asks the driver for the number of the session that it may have to end.
+    implementation("org.postgresql:postgresql")
     // AnthropicModel only, the opt-in model for one-off queries. Version check: gradle/libs.versions.toml.
     implementation(libs.anthropic.java)
 
@@ -50,3 +51,12 @@ val hardeningTestTask = tasks.register<Test>("hardeningTest") {
     shouldRunAfter(tasks.test)
 }
 tasks.check { dependsOn(hardeningTestTask) }
+
+// A shell set up for the demo's Claude runs must not make a test spend real money. Here and not as a property in the
+// tests: the tests that start the whole app notice when application.yaml switches Claude on by default. Only a live test
+// can be told to use Claude, with ONE_OFF_MODEL=haiku.
+tasks.withType<Test>().matching { it.name != "liveTest" }.configureEach {
+    // The documented names, and Spring's own for the same two settings.
+    listOf("ONE_OFF_MODEL", "ANTHROPIC_API_KEY", "AGENT_ONEOFF_MODEL", "AGENT_ONEOFF_HAIKU_APIKEY")
+        .forEach { environment.remove(it) }
+}

@@ -1110,3 +1110,24 @@ now ask; error texts are cut. Three hung planning calls still block one-off ques
 **For A.** The rule that was counted in section 6 also drops a trailing `'s` before it looks a word up ("it's", "what's", "Saturday's"); section 6 doesn't say so.
 
 Besides H1 and H6 there are four small hardening tests for what WP0 wrote: `CatalogueFileTest`, `FigureVersionsTest`, `TableTest`, `CalendarTest`.
+
+### Package B
+
+| Changed or decided | Why |
+|---|---|
+| The limit of 5 MB is on the socket (`LimitedSockets`), not `maxResultBuffer` | **An attack that section 5 doesn't have:** the driver's own limit counts rows only. `count(to_tsquery('english', CASE WHEN a.g > 0 THEN 'the' END))` over two `generate_series` sends a notice per row and filled 1.9 GB of the app's memory in 5 s (an `OutOfMemoryError` with a 512 MB heap). An error that quotes 30 MB took 300 MB. Now all three are `TOO_BIG` |
+| Connections ask Postgres to check every second that the app is still there (`client_connection_check_interval`) | If the app dies in the middle of a question, the watchdog dies with it, and the query would go on. A query can switch the check off, so the watchdog doesn't rely on it. It also ends sessions that the watchdog couldn't reach because the server was frozen |
+| Logging in has a limit of its own, 5 s, and ends as `AWAY` | A frozen server accepts the connection and then says nothing. So a call takes 10 s at the very worst |
+| A session is ended exactly when its caller hears `TOO_SLOW` | The work and the clock both try to set one flag, and one of them wins. A test aims at the moment where they meet |
+| `org.postgresql` is `implementation`, no longer `runtimeOnly` | The driver knows the session's number from the login. Asking Postgres for it would be a question without a clock |
+| `Schema` instead of `ForeignKeys`; it also reads the names of all aggregates from `pg_aggregate`. `Joins` is a class of its own | The script's list of aggregates lacked the median (`percentile_cont`) and a dozen others |
+| The plan check refuses three forms that the script `bbfc5a47` let through (a sum in `HAVING`, a median, `count(o)` of whole rows) and lets one through that it refused (`sum(t.price * 0.9)`: it read `0.9` as a column) | On the 164 saved and written queries that get a plan, verdict and message are the script's own for all 164. The four differences came up in eleven new queries; all of those are in `plans.json` |
+| It gives up on a query whose joins double without end | Forty `WITH` queries that each join the one before twice would have filled the app's memory, after Postgres had planned them |
+| A statement cut off at 900 tokens is never run: `GaveUp` at once | Without its `WHERE` it can be valid, and adds up the whole year. No repair was probed for it |
+| `QueryWriter` and its config choose the model (`ONE_OFF_MODEL`: `local` or `haiku`), for `OneOffSql` and `UncheckedSql` alike | The picker's gateway stays the only `ModelGateway` bean, so package A injects it without a qualifier |
+| `AnthropicModel` has no schemas, no thinking and no tools, and refuses them; its errors name the status and kind, and quote nothing | Only the one-off path uses it. The skeleton's rule since `prompt-chaining`: no provider text in logs. `ModelAdapter` got `estimateInput` and `dollars` with it |
+| No `naive/SharedLogin` | Section 12 had taken it out: `Gate.compare(SHARED_LOGIN, sql)` does it |
+| `Comparison` holds the login and the setting for each comparison | The gate needs no `switch` |
+
+**For C.** `Gate.LIMIT` is 5 s; tests in the package `gate` can make a `Gate` with another one. A deaf query (`strpos`) keeps its place among the login's three for about 20 s after its test, so don't follow it with more than two questions of that login. Only `liveTest` keeps
+`ONE_OFF_MODEL` and the key in its environment. `UncheckedSql.Reply` tells rows, no, asks and failed apart, for the exam. Limits and refusals of the model come out of `OneOffSql` as `LimitException` and `ModelException`.

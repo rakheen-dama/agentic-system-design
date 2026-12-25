@@ -1,0 +1,101 @@
+package com.agenticsystemdesign.dataanalystagent.oneoff;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The queries of plans.json were written to test the check: each with its plan, and whether its result is right. */
+class PlanCheckTest {
+
+    private static final Map<String, Set<String>> KEYS = Map.of("cinemas", Set.of("cinemas"),
+            "closures", Set.of("closures", "cinemas"), "access", Set.of("access", "cinemas"),
+            "order_facts", Set.of("order_facts", "cinemas"),
+            "ticket_facts", Set.of("ticket_facts", "order_facts", "cinemas"),
+            "snack_facts", Set.of("snack_facts", "order_facts", "cinemas"));
+    private static final Set<String> AGGREGATES =
+            Set.of("sum", "avg", "count", "min", "max", "regr_sxx", "percentile_cont");
+    private static final PlanCheck CHECK = new PlanCheck(new Schema(KEYS, AGGREGATES));
+
+    static JsonNode cases() {
+        try (InputStream file = PlanCheckTest.class.getResourceAsStream("/plans.json")) {
+            return JsonMapper.builder().build().readTree(file);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Known, and in the README: the check sees multiplied rows, not every way to be wrong. */
+    @Test
+    void whatItMissesAndWhatItRefusesWronglyIsKnown() {
+        List<String> misses = new ArrayList<>();
+        List<String> falseAlarms = new ArrayList<>();
+        int caught = 0;
+        for (JsonNode query : cases()) {
+            boolean refused = CHECK.problem(query.path("plan")).isPresent();
+            boolean right = query.path("right").asBoolean();
+            if (right && refused) {
+                falseAlarms.add(query.path("name").asString());
+            } else if (!right && !refused) {
+                misses.add(query.path("name").asString());
+            } else if (refused) {
+                caught++;
+            }
+        }
+        assertThat(misses).containsExactlyInAnyOrder("count(*) of orders over tickets", "subquery grouped wrongly",
+                "join to VALUES with a repeat", "cross join generate_series", "UNION ALL of the same rows",
+                "max per order then sum over tickets", "rows without an aggregate");
+        assertThat(falseAlarms).containsExactlyInAnyOrder("parent in CASE", "LQ closed-day test by join",
+                "child column in a CTE that joins");
+        assertThat(caught).isEqualTo(18);
+    }
+
+    @Test
+    void theModelIsToldWhichTableToReadAlone() {
+        assertThat(problem("round(sum) nested + left join")).hasValue("The sum would be too high: it adds up a column of "
+                + "order_facts after a join with snack_facts, so each row of order_facts is counted once for every matching "
+                + "row of snack_facts. Don't join them. Read order_facts alone, and pick its rows with order_id IN "
+                + "(SELECT order_id FROM snack_facts WHERE ...).");
+        assertThat(problem("materialized CTE")).hasValue("The sum may be too high: it adds up a column of a subquery that "
+                + "joins ticket_facts to another table. Sum each table in a subquery of its own, without a join.");
+        assertThat(problem("tickets beside snacks")).hasValue("The sums would be too high: each row of snack_facts is "
+                + "joined to every row of ticket_facts with the same order_id. Sum snack_facts and ticket_facts in two "
+                + "separate subqueries, then put the two sums side by side.");
+    }
+
+    private static Optional<String> problem(String name) {
+        for (JsonNode query : cases()) {
+            if (query.path("name").asString().equals(name)) {
+                return CHECK.problem(query.path("plan"));
+            }
+        }
+        throw new IllegalArgumentException(name);
+    }
+
+    /** The side that a semi-join only tests multiplies nothing. Postgres 18 puts it first or second. */
+    @Test
+    void theTestedSideOfASemiJoinIsNotJoined() {
+        String join = """
+                {"Node Type": "Aggregate", "Output": ["sum(o.takings)"], "Plans": [
+                  {"Node Type": "Hash Join", "Join Type": "%s", "Plans": [%s, %s]}]}""";
+        String orders = "{\"Node Type\": \"Seq Scan\", \"Relation Name\": \"order_facts\", \"Alias\": \"o\"}";
+        String tickets = "{\"Node Type\": \"Seq Scan\", \"Relation Name\": \"ticket_facts\", \"Alias\": \"t\"}";
+        for (String kind : List.of("Semi", "Anti")) {
+            assertThat(check(join.formatted(kind, orders, tickets))).as(kind).isEmpty();
+            assertThat(check(join.formatted("Right " + kind, tickets, orders))).as("Right " + kind).isEmpty();
+        }
+        assertThat(check(join.formatted("Inner", orders, tickets))).isPresent();
+    }
+
+    private static Optional<String> check(String plan) {
+        return CHECK.problem(JsonMapper.builder().build().readTree(plan));
+    }
+}
