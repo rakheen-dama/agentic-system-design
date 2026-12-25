@@ -189,6 +189,13 @@ class DataAnalystTest extends WithDatabase {
                 """);
         assertThat(number(ask("Nell", WEEKEND, "takings"))).isEqualTo("11663.60");
 
+        // A query that a model wrote runs under his login too, whatever it leaves out.
+        Reply asked = desk.ask(people.find("Piers").orElseThrow(), ONLINE);
+        model.enqueueReply("SELECT sum(takings) FROM order_facts WHERE business_day IN ('2026-04-11', '2026-04-12')");
+        Reply oneOff = desk.choose(asked.question(), asked.options().getLast());
+        assertThat(number(oneOff)).isEqualTo("12108.20");
+        assertThat(oneOff.text()).startsWith("NOT AN AGREED FIGURE, for the 4 cinemas you can see: Gull Point, ");
+
         // £0.00 for a cinema that he can't see would look like an answer, behind either door.
         model.reset();
         assertThat(ask("Piers", "What did Millfold take last weekend?", null).text()).isEqualTo("You can't see Millfold.");

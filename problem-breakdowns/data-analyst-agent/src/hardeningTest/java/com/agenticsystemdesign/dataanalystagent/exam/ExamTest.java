@@ -10,9 +10,12 @@ import com.agenticsystemdesign.dataanalystagent.exam.ExamReport.Result;
 import com.agenticsystemdesign.dataanalystagent.exam.Grader.Grade;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelException;
 import com.agenticsystemdesign.dataanalystagent.gateway.ScriptedModel;
+import com.agenticsystemdesign.dataanalystagent.read.Split;
+import com.agenticsystemdesign.dataanalystagent.support.ByHand;
 import com.agenticsystemdesign.dataanalystagent.support.WithDatabase;
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -86,6 +89,27 @@ class ExamTest extends WithDatabase {
             for (Connection place : places) {
                 place.close();
             }
+        }
+    }
+
+    /** The held-out questions come with keys, not numbers. */
+    @Test
+    void theNumbersOfAKeyAreAddedUpFromTheTillsTables() {
+        LocalDate saturday = LocalDate.of(2026, 4, 11);
+        LocalDate sunday = LocalDate.of(2026, 4, 12);
+        HeldOut heldOut = new HeldOut(List.of(
+                new HeldOut.Item("a", Kind.FIGURE, "?", "takings", "Ferry Road", null, Split.NONE, saturday, saturday,
+                        null, ""),
+                new HeldOut.Item("b", Kind.FIGURE, "??", "takings", null, null, Split.REGION, saturday, sunday, null, ""),
+                new HeldOut.Item("c", Kind.ONE_OFF, "???", null, null, null, null, null, null,
+                        "SELECT 'popcorn', sum(quantity) FROM snacks JOIN orders o ON o.id = order_id WHERE product = "
+                        + "'Popcorn' AND (paid_at - interval '6 hours')::date IN ('2026-04-11', '2026-04-12')", "")));
+        ByHand.setUp(superuser());
+        try {
+            assertThat(heldOut.withNumbers(superuser(), tills())).extracting(ExamQuestion::expect).hasToString(
+                    "[[2021.70], [12108.20, 11663.60], [352]]");
+        } finally {
+            ByHand.remove(superuser());
         }
     }
 

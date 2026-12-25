@@ -1,0 +1,65 @@
+### The demo's requests one by one (IntelliJ or VS Code REST client). `demo.sh up` starts the app; demo.sh tells the story.
+@host = http://127.0.0.1:8121
+
+### An agreed figure. People: Edda (all eight cinemas), Piers (Coast), Nell (Inland)
+POST {{host}}/questions
+Content-Type: application/json
+
+{"person": "Edda", "question": "What did we take last weekend, all cinemas together?"}
+
+### A word that no figure covers: the desk asks back
+POST {{host}}/questions
+Content-Type: application/json
+
+{"person": "Edda", "question": "How many student tickets did we sell in March?"}
+
+### Pick an option: copy the id from the answer above
+POST {{host}}/questions/copy-the-id-here/choice
+Content-Type: application/json
+
+{"option": 1}
+
+### If only the dates were missing ("needsDates": true)
+POST {{host}}/questions/copy-the-id-here/choice
+Content-Type: application/json
+
+{"dates": "last week"}
+
+### A result as it was saved: rows, SQL, login, and the version of its figure
+GET {{host}}/results/copy-the-result-id-here
+
+### The agreed figures
+GET {{host}}/figures
+
+### What a run used: model calls, cost, and the queries that were refused
+GET {{host}}/runs/copy-the-runId-here
+
+### SQL that a model writes, with nothing checked, over the tills' tables (RAW) or the clean ones (CLEAN)
+POST {{host}}/comparisons/sql
+Content-Type: application/json
+
+{"question": "What did we take last weekend, all cinemas together?", "tables": "RAW"}
+
+### A model reads the question into a form
+POST {{host}}/comparisons/form
+Content-Type: application/json
+
+{"question": "What did Lantern Quay take in March?"}
+
+### A model tells what a finished table says
+POST {{host}}/comparisons/prose
+Content-Type: application/json
+
+{"question": "How many tickets did we sell each week in March?"}
+
+### A statement of your own, as Piers: under his login (OWN), or one for everybody (SHARED)
+POST {{host}}/comparisons/statement
+Content-Type: application/json
+
+{"sql": "SELECT cinema, sum(takings) FROM order_facts GROUP BY 1", "login": "OWN"}
+
+### The exam, about 4 minutes
+POST {{host}}/exam
+Content-Type: application/json
+
+{"systems": ["CLEAN_SQL", "DESK"]}
