@@ -573,6 +573,20 @@ change in any facts answer that ran in more than one cache state. Cost per versi
 So on unseen objects the chain and its gate changed no answer. They still do on the compass and the telescope, which were chosen for it. The
 README opens with this, and the demo says it at the end of episode 1. The demo came out as in section 11.
 
+**The rival: one prompt with the same gate behind it** (2026-12-25, after the viewer review; 56 calls, 17 of them the rival's, same model and settings).
+The one prompt as in section 12; when the gate refuses, the reply and the reasons go back once, ending "Read the notes again, and give both fields and
+all three texts again." (new words, used only here). One run per wording.
+
+| | One prompt, gate, one repair | The chain |
+|---|---|---|
+| 8 wordings of the compass: right at first / mended / wrong | 1 / 7 / 0 | 3 / 5 / 0 |
+| ... tokens written; read; time | 3,506; 7,454; 107 s | 1,405; 8,178; 50 s |
+| The telescope's 1812 | Stopped (1812, then 1806); 512 tokens written | Stopped (1812, then 1902); 52 written |
+
+So on maker and year the rival does as well as the chain. What the chain still buys: nothing is written before the check, so a refusal costs about 26
+written tokens instead of about 230, and more where later steps are more or dearer; and its texts never see the notes. By our reading at least
+4 of the rival's 8 sets of texts retell the notes wrongly (wordings `c4`, `c6`, `c7`, `c8`: "left her name on the dials", when it was her father's).
+
 ## 14. Held-out objects for `liveTest` (`src/test/resources/held-out.yaml`)
 
 The 13 above have been seen and are no longer scored. An agent that sees **neither the prompts nor this plan** writes a new set after the
@@ -672,8 +686,8 @@ four exhibits, all five requests and both repairs.
   chain and when not. `limits` is split: `sold` (the barograph) ends episode 1, `sisters` (the quilt) is an extra. On screen: episode 1
   `OnePrompt`, `FactsPrompt`, `CheckedFacts`, `Steps`, `Chain`; episode 2 `GatedStep`, `Outcome`, `Chain`, `Exhibit`. `ChainRecord` goes with
   `resume`. The takeaways are "Check the answer that everything else copies, against data the model didn't write" and "Send a refusal back once.
-  If the answer still doesn't fit, stop and ask a person": section 11's versions said more than the runs show. The rule for the year (first sold by
-  the maker's shop) is stated in the README and on screen, since a "bought new" date isn't a date of making by itself. This replaces section 11's tables.
+  If the answer still doesn't fit, stop and ask a person": section 11's versions said more than the runs show. The rule for the year (if the notes
+  don't say when it was made, the year in which the maker's shop first sold it) is stated in the README and on screen, since a "bought new" date isn't a date of making by itself. This replaces section 11's tables.
 - **Differences from `gui-agent`'s skeleton**: `Run.snapshot()` reads totals and trace under one lock; a reply cut off at its limit counts as cut off even
   with tool calls in it; negative token counts read as 0; an error from Ollama is reported by its status only, since its text can repeat the prompt;
   limit messages say "the run". The tool classes are unused here and stay so that the copies remain comparable.

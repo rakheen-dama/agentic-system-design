@@ -25,7 +25,7 @@ OLLAMA=${OLLAMA_BASE_URL:-http://localhost:11434}
 MODEL=${OLLAMA_MODEL:-qwen3.5:4b}
 DEMO=$MODULE/build/demo
 ALL_STEPS="up notes one ungated chain sold typo correct resume sisters"
-YEAR_RULE="The museum's rule: an object's year is the year in which its maker's shop first sold it."
+YEAR_RULE="The museum's rule: if the notes don't say when an object was made, the year in which its maker's shop first sold it counts."
 mkdir -p "$DEMO"
 
 say()    { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -184,11 +184,11 @@ step_typo() {
   say "typo: this time the notes themselves are wrong"
   show telescope
   note "$YEAR_RULE"
-  note "By the ledger, as the curator copied it, that is six years after Phoebe Rusk stopped working."
+  note "By the ledger, as the curator copied it, that is six years after Phoebe Rusk stopped working. (It really says 1802; the curator miscopied it.)"
   say "typo: the chain WITHOUT gates"
   without_gates telescope UNGATED "Phoebe Rusk, 1802"
   say "typo: the chain WITH gates, from the same notes"
-  note "The gate holds the answer against the makers file: was this maker working in that year?"
+  note "The gate holds the answer against the makers file: was this maker working in that year? If not, its reason goes back to the model, once."
   save /chains '{"exhibit": "telescope"}' "$DEMO/telescope.json"
   with_gates "$DEMO/telescope.json"
   judge_facts "$DEMO/telescope.json" "Phoebe Rusk, 1802"
@@ -208,6 +208,7 @@ step_correct() {
   save "/chains/$id/resume" "$notes" "$DEMO/corrected.json"
   with_gates "$DEMO/corrected.json"
   judge_facts "$DEMO/corrected.json" "Phoebe Rusk, 1802"
+  rm -f "$DEMO/telescope.json" # corrected now: a second take needs a new chain, stopped at the old notes
 }
 
 step_resume() {
