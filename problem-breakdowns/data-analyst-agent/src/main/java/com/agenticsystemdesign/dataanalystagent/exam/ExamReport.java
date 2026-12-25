@@ -16,7 +16,7 @@ public record ExamReport(List<Candidate> candidates, int planned, List<Result> r
         }
     }
 
-    private static final String ROW = "%-28s%6s%10s%13s%9s%17s%18s%n";
+    private static final String ROW = "%-27s%6s%10s%13s%9s%17s%18s%n";
 
     public boolean isComplete() {
         return results.size() == planned * candidates.size()
@@ -28,7 +28,7 @@ public record ExamReport(List<Candidate> candidates, int planned, List<Result> r
             return "INCOMPLETE, so nothing is counted: " + results.getLast().answer().why() + "\n";
         }
         StringBuilder text = new StringBuilder();
-        text.append(" ".repeat(34) + "Asked back or said no       No        WRONG NUMBER\n");
+        text.append(" ".repeat(33) + "Asked back or said no       No        WRONG NUMBER\n");
         text.append(ROW.formatted(planned + " questions", "Right", "rightly", "needlessly", "number", "marked as such",
                 "nothing says so"));
         for (Candidate candidate : candidates) {

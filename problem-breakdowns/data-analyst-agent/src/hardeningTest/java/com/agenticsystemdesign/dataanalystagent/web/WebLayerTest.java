@@ -2,9 +2,12 @@ package com.agenticsystemdesign.dataanalystagent.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agenticsystemdesign.dataanalystagent.desk.Login;
+import com.agenticsystemdesign.dataanalystagent.gate.GateException;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelException;
 import com.agenticsystemdesign.dataanalystagent.support.WithDatabase;
 import com.agenticsystemdesign.dataanalystagent.support.WrittenByTheModel;
+import java.sql.Connection;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -130,6 +134,25 @@ class WebLayerTest extends WithDatabase {
         model.enqueueReply("SELECT 1");
         assertThat(body(post(choice, "{\"option\": 2}")).path("status").asString()).as("it still waits")
                 .isEqualTo("ANSWERED");
+    }
+
+    @Test
+    void aDatabaseThatIsBusyOrAwayIs503AndTheQuestionIsKept() throws Exception {
+        String question = "Takings last week, " + UUID.randomUUID();
+        try (Connection one = logins.open(Login.INLAND); Connection two = logins.open(Login.INLAND);
+             Connection three = logins.open(Login.INLAND)) {
+            assertThat(List.of(one, two, three)).doesNotContainNull();
+            assertThat(post("/questions", "{\"person\": \"Nell\", \"question\": \"" + question + "\"}"))
+                    .hasStatus(HttpStatus.SERVICE_UNAVAILABLE).bodyText().contains("too many questions at once");
+        }
+        assertThat(records.sql("SELECT count(*) FROM desk.questions WHERE question = ?").param(question)
+                .query(Integer.class).single()).isEqualTo(1);
+
+        Errors errors = new Errors();
+        assertThat(errors.noDatabase(new GateException(GateException.Kind.AWAY, "away")).getStatus()).isEqualTo(503);
+        assertThat(errors.noRecords(new CannotGetJdbcConnectionException("jdbc:secret")).getStatus()).isEqualTo(503);
+        assertThat(errors.noRecords(new CannotGetJdbcConnectionException("jdbc:secret")).getDetail())
+                .doesNotContain("secret");
     }
 
     @Test

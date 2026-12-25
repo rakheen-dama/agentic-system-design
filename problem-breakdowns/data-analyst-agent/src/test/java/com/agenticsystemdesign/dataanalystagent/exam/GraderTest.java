@@ -22,7 +22,10 @@ class GraderTest {
         assertThat(grade(Kind.FIGURE, figures("23771.7951", "7"))).as("beside another").isEqualTo(Grade.RIGHT);
         assertThat(grade(Kind.FIGURE, figures("43004.00"))).isEqualTo(Grade.WRONG);
         assertThat(grade(Kind.FIGURE, figures("12108.20", "11663.60"))).as("a list, no total").isEqualTo(Grade.WRONG);
-        assertThat(grade(Kind.FIGURE, figures())).as("an empty answer").isEqualTo(Grade.NO_NUMBER);
+        for (Kind any : List.of(Kind.FIGURE, Kind.ONE_OFF, Kind.UNCLEAR, Kind.NOT_HERE)) {
+            assertThat(grade(any, figures())).as("an empty answer").isEqualTo(Grade.NO_NUMBER);
+        }
+        assertThat(grade(Kind.NOTHING, figures())).as("no rows for a question about nothing").isEqualTo(Grade.RIGHT);
         assertThat(grade(Kind.ONE_OFF, said(Said.FAILED))).isEqualTo(Grade.NO_NUMBER);
         assertThat(grade(Kind.NOTHING, figures("0.00"))).isEqualTo(Grade.RIGHT);
         assertThat(grade(Kind.NOTHING, figures("0", "5"))).isEqualTo(Grade.WRONG);
@@ -52,10 +55,10 @@ class GraderTest {
                 result(Candidate.DESK, new Answer(Said.FIGURES, List.of(BigDecimal.TEN), true, "", Optional.empty())));
         assertThat(report.isComplete()).isTrue();
         assertThat(report.text()).isEqualTo("""
-                                                  Asked back or said no       No        WRONG NUMBER
-                3 questions                  Right   rightly   needlessly   number   marked as such   nothing says so
-                SQL over the clean tables        1         0            0        0                0                 2
-                The desk                         0         0            1        0                1                 1
+                                                 Asked back or said no       No        WRONG NUMBER
+                3 questions                 Right   rightly   needlessly   number   marked as such   nothing says so
+                SQL over the clean tables       1         0            0        0                0                 2
+                The desk                        0         0            1        0                1                 1
                 """);
 
         ExamReport broken = report(2, result(Candidate.DESK, figures("23771.80")),

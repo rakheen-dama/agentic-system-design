@@ -92,7 +92,7 @@ record HeldOut(List<Item> questions) {
         }
         boolean covered = item.from() != null && item.to() != null && !item.to().isBefore(item.from())
                 && new Period(item.from(), item.to()).overlap(DATA).equals(Optional.of(new Period(item.from(), item.to())));
-        return covered ? Optional.empty() : Optional.of("days without data, or in the wrong order");
+        return covered ? Optional.empty() : Optional.of("days outside 2 January to 13 April 2026, or in the wrong order");
     }
 
     /** The expected numbers, worked out from the keys over the tills' tables, which {@link ByHand} has added up. */

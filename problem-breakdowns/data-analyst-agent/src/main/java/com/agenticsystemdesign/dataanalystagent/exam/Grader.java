@@ -36,14 +36,13 @@ public final class Grader {
     }
 
     private static Grade grade(ExamQuestion question, List<BigDecimal> numbers) {
-        return switch (question.kind()) {
-            case UNCLEAR -> Grade.WRONG; // whatever it shows, it guessed what was meant
-            case NOTHING -> numbers.stream().allMatch(number -> number.signum() == 0) ? Grade.RIGHT : Grade.WRONG;
-            case NOT_HERE -> numbers.isEmpty() ? Grade.NO_NUMBER : Grade.WRONG;
-            case FIGURE, ONE_OFF -> numbers.isEmpty() ? Grade.NO_NUMBER
-                    : question.expect().stream().allMatch(expected -> holds(numbers, expected)) ? Grade.RIGHT
-                    : Grade.WRONG;
+        boolean right = switch (question.kind()) {
+            case UNCLEAR, NOT_HERE -> false; // whatever it shows, nobody asked for that
+            case NOTHING -> numbers.stream().allMatch(number -> number.signum() == 0); // no rows are nothing too
+            case FIGURE, ONE_OFF -> !numbers.isEmpty()
+                    && question.expect().stream().allMatch(expected -> holds(numbers, expected));
         };
+        return right ? Grade.RIGHT : numbers.isEmpty() ? Grade.NO_NUMBER : Grade.WRONG;
     }
 
     /** A second number beside the right one does no harm. A list for a total does: the total isn't in it. */

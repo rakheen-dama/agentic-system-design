@@ -1177,3 +1177,26 @@ The others are wrong picks: six are "how many tickets" (or seats) read as box of
 
 **For C.** `Gate.LIMIT` is 5 s; tests in the package `gate` can make a `Gate` with another one. A deaf query (`strpos`) keeps its place among the login's three for about 20 s after its test, so don't follow it with more than two questions of that login. Only `liveTest` keeps
 `ONE_OFF_MODEL` and the key in its environment. `UncheckedSql.Reply` tells rows, no, asks and failed apart, for the exam. Limits and refusals of the model come out of `OneOffSql` as `LimitException` and `ModelException`.
+
+### Package C
+
+| Changed or decided | Why |
+|---|---|
+| A reply has a status more, `OUT_OF_BUDGET` | Section 12 had a limit among `STOPPED`, and then the exam would have graded it as "failed". A limit says nothing about the question |
+| The exam ends at the first answer that nobody heard (no model, no database, busy, a limit), and prints no table | It saves unseen questions for the next try, and an outage can't look like a "no" |
+| An empty answer is "no number" for every kind of question, for unclear ones too. No rows for a question about nothing are right | Section 18 had it as a wrong number for unclear ones. A wrong number should be a number. It favours the rivals |
+| The report parts wrong numbers in two: marked as such, and those that nothing marks | It is the desk's whole claim, and an official wrong one must not hide among the marked |
+| `Results` keeps its single method (H1). `SavedResults` implements it, and has `find` | `GET /results/{id}` returns the row as it was saved |
+| `Wording` makes the option's text and the heading from the same words | One place where the ignored words can get lost, and a test for both |
+| `Coverage` says "Not ranked" for films too | They open on different days, and the desk doesn't know when |
+| `Closure` is `(cinema's name, days, reason)`, and `Closures` a bean read at the start; `Period` got `days()` and `overlap()` | The notes, the coverage and `Dates.covered` need the same sum |
+| `OneOffSql` writes each refused query and the reason into the run's trace | Step `oneoff` shows both |
+| Dates given later become part of the saved question | "Last week, online" asks about "online"; without that, the next click had forgotten "last week" |
+| A choice is made once: 409 after that | Section 14 left it open |
+| `/comparisons/form` reads the form with `QuestionReader.choose`, and clicks away whatever it asks | Nothing but the reader can make a `Reading` (H1), and the comparison doesn't need to |
+| The truth in the demo comes from `psql` in the container | Not from the app that is being judged |
+| `ONE_OFF_MODEL` unset in the demo: the key is taken out of the app's environment | It has no use for it |
+| A live test over the tuning set, beside the held-out one | Without it, `liveTest` would pass with no model until the held-out file exists |
+
+`held-out.yaml` is a list of `{id, kind, question, figure, place, film, split, from, to, sql, note}`. FIGURE questions have figure, split (`NONE` for a single number) and both days, within 2 January to 13 April; place and film are
+null for "all". ONE_OFF ones have `sql` over the tills' tables, without a schema name. The other kinds have a `note` only.

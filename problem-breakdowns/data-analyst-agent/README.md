@@ -58,7 +58,7 @@ one means.
 | 3. **Right figures, wrong story** | Two days of a week told as a collapse | Code writes the answer from the saved result, and ranks only full periods | `prose` | `ProseWriter`, `AnswerText`, `Coverage` | If code already knows the answer, don't let a model retell it |
 | 4. **The question nobody planned for** | £24,862.50 of online takings, three times the real sum; then a wrong one that no check sees | Postgres's own plan shows the multiplied join before the query runs. For the rest there is the label | `oneoff stillwrong` | `OneOffSql`, `PlanCheck` | A check before the run catches one kind of wrong SQL; the label is for all the others |
 | 5. **Who may see what, when a model writes the SQL** | One `SELECT` switches the region | A login per access level, one read-only statement at a time, and a clock outside the session | `access switch attack` | `V3__access_and_gate.sql`, `Gate` | Put the limit where the SQL can't reach it: in the login, not in the session |
-| 6. **Is it any good?** | A third of the answers wrong, and they look like the others | Wrong numbers are counted apart from questions and noes | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
+| 6. **Is it any good?** | 15 wrong numbers of 36 that look like the right ones | Wrong numbers are counted apart from questions and noes | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
 
 Each episode stands alone after `up`.
 
@@ -85,7 +85,7 @@ ollama pull qwen3.5:4b
 Then, from the root of the repository:
 
 ```bash
-problem-breakdowns/data-analyst-agent/demo.sh                       # everything, about 7 minutes
+problem-breakdowns/data-analyst-agent/demo.sh                       # everything, about 6 minutes
 problem-breakdowns/data-analyst-agent/demo.sh up number why clean   # episode 1
 problem-breakdowns/data-analyst-agent/demo.sh oneoff stillwrong     # episode 4, if the app is up already
 problem-breakdowns/data-analyst-agent/demo.sh down                  # stop the app and Postgres
@@ -239,8 +239,14 @@ what the first option gave; calls, times and cost.*
 
 The word lists had seen three of the four sets of questions by the time of that count.
 
-**The 36 questions of the `exam` step**, which prompts and lists were written with: *final numbers still to come.* While building, SQL over the clean tables
-gave 15 wrong numbers, unmarked. The desk gave 4, all marked, and no official one.
+**The 36 questions of the `exam` step**, which prompts and lists were written with, so they flatter the desk:
+
+| | Right | Asked or said no, rightly | Needlessly | No number | **Wrong, marked** | **Wrong, unmarked** |
+|---|---|---|---|---|---|---|
+| SQL over the clean tables | 16 | 2 | 1 | 2 | 0 | **15** |
+| The desk | 22 | 6 | 1 | 3 | **4** | 0 |
+
+The whole demo took 118 model calls and $0.0063. Picking a figure took 1.2 s, each attempt at a query 2.8 s (medians).
 
 ## Laptop vs production
 

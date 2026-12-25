@@ -58,9 +58,9 @@ public class Desk {
     }
 
     public Reply ask(Person person, String question) {
-        Sight sight = people.sight(person);
-        Case asked = new Case(questions.open(person, question), person, sight, question, runs.start());
-        return reply(asked, () -> reader.read(question, sight, asked.run()));
+        UUID id = questions.open(person, question);
+        Case asked = new Case(id, person, people.sight(person), question, runs.start());
+        return reply(asked, () -> reader.read(question, asked.sight(), asked.run()));
     }
 
     /** @param option one of those that the desk offered for this question */
