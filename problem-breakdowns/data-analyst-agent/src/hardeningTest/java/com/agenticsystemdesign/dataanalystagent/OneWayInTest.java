@@ -40,8 +40,8 @@ class OneWayInTest {
         assertThat(Ran.class.getDeclaredConstructors()).allMatch(made -> made.getModifiers() == 0, "package-private");
         assertThat(Ran.class).isFinal();
 
-        assertThat(callers(Reading.class, "of")).isSubsetOf(QuestionReader.class.getName());
-        assertThat(callers(OfficialQuery.class, "of")).isSubsetOf(Compiler.class.getName());
+        assertThat(callers(Reading.class, "of")).containsExactly(QuestionReader.class.getName());
+        assertThat(callers(OfficialQuery.class, "of")).containsExactly(Compiler.class.getName());
         assertThat(callers(Ran.class, CONSTRUCTOR)).isSubsetOf(Gate.class.getName());
 
         assertThat(factories(Reading.class)).containsExactly("of");

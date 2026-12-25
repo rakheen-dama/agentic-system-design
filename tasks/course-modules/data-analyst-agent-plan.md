@@ -1110,3 +1110,21 @@ now ask; error texts are cut. Three hung planning calls still block one-off ques
 **For A.** The rule that was counted in section 6 also drops a trailing `'s` before it looks a word up ("it's", "what's", "Saturday's"); section 6 doesn't say so.
 
 Besides H1 and H6 there are four small hardening tests for what WP0 wrote: `CatalogueFileTest`, `FigureVersionsTest`, `TableTest`, `CalendarTest`.
+
+### Package A
+
+`read` and `compile` read the 172 probe questions, the 36 tuning ones and 13 more as the script `558c1af6` does: 221 questions with each of the ten figures and with
+none as the pick, 2,431 readings, no other outcome. Of the clear ones 47 of 92 are read at once (16 of 22, 11 of 24, 7 of 20, 13 of 26), none wrongly, and 0 of the 72 others get a figure. The prompts and the schema are the probed ones, byte for byte.
+
+| Changed or decided | Why |
+|---|---|
+| Three small classes more: `Parts` (a question taken apart), `Phrase` and `Found` (what a pattern means, and the text without it). `Names`, `Splits` and `Dates` are lists of phrases | One way of taking something out of the text, and `QuestionReader` keeps only the rules |
+| Order: films, **grouping, places**, dates | "Each of the Coast cinemas" is a grouping, and taking the place out first tears it apart |
+| Stricter than the script, where it dropped something without a word: "by cinema by week" and "each of the Coast cinemas by week" are two groupings; "each of the cinemas", "each Coast cinema" and "per Coast cinema" are one (it gave a single total); "across the week of 16 March" is that week (it read 16 March); "4 and 11 April" and "January and March" aren't ranges; "Friday 11 April" asks, because the 11th is a Saturday; "every Saturday" and "a Saturday" ask; letters outside a to z belong to words | "Every word is explained" has to be true of these too. None of the saved questions reads differently |
+| `Reading.period()` holds only days with data: "in April" is 1 to 13 April. A period that starts in an earlier year is declined | A day after the data would show as £0.00 and count as an open day. "December and January" would have become January |
+| A figure that a person chose needs no telltale word | "What was our revenue last weekend?", option 1, would have asked the same again |
+| Dates given later are read as the end of the question (`question ; dates`) | One set of rules: "last week, online" asks about "online". Nothing is guessed from the rest of the answer |
+| Options: the picked figure first, then those that an unclear word can mean; the one-off query last, except when only dates are missing | Section 12. With this, one click on the first option gives the right answer for 22 of the 45 clear questions that aren't read at once. **For 12 of them it gives an official answer to another question** (11 another figure, 1 another grouping): "kiosk money last week" as takings, headed "without regard to 'kiosk'". So the heading's crossed-out words carry weight |
+| C2's figures: `AgreedFiguresTest` (core, from question to number) and `EveryFigureTest` (hardening, 252 combinations of figure, split, place and film) against `ByHand`, SQL over `till` that shares nothing with the compiler | C adds the saved row and the version to the core test |
+
+Left as they are, because the words are on the lists of section 9: "from 2 March" is that one day ("from" is harmless), and "every one of our cinemas" is one total ("every" is). The first line of the answer shows both. A lone "-" counts as a word and asks.
