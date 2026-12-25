@@ -563,11 +563,21 @@ empty. Ignoring case fixed that.
 Tokens: a text prompt 146–264, a text 33–59. A text took 1.4–2.2 s, the one prompt 5–8 s. Cached tokens per call: 0 to 352, with no
 change in any facts answer that ran in more than one cache state. Cost per version comes from the live run.
 
+**The live run on the finished code** (a5e95ac, 2026-12-25, same model, Ollama and laptop) used a new held-out set, once:
+
+| Objects | One prompt | First step, no gate | With its gate |
+|---|---|---|---|
+| 13 with a maker in the file | 13 right | 13 right | 13 right, 0 refusals |
+| 5 by nobody in the file | 1 right, 4 wrong (the gate would refuse 1) | 1 right, 4 wrong | 1 stopped, **4 wrong and passed** |
+
+So on unseen objects the chain and its gate changed nothing. They still do on the compass and the telescope, which were chosen for it. The
+README opens with this, and the demo says it at the end of episode 1. The demo came out as in section 11.
+
 ## 14. Held-out objects for `liveTest` (`src/test/resources/held-out.yaml`)
 
 The 13 above have been seen and are no longer scored. An agent that sees **neither the prompts nor this plan** writes a new set after the
-code review has approved the code. It is run once; if a prompt or a rule changes afterwards, it needs another set. Until then
-`liveTest` skips that part and says so. The coordinator passes on this specification, and nothing else:
+code review has approved the code. It is run once; if a prompt or a rule changes afterwards, it needs another set. **Done on 2026-12-25:
+this set is used up** (result in section 13). Each object also has a `kind`, one per row of the table below. The coordinator passes on this specification, and nothing else:
 
 - **Setting:** a small local museum. A curator's terse working notes on an object, for themselves; from them, one has to say who made it
   and in which year. A makers file lists makers with the years in which they worked. All names invented.
@@ -658,3 +668,7 @@ close the gate's blind spots, such as trades in the makers file: they are shown 
 
 All prompts and schemas were compared by a script with the ones the plan's reviewer had built from section 12: the same for the
 four exhibits, all five requests and both repairs.
+- **After the second look** (`d964149`): surnames in the notes match however an accent is stored; the live test counts per kind of object, and
+  also grades the first answer, which is what a chain without gates would go on with. Unloading the model before each version was tried
+  for the cost table and dropped: on Ollama 0.40.22 a reloaded model still had 41 of 45 prompt tokens cached. The table shows the
+  cached tokens instead.

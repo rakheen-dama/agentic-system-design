@@ -14,10 +14,17 @@ answer can reach the step that writes the first text:
 
 > **Put a check in code after the step that everything else copies.**
 
-**What to expect from it.** Splitting the task didn't make the model measurably better: on 13 objects that the prompts had
-never seen, one prompt got 1 wrong and the chain's first step 0. What the chain adds is a moment, before any text exists, at
-which code can look at the facts. And **the check is only as good as its data**: it refuses what the makers file rules out. A
-wrong answer that fits the file passes, and [that is easy to provoke](#what-the-gates-cant-see).
+**What to expect from it.** Less than the compass suggests. We ran the finished code once on 18 new objects, written by an agent
+that had seen neither the prompts nor the design:
+
+- **13 objects whose maker is in the file:** the one prompt and the chain's first step were right every time. The gate refused
+  nothing, rightly, so the chain bought nothing.
+- **5 objects that nobody in the file made:** both named somebody from the file in 4 of 5, whoever had sold the object, paid for it or
+  mended it. **The gate let all 4 of the chain's wrong answers through.**
+
+What the chain adds is a place for code to stand before any text exists. And **the check is only as good as its data**: it refuses
+what the makers file rules out, such as the compass and the wrong year in episode 2. It can't see
+[a wrong answer that fits the file](#what-the-gates-cant-see). It costs no model call unless it refuses.
 
 ## Two episodes
 
@@ -28,9 +35,9 @@ wrong answer that fits the file passes, and [that is easy to provoke](#what-the-
 
 Each stands alone. Two more steps, `resume` and `limits`, show a run that hits its limit and two objects that get past the gate.
 
-**The compass was chosen because the model misreads it**: on these notes, in 7 of 7 probe runs. How often that happens with
-other objects is another question. On 13 unseen objects whose maker is in the file, one prompt got 1 wrong and the chain's
-first step 0: too few to call it a rate.
+**The compass was chosen because the model misreads it**: on these notes, in 7 of 7 probe runs and in every run since. With other objects
+such a misreading is rare: of 26 that the prompts had never seen and whose maker is in the file, the one prompt misread 1 (the gate
+would have refused it), and the chain's first step none.
 
 ## Component map
 
@@ -108,7 +115,7 @@ other number in digits, and no more words than allowed.
 
 | The gates pass | Because | Seen |
 |---|---|---|
-| **Somebody from the file who owned, sold, fitted or paid for it**, when nobody in the file made it: "Edith Varrick, 1880" for a barograph that she only sold | She worked in that year, and the notes have her surname. That is all the gate looks for there, not what they say about her. The most ordinary mistake, and the gate's weakest place | The model named such a person for 4 of 6 objects by nobody in the file, and said `NOT_LISTED` for the other 2; a second set by the plan's reviewer: 2 of 3. All were written to tempt, so this is no rate for real notes. Demo step `limits` |
+| **Somebody from the file who owned, sold, fitted or paid for it**, when nobody in the file made it: "Edith Varrick, 1880" for a barograph that she only sold | She worked in that year, and the notes have her surname. That is all the gate looks for there, not what they say about her. The most ordinary mistake, and the gate's weakest place | **In 4 of 5 held-out objects by nobody in the file**: the one who had sold it, paid for it, given it new bellows, soldered its spout. In the probes 4 of 6, and 2 of 3 in the plan reviewer's. All these notes name somebody from the file, on purpose, so this is no rate for a real backlog. Demo step `limits` |
 | A wrong maker who fits the file as well as the right one: "Sarah Orme, 1854"; her sister Martha, 1872, is right | Both worked in both years, and both years are in the notes | The quilt, in every run. Demo step `limits` |
 | **A wrong answer that the repair made plausible** | The reason rules one name out, and the model takes another. On the compass only Edith is left, so its repair is nearly a forced choice | A reviewer's sextant, with three makers in its notes: John Calder refused, William Calder passed, Agnes was right. That is why a report marks facts as `repaired`: read those first |
 | "Thomas Varrick, 1859" for the compass | 1859 is in the notes, and is his last year | In 0 of 7 repairs. Once as a first answer, for another object and with an older prompt |
@@ -136,10 +143,13 @@ printed, first of all those that needed a repair.** This module ends before that
 - **Why not one prompt with the gate behind it?** It can be done: refuse, and ask for everything again (we checked that the gate
   would refuse those answers, not that asking again gives the right one). It pays for three texts each time to correct two
   fields, and every step added later makes that worse. For three short texts it is a fair choice.
-- **What does the split buy by itself?** In our probes, nothing we could measure against a prompt that asks for the facts first.
+- **What does the split buy by itself?** Nothing we could measure against a prompt that asks for the facts first, neither in the probes nor in the live run.
   [Anthropic's prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)
   makes a related point about Claude, not about a 4B model: it handles most multi-step reasoning by itself, and explicit chaining
   is still useful to look at what lies between the steps, or to enforce them.
+- **Is the gate worth it, then?** On the 18 new objects it changed nothing. It is about 75 lines of code, costs no model call unless it
+  refuses, and refused no right answer. What it buys: a rare misreading is mended, or a wrong year in the notes stops as a
+  question to the curator, instead of being printed three times. It is no reason to skip reading the facts.
 - **Why not simply tell the model when each maker worked?** It is told, in every prompt here. It writes "Thomas Varrick, 1866"
   with "worked 1815 to 1859" in front of it.
 - **Why doesn't the JSON schema offer only pairs that fit?** Then the model couldn't show that it had misread. A mistake we can see
@@ -278,11 +288,35 @@ The app answers only to `Host: 127.0.0.1:8120` or `localhost:8120`, and every `P
 
 ## What we measured
 
-**The live run of the finished code, with a new held-out set, is still to come.** Its numbers go here: counts per version on the
-held-out objects, calls, tokens, latency and cost per version, with model, hardware and date.
+**The live run**, 2026-12-25: `qwen3.5:4b` on Ollama 0.40.22, temperature 0, thinking off, Apple M1 Pro with 32 GB, nothing else
+running. Costs are shadow prices (Claude Haiku 5.5's rates); the local model costs nothing.
 
-From the design's probes (2026-12-25, `qwen3.5:4b`, Ollama 0.40.22, Apple M1 Pro with 32 GB, temperature 0, thinking off). The
-prompts are the ones used here, except in the row that says otherwise:
+**The held-out set** ([`held-out.yaml`](src/test/resources/held-out.yaml)): 18 objects, run once, scored by code against the key.
+
+| Objects | One prompt, facts first | First step, no gate | First step with its gate |
+|---|---|---|---|
+| 13 whose maker is in the file | 13 right | 13 right | 13 right, no repair needed, none stopped |
+| **5 by nobody in the file** | 1 right, **4 wrong** | 1 right, **4 wrong** | 1 rightly stopped, **4 wrong and passed** |
+
+The 13: 4 plain ones, 4 where somebody else from the file owned, sold or mended the object, 3 that name three makers, and 2 with the
+year of something else beside the year of making; all four kinds came out right. The gate would have refused 1 of the one prompt's
+4 wrong answers (Nora Wraxham, 1889: the factory's year with the mender's name); the chain's first step gave the year of
+the mending, 1947, and passed. The first step took 18 calls, $0.000628 and 1.4 s each (p50); the one prompt, which also writes the three
+texts, 18 calls, $0.002559 and 6.7 s each.
+
+**The compass, in `demo.sh`** (all steps came out as described under [Run it](#run-it); 32 calls, $0.001045 for the whole demo):
+
+| Version | Maker and year | Calls | Tokens read (cached) | Written | Time in calls | Cost |
+|---|---|---|---|---|---|---|
+| One prompt | Thomas Varrick, 1866: wrong | 1 | 362 (358) | 229 | 6.1 s | $0.000118 |
+| Chain without gates | Thomas Varrick, 1866: wrong | 4 | 819 (803) | 167 | 5.2 s | $0.000093 |
+| Chain with gates | refused, then Edith Varrick, 1866: right | 5 | 1,152 (920) | 184 | 6.1 s | $0.000124 |
+
+Compare the tokens, not the dollars: a cached token costs a tenth, and nearly all were cached from earlier runs. (Unloading the model
+didn't empty that cache on this version of Ollama.) The telescope stopped after two refused calls, and was right after the
+correction. The barograph and the quilt ended `DONE` and wrong, as they do every time.
+
+**From the design's probes**, the same day, model and settings, with the prompts used here except where a row says otherwise:
 
 | Question | Result |
 |---|---|
@@ -296,7 +330,8 @@ prompts are the ones used here, except in the row that says otherwise:
 | ... another prompt, which asks for the texts only | 10 right, 3 wrong. So asking for the facts first helped, chain or not |
 | 6 objects by nobody in the file | 2 `NOT_LISTED`, **4 wrong and passed** |
 
-0 against 1 of 13 doesn't show that the split helps, and the wordings of the compass are one object told eight times.
+The wordings of the compass are one object told eight times. And 0 against 1 of 13 didn't show that the split helps; the live run,
+with 13 more objects and no error on either side, doesn't either.
 
 ## Tests
 
@@ -323,9 +358,10 @@ the skeleton's three.
 
 **Live** (needs Ollama, never in CI): `PromptChainingLiveTest` runs the full chain on the museum's five exhibits, and the chain's
 first step and the one prompt on `src/test/resources/held-out.yaml`. It prints one line per object and the counts; objects by nobody in
-the file are counted apart. How often the model is right is reported, not demanded. The test fails when Ollama doesn't answer, when
+the file are counted apart. The set has been used: after a change to a prompt or a rule, it no longer measures how the chain does on
+unseen objects, and needs a successor. How often the model is right is reported, not demanded. The test fails when Ollama doesn't answer, when
 a run hits its limits, or when a held-out key can't be right (checked before the first call): then there is nothing to report.
-Until the held-out file is there, that part is skipped and says so. Before you use a count, look for `BUILD SUCCESSFUL` and
+Before you use a count, look for `BUILD SUCCESSFUL` and
 `scored n of n objects`.
 
 ```bash

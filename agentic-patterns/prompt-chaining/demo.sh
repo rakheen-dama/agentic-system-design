@@ -162,7 +162,8 @@ step_chain() {
   cat "$DEMO"/cost-*.txt | indent
   note "The price goes by tokens, not by calls: a token that is written costs five times one that is read, and a cached one a tenth. What is cached depends on what ran before, so compare the tokens. (A shadow price: the local model costs nothing.)"
   echo
-  note "What the gate can't do: it knows who worked when, not who made this. If Edith had only sold the compass, she would have passed. We tried 6 objects that nobody in the file had made, with notes written to tempt the model: 4 got a wrong maker past the gate."
+  note "We chose this compass because the model misreads it. On 13 new objects whose maker is in the file, the one prompt and the chain's first step were right every time, and the gate refused nothing."
+  note "What the gate can't do: it knows who worked when, not who made this. If Edith had only sold the compass, she would have passed. We tried 5 new objects that nobody in the file had made, though the notes name somebody from it: 4 got a wrong maker past the gate, each time the one who had sold it, paid for it or mended it."
   note "Nor does it judge the prose: what a text claims beyond the facts is the model's own."
 }
 
