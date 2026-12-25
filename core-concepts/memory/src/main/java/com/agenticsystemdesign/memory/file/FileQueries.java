@@ -4,6 +4,7 @@ import com.agenticsystemdesign.memory.log.Refused;
 import com.agenticsystemdesign.memory.log.Sentence;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,12 +28,18 @@ public class FileQueries {
             from customer c where customer_id = :customer""";
 
     private final JdbcClient assistant;
+    private final Clock clock;
 
-    public FileQueries(JdbcClient assistant) {
+    public FileQueries(JdbcClient assistant, Clock clock) {
         this.assistant = assistant;
+        this.clock = clock;
     }
 
     /** @throws Refused if there is no such customer */
+    public CustomerFile today(String customer) {
+        return file(customer, LocalDate.now(clock));
+    }
+
     public CustomerFile file(String customer, LocalDate day) {
         return file(assistant, customer, day);
     }

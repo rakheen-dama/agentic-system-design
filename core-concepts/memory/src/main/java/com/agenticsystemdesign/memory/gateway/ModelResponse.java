@@ -24,9 +24,4 @@ public record ModelResponse(String model, String content, FinishReason finishRea
     ModelResponse measured(long latencyMs, double costUsd) {
         return new ModelResponse(model, content, finishReason, usage, latencyMs, costUsd);
     }
-
-    /** The assistant message to append to the conversation. */
-    public Message toMessage() {
-        return Message.assistant(content);
-    }
 }

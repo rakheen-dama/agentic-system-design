@@ -4,11 +4,10 @@ import com.agenticsystemdesign.memory.log.Tx;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import javax.sql.DataSource;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -48,7 +47,7 @@ class Logins {
 
     /** May only add remarks for the desk. */
     @Bean
-    Tx tidyUp(Workshop workshop) {
+    Tx tidyUpLogin(Workshop workshop) {
         return new Tx(login(workshop, "tidy_up", workshop.passwords().tidyUp()));
     }
 
@@ -75,21 +74,7 @@ class Logins {
     /** The demo's day with the real time: a message written after a click is later than the click. */
     @Bean
     Clock clock(Workshop workshop) {
-        return new Clock() {
-            @Override
-            public Instant instant() {
-                return workshop.today().atTime(LocalTime.now(ZoneOffset.UTC)).toInstant(ZoneOffset.UTC);
-            }
-
-            @Override
-            public ZoneId getZone() {
-                return ZoneOffset.UTC;
-            }
-
-            @Override
-            public Clock withZone(ZoneId zone) {
-                throw new UnsupportedOperationException("the workshop has one clock");
-            }
-        };
+        long days = ChronoUnit.DAYS.between(LocalDate.now(ZoneOffset.UTC), workshop.today());
+        return Clock.offset(Clock.systemUTC(), Duration.ofDays(days));
     }
 }

@@ -15,7 +15,15 @@ public final class Schema {
     private static final JsonMapper JSON =
             JsonMapper.builder().enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS).build();
 
-    private final ObjectNode schema = JSON.createObjectNode().put("type", "object");
+    private final ObjectNode schema;
+
+    public Schema() {
+        this(JSON.createObjectNode().put("type", "object"));
+    }
+
+    private Schema(ObjectNode schema) {
+        this.schema = schema;
+    }
 
     public Schema text(String name) {
         field(name, "string");
@@ -38,14 +46,17 @@ public final class Schema {
         return this;
     }
 
-    /** @param type of the items, such as "integer" */
-    public Schema list(String name, String type, int most) {
-        field(name, "array").put("maxItems", most).putObject("items").put("type", type);
-        return this;
+    /** @param type of the items, such as "integer"; most: null for no limit */
+    public Schema list(String name, String type, Integer most) {
+        return list(name, new Schema(JSON.createObjectNode().put("type", type)), most);
     }
 
-    public Schema list(String name, Schema items, int most) {
-        field(name, "array").put("maxItems", most).set("items", items.schema);
+    public Schema list(String name, Schema items, Integer most) {
+        ObjectNode list = field(name, "array");
+        if (most != null) {
+            list.put("maxItems", most);
+        }
+        list.set("items", items.schema);
         return this;
     }
 

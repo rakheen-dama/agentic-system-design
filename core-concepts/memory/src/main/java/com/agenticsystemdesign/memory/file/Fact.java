@@ -32,7 +32,8 @@ public record Fact(long id, Subject subject, Integer place, Sentence sentence, L
         return ends == null || ends.isAfter(begins);
     }
 
-    Fact endedBy(Fact next) {
+    /** The same fact, ended where the next one begins. */
+    public Fact endedBy(Fact next) {
         return new Fact(id, subject, place, sentence, begins, next.begins, next.id, seen);
     }
 }

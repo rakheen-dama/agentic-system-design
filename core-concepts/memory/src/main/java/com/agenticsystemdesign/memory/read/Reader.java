@@ -11,7 +11,6 @@ import com.agenticsystemdesign.memory.log.MessageLog;
 import com.agenticsystemdesign.memory.log.Sentence;
 import com.agenticsystemdesign.memory.read.CopyStep.Copied;
 import com.agenticsystemdesign.memory.run.Run;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -36,12 +35,12 @@ public class Reader {
     }
 
     /** If the model stays away, what was read is filed, and the rest stays unread for the next call. */
-    public List<Filed> readAll(Run run, String customer, LocalDate through) {
+    public List<Filed> readAll(Run run, String customer) {
         List<Filed> filed = new ArrayList<>();
-        Optional<Message> next = log.nextUnread(customer, through);
+        Optional<Message> next = log.nextUnread(customer);
         while (next.isPresent()) {
             filed.addAll(read(run, next.get()));
-            next = log.nextUnread(customer, through);
+            next = log.nextUnread(customer);
         }
         return filed;
     }

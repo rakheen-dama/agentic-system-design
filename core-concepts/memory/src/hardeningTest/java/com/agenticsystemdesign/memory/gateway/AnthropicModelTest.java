@@ -70,8 +70,7 @@ class AnthropicModelTest {
         assertThat(sent.path("max_tokens").asInt()).isEqualTo(500);
         assertThat(sent.path("system").asString()).isEqualTo("Keep the file.");
         assertThat(sent.path("messages")).isEqualTo(JSON.readTree("""
-                [{"role": "user", "content": "Where?"}, {"role": "assistant", "content": "A"},
-                 {"role": "user", "content": "Sure?"}]"""));
+                [{"role": "user", "content": "Where?"}]"""));
         assertThat(sent.at("/thinking/type").asString()).isEqualTo("disabled");
         assertThat(sent.has("temperature")).as("Claude Haiku 5.5 refuses one").isFalse();
         assertThat(sent.toString()).as("no cache writes to price").doesNotContain("cache_control");
@@ -180,7 +179,7 @@ class AnthropicModelTest {
     }
 
     private static ModelRequest request() {
-        return new ModelRequest("test", List.of(Message.system("Keep the file."), Message.user("Where?"),
-                Message.assistant("A"), Message.user("Sure?")), 500, null, 0.0);
+        return new ModelRequest("test", List.of(Message.system("Keep the file."), Message.user("Where?")), 500, null,
+                0.0);
     }
 }

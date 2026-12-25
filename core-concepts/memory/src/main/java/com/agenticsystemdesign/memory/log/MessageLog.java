@@ -65,11 +65,11 @@ public class MessageLog {
         return at.length() == 10 ? LocalDate.parse(at).atStartOfDay(ZoneOffset.UTC).toInstant() : Instant.parse(at);
     }
 
-    /** The oldest message that nobody has read, if it was written by the end of that day. */
-    public Optional<Message> nextUnread(String customer, LocalDate through) {
+    /** The oldest message that nobody has read. */
+    public Optional<Message> nextUnread(String customer) {
         return messages("""
                 message_id = (select message_id from message where customer_id = :customer and state = 'UNREAD'
-                              and said_on <= :through order by said_at, message_id limit 1)""", customer, through)
+                              order by said_at, message_id limit 1)""", customer, null)
                 .stream().findFirst();
     }
 

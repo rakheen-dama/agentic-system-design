@@ -71,7 +71,6 @@ public class AnthropicModel implements ModelAdapter {
         for (Message message : request.messages()) {
             switch (message.role()) {
                 case SYSTEM -> params.system(message.content());
-                case ASSISTANT -> params.addAssistantMessage(message.content());
                 case USER -> params.addUserMessage(message.content());
             }
         }

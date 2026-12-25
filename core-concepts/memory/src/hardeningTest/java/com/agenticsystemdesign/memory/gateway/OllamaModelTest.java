@@ -76,8 +76,8 @@ class OllamaModelTest {
     void theRequestCarriesItsSchemaAndLimits() {
         JsonNode schema = JSON.readTree("{\"type\": \"object\"}");
 
-        model.complete(new ModelRequest("test", List.of(Message.system("Be brief."), Message.user("A-1?"),
-                Message.assistant("Found."), Message.user("And A-2?")), 77, schema, 0.0));
+        model.complete(new ModelRequest("test", List.of(Message.system("Be brief."), Message.user("A-1?")),
+                77, schema, 0.0));
 
         assertThat(sent.path("model").asString()).isEqualTo("qwen3.5:4b");
         assertThat(sent.path("stream").asBoolean(true)).isFalse();
@@ -86,8 +86,7 @@ class OllamaModelTest {
         assertThat(sent.path("options")).isEqualTo(
                 JSON.readTree("{\"num_ctx\": 8192, \"num_predict\": 77, \"temperature\": 0.0}"));
         assertThat(sent.path("messages")).isEqualTo(JSON.readTree("""
-                [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "A-1?"},
-                 {"role": "assistant", "content": "Found."}, {"role": "user", "content": "And A-2?"}]"""));
+                [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "A-1?"}]"""));
     }
 
     @Test

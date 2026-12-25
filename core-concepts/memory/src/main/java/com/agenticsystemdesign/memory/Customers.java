@@ -6,6 +6,7 @@ import com.agenticsystemdesign.memory.log.Tx;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -60,11 +61,8 @@ public class Customers implements ApplicationRunner {
     public void add(String id, String name) {
         writer.of(id, db -> {
             db.sql("insert into customer values (:id, :name)").param("id", id).param("name", name).update();
-            for (Subject subject : Subject.values()) {
-                db.sql("insert into subject (customer_id, name) values (:id, :subject)").param("id", id)
-                        .param("subject", subject.name()).update();
-            }
-            return id;
+            return Stream.of(Subject.values()).mapToInt(subject -> db.sql("insert into subject values (:id, :subject)")
+                    .param("id", id).param("subject", subject.name()).update()).sum();
         });
     }
 }
