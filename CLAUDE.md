@@ -623,6 +623,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     - Never send "I don't know" back as a mistake: the repair named somebody in 6 of 6 tries, and all passed the gate.
     - Asking for the facts first, in one prompt, mended most of what splitting seemed to mend: compare a pattern with the
       strongest simple version, not with the plainest prompt.
+    - One prompt with the same gate behind it and one repair was right on 8 of 8 compass wordings, like the chain, for 2.5
+      times the tokens written. The chain buys a check before anything is written, and texts that never see the raw notes.
     - A held-out set needs cases whose right answer is "none", and a grader must tell "no answer" from "rightly stopped": with
       Ollama off, the first live test scored two objects as right.
 - Next: the 14 modules of the YouTube course, one at a time. Mandate, process, order and ports:
