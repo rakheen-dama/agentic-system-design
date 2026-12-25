@@ -73,6 +73,11 @@ class GateEdgesTest {
         assertThat(MAKERS.mentionedIn(List.of("HARKER on the back plate"))).extracting(Maker::name)
                 .containsExactly("Jabez Harker");
         assertThat(MAKERS.mentionedIn(List.of("O'Dell's, not Harker's."))).hasSize(2);
+        MakersFile accents = new MakersFile(List.of(new Maker("Ida Müller", 1880, 1910)));
+        for (String note : List.of("Müller's work.", "Mu\u0308ller's work.", "MÜLLER")) {
+            assertThat(accents.mentionedIn(List.of(note))).as(note).hasSize(1);
+        }
+        assertThat(accents.mentionedIn(List.of("Muller's work."))).as("another name").isEmpty();
         assertThat(MAKERS.mentionedIn(List.of("The Harkers came later.", "éHarker"))).isEmpty();
         assertThat(clock("Made 1893, no. 18934, c.1901, again 1893.").yearsInNotes()).containsExactly(1893, 1901);
     }

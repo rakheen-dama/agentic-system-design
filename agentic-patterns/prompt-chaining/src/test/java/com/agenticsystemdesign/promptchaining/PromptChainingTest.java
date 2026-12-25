@@ -87,6 +87,7 @@ class PromptChainingTest {
         ChainReport report = museum.pass(museum.record("compass"));
 
         assertThat(report.status()).isEqualTo(Status.DONE);
+        assertThat(report.stoppedAt()).isNull();
         assertThat(museum.calls()).isEqualTo(5);
         assertThat(museum.lastMessage(2)).as("the repair says what is wrong").contains(
                 "Thomas Varrick worked from 1815 to 1859, so Thomas Varrick can't have made anything in 1866");

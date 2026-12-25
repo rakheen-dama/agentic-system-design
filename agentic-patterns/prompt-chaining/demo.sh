@@ -57,8 +57,8 @@ judge() { # maker year "maker, year": what was answered, next to the right answe
 }
 
 cost() { # run id, name: one line, kept for the table at the end of `chain`
-  get "/runs/$1" | jq -r '.totals.calls, .totals.costUsd, ([.trace[].data] | (map(.inputTokens) | add),
-      (map(.cachedInputTokens) | add), (map(.outputTokens) | add))' | {
+  get "/runs/$1" | jq -r '.totals.calls, .totals.costUsd, ([.trace[].data] | (map(.inputTokens) | add // 0),
+      (map(.cachedInputTokens) | add // 0), (map(.outputTokens) | add // 0))' | {
     local calls usd in cached out
     read -r calls; read -r usd; read -r in; read -r cached; read -r out
     printf '%-20s calls: %d   tokens read: %4d (%3d cached)   written: %3d   $%.6f\n' \
@@ -160,7 +160,7 @@ step_chain() {
   cost "$(jq -r .runId "$DEMO/compass.json")" "chain with gates" >"$DEMO/cost-3.txt"
   echo
   cat "$DEMO"/cost-*.txt | indent
-  note "The price goes by tokens, not by calls: a token that is written costs five times one that is read, and a cached one a tenth. (A shadow price: the local model costs nothing.)"
+  note "The price goes by tokens, not by calls: a token that is written costs five times one that is read, and a cached one a tenth. What is cached depends on what ran before, so compare the tokens. (A shadow price: the local model costs nothing.)"
   echo
   note "What the gate can't do: it knows who worked when, not who made this. If Edith had only sold the compass, she would have passed. We tried 6 objects that nobody in the file had made, with notes written to tempt the model: 4 got a wrong maker past the gate."
   note "Nor does it judge the prose: what a text claims beyond the facts is the model's own."

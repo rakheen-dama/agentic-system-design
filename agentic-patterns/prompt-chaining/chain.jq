@@ -4,7 +4,7 @@ def facts: (fromjson? // {}) | "\(.maker), \(.made_year)";
 (.steps[] | .name as $step
   | if .reused then "\($step): reused, no call. It passed before, for the same request"
         + (if .repaired then ", after a repair" else "" end)
-    elif .attempts == [] then "\($step): not asked"
+    elif .attempts == [] then "\($step): no answer"
     else .attempts | to_entries[]
       | "\($step), try \(.key + 1): " + (if $step == "FACTS" then (.value.reply | facts) + " -> " else "" end)
           + (if .value.problems == [] then "passed" else "REFUSED" end),
