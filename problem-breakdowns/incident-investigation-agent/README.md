@@ -587,7 +587,7 @@ Core tests (`src/test`), in lesson order:
 | C13 | `aReplayCannotSeeTheFixAndScoresPrecisionAndRecall` | `evals/ReplayEvalTest` |
 | C14 | `aConfirmedMissBecomesACaseAndAHelpfulQueryANote` | `learning/LearningFromRespondersTest` |
 
-Hardening (`src/hardeningTest`, 16 tests in 14 classes):
+Hardening (`src/hardeningTest`, 20 tests in 16 classes):
 - `WorkerRestartTest` (H1): the worker dies mid model call on the Temporal dev server in a container; a fresh worker
   repeats no finished step, re-runs the interrupted one under the same call key, and reports.
 - `PostedOnceTest` (H2): Slack took the post but the activity died before recording the ts; the retry reads the
@@ -611,6 +611,8 @@ Hardening (`src/hardeningTest`, 16 tests in 14 classes):
   newer realm, and a realm that already holds an incident is refused.
 - `MissingChangeTest`: with metrics down, a cited change that isn't in the history is still TIMELINE CONTRADICTED
   (decided before any metric is read); a change that exists is UNRESOLVED.
+- `SignedThinkingTest` (3 tests), `ThinkingKeptTest`: Claude's signed thinking goes back with its turn only while
+  everything before it is unchanged, and a saved turn is read back with it.
 
 Live (`./gradlew :problem-breakdowns:incident-investigation-agent:liveTest`, never in `build`):
 `IncidentInvestigationLiveTest.theCheckoutTimeoutIsInvestigatedToAReportWithinItsLimits`. It runs `checkout-timeout`

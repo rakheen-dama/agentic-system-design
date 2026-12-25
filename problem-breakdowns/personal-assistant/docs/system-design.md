@@ -366,7 +366,8 @@ What makes it hold:
   approval matches no row; if the approval commits first, the void's second try takes it from APPROVED. [`Broker.decide`](../src/main/java/com/agenticsystemdesign/personalassistant/broker/Broker.java)
   re-reads the action and throws `ApprovalConflictException`, which
   [`ApiErrors`](../src/main/java/com/agenticsystemdesign/personalassistant/web/ApiErrors.java) maps to 409. The same
-  approval repeated on an APPROVED action with the same hash is answered again instead (a client retry).
+  approval repeated on an APPROVED action with the same hash is answered again instead (a client retry). An approval
+  that landed first answers with the action as it is by then, which can already be VOIDED.
 - **A window worth knowing.** Until the change is delivered to the task (while the router is still asking "which
   one?"), the Friday card is still live and approving it books Friday. That is the user's explicit decision on a card
   showing Friday; the void only cancels approvals the user hasn't given yet.

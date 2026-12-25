@@ -2,6 +2,7 @@ package com.agenticsystemdesign.personalassistant.broker;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agenticsystemdesign.personalassistant.AgentProperties;
 import com.agenticsystemdesign.personalassistant.support.AssistantTestSupport;
 import com.agenticsystemdesign.personalassistant.world.Persona;
 import java.util.List;
@@ -13,6 +14,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Races on one action's row, released together many times. Each move is a conditional UPDATE from the state it must
@@ -25,6 +28,10 @@ class ApproveVoidRaceTest extends AssistantTestSupport {
     @Autowired Broker broker;
     @Autowired BrokerActivities executor;
     @Autowired ActionStore actions;
+    @Autowired Vault vault;
+    @Autowired AgentProperties properties;
+    @Autowired TransactionTemplate tx;
+    @Autowired JsonMapper json;
 
     @Test
     void anApprovalRacingAVoidNeverLetsTheVoidedActionRun() throws Exception {
@@ -36,11 +43,40 @@ class ApproveVoidRaceTest extends AssistantTestSupport {
             var outcome = race(
                     () -> broker.decide(maya.userId(), card.actionId(), true, card.bindingHash()).status(),
                     () -> session.voidPending(task, "the user changed the request"));
-            // The approval either landed first (APPROVED, then voided with it) or found the action VOIDED (409).
-            assertThat(outcome.get(0)).isIn(ActionStatus.APPROVED, ApprovalConflictException.class);
+            // The approval either found the action VOIDED (409), or landed first and was voided with it: its answer
+            // is the action as it is by then, APPROVED or already VOIDED.
+            if (outcome.get(0) == ApprovalConflictException.class) {
+                assertThat(statuses(card.actionId())).containsExactly("AWAITING_APPROVAL", "VOIDED");
+            } else {
+                assertThat(outcome.get(0)).isIn(ActionStatus.APPROVED, ActionStatus.VOIDED);
+                assertThat(statuses(card.actionId())).containsExactly("AWAITING_APPROVAL", "APPROVED", "VOIDED");
+            }
             assertThat(executor.execute(card.actionId()).status()).isEqualTo(ActionStatus.VOIDED);
             assertThat(transitionsChain(card.actionId())).isTrue();
         }
+        assertThat(world.mailFrom(maya.email())).isEmpty();
+    }
+
+    /** The narrowest gap of that race, held open: the void lands after the approval and before its answer is read. */
+    @Test
+    void anApprovalVoidedBeforeItsAnswerIsReadAnswersVoided() throws Exception {
+        Persona maya = newUser();
+        BrokerSession session = cellOf(maya).broker();
+        String task = maya.userId() + "-1";
+        ActionView card = session.propose(email(task));
+        var voidedAtOnce = new ActionStore(control, tx, json) {
+            @Override
+            boolean decide(String userId, String actionId, boolean approve, String bindingHash) {
+                boolean moved = super.decide(userId, actionId, approve, bindingHash);
+                session.voidPending(task, "the user changed the request");
+                return moved;
+            }
+        };
+        ActionView answer = new Broker(voidedAtOnce, vault, world, properties)
+                .decide(maya.userId(), card.actionId(), true, card.bindingHash());
+        assertThat(answer.status()).isEqualTo(ActionStatus.VOIDED); // the page draws the card from this answer
+        assertThat(statuses(card.actionId())).containsExactly("AWAITING_APPROVAL", "APPROVED", "VOIDED");
+        assertThat(executor.execute(card.actionId()).status()).isEqualTo(ActionStatus.VOIDED);
         assertThat(world.mailFrom(maya.email())).isEmpty();
     }
 
@@ -103,6 +139,11 @@ class ApproveVoidRaceTest extends AssistantTestSupport {
                 }
             }).toList();
         }
+    }
+
+    private List<String> statuses(String actionId) {
+        return control.sql("select to_status from action_transitions where action_id = :id order by id")
+                .param("id", actionId).query(String.class).list();
     }
 
     /** Each transition starts where the one before ended: no move was applied from a stale state. */

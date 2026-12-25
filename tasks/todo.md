@@ -40,8 +40,6 @@ Follow-ups (from reviews; none blocks a module's guarantee):
 - **Open items after PRs #29 and #30: `tasks/open-items-handover.md`** (1 and 2 done on 2026-12-25: `ResponderUpdatesTest`
   no longer depends on timing, `ShadowReviewTest` added; left: evals and personal-assistant on Claude with thinking on,
   Sonnet 5.6, a harder review benchmark, merged branches).
-- Flaky on main: problem-breakdowns/personal-assistant `ApproveVoidRaceTest.anApprovalRacingAVoidNeverLetsTheVoidedActionRun`
-  failed once (CI on #25, 2026-12-22).
 - For the user to decide (outside the 12 modules): the approval endpoints of support-agent, personal-assistant and
   incident-investigation-agent have no Host check; a DNS-rebinding guard like the patterns' is a small change in each.
 

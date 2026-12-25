@@ -429,7 +429,8 @@ Core tests (`src/test`), in lesson order:
 | C14 | `aConfirmedThumbsDownBecomesABenchmarkCase` | `evals/BenchmarkTest` |
 
 Hardening (`src/hardeningTest`):
-- `ApproveVoidRaceTest`: approve vs void, execute vs void, and a retry while an attempt may still be sending.
+- `ApproveVoidRaceTest`: approve vs void (and a void landing before the approval is answered), execute vs void, and a
+  retry while an attempt may still be sending.
 - `RecoveryPlanTest`: the key window, and strong vs eventual read-back.
 - `MemoryRulesHardeningTest`: key normalising, quote matching, a quote naming its value, the budget, forget matching.
 - `BenchmarkGradingHardeningTest`: unauthorized changes, Wilson intervals.
