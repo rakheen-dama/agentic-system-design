@@ -17,6 +17,9 @@ class CheckedTypesTest {
         for (Class<?> type : List.of(CheckedFacts.class, CheckedText.class)) {
             assertThat(type.getDeclaredConstructors()).allMatch(CheckedTypesTest::isPrivate);
             assertThat(Modifier.isFinal(type.getModifiers())).isTrue();
+            assertThat(type.getDeclaredClasses()).as("a nested class could call the constructor").isEmpty();
+            assertThat(type.getDeclaredMethods()).as("no copy with other facts in it")
+                    .noneMatch(method -> method.getReturnType() == type);
             List<Method> factories = Arrays.stream(type.getDeclaredMethods())
                     .filter(method -> Modifier.isStatic(method.getModifiers()))
                     .filter(method -> !Modifier.isPrivate(method.getModifiers())).toList();

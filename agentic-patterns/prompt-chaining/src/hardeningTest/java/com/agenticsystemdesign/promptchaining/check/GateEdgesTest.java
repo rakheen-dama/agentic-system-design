@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class GateEdgesTest {
 
     private static final MakersFile MAKERS = new MakersFile(List.of(new Maker("Jabez Harker", 1880, 1910),
-            new Maker("Una O'Dell", 1850, 1870)));
+            new Maker("Una O'Dell", 1850, 1870), new Maker("Zoë Lund", 1850, 1870)));
     private static final String NOT_JSON = "the reply isn't the JSON that was asked for";
 
     @Test
@@ -37,7 +37,7 @@ class GateEdgesTest {
                     .isEqualTo(new Refused<>(List.of(NOT_JSON)));
         }
         assertThat(CheckedFacts.check(clock, MAKERS, facts("Somebody Else", 1893)).reasons())
-                .containsExactly("maker: Somebody Else isn't in the makers file");
+                .containsExactly("maker: Somebody Else isn't one of the file's makers whom the notes mention");
         assertThat(CheckedFacts.check(clock("Harker's, no date."), MAKERS, facts("Jabez Harker", 1893)).reasons())
                 .containsExactly("made_year: there is no year in the notes");
     }
@@ -93,6 +93,32 @@ class GateEdgesTest {
         assertThat(text("Una O'Dell, 1866, 98 cm").reasons()).containsExactly("the facts don't have the number 98");
         assertThat(text("1866 " + "tall ".repeat(48) + "Una O'Dell").reasons())
                 .containsExactly("it has 51 words, and the limit is 50");
+    }
+
+    /** Two ways to write the same name: an accent of its own, and a space that doesn't break. */
+    @Test
+    void aNameIsTheSameNameHoweverItsLettersAreStored() {
+        var facts = (Passed<CheckedFacts>) CheckedFacts.check(clock("Lund, 1866."), MAKERS, facts("Zoë Lund", 1866));
+        for (String zoe : List.of("Zoë Lund", "Zoe\u0308 Lund", "Zoë\u00a0Lund")) {
+            assertThat(CheckedText.check(facts.value(), TextKind.LABEL, zoe + " made it in 1866.")).as(zoe)
+                    .isInstanceOf(Passed.class);
+        }
+    }
+
+    /** The notes are where other years come from: a text may only have the one that was checked. */
+    @Test
+    void aNumberFromTheNotesIsNoNumberFromTheFacts() {
+        var facts = (Passed<CheckedFacts>) CheckedFacts.check(clock("O'Dell, 1866. Her shop from 1859."),
+                MAKERS, facts("Una O'Dell", 1866));
+
+        assertThat(CheckedText.check(facts.value(), TextKind.LABEL, "Una O'Dell, 1866, in her shop of 1859").reasons())
+                .containsExactly("the facts don't have the number 1859");
+    }
+
+    @Test
+    void theGateAndTheInstructionAgreeOnEveryLimit() {
+        assertThat(TextKind.values()).allSatisfy(kind ->
+                assertThat(kind.instruction()).contains("in at most " + kind.maxWords() + " words"));
     }
 
     private static Outcome<CheckedText> text(String label) {

@@ -123,6 +123,9 @@ class PromptChainingTest {
                         List.of("made_year: 1852 isn't in the notes; the years there are 1859, 1866")));
         assertThat(gate("telescope", "Phoebe Rusk", 1799).reasons()).as("no year in the notes is one of hers")
                 .hasSize(2).last().asString().endsWith("can't have made anything in any of those years");
+        assertThat(gate("figurehead", "Sarah Orme", 1847).reasons())
+                .as("she was working then, but the notes don't name her")
+                .containsExactly("maker: Sarah Orme isn't one of the file's makers whom the notes mention");
         assertThat(gate("compass", "NOT_LISTED", 1999)).isInstanceOf(NoAnswer.class);
 
         // Wrong, and nothing in the makers file says so. A person has to read the facts before anything is printed.

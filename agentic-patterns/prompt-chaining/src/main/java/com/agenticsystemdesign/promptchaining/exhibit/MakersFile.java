@@ -1,7 +1,6 @@
 package com.agenticsystemdesign.promptchaining.exhibit;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
@@ -20,10 +19,6 @@ public class MakersFile {
 
     public MakersFile(List<Maker> makers) {
         this.makers = List.copyOf(makers);
-    }
-
-    public Optional<Maker> find(String name) {
-        return makers.stream().filter(maker -> maker.name().equals(name)).findFirst();
     }
 
     /** The makers whose surname is in the notes, in the file's order. Notes shout sometimes: "HARKER" is Harker. */

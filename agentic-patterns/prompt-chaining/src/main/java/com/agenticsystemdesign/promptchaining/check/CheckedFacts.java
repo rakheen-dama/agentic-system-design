@@ -8,6 +8,7 @@ import com.agenticsystemdesign.promptchaining.exhibit.Maker;
 import com.agenticsystemdesign.promptchaining.exhibit.MakersFile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -49,20 +50,18 @@ public final class CheckedFacts {
                     years.stream().map(String::valueOf).collect(Collectors.joining(", "))));
         }
 
-        Maker maker = makers.find(sheet.maker()).orElse(null);
-        if (maker == null) {
-            problems.add("maker: %s isn't in the makers file".formatted(sheet.maker()));
-        } else if (yearIsInNotes && !maker.workedIn(sheet.madeYear())) {
-            problems.add(notWorking(maker, "in " + sheet.madeYear()));
-        } else if (!yearIsInNotes && years.stream().noneMatch(maker::workedIn)) {
-            problems.add(notWorking(maker, "in any of those years"));
+        Optional<Maker> maker = makers.mentionedIn(exhibit.notes()).stream()
+                .filter(mentioned -> mentioned.name().equals(sheet.maker())).findFirst();
+        // An invented year says nothing about the maker, so then the notes' own years count.
+        List<Integer> possibleYears = yearIsInNotes ? List.of(sheet.madeYear()) : years;
+        if (maker.isEmpty()) {
+            problems.add("maker: %s isn't one of the file's makers whom the notes mention".formatted(sheet.maker()));
+        } else if (possibleYears.stream().noneMatch(maker.get()::workedIn)) {
+            String when = yearIsInNotes ? "in " + sheet.madeYear() : "in any of those years";
+            problems.add("maker: %s worked from %d to %d, so %s can't have made anything %s".formatted(sheet.maker(),
+                    maker.get().from(), maker.get().to(), sheet.maker(), when));
         }
         return problems.isEmpty() ? new Passed<>(new CheckedFacts(exhibit, sheet)) : new Refused<>(problems);
-    }
-
-    private static String notWorking(Maker maker, String when) {
-        return "maker: %s worked from %d to %d, so %s can't have made anything %s"
-                .formatted(maker.name(), maker.from(), maker.to(), maker.name(), when);
     }
 
     public Exhibit exhibit() {

@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.promptchaining.check;
 
+import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -32,8 +33,9 @@ final class Texts {
         return WORD.matcher(text).results().count();
     }
 
-    /** Lower case, one space at a time, no Markdown asterisks, straight apostrophes. */
+    /** Lower case, single spaces, no Markdown asterisks, straight apostrophes, accents joined to letters. */
     private static String plain(String text) {
-        return text.replace("*", "").replace('\u2019', '\'').replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return Normalizer.normalize(text, Normalizer.Form.NFKC)
+                .replace("*", "").replace('\u2019', '\'').replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 }
