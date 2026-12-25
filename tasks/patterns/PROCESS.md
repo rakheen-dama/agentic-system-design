@@ -1,5 +1,8 @@
 # Building the agentic patterns: how the agents work together
 
+**For the course modules (from 2026-12-25), [`../course-modules/HANDOVER.md`](../course-modules/HANDOVER.md) changes some of
+this** (size, stages, money, ports, branch and file names) and wins where they differ.
+
 For every agent working on a module in `agentic-patterns/CATALOGUE.md`. The user delegated plan approval to a strong
 reviewing agent on 2026-12-20; a coordinator assigns the work and integrates it.
 

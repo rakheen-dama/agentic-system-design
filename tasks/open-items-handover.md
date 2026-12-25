@@ -1,5 +1,8 @@
 # Handover: open items after PR #29 and PR #30 (written 2026-12-25)
 
+**Closed 2026-12-25: nothing here is open.** Items 1, 2, 3 and 6 are done; the user dropped 4 and 5. The rest is kept as a
+record.
+
 For an agent starting fresh. Read `CLAUDE.md` and `tasks/lessons.md` first (the last three lessons come from this work),
 then this file. `main` is at `70c044c`, clean, CI green. Nothing here is half-done: each item can be taken alone.
 
@@ -54,7 +57,9 @@ scripted user can't answer. Nothing below needs running again; it is how the run
   personal-assistant and thinking counts against it: check for replies cut off at the limit (`LENGTH`).
 - **Done when:** both ran, and the result is in each README with the model, the cost and the date.
 
-### 4. The four modules on Sonnet 5.6 (paid; needs code first)
+### 4. The four modules on Sonnet 5.6 (paid; needs code first): DROPPED 2026-12-25
+The user's decision: no lesson needs it, and `code-review-bot` already runs Sonnet. The notes below hold if it comes back.
+
 It won't work by changing the model name:
 - Sonnet rejects `thinking: disabled`, and many calls send it: routers, judges, memory, summarizers, `evals`' default
   versions. The adapter has to leave thinking on (low effort) for models that can't turn it off, or refuse at startup.
@@ -62,7 +67,10 @@ It won't work by changing the model name:
   ($2 / $10 per million tokens, read 2026-12-23): check the price again.
 - **Ask the user first whether they want it at all.** No lesson needs Sonnet in these modules.
 
-### 5. A harder benchmark for `code-review-bot` (paid, a design task)
+### 5. A harder benchmark for `code-review-bot` (paid, a design task): DROPPED 2026-12-25
+The user's decision: the module is finished without it, and its README says what the 12 cases don't show. If it comes back,
+a few changes that look like bugs but aren't would test the verifier in the existing repository; the graph needs a larger one.
+
 The 12 cases are too easy for Claude: 24 of 24 bugs found, the verifier removed nothing, and the code graph made no
 measurable difference. Showing what those two are worth needs a larger codebase (many methods sharing a name, callers
 several files away) and changes that look like bugs but aren't.

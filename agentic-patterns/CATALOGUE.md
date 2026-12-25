@@ -3,12 +3,13 @@
 One module per pattern, each a small reference build under `agentic-patterns/<slug>/`. A core concept covers a whole
 subsystem and a problem breakdown assembles a whole product; a pattern module isolates **one control structure** and
 the guarantee it owns. This file says what each module is for before it is planned. Component maps and demo scripts are
-agreed per module, in `tasks/patterns/<slug>-plan.md`; [the process](../tasks/patterns/PROCESS.md) has the stages, the
-review checklist, the size budget and the ports.
+agreed per module, in `tasks/patterns/<slug>-plan.md` (13–18: `tasks/course-modules/<slug>-plan.md`); [the process](../tasks/patterns/PROCESS.md) has the stages, the
+review checklist, the size budget and the ports (13–18: [the course handover](../tasks/course-modules/HANDOVER.md)).
 
-The list of patterns comes from *Agentic Design Patterns* by Antonio Gulli (Springer). The descriptions, components
-and failures below are our own; the modules are built from primary sources (Anthropic's "Building effective agents",
-the original papers, the MCP and A2A specifications).
+The list of patterns comes from *Agentic Design Patterns* by Antonio Gulli (Springer), except the quarantined reader (14),
+code execution (15) and the ambient agent (17), which we added. The descriptions, components and failures below are our
+own; the modules are built from primary sources (Anthropic's "Building effective agents", the original papers, the MCP and
+A2A specifications).
 
 ## Modules, in the proposed build order
 
@@ -26,6 +27,12 @@ the original papers, the MCP and A2A specifications).
 | 10 | [MCP](#10-mcp) | [`mcp`](mcp) | none | 🧪 built, live-run on qwen3.5:4b |
 | 11 | [A2A](#11-a2a) | [`a2a`](a2a) | none | 🧪 built, live-run on qwen3.5:4b |
 | 12 | [GUI agent](#12-gui-agent) | [`gui-agent`](gui-agent) | none (Node 24 and Playwright's Chromium for the driver, its CI job and the demo) | 🧪 built, live-run on qwen3.5:4b |
+| 13 | [Prompt chaining](#13-prompt-chaining) | `prompt-chaining` | none | planned |
+| 14 | [Quarantined reader](#14-quarantined-reader) | `quarantined-reader` | none | planned |
+| 15 | [Code execution](#15-code-execution) | `code-execution` | Docker, for the sandbox | planned |
+| 16 | [Multi-agent coordination](#16-multi-agent-coordination) | `multi-agent-coordination` | none, or Postgres | planned |
+| 17 | [Ambient agent](#17-ambient-agent) | `ambient-agent` | Temporal, Postgres | planned |
+| 18 | [Learning from feedback](#18-learning-from-feedback) | `learning-from-feedback` | none | planned |
 
 "None" means the scripted model for tests and Ollama for the demo, with no `compose.yaml`.
 
@@ -38,6 +45,8 @@ the original papers, the MCP and A2A specifications).
   because both need Temporal.
 - **10–12, reaching outside the process:** other people's tools, other people's agents and other people's screens. These
   need the guardrails and approvals from 7 and 9, and carry the newest dependencies.
+- **13–18, added for the course:** built between the course's larger modules, in the order of
+  [the course handover](../tasks/course-modules/HANDOVER.md). 13 is the simplest pattern of all and opens the playlist.
 
 Modules stand alone, so this is a teaching order, not a dependency: any of them can be built first.
 
@@ -285,6 +294,100 @@ cap and a step limit, and a per-run trace.
   by the module.
 - **TypeScript:** only the driver. The loop, gateway and policy stay in Java, and the Java tests use a scripted driver,
   so `./gradlew build` never needs Node (`CLAUDE.md`).
+
+## Added for the course
+
+Briefs, not yet plans: each module's plan settles its components, and probes the failure on `qwen3.5:4b` first.
+
+### 13. Prompt chaining
+
+- **Job:** split one task into fixed steps, with a check in code between them.
+- **Failure the demo shows:** step one misreads a fact, and every later step builds on it, politely and confidently. With
+  the pattern, the check stops the chain at step one and says which fact failed.
+- **Components:**
+  - typed steps, where the next step accepts only an output that passed its check;
+  - a gate in code per step;
+  - one repair with the gate's message, then stop;
+  - a record of each step's input and output, so that a run can restart at the failed step;
+  - one big prompt, for comparison.
+- **Overlaps:** `reflection` (loops on one draft), `planning` (the model picks the steps). Here the steps are fixed in code.
+- **Infrastructure:** none.
+
+### 14. Quarantined reader
+
+- **Job:** use untrusted text without letting it steer the agent.
+- **Failure the demo shows:** a supplier's email contains an instruction, and the agent follows it. With the pattern, the
+  same email changes at most one value, which code then checks.
+- **Components:**
+  - planner that sees only the user's request, and calls the tools;
+  - reader that sees the untrusted text, has no tools and returns only typed values;
+  - value store with labels for where each value came from; the planner sees names, not contents;
+  - flow rules in code that decide which value may reach which tool;
+  - the version with one model, for comparison.
+- **Overlaps:** `guardrails` (five layers around one model). This changes the structure instead: the reader can still return
+  a wrong value, but not an action.
+- **Infrastructure:** none.
+
+### 15. Code execution
+
+- **Job:** let the model write one short program that calls tools, instead of one tool call per turn.
+- **Failure the demo shows:** finding three late deliveries among 400 records fills the context, costs a lot and still
+  misses one. With the pattern, the program filters the records and only three come back.
+- **Components:**
+  - tool stubs generated from the tool definitions;
+  - sandbox: a throwaway container with no network and a time limit;
+  - bridge from the program to the tools, with the same policy and call budget as a normal tool call;
+  - a cap on what the program prints, which is all that the model reads;
+  - errors returned to the model for a limited number of repairs;
+  - tokens compared both ways.
+- **Overlaps:** `agents-and-harnesses` (a sandbox for tests), `context-engineering` (result limits).
+- **Infrastructure:** Docker, for the sandbox. The model's program is Python; everything around it is Java.
+
+### 16. Multi-agent coordination
+
+- **Job:** several agents work on one shared result without undoing each other's work.
+- **Failure the demo shows:** two agents plan parts of the same event, and each makes a sensible choice that contradicts the
+  other; the last one to write wins silently. With the pattern, the shared decision is made once and the conflict is named.
+- **Components:**
+  - coordinator with typed assignments, where each part has one owner;
+  - board of shared decisions with owners and versions, which every agent reads before it starts;
+  - workers with their own contexts;
+  - writes that name the version they were based on, refused if it has moved;
+  - merge in code that lists the conflicts;
+  - a single agent on the same task, with tokens and quality reported for both.
+- **Overlaps:** `parallelization` (branches that share nothing), `incident-investigation-agent` (read-only subagents),
+  `a2a` (another organisation's agent).
+- **Infrastructure:** none, or Postgres if the plan needs it for the versions.
+
+### 17. Ambient agent
+
+- **Job:** an agent that wakes on events or a schedule, without anyone asking.
+- **Failure the demo shows:** the same event arrives twice and the customer gets two messages; by the end of the day eleven
+  alerts have been sent and nobody reads them. With the pattern, one message matters and the rest are in a digest.
+- **Components:**
+  - event inbox, where an event's key admits it once;
+  - schedule;
+  - matter store: one open matter has one thread, so that a new event updates it;
+  - decision per matter: silent, digest or interrupt, recorded with a reason;
+  - a limit on interruptions per person per day, held by code;
+  - daily digest, and a report of what was held back.
+- **Overlaps:** `incident-investigation-agent` (alert correlation), `personal-assistant` (a workflow per task).
+- **Infrastructure:** Temporal dev server (schedule and waits) and Postgres (events, matters, decisions).
+
+### 18. Learning from feedback
+
+- **Job:** turn corrections into better behaviour next time.
+- **Failure the demo shows:** one annoyed customer's correction becomes a rule, and the agent is now wrong for everybody
+  else. With the pattern, the lesson stays a proposal, because it does worse on cases it didn't come from.
+- **Components:**
+  - feedback log;
+  - lesson proposer;
+  - test of each lesson on held-out cases against the current version;
+  - promotion, only for a lesson that wins;
+  - lesson book of a fixed size, where each lesson has its source and scope and can be removed alone;
+  - the version that learns from everything, for comparison.
+- **Overlaps:** `evals` (promotes failures into cases, not lessons), `reflection` (within one run).
+- **Infrastructure:** none.
 
 ## SDK checks
 

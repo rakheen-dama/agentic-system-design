@@ -166,3 +166,19 @@ passed; CodeRabbit found it.
 **Rule:**
 - Before relying on a migration, find where it runs and for which databases. "Flyway is set up" isn't an answer.
 - With a schema change, test a database from the previous version: put it back to that state, reopen it, and check.
+
+## A key in the environment doesn't say what the session is billed to (2026-12-25)
+
+**What happened:** I took an API key set in the shell as proof of what a session was billed to, and gave a wrong warning.
+
+**Rule:**
+- `/status` decides. A variable in the shell affects only programs started from it, such as `claude -p` or an app under
+  test. Say that, and don't present it as a risk to the session.
+
+## Handover notes are public too (2026-12-25)
+
+**What happened:** a review found personal details in a handover note written for this public repository.
+
+**Rule:**
+- Before committing notes, read them as a stranger would: no quotes, absences, account or key details. Those go in a
+  git-ignored file under `.claude/`.
