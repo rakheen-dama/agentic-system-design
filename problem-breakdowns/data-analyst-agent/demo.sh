@@ -245,6 +245,8 @@ step_dropped() {
 }
 
 step_ask() {
+  local students; students=$(db "SELECT count(*) FROM tickets JOIN orders o ON o.id = order_id
+    WHERE kind = 'STUDENT' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'")
   say "ask: three questions that nobody has agreed on an answer to"
   ask "What are our takings going to be this month?"
   desk Edda "What are our takings going to be this month?"
@@ -262,8 +264,7 @@ step_ask() {
     click query
     said
   fi
-  compare "The desk, one-off" "$(value "$DEMO/desk.json" .result.table)" "$(db "SELECT count(*) FROM tickets JOIN orders o ON o.id = order_id
-    WHERE kind = 'STUDENT' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'")" count
+  compare "The desk, one-off" "$(value "$DEMO/desk.json" .result.table)" "$students" count
 
   ask "What was our revenue last weekend?"
   desk Edda "What was our revenue last weekend?"

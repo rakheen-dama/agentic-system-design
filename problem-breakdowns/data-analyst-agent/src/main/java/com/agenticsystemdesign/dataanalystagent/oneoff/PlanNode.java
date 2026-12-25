@@ -76,7 +76,7 @@ record PlanNode(JsonNode json) {
     /** Every function call in the step's output and in its {@code HAVING}, those inside other calls too. */
     List<Call> calls() {
         String text = Stream.concat(json.path("Output").valueStream(), Stream.of(json.path("Filter")))
-                .map(part -> part.asString("")).collect(Collectors.joining(" ")).replaceAll("'(?:[^']|'')*'", "''");
+                .map(part -> part.asString("")).collect(Collectors.joining(" ")).replaceAll("'[^']*'", "''"); // 'it''s' is two of them
         List<Call> calls = new ArrayList<>();
         Matcher call = CALL.matcher(text);
         while (call.find()) {

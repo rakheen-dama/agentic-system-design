@@ -9,16 +9,20 @@ import java.util.stream.Stream;
 public record ExamReport(List<Candidate> candidates, int planned, List<Result> results) {
 
     /** @param unread the grade of somebody who picks the first offer without reading it */
-    public record Result(Candidate candidate, ExamQuestion question, Answer answer, Grade grade, Grade unread) { }
+    public record Result(Candidate candidate, ExamQuestion question, Answer answer, Grade grade, Grade unread) {
+
+        /** The careless person's click may be the one that nobody heard. */
+        boolean isHeard() {
+            return grade != Grade.NOT_HEARD && unread != Grade.NOT_HEARD;
+        }
+    }
 
     private static final String ROW = "%-32s%6s%9s%12s%8s%16s%17s%n";
     private static final List<Grade> COLUMNS = List.of(Grade.RIGHT, Grade.RIGHTLY_NOT, Grade.NEEDLESSLY_NOT,
             Grade.NO_NUMBER, Grade.WRONG_MARKED, Grade.WRONG);
 
     public boolean isComplete() {
-        return results.size() == planned * candidates.size()
-                && results.stream().noneMatch(result ->
-                result.grade() == Grade.NOT_HEARD || result.unread() == Grade.NOT_HEARD);
+        return results.size() == planned * candidates.size() && results.stream().allMatch(Result::isHeard);
     }
 
     public String text() {

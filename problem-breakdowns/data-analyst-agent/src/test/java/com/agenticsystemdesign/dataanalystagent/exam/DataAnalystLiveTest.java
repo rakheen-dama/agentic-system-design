@@ -10,11 +10,15 @@ import com.agenticsystemdesign.dataanalystagent.answer.Wording;
 import com.agenticsystemdesign.dataanalystagent.exam.Answer.Said;
 import com.agenticsystemdesign.dataanalystagent.exam.Exam.Candidate;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Key;
+import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Kind;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamReport.Result;
 import com.agenticsystemdesign.dataanalystagent.read.Meaning;
 import com.agenticsystemdesign.dataanalystagent.read.Offer;
 import com.agenticsystemdesign.dataanalystagent.support.ByHand;
 import com.agenticsystemdesign.dataanalystagent.support.WithDatabase;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +26,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -34,10 +39,13 @@ import org.springframework.boot.test.context.SpringBootTest;
  * The exam with a real model. How good the answers are is reported, not demanded. The test fails when there is nothing
  * to report: no model, no database, a limit, or a held-out key that can't be right. Then nothing is counted either.
  *
+ * <p>Each unseen set is asked once. Its answers are saved in {@code build/evals} as they come: a second run goes on where
+ * the first one stopped, and asks for nothing that was heard. Run one set at a time:
+ *
+ * <pre>./gradlew :problem-breakdowns:data-analyst-agent:liveTest --tests '*NobodyHereHasSeen' -i | grep -E 'LIVE|FAILED|BUILD'</pre>
+ *
  * <p>The picker is always Ollama's model, whatever the shell exports. {@code ONE_OFF_MODEL=haiku} has Claude write the
  * queries, for real money.
- *
- * <pre>./gradlew :problem-breakdowns:data-analyst-agent:liveTest -i | grep -E 'LIVE|FAILED|BUILD'</pre>
  */
 @Tag("live")
 @SpringBootTest(properties = "agent.model.provider=ollama")
@@ -48,6 +56,7 @@ class DataAnalystLiveTest extends WithDatabase {
     @Autowired private Exam exam;
 
     private final ListAppender<ILoggingEvent> calls = new ListAppender<>();
+    private int seen;
 
     @BeforeEach
     void listen() {
@@ -58,14 +67,22 @@ class DataAnalystLiveTest extends WithDatabase {
     @AfterEach
     void bill() {
         ((Logger) LoggerFactory.getLogger("llm.calls")).detachAppender(calls);
-        List<MatchResult> paid = calls.list.stream().flatMap(call -> PAID.matcher(call.getFormattedMessage()).results())
-                .toList();
-        long[] latencies = paid.stream().filter(m -> m.group(1) != null).mapToLong(m -> Long.parseLong(m.group(1)))
-                .sorted().toArray();
-        double dollars = paid.stream().filter(m -> m.group(2) != null).mapToDouble(m -> Double.parseDouble(m.group(2)))
-                .sum();
-        print("TOTAL %d model calls, p50 %d ms, $%.6f", calls.list.size(),
-                latencies.length == 0 ? 0 : latencies[latencies.length / 2], dollars);
+        bill("this run", calls.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
+    }
+
+    private static void bill(String what, List<String> calls) {
+        for (String dollars : List.of("shadow", "billed")) {
+            List<MatchResult> paid = calls.stream().filter(call -> call.contains("dollars=" + dollars))
+                    .flatMap(call -> PAID.matcher(call).results()).toList();
+            long[] latencies = paid.stream().filter(m -> m.group(1) != null).mapToLong(m -> Long.parseLong(m.group(1)))
+                    .sorted().toArray();
+            double sum = paid.stream().filter(m -> m.group(2) != null).mapToDouble(m -> Double.parseDouble(m.group(2)))
+                    .sum();
+            if (latencies.length > 0) {
+                print("TOTAL %s: %d model calls, p50 %d ms, $%.6f %s", what, latencies.length,
+                        latencies[latencies.length / 2], sum, dollars);
+            }
+        }
     }
 
     @Test
@@ -75,46 +92,107 @@ class DataAnalystLiveTest extends WithDatabase {
 
     @Test
     void questionsThatNobodyHereHasSeen() throws Exception {
-        List<ExamQuestion> questions = unseen("/held-out.yaml");
-        ExamReport report = sit(List.of(Candidate.values()), questions);
+        local();
+        ExamReport report = once("held-out", 0.01, List.of(Candidate.values()), ready(HeldOut.blind()));
         count(report.results().stream().filter(result -> result.candidate() == Candidate.DESK).toList());
     }
 
     /** Written against the desk: its claim is that none of them gets a wrong official figure without a click. */
     @Test
     void questionsWrittenToFoolTheDesk() throws Exception {
-        count(sit(List.of(Candidate.DESK), unseen("/fool.yaml")).results());
+        local();
+        count(once("fool", 0.01, List.of(Candidate.DESK), ready(HeldOut.fool())).results());
     }
 
-    private static List<ExamQuestion> unseen(String file) throws Exception {
-        Optional<HeldOut> read = HeldOut.read(file);
-        if (read.isEmpty()) {
-            abort("src/test/resources" + file + " isn't there yet");
+    /**
+     * At most $0.50 in all. The desk isn't asked the unseen questions a second time: only its one-off door has another
+     * model here.
+     */
+    @Test
+    void theSameQuestionsForSqlThatClaudeWrites() throws Exception {
+        claude();
+        once("headline-haiku", 0.05, List.of(Candidate.RAW_SQL, Candidate.CLEAN_SQL), HEADLINE);
+        once("online-haiku", 0.05, List.of(Candidate.CLEAN_SQL, Candidate.DESK), ONLINE);
+        once("held-out-haiku", 0.40, List.of(Candidate.RAW_SQL, Candidate.CLEAN_SQL), ready(HeldOut.blind()));
+    }
+
+    private static final List<ExamQuestion> HEADLINE = List.of(new ExamQuestion("headline", Kind.ONE_OFF,
+            "What did we take last weekend, all cinemas together?", List.of(new BigDecimal("23771.80")), null));
+
+    /** One question in eight wordings: without the plan check for SQL over clean tables, with it at the desk. */
+    private static final List<ExamQuestion> ONLINE = Stream.of("How much did we take online last weekend?",
+            "What were our takings from online orders last weekend?", "Online takings for last weekend, please.",
+            "How much of last weekend's takings came in online?", "How much money did online orders bring in last weekend?",
+            "What did customers who booked online spend with us last weekend?",
+            "last weekend, online orders only: what did we take?",
+            "Can you tell me the takings for online bookings on 11 and 12 April?").map(wording -> new ExamQuestion(wording,
+            Kind.ONE_OFF, wording, List.of(new BigDecimal("8373.50")), null)).toList();
+
+    private static void local() {
+        if ("haiku".equals(System.getenv("ONE_OFF_MODEL"))) {
+            abort("this set is for the local model");
         }
-        HeldOut heldOut = read.get();
-        assertThat(heldOut.mistakes()).as("keys that can't be right; no model has seen the set yet").isEmpty();
+    }
+
+    private static void claude() {
+        if (!"haiku".equals(System.getenv("ONE_OFF_MODEL"))) {
+            abort("ONE_OFF_MODEL isn't haiku, so Claude writes nothing");
+        }
+    }
+
+    private static List<ExamQuestion> ready(Optional<HeldOut> set) {
+        if (set.isEmpty()) {
+            abort("the file isn't in src/test/resources yet");
+        }
+        assertThat(set.get().mistakes()).as("keys that can't be right; no model has seen the set yet").isEmpty();
         ByHand.setUp(superuser());
         try {
-            return heldOut.withNumbers(superuser(), tills());
+            return set.get().withNumbers(superuser(), tills());
         } finally {
             ByHand.remove(superuser());
         }
     }
 
-    private ExamReport sit(List<Candidate> candidates, List<ExamQuestion> questions) {
-        ExamReport report = exam.sit(candidates, questions, this::print);
+    /** @param capUsd real money only: the local model has none to spend */
+    private ExamReport once(String set, double capUsd, List<Candidate> candidates, List<ExamQuestion> questions)
+            throws Exception {
+        print("== %s: every answer goes to build/evals/%s.jsonl", set, set);
+        Sitting sitting = new Sitting(exam, Path.of("build/evals", set + ".jsonl"), Duration.ofMinutes(1),
+                capUsd, this::newCalls);
+        ExamReport report = sitting.sit(candidates, questions);
+        report.results().forEach(DataAnalystLiveTest::print);
+        List<String> all = sitting.lines().stream().flatMap(line -> line.calls().stream()).toList();
+        bill(set + ", all runs", all);
         report.text().lines().forEach(line -> print("TOTAL %s", line));
         assertThat(report.isComplete()).as(report.text()).isTrue();
         return report;
     }
 
-    private void print(Result result) {
+    private List<String> newCalls() {
+        List<String> all = calls.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+        List<String> fresh = all.subList(seen, all.size());
+        seen = all.size();
+        return fresh;
+    }
+
+    private ExamReport sit(List<Candidate> candidates, List<ExamQuestion> questions) {
+        ExamReport report = exam.sit(candidates, questions, DataAnalystLiveTest::print);
+        report.text().lines().forEach(line -> print("TOTAL %s", line));
+        assertThat(report.isComplete()).as(report.text()).isTrue();
+        return report;
+    }
+
+    private static void print(Result result) {
         print("%s %s %s: %s", result.question().id(), result.candidate(), result.grade(), result.question().question());
         print("     %s expected %s, %s", result.answer().numbers().stream().limit(8).toList(),
                 result.question().expect(), result.question().key());
         result.answer().offers().forEach(offer -> print("     offered: %s, leaves out %s",
                 offer.meaning().map(meaning -> Wording.title(meaning)).orElse("a query"), offer.leavesOut()));
         print("     %s", result.answer().why().replaceAll("\\s+", " "));
+        if (result.unread() != result.grade()) {
+            print("     whoever clicks the first offer unread: %s%s", result.unread(), result.answer().clicked() == null ? ""
+                    : ", " + result.answer().clicked().numbers() + " " + result.answer().clicked().why().replaceAll("\\s+", " "));
+        }
     }
 
     /** Where the right meaning stood: at once, in the first offer, in another one, or in none. */

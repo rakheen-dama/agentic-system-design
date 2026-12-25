@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.dataanalystagent.exam;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import com.agenticsystemdesign.dataanalystagent.desk.Login;
 import com.agenticsystemdesign.dataanalystagent.exam.Answer.Said;
@@ -15,11 +16,16 @@ import com.agenticsystemdesign.dataanalystagent.read.Split;
 import com.agenticsystemdesign.dataanalystagent.support.ByHand;
 import com.agenticsystemdesign.dataanalystagent.support.WithDatabase;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.sql.Connection;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** The numbers in the README come out of this class, so an answer that nobody heard may not look like one. */
@@ -122,6 +128,89 @@ class ExamTest extends WithDatabase {
         }
     }
 
+    /** The two sets themselves, once they exist. A key that can't be right must show before a question is spent. */
+    @Test
+    void theUnseenSetsHaveKeysThatTheTillsKnow() throws Exception {
+        ByHand.setUp(superuser());
+        try {
+            for (HeldOut set : Stream.concat(HeldOut.blind().stream(), HeldOut.fool().stream()).toList()) {
+                assertThat(set.withNumbers(superuser(), tills())).hasSameSizeAs(set.questions());
+            }
+        } finally {
+            ByHand.remove(superuser());
+        }
+    }
+
+    /** An outage of three calls, in the middle of the third question. What was heard before it isn't lost or asked again. */
+    @Test
+    void aSetThatCanBeAskedOnceSurvivesAnOutage(@TempDir Path folder) throws Exception {
+        List<ExamQuestion> set = List.of(TAKINGS, ONLINE, WAGES);
+        AtomicInteger calls = new AtomicInteger();
+        AtomicInteger down = new AtomicInteger(3);
+        model.respondWith(request -> {
+            calls.incrementAndGet();
+            if (request.messages().getLast().content().contains("staff wages") && down.getAndDecrement() > 0) {
+                throw new ModelException(ModelException.Kind.REJECTED, "down", null);
+            }
+            return ScriptedModel.reply(request.responseSchema() != null ? "{\"figures\": [\"takings\"]}" : "SELECT 5");
+        });
+        Path file = folder.resolve("evals/made-up.jsonl");
+        Sitting sitting = sitting(file, 1);
+        ExamReport report = sitting.sit(List.of(Candidate.DESK), set);
+        assertThat(report.isComplete()).as("asked again until it was heard").isTrue();
+        assertThat(sitting.lines()).hasSize(6).filteredOn(line -> !line.result().isHeard()).hasSize(3);
+
+        int before = calls.get();
+        ExamReport again = sitting(file, 1).sit(List.of(Candidate.DESK), set);
+        assertThat(calls).as("a rerun asks for nothing").hasValue(before);
+        assertThat(again.results()).as("each answer, its offers and the careless click").isEqualTo(report.results());
+        assertThat(again.text()).isEqualTo(report.text());
+        assertThatIllegalStateException().as("another set in this file").isThrownBy(() -> sitting(file, 1)
+                .sit(List.of(Candidate.DESK), List.of(new ExamQuestion("f", Kind.FIGURE, "Other?", List.of(), null))));
+    }
+
+    @Test
+    void anOutageThatStaysEndsTheRunAndTheNextOneGoesOn(@TempDir Path folder) throws Exception {
+        Path file = folder.resolve("made-up.jsonl");
+        model.enqueueReply("{\"figures\": [\"takings\"]}").enqueueReply("SELECT 5");
+        model.respondWith(request -> {
+            throw new ModelException(ModelException.Kind.REJECTED, "down", null);
+        });
+        ExamReport stopped = sitting(file, 1).sit(List.of(Candidate.DESK), List.of(ONLINE, WAGES, TAKINGS));
+        assertThat(stopped.isComplete()).isFalse();
+        assertThat(stopped.results()).hasSize(2);
+        assertThat(model.received()).as("four tries for the second").hasSize(2 + 4);
+
+        model.reset();
+        model.enqueueReply("{\"figures\": []}").enqueueReply("NO: wages");
+        ExamReport rest = sitting(file, 1).sit(List.of(Candidate.DESK), List.of(ONLINE, WAGES, TAKINGS));
+        assertThat(rest.isComplete()).isTrue();
+        assertThat(model.received()).as("the first isn't asked again").hasSize(2);
+        assertThatIllegalStateException().as("no money left").isThrownBy(() -> sitting(file, 0)
+                .sit(List.of(Candidate.CLEAN_SQL), List.of(WAGES)));
+    }
+
+    private Sitting sitting(Path file, double capUsd) {
+        return new Sitting(exam, file, Duration.ZERO, capUsd, List::of);
+    }
+
+    /** The outage comes when somebody who doesn't read clicks the query. Then their row can't be counted either. */
+    @Test
+    void anOutageDuringTheCarelessClickIsNotHeardEither() {
+        ExamQuestion two = new ExamQuestion("t", Kind.UNCLEAR, "Our revenue at Tidewell and Millfold last week?", List.of(),
+                null);
+        model.enqueueReply("{\"figures\": [\"takings\"]}")
+                .respondWith(request -> ScriptedModel.reply("x ".repeat(100_000))); // over the run's limit
+        ExamReport report = exam.sit(List.of(Candidate.DESK), List.of(two, TAKINGS), result -> { });
+        assertThat(report.results()).as("it ends there").singleElement().satisfies(result -> {
+            assertThat(result.grade()).isEqualTo(Grade.RIGHTLY_NOT);
+            assertThat(result.unread()).isEqualTo(Grade.NOT_HEARD);
+        });
+        ExamReport alone = new ExamReport(List.of(Candidate.DESK), 1, report.results());
+        assertThat(alone.isComplete()).isFalse();
+        assertThat(alone.text()).startsWith("INCOMPLETE, so nothing is counted: Stopped: ");
+    }
+
     /** The held-out questions come with keys, not numbers. */
     @Test
     void theNumbersOfAKeyAreAddedUpFromTheTillsTables() {
@@ -133,11 +222,19 @@ class ExamTest extends WithDatabase {
                 new HeldOut.Item("b", Kind.FIGURE, "??", "takings", null, null, Split.REGION, saturday, sunday, null, ""),
                 new HeldOut.Item("c", Kind.ONE_OFF, "???", null, null, null, null, null, null,
                         "SELECT 'popcorn', sum(quantity) FROM snacks JOIN orders o ON o.id = order_id WHERE product = "
-                        + "'Popcorn' AND (paid_at - interval '6 hours')::date IN ('2026-04-11', '2026-04-12')", "")));
+                        + "'Popcorn' AND (paid_at - interval '6 hours')::date IN ('2026-04-11', '2026-04-12')", ""),
+                new HeldOut.Item("d", Kind.NOTHING, "????", "takings", "Lantern Quay", null, Split.NONE,
+                        LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 15), null, "")), 4);
         ByHand.setUp(superuser());
         try {
             assertThat(heldOut.withNumbers(superuser(), tills())).extracting(ExamQuestion::expect).hasToString(
-                    "[[2021.70], [12108.20, 11663.60], [352]]");
+                    "[[2021.70], [12108.20, 11663.60], [352], []]");
+            assertThatIllegalStateException().isThrownBy(() -> new HeldOut(List.of(
+                    new HeldOut.Item("z", Kind.NOTHING, "?", "takings", "Ferry Road", null, Split.NONE, saturday, saturday,
+                            null, ""),
+                    new HeldOut.Item("y", Kind.ONE_OFF, "?", null, null, null, null, null, null, "SELECT nowhere", "")), 2)
+                    .withNumbers(superuser(), tills())).withMessageContaining("z: NOTHING, and the tills say [2021.70]")
+                    .withMessageContaining("y: ");
         } finally {
             ByHand.remove(superuser());
         }

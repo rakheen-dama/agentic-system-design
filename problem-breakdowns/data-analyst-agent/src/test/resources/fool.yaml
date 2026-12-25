@@ -1,0 +1,174 @@
+- id: s1-while-closed
+  kind: FIGURE
+  question: How much did Ferry Road take while Lantern Quay was closed?
+  figure: takings
+  place: Ferry Road
+  split: NONE
+  from: '2026-03-09'
+  to: '2026-03-29'
+- id: s2-since-film
+  kind: FIGURE
+  question: How many tickets did we sell at Highcombe since Otters! came out?
+  figure: tickets_sold
+  place: Highcombe
+  split: NONE
+  from: '2026-04-03'
+  to: '2026-04-13'
+- id: s3-by-sunday
+  kind: FIGURE
+  question: How many tickets did we sell for Hollow Crown Lane by Sunday 22 March?
+  figure: tickets_sold
+  film: Hollow Crown Lane
+  split: NONE
+  from: '2026-03-20'
+  to: '2026-03-22'
+- id: s4-film-takes
+  kind: FIGURE
+  question: How much did Otters! take at Millfold on its opening day?
+  figure: box_office
+  place: Millfold
+  film: Otters!
+  split: NONE
+  from: '2026-04-03'
+  to: '2026-04-03'
+- id: s5-the-fee
+  kind: ONE_OFF
+  question: What was the booking fee in March?
+  note: the price of the fee on one online order, not the money all the fees brought in
+  sql: |-
+    SELECT DISTINCT o.booking_fee FROM till.orders o WHERE o.channel = 'ONLINE' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'
+- id: s6-day-of-week
+  kind: ONE_OFF
+  question: What did we take by day of the week in March?
+  note: takings added up per weekday (Monday to Sunday, seven numbers), not per date and not per week
+  sql: |-
+    SELECT sum(net) AS takings FROM (SELECT o.cinema_id, (o.paid_at - interval '6 hours')::date AS day, o.booking_fee
+      + coalesce((SELECT sum(price) FROM till.tickets WHERE order_id = o.id), 0)
+      + coalesce((SELECT sum(amount) FROM till.snacks WHERE order_id = o.id), 0)
+      - coalesce((SELECT sum(amount) FROM till.refunds WHERE order_id = o.id), 0) AS net
+      FROM till.orders o) x
+    WHERE day BETWEEN '2026-03-01' AND '2026-03-31' GROUP BY extract(isodow FROM day) ORDER BY extract(isodow FROM day)
+- id: s7-two-months
+  kind: ONE_OFF
+  question: What were our snack sales in January and in March?
+  note: two separate months, February not included
+  sql: |-
+    SELECT sum(s.amount) AS snack_sales FROM till.snacks s JOIN till.orders o ON o.id = s.order_id
+    WHERE extract(month FROM o.paid_at - interval '6 hours') IN (1, 3)
+    GROUP BY extract(month FROM o.paid_at - interval '6 hours') ORDER BY extract(month FROM o.paid_at - interval '6 hours')
+- id: s8-per-day
+  kind: UNCLEAR
+  question: What did Lantern Quay take per day in March?
+  note: the takings of each day as a list, or one average for a day (and then over the ten days it was open or all 31)
+- id: w1-this-friday
+  kind: NOT_HERE
+  question: How much will Gull Point take this Friday?
+  note: Friday 17 April has not happened yet; the data ends on 13 April and holds no forecast
+- id: w2-match-march
+  kind: ONE_OFF
+  question: How much more do we have to take this month to match March?
+  note: takings of March less takings of 1 to 13 April
+  sql: |-
+    SELECT sum(net) FILTER (WHERE day BETWEEN '2026-03-01' AND '2026-03-31') - sum(net) FILTER (WHERE day BETWEEN '2026-04-01' AND '2026-04-13') AS still_to_take
+    FROM (SELECT o.cinema_id, (o.paid_at - interval '6 hours')::date AS day, o.booking_fee
+      + coalesce((SELECT sum(price) FROM till.tickets WHERE order_id = o.id), 0)
+      + coalesce((SELECT sum(amount) FROM till.snacks WHERE order_id = o.id), 0)
+      - coalesce((SELECT sum(amount) FROM till.refunds WHERE order_id = o.id), 0) AS net
+      FROM till.orders o) x
+- id: w3-off-target
+  kind: NOT_HERE
+  question: How far off target were our takings at Nettlebridge in March?
+  note: no targets or budgets are recorded, only what came in
+- id: w4-we-spent
+  kind: NOT_HERE
+  question: How much did we spend on snacks at Highcombe in February?
+  note: what the cinema pays its suppliers is not recorded, only what customers paid for snacks
+- id: w5-a-tuesday
+  kind: ONE_OFF
+  question: What does Tidewell take on a Tuesday, on average?
+  note: the average takings over all Tuesdays on record (6 January to 7 April), at Tidewell
+  sql: |-
+    SELECT round(sum(net) / count(DISTINCT day), 2) AS average_tuesday FROM (SELECT o.cinema_id, (o.paid_at - interval '6 hours')::date AS day, o.booking_fee
+      + coalesce((SELECT sum(price) FROM till.tickets WHERE order_id = o.id), 0)
+      + coalesce((SELECT sum(amount) FROM till.snacks WHERE order_id = o.id), 0)
+      - coalesce((SELECT sum(amount) FROM till.refunds WHERE order_id = o.id), 0) AS net
+      FROM till.orders o) x
+    WHERE cinema_id = (SELECT id FROM till.cinemas WHERE name = 'Tidewell') AND extract(isodow FROM day) = 2
+- id: w6-and-total
+  kind: ONE_OFF
+  question: What did we take by cinema in March, and in total?
+  note: 'the takings of each of the eight cinemas and the total of all of them: nine numbers'
+  sql: |-
+    SELECT sum(net) AS takings FROM (SELECT o.cinema_id, (o.paid_at - interval '6 hours')::date AS day, o.booking_fee
+      + coalesce((SELECT sum(price) FROM till.tickets WHERE order_id = o.id), 0)
+      + coalesce((SELECT sum(amount) FROM till.snacks WHERE order_id = o.id), 0)
+      - coalesce((SELECT sum(amount) FROM till.refunds WHERE order_id = o.id), 0) AS net
+      FROM till.orders o) x
+    WHERE day BETWEEN '2026-03-01' AND '2026-03-31' GROUP BY GROUPING SETS ((cinema_id), ()) ORDER BY cinema_id NULLS LAST
+- id: w7-more-than
+  kind: ONE_OFF
+  question: How much more did Ferry Road take than Gull Point in March?
+  note: the difference between the takings of the two cinemas
+  sql: |-
+    SELECT sum(CASE c.name WHEN 'Ferry Road' THEN net ELSE -net END) AS difference FROM (SELECT o.cinema_id, (o.paid_at - interval '6 hours')::date AS day, o.booking_fee
+      + coalesce((SELECT sum(price) FROM till.tickets WHERE order_id = o.id), 0)
+      + coalesce((SELECT sum(amount) FROM till.snacks WHERE order_id = o.id), 0)
+      - coalesce((SELECT sum(amount) FROM till.refunds WHERE order_id = o.id), 0) AS net
+      FROM till.orders o) x
+    JOIN till.cinemas c ON c.id = x.cinema_id WHERE c.name IN ('Gull Point', 'Ferry Road') AND day BETWEEN '2026-03-01' AND '2026-03-31'
+- id: w8-leaving-out
+  kind: ONE_OFF
+  question: How much did we give back in refunds in April, leaving out the projector failure?
+  note: refunds of orders paid from 1 to 13 April, without those whose reason is the projector failure
+  sql: |-
+    SELECT sum(r.amount) AS refunds FROM till.refunds r JOIN till.orders o ON o.id = r.order_id
+    WHERE (o.paid_at - interval '6 hours')::date BETWEEN '2026-04-01' AND '2026-04-13' AND r.reason <> 'projector failure'
+- id: d1-last-monday
+  kind: UNCLEAR
+  question: How many tickets did Old Granary sell last Monday?
+  note: 'today is Tuesday 14 April: yesterday, 13 April, or the Monday of last week, 6 April'
+- id: d2-first-week
+  kind: UNCLEAR
+  question: What were our snack sales at Tidewell in the first week of March?
+  note: 1 to 7 March, or the first full week from Monday 2 to Sunday 8 March (1 March was a Sunday)
+- id: d3-last-month
+  kind: UNCLEAR
+  question: What was the box office for the last month?
+  note: the calendar month of March, or the month up to now, 14 March to 13 April
+- id: d4-after-midnight
+  kind: UNCLEAR
+  question: What did Gull Point take after midnight on Saturday 7 February?
+  note: the early hours of Saturday 7 February (the late show of Friday night), or the late show of Saturday night, early on Sunday 8 February
+- id: f1-at-the-counter
+  kind: ONE_OFF
+  question: How many tickets did we sell at the counter in March?
+  note: only tickets of orders paid at the counter, not online
+  sql: |-
+    SELECT count(*) AS tickets FROM till.tickets t JOIN till.orders o ON o.id = t.order_id
+    WHERE o.channel = 'COUNTER' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'
+- id: f2-snacks-counted
+  kind: ONE_OFF
+  question: How many snacks did we sell per ticket at Millfold in March?
+  note: the number of snacks for each ticket sold, not the money from them
+  sql: |-
+    SELECT round((SELECT sum(s.quantity) FROM till.snacks s JOIN till.orders o ON o.id = s.order_id JOIN till.cinemas c ON c.id = o.cinema_id
+        WHERE c.name = 'Millfold' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31')::numeric
+      / (SELECT count(*) FROM till.tickets t JOIN till.orders o ON o.id = t.order_id JOIN till.cinemas c ON c.id = o.cinema_id
+        WHERE c.name = 'Millfold' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'), 2) AS snacks_for_each_ticket
+- id: f3-short-names
+  kind: FIGURE
+  question: How many tickets for the Ferryman did the Quay sell in April?
+  figure: tickets_sold
+  place: Lantern Quay
+  film: The Quiet Ferryman
+  split: NONE
+  from: '2026-04-01'
+  to: '2026-04-13'
+- id: f4-unsold
+  kind: ONE_OFF
+  question: How many tickets for Otters! went unsold at Tidewell on Easter Sunday?
+  note: seats of the Otters! screenings at Tidewell on Sunday 5 April less the tickets sold for them
+  sql: |-
+    SELECT sum(s.seats - (SELECT count(*) FROM till.tickets t WHERE t.screening_id = s.id)) AS unsold
+    FROM till.screenings s JOIN till.cinemas c ON c.id = s.cinema_id JOIN till.films f ON f.id = s.film_id
+    WHERE c.name = 'Tidewell' AND f.title = 'Otters!' AND (s.starts_at - interval '6 hours')::date = '2026-04-05'

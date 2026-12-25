@@ -156,6 +156,16 @@ class PlanCheckTest {
                 .formatted(plans, scan.formatted(times));
     }
 
+    /** Postgres puts a finished text into the plan: {@code repeat('x', 200000)} is short, and what it gives isn't. */
+    @Test
+    void aLongTextInAQueryIsNoTroubleAndNoColumn() {
+        String plan = """
+                {"Node Type": "Aggregate", "Output": ["sum(o.takings) FILTER (WHERE (o.channel <> '%s'::text))"], "Plans": [
+                  {"Node Type": "Seq Scan", "Relation Name": "order_facts", "Alias": "o"}]}""";
+        assertThat(check(plan.formatted("x".repeat(200_000)))).isEmpty();
+        assertThat(check(plan.formatted("it''s t.price, sum(t.price)".repeat(5_000)))).isEmpty();
+    }
+
     private static Optional<String> check(String plan) {
         return CHECK.problem(JsonMapper.builder().build().readTree(plan));
     }

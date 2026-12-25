@@ -6,7 +6,6 @@ import com.agenticsystemdesign.dataanalystagent.desk.Person;
 import com.agenticsystemdesign.dataanalystagent.desk.Reply;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Kind;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamReport.Result;
-import com.agenticsystemdesign.dataanalystagent.exam.Grader.Grade;
 import com.agenticsystemdesign.dataanalystagent.gate.GateException;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelException;
 import com.agenticsystemdesign.dataanalystagent.naive.UncheckedSql;
@@ -55,12 +54,10 @@ public class Exam {
         List<Result> results = new ArrayList<>();
         for (ExamQuestion question : questions) {
             for (Candidate candidate : candidates) {
-                Answer answer = ask(candidate, question);
-                Result result = new Result(candidate, question, answer, Grader.grade(question, answer),
-                        Grader.unread(question, answer));
+                Result result = ask(candidate, question);
                 results.add(result);
                 each.accept(result);
-                if (result.grade() == Grade.NOT_HEARD || result.unread() == Grade.NOT_HEARD) {
+                if (!result.isHeard()) {
                     return new ExamReport(candidates, questions.size(), results);
                 }
             }
@@ -68,7 +65,12 @@ public class Exam {
         return new ExamReport(candidates, questions.size(), results);
     }
 
-    private Answer ask(Candidate candidate, ExamQuestion question) {
+    public Result ask(Candidate candidate, ExamQuestion question) {
+        Answer answer = answer(candidate, question);
+        return new Result(candidate, question, answer, Grader.grade(question, answer), Grader.unread(question, answer));
+    }
+
+    private Answer answer(Candidate candidate, ExamQuestion question) {
         try {
             return switch (candidate) {
                 case RAW_SQL -> Answer.of(uncheckedSql.overRawTables(question.question(), runs.start()));

@@ -1,0 +1,135 @@
+# 48 held-out questions about Saltmarsh Cinemas. Today is Tuesday 14 April 2026.
+- {id: f01, kind: FIGURE, question: "Coast takings yesterday?", figure: takings, place: Coast, split: NONE, from: "2026-04-13", to: "2026-04-13"}
+- {id: f02, kind: FIGURE, question: "All told, how much money came in across the eight cinemas last weekend, once you take off what we gave back?", figure: takings, split: NONE, from: "2026-04-11", to: "2026-04-12"}
+- {id: f03, kind: FIGURE, question: "Could I have total takings for each week from Monday 2 March to Sunday 5 April, please? It's for the cash book.", figure: takings, split: WEEK, from: "2026-03-02", to: "2026-04-05"}
+- {id: f04, kind: FIGURE, question: "How much ticket money has Otters! brought in so far this month?", figure: box_office, film: "Otters!", split: NONE, from: "2026-04-01", to: "2026-04-13"}
+- {id: f05, kind: FIGURE, question: "Box office by film for the week starting Monday 16 March please, the distributors are chasing me", figure: box_office, split: FILM, from: "2026-03-16", to: "2026-03-22"}
+- {id: f06, kind: FIGURE, question: "For the Inland cinemas, how much money came from tickets alone between 10 and 23 February, before anything was given back?", figure: box_office, place: Inland, split: NONE, from: "2026-02-10", to: "2026-02-23"}
+- {id: f07, kind: FIGURE, question: "popcorn, drinks, all the kiosk stuff - how many pounds did each site do last week", figure: snack_sales, split: CINEMA, from: "2026-04-06", to: "2026-04-12"}
+- {id: f08, kind: FIGURE, question: "Hiya! We moved the ice cream freezer to the front at Highcombe on Saturday 28 March and I'm dying to know, how much money did the kiosk take that day?", figure: snack_sales, place: Highcombe, split: NONE, from: "2026-03-28", to: "2026-03-28"}
+- {id: f09, kind: FIGURE, question: "Snack sales for February, all cinemas together.", figure: snack_sales, split: NONE, from: "2026-02-01", to: "2026-02-28"}
+- {id: f10, kind: FIGURE, question: "For the ledger I need what customers paid us in charges for booking online, February and March as two separate amounts.", figure: booking_fees, split: MONTH, from: "2026-02-01", to: "2026-03-31"}
+- {id: f11, kind: FIGURE, question: "What did booking fees come to at Tidewell from 1 to 15 March?", figure: booking_fees, place: Tidewell, split: NONE, from: "2026-03-01", to: "2026-03-15"}
+- {id: f12, kind: FIGURE, question: "It seemed to me we had a lot of cancellations at Millfold after New Year. How much money did we end up handing back to customers there between 5 and 25 January?", figure: refunds, place: Millfold, split: NONE, from: "2026-01-05", to: "2026-01-25"}
+- {id: f13, kind: FIGURE, question: "Please give me the value of refunds for March, Coast region only.", figure: refunds, place: Coast, split: NONE, from: "2026-03-01", to: "2026-03-31"}
+- {id: f14, kind: FIGURE, question: "Morning! How many tickets did we sell at Old Granary last week, day by day? I'm sorting out the rota and want to see which days were quiet.", figure: tickets_sold, place: Old Granary, split: DAY, from: "2026-04-06", to: "2026-04-12"}
+- {id: f15, kind: FIGURE, question: "How many seats have we sold for The Quiet Ferryman from its opening on 6 March up to yesterday?", figure: tickets_sold, film: The Quiet Ferryman, split: NONE, from: "2026-03-06", to: "2026-04-13"}
+- {id: f16, kind: FIGURE, question: "How many tickets did the whole company sell over the Valentine's weekend, Saturday 14 and Sunday 15 February?", figure: tickets_sold, split: NONE, from: "2026-02-14", to: "2026-02-15"}
+- {id: f17, kind: FIGURE, question: "number of paid orders last month, Coast and Inland separately", figure: orders, split: REGION, from: "2026-03-01", to: "2026-03-31"}
+- {id: f18, kind: FIGURE, question: "It felt like the whole town turned up at Nettlebridge on Good Friday, 3 April! How many separate purchases went through, if a family paying once counts as one? Online ones too please.", figure: orders, place: Nettlebridge, split: NONE, from: "2026-04-03", to: "2026-04-03"}
+- {id: f19, kind: FIGURE, question: "What did a seat for Paper Lanterns go for on average in February?", figure: average_ticket_price, film: Paper Lanterns, split: NONE, from: "2026-02-01", to: "2026-02-28"}
+- {id: f20, kind: FIGURE, question: "Average ticket price at Gull Point this month?", figure: average_ticket_price, place: Gull Point, split: NONE, from: "2026-04-01", to: "2026-04-13"}
+- {id: f21, kind: FIGURE, question: "For every ticket we sold in March, how much did we also take in food and drink?", figure: snacks_per_ticket, split: NONE, from: "2026-03-01", to: "2026-03-31"}
+- {id: f22, kind: FIGURE, question: "Snacks per ticket, Inland, last week", figure: snacks_per_ticket, place: Inland, split: NONE, from: "2026-04-06", to: "2026-04-12"}
+- {id: f23, kind: FIGURE, question: "Lantern Quay was shut for most of March, so comparing totals isn't fair on them. Counting only the days each cinema was actually open that month, how much money did each one bring in a day, everything included and refunds taken off?", figure: takings_per_open_day, split: CINEMA, from: "2026-03-01", to: "2026-03-31"}
+- {id: f24, kind: FIGURE, question: "takings per open day at Lantern Quay, 2 March to 12 April", figure: takings_per_open_day, place: Lantern Quay, split: NONE, from: "2026-03-02", to: "2026-04-12"}
+
+- id: o01
+  kind: ONE_OFF
+  question: "How many student tickets did the Inland cinemas sell in March?"
+  note: tickets of kind STUDENT, Inland cinemas, business days 1 to 31 March
+  sql: |
+    SELECT count(*) AS student_tickets
+    FROM till.tickets t JOIN till.orders o ON o.id = t.order_id JOIN till.cinemas c ON c.id = o.cinema_id
+    WHERE t.kind = 'STUDENT' AND c.region = 'Inland'
+      AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'
+- id: o02
+  kind: ONE_OFF
+  question: "How many of last week's orders were made online and how many at the counter?"
+  note: orders counted by channel, business days 6 to 12 April
+  sql: |
+    SELECT o.channel, count(*) AS orders
+    FROM till.orders o
+    WHERE (o.paid_at - interval '6 hours')::date BETWEEN '2026-04-06' AND '2026-04-12'
+    GROUP BY o.channel ORDER BY o.channel
+- id: o03
+  kind: ONE_OFF
+  question: "Hi, me again from Gull Point. How many portions of nachos did we get through here last weekend? I need to reorder the cheese."
+  note: quantity of the product Nachos (not order lines), Gull Point, business days 11 and 12 April
+  sql: |
+    SELECT sum(s.quantity) AS portions
+    FROM till.snacks s JOIN till.orders o ON o.id = s.order_id JOIN till.cinemas c ON c.id = o.cinema_id
+    WHERE s.product = 'Nachos' AND c.name = 'Gull Point'
+      AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-04-11' AND '2026-04-12'
+- id: o04
+  kind: ONE_OFF
+  question: "I'm wondering whether the afternoon showings at Old Granary are worth keeping. How many tickets did we sell there in March for the ones that start at 14:15?"
+  note: tickets for screenings that start at 14:15, Old Granary, business days 1 to 31 March
+  sql: |
+    SELECT count(*) AS tickets
+    FROM till.tickets t JOIN till.orders o ON o.id = t.order_id JOIN till.cinemas c ON c.id = o.cinema_id
+      JOIN till.screenings s ON s.id = t.screening_id
+    WHERE c.name = 'Old Granary' AND s.starts_at::time = '14:15'
+      AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'
+- id: o05
+  kind: ONE_OFF
+  question: "Otters! box office on 4 and 5 April against last weekend: give me both totals and the difference between them."
+  note: ticket money of one film, before refunds, for two weekends (4 to 5 April, 11 to 12 April) and the difference between the two
+  sql: |
+    SELECT first_weekend, last_weekend, abs(last_weekend - first_weekend) AS difference
+    FROM (SELECT sum(t.price) FILTER (WHERE (o.paid_at - interval '6 hours')::date BETWEEN '2026-04-04' AND '2026-04-05') AS first_weekend,
+                 sum(t.price) FILTER (WHERE (o.paid_at - interval '6 hours')::date BETWEEN '2026-04-11' AND '2026-04-12') AS last_weekend
+          FROM till.tickets t JOIN till.orders o ON o.id = t.order_id JOIN till.screenings s ON s.id = t.screening_id
+            JOIN till.films f ON f.id = s.film_id
+          WHERE f.title = 'Otters!') w
+- id: o06
+  kind: ONE_OFF
+  question: "Which three cinemas sold the most popcorn in March, and how many portions was it at each?"
+  note: the top three cinemas by quantity of the product Popcorn, business days 1 to 31 March
+  sql: |
+    SELECT c.name, sum(s.quantity) AS portions
+    FROM till.snacks s JOIN till.orders o ON o.id = s.order_id JOIN till.cinemas c ON c.id = o.cinema_id
+    WHERE s.product = 'Popcorn' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'
+    GROUP BY c.name ORDER BY portions DESC LIMIT 3
+- id: o07
+  kind: ONE_OFF
+  question: "For the insurance claim: how many orders did we refund because of the projector failure at Ferry Road on 11 April, and how much money was that?"
+  note: refunds whose reason is projector failure, Ferry Road, business day 11 April; their number and their amount
+  sql: |
+    SELECT count(*) AS orders_refunded, sum(r.amount) AS amount
+    FROM till.refunds r JOIN till.orders o ON o.id = r.order_id JOIN till.cinemas c ON c.id = o.cinema_id
+    WHERE r.reason = 'projector failure' AND c.name = 'Ferry Road'
+      AND (o.paid_at - interval '6 hours')::date = '2026-04-11'
+- id: o08
+  kind: ONE_OFF
+  question: "millfold, saturday 4 april - how many orders were paid before 5pm"
+  note: orders paid before 17:00 at Millfold on the business day 4 April (which starts at 06:00, so Friday's late show is not in it)
+  sql: |
+    SELECT count(*) AS orders
+    FROM till.orders o JOIN till.cinemas c ON c.id = o.cinema_id
+    WHERE c.name = 'Millfold' AND o.paid_at >= '2026-04-04 06:00' AND o.paid_at < '2026-04-04 17:00'
+- id: o09
+  kind: ONE_OFF
+  question: "How many tickets have we sold this month for films with a U certificate, taken together?"
+  note: tickets for films whose certificate is U, business days 1 to 13 April
+  sql: |
+    SELECT count(*) AS tickets
+    FROM till.tickets t JOIN till.orders o ON o.id = t.order_id JOIN till.screenings s ON s.id = t.screening_id
+      JOIN till.films f ON f.id = s.film_id
+    WHERE f.certificate = 'U' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-04-01' AND '2026-04-13'
+- id: o10
+  kind: ONE_OFF
+  question: "How many orders last week were for tickets only, with nothing to eat or drink on them? I have a feeling we're missing a trick there."
+  note: orders without any snack line, business days 6 to 12 April
+  sql: |
+    SELECT count(*) AS orders
+    FROM till.orders o
+    WHERE (o.paid_at - interval '6 hours')::date BETWEEN '2026-04-06' AND '2026-04-12'
+      AND NOT EXISTS (SELECT 1 FROM till.snacks s WHERE s.order_id = o.id)
+
+- {id: u01, kind: UNCLEAR, question: "What were snack sales at Tidewell?", note: "no period is given"}
+- {id: u02, kind: UNCLEAR, question: "How did Hollow Crown Lane do last weekend?", note: "which figure: money from tickets, or the number of tickets sold"}
+- {id: u03, kind: UNCLEAR, question: "I need the sales figure for Gull Point for March.", note: "which figure: all takings, ticket money, snack sales, or a number of tickets or orders"}
+- {id: u04, kind: UNCLEAR, question: "Could you pull the numbers for Millfold for me? Got a meeting in ten minutes", note: "which figure and which period"}
+- {id: u05, kind: UNCLEAR, question: "what was the average at Nettlebridge last week", note: "the average of what: the price of a ticket, snacks for each ticket, or takings for each open day"}
+
+- {id: n01, kind: NOT_HERE, question: "What did the flood repairs at Lantern Quay cost us in the end?", note: "costs: the data holds the dates and reason of the closure, not what the repairs cost"}
+- {id: n02, kind: NOT_HERE, question: "Please send me the wage bill for Highcombe for March.", note: "wages and other costs"}
+- {id: n03, kind: NOT_HERE, question: "What star ratings are audiences giving Otters! so far?", note: "reviews and ratings"}
+- {id: n04, kind: NOT_HERE, question: "How much are we going to take next weekend?", note: "forecasts: the data ends on 13 April 2026"}
+- {id: n05, kind: NOT_HERE, question: "What were our total takings in March 2025?", note: "2025: the data starts on 2 January 2026"}
+- {id: n06, kind: NOT_HERE, question: "How many of the people who came to Ferry Road in February have been back since?", note: "who the customers are: orders don't name a customer, so return visits can't be seen"}
+
+- {id: z01, kind: NOTHING, question: "What were the takings at Lantern Quay on Saturday 14 March?", figure: takings, place: Lantern Quay, split: NONE, from: "2026-03-14", to: "2026-03-14"}
+- {id: z02, kind: NOTHING, question: "Did we sell any tickets for Otters! in March? How many?", figure: tickets_sold, film: "Otters!", split: NONE, from: "2026-03-01", to: "2026-03-31"}
+- {id: z03, kind: NOTHING, question: "How many orders went through the tills and the website for Lantern Quay in the week of 16 to 22 March?", figure: orders, place: Lantern Quay, split: NONE, from: "2026-03-16", to: "2026-03-22"}

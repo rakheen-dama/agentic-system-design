@@ -1530,3 +1530,13 @@ a slot that a sentence doesn't have, somebody who sees more now, an offer withou
 | Refunds and screenings can be counted for the whole period too | Named, not closed. Hiding `reltuples` takes a grant on each other column of `pg_class`, and Inland's manager could still tell the Coast's rows from the page on which their own begin |
 | Postgres dies between the click and the answer | A stated limit: the choice stays taken, and the refusal says "ask it again" |
 | "Open day" is hidden from what an offer leaves out | Left as it is: the figure's name and meaning stand in the offer |
+
+### 24.12 Before the held-out run
+
+| Finding | Change |
+|---|---|
+| One answer that nobody heard threw a whole set away | `Sitting` (test code): asks that question again up to three times, a minute apart, and saves every answer to `build/evals/<set>.jsonl` as it comes. A rerun reads the file and asks only for what wasn't heard |
+| Wrong keys passed | NOTHING has to be zero by the tills. A figure and its slots belong to FIGURE and NOTHING only. A missing kind or question, and a set that isn't 48 or 24, are refused |
+| The careless person's click wasn't recorded | It is in the file and on the screen, with what the query gave |
+| A long text constant overflowed the stack in `PlanNode.calls()` | A pattern without a choice in it |
+| Claude's run | `theSameQuestionsForSqlThatClaudeWrites`: caps of $0.05, $0.05 and $0.40, checked before every question against what the files say was billed |

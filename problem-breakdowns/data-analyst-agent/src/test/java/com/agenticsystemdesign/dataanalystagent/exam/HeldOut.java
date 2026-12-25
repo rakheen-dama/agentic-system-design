@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -27,7 +28,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * {@code fool.yaml}: questions from somebody who has read the sentences, and tries to get a wrong figure. Each set can be
  * used once, so its keys are checked before a model sees any of it.
  */
-record HeldOut(List<Item> questions) {
+record HeldOut(List<Item> questions, int size) {
 
     private static final Period DATA = new Period(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 4, 13));
 
@@ -46,11 +47,19 @@ record HeldOut(List<Item> questions) {
         }
     }
 
-    /** @param file "/held-out.yaml" or "/fool.yaml". Empty until somebody has written it */
-    static Optional<HeldOut> read(String file) throws IOException {
+    static Optional<HeldOut> blind() throws IOException {
+        return read("/held-out.yaml", 48);
+    }
+
+    static Optional<HeldOut> fool() throws IOException {
+        return read("/fool.yaml", 24);
+    }
+
+    /** @param size how many questions there have to be: a file that was cut short looks fine otherwise */
+    private static Optional<HeldOut> read(String file, int size) throws IOException {
         try (InputStream in = HeldOut.class.getResourceAsStream(file)) {
             return in == null ? Optional.empty() : Optional.of(new HeldOut(List.of(YAMLMapper.builder()
-                    .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build().readValue(in, Item[].class))));
+                    .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build().readValue(in, Item[].class)), size));
         }
     }
 
@@ -59,12 +68,22 @@ record HeldOut(List<Item> questions) {
         List<String> mistakes = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         ExamQuestion.tuning().forEach(question -> seen.add(question.question().toLowerCase()));
+        if (questions.size() != size) {
+            mistakes.add("there are %d questions, not %d".formatted(questions.size(), size));
+        }
         for (Item item : questions) {
-            if (!seen.add(String.valueOf(item.id())) | !seen.add(String.valueOf(item.question()).toLowerCase())) {
+            if (item.kind() == null || item.question() == null || item.question().isBlank()) {
+                mistakes.add(item.id() + ": no kind, or no question");
+                continue;
+            }
+            if (!seen.add(String.valueOf(item.id())) | !seen.add(item.question().toLowerCase())) {
                 mistakes.add(item.id() + ": this id or question is used twice, or was tuned on");
             }
             if (item.kind() == Kind.FIGURE || item.kind() == Kind.NOTHING) {
                 mistake(item).ifPresent(mistake -> mistakes.add(item.id() + ": " + mistake));
+            } else if (Stream.of(item.figure(), item.place(), item.film(), item.split(), item.from(), item.to())
+                    .anyMatch(Objects::nonNull)) {
+                mistakes.add(item.id() + ": a figure and its slots belong to FIGURE and NOTHING questions only");
             }
             if ((item.kind() == Kind.ONE_OFF) != (item.sql() != null)) {
                 mistakes.add(item.id() + ": sql belongs to ONE_OFF questions, and to all of them");
@@ -94,22 +113,40 @@ record HeldOut(List<Item> questions) {
         return covered ? Optional.empty() : Optional.of("days outside 2 January to 13 April 2026, or in the wrong order");
     }
 
-    /** The expected numbers, worked out from the keys over the tills' tables, which {@link ByHand} has added up. */
+    /**
+     * The expected numbers, worked out from the keys over the tills' tables, which {@link ByHand} has added up.
+     *
+     * @throws IllegalStateException with every key that doesn't fit its kind
+     */
     List<ExamQuestion> withNumbers(JdbcClient superuser, JdbcClient tills) {
-        return questions.stream().map(item -> new ExamQuestion(item.id(), item.kind(), item.question(),
-                switch (item.kind()) {
-                    case FIGURE -> found(item, List.copyOf(ByHand.figures(superuser, ByHand.sql(item.figure(),
-                            item.place(), item.film(), item.split(), new Period(item.from(), item.to()))).values()));
-                    case ONE_OFF -> found(item, numbers(tills, item.sql()));
-                    case UNCLEAR, NOT_HERE, NOTHING -> List.of();
-                }, item.key())).toList();
-    }
-
-    private static List<BigDecimal> found(Item item, List<BigDecimal> numbers) {
-        if (numbers.isEmpty()) {
-            throw new IllegalStateException(item.id() + ": its key gives no number");
+        List<String> wrong = new ArrayList<>();
+        List<ExamQuestion> ready = new ArrayList<>();
+        for (Item item : questions) {
+            List<BigDecimal> numbers = List.of();
+            try {
+                numbers = switch (item.kind()) {
+                    case FIGURE, NOTHING -> List.copyOf(ByHand.figures(superuser, ByHand.sql(item.figure(), item.place(),
+                            item.film(), item.split(), new Period(item.from(), item.to()))).values());
+                    case ONE_OFF -> numbers(tills, item.sql());
+                    case UNCLEAR, NOT_HERE -> List.of();
+                };
+            } catch (RuntimeException e) {
+                wrong.add(item.id() + ": " + e.getMessage());
+            }
+            boolean nothing = numbers.stream().allMatch(number -> number.signum() == 0);
+            if (item.kind() == Kind.NOTHING && !nothing) {
+                wrong.add(item.id() + ": NOTHING, and the tills say " + numbers);
+            }
+            if ((item.kind() == Kind.FIGURE || item.kind() == Kind.ONE_OFF) && numbers.isEmpty()) {
+                wrong.add(item.id() + ": its key gives no number");
+            }
+            ready.add(new ExamQuestion(item.id(), item.kind(), item.question(),
+                    item.kind() == Kind.NOTHING ? List.of() : numbers, item.key()));
         }
-        return numbers;
+        if (!wrong.isEmpty()) {
+            throw new IllegalStateException(String.join("\n", wrong));
+        }
+        return ready;
     }
 
     private static List<BigDecimal> numbers(JdbcClient tills, String sql) {

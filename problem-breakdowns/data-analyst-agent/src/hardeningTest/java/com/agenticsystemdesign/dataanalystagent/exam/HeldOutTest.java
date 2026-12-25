@@ -17,8 +17,8 @@ class HeldOutTest {
 
     @Test
     void heldOutKeysAreWellFormed() throws Exception {
-        Optional<HeldOut> blind = HeldOut.read("/held-out.yaml");
-        Optional<HeldOut> fool = HeldOut.read("/fool.yaml");
+        Optional<HeldOut> blind = HeldOut.blind();
+        Optional<HeldOut> fool = HeldOut.fool();
         assumeTrue(blind.isPresent() || fool.isPresent(), "neither file is there yet");
         for (HeldOut heldOut : Stream.concat(blind.stream(), fool.stream()).toList()) {
             assertThat(heldOut.questions()).isNotEmpty();
@@ -42,12 +42,23 @@ class HeldOutTest {
         assertThat(mistakes(item(Kind.ONE_OFF, "Popcorn?", null))).hasSize(1);
         assertThat(mistakes(item(Kind.UNCLEAR, "Popcorn?", "SELECT 1"))).hasSize(1);
         assertThat(mistakes(item(Kind.UNCLEAR, "How much did we take?", null))).as("tuned on").hasSize(1);
-        assertThat(new HeldOut(List.of(item(Kind.UNCLEAR, "A?", null), item(Kind.UNCLEAR, "B?", null))).mistakes())
+        assertThat(new HeldOut(List.of(item(Kind.UNCLEAR, "A?", null), item(Kind.UNCLEAR, "B?", null)), 2).mistakes())
                 .as("one id for two").hasSize(1);
+        assertThat(new HeldOut(List.of(item(Kind.UNCLEAR, "A?", null)), 48).mistakes())
+                .containsExactly("there are 1 questions, not 48");
+        assertThat(mistakes(item(null, "A?", null))).containsExactly("h: no kind, or no question");
+        assertThat(mistakes(item(Kind.UNCLEAR, null, null))).containsExactly("h: no kind, or no question");
+        assertThat(mistakes(item(Kind.UNCLEAR, " ", null))).hasSize(1);
+        for (Kind kind : List.of(Kind.UNCLEAR, Kind.NOT_HERE)) {
+            assertThat(mistakes(new Item("h", kind, "A?", "takings", null, null, null, null, null, null, "")))
+                    .containsExactly("h: a figure and its slots belong to FIGURE and NOTHING questions only");
+            assertThat(mistakes(new Item("h", kind, "A?", null, null, null, null, LocalDate.of(2026, 3, 1), null, null, "")))
+                    .hasSize(1);
+        }
     }
 
     private static List<String> mistakes(Item item) {
-        return new HeldOut(List.of(item)).mistakes();
+        return new HeldOut(List.of(item), 1).mistakes();
     }
 
     private static Item figure(String figure, String place, String film, Split split, int from, int to) {

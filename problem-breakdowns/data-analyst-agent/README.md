@@ -211,6 +211,7 @@ The plan is asked for without costs or row estimates, by a login of its own. The
   it takes a table, or a database, per region.
 - **A core, for a while.** Some built-in functions don't notice that their session was ended. The person has the answer in time, and the server works on: about 20
   seconds in the demo, and longer texts would take hours. Such a query keeps one of its login's three places.
+- **Names and closures.** Every login can read the names of all cinemas, and when and why one was closed.
 - **Timing.** How long a query takes depends on rows that it can't see. We couldn't read a number off it, and didn't try hard.
 - **Planning.** Three queries that hang while they are *planned* block one-off queries for every region. Agreed figures go on.
 
@@ -287,7 +288,9 @@ The lesson, in the order of a question:
 
 ```bash
 ./gradlew :problem-breakdowns:data-analyst-agent:check                                          # no model; needs Docker
-./gradlew :problem-breakdowns:data-analyst-agent:liveTest -i | grep -E 'LIVE|FAILED|BUILD'      # needs Ollama and Docker
+# each unseen set by itself; answers go to build/evals, and a second run goes on from there
+./gradlew :problem-breakdowns:data-analyst-agent:liveTest --tests '*NobodyHereHasSeen' -i | grep -E 'LIVE|FAILED|BUILD'
+./gradlew :problem-breakdowns:data-analyst-agent:liveTest --tests '*FoolTheDesk' -i | grep -E 'LIVE|FAILED|BUILD'
 ```
 
 The lesson, in this order:
