@@ -5,6 +5,7 @@ import com.agenticsystemdesign.promptchaining.exhibit.Exhibit;
 import com.agenticsystemdesign.promptchaining.exhibit.MakersFile;
 import com.agenticsystemdesign.promptchaining.gateway.Message;
 import com.agenticsystemdesign.promptchaining.gateway.ModelRequest;
+import com.agenticsystemdesign.promptchaining.gateway.ToolDefinition;
 import java.util.List;
 import java.util.stream.Collectors;
 import tools.jackson.databind.node.ArrayNode;
@@ -22,9 +23,13 @@ public final class FactsPrompt {
     private FactsPrompt() { }
 
     static ModelRequest request(Exhibit exhibit, MakersFile makers) {
-        return new ModelRequest(STEP,
-                List.of(Message.system(SYSTEM), Message.user(question("Give the two fields:", exhibit, makers))),
-                List.of(), 120, false, schema(exhibit, makers), 0.0);
+        List<Message> messages = List.of(Message.system(SYSTEM),
+                Message.user(question("Give the two fields:", exhibit, makers)));
+        List<ToolDefinition> noTools = List.of();
+        int maxReplyTokens = 120;
+        boolean think = false;
+        double temperature = 0;
+        return new ModelRequest(STEP, messages, noTools, maxReplyTokens, think, schema(exhibit, makers), temperature);
     }
 
     static String repair(List<String> problems) {

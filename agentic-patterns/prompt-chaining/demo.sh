@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Prompt chaining, end to end, against a real model. It is also the outline of two videos. The Skarrow Harbour Museum
 # wants a wall label, an audio text and a children's text for each object; maker and year are only in the curator's notes.
-#   Episode 1 (notes one ungated chain): a compass signed by a man who had stopped work before it was made.
+#   Episode 1 (notes one ungated chain sold): a compass signed by a man who had stopped work before it was made.
 #   Episode 2 (typo correct): a slip in the notes themselves, which no repair can mend.
+#   Extras: resume (carry on without paying twice), sisters (a second kind of wrong answer that passes).
 #
-#   ollama serve                                          # native on macOS (CLAUDE.md); in another terminal:
+#   ollama serve                                               # native on macOS (CLAUDE.md); in another terminal:
 #   ollama pull qwen3.5:4b
-#   agentic-patterns/prompt-chaining/demo.sh              # every step, in order
-#   agentic-patterns/prompt-chaining/demo.sh up one chain # or name the steps
-#   agentic-patterns/prompt-chaining/demo.sh down         # stops the app; never run by default
+#   agentic-patterns/prompt-chaining/demo.sh                   # every step, in order
+#   agentic-patterns/prompt-chaining/demo.sh up typo correct   # or name the steps
+#   agentic-patterns/prompt-chaining/demo.sh down              # stops the app; never run by default
 #
-# Steps: up notes one ungated chain typo correct resume limits
 # `up` always builds this worktree's code and starts it from a copy of its jar; the log is in build/demo/app.log.
 # A 4B model is not deterministic: each step prints what happened. The right answers are written down here, not in the app.
 set -euo pipefail
@@ -24,6 +24,8 @@ BASE=http://127.0.0.1:8120
 OLLAMA=${OLLAMA_BASE_URL:-http://localhost:11434}
 MODEL=${OLLAMA_MODEL:-qwen3.5:4b}
 DEMO=$MODULE/build/demo
+ALL_STEPS="up notes one ungated chain sold typo correct resume sisters"
+YEAR_RULE="The museum's rule: an object's year is the year in which its maker's shop first sold it."
 mkdir -p "$DEMO"
 
 say()    { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -34,8 +36,7 @@ post()   { curl -sS --fail-with-body -X POST "$BASE$1" -H 'content-type: applica
 
 save() { # path body file: a request whose answer goes into a file; if it fails, the reason goes on screen
   post "$1" "$2" >"$3" && return
-  if [[ -s $3 ]]; then note "The app says: $(jq -r '.detail // .error // .' "$3")" >&2
-  else note "Nothing answers on $BASE: run demo.sh up first." >&2; fi
+  if [[ -s $3 ]]; then note "The app says: $(jq -r '.detail // .error // .' "$3")" >&2; fi
   rm -f "$3" # not an answer: a later step mustn't read it as one
   exit 1
 }
@@ -132,6 +133,7 @@ step_up() { # always builds and starts the code in this worktree: numbers from a
 step_notes() {
   say "notes: who made this compass, and when? (no model yet)"
   show compass
+  note "$YEAR_RULE"
   note "The dial says Thomas. But it was bought new in 1866, and by then the shop was Edith's."
 }
 
@@ -154,7 +156,7 @@ step_ungated() {
 step_chain() {
   say "chain: the same chain WITH A GATE after every step"
   save /chains '{"exhibit": "compass"}' "$DEMO/compass.json"
-  note "When the gate refuses, its reason goes back to the model, once:"
+  note "The gate holds the answer against the makers file: was this maker working in that year? If not, its reason goes back to the model, once."
   with_gates "$DEMO/compass.json"
   judge_facts "$DEMO/compass.json" "Edith Varrick, 1866"
   cost "$(jq -r .runId "$DEMO/compass.json")" "chain with gates" >"$DEMO/cost-3.txt"
@@ -163,17 +165,30 @@ step_chain() {
   note "The price goes by tokens, not by calls: a token that is written costs five times one that is read, and a cached one a tenth. What is cached depends on what ran before, so compare the tokens. (A shadow price: the local model costs nothing.)"
   echo
   note "We chose this compass because the model misreads it. On 13 new objects whose maker is in the file, the one prompt and the chain's first step were right every time, and the gate refused nothing."
-  note "What the gate can't do: it knows who worked when, not who made this. If Edith had only sold the compass, she would have passed. We tried 5 new objects that nobody in the file had made, though the notes name somebody from it: 4 got a wrong maker past the gate, each time the one who had sold it, paid for it or mended it."
-  note "Nor does it judge the prose: what a text claims beyond the facts is the model's own."
+  note "The gate doesn't judge the prose: what a text claims beyond the facts is the model's own."
+}
+
+step_sold() {
+  say "sold: the same chain, and a barograph that Edith Varrick only SOLD"
+  show barograph
+  save /chains '{"exhibit": "barograph"}' "$DEMO/barograph.json"
+  with_gates "$DEMO/barograph.json"
+  judge_facts "$DEMO/barograph.json" "nobody in the file"
+  if [[ $(jq -r .status "$DEMO/barograph.json") == DONE ]]; then
+    note "The gate has nothing against her: she was working in 1880, and the notes have her name. The makers file knows who worked when, not who made what. A check is as good as its data."
+  fi
+  note "We tried 5 new objects that nobody in the file had made, though the notes name somebody from it: 4 got a wrong maker past the gate, each time the one who had sold it, paid for it or mended it. So a person reads the facts before anything is printed."
 }
 
 step_typo() {
   say "typo: this time the notes themselves are wrong"
   show telescope
-  note "By her own ledger, as the curator copied it, Phoebe Rusk made this six years after she stopped working."
+  note "$YEAR_RULE"
+  note "By the ledger, as the curator copied it, that is six years after Phoebe Rusk stopped working."
   say "typo: the chain WITHOUT gates"
   without_gates telescope UNGATED "Phoebe Rusk, 1802"
   say "typo: the chain WITH gates, from the same notes"
+  note "The gate holds the answer against the makers file: was this maker working in that year?"
   save /chains '{"exhibit": "telescope"}' "$DEMO/telescope.json"
   with_gates "$DEMO/telescope.json"
   judge_facts "$DEMO/telescope.json" "Phoebe Rusk, 1802"
@@ -208,18 +223,13 @@ step_resume() {
   get "/runs/$(jq -r .runId "$DEMO/resumed.json")" | jq -r -f "$MODULE/trace.jq" | indent
 }
 
-step_limits() {
-  say "limits: what the gate has no data for. First: somebody who only sold it"
-  show barograph
-  save /chains '{"exhibit": "barograph"}' "$DEMO/barograph.json"
-  with_gates "$DEMO/barograph.json"
-  judge_facts "$DEMO/barograph.json" "nobody in the file"
-  say "limits: second, two sisters who both sewed"
+step_sisters() {
+  say "sisters: a quilt, and two sisters who both sewed"
   show quilt
   save /chains '{"exhibit": "quilt"}' "$DEMO/quilt.json"
   with_gates "$DEMO/quilt.json"
   judge_facts "$DEMO/quilt.json" "Martha Orme, 1872"
-  note "Where a chain says DONE and the answer is WRONG, the makers file had nothing against it: that person was working in that year. So a person reads the facts before anything is printed."
+  note "Both sisters were working in both years, so the makers file can't tell them apart."
 }
 
 step_down() {
@@ -227,5 +237,15 @@ step_down() {
   stop_app
 }
 
-[[ $# -gt 0 ]] || set -- up notes one ungated chain typo correct resume limits
-for step in "$@"; do "step_$step"; done
+# shellcheck disable=SC2086 # the list is meant to be split into words
+[[ $# -gt 0 ]] || set -- $ALL_STEPS
+for step in "$@"; do
+  [[ " $ALL_STEPS down " == *" $step "* ]] || { note "There is no step \"$step\". The steps are: $ALL_STEPS down"; exit 1; }
+done
+for step in "$@"; do
+  if [[ $step != up && $step != down ]] && ! curl -s -o /dev/null "$BASE"; then
+    note "The app isn't running: run demo.sh up first."
+    exit 1
+  fi
+  "step_$step"
+done

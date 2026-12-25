@@ -44,24 +44,30 @@ public final class CheckedFacts {
         }
 
         List<String> problems = new ArrayList<>();
-        boolean yearIsInNotes = years.contains(sheet.madeYear());
-        if (!yearIsInNotes) {
+        if (!years.contains(sheet.madeYear())) {
             problems.add("made_year: %d isn't in the notes; the years there are %s".formatted(sheet.madeYear(),
                     years.stream().map(String::valueOf).collect(Collectors.joining(", "))));
         }
 
         Optional<Maker> maker = makers.mentionedIn(exhibit.notes()).stream()
                 .filter(mentioned -> mentioned.name().equals(sheet.maker())).findFirst();
-        // An invented year says nothing about the maker, so then the notes' own years count.
-        List<Integer> possibleYears = yearIsInNotes ? List.of(sheet.madeYear()) : years;
         if (maker.isEmpty()) {
             problems.add("maker: %s isn't one of the file's makers whom the notes mention".formatted(sheet.maker()));
-        } else if (possibleYears.stream().noneMatch(maker.get()::workedIn)) {
-            String when = yearIsInNotes ? "in " + sheet.madeYear() : "in any of those years";
-            problems.add("maker: %s worked from %d to %d, so %s can't have made anything %s".formatted(sheet.maker(),
-                    maker.get().from(), maker.get().to(), sheet.maker(), when));
+        } else {
+            problems.addAll(workingYearProblems(maker.get(), sheet.madeYear(), years));
         }
         return problems.isEmpty() ? new Passed<>(new CheckedFacts(exhibit, sheet)) : new Refused<>(problems);
+    }
+
+    /** An invented year says nothing about the maker: then the years that the notes do have decide. */
+    private static List<String> workingYearProblems(Maker maker, int madeYear, List<Integer> yearsInNotes) {
+        boolean invented = !yearsInNotes.contains(madeYear);
+        List<Integer> possibleYears = invented ? yearsInNotes : List.of(madeYear);
+        if (possibleYears.stream().anyMatch(maker::workedIn)) {
+            return List.of();
+        }
+        return List.of("maker: %s worked from %d to %d, so %s can't have made anything %s".formatted(maker.name(),
+                maker.from(), maker.to(), maker.name(), invented ? "in any of those years" : "in " + madeYear));
     }
 
     public Exhibit exhibit() {

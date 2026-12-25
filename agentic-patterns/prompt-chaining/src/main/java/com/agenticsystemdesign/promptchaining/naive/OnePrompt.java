@@ -9,6 +9,7 @@ import com.agenticsystemdesign.promptchaining.exhibit.MakersFile;
 import com.agenticsystemdesign.promptchaining.gateway.Message;
 import com.agenticsystemdesign.promptchaining.gateway.ModelGateway;
 import com.agenticsystemdesign.promptchaining.gateway.ModelRequest;
+import com.agenticsystemdesign.promptchaining.gateway.ToolDefinition;
 import com.agenticsystemdesign.promptchaining.run.Run;
 import java.util.List;
 import java.util.Map;
@@ -53,8 +54,13 @@ public class OnePrompt {
             schema.withArray("required").add(text);
         }
 
-        String reply = models.complete(run, new ModelRequest("ONE_PROMPT",
-                List.of(Message.system(SYSTEM), Message.user(question)), List.of(), 600, false, schema, 0.0)).content();
+        List<Message> messages = List.of(Message.system(SYSTEM), Message.user(question));
+        List<ToolDefinition> noTools = List.of();
+        int maxReplyTokens = 600;
+        boolean think = false;
+        double temperature = 0;
+        String reply = models.complete(run, new ModelRequest("ONE_PROMPT", messages, noTools, maxReplyTokens, think,
+                schema, temperature)).content();
 
         JsonNode answer = FactSheet.json(reply);
         return new UncheckedAnswer(reply, Map.of(
