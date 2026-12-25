@@ -35,7 +35,7 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
    repeats are one observation: vary the wording instead. The same request can still give
    another answer, and with thinking on another length (1,669 to 5,000 tokens), when the model read something else before
    it: what is in Ollama's prompt cache differs. From a freshly loaded model, the same calls in the same order repeat
-   exactly. So vary the order or what comes before, not only the count. Include inputs the model wrote itself, not only hand-made ones, and check
+   exactly, as long as the cache is empty: on 2026-12-25, with 0.40.22, unloading the model left it in place. So vary the order or what comes before, not only the count. Include inputs the model wrote itself, not only hand-made ones, and check
    that the failure *without* the pattern really happens: reflection's didn't. Set the pass mark before probing, and
    after two rounds that miss it, drop or redesign the part.
    Above temperature 0, run the failing side at least 8 times: reflection's failed 4 of 4 in the probe, then 4 of 5 in

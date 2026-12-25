@@ -1,0 +1,46 @@
+# Skarrow Harbour Museum, invented. The right answers aren't in this file: the app doesn't know them.
+makers:
+  - {name: Thomas Varrick, from: 1815, to: 1859}
+  - {name: Edith Varrick, from: 1859, to: 1884}
+  - {name: Phoebe Rusk, from: 1780, to: 1806}
+  - {name: Rufus Tean, from: 1830, to: 1861}
+  - {name: Ned Tarrow, from: 1888, to: 1926}
+  - {name: Sarah Orme, from: 1845, to: 1880}
+  - {name: Martha Orme, from: 1845, to: 1890}
+
+exhibits:                       # the notes are the curator's own, slips of the pen included
+  - id: compass
+    title: Pocket compass
+    description: Brass, 6 cm across, in a leather case.
+    notes:
+      - '"Thomas Varrick" on the dial, and the old card says so too.'
+      - The pilot cutter's papers have the receipt, 1866, bought new.
+      - "Card needs correcting: the shop was Edith's from 1859, she went on using her father's name."
+  - id: figurehead
+    title: Figurehead, woman with a lamp
+    description: Painted oak, 140 cm tall. A woman in a blue dress holds up a brass lamp. Two fingers of her left hand are missing. From the brig Constant Anne.
+    notes:
+      - Brig built 1829; her first figurehead was lost in a collision.
+      - This is the replacement, carved by Rufus Tean in 1847 at his shop on Cable Street.
+      - Repainted 1899 by the harbour board, badly.
+  - id: quilt
+    title: Patchwork quilt
+    description: Wool, red and cream, 210 cm square. The red squares are cut from soldiers' tunics.
+    notes:
+      - "Family story: Sarah Orme sewed it in the winter of 1854, waiting for her husband."
+      - But the backing cloth has a mill mark not used before 1870.
+      - 'Sarah''s sister Martha Orme wrote to a cousin in March 1872: "my red quilt is done at last".'
+  - id: telescope
+    title: Marine telescope
+    description: Brass, three draws, 70 cm when open. The eyepiece is newer than the rest.
+    notes:
+      - Phoebe Rusk's work, her mark is inside the tube.
+      - Her ledger has it in 1812, sold to a pilot.
+      - Eyepiece is by Collis & Son, 1902.
+  - id: barograph
+    title: Barograph
+    description: Brass works under a glass cover, 30 cm wide.
+    notes:
+      - "Edith Varrick's shop label inside: she sold it, 1880."
+      - The works have a London firm's stamp that I can't read. The Varricks never made barographs.
+      - Paper drum missing.

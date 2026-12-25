@@ -116,9 +116,26 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
 - **Fiction.** New invented business per module, no real company or person. Already used: Larkfield Home, Marlow Market,
   Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
   Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
-  Snacks, Hollow Road Couriers. Search the repository for a new name before using it.
-- **Shared code.** Copy the skeleton from the newest pattern module and apply the shared follow-ups in `tasks/todo.md`
-  (`Run.snapshot()`, `done_reason: length`, no provider error text in logs) to the copy.
+  Snacks, Hollow Road Couriers, Skarrow Harbour Museum. Search the repository for a new name before using it.
+- **Shared code.** Copy the skeleton from `agentic-patterns/prompt-chaining`: it has the shared follow-ups of `tasks/todo.md`
+  (`Run.snapshot()`, `done_reason: length`, no provider error text in logs).
+
+### Learned from module 1
+
+- **A fair opponent.** Compare the pattern with the strongest simple version, and probe that one before the plan is reviewed.
+  Splitting seemed to help until the one prompt also asked for the facts first.
+- **Probe the answer "none".** Every set of cases, tuned or held out, has some where the right answer is "I don't know" or
+  "nothing to do". That is where the first design made the failure it was meant to stop.
+- **The grader first.** Before the code review, run the live test once with the model unreachable: it must fail, and count
+  nothing. Check held-out keys before the first model call.
+- **Held-out cases** are written after the code is approved, by an agent that sees neither prompts nor plan; the coordinator
+  reads the keys. They run once, and the result stands. The README's first screen says what they showed, also when the
+  pattern bought nothing.
+- **README for a viewer:** at most about 2,500 words for a pattern, 4,000 for a bigger module. In this order: the problem and the
+  failure, what to expect (measured), "use it when / don't when", episodes, "Run it", then the rest. Each guarantee explained once.
+  Nothing about plans, reviewers, probes or where code was copied from.
+- **Episodes** end on what the viewer should keep, limits included; a class on screen is one that the episode's demo steps use. A
+  takeaway is one sentence, and claims no more than the runs.
 
 ## 5. Working without the user
 
