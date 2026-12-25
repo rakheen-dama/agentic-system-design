@@ -46,7 +46,8 @@ A2A specifications).
 - **10–12, reaching outside the process:** other people's tools, other people's agents and other people's screens. These
   need the guardrails and approvals from 7 and 9, and carry the newest dependencies.
 - **13–18, added for the course:** built between the course's larger modules, in the order of
-  [the course handover](../tasks/course-modules/HANDOVER.md). 13 is the simplest pattern of all and opens the playlist.
+  [the course handover](../tasks/course-modules/HANDOVER.md), which numbers all 14 course modules its own way: match them
+  by slug. 13 is the simplest pattern of all and opens the playlist.
 
 Modules stand alone, so this is a teaching order, not a dependency: any of them can be built first.
 

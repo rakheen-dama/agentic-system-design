@@ -172,8 +172,10 @@ passed; CodeRabbit found it.
 **What happened:** I took an API key set in the shell as proof of what a session was billed to, and gave a wrong warning.
 
 **Rule:**
-- `/status` decides. A variable in the shell affects only programs started from it, such as `claude -p` or an app under
-  test. Say that, and don't present it as a risk to the session.
+- `/status` decides what the running session uses. A key exported before a session starts can be used by it, so ask for
+  `/status` rather than concluding either way from the environment.
+- When `/status` shows the key as unused, it matters only for programs started from the shell, such as `claude -p` or an
+  app under test.
 
 ## Handover notes are public too (2026-12-25)
 
