@@ -41,8 +41,11 @@ fails when a finding is written twice, posted twice or never posted (each tried 
   review, no publication for the shadow, a budget of its own, and both outcomes in `GET /shadow`. The version `scripted` is
   enough; the property needs a Spring context of its own.
 
-### 3. `evals` and `personal-assistant` on Claude with thinking on (paid, cents)
-Neither has run on Claude since PR #30. Both keep thinking off by default, so the default settings don't test it.
+### 3. `evals` and `personal-assistant` on Claude with thinking on (paid, cents): DONE 2026-12-25
+Both ran on Haiku 5.5: no 400, thinking after tool calls, no reply cut off, and saved thinking counted as sent back;
+$0.0103 in all (63 calls). Results are in both READMEs; `evals` has a new version, `v2-haiku-think`. All 12
+`personal-assistant` trials are graded as failed: in the nine whose replies were printed, Claude asked for details and the
+scripted user can't answer. Nothing below needs running again; it is how the runs were planned.
 - **personal-assistant:** `AssistantLiveTest` with `AGENT_MODEL_PROVIDER=anthropic` and `agent.thinking.agent=true`
   (`AGENT_THINKING_AGENT=true`). Budget: `AGENT_BUDGET_USD` per task.
 - **evals:** `v2-think` in `versions.yaml` runs on Ollama. Add a version with `provider: anthropic`, `claude-haiku-5-5`,

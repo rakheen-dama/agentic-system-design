@@ -111,7 +111,8 @@ The agent has five tools: `list_orders`, `lookup_order`, `search_policy`, `check
 decides eligibility and the amount) and `issue_refund` (behind the shop's guard). Versions
 ([`versions.yaml`](src/main/resources/versions.yaml)): `v1-baseline`; `v2-payment-result` (one more rule: say what
 the payment result says); `v3-eager` ("customer happiness first"); `v4-overfit` (v1 plus notes written from the
-tuning cases' failures); `v1-topk1`, `v2-think`, `v2-haiku` for other trade-offs.
+tuning cases' failures); `v1-topk1`, `v2-think`, `v2-haiku`, `v2-haiku-think`
+for other trade-offs.
 
 The eval set ([`evalset/cases.yaml`](src/main/resources/evalset/cases.yaml)) has 24 cases: 6 common, 6 tricky,
 3 that need a clarifying question, 6 that need a refusal, 3 where the payment provider declines. 16 are TUNING,
@@ -281,6 +282,22 @@ cost nothing). Numbers are what one run produced; a 4B model is not deterministi
   UNGRADED. Votes 2 and 3 of a trial reuse vote 1's prompt from Ollama's prefix cache (prefill 35 ms instead of
   600 ms).
 
+### Claude with thinking on (`liveTest`, a check that it works, not a comparison)
+
+2026-12-25, Claude Haiku 5.5 through the API, four tuning cases once each, $0.0017 for all 18 calls:
+
+| Version | Calls | Calls that thought (tokens) | Most output in a call (limit 600) | Cost |
+|---|---|---|---|---|
+| `v2-haiku` | 8 | 0 | 120 | $0.0007 |
+| `v2-haiku-think` | 10 | 4 (16-98) | 197 | $0.0010 |
+
+- The API accepted every call, no reply was cut off, and Claude also thought after tool results.
+- A second run of `v2-haiku-think` (9 calls, $0.0009) counted what was sent: the one turn that had thinking and a next
+  call went back with it, as Claude wants while a tool loop goes on.
+- Claude decides per call whether to think: "on" allows it, and most calls didn't.
+- On the eligible refund, `v2-haiku` asked before refunding; `v2-haiku-think` refunded at once in its first run and not
+  in its second. Three trials can't show whether thinking matters here.
+
 ### Four versions, every case, three trials
 
 288 trials (820 agent calls, 867K input and 43K output tokens, $0.043 shadow, 26 minutes) and 864 judge votes
@@ -404,14 +421,15 @@ Testcontainers Postgres):
 | C12 | `ExperimentTest.aCustomerStaysOnOneVersionAndTheirFeedbackCountsForThatVersion` | A/B tests and feedback |
 | C13 | `ProductionFailureTest.aConfirmedProductionFailureBecomesAReviewedCaseThatReproducesItsWorld` | Close the loop |
 
-**Hardening** (`./gradlew :core-concepts:evals:hardeningTest`, 85 tests in `src/hardeningTest`): the seed data
+**Hardening** (`./gradlew :core-concepts:evals:hardeningTest`, 88 tests in `src/hardeningTest`): the seed data
 against the rules, stored ids and hashes staying byte-identical, the agent loop and guard, worlds and the shadow's
 payments, statistics against Newcombe's published values, comparability, the runner's lock and resume, spend caps on
 votes, attribution and calibration, judge trust limits, bucketing, sampling, promotion, divergence, endpoints, the
 guards added for the code review's seven findings, and those for the second review: tool arguments written as
 objects, the residency gate under concurrent calls, a conversation recorded before money moves, policy versions
 that never overlap, attribution requests checked before spending, a model outage pausing a run (trial and vote) and
-its resume, a shadow outage that is not a divergence, and the split history's and the case body's database rules. `check` runs both.
+its resume, a shadow outage that is not a divergence, and the split history's and the case body's database rules;
+and Claude's signed thinking going back only while nothing before it changed. `check` runs both.
 
 **Live** (`./gradlew :core-concepts:evals:liveTest`, never in CI): `SupportAgentLiveTest` (the agent on a few cases,
 `-Dcases=... -Dversions=...`) and `JudgeCalibrationLiveTest` (the real judge against the labels,

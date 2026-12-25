@@ -260,7 +260,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   online checks with the conversation recorded before any refund (a foreign key), review queue + promotion of
   confirmed failures). Agent `qwen3.5:4b`; judge `gemma4:e2b-it-q4_K_M`
   (another family, loaded only after the trials); app on 127.0.0.1:8087; compose project `asd-evals` (Postgres 18.7
-  on 127.0.0.1:25436). Tests: 15 core, 85 hardening. Main code 9.0k lines: 8.7k after a simplification pass (from 9.7k), +0.3k for
+  on 127.0.0.1:25436). Tests: 15 core, 88 hardening. Main code 9.0k lines: 8.7k after a simplification pass (from 9.7k), +0.3k for
   a second review's fixes. Cases and judge labels drafted by Claude, approved as a set.
   Findings worth reusing:
   - A judge shown only request + reply passed every false refund claim (false-pass 1.00); with the payment record,
