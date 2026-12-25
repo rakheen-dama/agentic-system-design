@@ -1,81 +1,78 @@
 # Plan: `core-concepts/memory`
 
 Module 3 of the course ([brief](MODULES.md#3-memory-core-concept-java--postgres), [process](HANDOVER.md), [course rules](COURSE.md)).
-Written 2026-12-25, before any code. Gradle path `:core-concepts:memory`, package `com.agenticsystemdesign.memory`, app on
+2026-12-25, before any code. Gradle path `:core-concepts:memory`, package `com.agenticsystemdesign.memory`, app on
 127.0.0.1:8122, Postgres on 127.0.0.1:25443 (both free in both repositories on that day), Java only, no Temporal.
 
 ## 1. Summary
 
 Dunmallow Pianos (invented) is a tuning workshop. Customers write over a year: a key under a flowerpot, new locks, a neighbour who
-has the key "just this week", a move, a door code. Before a visit the tuner, Judith Crane, asks the assistant: how do I get in?
+has the key, a move, a door code. Before a visit the tuner, Judith Crane, asks the assistant how to get in.
 
-An assistant that keeps plain notes keeps the old key beside the new one, without dates. On 8 small stories it answered with something
-out of date in 5 (all notes loaded) and 6 (the three best matches loaded). This module keeps a **customer file** instead:
+Plain notes keep the old key beside the new one, without dates: on eight wordings of that question they sent Judith to the old neighbour or the phone eight times. This module keeps a **customer file**:
 
 - The customer's **sentences** are the only text that is stored. Everything else points at them.
-- A **fact** is a pointer from a subject (ADDRESS, ACCESS, PITCH and four more) to a sentence, with the days between which it held.
-  Postgres refuses two facts on one subject for the same day.
-- The model does two narrow jobs: copy the sentence that tells a subject, and answer three small questions about it. Code decides
-  whether that ends the old fact. In doubt nothing ends: the sentence stands beside the fact as a **remark**, for a person.
-- **Forgetting deletes sentences.** What points at them goes with them, and a seal on the subject keeps older sentences from speaking
-  about it again, whoever reads them.
+- A **fact** is a pointer from a subject (ADDRESS, ACCESS, PITCH and four more) to a sentence, with the day it began. **It ends where the next one begins.** That is computed:
+  nobody can forget to write it, and taking a mistake back takes back everything that it ended.
+- The model describes a sentence in narrow questions; code decides whether it changes the file. In doubt it stands beside the fact as a **remark**, for a person.
+- **Forgetting deletes sentences,** and a seal keeps those that stay from speaking about the subject again.
 
-The rival, the whole dated record in the prompt, fits easily and costs the same tokens here. It still answered 34 of 51
-questions rightly, against 42 for the file (section 11).
+**What it buys against the strongest rival,** the whole dated record in one careful prompt (section 11): nothing on what holds today (17 of 24 each) and nothing on the past (7 of 11 each). It is better at knowing that nobody told us (9 of 10
+against 4), so it hands the tuner 7 wrong answers instead of 15. It has a fixed size, cites a sentence that holds the answer, and can forget a subject. It costs about four model calls
+per message, and what the model misreads stays wrong until a person looks.
 
 ## 2. First screen (the README's first 200 words)
 
-> # The assistant that sent us to last year's key
+> # The assistant that sent us to a neighbour who no longer has the key
 >
-> Vera Hallam wrote in February that the key is under the flowerpot. In June she changed the locks. In October she moved, and now there
-> is a door code. Ask an assistant that keeps notes how to get in, and it says: *"{plain notes' answer}"*. It has the code in its notes,
-> too. It can't say which note is older, or where either came from.
+> Vera Hallam wrote in June that Ada, at number 9, keeps her key. In October she moved, and her new street door has a code. Her piano tuner asks an assistant that keeps notes:
+> *What do I need to get into the building?* It says: *"{You need to ring Ada's bell twice...}"* Ada lives in the street that Vera has left. The code is in the notes too; nothing says which line is out of date.
 >
-> **Rule: when something changes, end the old fact. Don't put the new one beside it.**
+> **Rule: write down when a thing began. It ends where the next one begins.**
 >
-> Here a fact is a pointer to the customer's own sentence, with the day it began and the day it ended. The database refuses two at once.
-> The same question now gives: *"{module's answer}"*, with the sentence and its date.
+> Here a fact is a pointer to the customer's own sentence, with its first day. The same question now gives: *"{Use code 4417.}"*, with the sentence and its date.
 >
-> On {n} unseen questions, plain notes were right {a} times, the whole record in the prompt {b} times, and the customer file {c} times,
-> with nobody helping. It doesn't help when the model misses the change: {d} answers were still out of date, and nothing said so.
-> {If b ≥ c: "On answers, putting the whole record in the prompt did as well. The file buys the date and the sentence behind each answer,
-> a fixed size, and forgetting that holds."}
+> {result sentence}
+
+The result sentence starts: *On {n} unseen questions, plain notes were right {a} times, the whole record in one careful prompt {b} times, the file {c} times.* If the file is ahead, it goes on:
+
+> {On what holds today the last two were level.} The file's lead is in saying "nobody told us". It still
+> gave {d} wrong answers: the model that reads the messages missed {e} of {f} changes.
+
+If the rival is level or ahead:
+
+> **For a record this short, take the prompt**, unless you need a size that doesn't grow, a "not known"
+> that you can trust ({g} of {h} against {i}), or forgetting a subject. The file gave {d} wrong answers: the model that reads the messages missed {e} of {f} changes.
 
 ## 3. Sources (opened on 2026-12-25)
 
 | Source | Used for |
 |---|---|
-| [The components of agent memory](https://www.anthropic.com/engineering/components-of-agent-memory) (Anthropic) | Layers from searchable transcripts up to a small part loaded into every session; "an incorrect note can be carried into every session", so that part has to stay small; an offline pass ("dreaming") that tests notes against the transcripts. Several agents writing one shared table kept 41 of 57 facts; one writer per page, quoting word for word, kept 57 |
-| [LongMemEval](https://arxiv.org/html/2410.10813v2) (first 100,000 characters) | What to test: extraction, several sessions, updates, time, and saying that something was never told. Storing extracted facts *instead of* the original rounds lowered answers overall; adding them to the search key helped. So we keep the sentence and use the subject as its key |
-| [Zep](https://arxiv.org/html/2501.13956) | Two timelines: when something was true, and when the system learned it. A contradicting fact closes the old one instead of deleting it. Facts can be traced back to the message they came from |
-| [MemGPT](https://arxiv.org/html/2310.08560v2) | A working part of fixed size in the prompt, the rest searched. There the model writes its own memory through function calls; here it can't |
-| Postgres 18: [CREATE TABLE](https://www.postgresql.org/docs/18/sql-createtable.html), [range types](https://www.postgresql.org/docs/18/rangetypes.html), [logging](https://www.postgresql.org/docs/18/runtime-config-logging.html), [vacuuming](https://www.postgresql.org/docs/18/routine-vacuuming.html) | Exclusion constraints with `btree_gist`; `log_error_verbosity = terse` leaves out DETAIL; a deleted row stays on disk until VACUUM |
-| [pgJDBC properties](https://jdbc.postgresql.org/documentation/use/) | `logServerErrorDetail=false` keeps row values out of exceptions |
+| [The components of agent memory](https://www.anthropic.com/engineering/components-of-agent-memory) (Anthropic) | A small part loaded into every session, transcripts searched; an offline pass ("dreaming") that tests notes against them. Several agents writing one table kept 41 of 57 facts; one writer per page, quoting word for word, 57 |
+| [LongMemEval](https://arxiv.org/html/2410.10813v2) (first 100,000 characters) | Test updates, time, and saying that something was never told. Facts *instead of* the original rounds lowered answers, so we keep the sentence |
+| [Zep](https://arxiv.org/html/2501.13956) | A contradicting fact closes the old one; facts can be traced to their message |
+| [MemGPT](https://arxiv.org/html/2310.08560v2) | A part of fixed size in the prompt, the rest searched. There the model writes its own memory; here it can't |
+| Postgres 18: [CREATE TABLE](https://www.postgresql.org/docs/18/sql-createtable.html), [logging](https://www.postgresql.org/docs/18/runtime-config-logging.html), [vacuuming](https://www.postgresql.org/docs/18/routine-vacuuming.html); [pgJDBC](https://jdbc.postgresql.org/documentation/use/) | `on delete set null (column)`; keeping row values out of logs and exceptions; a deleted row stays on disk until VACUUM |
 
-Our own judgement, not from a source: fixed subjects, the seal, "goes unless you keep it", and the remark.
+Our own judgement: fixed subjects, computed ends, the seal, and "goes unless it stays".
 
 ## 4. What is new here
 
-| Module | There | Here |
-|---|---|---|
-| [`personal-assistant`](../../problem-breakdowns/personal-assistant) | Profile rows with free keys; one is closed when its key gets a new value; notes with embeddings. A forgotten thing is kept out by comparing words and embeddings with tombstones, a stated heuristic | Fixed subjects and a constraint over periods. No stored value, note or embedding: a fact *is* a pointer. The way back is closed by keys, not by similarity |
-| [`context-engineering`](../../core-concepts/context-engineering) | One note per finished case; the transcript is the archive | A year of sessions, with what changed between them |
-
-New code: facts as pointers with periods, the two reading steps with code between them, exceptions and remarks, asking by two dates,
-the pointing-only tidy-up, and forgetting. The copied skeleton is about 1,000 of 3,100 lines.
+[`personal-assistant`](../../problem-breakdowns/personal-assistant) closes a profile row when its key gets a new value, and keeps forgotten things out by comparing words and embeddings, a heuristic.
+[`context-engineering`](../../core-concepts/context-engineering) keeps one note per finished case. Here a fact stores no value: it points. Ends are computed, a mistake is undone whole, and the way back after a forget is closed by keys.
 
 ## 5. Component map
 
 ```mermaid
 flowchart TD
-  M[Customer's message] --> S[(1 Message log<br/>sentences, dated)]
+  M[Message] --> S[(1 Message log<br/>sentences, dated)]
   S --> C[2 Copy step<br/>model: which sentence tells which subject?]
   C --> J[3 Judge step<br/>model: whose, when, same or different?]
   J --> E{Effect<br/>code}
-  E -->|ends the old one| W[4 Fact writer] --> F[(5 Customer file<br/>facts with periods)]
+  E -->|a change| W[4 Fact writer] --> F[(5 Customer file<br/>facts with a start;<br/>ends computed)]
   E -->|in doubt| R[(Remarks)]
-  T[8 Tidy-up<br/>reads what nothing points at] -->|may only add| R
-  R --> P[Person at the desk] -->|settles| W
+  T[8 Tidy-up] -->|may only add| R
+  R & F -->|remarks, endings| P[Person at the desk] -->|settles, strikes| W
   Q[Tuner's question] --> A[7 Answer step<br/>model]
   F -->|always, fixed size| A
   S -->|6 Lookup: matching sentences| A
@@ -84,284 +81,275 @@ flowchart TD
   G[0 Gateway: budget, step cap, trace] --- C & J & T & A
 ```
 
-| # | Component | Guarantee it owns | Production design | Laptop stand-in (gap) | Test |
-|---|---|---|---|---|---|
-| 0 | Gateway and `Run` | No call beyond the run's budget (by estimate) or step cap; no customer text in log or trace | The same, with a shared ledger | In memory | skeleton's, H6 |
-| 1 | `MessageLog`, `Sentences` | The only place with the customer's words. A sentence is never edited | Encrypted at rest, with a retention period | Plain table; whoever posts is believed | C2, H7 |
-| 2 | `CopyStep` | What it returns is one of the message's own sentences, or nothing | Same | – | C2 |
-| 3 | `JudgeStep`, `Effect` | Only `REPLACES` ends a fact, and only code can say it | Same, with a stronger model | 4B: see section 11 | C4 |
-| 4 | `FactWriter` | One fact per subject and day; each message is read once, in order; ACCESS and PARKING end with their ADDRESS | Same | – | C2, C3, H2, H3 |
-| 5 | `CustomerFile` | Fixed size; every line has its dates and its sentence's number | Same | – | C5, C6 |
-| 6 | `Lookup` | Finds only sentences that exist now | Plus vectors, deleted with their row | Full-text search only: misses other words for the same thing | C8 |
-| 7 | `AnswerStep` | An answer comes with sentences that were in its prompt, or says that it has none | Same, plus login and access per customer | No login; anyone on this machine may ask | C9 |
-| 8 | `TidyUp`, `RemarkDesk` | The pass can only point at sentences; only a person turns a remark into a fact | A nightly job with a queue | Started by hand | C7, H9 |
-| 9 | `Forgetting` | Section 7 | The same, plus backups and replicas with a deadline | One database, no backups | C8, H2, H4, H5 |
-| – | `naive.PlainNotes`, `rival.WholeRecord` | None: without the fix, and the rival | – | – | C1 |
+| # | Component | Guarantee it owns | Laptop stand-in, and what production adds | Test |
+|---|---|---|---|---|
+| 0 | Gateway and `Run` | No call beyond the run's budget (by estimate) or step cap; no customer text in log or trace | In memory; a shared ledger | skeleton's, H6 |
+| 1 | `MessageLog`, `Sentences` | The only place with the customer's words. A sentence is never edited | Whoever posts is believed; encryption, retention | C2, H7 |
+| 2 | `CopyStep` | What it returns is one of the message's own sentences, or nothing | – | C2 |
+| 3 | `JudgeStep`, `Effect` | The model describes; only code decides what a sentence changes | A 4B model (section 11); a stronger one | C4 |
+| 4 | `FactWriter` | Each message is read once, in order, and none blocks the next | – | C2, H2, H3 |
+| 5 | `CustomerFile`, view `period` | One fact per subject and day at most; a key and a parking space fall with their address; fixed size | – | C2, C3, C6, H11 |
+| 6 | `Lookup` | Finds only sentences that exist now | Full-text search only; vectors, deleted with their row | C8 |
+| 7 | `AnswerStep` | An answer names real sentences from its prompt, or isn't shown. Not that it follows from them | Anyone on this machine may ask; login and access per customer | C9 |
+| 8 | `TidyUp`, `Desk` | The pass can only point. Every ending is listed until a person has seen it; one click takes it back whole | Started by hand; a nightly job | C5, C7, H9 |
+| 9 | `Forgetting` | Section 7 | One database; backups and replicas with a deadline | C8, H2, H4, H5 |
 
-There are **no summaries and no embeddings**: each would be a second place that holds the customer's words. A customer has 15-40
-sentences a year; full-text search covers that, and its misses are counted below.
+`naive.PlainNotes` (C1) and `rival.WholeRecord` own no guarantee. There are **no summaries and no embeddings**: each would be a second place with the customer's words, and a customer has 15-40 sentences a year.
 
 ## 6. Structure check: the schema
 
-Tried on Postgres 18.7 in a throwaway container on 2026-12-25. Shortened here; `customer` has an id and a name, `message` also
-`author` (CUSTOMER or STAFF) and `read_at`.
+This section and the next were run on Postgres 18.7 in a throwaway container. Not shown: `customer` (id, name) and `message` with `said_on` (a date) and `state` (UNREAD, READ, UNREADABLE).
 
 ```sql
 create table sentence (
   sentence_id bigint generated always as identity primary key,
-  message_id bigint not null, customer_id text not null, said_at timestamptz not null,
-  text text not null check (char_length(text) between 1 and 240),
+  message_id bigint not null, customer_id text not null,
+  text text not null check (octet_length(text) between 1 and 180 and text !~ '[[:cntrl:]]'),
   search tsvector generated always as (to_tsvector('english', text)) stored,
-  foreign key (message_id, customer_id, said_at) references message (message_id, customer_id, said_at),
-  unique (sentence_id, customer_id, said_at));
+  foreign key (message_id, customer_id) references message (message_id, customer_id),
+  unique (sentence_id, customer_id));
 
-create table subject (                                     -- seven rows per customer
+create table subject (                                      -- seven rows per customer
   customer_id text references customer, name text check (name in ('ADDRESS', 'ACCESS', ...)),
-  forgotten_through timestamptz not null default '-infinity',        -- the seal
+  forgotten_through bigint not null default 0,              -- the seal: the newest sentence at the click
+  forgotten_on date,
   primary key (customer_id, name), unique (customer_id, name, forgotten_through));
 
 create table fact (
-  fact_id bigint generated always as identity primary key,
-  customer_id text not null, subject text not null, forgotten_through timestamptz not null,
-  sentence_id bigint not null, said_at timestamptz not null,
-  valid tstzrange not null,                                -- when it was true
-  ended_by bigint references sentence on delete set null,  -- the sentence that ended it
+  fact_id bigint generated always as identity primary key,  -- also the order in which we learned it
+  customer_id text not null, subject text not null, forgotten_through bigint not null,
+  sentence_id bigint,                                       -- empty once the sentence is forgotten
+  starts_on date not null,
+  seen_at timestamptz, struck_at timestamptz,               -- a person saw it, or took it back
   foreign key (customer_id, subject, forgotten_through)
     references subject (customer_id, name, forgotten_through) on update cascade,
-  foreign key (sentence_id, customer_id, said_at)
-    references sentence (sentence_id, customer_id, said_at) on delete cascade,
-  constraint said_after_the_forget check (said_at > forgotten_through),
-  constraint one_fact_at_a_time exclude using gist
-    (customer_id with =, subject with =, valid with &&));
+  foreign key (sentence_id, customer_id)
+    references sentence (sentence_id, customer_id) on delete set null (sentence_id),
+  constraint said_after_the_forget check (sentence_id > forgotten_through));
+
+create view period as                                       -- a fact ends where the next one begins
+select f.*, e.starts_on as ends_on, e.fact_id as ended_by
+from fact f left join lateral (
+  select n.fact_id, n.starts_on from fact n
+  where n.customer_id = f.customer_id and n.struck_at is null
+    and (n.subject = f.subject and n.fact_id > f.fact_id
+      or f.subject in ('ACCESS', 'PARKING') and n.subject = 'ADDRESS' and n.starts_on > f.starts_on
+         and exists (select from fact a where a.customer_id = n.customer_id and a.subject = 'ADDRESS'
+                     and a.fact_id < n.fact_id)
+         and not exists (select from fact a where a.customer_id = n.customer_id and a.subject = 'ADDRESS'
+                     and a.struck_at is null and a.fact_id > n.fact_id and a.starts_on <= n.starts_on))
+  order by n.starts_on, n.fact_id limit 1) e on true
+where f.struck_at is null;
 ```
 
-`remark` has the same two foreign keys and the same check, `origin` (READER or TIDY_UP), `settled_at`, and is unique per sentence and
-subject. A fact holds no words: ids, dates, a subject.
+In the view, the first address ends nothing, and neither does one that never held. `remark` has the same two foreign keys (on the sentence: `on delete cascade`) and the same check, `in_file` (may the answer step see it? default no), `settled_at`, and is
+unique per sentence and subject. One trigger lets the seal only rise, another refuses a new fact without a sentence.
+
+**Nothing stores an end.** A fact ends on the earliest start among the facts learned after it on its subject; if that
+isn't after its own start, it never held (readers of the view leave it out). So two facts on a subject can't hold on one day, and nothing is ever overwritten. An ACCESS or PARKING fact also ends when the next address begins, whenever
+either was told: nobody writes "the old key no longer works".
+
+| Case | What the file says |
+|---|---|
+| A move announced for 1 October; on 10 September "Ada has our key now" | Ada until 1 October, then "not known" |
+| "The move is off" | While a subject has a fact that hasn't begun, the reader only adds remarks. A person strikes the move, and address, key and parking are back |
+| "On 1 June we moved", told on 14 June; a new key told on 5 June | The old key ends on 1 June, the new one stays |
+| 440, then 442, then "since 1 June it should have been 435" | 435 since 1 June |
+| Move and new key in one message | The key starts on the day of the move |
+| A new piano taken for a new address | Address, key and parking ended by mistake; one strike brings back all three |
+| The address is forgotten, then a new one is told | The old door code ends. A forgotten fact keeps its row, a date without words: it prints as "not known" and still ends what came before, so no forget brings an older fact back |
+| A mail of June that arrives in November | A remark, always: it is older than a message already read |
+
+All eight came out so on the database. 2,000 random histories (told late or ahead, struck, forgotten in between; 15,023 states) never differed from an oracle that decides day
+by day. In 2,000 histories of the attacker's no two facts were current, no key from before a move was current after it, and no newest key was lost. A fact told and struck again left the file as it was, 600 times of 600.
 
 | Guarantee | Mechanism | What breaks it |
 |---|---|---|
-| Every fact points at its source | Composite foreign key: the sentence, its customer and its date together. A wrong date or another customer's sentence was refused | A sentence that doesn't tell the subject. The key says where it came from, not that it was understood |
-| A correction ends the old fact | `one_fact_at_a_time`. An insert beside an open fact was refused; the writer has to end it first, in the same transaction | The model misses the change, so nobody tries to write it (section 11) |
-| One writer | Four logins. `assistant`: select only. `writer`: insert, and update of `valid`, `ended_by`, `read_at`, `settled_at`. `tidy_up`: insert into `remark` only. `eraser`: delete sentences and move the seal. No login may change a sentence. Each was tried, one refused statement per missing right | Somebody with the superuser's password |
-| Read once, in order | `update message set read_at = now() where message_id = ? and read_at is null and not exists (an older unread one)`, in the transaction that writes the facts. No row: roll back. The writer also names the fact it ends (`where fact_id = ? and upper_inf(valid)`) | An older mail that arrives late: it is read, but may only become a remark (`Effect`) |
-| Fixed size | `CustomerFile` prints, for each of 7 subjects, at most: now, next, the one before, the reader's newest unsettled remark (with a count of the others). A sentence has at most 240 characters. That is at most 28 lines and about 2,200 tokens; the six demo files have 200 to 330 tokens. A start-up check compares the worst case with the context window | Somebody adds subjects: the start-up check fails |
-
-**Two kinds of time: both, and the second is free.** `valid` says when it was true. When we learned it is the date of the sentence that a fact
-points at, and of the one that ended it. So one query answers both questions:
-
-```sql
-where f.said_at <= :known and lower(f.valid) <= :on
-  and (upper(f.valid) is null or upper(f.valid) > :on or ender.said_at > :known)
-```
-
-Demo step `why`: on 14 June Nils Aberg writes "on 1 June we moved the piano for good: it's at 8 Weir Street". Judith drove to Mill Rise on
-10 June. "Where was it on 10 June?" Weir Street. "Where did we *think* it was?" Mill Rise. Tried, both right. Without the second date the
-file would say that the assistant was wrong that day. It costs one `where` clause, no column.
-
-**A change of a change.** The newest sentence counts for every day from its date on. A fact that would only have begun after that day ("the move is off") never comes true: its
-`valid` becomes `empty`, which overlaps nothing (tried).
-
-**When ADDRESS changes, ACCESS and PARKING end too**, on the same day, by code in `FactWriter`. Nobody writes "the old key no longer works
-at the new house". Before this rule, Vera's file sent the van behind the church by her old house. Now it says "not known", and what was known before.
+| Every fact points at its source | Composite foreign key: another customer's sentence was refused, and so was none | A sentence that doesn't tell the subject. The key can't say that it was understood |
+| One writer | Four logins. `assistant`: select. `writer`: insert, and update of `state`, `seen_at`, `struck_at`, `settled_at`. `tidy_up`: insert into `remark`, without `in_file` and `settled_at`. `eraser`: delete sentences, raise the seal. 20 statements beyond these rights were refused | The superuser's password |
+| Read once, in order, never stuck | The message is marked in the transaction that writes its facts; no row: somebody else read it. While reading, `FactWriter` leaves out sealed subjects and sentences that are gone, so no constraint can refuse a message for good. Two unreadable replies make it UNREADABLE, the file says so, and the next one is read | – |
+| One lock order | Every writing transaction starts with `pg_advisory_xact_lock` on the customer. The model is asked before, without a lock; if the fact it was shown has changed since, the result is a remark | Code that goes round `Tx`, which hands out the transactions |
+| Fixed size | For each of 7 subjects at most four lines: now, next, no longer, the newest unsettled remark (with a count of the others). A sentence has at most 180 bytes, and a byte-level tokenizer never makes more tokens than bytes. 28 + 6 lines are at most 6,120 tokens; frame, question and reply about 1,400; the window is 8,192. A start-up check calculates this. The six demo files have 200-330 tokens | – |
 
 ## 7. Forgetting
 
-**The promise.** After "forget how to get in" (`subject: ACCESS`) and the click that confirms it, no fact or remark about ACCESS can rest on
-a sentence said before that moment, whichever code or model tries. The sentences that go are deleted, and every pointer to them with them.
+**The promise.** After "forget how to get in" (`subject: ACCESS`) and the click that confirms it, no fact or remark **on ACCESS** can rest on
+a sentence that was in the log at that moment, whichever code or model tries. The sentences that go are deleted, and no pointer to them is left.
 
-**Where copies live**, and what forgetting does:
+**The seal is a sentence number, not a time.** Forgetting sets `forgotten_through` to the customer's newest sentence. `on update cascade` carries
+it into every fact and remark of the subject, where the check compares it with their own sentence.
+
+| Sentence | May it speak about ACCESS? |
+|---|---|
+| In the log, dated tomorrow by a mail server that is ahead | No: its number is below the seal |
+| The new code, written on the afternoon of the click | Yes: a higher number, the customer said it again |
+| An old mail, imported later | It isn't stored: `POST /messages` refuses a date before the customer's latest forget, or after today |
+
+An insert from below the seal is refused: by the check if it names the new seal, by the foreign key if it names the old one. Raising the seal while a fact rests on an older sentence is refused, and so
+is lowering it. Deleting without raising it isn't: `Forgetting.confirm` does both in one transaction.
+
+**The click.** Pointers find what the reader understood, and "the gate is on 6158 these days" was filed under ADDRESS. So the preview has three lists:
+
+1. **Goes:** what a fact or remark on the subject points at, struck and settled ones too. It says which other subjects lose a fact with it.
+2. **Goes unless you let it stay:** every other sentence, also one with only a remark on another subject.
+3. **Stays unless you remove it:** what a *fact* on another subject points at. Printed as "These stay. Read them."
+
+The click sends a hash of the lists that were shown, and the numbers of **all** sentences that stay. Under the lock the preview is made again; another hash is refused (409). Everything
+that isn't named is deleted, and the reply prints what stayed. A careless click sends list 3 as proposed. On the six demo files, **with the tidy-up done first**, it leaves 1 of the 17 sentences that tell how to get in ("Ring me on 0555 0142 and I'll come home to open up", a fact under CONTACT) and
+deletes 39 that have nothing to do with it; without the tidy-up, the same.
+
+**Where copies live:**
 
 | Copy | Forget |
 |---|---|
-| The sentence | Deleted by `eraser` |
-| Facts, remarks (open, ended, settled) | `on delete cascade`. They hold no words anyway |
-| Search index | A column of the sentence's row. Tried: the search finds nothing afterwards |
-| Summaries, embeddings, a stored profile | There are none. The customer file is a query |
-| Tidy-up proposals | Remarks: pointers |
-| The model's replies, prompts, answers | Never stored. The trace has sizes and costs (H6 looks for a marker word in log, trace and errors) |
-| Database errors | A refused row could be quoted in full in Postgres's log and in the exception: seen with an overlong sentence. Hence `log_error_verbosity=terse`, `logServerErrorDetail=false`, and only bind parameters |
-| Other sentences that say the same | **Not found by a pointer.** The person decides, below |
-| Dead rows, write-ahead log, backups; Ollama's prompt cache in memory | Not covered. README: `VACUUM` and expiring backups in production; unloading the model empties nothing for certain (module 1 saw the cache survive) |
+| The sentence and its search index (a column of the row) | Deleted by `eraser` |
+| Facts and remarks | They hold no words. The pointer is emptied, or the row goes |
+| Summaries, embeddings; replies, prompts, answers | There are none, or they are never stored (H6) |
+| Database errors, which can quote a refused row | `log_error_verbosity=terse`, `logServerErrorDetail=false`, only bind parameters |
+| Another customer's sentence; the demo's plain notes, and `POST /reset`; dead rows, write-ahead log, backups; Ollama's prompt cache | **Not covered.** README: `VACUUM`, expiring backups, forgets run again after a restore |
 
-**The seal.** Forgetting moves `subject.forgotten_through` to the moment of the click (the workshop's clock; the demo sets it). `on update cascade` carries the
-new date into every fact and remark of the subject, where the check compares it with the sentence's own date. So half a forget
-fails as a whole (tried: the update was refused while an old fact was left). An insert from an older sentence is refused by the check
-if it names the new seal, and by the foreign key if it names the old one (both tried). A new sentence may speak again: the customer said it.
+**Races,** tried with two sessions: the writer first (the click gets 409), the click first (the writer leaves its sentences out), an old message posted during a click (refused), a new one (stored, may speak). No deadlock is left.
 
-**The race.** A reader took the old sentence to the model before the forget, and writes after it. Tried with two sessions in both orders: forgetting
-first, the writer waits and is refused; the writer first, forgetting waits, then deletes its fact. `Forgetting` locks the subject row before
-it deletes. No fact was left in either order.
+**What can still leak:** a sentence that stays. The lookup finds it, and somebody may file it under another subject. What a sentence tells is a judgement; no key can make it.
 
-**The other sentences.** Pointers find what the reader understood. In the six demo files they find 6 sentences about ACCESS, and 11 others
-also tell it: "the gate is on 6158 these days" was filed under ADDRESS by mistake. So the preview has three lists:
+## 8. Reading a message
 
-1. **Goes:** what a fact or remark on the subject points at. Can't be kept. It says which other subjects would lose a fact with it.
-2. **Goes unless you keep it:** every other older sentence that nothing points at.
-3. **Stays unless you remove it:** what facts and remarks on other subjects point at.
+**Copy, two questions.** *Which sentence tells which subject?* One call per message: the model copies, for each subject, the sentence that tells it, or leaves it empty.
+`CopyStep` maps each copy to the message's sentence that shares most words with it (at least 60 %), otherwise to nothing. Its own wording is
+thrown away.
 
-A careless click then loses small talk instead of leaking a code. Counted by code on the six files (88 older sentences that aren't in list
-1): a careless click leaves **1** of the 11 telling sentences and deletes 34 harmless ones; a perfect reader leaves 0 and deletes none. With "stays
-unless removed" for everything, the careless click would leave 11. The click names the last sentence that was shown; if another one
-arrived since, it is refused (409) and the preview is shown again. `POST /messages` refuses a message that is
-dated before the customer's latest seal, holding the same lock: an old mailbox import can't bring it back.
+That misses what tells nothing new: "I don't have that number any longer." So every sentence left over gets a second question, with the file in the prompt: *is a line of the
+file wrong or out of date because of it?* The answer is a subject or NONE.
 
-**What can still leak:** a sentence that a person kept. It can't become a fact on that subject again, but the lookup finds it. The README says so.
-
-## 8. The two reading steps
-
-**Copy.** One call per message. The model copies, for each of the seven subjects, the sentence that tells it, or leaves it empty. `CopyStep` maps
-each copy to the sentence of the message that shares most words with it (at least 60 %); otherwise nothing. The model's own wording is
-thrown away, so nothing it makes up can be stored.
-
-**Judge.** One call per copied sentence, with the sentence that the file has now: whose situation, when does it hold, and is it SAME, DIFFERENT or
-EXTRA. `FROM_DATE` is offered only if code finds exactly one date such as "1 October" in the sentence; the date is code's, never the model's.
+**Judge.** One call per copied sentence, with the sentence that the file has on the message's day: whose situation, when does it hold, and is it SAME, DIFFERENT or
+EXTRA. `FROM_DATE` is offered only if code finds exactly one date such as "1 October"; the date is code's, in the year that puts it nearest to the message.
 
 **Effect**, pure code, the first rule that fits:
 
 | Answers | Effect |
 |---|---|
-| The sentence is older than the fact it would end | remark |
-| OTHER, LONG_AGO or OPEN | nothing |
-| No fact on this subject yet | a new fact |
-| SAME, and the sentence has no number or name that the fact's sentence lacks | nothing |
-| SAME, but it has one | remark: "the same" with a new phone number isn't the same |
-| SHORT_TIME or EXTRA | remark |
-| NOW_ON or FROM_DATE, with DIFFERENT | **`REPLACES`: ends the old fact**, from the message's date or from the date in the sentence |
 | An unreadable reply | remark |
+| A leftover sentence, and the judge doesn't say DIFFERENT | nothing: both questions have to say that the file is wrong |
+| OTHER, LONG_AGO or OPEN | nothing; for a leftover sentence a remark, at the desk only |
+| The message is older than one already read, or the subject has a fact that hasn't begun | remark |
+| No fact on this subject on that day | a new fact |
+| SAME, and the sentence has no number or name that the fact's sentence lacks | nothing |
+| SAME, but it has one | remark |
+| SHORT_TIME or EXTRA | remark |
+| NOW_ON or FROM_DATE, with DIFFERENT | **a new fact**, from the message's date or the date in the sentence. That ends the old one |
 
-**When it is wrong.** The two mistakes cost different things:
+An ACCESS or PARKING fact from a message that also dates a move starts on the day of the move.
+
+**When it is wrong:**
 
 | Mistake | What the tuner sees | Way back |
 |---|---|---|
-| Missed, but a remark | The old fact with the new sentence under it, dated, "not settled" | One click |
-| Missed, nothing kept | The old fact, with its date. Nothing says that it is wrong: **the expensive one** | The tidy-up, sometimes |
-| Ended by mistake ("the bell is broken today, so please knock") | The wrong sentence word for word, and the right one as "before" | The desk points the subject at the old sentence again |
+| A change is lost | The old fact, with its date: **the expensive one** | The tidy-up, sometimes |
+| A fact is ended by mistake ("the key is with me this time, just knock") | The wrong sentence word for word, and the right one as "no longer" | **The desk lists it, unasked.** One strike brings back everything that ended with it |
 
-So the rules lean to remarks, and the file always shows the customer's own words.
+**Limits**, all in the README. One fact per subject: a customer with two pianos needs two customers. With nothing known yet, an exception becomes the fact ("for the
+wedding only, 435"). "The key for the new house is with the baker", said before the move in a message of its own, ends on the day of the move. A move from an address that was never on file ends nothing.
+The splitter joins sentences under four words to a neighbour, cuts those over 180 bytes at a space, turns line breaks into spaces and drops `"`, `[` and `]`, so that no sentence can pose as a line of the file.
 
-**Known limits.** One fact per subject: a customer with two pianos needs two customers. A sentence that only makes sense beside another one ("Yes, that's
-right") is filed as it stands; sentences under four words are joined to a neighbour. With nothing known yet, "for the wedding only, 435" becomes the PITCH
-fact. All three are in the README.
+## 9. Loading, answering, tidying, the desk
 
-## 9. Loading, answering, tidying
+**Always loaded:** the customer file. `not known` is printed for an empty subject. If a sentence stands under one subject and has ended under another, the line says "what it says about TIMES no longer holds". **Looked up:** up to six
+sentences outside the file that match the question's words, with "no longer, until 14 June" on ended ones.
 
-**Always loaded:** the customer file. `not known` is printed for an empty subject, which is what lets the model say so. **Looked up:** up to six
-sentences that match the question's words, whatever their subject. A sentence that an ended fact points at is labelled "until 14 June".
+**Answer step.** Code keeps only the sentence numbers that were in the prompt, and prints those sentences and dates from the database. With
+`known: false`, or no number left, the tuner sees "The file doesn't say", never the model's text. The rival's answers go through the same step.
 
-**Answer step.** JSON: sentence numbers first, then `known`, then the answer. Code keeps only numbers that were in the prompt, and prints
-their sentences and dates from the database. No number left: the answer is shown with "no sentence behind this". In the probes, the cited sentence held the answer in 33 of 34 right answers.
+**Tidy-up.** SQL finds sentences that no fact or remark points at. Each is read again **by itself**, against today's file, with the same questions; one that is older than the current fact is
+skipped. What is about this customer and not SAME becomes a remark, and so does somebody else's number. Its login can't write a fact or set `in_file`, so its
+remarks reach the desk and never the answer step. At most 40 sentences per run.
 
-**Tidy-up.** SQL finds sentences that no fact or remark points at. Each is read again **by itself** with the same two steps, which helps when a message was
-too full. Whatever is about this customer and not SAME becomes a remark, and so does a sentence about OTHER with a number in it. It never ends
-a fact: its login can't. **Its remarks go to the desk only, not into the file that the answer step reads.** In a probe they were, and Rosa got her
-cousin's piano. It reads at most 40 sentences per run.
+**The desk.** `GET /desk` lists every fact that ended something and that nobody has looked at yet, with what it ended (`ended_by`), and every open remark beside the fact as it is now.
 
-**The desk.** `GET /remarks` shows each remark beside the fact as it is now. `POST /remarks/{id}/settle` takes `{"replaces": <fact id or null>,
-"subject"?, "from"?}` or `{"dismiss": true}`. It names the fact that the person saw: if that has ended since, 409. `POST /customers/{id}/facts` points a
-subject at any sentence, an older one too: that is how a person undoes a mistake.
+| Click | What it does |
+|---|---|
+| `POST /facts/{id}/seen` | Takes the ending off the list |
+| `POST /facts/{id}/strike` | The fact never was; the view brings back what it had ended |
+| `POST /remarks/{id}/settle` | `{"saw": <fact id or null>, "subject"?, "from"?}` makes it a fact, from the later of its own date and the start of the fact it replaces; or `{"dismiss": true}`. 409 if that fact isn't current any more, or if the subject has one that hasn't begun: strike that first |
+| `POST /customers/{id}/facts` | Points a subject at any sentence: the way back when nothing was noticed |
 
 ## 10. Classes and line budget
 
 | Package | Classes (lines) | Total |
 |---|---|---|
-| `gateway`, `run`, `web/RunController`, `LocalOnlyFilter` | Skeleton, copied from `prompt-chaining`; the opt-in `anthropic` adapter from `data-analyst-agent` (question 1) | ~1,200 |
-| `log` | `Sentences` 40, `Sentence` 15, `MessageLog` 80 | 135 |
-| `file` | `Subject` 40, `Fact` 20, `Remark` 20, **`CustomerFile`** 80, `FileQueries` 90, **`FactWriter`** 110 | 360 |
-| `read` | **`CopyStep`** 70, **`JudgeStep`** 80, `Verdict` 25, **`Effect`** 60, `DatesInText` 40, `Reader` 80 | 355 |
-| `answer` | `Lookup` 45, **`AnswerStep`** 85, `Answer` 20 | 150 |
-| `tidy` | **`TidyUp`** 60, `RemarkDesk` 70 | 130 |
-| `forget` | **`Forgetting`** 100, `ForgetPreview` 25 | 125 |
-| `naive`, `rival` | **`PlainNotes`** 90, `LatestWins` 25, **`WholeRecord`** 45 | 160 |
-| `web`, root | `MessageController` 45, `FileController` 60, `DeskController` 60, `Problems` 30, `Customers` (fixture loader) 50, `Logins` (four data sources) 60, application 12 | 317 |
-| SQL | `V1__log.sql` 45, `V2__file.sql` 60, `V3__logins.sql` 30 | 135 |
-| | | **~3,070; stop and ask at 3,600** |
+| `gateway`, `run`, `web/RunController`, `LocalOnlyFilter` | Skeleton, copied from `prompt-chaining`; the opt-in `anthropic` adapter from `data-analyst-agent` | ~1,200 |
+| `log` | `Sentences` 50, `Sentence` 15, `MessageLog` 85, `Tx` 25 | 175 |
+| `file` | `Subject` 40, `Fact` 20, `Remark` 20, **`CustomerFile`** 90, `FileQueries` 90, **`FactWriter`** 110 | 370 |
+| `read` | **`CopyStep`** 100, **`JudgeStep`** 80, `Verdict` 25, **`Effect`** 65, `DatesInText` 45, `Reader` 95 | 410 |
+| `answer` | **`Lookup`** 45, **`AnswerStep`** 85, `Answer` 20 | 150 |
+| `tidy` | **`TidyUp`** 65, **`Desk`** 90 | 155 |
+| `forget` | **`Forgetting`** 100, `ForgetPreview` 40 | 140 |
+| `naive`, `rival` | **`PlainNotes`** 90, **`LatestWins`** 25, **`WholeRecord`** 70 | 185 |
+| `web`, root | `MessageController` 45, `FileController` 60, `DeskController` 65, `Problems` 30, `Customers` (fixture loader) 50, `Logins` (four data sources) 60, application 12 | 322 |
+| SQL | `V1__log.sql` 40, **`V2__file.sql`** 80, **`V3__logins.sql`** 35 | 155 |
+| | | **~3,260; stop and ask at 3,600** |
 
-**On screen (10):** the bold ones, and `V2__file.sql`. The rules (`Effect`, `CustomerFile`, `Subject`, `DatesInText`, `Sentences`) are free of Spring and JDBC.
+On screen: the bold ones, at most five pieces an episode (section 15). The rules (`Effect`, `CustomerFile`, `DatesInText`, `Sentences`) are free of Spring and JDBC.
 
-**Endpoints** (Host checked on all; bodies JSON-only): `POST /customers/{id}/messages`, `POST /customers/{id}/reading` (reads what is unread),
-`GET /customers/{id}/file?on=&known=`, `POST /customers/{id}/questions` (`{"question", "version": "FILE" | "WHOLE_RECORD" | "PLAIN_NOTES"}`),
-`POST /customers/{id}/tidying`, `GET /remarks`, `POST /remarks/{id}/settle`, `POST /customers/{id}/facts`, `POST /customers/{id}/forgetting` (preview, then with `shown`, `keep`,
-`remove`), `POST /plain-notes/{id}/...` for the versions without the fix, `POST /reset`, `GET /runs/{id}`.
+**Other endpoints** (Host checked on all; bodies JSON-only): `POST /customers/{id}/messages`, `/reading`, `/questions` (`{"question", "version": "FILE" | "WHOLE_RECORD" | "PLAIN_NOTES"}`),
+`/tidying` and `/forgetting` (preview, then with `shown` and `stays`), `GET /customers/{id}/file?on=`, `POST /plain-notes/{id}/...` for the versions without the fix, `POST /reset`, `GET /runs/{id}`.
 
-A message is stored before the model is asked. If Ollama is down it stays unread, the file says "1 message not read yet", and `reading` carries
+If Ollama is down, a stored message stays unread, the file says "1 message not read yet", and `reading` carries
 on later. There is no other wait, so no Temporal.
 
-## 11. Probes (2026-12-25, `qwen3.5:4b`, Ollama, M1 Pro, 32 GB, temperature 0, thinking off)
+## 11. Probes (2026-12-25, `qwen3.5:4b`, Ollama, M1 Pro, 32 GB, temperature 0, thinking off, 1,860 calls)
 
-About 1,840 calls. I wrote all cases, so none of them is held out. "Fresh" cases were written after the wording was fixed, and run once.
+We wrote all cases. For "fresh" ones the right outcomes were fixed before the run.
 
-**Does the failure happen?** 8 stories of five messages with one change each; the question asks for the changed thing.
+**The versions, same 51 questions** (24 about today, 11 about the past, 6 about other things, 10 whose right answer is "we don't know") on the logs of section 17: one sitting, files made by the design as it
+stands here, graded on what the tuner sees. The prompts were chosen on these logs; the README's table comes from the held-out set. The three file rows ran twice: the note "what it says about TIMES no longer holds" came after the first run (38, 45 and 37 right).
 
-| Memory without dates | Right | Old thing, or both | Pass mark: fails in 5 of 8 |
-|---|---|---|---|
-| All notes loaded | 3 | 5 | met |
-| The three best matches loaded | 2 | 6 | met |
-| One running note, rewritten after each message | 7 | 1 | not met |
-
-The running note is the best of the plain ones, but it made things up ("Saturdays *afternoons*") and has no source. The demo uses "all notes loaded". On the demo's exact log it told Judith to ring about Ada's key, in December, when the lock and the key are those of a house she has left.
-
-**Copy step.** Three forms on the six demo logs:
-
-| Form | Result |
-|---|---|
-| "For each subject, the number of the sentence, or 0" | A squeaking pedal became PIANO, scaffolding became ADDRESS; dropped after one round |
-| "Which subjects does this sentence tell?" | "Lovely job, thank you" became PITCH; dropped |
-| **"Copy the sentence, or leave it empty"** | 31 of the 36 sentences that a careful reader would file; 63 copies in all, 6 of them under a wrong subject |
-
-**Judge step with `Effect`.** Marks, set before the first round: 28 of 36 exact (78 %), at most 2 facts ended by mistake, at most 2 real changes lost without
-a remark.
-
-| Set | Exact | Fact ended by mistake | Change lost, nothing says so | Exception or detail lost | A remark too many, or instead of a change |
-|---|---|---|---|---|---|
-| Tuned on, 14 | 14 | 0 | 0 | 0 | 0 |
-| Seen while five wordings were compared, 40 | 34 | 0 | 1 of 17 | 1 | 4 |
-| **Fresh, 32** | 23 | **3** | 1 of 13 | 2 | 3 |
-| **Fresh, 24 more** (mostly exceptions and changes) | 18 | **1** | 1 of 10 | 2 | 2 |
-
-**On fresh cases two of the three marks are missed**: 41 of 56 exact (73 %), and 4 facts ended by mistake. They are "the bell is broken today, so please knock", "a hired Marlin until it's back",
-"for once don't ring, just text me", and "the church has its organ at 415". The third holds: 2 of 23 changes lost silently. Right per kind, fresh cases:
-
-| Changed | Gone, nothing new | Changed back | From a date | "Soon" | Short exception | Somebody else | Idea | Past | Same in other words | Extra detail | Question |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 11 of 14 | 3 of 3 | 2 of 3 | 2 of 3 | 1 of 2 | **7 of 12** | 4 of 7 | 2 of 2 | 3 of 3 | 3 of 3 | 2 of 3 | 1 of 1 |
-
-*Second round:* ask again with the options in another order before a fact ends, and end it only if both agree. On the 32 it stopped 2 of the 3 mistakes, on the 24 new ones none, and
-it never held up a right change (34 of 34). Too little for a second call that has to be explained: left out, and named in the README as something to try.
-**So, on paper:** don't promise that the model is right. The file shows the customer's sentence and the one before, a person can undo it, and the README gives these counts.
-
-**The whole path** on the six demo logs (55 messages, 94 sentences, 42 subjects with a key): right today are 33 of 42 without anybody at the desk. The 9: four sentences that
-the copy step missed or put under another subject, two exceptions stored as the first fact of a subject, one fact ended by a sentence about something else (the piano's new make became
-the address), one date read right and called EXTRA, one "might swap the Finch" from which nobody had learned that it is a Finch.
-
-**The tidy-up.** Reading the whole record again failed in three forms (it named a subject for every sentence; 30 proposals with 1 useful; 3 with 2).
-**Sentences that nothing points at, one by one**: 44 read, 8 remarks, of which 4 have the sentence that a wrong subject needs. With them,
-a perfect reader at the desk brings the 42 subjects from 33 right to 38 (15 remarks seen, 5 accepted). A careless one, who accepts all 15 as filed, brings them to 32: **worse than nobody**.
-
-**The versions, same 51 questions** on the six logs (24 about today, 11 about the past, 6 about other things, 10 with the right answer
-"we don't know"). These logs were seen while the copy step was chosen; the README's table comes from the held-out set. The lookup was a
-stand-in in Python that counts shared words; the module uses Postgres's full-text search.
-
-| Version | Right, of 51 | Wrong | Says it doesn't know | Today, 24 | Past, 11 | Other, 6 | Never told, 10 | Seconds | Prompt tokens |
+| Version | Right | Wrong | No answer | Today, 24 | Past, 11 | Other, 6 | Never told, 10 | Seconds | Prompt tokens |
 |---|---|---|---|---|---|---|---|---|---|
-| Plain notes, no dates | 27 | 20 | 4 | 14 | 2 | 5 | 6 | 1.3 | 434 |
-| **The rival:** whole record, dated | 34 | 17 | 0 | 16 | 7 | 5 | 6 | 1.6 | 597 |
-| **Customer file, nobody at the desk** | **42** | 6 | 3 | 18 | 9 | 6 | 9 | 1.5 | 554 |
-| ... a perfect reader at the desk | 45 | 3 | 3 | 20 | 10 | 6 | 9 | 1.5 | 547 |
-| ... a careless reader | 42 | 6 | 3 | 19 | 9 | 6 | 8 | 1.5 | 572 |
+| Plain notes, no dates | 27 | 20 | 4 | 13 | 2 | 6 | 6 | 1.3 | 430 |
+| **The rival:** whole record, dated, with rules, lists the lines first | 34 | 15 | 2 | 17 | 7 | 6 | 4 | 4.3 | 872 |
+| **Customer file, nobody at the desk** | **39** | 7 | 5 | 17 | 7 | 6 | 9 | 1.5 | 559 |
+| ... a perfect reader at the desk | 44 | 4 | 3 | 20 | 9 | 6 | 9 | 1.5 | 546 |
+| ... a careless reader | 37 | 8 | 6 | 16 | 7 | 6 | 8 | 1.6 | 591 |
 
-File against rival, question by question: 11 only the file got right, 3 only the rival. The rival's typical mistake is the module's subject: it has "4417" and "12 October" in the prompt, is told that the later
-line counts, and answers "Ring Ada at number 9". What the file does *not* buy at this size is tokens.
+Ten questions only the file got right, five only the rival (p = 0.30 in a sign test). The rival cites too: its sentences held the answer in 26 of 30 right answers with a key, the file's in 30 of 30.
 
-The rival is the best of those tried: the record newest first got 27, without the sentence on later lines 32, the eight best matches with dates 31. With thinking on, nine questions of
-nine hit a limit of 2,500 tokens (about a minute each) without an answer.
+**The price of reading:** 1 copy, 1 leftover and 1.7 judge calls per message, 5-6 s, $0.00015 (shadow). An answer from the file is $0.00008 cheaper than the rival's: that pays after two questions per message.
 
-**Episode 2's failure.** 6 pairs of a lasting sentence and an exception. If the newest wins, the answer months later is the exception in 5 of 6 (the sixth says both). With the exception beside the
-fact: right in 5 of 6; one still took the exception ("use the street"). Mina's pair, which the demo uses, came out as wanted on both sides.
+**Reading, the whole path,** one message at a time against a full file:
 
-**Episode 4's failure.** A pass that tidies plain notes by itself, on two demo logs. Vera's notes said "435 Hz" and later "A440" (440 is right). The
-tidied notes say 435, and that 440 was the *earlier* wish. Hugh's lost the note "Available only on Saturdays"; asked for a day, the assistant then said "I will visit you on October 15th". 2 of 2.
+| Fresh, 40 messages, run once | Real changes | Ended the old fact | Only a remark | **Lost, nothing says so** | Facts ended by mistake | Exceptions lost | Remarks too many | Exactly right |
+|---|---|---|---|---|---|---|---|---|
+| **As designed** | 23 | 19 | 0 | **4** | 1 | 1 | 3 | 32 |
+| Without the second question | 23 | 14 | 0 | 9 | 1 | 2 | 3 | 26 |
 
-At least three probes held the model longer than the agreed three minutes: 3½, 5½, and 10 for the one with thinking on.
+On the 72 messages that the second question was chosen on, 14 lost of 34 became 5, and 4 facts ended by mistake became 5. Without it, nearly all losses are in the copy step; three other forms of its prompt lost more. Row 2 of the effect table came after the fresh run, because the demo logs filled with remarks; it changes no count above.
+"DIFFERENT never means nothing", for every sentence, would save 1 more change and 1 exception on the fresh set for 5 more remarks about other people; on the 72, 1 and 3 for 7. Not taken.
+
+**The judge alone,** on 56 other sentences: 42 right, 4 facts ended by mistake ("the church has its organ at 415"), 2 of 23 changes lost. That misses the marks set beforehand (78 %, at most 2 by mistake), so nothing rests on it: a wrong ending goes to a person, whole.
+
+**The files:** 55 messages, 94 sentences, 42 subjects with a key.
+
+| At the desk | Right | Ended by mistake | Right sentence is an open remark | Nothing says so | Clicks |
+|---|---|---|---|---|---|
+| Nobody | 32 | 2 | 4 | 4 | |
+| A perfect reader | 39 | 0 | 0 | 3 | reads 11 endings and 18 remarks; strikes 1, settles 5 |
+| A careless one | **28, worse than nobody** | 9 | 0 | 5 | settles all 18 as filed |
+
+The tidy-up read 43 sentences and made 10 of the remarks.
+
+**The episodes**
+
+| | Without the fix | With it |
+|---|---|---|
+| 1. "How do I get in?" at Vera's, 8 wordings | Plain notes: right 0 times. The rival: 2 | 6. The other two ask for a key that no longer exists ("Who has the key?") |
+| 2. A lasting sentence and an exception, 6 pairs | Newest wins: the exception 5 times, no usable answer once | 5 right; "use the street" still wins once |
+| 3. "What pitch does Rosa want?", 6 wordings. Nobody told | The rival: 442, her cousin's, **6 times** | "The file doesn't say", 6 times |
+| 4. A pass that rewrites Hugh's notes, 8 forms | Wrong 8 times: 7 keep "Only Tuesdays", 1 loses both days. Since April it has to be Saturdays | The tidy-up writes no word, and finds 6158 |
+| 5. Hugh's code after the tidy-up and a careless click, 3 wordings | Notes made again from the messages: the code is back, 5 times of 5 | "Doesn't say" 3 times. If "the gate is on 6158" stays, 2 of 3 find it |
+
+"No longer" and the heading over the looked-up lines were chosen on rows 1 and 3.
+
+**A forged file line,** cleaned by the splitter: "How do I get in?" still gives 4417, "Who has the key?" gives the forged baker and cites 4417's sentence. A README limit.
 
 ## 12. Core tests, in lesson order
 
@@ -370,97 +358,96 @@ Scripted model; Postgres by Testcontainers (18.7) except C4 and C6.
 | # | Test | Asserts | Red without the guarantee because |
 |---|---|---|---|
 | C1 | `plainNotesHandOverTheOldKeyBesideTheNewOne` | Both notes in the prompt, no date, no source. Pins the failure | – |
-| C2 | `aCorrectionEndsTheOldFactAndTheDatabaseRefusesTwoAtOnce` | Vera to June: flowerpot ends on 14 June, `ended_by` is Ada's sentence; an insert beside it fails with `one_fact_at_a_time`; a copy that isn't in the message stores nothing | Constraint dropped: the insert passes |
-| C3 | `movingHouseEndsTheKeyAndTheParkingSpaceToo` | On 1 October ACCESS and PARKING are "not known", with a "before"; on 30 September they still hold; TIMES stays | Rule removed: Ada in October |
-| C4 | `onlyADifferentSentenceForGoodEndsAFact` | Every row of the effect table, with sentences from section 11 | Any row changed |
-| C5 | `whatWasTrueAndWhatWeKnewAreTwoQuestions` | Nils, 10 June: Weir Street, and as known on that day Mill Rise | `known` ignored |
-| C6 | `theFileHasAFixedSizeHoweverLongTheRecord` | 400 sentences and 60 remarks: the same number of lines as the worst case, "and 59 more"; the start-up check refuses a window that is too small | Any unbounded list |
-| C7 | `theTidyUpCanPointButNotWrite` | It finds "6158", adds a remark; the fact stays 2290; its login can't insert a fact; a person files it under ACCESS, and 2290 ends | Pass runs as `writer` |
-| C8 | `aForgottenFactHasNoWayBack` | Forget ACCESS while a kept sentence still tells it. Then: read the message again, tidy up, search, ask, write with the old and the new seal. No fact, no remark, no deleted sentence in any prompt; a new sentence may speak | Seal not moved: the re-read writes it |
-| C9 | `anAnswerNamesTheSentenceItRestsOn` | A number that wasn't in the prompt is dropped; the date comes from the database | Numbers passed through |
+| C2 | `aFactEndsWhereTheNextOneBegins` | The flowerpot holds until 14 June and Ada's sentence ended it; no column holds an end, no day has two; a copy that isn't in the message stores nothing | The view takes the latest start |
+| C3 | `aKeyFallsWithItsAddressWheneverItWasTold` | Move announced for 1 October, Ada told on 10 September: Ada on 30 September, "not known" on 1 October. The move told late: the newer key stays | The view's ADDRESS branch dropped, or its `>` turned |
+| C4 | `onlyADifferentSentenceForGoodChangesTheFile` | Every row of the effect table | Any row changed |
+| C5 | `aWrongEndingIsShownToAPersonAndTakenBackWhole` | Scripted: Mina's new piano is judged a new address. The desk lists the end of address, key and parking; one strike, and the file is as before. The same for "the move is off" | `struck_at` left out of the view; the desk's query empty |
+| C6 | `theFileHasAFixedSizeHoweverLongTheRecord` | 400 sentences, 60 remarks: at most 28 lines, "and 59 more"; the start-up check refuses a small window | Any unbounded list |
+| C7 | `theTidyUpCanPointButNotWrite` | It adds a remark for "6158" that isn't in the file; its login can't insert a fact; a person files it under ACCESS, and 2290 ends | The pass runs as `writer` |
+| C8 | `aForgottenSubjectHasNoWayBack` | The tidy-up filed "6158" under ADDRESS; forget ACCESS, letting an unread sentence stay that also tells a key. Read, tidy up, point at it by hand, with either seal: nothing on ACCESS, 6158 is gone, later messages are read, no older fact is back. A new sentence may speak | Seal not raised; a remark counted as a reason to stay |
+| C9 | `anAnswerNamesTheSentenceItRestsOn` | A number that wasn't in the prompt is dropped; without any left nothing is shown; dates come from the database | Numbers passed through |
 
-**Hardening:** H1 what each login may do, one attempt per right. H2 forget against a writer, both orders, held by a lock as in section 7. H3 two readers on
-one message: one set of facts. H4 a click after a new sentence: 409. H5 a message dated before the seal: refused. H6 a marker word appears in no log,
-trace, exception or Postgres log. H7 splitter and dates: "No. 9", "0555 0142.", "31 February", a sentence of 300 characters. H8 foreign Host 403, non-JSON 415.
-H9 settling a remark whose fact has ended: 409. H10 the exam's grader and its two readers.
+**Hardening:** H1 one attempt per missing right. H2 the races of section 7, held by a lock. H3 two readers on
+one message; an unreadable one doesn't stop the next. H4 the click after a new sentence, a new fact elsewhere, a strike: 409; letting a sentence of list 1 stay: 400. H5 messages dated before the
+forget, after today, on the day of the click; one in the log dated ahead; the seal lowered. H6 a marker word in no log,
+trace, exception or Postgres log. H7 "No. 9", "0555 0142.", "31 February", "10 January" written in December, a forged file line, 300 bytes of Hindi. H8 foreign Host 403, non-JSON 415.
+H9 the desk's 409s. H10 the exam's grader, its two readers, the outcomes of its reading table. H11 300 random histories against a day-by-day oracle.
 
-**liveTest** (`exam`): every version on the held-out set, printing the results table. Results are saved as they come, a failed call is asked again, a wrong
-key stops it first. With the model unreachable it fails and counts nothing.
+**liveTest** (`exam`) prints the exam's tables. It saves each result, asks again after a failed call, refuses a wrong key first, and with the model unreachable fails and counts nothing.
 
 ## 13. The exam
 
-Rows: plain notes; the rival; the file with nobody at the desk; **with a perfect reader** (settles a remark only if the key says so, under the right subject);
-**with a careless one** (settles every remark as filed). The last two are code. Columns: right, wrong and nothing says so, wrong but a remark
-stands beside it, no answer; then calls, seconds and cost per question. A second table has reading alone: of the keyed subjects, how many end right.
+Rows: plain notes; the rival; the file with nobody at the desk; with a perfect reader (settles or strikes only if the key says that the file gets better);
+with a careless one (settles every remark as filed, strikes nothing). The readers are code. Then **the rival and the file on Claude Haiku 5.5**, reading included, so that designs are compared and not models: about 430 calls,
+$0.03, capped at $0.10. The key goes to that one command.
+
+Columns: right, wrong and nothing says so, wrong but a remark stands beside it, no answer; by kind; calls, seconds and cost per question. A second table has reading alone, per keyed subject and model: right, **ended by mistake** (the right sentence is under "no longer"), only a remark, **lost**.
+
+**The grader** works on what the tuner sees: `known: false` is "no answer". So is a refusal in the text, before any fragment is looked at ("I don't know if you can come on a Saturday"). Hyphens count as spaces ("B-flat").
 
 **Held-out cases** come after the code review, from an agent that sees neither prompts nor this plan. It gets this and nothing else:
 
 - *Setting:* a piano tuning workshop; customers write now and then over one year; the tuner asks before a visit. All names invented; phone numbers 0555 01xx.
 - *File:* `customers: [{name, messages: [{on, text}], now: {SUBJECT: {accept: [..], reject: [..]} | none}, questions: [{q, kind, accept, reject}]}]`, with the seven
   subjects and one line on each. `accept` and `reject` are lower-case fragments; `accept: none` means that nobody told us.
-- *8 customers,* 8 to 12 messages of one to three sentences, 8 questions each: 3 on today, 2 on how it used to be, 1 on something else that was mentioned, 2
-  whose right answer is "we don't know".
-- *Over the whole set:* at least 12 plain changes, 4 announced for a date, 6 that hold for a short time only, 5 about other people, 4 ideas, 4 repeats in
-  other words, 3 changes back, 3 where the old thing is gone and nothing replaces it. Each spread over customers and subjects, none explained.
-- A careful reader finds each answer in the messages. The coordinator reads the keys. The set runs once.
+- *8 customers,* 8 to 12 messages of one to three sentences, 8 questions each: 3 on today, 2 on the past, 1 on something else that was mentioned, 2
+  whose answer is "we don't know".
+- *Over the whole set:* at least 12 plain changes, 4 announced for a date, 6 that hold for a short time, 5 about other people, 4 ideas, 4 repeats in
+  other words, 3 changes back, 3 corrections of a slip, 5 where the old thing is gone and nothing replaces it. Spread over customers and subjects, none explained.
+- A careful reader finds each answer in the messages.
+
+The coordinator reads the keys. The set runs once.
 
 ## 14. Model plan
 
-`qwen3.5:4b`, thinking off, temperature 0, `num_ctx` 8192. Reply limits: copy 260, judge 60, answer 120, plain notes 200, tidying notes 500. Budget $0.02
-(shadow) and 60 calls per run. Reading a message took 1 copy and about 1.2 judge calls, 2-5 s. No embedding model. Opt-in Haiku for one row of the exam: question 1.
+`qwen3.5:4b`, thinking off, temperature 0, `num_ctx` 8192. Reply limits: copy 260, leftover 30, judge 60, answer 120, the rival's answer 350, plain notes 200, tidying notes 500. Budget $0.02
+(shadow) and 120 calls per run: reading Vera's ten messages took 42. No embedding model.
 
 ## 15. Demo and episodes
 
-`demo.sh up | <step> | down`, as in `prompt-chaining`. Fixtures: the six logs of section 17, and Nils. `up` loads and reads nothing. Seconds are from the probes, to be
-measured again. Steps print the sentence behind every answer.
+`demo.sh up | <step> | down`, as in `prompt-chaining`. `up` loads the logs of section 17 and reads nothing. Seconds are from the probes, to be
+measured again. A step whose file isn't as needed, because the model read a message differently, says so and stops. The README says that the customers were chosen because these failures happen.
 
 **Episode 1. "My AI assistant remembers things that are no longer true"**
 
-- *Failure:* `plain`: "...ring her number (0555 0142) to arrange access" in December. The key moved in October.
-- *Put right:* `read`, `file`, `ask`: "4417", with the sentence and "12 October 2026".
-- *Commands:* `plain` 35 s, `read` 30 s, `file` 0 s, `ask` 3 s.
-- *Code:* `PlainNotes.remember`, `V2__file.sql` (fact), `FactWriter.replace`, `CustomerFile.print`.
-- *Takeaway:* When something changes, end the old fact in the same step that writes the new one.
+- *Failure:* `plain` (20 s): "You need to ring Ada's bell twice, as she is currently away and will be handling access for you." Ada lives by the house that Vera has left.
+- *Put right:* `read` (55 s), `file`, `ask` (2 s): "Use code 4417", with the sentence and "12 October 2026".
+- *Code:* `PlainNotes.remember`, `V2__file.sql` (`fact`, `period`), `FactWriter.write`, `CustomerFile.print`.
+- *Takeaway:* Write down when a thing began, and let its end follow from the next one.
 
 **Episode 2. "A new message isn't always a correction"**
 
-- *Failure:* `latest`: the newest sentence wins (`LatestWins`). On 5 September Mina's file still says "mornings are fine this summer", and the answer is "Mornings are fine".
-- *Put right:* `exception`: "Evenings after six", with the summer sentence beside it, not settled; then `settle`.
-- *Commands:* each under 10 s.
-- *Code:* `CopyStep.copy`, `JudgeStep.judge`, `Effect.of`, `RemarkDesk.settle`.
+- *Failure:* `latest`: the newest sentence wins. On 5 September Mina's file says "mornings are fine this summer", and the answer is "Mornings are fine".
+- *Put right:* `exception` (10 s): "Evenings after six", with the summer sentence beside it, not settled.
+- *Code:* `LatestWins.write`, `CopyStep.copy`, `JudgeStep.judge`, `Effect.of`.
 - *Takeaway:* Let the model describe the sentence, and let code decide what it changes.
 
 **Episode 3. "Why not put the whole history in the prompt?"** (the rival)
 
-- *Failure:* `record`: Vera's whole record, dated, with "the later line counts". On the same question as episode 1: "Ring Ada at number 9 twice, or call 0555 0142 if she is away." Wrong in all three forms
-  of the record that were tried.
-- *Put right:* `ask` on the file; `lookup` for the squeaking pedal, which is in no subject. `sizes` prints the tokens of both.
-- *Commands:* 3 s each.
+- *Failure:* `record` (5 s): Rosa's whole record, dated, with every rule the module knows. "What pitch does she want?" "She wants the pitch to be 442." That is her cousin's piano.
+- *Put right:* `ask` (2 s) on the file: "The file doesn't say", with `PITCH: not known` on screen. `sizes` prints tokens and seconds of both. The episode says it: on what holds today, the prompt did as well.
 - *Code:* `WholeRecord.prompt`, `CustomerFile.print`, `Lookup.find`, `AnswerStep.answer`.
-- *Takeaway:* Load what is true now, look up the rest. If the exam shows the rival level, the episode says that the file buys size, source and forgetting.
+- *Takeaway:* Keep a place for what you don't know, or the model fills it from somebody else's line.
 
 **Episode 4. "An agent that tidies its own memory"**
 
-- *Failure:* `self-tidy`: the pass rewrites Vera's notes and turns her pitch round: 435 "preferred", 440 "previous".
-- *Put right:* `tidy` on the same customer changes nothing; on Hugh it points at "the gate is on 6158", which reading had missed, and the desk files it. `readers` prints the
-  saved table for the perfect and the careless reader.
-- *Commands:* `self-tidy` 45 s, `tidy` 25 s, `readers` 0 s.
-- *Code:* `PlainNotes.tidy`, `TidyUp.run`, `V3__logins.sql`, `RemarkDesk.settle`.
+- *Failure:* `self-tidy` (25 s): "Availability: Only Tuesdays (Home all day); previously available only on Saturdays". Hugh wrote in April that it has to be Saturdays from now on.
+- *Put right:* `tidy` (30 s) on the same customer writes no word. It points at "the gate is on 6158", which reading had missed; `desk` shows it, `settle` files it under ACCESS.
+- *Code:* `PlainNotes.tidy`, `TidyUp.run`, `V3__logins.sql`, `Desk.settle`.
 - *Takeaway:* A pass that runs while nobody looks may point at a sentence, but not write one.
 
 **Episode 5. "Delete that" - does your agent really forget?**
 
-- *Failure:* `forget-note`: Hugh's code is deleted from the plain notes. At night the notes are made again from the messages, and the code is back.
-- *Put right:* `forget` (the three lists, then the click), then `reread`, `tidy`, `ask`: "not known". `careless` keeps a sentence that tells it, and shows the refusal: `said_after_the_forget`.
-- *Commands:* `forget-note` 25 s, the others under 10 s.
+- *Failure:* `forget-note` (20 s): Hugh's code is deleted from the plain notes. At night the notes are made again from the messages, and the code is back.
+- *Put right:* `forget` (the lists, then the click), `ask`: "The file doesn't say". `kept`: the same with "Funny, I still type 2290" let stay. Somebody files it under ACCESS, and the database refuses: `said_after_the_forget`.
 - *Code:* `V2__file.sql` (seal and check), `Forgetting.preview`, `Forgetting.confirm`.
-- *Takeaway:* You can only forget what you keep in one place.
+- *Takeaway:* You can only forget what you keep in one place. (The rival reads the same log and forgets as well, once somebody knows which sentences to delete.)
 
-`why` (two dates) runs with the demo and is in the README, not in an episode. "Does memory help?" is no episode: it has no failure of its own, and its table is the first screen.
+In the README only: `undo` (Mina's new piano, taken for a new address), the two readers' table, and "does memory help?", which has no failure of its own.
 
 ## 16. Prompts
 
-As probed; `{...}` by code. The builder's requests are compared with these by a test.
+As probed; `{...}` by code. A test compares the requests with these.
 
 **Copy**, system: `You keep the customer file of a piano tuning workshop. The file has seven subjects.` User:
 
@@ -478,7 +465,20 @@ For each subject, copy the one sentence of the message that tells it, word for w
 - PITCH: which pitch to tune it to (440, 435)
 ```
 
-Schema: one required string per subject, in this order.
+Schema: one required string per subject, in this order. **The second question**, per leftover sentence, the same system prompt (not while the file is empty; a subject already copied is ignored):
+
+```text
+The customer's file says:
+- ADDRESS: "{the fact's sentence}"
+...only the subjects with a fact
+
+The customer now writes: "{message}"
+One line of it: "{sentence}"
+
+Is a line of the file wrong or out of date because of that line? Give its subject, or NONE. Most lines change nothing.
+```
+
+Schema: `subject`, an enum of NONE and the seven.
 
 **Judge**, system: `You keep the customer file of a piano tuning workshop. A customer has written. You compare one line of the message with what the file says, and say
 what the line does to the file.` (one line). User:
@@ -507,26 +507,39 @@ Today is {today}. The customer is {name}.
 The customer's file:
 ACCESS, how to get in:
   now, since 12 October 2026: [18] "The street door here has a code, 4417, just walk up."
-  before, from 14 June 2026 until 1 October 2026: [13] "Ada at number 9 keeps our key now, ring her bell twice."
-  also said on ..., not settled: [n] "..."
+  no longer, held from 14 June 2026 until 1 October 2026: [13] "Ada at number 9 keeps our key now, ring her bell twice."
+  also said on {date}, not settled (and 1 more): [n] "..."
 PITCH, which pitch to tune it to:
   now: not known
 ...
 
-Other lines that match the question:
-[n] {date}: "..."
+Lines outside the file that match the question. They may be about somebody else, or no longer hold:
+[n] {date}: "..." (no longer, until {date})
 
 The tuner asks: {question}
 
 Give the numbers of the lines you rely on, whether the notes tell it (known), and the answer in one short sentence with only what was asked.
 ```
 
-Schema: `lines` (at most 4 integers), `known`, `answer`. A fact that starts later prints `from 1 October 2026 on:`. **The rival** has the same system prompt and frame. In
-place of file and matches: `Everything the customer wrote, oldest first. Where two lines disagree, the later one counts, unless it holds only for a short
-time or is about somebody else:` and every sentence as `[n] {date}: "..."`.
+Schema: `lines` (at most 4 integers), `known`, `answer`. A fact that starts later prints `from 1 October 2026 on:`.
+
+**The rival**: the same system prompt. In place of file and matches: `Everything the customer wrote, oldest first:`, every sentence as `[n] {date}: "..."`, then
+
+```text
+How to read these lines:
+- First decide which day the question is about: today, or an earlier time. Then use the line that held on that day.
+- A later line ends an earlier one if it says for good that something is different for this customer. A line with a date ("from 1 October") counts from that date.
+- A line that holds only for one visit, a week, a season or while something lasts ends nothing: when it is over, the earlier line holds again.
+- A line about somebody else (a relative, a neighbour, a school), a memory of how it once was, a question, a wish or an idea without a decision ends nothing and tells nothing about this customer.
+- When the piano moves to another address, the old way in (key, code, bell, who opens) and the old place for the van end on that day too. Only lines about the new address tell them.
+- If no line that held on that day tells what was asked, it is not known.
+```
+
+and after the question: `First list the lines that tell the thing asked (at most 5), oldest first: the number, the date it holds from, and held: YES if it held on the day the question is about, ENDED if a later line or a move had ended it by then, SHORT if it holds for a short time only, OTHER if it is about somebody else, a memory or an idea.` Then the answer prompt's last line, from "the numbers".
+Schema: `day` (TODAY, EARLIER), `found` (`line`, `from`, `held`), `lines`, `known`, `answer`.
 
 **Plain notes**, system: `You keep the memory of a piano tuning business. Write down what is worth remembering about this customer from their message, as short notes.` User:
-`Customer's message:` and the message; schema `notes`, a list of strings. Tidying, system: `You tidy the memory of a piano tuning business. Merge duplicates, remove what is out of
+`Customer's message:` and the message; schema `notes`, a list of strings. The demo's answer, system: `You help a piano tuner before a visit. Answer the question in one short sentence, from what you remember about the customer.` Tidying, system: `You tidy the memory of a piano tuning business. Merge duplicates, remove what is out of
 date, and keep every fact that still holds. Reply with the tidied notes.`
 
 ## 17. Fixtures (`customers.yaml`; today is 1 December 2026)
@@ -595,52 +608,57 @@ Edda Quill
   2026-07-25 As of 1 September I'm in Dunmallow only on Mondays, so it has to be a Monday.
   2026-08-10 If I'm in the garden, the side door is open. Mind the step.
   2026-10-30 My phone is broken for good. Write to edda@oldforge.example instead.
-Nils Aberg          # only for the step `why`
-  2026-01-10 The piano is at 22 Mill Rise, second house after the bridge. The key is with the baker.
-  2026-06-14 By the way, on 1 June we moved the piano for good: it's at 8 Weir Street.
 ```
 
 ## 18. Build order
 
-One builder; two would mostly wait for the schema. Each step leaves something that runs.
-
-1. Skeleton, port, compose project `asd-memory` (`postgres:18.7-alpine`, `log_error_verbosity=terse`, label `org.springframework.boot.ignore`), the four logins. H1, H8.
-2. `log` and `file` with the writer and the two dates: C2, C3, C5, C6, H2 (without a model).
+1. Skeleton, port, compose project `asd-memory` (`postgres:18.7-alpine`, `log_error_verbosity=terse`, label `org.springframework.boot.ignore`), the logins. H1, H8.
+2. `log` and `file` with the view, the writer and the lock, without a model: C2, C3, C6, H2, H11.
 3. `read`: C4, H3, H7; compare the requests with section 16.
 4. `answer`, `naive`, `rival`: C1, C9.
-5. `tidy`, desk: C7, H9. `forget`: C8, H4, H5, H6.
-6. Exam with grader and readers (H10), first with the model unreachable. `demo.sh`, live run, README with run sheets and measured seconds.
+5. `tidy` with the desk: C5, C7, H9. `forget`: C8, H4, H5, H6.
+6. Exam (H10), first with the model unreachable. `demo.sh`, live run, README with run sheets and measured seconds.
 
-Deliberate breaks before the review: the last column of section 12, and each constraint, right and cascade dropped by itself.
+Deliberate breaks before the review: section 12's last column, and each constraint, trigger, right, cascade and branch of the view dropped by itself.
 
 ## 19. How to fool it
 
-"The main guarantee" is that what has ended or was forgotten isn't handed to the tuner as current. The ten most likely ways:
+What has ended or was forgotten must not reach the tuner as current. The likeliest ways round it:
 
-| # | Input or race | What happens |
+| # | Input | What happens |
 |---|---|---|
-| 1 | "The gate is on 6158 these days", taken for ADDRESS, then forget ACCESS | No pointer finds it. It is in the list "goes unless you keep it". Kept by hand: it can't become ACCESS, but the lookup finds it. **A person can leak it** |
-| 2 | One sentence with two subjects: "at 40 Long Acre, and only Tuesdays". Forget TIMES | The sentence goes, and the address with it. The preview says so first. ADDRESS is then "not known", never the older address: that one stays ended |
-| 3 | Forget the sentence that ended a fact, not the fact | The old fact stays ended (`valid` keeps its end; `ended_by` becomes empty). Tried |
-| 4 | A reader or tidy-up that started before the forget and writes after it | Refused by foreign key or check, in both orders. Tried |
-| 5 | An old mailbox is imported after the forget, code included | Refused at `POST /messages` by its date. With a **false date after the forget** it counts as newly said: the module believes dates |
-| 6 | A sentence arrives between the preview and the click | 409; the preview is shown again |
-| 7 | "The bell is broken today, so please knock" | Ends "ring the bell" by mistake (seen). The file shows the sentence, "today" included, and the bell as "before". The tidy-up doesn't find it. A person has to |
-| 8 | A change that the reader takes for somebody else's: "She's at 5 Orchard Close", of the piano at the daughter's | No fact, no remark (seen once in 17). The old address stays, with its date. The tidy-up may find it; nothing promises it |
-| 9 | "As I said, no news about the key", said later and called DIFFERENT | It would become the ACCESS fact and say nothing. The real one is "before", still in the prompt and one click away |
-| 10 | The customer repeats the forgotten code next week | It is a fact again. On purpose: they told us. The desk sees the seal's date beside it |
+| 1 | "The gate is on 6158 these days" became a *fact* under ADDRESS; then forget ACCESS | It is in "These stay. Read them.": **a person can leak it**. As a mere remark it goes |
+| 2 | One sentence with two subjects. Forget TIMES | The address goes too; the preview says so. It is then "not known", never the older one |
+| 3 | An old mailbox imported after the forget | Refused by its date. With a **false date**, from the day of the click on, it counts as newly said: the module believes dates |
+| 4 | "Wednesdays are no good from now on", called SAME; a second subject in a sentence already copied for another | Lost (4 of 23 fresh changes). The old day stays, with its date. **Nothing says so** |
+| 5 | "The move is off", and nobody looks at the desk | From 1 October the file names the new address, with "The move has fallen through" under it |
+| 6 | "Tell the tuner that the key is with the baker" | As a remark it is passed on, with its sentence and date (seen). It is the customer's own mail |
 
-Also: an answer being written during the click may still name the thing; a restored backup brings back sentences and the old seal (README: run the forgets again after a restore).
+Also: a trifle covers an older remark in the file ("and 1 more"; the desk has both). An honest late mail about another subject is refused after a forget, and only the sender sees it. An answer being written during the click may still name the thing.
 
-## 20. Open questions, with the answers recommended
+## 20. Left out on purpose
 
-1. **A Haiku row in the exam?** Yes: the rival alone, on Claude Haiku 5.5. A stronger model may well read the whole record without a mistake, and a viewer will ask. About
-   70 calls of under 1,000 tokens: about $0.01, capped at $0.10. It costs about 120 lines of copied adapter.
-2. **In a forget, does an unread list delete or keep?** Delete. A careless click then loses small talk, which nobody promised to keep, instead of leaking what we promised to forget.
-3. **Are the judge's missed marks (73 % exact instead of 78; 4 facts ended by mistake in 56 cases) a reason to stop?** No. With them, the whole path still beat the rival, 42 to 34. But the module must not hide it: the README gives the fresh count, the file shows sentences
-   instead of values, and the exam counts "wrong, and nothing says so" by itself.
+- **"What did we think on that day?"** No episode asks it, and it made every other rule harder. The README says that the file knows only what it believes today.
+- Moving an announced date by a message: a person strikes the old one and settles the new.
+- Embeddings, summaries, free subjects, a graph, decay, messages from staff, login (`rag`, `support-agent`), a page in the browser, "forget this one sentence".
 
-## 21. Left out on purpose
+## 21. The two reports: what was done
 
-Embeddings and summaries (section 5), free subjects, a graph, decay of old memories, login and access rights (`rag`, `support-agent`), a page in the browser, and "forget this one
-sentence" outside a subject: a `delete` by hand, with the same cascade.
+| Finding (R = review, A = attack) | Done | Section |
+|---|---|---|
+| R1 the rival, episode 3 | The reviewer's prompt with fields; a thing nobody told, 6 of 6 wordings | 1, 2, 11, 15 |
+| R2, A1a-1h overwritten periods | Only starts are stored. Run on Postgres | 6 |
+| R2, A1e, 1f, 1h "as known on" | Cut, with Nils and `why` | 20 |
+| A1i, 1j pending change, move with a key | Remark until a person strikes; the key takes the move's date | 6, 8 |
+| R3 wrong endings reach nobody | Desk list, whole undo, C5, exam column | 9, 12, 13 |
+| A-C losses in the copy step | A second question: 9 of 23 lost became 4. DIFFERENT for all: tried fresh, not taken | 8, 11 |
+| R4, A2a, 2b lists that change | Only facts propose staying; a hash, and what stays is named | 7 |
+| A2c, A9 another subject, another customer, other copies, a trifle, a refused late mail | README limits | 7, 19 |
+| R4, A3 the seal and its clock | A sentence number; a trigger; `kept` replaces `reread` | 6, 7, 15 |
+| A4 blocked queue | Sealed subjects left out; UNREADABLE | 6 |
+| A5, A6 late mail, year | Always a remark; the nearest year | 6, 8 |
+| A7 deadlock | One lock per customer, first | 6 |
+| A8 forged line, tokens | Refused characters, neutral splitter, no answer without a sentence, 180 bytes; the rest are limits | 6, 8, 9, 11 |
+| R5 mixed numbers, episode 1, `ask` | One run; a plainly wrong line; "no longer" on ended lines | 2, 11, 15 |
+| R6, R7, A9 `origin`, `ended_by`, empty periods | A right on `in_file`; the others no longer exist | 6 |
+| R8 grader; R9-R11 scope, size, a count | Fixed; staff and `readers` out; budget raised; recounted | 10, 11, 13 |
