@@ -87,12 +87,7 @@ class ComparisonController {
         Run run = runs.start();
         UncheckedSql.Reply reply = request.tables() == Tables.CLEAN ? uncheckedSql.overCleanTables(question, run)
                 : uncheckedSql.overRawTables(question, run);
-        return switch (reply) {
-            case UncheckedSql.Reply.Rows(String sql, Table table) -> new SqlView(run.id(), sql, table, null);
-            case UncheckedSql.Reply.No() -> new SqlView(run.id(), null, null, "the model said no");
-            case UncheckedSql.Reply.Asks() -> new SqlView(run.id(), null, null, "the model asked back");
-            case UncheckedSql.Reply.Failed(String problem) -> new SqlView(run.id(), null, null, problem);
-        };
+        return new SqlView(run.id(), reply.sql(), reply.table(), reply.problem());
     }
 
     /** A statement that a person wrote, as Piers: it stands where the model's SQL would. */

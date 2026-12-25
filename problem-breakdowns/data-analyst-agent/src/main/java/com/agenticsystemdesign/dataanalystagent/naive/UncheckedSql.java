@@ -7,6 +7,7 @@ import com.agenticsystemdesign.dataanalystagent.gate.Table;
 import com.agenticsystemdesign.dataanalystagent.gateway.Message;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelResponse.FinishReason;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelResponse;
+import com.agenticsystemdesign.dataanalystagent.naive.UncheckedSql.Reply.Said;
 import com.agenticsystemdesign.dataanalystagent.oneoff.QueryWriter;
 import com.agenticsystemdesign.dataanalystagent.oneoff.SqlPrompt;
 import com.agenticsystemdesign.dataanalystagent.run.Run;
@@ -20,15 +21,14 @@ public class UncheckedSql {
 
     private static final int ATTEMPTS = 3;
 
-    public sealed interface Reply {
+    /** @param problem why there is no table */
+    public record Reply(Said said, String sql, Table table, String problem) {
 
-        record Rows(String sql, Table table) implements Reply { }
+        public enum Said { ROWS, NO, ASKS, FAILED }
 
-        record No() implements Reply { }
-
-        record Asks() implements Reply { }
-
-        record Failed(String problem) implements Reply { }
+        static Reply without(Said said, String problem) {
+            return new Reply(said, null, null, problem);
+        }
     }
 
     private final SqlPrompt cleanTables;
@@ -58,23 +58,23 @@ public class UncheckedSql {
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             ModelResponse reply = writer.write(run, messages);
             if (reply.finishReason() == FinishReason.LENGTH) {
-                return new Reply.Failed("the query was too long");
+                return Reply.without(Said.FAILED, "the query was too long");
             }
             String sql = cleanTables.statement(reply.content());
             if (sql.startsWith("NO:")) {
-                return new Reply.No();
+                return Reply.without(Said.NO, "the model said no");
             }
             if (sql.startsWith("ASK:")) {
-                return new Reply.Asks();
+                return Reply.without(Said.ASKS, "the model asked back");
             }
             try {
-                return new Reply.Rows(sql, gate.compare(tables, sql));
+                return new Reply(Said.ROWS, sql, gate.compare(tables, sql), null);
             } catch (GateException e) {
                 problem = e.getMessage();
                 switch (e.kind()) {
                     case BUSY, AWAY -> throw e;
                     case TOO_SLOW -> {
-                        return new Reply.Failed(problem);
+                        return Reply.without(Said.FAILED, problem);
                     }
                     case REFUSED, TOO_BIG -> { }
                 }
@@ -82,6 +82,6 @@ public class UncheckedSql {
             messages.add(reply.toMessage());
             messages.add(cleanTables.repair("PostgreSQL refused it: " + problem));
         }
-        return new Reply.Failed(problem);
+        return Reply.without(Said.FAILED, problem);
     }
 }

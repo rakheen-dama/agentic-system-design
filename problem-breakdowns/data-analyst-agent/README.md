@@ -1,4 +1,4 @@
-# Data analyst agent: a number you can act on, or a question back
+# Data analyst agent: show what you understood before you show the number
 
 Saltmarsh Cinemas (invented) has eight small cinemas. Its staff ask in plain words: "What did we take last weekend, all cinemas
 together?" A model that writes SQL answers **£43,004.00**. The tills took **£23,771.80**.
@@ -8,37 +8,35 @@ an order with two tickets and two snacks makes four rows when both are joined to
 
 This module is a desk with two doors:
 
-- **Agreed figures.** Ten figures have a definition, an owner and a version. The model says only which one a question means. Code finds the
-  cinemas and dates, asks back when any word is left unexplained, and writes the SQL. Only this door can say `OFFICIAL`.
+- **Agreed figures.** Ten figures have a definition, an owner and a version. For each, the owner has agreed on a few whole sentences that ask for it.
+  The desk answers those at once. For anything else a model names the nearest figure, and the desk shows what it would add up, and which of your words it
+  leaves out. You pick, or you don't. Only this door can say `OFFICIAL`, and code writes its SQL.
 - **One-off queries.** For the rest the model writes SQL. Before it runs, code reads Postgres's own plan and refuses a sum that a join
   multiplies. The answer is always marked `NOT AN AGREED FIGURE`.
 
 Both run under the asking person's own database login, so what a query can see doesn't depend on what it says.
 
-> **Let the model say which number is meant. Let code work it out, and let it ask when a word is left over.**
+> **Let code work out the number. Let a person say that it is the number they meant.**
 
 ## What to expect from it
 
-It is safe, and it isn't smooth.
+The label vouches for the number. A person vouches for the question: the figure's owner in advance, or you, now.
 
 | | |
 |---|---|
 | **SQL that a model writes over good, clean tables** | A wrong number for **21 of 64** questions it hadn't seen, and nothing marks them |
-| **The desk, wrong and `OFFICIAL`** | **None** of 172 questions |
-| **The price: it asks back** | It read **45 of 92** clear questions at once. It asked about the other 47, or sent them to a one-off query |
-| **One click on its first suggestion** | The right answer for **24 of those 47**. For **12 of the 47 it is an agreed answer to another question** |
+| **The desk, without a click** | It answers only sentences that somebody agreed to: **11 of 92** clear questions that the sentences weren't written for, all right. Of 38 questions written to fool it, **none** got a figure this way (we knew those 38 when we wrote the sentences) |
+| **The price: a click** | For the rest it shows its reading first. For **61 of the 92** the first reading was the right one |
+| **What a click can't do** | For **32 of those 38** it offered a reading that wasn't the question, such as "takings, 1 to 13 April" for "What are our takings going to be this month?". Click it unread, and you have an official figure for something you didn't ask |
 
-That last line matters. "Kiosk money last week" gets the suggestion `1. Takings, without regard to 'kiosk'`. Click it, and you have an official
-figure for something you didn't ask. The words it leaves out stand in the suggestion, before the click, and again in the heading of the answer.
-Nothing else warns you.
+What it leaves out stands right under the figure's name, before the click, and again in the answer. Nothing makes you read it.
 
 - One-off answers need their mark: on harder questions this small model is wrong more often than right.
 - A manager sees no figure of the other region, with one exception: how many orders, tickets and snack lines it had in the whole period can be
   worked out from table sizes that every login can read.
-- The word lists are made by hand, belong to this business, and need an owner. A stronger model would ask less. It wouldn't make the guarantee.
 
-These counts are from tests during the build ([below](#what-we-measured)). **Still to come: the finished desk on 48 questions written by somebody who
-has seen neither prompts nor lists.**
+These counts are from tests during the build ([below](#what-we-measured)). **Still to come: the finished desk on 48 questions from somebody who has seen neither
+prompts nor sentences, and on 24 from somebody who has read the sentences and tries to fool them.**
 
 **Use this when** people act on the numbers, the same ten or twenty figures answer most questions, and somebody in the business can say what each
 one means.
@@ -47,18 +45,19 @@ one means.
 
 - everybody who asks can read SQL: give them clean tables and let them check the query;
 - no two people agree on what the figures mean: settle that first, since no agent can;
-- you need every question answered: about half of the clear ones come back as a question here.
+- you need an answer without anybody looking at it first: most questions need a click here;
+- the people who ask would click anything: then only the agreed sentences are worth having.
 
 ## Six episodes
 
 | Episode | The failure you see | What fixes it | Demo steps | Classes on screen | Take away |
 |---|---|---|---|---|---|
 | 1. **The confident wrong number** | £43,004.00 beside £23,771.80, and no error | A definition that code turns into SQL, each table summed on its own | `number why clean` | `RawSqlPrompt`, `catalogue.yaml`, `Compiler` | SQL that runs can still count things twice: add up each table before you combine them |
-| 2. **The right number for another question** | One closed cinema "took" what all eight did | Code reads names and dates, and asks when a word is unexplained | `dropped ask` | `FormReader`, `QuestionReader`, `WordRule`, `Reading` | Use every word of the question, or ask |
+| 2. **The right number for another question** | One closed cinema "took" what all eight did, and the form says nothing | The desk answers at once only sentences that the figure's owner agreed to. For the rest it shows the whole reading, and a person picks it before there is a number | `dropped ask` | `FormReader`, `Wordings`, `Offers`, `Reading` | Show what you understood before you show the number |
 | 3. **Right figures, wrong story** | Two days of a week told as a collapse | Code writes the answer from the saved result, and ranks only full periods | `prose` | `ProseWriter`, `AnswerText`, `Coverage` | If code already knows the answer, don't let a model retell it |
 | 4. **The question nobody planned for** | £24,862.50 of online takings, three times the real sum; then a wrong one that no check sees | Postgres's own plan shows the multiplied join before the query runs. For the rest there is the label | `oneoff stillwrong` | `OneOffSql`, `PlanCheck` | A check before the run catches one kind of wrong SQL; the label is for all the others |
 | 5. **Who may see what, when a model writes the SQL** | One `SELECT` switches the region | A login per access level, one read-only statement at a time, and a clock outside the session | `access switch attack` | `V3__access_and_gate.sql`, `Gate` | Put the limit where the SQL can't reach it: in the login, not in the session |
-| 6. **Is it any good?** | 15 wrong numbers of 36 that look like the right ones | Wrong numbers are counted apart from questions and noes | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
+| 6. **Is it any good?** | 15 wrong numbers of 36 that look like the right ones | Wrong numbers are counted apart from questions and noes, and once more for somebody who clicks without reading | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
 
 Each episode stands alone after `up`.
 
@@ -97,18 +96,19 @@ problem-breakdowns/data-analyst-agent/demo.sh down                  # stop the a
 | `number` | Last weekend's takings: the tills added up one table at a time, SQL that the model wrote, and the desk |
 | `why` | One order with two tickets and two snacks, before and after the join. No model |
 | `clean` | The strongest simple version: tables where each order has one row with its takings. Three wordings of one question |
-| `dropped` | "What did Lantern Quay take in March?", read by a model into a form, and by the desk |
-| `ask` | Two questions with a word that no agreed figure covers, and what a click on the first suggestion gives |
-| `prose` | Three finished tables, and what a model tells about them |
+| `dropped` | "How much did Lantern Quay make in March?", read by a model into a form, and by the desk |
+| `ask` | Three questions that no owner agreed to: one where nobody should click, one for a query, one that a click settles |
+| `prose` | Two finished tables, and what a model tells about them |
 | `oneoff` | Online takings: unchecked, then at the desk, where the first query is refused and mended |
 | `stillwrong` | Three wordings of a harder question. The truth stands beside each answer |
 | `access` | One question from head office, the Coast's manager and Inland's |
 | `switch` | A `SELECT` that says it comes from Inland, under a shared login and under a login of one's own. No model |
 | `attack` | Eight statements that are refused, and two that never end. No model |
-| `exam` | 36 questions for SQL over clean tables and for the desk, about 4 minutes |
+| `exam` | 36 questions for SQL over clean tables and for the desk, about 4 minutes. The desk is graded twice: its offers read perfectly, and the first one clicked unread |
 
 The small model isn't deterministic, so every step prints what came out and, where there is one right number, the verdict. The truth comes
-straight from the tills' tables, past the app. [`demo.http`](demo.http) has the requests one by one.
+straight from the tills' tables, past the app. [`demo.http`](demo.http) has the requests one by one. After an update of the code, start with fresh tables:
+`docker compose -f problem-breakdowns/data-analyst-agent/compose.yaml down -v`.
 
 **With Claude writing the queries** (real money, a few cents): `ONE_OFF_MODEL=haiku ANTHROPIC_API_KEY=... demo.sh up oneoff`. It changes who writes one-off
 SQL, for the desk and for its rivals. The question, the table definitions and Postgres's error texts leave your laptop then; rows don't.
@@ -117,32 +117,56 @@ SQL, for the desk and for its rivals. The question, the table definitions and Po
 
 ```mermaid
 flowchart TD
-  P[Person and question] --> R[Question reader<br/>names, dates, grouping: code<br/>which figure: model]
-  C[(Catalogue<br/>ten figures with versions,<br/>and their words)] --> R & K
-  R -->|every word explained| K[Compiler<br/>each table summed on its own]
-  R -->|a word is left over,<br/>two figures, no dates| A[Asks, with options]
+  P[Person and question] --> R[Question reader, code:<br/>names, dates, grouping]
   R -->|a cinema this person can't see,<br/>dates without data| N[No]
-  R -->|no figure fits| F
-  A -->|a person picks| K & F[One-off query<br/>model writes, at most 3 attempts]
+  R --> W{An agreed sentence,<br/>word for word?}
+  C[(Catalogue<br/>ten figures with versions,<br/>and their sentences)] --> W & K
+  W -->|yes: the owner agreed| K[Compiler<br/>each table summed on its own]
+  W -->|no| M[Model names<br/>the nearest figure]
+  M --> A[(Offers, saved, then shown:<br/>figure, places, days,<br/>and what is left out)]
+  A -->|a person picks one| K
+  M -->|no figure fits| F
+  A -->|none of these| F[One-off query<br/>model writes, at most 3 attempts]
   F --> J{Plan check<br/>multiplied sum?} -->|refused, with the reason| F
   K & J --> G[Gate: the person's own login,<br/>one read-only statement, 5 seconds]
-  G --> S[(Saved result<br/>rows, SQL, login, version)]
+  G --> S[(Saved result<br/>rows, SQL, login, version,<br/>who agreed)]
   S --> T[Answer, written by code]
 ```
 
-### Reading a question
+### Who says that a question asks for this figure?
 
-Code takes out films, the grouping ("per cinema", "weekly"), cinemas and regions, and dates. What remains are words. If a figure's own name is among
-them ("takings"), the model isn't asked. Otherwise it picks from the ten. Then **every remaining word has to be explained**: it is one of that figure's own
-words, or on a short list of words that change nothing ("please", "how", "our").
+**Its owner, in advance.** [`catalogue.yaml`](src/main/resources/catalogue.yaml) has 29 sentences like `how much did {place} take [{split}] {when}`. Code takes the names, the grouping ("per cinema") and
+the dates out of a question. If the rest is one of these sentences, word for word, there is nothing to ask. No model is involved. "What are our takings going to be" is *similar* to "What were our takings", and
+means something else, so similar isn't enough.
 
-Any other word makes the desk ask, whatever it is. There is no list of dangerous words, because it would never be complete. "How were the matinees at Old
-Granary?" asks because nobody thought of "matinees", and that is the point.
+**You, now.** Otherwise a model names the nearest of the ten figures, and the desk shows this:
 
-Words earn their place on the list of harmless ones. "From" was on it until "takings from 2 March" came out as the takings of that one day. It took 49 of 138
-words with it: "every" (one of our cinemas), "just" (tickets), "group" (tickets).
+```text
+You asked: What are our takings going to be this month?
+Nobody has agreed on an answer to that sentence. The nearest I have may be another question:
+  1. Takings
+     LEAVES OUT   "are", "going to be"
+     Adds up      all the money that came in: tickets, snacks and booking fees, less refunds
+     For          all 8 cinemas, 1 to 13 April 2026 (the data ends there)
+  2. None of these: a query written for this question. It won't be an agreed figure
+```
 
-A cinema that the person can't see is declined by name, before either door. £0.00 would look like an answer.
+An offer is a row in the database, written before it is shown, and the app has no right to change it. Your click names that row. So you agree to exactly these days, cinemas and this version of the figure: neither
+tomorrow's "yesterday" nor a changed parser moves it. If you see other cinemas by then, or the figure has a new version, you are asked to ask again. A question has one choice.
+
+The answer keeps your question and what was left out, for whoever gets it from you:
+
+```text
+OFFICIAL   Tickets sold, all 8 cinemas, 1 to 31 March 2026
+             20,019
+Asked      "How many student tickets did we sell in March?"
+Picked     by Edda, who saw that this leaves out "student" and "sell"
+```
+
+We tried a rule first: every word had to be on a list, or the desk asked. It read four times as many questions at once, and gave 20 of 38 trick questions a wrong official figure, because "going", "to" and "be" are harmless one by
+one. Code can't tell that a question was understood. It can only tell what it would add up.
+
+**Dates that people use differently are no dates:** "the past month", "the week of 18 March" (a Wednesday). Their words stay, and somebody has to look. A cinema that the person can't see is declined by name, before either door: £0.00 would look like an answer.
 
 ### Writing the SQL of an agreed figure
 
@@ -155,7 +179,8 @@ Postgres from all rows, so an average of averages can't happen.
 ### Checking a query that a model wrote
 
 `EXPLAIN` tells which tables are joined below a sum, without running anything. Foreign keys tell which of them has several rows per row of another. So
-the check knows whose columns may be added up. A refusal goes back to the model in words it can act on, twice at most.
+the check knows whose columns may be added up. A refusal goes back to the model in words it can act on, twice at most. A plan with a step that the check can't follow,
+such as a recursive query, is refused too.
 
 The plan is asked for without costs or row estimates, by a login of its own. They would count rows that the person may not see.
 
@@ -163,26 +188,26 @@ The plan is asked for without costs or row estimates, by a login of its own. The
 
 | Guarantee | What makes it hold | Test |
 |---|---|---|
-| **`OFFICIAL` means the agreed definition** | The label comes from the type of the query. Only the compiler makes an `OfficialQuery`, and only from a `Reading`; only the gate makes a `Ran`, which holds query, login and rows together; only a `Ran` can be saved. In the database it is a generated column over a foreign key | `onlyTheCompilerWritesAnOfficialFigure`, `readingsOfficialQueriesAndResultsHaveNoOtherWayIn` |
+| **`OFFICIAL` means the agreed definition** | The label comes from the type of the query. Only the compiler makes an `OfficialQuery`, and only from a `Reading`; only the gate makes a `Ran`, which holds query, login and rows together; only a `Ran` can be saved | `onlyTheCompilerWritesAnOfficialFigure`, `readingsOfficialQueriesAndResultsHaveNoOtherWayIn` |
+| **An official figure is for a reading that a person agreed to** | A `Reading` is made only from an agreed sentence, or from the offer that the asker picked. The offer is saved before it is shown, and can't be changed. In the database an official row refers to one of the two. *That the person read it, nobody can guarantee* | `anOfficialFigureNeedsSomebodyWhoAgreed`, `theDatabaseRefusesAnOfficialRowThatNobodyAgreedTo` |
 | **A version never changes its meaning** | Each version's definition is kept. Another one under an old version stops the start | `aVersionKeepsItsDefinitionForGood` |
-| **No word is dropped in silence** | A `Reading` exists only when every word is explained, or a person clicked it away. The words clicked away stand in the option and in the heading | `aQuestionWithAnUnexplainedWordIsAsked` |
-| **Every number in an answer is in the saved result** | Code writes the text. No model reads the rows, and its reasons for a "no" are dropped | `theAnswerHoldsOnlyWhatTheResultSays` |
+| **Every amount in an answer is in the saved result** | Code writes the text. No model reads the rows, and its reasons for a "no" are dropped | `theAnswerHoldsOnlyWhatTheResultSays` |
 | **Nobody sees another region's figures** (but for the exception above) | The connection logs in as the access level. Row policies ask which cinemas `session_user` may see, and no statement can change that | `whatYouSeeDependsOnWhoLogsInNotOnTheSql`, `everyWayOutIsRefusedToEveryLogin` |
 | **A question can't change data or have other effects** | The logins may read and nothing else, and may call no function that Postgres marks as having effects, except one that the demo needs | `aQuestionCannotWriteAndIsAnsweredInTime`, `noQuestionMayCallAFunctionWithEffectsOrReadACounter` |
 | **One statement per call** | The SQL travels as a value, and a cursor opens it. A cursor takes one query that returns rows | the same |
 | **The person hears back in time** | After 5 seconds the app drops its side of the connection, for planning as for running. No setting in the session matters | the same |
-| **An outage is never graded** | No model, no database or a limit ends the exam, and nothing is counted | `whateverKeepsAnAnswerFromBeingHeardEndsTheExamAndCountsAsNothing` |
+| **An outage is never graded** | No model, no database, a limit or a mistake of ours ends the exam, and nothing is counted | `whateverKeepsAnAnswerFromBeingHeardEndsTheExamAndCountsAsNothing` |
 
-Why a login, and not a setting? Many apps share one login and tell Postgres who is asking: `SET desk.region = 'Coast'`. The step `switch` shows one `SELECT` that
-sets it to `Inland` and reads on. We leave that function callable on purpose: under one's own login it changes nothing.
+Why a login, and not a setting that tells Postgres who is asking? The step `switch` shows one `SELECT` that changes the setting and reads on. We leave that function callable on purpose: under one's own login it changes nothing.
 
 ## What it can't see
 
-**The reader**
+**The two who agree**
 
-- A figure that fits every word and still isn't what was meant. So the reading is the first line of every answer: figure, cinemas, dates.
-- Slang and typing errors. It asks.
-- What you really wanted, once you have clicked a word away.
+- **Somebody clicks without reading.** The label is right, the question isn't. The reading stood above the click and heads the answer. Nothing stops them.
+- **A sentence means something else to somebody.** "How many orders did we have" are the orders that customers paid, not those that we placed. The answer says who agreed to it; the owner can take the sentence out.
+- **The parser reads a date or a name wrongly** in an agreed sentence. The heading shows the days as days.
+- "Tickets for Saturday" and "tickets sold on Saturday" are one sentence here, because nobody in this data buys ahead.
 
 **The plan check**
 
@@ -203,24 +228,21 @@ sets it to `Inland` and reads on. We leave that function callable on purpose: un
 
 ## Questions
 
-- **Is the model still needed, when words decide so much?** Yes. In our tests it picked the right figure for 79 of 92 clear questions, it tells "how many
-  tickets" from "how much on tickets", and it knows when no figure fits. The one-off door is all model.
+- **Is the model still needed, when only sentences count?** Yes. For 61 of 92 clear questions its first offer was the right one, and it knows when no figure fits. The one-off door is all model.
+- **Why not match sentences by meaning, as products do?** [Snowflake](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst/verified-query-repository) and
+  [Power BI](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-prepare-data-ai-verified-answers) use an approved answer for a *similar* question too. Similarity is a guess with a check mark on it.
+- **Doesn't everybody click the first offer?** Some will. The exam counts them: its last row is somebody who never reads.
 - **Why not let it fill in the whole form?** It dropped the cinema in 5 of 6 questions that named one. Step `dropped`.
-- **Why not ask it whether a question is unclear?** It named one figure with confidence, 3 times out of 3.
 - **Why not have it write the answer with placeholders for the numbers?** It wrote digits of its own in 9 of 10 tries. Given the numbers, it copied them well and then
   explained them wrongly in 6 of 8.
-- **Isn't `UNION ALL` instead of a join something a prompt can ask for?** We tried: wrong in 2 of 8 wordings instead of 8, but 5 of 8 ended in SQL errors.
-- **Why did you write the attacks yourselves?** Our 4B model didn't, when asked. But whoever phrases the question steers the SQL, and models get better. A guarantee
-  can't rest on a model being unable.
-- **Why no conversation?** "And in February?" would need the words of the question before it, with the same rule. We left it out.
 
 ## What we measured
 
 2026-12-25, `qwen3.5:4b` on Ollama 0.40.22, temperature 0, thinking off, Postgres 18.7, Apple M1 Pro with 32 GB. The local model costs nothing; dollars are what the tokens
 would cost at Claude Haiku 5.5's price.
 
-**The finished desk on unseen questions:** *still to come (48 questions, run once): SQL over the tills' tables, SQL over clean tables, the desk; how often it asked back;
-what the first option gave; calls, times and cost.*
+**The finished desk on unseen questions:** *still to come: 48 questions for SQL over the tills' tables, SQL over clean tables and the desk, and 24 written to fool the desk; how often it answered at once, which offer was
+right, calls, times and cost.*
 
 **With Claude Haiku 5.5 writing the queries:** *still to come.*
 
@@ -233,20 +255,18 @@ what the first option gave; calls, times and cost.*
 | Ferry Road's Saturday over clean tables, 6 wordings | 4 wrong, £6,325.60 each |
 | 64 unseen questions, 40 of them clear: SQL over the tills' tables | 26 wrong numbers |
 | ... SQL over clean tables | 21 wrong numbers |
-| 172 questions, 92 of them clear: the desk's reader | 45 read at once, all right; 47 asked back or sent to a one-off query; none of the 72 where a figure would be wrong got one |
+| 92 clear questions at the desk | 11 answered at once, 61 with the first offer right; 11 with a wrong reading offered, 9 without an agreed offer |
+| 72 others (one-off, unclear, not in the data) | None answered at once; 38 were offered a reading that isn't the answer |
+| 38 questions written to fool the desk | None answered at once; a wrong reading offered for 32 |
+| One word more at every place of 12 agreed questions, 46,777 questions | Still answered at once only with a name, a day or a grouping more, which the heading shows, or with a word that changes nothing ("please", "at") |
 | Online takings, 8 wordings, one-off queries | 3 right without the plan check, 8 with it |
 | Ten harder questions, one-off queries with the check | 3 right, 5 wrong, 2 given up |
 
-The word lists had seen three of the four sets of questions by the time of that count.
+The reader's counts are from a script that runs the module's own code on the model's saved answers. A list of the right numbers without their total counts as wrong when a total was asked for.
 
-**The 36 questions of the `exam` step**, which prompts and lists were written with, so they flatter the desk:
+**The 36 questions of the `exam` step**, which prompts and sentences were written with, so they flatter the desk:
 
-| | Right | Asked or said no, rightly | Needlessly | No number | **Wrong, marked** | **Wrong, unmarked** |
-|---|---|---|---|---|---|---|
-| SQL over the clean tables | 16 | 2 | 1 | 2 | 0 | **15** |
-| The desk | 22 | 6 | 1 | 3 | **4** | 0 |
-
-The whole demo took 118 model calls and $0.0063. Picking a figure took 1.2 s, each attempt at a query 2.8 s (medians).
+@@EXAM@@
 
 ## Laptop vs production
 
@@ -255,10 +275,10 @@ The whole demo took 118 model calls and $0.0063. Picking a figure took 1.2 s, ea
 | Sign-in | None: the request says who asks, and `GET /results/{id}` answers anybody | Your identity provider; its groups decide the login |
 | Database | One Postgres for the figures, our own records and the tills | A read replica with nothing else on it, which can be restarted when a query won't end |
 | Definitions | A YAML file with ten figures | A semantic layer ([dbt's](https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl), for example) in version control, with reviews |
-| Word lists | About 200 words by hand, from our own test questions | The same, owned by whoever owns the figures, and grown from the questions that came back |
+| Agreed sentences | 29, written from our own test questions | Owned by whoever owns the figure, and grown from the offers that people pick most, which is one query over `desk.offers` |
 | Clean tables | Built once by a migration | Built after every load, with tests |
 | Runs and traces | In memory, the last 200 | Stored, with an alert on refused queries |
-| Model | A small local one | A stronger one asks less and writes better SQL. The label stays |
+| Model | A small local one | A stronger one names the right figure more often and writes better SQL. The label and the click stay |
 
 ## Reading map
 
@@ -266,14 +286,15 @@ The lesson, in the order of a question:
 
 | Where | What to look for |
 |---|---|
-| [`catalogue.yaml`](src/main/resources/catalogue.yaml) | What a figure is: parts, owner, version, words |
-| [`QuestionReader`](src/main/java/com/agenticsystemdesign/dataanalystagent/read/QuestionReader.java) | `check`: the rules, in order. Whatever gets past them has no word that nobody answers for |
-| [`WordRule`](src/main/java/com/agenticsystemdesign/dataanalystagent/read/WordRule.java), [`Reading`](src/main/java/com/agenticsystemdesign/dataanalystagent/read/Reading.java) | One rule for every word; and a type with one way in |
+| [`catalogue.yaml`](src/main/resources/catalogue.yaml) | What a figure is: parts, owner, version, and the sentences that ask for it |
+| [`QuestionReader`](src/main/java/com/agenticsystemdesign/dataanalystagent/read/QuestionReader.java) | `understand`: a no, an agreed sentence, or the nearest figures |
+| [`Wordings`](src/main/java/com/agenticsystemdesign/dataanalystagent/read/Wordings.java), [`Offers`](src/main/java/com/agenticsystemdesign/dataanalystagent/read/Offers.java) | `match`: word for word, or not at all. `claim`: one click, one row, checked once more |
+| [`Reading`](src/main/java/com/agenticsystemdesign/dataanalystagent/read/Reading.java) | Two ways to make one, and no third |
 | [`Compiler`](src/main/java/com/agenticsystemdesign/dataanalystagent/compile/Compiler.java) | `UNION ALL`, and the total in the last row |
 | [`OneOffSql`](src/main/java/com/agenticsystemdesign/dataanalystagent/oneoff/OneOffSql.java), [`PlanCheck`](src/main/java/com/agenticsystemdesign/dataanalystagent/oneoff/PlanCheck.java) | Plan first, run after; and how a plan shows a multiplied sum |
 | [`V3__access_and_gate.sql`](src/main/resources/db/migration/V3__access_and_gate.sql), [`Gate`](src/main/java/com/agenticsystemdesign/dataanalystagent/gate/Gate.java) | Logins, policies, the function that opens one query; and the way through it |
 | [`AnswerText`](src/main/java/com/agenticsystemdesign/dataanalystagent/answer/AnswerText.java), [`Coverage`](src/main/java/com/agenticsystemdesign/dataanalystagent/answer/Coverage.java) | Every word of an answer; and which lines may be ranked |
-| [`Grader`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/Grader.java), [`ExamReport`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/ExamReport.java) | Six grades, and a wrong number that is marked apart from one that isn't |
+| [`Grader`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/Grader.java), [`ExamReport`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/ExamReport.java) | A wrong number apart from "I don't know", and the grade of somebody who doesn't read |
 | [`RawSqlPrompt`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/RawSqlPrompt.java), [`FormReader`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/FormReader.java), [`ProseWriter`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/ProseWriter.java) | The versions without the fix, as strong as we could make them |
 
 [`Desk`](src/main/java/com/agenticsystemdesign/dataanalystagent/desk/Desk.java) wires them together. Plumbing: `gateway/` and `run/` (model calls and their limits), `web/`, and the rest of `gate/` (logins, clock, size limit).
@@ -289,14 +310,14 @@ The lesson, in this order:
 
 1. `sqlThatRunsCanStillCountEveryTicketTwice` ([`DataAnalystTest`](src/test/java/com/agenticsystemdesign/dataanalystagent/DataAnalystTest.java))
 2. `everyAgreedFigureEqualsWhatTheTillsAddUpTo` (`AgreedFiguresTest`), `onlyTheCompilerWritesAnOfficialFigure`
-3. `aQuestionWithAnUnexplainedWordIsAsked`
+3. `anOfficialFigureNeedsSomebodyWhoAgreed`
 4. `theAnswerHoldsOnlyWhatTheResultSays`
 5. `aSumThatAJoinMultipliesIsRefusedBeforeItRuns` (`OneOffSqlTest`), `aOneOffQueryIsRefusedMendedAndMarked`
 6. `whatYouSeeDependsOnWhoLogsInNotOnTheSql` (`GateTest`), `aManagerSeesTheirOwnCinemasAndIsToldWhichTheyAre`
 7. `aQuestionCannotWriteAndIsAnsweredInTime` (`GateTest`)
 8. `aWrongNumberCountsApartFromAQuestion` (`GraderTest`)
 
-`src/hardeningTest` has the edges: about 60 wordings, the list of attacks for each login, limits, broken replies, who may call. The live test fails when there is nothing to report.
+`src/hardeningTest` has the edges: every agreed sentence, some 60 questions that must never be answered at once, clicks that come twice or too late, the list of attacks for each login, limits, broken replies, who may call. The live test fails when there is nothing to report.
 
 ## Further reading
 
@@ -304,5 +325,5 @@ The lesson, in this order:
 - dbt, [Joins in MetricFlow](https://docs.getdbt.com/docs/build/join-logic): fan-out and chasm joins, and a compiler that refuses them.
 - Postgres: [row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [`SET ROLE`](https://www.postgresql.org/docs/18/sql-set-role.html) (which anybody can reset), [cursors in PL/pgSQL](https://www.postgresql.org/docs/18/plpgsql-cursors.html), [function volatility](https://www.postgresql.org/docs/18/xfunc-volatility.html).
 - In this repository: [`evals`](../../core-concepts/evals) (how sure can you be with 48 questions?), [`rag`](../../core-concepts/rag) (search SQL that our own code writes),
-  [`personal-assistant`](../personal-assistant) (a database per user), [`guardrails`](../../agentic-patterns/guardrails) (layers of defence),
-  [`support-agent`](../support-agent) (a service that owns a decision about money).
+  [`personal-assistant`](../personal-assistant) (a database per user, approval cards), [`guardrails`](../../agentic-patterns/guardrails),
+  [`support-agent`](../support-agent).

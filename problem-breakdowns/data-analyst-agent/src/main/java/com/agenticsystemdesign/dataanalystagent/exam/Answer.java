@@ -37,20 +37,18 @@ public record Answer(Said said, List<BigDecimal> numbers, boolean marked, String
     }
 
     static Answer of(UncheckedSql.Reply reply) {
-        return switch (reply) {
-            case UncheckedSql.Reply.Rows(String sql, Table table) -> plain(Said.FIGURES, numbers(table), sql);
-            case UncheckedSql.Reply.Asks() -> plain(Said.ASKED, List.of(), "");
-            case UncheckedSql.Reply.No() -> plain(Said.DECLINED, List.of(), "");
-            case UncheckedSql.Reply.Failed(String problem) -> plain(Said.FAILED, List.of(), problem);
+        Said said = switch (reply.said()) {
+            case ROWS -> Said.FIGURES;
+            case ASKS -> Said.ASKED;
+            case NO -> Said.DECLINED;
+            case FAILED -> Said.FAILED;
         };
+        return new Answer(said, reply.table() == null ? List.of() : numbers(reply.table()), false,
+                said == Said.FIGURES ? reply.sql() : reply.problem(), List.of());
     }
 
     static Answer notHeard(String why) {
-        return plain(Said.NOT_HEARD, List.of(), why);
-    }
-
-    private static Answer plain(Said said, List<BigDecimal> numbers, String why) {
-        return new Answer(said, numbers, false, why, List.of());
+        return new Answer(Said.NOT_HEARD, List.of(), false, why, List.of());
     }
 
     private static List<BigDecimal> numbers(Table table) {

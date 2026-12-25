@@ -1,29 +1,23 @@
 ### The demo's requests one by one (IntelliJ or VS Code REST client). `demo.sh up` starts the app; demo.sh tells the story.
 @host = http://127.0.0.1:8121
 
-### An agreed figure. People: Edda (all eight cinemas), Piers (Coast), Nell (Inland)
+### An agreed sentence, answered at once. People: Edda (all eight cinemas), Piers (Coast), Nell (Inland)
 POST {{host}}/questions
 Content-Type: application/json
 
 {"person": "Edda", "question": "What did we take last weekend, all cinemas together?"}
 
-### A word that no figure covers: the desk asks back
+### Not an agreed sentence: the desk shows what it would add up, and offers
 POST {{host}}/questions
 Content-Type: application/json
 
 {"person": "Edda", "question": "How many student tickets did we sell in March?"}
 
-### Pick an option: copy the id from the answer above
+### Pick an offer: copy the question's id, and the offer's
 POST {{host}}/questions/copy-the-id-here/choice
 Content-Type: application/json
 
-{"option": 1}
-
-### If only the dates were missing ("needsDates": true)
-POST {{host}}/questions/copy-the-id-here/choice
-Content-Type: application/json
-
-{"dates": "last week"}
+{"offer": "copy-the-offer-id-here"}
 
 ### A result as it was saved: rows, SQL, login, and the version of its figure
 GET {{host}}/results/copy-the-result-id-here
@@ -44,7 +38,7 @@ Content-Type: application/json
 POST {{host}}/comparisons/form
 Content-Type: application/json
 
-{"question": "What did Lantern Quay take in March?"}
+{"question": "How much did Lantern Quay make in March?"}
 
 ### A model tells what a finished table says
 POST {{host}}/comparisons/prose

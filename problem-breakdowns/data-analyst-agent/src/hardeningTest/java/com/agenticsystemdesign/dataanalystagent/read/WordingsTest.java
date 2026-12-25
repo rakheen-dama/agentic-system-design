@@ -96,6 +96,8 @@ class WordingsTest {
         "How many orders did we have for Otters! last week?", "Takings by film last week",
         "How much did Otters! make at the box office by cinema last week?",
         "What did we take last weekend at Tidewell, all cinemas together?",
+        // and one that the sentence needs
+        "How much did take last week?", "How many tickets did sell last week?",
         "Takings at Ferry Road and Tidewell last week", "Takings by cinema by week in March"})
     void whatIsNotAnAgreedSentenceIsNeverAnsweredAtOnce(String question) {
         model.enqueueReply("{\"figures\": [\"takings\"]}");

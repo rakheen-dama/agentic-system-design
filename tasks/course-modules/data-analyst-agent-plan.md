@@ -1498,3 +1498,19 @@ If `fool.yaml` finds a sentence, or a phrase for dates, with a second meaning, i
 M1 to M4 are in the text above, where they belong. Of the 12 notes: 1 (episode 2's question), 2 and 3 (episode 6, the names of the rows, how many needed a click), 4 (README beside "none"), 5 (`fool.yaml`), 6 ("the data ends there" in the heading), 8 ("last Monday" is offered), 11 (a tie is left out) and 12 (`sql(Meaning)` has its
 callers named in H1, and never reaches `Gate.run`) are in. 7: "tickets for Saturday" and "on Saturday" are one sentence, and the README says so. 9: refunds say in their meaning on which day they count; the text stands beside `says`, so that the picker's probed prompt stays as it was. 10: the four tests, each with its broken version:
 a slot that a sentence doesn't have, somebody who sees more now, an offer without its left-out words, and the dates of M1, never at once.
+
+### 24.10 Deviations while building section 24
+
+| Changed or decided | Why |
+|---|---|
+| `Offers.claim` returns the `Outcome`, so `Reading.of(Claimed)` has its one caller there, and `Reading.of(Match)` in `QuestionReader` | One type less, the same two doors. H1 checks both |
+| An offer that isn't this question's own, or a second choice, is an exception (`AlreadyChosen`, 409) | `giveBack` must never run after somebody else's click |
+| `Results` is one class again (`save`, `find`); the interface had one implementation | H1 asks that whatever gives a `SavedResult` takes a `Ran` |
+| `Wording` is a bean: it knows the last day of the data | "(the data ends there)" in offer and heading |
+| A reply that broke off (`BROKEN_OFF`: a limit, or an exception that nobody expected) replaces `OUT_OF_BUDGET` | Finding 1 of the security review. The person reads that it wasn't the question, the choice is given back, and the exam counts nothing |
+| The plan check refuses every step that isn't on its list of 31 kinds | Safer than a guard against cycles alone: a new kind in a new Postgres is refused in words, not followed |
+| V2 stores the rows with `CLUSTER` instead of `ORDER BY` | **The storage order did have gaps:** Postgres fills free space on earlier pages while it inserts, so `ticket_facts` lay in 39 pieces instead of 8. The new test showed it |
+| The parser: "in March 25" is no day (it may be the year); "per open day by cinema" is one grouping | Found by the reviewer's questions, and by a test that asks every sentence with every slot |
+| Thinking, the model's own time and tool calls are gone from the gateway | No request uses them |
+| `prose` shows two tables, `attack` shows the session that is still busy | The desk review |
+| **`read` is 920 lines, not 755,** and the module about 5,080, not 4,850 | The estimate left out saving and claiming an offer (118 lines), the runs of words, and the rules for unclear dates. Everything on the list of cuts is cut |

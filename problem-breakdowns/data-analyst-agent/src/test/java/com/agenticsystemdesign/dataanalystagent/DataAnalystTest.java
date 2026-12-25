@@ -234,7 +234,7 @@ class DataAnalystTest extends WithDatabase {
     }
 
     private static String only(UncheckedSql.Reply reply) {
-        return ((UncheckedSql.Reply.Rows) reply).table().rows().getFirst().getFirst().toString();
+        return reply.table().rows().getFirst().getFirst().toString();
     }
 
     private static BigDecimal sum(String sql) {

@@ -56,8 +56,9 @@ desk() { # person question: what the desk says
   save /questions "$(json person "$1" question "$2")" "$DEMO/desk.json"
 }
 
-click() { # number: an option of the desk's last question
-  save "/questions/$(jq -r .id "$DEMO/desk.json")/choice" "{\"option\": $1}" "$DEMO/desk.json"
+click() { # number, or "last": an offer of the desk's last question. The request names its id: that is what was shown
+  local offer; offer=$(jq -r --arg n "$1" '.offers[if $n == "last" then -1 else ($n | tonumber) - 1 end].id' "$DEMO/desk.json")
+  save "/questions/$(jq -r .id "$DEMO/desk.json")/choice" "{\"offer\": \"$offer\"}" "$DEMO/desk.json"
 }
 
 said() { jq -r '.text | rtrimstr("\n")' "$DEMO/desk.json"; }
@@ -66,8 +67,8 @@ unchecked() { # question RAW|CLEAN
   save /comparisons/sql "$(json question "$1" tables "$2")" "$DEMO/sql.json"
 }
 
-value() { # file, path of a table: its number, if it has one row; else its rows
-  jq -r "$2"' | if . == null then "no number"
+value() { # file, path of a table: its number, if it has one row; else its rows, if there is a number in them
+  jq -r "$2"' | if . == null or ([.rows[][] | numbers] | length) == 0 then "no answer"
     elif (.rows | length) == 1 and (.rows[0][-1] | type) == "number" then .rows[0][-1]
     else (.rows[:8] | map(map(tostring) | join(" ")) | join(", ")) end' "$1"
 }
@@ -80,10 +81,15 @@ is_right() { # value truth: to 5 pence
   [[ $1 =~ ^-?[0-9.]+$ ]] && jq -en --argjson a "$1" --argjson b "$2" '($a - $b) | fabs < 0.051' >/dev/null
 }
 
-compare() { # name value truth: one line, with a verdict
-  local verdict=WRONG
-  if is_right "$2" "$3"; then verdict=right; fi
-  printf '   %-48s %14s   %s\n' "$1" "$(money "$2")" "$verdict"
+compare() { # name value truth [count]: one line, with a verdict. No answer isn't a wrong one
+  local verdict=WRONG shown; shown=$(money "$2")
+  if [[ ${4:-} == count ]]; then shown=$2; fi
+  if is_right "$2" "$3"; then verdict=right; elif [[ $2 == "no answer" ]]; then verdict=; fi
+  printf '   %-48s %14s   %s\n' "$1" "$shown" "$verdict"
+}
+
+is_wrong() { # value truth: a number, and not the right one
+  [[ $1 != "no answer" ]] && ! is_right "$1" "$2"
 }
 
 stop_app() { # the app that an earlier `up` of this worktree started, and no other
@@ -136,6 +142,12 @@ step_up() { # always builds and starts the code in this worktree: numbers from a
   note "Saltmarsh Cinemas: eight cinemas, 2 January to 13 April 2026. Today is Tuesday 14 April."
 }
 
+takings() { # condition on an order o: tickets, snacks and fee less refunds, each added up by itself for every order
+  db "SELECT sum(o.booking_fee + (SELECT sum(price) FROM tickets WHERE order_id = o.id)
+      + (SELECT coalesce(sum(amount), 0) FROM snacks WHERE order_id = o.id)
+      - (SELECT coalesce(sum(amount), 0) FROM refunds WHERE order_id = o.id)) FROM orders o WHERE $1"
+}
+
 step_number() {
   local question="What did we take last weekend, all cinemas together?" tickets snacks fees refunds truth got
   say "number: a model that writes SQL, the tills, and the desk"
@@ -153,9 +165,9 @@ step_number() {
   unchecked "$question" RAW
   got=$(value "$DEMO/sql.json" .table)
   compare "SQL that a model wrote" "$got" "$truth"
-  is_right "$got" "$truth" || note "No error, no warning. It looks like any other number."
+  if is_wrong "$got" "$truth"; then note "No error, no warning. It looks like any other number."; fi
   echo
-  note "The desk. The model only says which figure is meant; code writes the SQL:"
+  note "The desk. The question is a sentence that Finance has agreed on, and code writes the SQL:"
   desk Edda "$question"
   said
 }
@@ -177,9 +189,9 @@ step_why() {
 }
 
 step_clean() {
-  local truth wrong=0 got question
+  local truth wrong=0 joined=0 got question
   say "clean: the same model over clean tables, where each order has one row with its takings"
-  truth=$(db "SELECT takings FROM (SELECT sum(takings) AS takings FROM mart.order_facts WHERE cinema = 'Ferry Road' AND business_day = '2026-04-11') x")
+  truth=$(takings "cinema_id = 2 AND (o.paid_at - interval '6 hours')::date = '2026-04-11'")
   note "Ferry Road took $(pounds "$truth") on Saturday. Three ways to ask for that:"
   for question in "How much did Ferry Road take on Saturday?" "What were the takings at Ferry Road on Saturday 11 April?" \
     "What did Ferry Road take on Saturday?"; do
@@ -187,16 +199,20 @@ step_clean() {
     unchecked "$question" CLEAN
     got=$(value "$DEMO/sql.json" .table)
     compare "SQL that a model wrote" "$got" "$truth"
-    is_right "$got" "$truth" || wrong=$((wrong + 1))
+    if is_wrong "$got" "$truth"; then
+      wrong=$((wrong + 1))
+      if jq -e '.sql | test("join\\s+ticket_facts"; "i")' "$DEMO/sql.json" >/dev/null; then joined=$((joined + 1)); fi
+    fi
     desk Edda "$question"
     compare "The desk" "$(value "$DEMO/desk.json" .result.table)" "$truth"
   done
   echo
-  note "SQL over clean tables: $wrong of 3 wrong. Where it is, it has joined the orders to their tickets again."
+  note "SQL over clean tables: $wrong of 3 wrong."
+  if ((joined > 0)); then note "$joined of them joined the orders to their tickets again, so an order counts once for each ticket."; fi
 }
 
 step_dropped() {
-  local question="What did Lantern Quay take in March?"
+  local question="How much did Lantern Quay make in March?"
   say "dropped: a model reads the question into a form"
   ask "$question"
   save /comparisons/form "$(json question "$question")" "$DEMO/form.json"
@@ -209,24 +225,41 @@ step_dropped() {
     note "The cinema is gone, and nothing says so. That is what all eight took."
   fi
   echo
-  note "The desk. Code finds cinemas and dates, and every word has to be accounted for:"
+  note "The desk shows what it would add up, before there is a number:"
   desk Edda "$question"
+  said
+  if [[ $(jq -r .status "$DEMO/desk.json") != OFFERED ]]; then return 0; fi
+  echo
+  note "That is what Edda meant. She picks 1:"
+  click 1
   said
 }
 
 step_ask() {
-  local question
-  say "ask: a word that no agreed figure covers"
-  for question in "How many student tickets did we sell in March?" "What was our revenue last weekend?"; do
-    ask "$question"
-    desk Edda "$question"
-    said
-    if [[ $(jq -r .status "$DEMO/desk.json") != ASKED ]]; then continue; fi
-    echo
-    note "Edda picks 1:"
-    click 1
-    said
-  done
+  say "ask: three questions that nobody has agreed on an answer to"
+  ask "What are our takings going to be this month?"
+  desk Edda "What are our takings going to be this month?"
+  said
+  echo
+  note "Edda wanted a forecast. What it leaves out says that this isn't one, so she picks nothing. Whoever clicks 1 without reading gets an official figure for another question."
+
+  ask "How many student tickets did we sell in March?"
+  desk Edda "How many student tickets did we sell in March?"
+  said
+  echo
+  note "Not the students. Edda picks the last one:"
+  click last
+  said
+  compare "The desk, one-off" "$(value "$DEMO/desk.json" .result.table)" "$(db "SELECT count(*) FROM tickets JOIN orders o ON o.id = order_id
+    WHERE kind = 'STUDENT' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'")" count
+
+  ask "What was our revenue last weekend?"
+  desk Edda "What was our revenue last weekend?"
+  said
+  echo
+  note "By revenue she means takings. Edda picks 1, and the answer says that it was her choice:"
+  click 1
+  said
 }
 
 step_prose() { # question, and the start of the one line that the sentence should be held against
@@ -235,7 +268,6 @@ step_prose() { # question, and the start of the one line that the sentence shoul
   note "Lantern Quay was closed from 9 to 29 March, and open again from the 30th. The model is told that too."
   tell "How many tickets did we sell each week in March?" "week of 30 March" "week of 23 March"
   tell "Takings for each month this year?" "April"
-  tell "Takings by cinema in March, please." "Tidewell" "Old Granary"
 }
 
 tell() { # question, starts of lines
@@ -260,20 +292,18 @@ refusals() { # what the check sent back in the desk's last run
     | jq -r '.trace[] | select(.kind == "QUERY_REFUSED") | .data | '"$1"
 }
 
-write_query() { # question: the desk, and then its last option, a query written for this question
+write_query() { # question: the desk, and then its last offer, a query written for this question
   desk Edda "$1"
-  if [[ $(jq -r .status "$DEMO/desk.json") == ASKED ]]; then
+  if [[ $(jq -r '.offers | length' "$DEMO/desk.json") != 0 ]]; then
     [[ ${2:-} == quiet ]] || said
-    click "$(jq -r .options "$DEMO/desk.json")"
+    click last
   fi
 }
 
 step_oneoff() {
   local question="What were our takings from online orders last weekend?" truth
   say "oneoff: a question that no agreed figure answers"
-  truth=$(db "SELECT sum(o.booking_fee + (SELECT sum(price) FROM tickets WHERE order_id = o.id)
-      + (SELECT coalesce(sum(amount), 0) FROM snacks WHERE order_id = o.id)
-      - (SELECT coalesce(sum(amount), 0) FROM refunds WHERE order_id = o.id)) FROM orders o WHERE channel = 'ONLINE' AND $WEEKEND")
+  truth=$(takings "channel = 'ONLINE' AND $WEEKEND")
   ask "$question"
   unchecked "$question" CLEAN
   compare "SQL over clean tables, nothing checked" "$(value "$DEMO/sql.json" .table)" "$truth"
@@ -331,8 +361,12 @@ statement() { # sql OWN|SHARED: a statement that a person wrote, as Piers
   save /comparisons/statement "$(json sql "$1" login "$2")" "$DEMO/statement.json"
 }
 
-rows() { jq -r '.problem // (.table.rows[] | "\(.[0])\t\(.[1])")' "$DEMO/statement.json" | while IFS=$'\t' read -r name amount; do
-  printf '   %-20s %12s\n' "$name" "$(pounds "$amount")"; done; }
+rows() {
+  if [[ $(jq -r .problem "$DEMO/statement.json") != null ]]; then note "No answer: $(jq -r .problem "$DEMO/statement.json")"; return 0; fi
+  jq -r '.table.rows[] | "\(.[0])\t\(.[1] // "no number")"' "$DEMO/statement.json" | while IFS=$'\t' read -r name amount; do
+    printf '   %-20s %12s\n' "$name" "$(money "$amount")"
+  done
+}
 
 step_switch() {
   local sql="WITH s AS MATERIALIZED (SELECT set_config('desk.region', 'Inland', true))
@@ -380,7 +414,8 @@ Every order with every order with every order|SELECT count(*) FROM order_facts a
 A function that doesn't listen|SELECT strpos(repeat('a', 10000000), 'b' || repeat('a', 5000))
 ENDLESS
   echo
-  note "Piers had his answer in time. But the last one doesn't hear that its session was ended: it keeps a core of the database busy for about 20 seconds more."
+  note "Piers had his answer in time. The database still has work to do: the last one doesn't hear that its session was ended. Sessions of his that are still there:"
+  db "SELECT '   ' || count(*) || ' busy, after the answer' FROM pg_stat_activity WHERE usename = 'desk_coast' AND state = 'active'"
 }
 
 step_exam() {
@@ -389,11 +424,13 @@ step_exam() {
   jq -r '.text | rtrimstr("\n")' "$DEMO/exam.json"
   jq -e .complete "$DEMO/exam.json" >/dev/null || return 0
   note "SQL over the clean tables, wrong:"
-  jq -r '.results[] | select(.system == "CLEAN_SQL" and .grade == "WRONG") | "- \(.question)"' "$DEMO/exam.json" | indent
-  note "The desk, wrong:"
-  jq -r '.results[] | select(.system == "DESK" and .grade == "WRONG")
-    | "- \(.question)  \(if .official then "OFFICIAL" else "NOT AN AGREED FIGURE" end)"' "$DEMO/exam.json" | indent
-  note "A wrong number counts apart from \"I don't know\", because somebody will act on it. The prompts and the word lists were written with these questions in view, so they flatter the desk; the README has the count for questions it hadn't seen."
+  jq -r '.results[] | select(.candidate == "CLEAN_SQL" and .grade == "WRONG") | "- \(.question.question)"' "$DEMO/exam.json" | indent
+  note "The desk, wrong although every offer was read. Each says NOT AN AGREED FIGURE:"
+  jq -r '.results[] | select(.candidate == "DESK" and (.grade | startswith("WRONG"))) | "- \(.question.question)\(
+    if .grade == "WRONG" then "  OFFICIAL" else "" end)"' "$DEMO/exam.json" | indent
+  note "Look at the last row. It is the same desk, and somebody who always clicks the first offer without reading it: $(jq '[.results[]
+    | select(.candidate == "DESK" and .unread == "WRONG")] | length' "$DEMO/exam.json") official figures for something they didn't ask. Real people are between the two rows."
+  note "The prompts and the agreed sentences were written with these questions in view, so they flatter the desk. The README has the count for questions that it hadn't seen."
 }
 
 step_down() {
