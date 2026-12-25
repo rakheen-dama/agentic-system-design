@@ -34,7 +34,7 @@ class CatalogueFileTest {
         assertThat(catalogue.figure("box_office").byFilm()).isTrue();
 
         assertThat(catalogue.unclear()).containsEntry("revenue", List.of("takings", "box_office")).hasSize(5);
-        assertThat(catalogue.harmless()).contains("a", "please", "i'm", "your").doesNotContain("morning", "show", "");
+        assertThat(catalogue.harmless()).contains("a", "please", "i'm", "your").doesNotContain("morning", "show", "from", "every", "");
         assertThatIllegalArgumentException().isThrownBy(() -> catalogue.figure("profit"));
     }
 }

@@ -1,9 +1,8 @@
 # Words that change nothing about a question. Any word that is neither here nor among the figure's own words makes the desk ask.
+# A word belongs here only if no question can use it to say which sales count, how they are grouped or what they are compared with.
+# So not "from" (2 March), "every" (one of our cinemas), "just" (tickets), "here", "group" (tickets) or "many" (refunds: a number, not pounds).
 harmless: >-
-  a about across actually again all also altogether amount an and any anything are at be been bit by can chat cheers
-  cinema cinemas come company confirm could customer customers did do does during each every everything everywhere
-  exactly far figure figures for from get give go going got group had has have hello here hi hiya how i i'm i've in
-  into is it its just know lads like line lines look looked looking many me much my need now number numbers of on one
-  ooh or our out over overall people please pls pull quick really s saltmarsh see separate site sites so sort ta team
-  tell thanks that that's the them then there these they this those to together total totals us want was we went were
-  what whats which who whole would you your
+  a about across actually all altogether amount an and any anything are at be been bit chat cheers cinemas come
+  confirm did do does during everywhere exactly far figure figures for get give go going got had has have hello hi
+  hiya how i i'm i've in into is know look looked looking me need of on ooh or our overall please pls pull quick
+  really s saltmarsh see sites so ta tell thanks the then to total us want was we went were what whats whole you your

@@ -8,18 +8,21 @@ import java.util.Map;
 final class Splits {
 
     private static final String UNIT = "(cinema|site|region|film|day|week|month)";
+    private static final String ONE_LINE = "(?:one line )?";
+    private static final String EVERY = "(?:for )?(?:each|every)(?: one)?(?: of)?(?: the| our)?";
     private static final Map<String, Split> ADVERBS =
             Map.of("daily", Split.DAY, "weekly", Split.WEEK, "monthly", Split.MONTH);
 
     private static final List<Phrase<Split>> PHRASES = List.of(
             // "Week by week" is one split, "by cinema by week" two.
-            Phrase.of(UNIT + " by " + UNIT + "\\b", match -> List.of(split(match.group(1)), split(match.group(2)))),
-            Phrase.of("(?:(?:split |broken down )?by|per|which|(?:for )?(?:each|every)(?: of the)?) " + UNIT + "s?\\b",
+            Phrase.of("(?:(?:by|per|each|every) )?" + UNIT + " by " + UNIT + "\\b",
+                    match -> List.of(split(match.group(1)), split(match.group(2)))),
+            Phrase.of(ONE_LINE + "(?:(?:split |broken down )?by|per|which|" + EVERY + ") " + UNIT + "s?\\b",
                     match -> List.of(split(match.group(1)))),
             // Not "across the week": the dates of "across the week of 16 March" would lose their week.
             Phrase.of("across (?:the )?" + UNIT + "s\\b", match -> List.of(split(match.group(1)))),
             // The name in between stays in the text.
-            Phrase.of("(?:per|which|(?:for )?(?:each|every))(?: of the)? (?=\\w+ (?:cinema|site)s?\\b)",
+            Phrase.of(ONE_LINE + "(?:per|which|" + EVERY + ") (?=\\w+ (?:cinema|site)s?\\b)",
                     match -> List.of(Split.CINEMA)),
             Phrase.of("(daily|weekly|monthly)\\b", match -> List.of(ADVERBS.get(match.group(1)))));
 

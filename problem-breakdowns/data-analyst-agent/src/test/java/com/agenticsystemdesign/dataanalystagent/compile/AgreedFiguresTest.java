@@ -56,7 +56,7 @@ class AgreedFiguresTest extends WithDatabase {
                 "takings", "What did we take in March?",
                 "box_office", "How much money did we make on tickets in March?",
                 "snack_sales", "What did people spend on food and drink in March?",
-                "booking_fees", "What did we earn from booking charges in March?",
+                "booking_fees", "How much did we earn in booking charges in March?",
                 "refunds", "How much did we pay back to customers in March?",
                 "tickets_sold", "How many tickets did we sell in March?",
                 "orders", "How many transactions did we have in March?",

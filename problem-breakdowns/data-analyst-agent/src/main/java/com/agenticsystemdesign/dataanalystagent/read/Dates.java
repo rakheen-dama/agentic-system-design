@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /** Finds the days that a question is about. Words for dates that aren't here ("over Easter") make the desk ask. */
@@ -25,6 +26,12 @@ final class Dates {
     private static final String OF_MONTH = "(?: of)? " + MONTH;
     private static final String TO = " ?(?:to|and|until|till|-|–) ?";
     private static final String FROM = "(?:from |between )?";
+
+    /** What "takings to Saturday" leaves once the day is found. Not so "come to", "the till" and "went through". */
+    private static final Pattern LIMIT = Pattern.compile("(?:(?<!\\b(?:come|came) )\\bto|(?<!\\bthe )\\btill"
+            + "|(?<!\\b(?:go|went|come|came|put) )\\bthrough) (?:the )?(?=" + Found.GAP + ")");
+    /** "Over the last week" is during it; "over last week" can also be more than it. */
+    private static final String OVER = "(?:over (?:the |(?=the )))?";
 
     private final LocalDate today;
     private final Period data;
@@ -76,7 +83,9 @@ final class Dates {
     }
 
     Found<Period> in(String text) {
-        return Found.in(text, phrases);
+        Found<Period> found = Found.in(text.replace(Found.GAP, " , "), phrases); // now every gap is a date
+        // "To Saturday" isn't Saturday. "Until" is on no list of words, and neither is "from", so the desk asks.
+        return new Found<>(found.values(), LIMIT.matcher(found.rest()).replaceAll("until"));
     }
 
     /**
@@ -94,7 +103,7 @@ final class Dates {
 
     /** A date that isn't in the calendar, or a period that ends before it starts, is no meaning at all. */
     private static Phrase<Period> phrase(String regex, Function<MatchResult, Period> meaning) {
-        return Phrase.of(regex, match -> {
+        return Phrase.of(OVER + "(?:" + regex + ")", match -> {
             try {
                 return List.of(meaning.apply(match));
             } catch (DateTimeException | IllegalArgumentException e) {

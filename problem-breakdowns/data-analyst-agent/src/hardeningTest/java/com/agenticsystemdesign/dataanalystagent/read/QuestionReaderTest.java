@@ -32,7 +32,7 @@ class QuestionReaderTest {
             how much did we make yesterday? | takings | takings 13 Apr
             What were takings and refunds last week? | takings | ASK takings without refunds
             How many nachos did we get through last month? | none | WRITE A QUERY
-            Snack money from families last weekend, so orders with a child ticket? | snack_sales orders | ASK snack_sales without families,orders,with,child,ticket or orders without snack,money,families,with,child,ticket
+            Snack money from families last weekend, so orders with a child ticket? | snack_sales orders | ASK snack_sales without from,families,orders,with,child,ticket or orders without snack,money,from,families,with,child,ticket
             How did Highcombe do last week? | takings_per_open_day | ASK takings_per_open_day
             How much did people spend on drinks at Gull Point last week? | snack_sales | ASK snack_sales without drinks
             What did people spend on food and drink last weekend? | snack_sales | snack_sales 11 Apr - 12 Apr
@@ -42,12 +42,12 @@ class QuestionReaderTest {
             # a word that nothing explains asks, whatever it is
             How many student tickets did we sell in March? | tickets_sold | ASK tickets_sold without student
             How were the matinees at Old Granary last month, ticket numbers wise? | tickets_sold | ASK tickets_sold without matinees,wise
-            How many tickets did we sell for each show last week? | tickets_sold | ASK tickets_sold without show
+            How many tickets did we sell for each show last week? | tickets_sold | ASK tickets_sold without each,show
             How many tickets did we sell on the doors last weekend? | tickets_sold | ASK tickets_sold without doors
             What did we take everywhere but Ferry Road last week? | takings | ASK takings without but
             What were our takings in the morning yesterday? | | ASK takings without morning
             Did we take £500 last week? | takings | ASK takings without £500
-            How much did café customers take last week? | takings | ASK takings without café
+            How much did café customers take last week? | takings | ASK takings without café,customers
             What did 学生 take last week? | takings | ASK takings without 学生
             What was our revenue last weekend? | takings | ASK takings without revenue or box_office without revenue
             Show me takings for each month this year. | | takings 2 Jan - 13 Apr by MONTH
@@ -65,6 +65,8 @@ class QuestionReaderTest {
             How much did The Salt Rood make on tickets last week? | box_office | ASK box_office without salt,rood
 
             # groupings
+            What did every one of our cinemas take last week? | takings | takings 6 Apr - 12 Apr by CINEMA
+            How much does each visitor spend on snacks at each site this month? | snacks_per_ticket | snacks_per_ticket 1 Apr - 13 Apr by CINEMA
             box office last weekend, one line per cinema | | box_office 11 Apr - 12 Apr by CINEMA
             kiosk money last week, split by site | snack_sales | snack_sales 6 Apr - 12 Apr by CINEMA
             how much money did we have to give back to people last month, cinema by cinema | refunds | refunds 1 Mar - 31 Mar by CINEMA
@@ -76,6 +78,14 @@ class QuestionReaderTest {
             Number of orders per day at Gull Point last week, please. | orders | orders 6 Apr - 12 Apr at Gull Point by DAY
             Takings by cinema by week in March | | ASK
             Which film sold the most tickets last week? | tickets_sold | ASK tickets_sold without most
+
+            # small words that say nothing here, because of the words beside them
+            Could you show me takings across the whole group last week? | | takings 6 Apr - 12 Apr
+            How many orders were there last week? | orders | orders 6 Apr - 12 Apr
+            What went through the till last week? | takings | takings 6 Apr - 12 Apr
+            What did we hand back to Ferry Road last week? | refunds | refunds 6 Apr - 12 Apr at Ferry Road
+            What did takings come to over the last week? | | takings 6 Apr - 12 Apr
+            What did we take last weekend, all cinemas together? | takings | takings 11 Apr - 12 Apr
 
             # dates
             how many tickets went on 14 Feb? | tickets_sold | tickets_sold 14 Feb
@@ -91,7 +101,7 @@ class QuestionReaderTest {
             Takings in January and March | | ASK
             Takings on 4 and 11 April | | ASK takings without 4
             Takings on 31 February | | ASK takings without 31
-            Takings from 12 to 6 April | | ASK takings without 12
+            Takings from 12 to 6 April | | ASK takings without from,12,until
             Money in across the group for the week commencing 23 March? | takings | takings 23 Mar - 29 Mar
             What did we take across the week of 16 March? | takings | takings 16 Mar - 22 Mar
             What snack money did Lantern Quay take on the weekend of 21 and 22 March? | snack_sales | snack_sales 21 Mar - 22 Mar at Lantern Quay
@@ -99,14 +109,14 @@ class QuestionReaderTest {
             Takings this month | | takings 1 Apr - 13 Apr
             Takings this week so far | | takings 13 Apr
             Takings on Tuesday | | takings 7 Apr
-            What do we take every Saturday? | takings | ASK takings without saturday
+            What do we take every Saturday? | takings | ASK takings without every,saturday
             Takings in April | | takings 1 Apr - 13 Apr
             What did we take in December? | takings | DECLINE
             What did we take today? | takings | DECLINE
             Takings in December and January | | DECLINE
             Takings from 1 to 20 April | | takings 1 Apr - 13 Apr
-            How do takings this March compare with March 2025? | | ASK takings without compare,with,march,2025
-            What did we take over Easter? | takings | ASK takings without easter
+            How do takings this March compare with March 2025? | | ASK takings without this,compare,with,march,2025
+            What did we take over Easter? | takings | ASK takings without over,easter
             what's the box office for Ferry Road? | | ASK FOR DATES box_office
             """)
     void everyWordOfAQuestionIsReadOrAskedAbout(String question, String pick, String expected) {
@@ -115,6 +125,84 @@ class QuestionReaderTest {
         }
         assertThat(told(reader.read(question, ALL, run()))).isEqualTo(expected);
         assertThat(model.received()).hasSize(pick == null ? 0 : 1);
+    }
+
+    /** One question for each word that looks harmless and isn't: it changes which sales count, or how, or beside what. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            # the ends of a period
+            from     | takings      | Takings from 2 March
+            since    | takings      | Takings since 2 March
+            starting | takings      | Takings starting 2 March
+            until    | takings      | Takings until Saturday
+            until    | takings      | Takings till Saturday
+            until    | takings      | Takings till the 2nd of March
+            until    | takings      | Takings to 2 March
+            end      | takings      | Takings to the end of March
+            up       | takings      | Takings up to 12 March
+            until    | takings      | What did we take through Saturday?
+            by       | takings      | What had we taken by Saturday?
+            before   | takings      | What did we take before 2 March?
+            after    | takings      | What did we take after 2 March?
+            now      | takings      | Takings, March to now
+            over     | takings      | How much did takings go over last week?
+            this     | takings      | What did we take this Saturday?
+            # which sales
+            again    | tickets_sold | How many people came again last week?
+            also     | tickets_sold | How many people also bought a ticket last week?
+            just     | tickets_sold | How many people bought just a ticket last week?
+            one      | tickets_sold | How many people bought one ticket last week?
+            together | tickets_sold | How many tickets were bought together last week?
+            group    | tickets_sold | How many group tickets did we sell last week?
+            company  | orders       | How many company orders did we have last week?
+            lads     | tickets_sold | How many lads bought tickets last week?
+            team     | tickets_sold | How many tickets did the team sell last week?
+            out      | tickets_sold | How many tickets sold out last week?
+            like     | takings      | What did cinemas like Ferry Road take last week?
+            cinema   | takings      | What did the cinema take last week?
+            site     | takings      | What did the site take last week?
+            film     | box_office   | What did the film make at the box office last week?
+            my       | takings      | What did my cinemas take last week?
+            here     | takings      | What did we take here last week?
+            there    | takings      | What did we take there last week?
+            it       | box_office   | How much did it make on tickets last week?
+            its      | takings      | What were its takings last week?
+            that     | box_office   | How much did that make on tickets last week?
+            them     | takings      | What did we take on them last week?
+            they     | takings      | What did they take last week?
+            these    | takings      | What did these cinemas take last week?
+            those    | takings      | What did those cinemas take last week?
+            rest     | snack_sales  | What did the rest of the cinemas make on snacks last week?
+            # how they are grouped
+            each     | takings      | What did the cinemas take each last week?
+            every    | takings      | What did we take every Saturday?
+            each     | snack_sales  | What did the cinemas make each on snacks last week?
+            each     | snacks_per_ticket | How much went on snacks in the cinemas, each, last week?
+            separate | takings      | What did our cinemas take last week, separate please?
+            totals   | takings      | What were the takings totals for our cinemas last week?
+            which    | refunds      | Which customers had refunds last week?
+            who      | tickets_sold | Who sold tickets last week?
+            sort     | tickets_sold | What sort of tickets did we sell last week?
+            customer | takings      | What did a customer bring in last week?
+            # what is counted, or whether it happened
+            many     | refunds      | How many refunds did we give last week?
+            number   | refunds      | What was the number of refunds last week?
+            numbers  | refunds      | What were the refund numbers last week?
+            much     | tickets_sold | How much did we sell in tickets last week?
+            gross    | takings      | What were our gross takings last week?
+            everything | box_office | How much did we make on tickets and everything last week?
+            lines    | orders       | How many order lines did we have last week?
+            line     | orders       | What was the number of orders with a line last week?
+            people   | orders       | How many people placed orders last week?
+            customers | orders      | How many customers placed orders last week?
+            can      | takings      | What can we take this week?
+            could    | takings      | What could we take this week?
+            would    | takings      | What would we take this week?
+            """)
+    void aSmallWordThatCanChangeTheAnswerIsAskedAbout(String word, String pick, String question) {
+        pick("\"" + pick + "\"");
+        Outcome.Ask ask = (Outcome.Ask) reader.read(question, ALL, run());
+        assertThat(((Option.Agreed) ask.options().getFirst()).ignoring()).as("shown before the click").contains(word);
     }
 
     /** What a person clicks away is in the reading, so the answer can say so; and only what was really open. */

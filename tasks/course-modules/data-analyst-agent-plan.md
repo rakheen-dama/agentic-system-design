@@ -468,45 +468,46 @@ figures:
   - {name: takings, called: [takings], version: 1, owner: Finance, unit: POUNDS, add: [ticket_money, snack_money, booking_fees], subtract: [refunds],
      says: "all the money that came in: tickets, snacks and booking fees, less refunds",
      tells: bring brought came earn earned made make money take taken taking takings till tills took,
-     also: all come coming gross grossed in rang ring through went whole}
+     also: all come coming everything in much rang ring through went whole}
   - {name: box_office, called: [box office], version: 1, owner: Film booking, unit: POUNDS, add: [ticket_money], by_film: true,
      says: "money from tickets alone, before refunds",
      tells: admissions box office seat seats ticket tickets,
-     also: bring brought customers earn earned film films gross grossed made make money paid pay people sales sell sold spend spent take taken took}
+     also: bring brought customers earn earned films gross grossed made make money much paid pay people sales sell sold spend spent take taken took}
   - {name: snack_sales, called: [snack sales], version: 1, owner: Catering, unit: POUNDS, add: [snack_money],
      says: "money from snacks and drinks, before refunds",
      tells: drink drinks food kiosk snack snacks,
      only_with: {drink: food kiosk snack snacks, drinks: food kiosk snack snacks, food: drink drinks},     # "on drinks" alone is half of it
-     also: bring brought customers earn earned made make money people pounds rest sales sell sold spend spent take took}
+     also: bring brought customers earn earned made make money much people pounds sales sell sold spend spent take took}
   - {name: booking_fees, called: [booking fee, booking fees], version: 1, owner: Finance, unit: POUNDS, add: [booking_fees],
      says: "money from the fee for booking online",
      tells: booking bookings charge charges fee fees,
-     also: add book bring brought collect collected customers earn earned income made make money online paid pay people take took}
+     also: add book bring brought collect collected customers earn earned income made make money much online paid pay people take took}
   - {name: refunds, called: [refund, refunds], version: 1, owner: Finance, unit: POUNDS, add: [refunds],
      says: "money given back to customers",
      tells: back refund refunded refunds return returned,
-     also: customers gave give given had hand handed have money paid pay people}
+     also: customers gave give given had hand handed have money much paid pay people}
   - {name: tickets_sold, version: 1, owner: Film booking, unit: COUNT, add: [tickets], by_film: true,
      says: "how many tickets were sold",
      tells: admissions bums customers people seat seats ticket tickets visitors,
-     also: bought came come on saw see sell sit sold through went}
+     also: bought came come many number numbers on saw see sell sit sold through went}
   - {name: orders, version: 1, owner: Finance, unit: COUNT, add: [orders],
      says: "how many orders were paid",
      tells: order orders purchases transactions,
-     also: made make paid placed put rang ring rung sales separate take through took went}
+     also: made make many number numbers paid placed put rang ring rung sales separate take through took went}
   - {name: average_ticket_price, called: [average ticket price], version: 1, owner: Film booking, unit: POUNDS, add: [ticket_money], per: tickets, by_film: true,
      says: "what one ticket cost on average",
      tells: average mean per typical,
-     also: cost customer customers going one paid pay people price seat ticket tickets}
+     also: cost customer customers going much one paid pay people price seat ticket tickets}
   - {name: snacks_per_ticket, called: [snacks per ticket], version: 1, owner: Catering, unit: POUNDS, add: [snack_money], per: tickets,
      says: "money from snacks for each ticket sold",
      tells: each head per person,
-     only_with: {drink: food kiosk snack snacks, drinks: food kiosk snack snacks, food: drink drinks},
-     also: average customer drink drinks every food kiosk mean sales snack snacks spend spending spent ticket tickets visitor}
+     only_with: {drink: food kiosk snack snacks, drinks: food kiosk snack snacks, food: drink drinks,
+                 each: customer head person ticket visitor, every: customer head person ticket visitor},
+     also: average customer drink drinks every food kiosk mean much sales snack snacks spend spending spent ticket tickets visitor}
   - {name: takings_per_open_day, version: 1, owner: Operations, unit: POUNDS, add: [ticket_money, snack_money, booking_fees], subtract: [refunds], per: open_days,
      says: "takings for each day a cinema was open",
      tells: average daily mean normal per typical usually,
-     also: bring brought day days doors earn made make money open take taken takings took when}
+     also: bring brought day days doors earn made make money much open take taken takings took when}
 unclear:                               # words the business doesn't agree on, and what they can mean
   revenue: [takings, box_office]
   turnover: [takings, box_office]
@@ -518,20 +519,19 @@ unclear:                               # words the business doesn't agree on, an
 **A new version** is a changed entry with a higher `version`. Refunds count on the business day on which their order was paid, so last week's takings can still
 fall: every answer says up to when the data runs.
 
-**`words.yaml`** has one more list, the harmless words. Everything that is on neither it nor the picked figure's lists asks.
+**`words.yaml`** has one more list, the harmless words. Everything that is on neither it nor the picked figure's lists asks. **A word is harmless only if no question can use it to say which sales count, how they
+are grouped, or what they are compared with** (gone through word by word on 2026-12-25; 49 of 138 went, listed in section 23).
 
-a about across actually again all also altogether amount an and any anything are at be been bit by can chat cheers cinema cinemas come company confirm could customer
-customers did do does during each every everything everywhere exactly far figure figures for from get give go going got group had has have hello here hi hiya how i i'm i've in
-into is it its just know lads like line lines look looked looking many me much my need now number numbers of on one ooh or our out over overall people please pls pull quick really
-s saltmarsh see separate site sites so sort ta team tell thanks that that's the them then there these they this those to together total totals us want was we went were what whats which who
-whole would you your
+a about across actually all altogether amount an and any anything are at be been bit chat cheers cinemas come confirm did do does during everywhere exactly far
+figure figures for get give go going got had has have hello hi hiya how i i'm i've in into is know look looked looking me need of on ooh or our overall please pls
+pull quick really s saltmarsh see sites so ta tell thanks the then to total us want was we went were what whats whole you your
 
-"Morning" isn't on it: as a greeting it asks for nothing, but "in the morning" is a condition. Nor is "show", for "each show"; the phrase "show me" is taken out before the words are read. A word under `only_with` counts as the figure's own only if one of the words beside it is in the question too. The 4B sees none of these lists. Together they are about 240 different words.
+"Morning" isn't on it: as a greeting it asks for nothing, but "in the morning" is a condition. Nor is "show", for "each show". Set phrases are taken out before the words are read, because their words aren't harmless alone: "show me", "can / could / would you", "were there", "across the group", "all cinemas together". A word under `only_with` counts as the figure's own only if one of the words beside it is in the question too. The 4B sees none of these lists. Together they are about 200 different words.
 
 **Dates that code understands:** today, yesterday; a weekday ("Saturday", "last Saturday": the latest before today); last weekend, the weekend just gone; this and last
 week, month; this year (so far), year to date, since the start of the year, in 2026; a month by name or short name; a day ("15 March", "March 2nd", with or without
 weekday); a range of days or months; "Saturday 11 and Sunday 12 April"; "the week of 16 March", also "commencing", "starting", "beginning"; "the weekend of 21 and 22 March". A month after today's means last year's, and is
-declined. Anything else, "over Easter" for instance, leaves words over and asks. **Groupings:** by, per, each, every, each of the, for each, split by, which + cinema,
+declined. Anything else, "over Easter" for instance, leaves words over and asks. So does a date with only one end: "from 2 March", "since", "to Saturday", "up to", "by", "till". **Groupings:** by, per, each, every, each of the, every one of our, for each, split by, which + cinema,
 site, region, film, day, week or month; "week by week"; weekly, monthly, daily.
 
 **The compiled SQL**, for "How much did Ferry Road take on Saturday?":
@@ -1114,7 +1114,7 @@ Besides H1 and H6 there are four small hardening tests for what WP0 wrote: `Cata
 ### Package A
 
 `read` and `compile` read the 172 probe questions, the 36 tuning ones and 13 more as the script `558c1af6` does: 221 questions with each of the ten figures and with
-none as the pick, 2,431 readings, no other outcome. Of the clear ones 47 of 92 are read at once (16 of 22, 11 of 24, 7 of 20, 13 of 26), none wrongly, and 0 of the 72 others get a figure. The prompts and the schema are the probed ones, byte for byte.
+none as the pick, 2,431 readings, no other outcome. (That was with the lists as first printed. They have changed since: "second look" below.) The prompts and the schema are the probed ones, byte for byte.
 
 | Changed or decided | Why |
 |---|---|
@@ -1124,7 +1124,35 @@ none as the pick, 2,431 readings, no other outcome. Of the clear ones 47 of 92 a
 | `Reading.period()` holds only days with data: "in April" is 1 to 13 April. A period that starts in an earlier year is declined | A day after the data would show as £0.00 and count as an open day. "December and January" would have become January |
 | A figure that a person chose needs no telltale word | "What was our revenue last weekend?", option 1, would have asked the same again |
 | Dates given later are read as the end of the question (`question ; dates`) | One set of rules: "last week, online" asks about "online". Nothing is guessed from the rest of the answer |
-| Options: the picked figure first, then those that an unclear word can mean; the one-off query last, except when only dates are missing | Section 12. With this, one click on the first option gives the right answer for 22 of the 45 clear questions that aren't read at once. **For 12 of them it gives an official answer to another question** (11 another figure, 1 another grouping): "kiosk money last week" as takings, headed "without regard to 'kiosk'". So the heading's crossed-out words carry weight |
+| Options: the picked figure first, then those that an unclear word can mean; the one-off query last, except when only dates are missing | Section 12. With this, one click on the first option often goes on (counts below). **For 12 questions it gives an official answer to another question** (11 another figure, 1 another grouping): "kiosk money last week" as takings, "without regard to 'kiosk'" |
 | C2's figures: `AgreedFiguresTest` (core, from question to number) and `EveryFigureTest` (hardening, 252 combinations of figure, split, place and film) against `ByHand`, SQL over `till` that shares nothing with the compiler | C adds the saved row and the version to the core test |
 
-Left as they are, because the words are on the lists of section 9: "from 2 March" is that one day ("from" is harmless), and "every one of our cinemas" is one total ("every" is). The first line of the answer shows both. A lone "-" counts as a word and asks.
+A lone "-" counts as a word and asks.
+
+**Harmless words, second look** (the coordinator's, after the first commit). "From 2 March" was that one day, "every one of our cinemas" one total. Each word of the list was asked: can a question use it to change which sales count, how they are grouped or what
+is compared? These went:
+
+| Went, 49 of 138 | A question that lost something |
+|---|---|
+| from, by, now, over, this | "Takings from 2 March"; "by Saturday"; "March to now"; "how much did takings go over last week"; "this Saturday" |
+| each, every, one, line, lines, separate, sort, totals, which, who | "What did the cinemas take each"; "bought one ticket"; "order lines"; "what sort of tickets"; "which customers had refunds" |
+| again, also, just, like, out, group, company, lads, team, together, people, customer, customers | "Came again"; "bought just a ticket"; "cinemas like Ferry Road"; "sold out"; "group tickets"; "company orders"; "people who placed orders" are not orders |
+| cinema, site, here, there, my, it, its, that, that's, them, these, they, those | "What did the cinema take", "here", "those cinemas": places that the desk doesn't know |
+| many, much, number, numbers, everything | "How many refunds" gave pounds. They are now words of the figures: `many` and `number` of the two counts, `much` of the eight in pounds, `everything` of takings |
+| can, could, would | "What could we take this week": not what we took |
+
+In the catalogue: `gross` and `grossed` left takings (which are after refunds), `rest` left snack sales ("the rest of the cinemas"), `film` left box office ("that film"), and `each` and `every` explain themselves for snacks per ticket only beside head, person,
+visitor, customer or ticket. "To", "till" and "through" right before a date count as "until", which no list has; "come to", "the till" and "went through" don't. "Over the last week" is that week, "over last week" asks.
+
+**Against the reference again:** 19 of 2,431 readings differ, all from a figure to a question. With the saved picks 2 of 190 do: "Refunds at Highcombe ..., can you pull that for me" ("that") and "How much have we made from the online booking charge ..." ("from").
+The others are wrong picks: six are "how many tickets" (or seats) read as box office, which gave pounds.
+
+| | Before | Now |
+|---|---|---|
+| 92 clear questions, read at once and right / wrong | 47 / 0 | **45 / 0** (16 of 22, 10 of 24, 7 of 20, 12 of 26) |
+| 72 others given a figure | 0 | 0 |
+| 8 whose answer is zero, read at once | 6 | 6 |
+| 36 tuning questions | all 15 clear ones; none of the others but the two about nothing sold, whatever the pick | the same |
+| One click on the first option, of those not read at once: right / an official answer to another question | 22 / 12 of 45 | 24 / 12 of 47 |
+
+**For the integrator:** `Option.Agreed` carries the words it leaves out (`ignoring`), but no text. The desk must print them in the option itself, before the click: `1. Takings, without regard to 'kiosk'`. The same words are in `Reading.ignored()` for the heading. In 12 of 47 cases they are all that tells a person that this isn't their question.

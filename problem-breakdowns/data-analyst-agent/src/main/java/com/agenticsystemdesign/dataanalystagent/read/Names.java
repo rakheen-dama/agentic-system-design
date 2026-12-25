@@ -12,13 +12,13 @@ final class Names {
     private Names() { }
 
     static Found<String> films(String text, List<String> titles) {
-        return Found.in(text, titles.stream().map(title -> named(title, "", "")).toList());
+        return Found.in(text, titles.stream().map(title -> named(title, "(?:(?:the )?film )?", "")).toList());
     }
 
     /** Cinemas and regions, also as "the Coast region" or "Millfold's". */
     static Found<String> places(String text, List<Cinema> cinemas) {
         return Found.in(text, Stream.concat(cinemas.stream().map(Cinema::name), cinemas.stream().map(Cinema::region))
-                .distinct().map(name -> named(name, "(?:the )?", "(?:'s)?(?: (?:region|cinemas?|sites|side)\\b)?"))
+                .distinct().map(name -> named(name, "(?:the )?", "(?:'s)?(?: (?:region|cinemas?|sites?|side)\\b)?"))
                 .toList());
     }
 

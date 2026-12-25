@@ -9,7 +9,7 @@ import java.util.regex.Matcher;
 record Found<T>(Set<T> values, String rest) {
 
     /** Stands where something was taken out, so that the words around it don't make a new phrase. */
-    private static final String GAP = " ; ";
+    static final String GAP = " ; ";
 
     /** @param phrases tried in this order, so a longer one has to stand before its parts */
     static <T> Found<T> in(String text, List<Phrase<T>> phrases) {

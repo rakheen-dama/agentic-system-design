@@ -12,45 +12,46 @@ figures:
   - {name: takings, called: [takings], version: 1, owner: Finance, unit: POUNDS, add: [ticket_money, snack_money, booking_fees], subtract: [refunds],
      says: "all the money that came in: tickets, snacks and booking fees, less refunds",
      tells: bring brought came earn earned made make money take taken taking takings till tills took,
-     also: all come coming gross grossed in rang ring through went whole}
+     also: all come coming everything in much rang ring through went whole}
   - {name: box_office, called: [box office], version: 1, owner: Film booking, unit: POUNDS, add: [ticket_money], by_film: true,
      says: "money from tickets alone, before refunds",
      tells: admissions box office seat seats ticket tickets,
-     also: bring brought customers earn earned film films gross grossed made make money paid pay people sales sell sold spend spent take taken took}
+     also: bring brought customers earn earned films gross grossed made make money much paid pay people sales sell sold spend spent take taken took}
   - {name: snack_sales, called: [snack sales], version: 1, owner: Catering, unit: POUNDS, add: [snack_money],
      says: "money from snacks and drinks, before refunds",
      tells: drink drinks food kiosk snack snacks,
      only_with: {drink: food kiosk snack snacks, drinks: food kiosk snack snacks, food: drink drinks},     # "on drinks" alone is half of it
-     also: bring brought customers earn earned made make money people pounds rest sales sell sold spend spent take took}
+     also: bring brought customers earn earned made make money much people pounds sales sell sold spend spent take took}
   - {name: booking_fees, called: [booking fee, booking fees], version: 1, owner: Finance, unit: POUNDS, add: [booking_fees],
      says: "money from the fee for booking online",
      tells: booking bookings charge charges fee fees,
-     also: add book bring brought collect collected customers earn earned income made make money online paid pay people take took}
+     also: add book bring brought collect collected customers earn earned income made make money much online paid pay people take took}
   - {name: refunds, called: [refund, refunds], version: 1, owner: Finance, unit: POUNDS, add: [refunds],
      says: "money given back to customers",
      tells: back refund refunded refunds return returned,
-     also: customers gave give given had hand handed have money paid pay people}
+     also: customers gave give given had hand handed have money much paid pay people}
   - {name: tickets_sold, version: 1, owner: Film booking, unit: COUNT, add: [tickets], by_film: true,
      says: "how many tickets were sold",
      tells: admissions bums customers people seat seats ticket tickets visitors,
-     also: bought came come on saw see sell sit sold through went}
+     also: bought came come many number numbers on saw see sell sit sold through went}
   - {name: orders, version: 1, owner: Finance, unit: COUNT, add: [orders],
      says: "how many orders were paid",
      tells: order orders purchases transactions,
-     also: made make paid placed put rang ring rung sales separate take through took went}
+     also: made make many number numbers paid placed put rang ring rung sales separate take through took went}
   - {name: average_ticket_price, called: [average ticket price], version: 1, owner: Film booking, unit: POUNDS, add: [ticket_money], per: tickets, by_film: true,
      says: "what one ticket cost on average",
      tells: average mean per typical,
-     also: cost customer customers going one paid pay people price seat ticket tickets}
+     also: cost customer customers going much one paid pay people price seat ticket tickets}
   - {name: snacks_per_ticket, called: [snacks per ticket], version: 1, owner: Catering, unit: POUNDS, add: [snack_money], per: tickets,
      says: "money from snacks for each ticket sold",
      tells: each head per person,
-     only_with: {drink: food kiosk snack snacks, drinks: food kiosk snack snacks, food: drink drinks},
-     also: average customer drink drinks every food kiosk mean sales snack snacks spend spending spent ticket tickets visitor}
+     only_with: {drink: food kiosk snack snacks, drinks: food kiosk snack snacks, food: drink drinks,
+                 each: customer head person ticket visitor, every: customer head person ticket visitor},
+     also: average customer drink drinks every food kiosk mean much sales snack snacks spend spending spent ticket tickets visitor}
   - {name: takings_per_open_day, version: 1, owner: Operations, unit: POUNDS, add: [ticket_money, snack_money, booking_fees], subtract: [refunds], per: open_days,
      says: "takings for each day a cinema was open",
      tells: average daily mean normal per typical usually,
-     also: bring brought day days doors earn made make money open take taken takings took when}
+     also: bring brought day days doors earn made make money much open take taken takings took when}
 unclear:                               # words the business doesn't agree on, and what they can mean
   revenue: [takings, box_office]
   turnover: [takings, box_office]
