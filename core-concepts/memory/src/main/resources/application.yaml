@@ -1,0 +1,48 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8122
+
+workshop:
+  today: 2026-12-01             # the demo's day; the time of day is the real one
+  database-url: jdbc:postgresql://127.0.0.1:25443/dunmallow
+  passwords:                    # one for each login; V3 creates the logins with them. Local defaults
+    assistant: ${ASSISTANT_PASSWORD:assistant}
+    writer: ${WRITER_PASSWORD:writer}
+    tidy-up: ${TIDY_UP_PASSWORD:tidy-up}
+    eraser: ${ERASER_PASSWORD:eraser}
+
+spring:
+  application.name: memory
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+  docker.compose.file: compose.yaml              # this module's own compose project (asd-memory)
+  autoconfigure.exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration   # Logins has four
+  flyway:                                        # the container's superuser, for the migrations and /reset only
+    url: ${workshop.database-url}
+    user: dunmallow
+    password: ${POSTGRES_PASSWORD:dunmallow}
+    placeholders:
+      assistantPassword: ${workshop.passwords.assistant}
+      writerPassword: ${workshop.passwords.writer}
+      tidyUpPassword: ${workshop.passwords.tidy-up}
+      eraserPassword: ${workshop.passwords.eraser}
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama | anthropic (opt in: real money)
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  anthropic:                                     # the same prices, but billed
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: https://api.anthropic.com
+    name: claude-haiku-5-5
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one request to the module
+  max-steps: 120                                 # model calls per run: reading a customer's ten messages takes about 35
+  connect-timeout: 5s
+  response-timeout: 3m
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}
