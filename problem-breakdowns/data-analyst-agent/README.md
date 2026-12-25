@@ -82,7 +82,8 @@ curl -s 127.0.0.1:8121/questions -H 'content-type: application/json' \
   -d '{"person": "Edda", "question": "Which cinema did best last month?"}' | jq -r .text
 ```
 
-[`demo.http`](demo.http) has the click, and every other request.
+[`demo.http`](demo.http) has the click, and every other request. If an update of the code changed the tables, start with fresh ones:
+`docker compose -f problem-breakdowns/data-analyst-agent/compose.yaml down -v`, then `up`.
 
 **With Claude writing the queries** (less than a cent for this step): `ONE_OFF_MODEL=haiku ANTHROPIC_API_KEY=... demo.sh up oneoff`. The question, the table definitions and Postgres's error texts leave your laptop then; rows don't, though an error text can quote a value.
 
@@ -180,7 +181,7 @@ and each attempt at a query 3.4 s (medians). Claude took 1.0 s, and cost $0.0212
 - **The plan check:** eight wordings of "online takings" gave 3 right answers without it, and 8 with it.
 - **The 24 trick questions, offers read perfectly:** 1 right, 7 rightly refused, 9 needlessly, 1 without a number, 5 wrong and marked, and the one official figure above: "What did Lantern Quay take per day in March?" gave a line for each day. Its author would have asked back, a list or an average; whoever checked the answers would
   have given the list too.
-- **The demo's exam** has 36 questions that we knew while building, so they flatter the desk. In four runs SQL over clean tables gave 13 to 15 wrong numbers. The desk gave 4 or 5, all marked, or 10 official ones if clicked unread.
+- **The demo's exam** has 36 questions that we knew while building, so they flatter the desk. In five runs SQL over clean tables gave 13 to 15 wrong numbers. The desk gave 4 or 5, all marked, or 10 or 11 official ones if clicked unread.
 
 ## Laptop vs production
 

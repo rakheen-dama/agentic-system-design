@@ -10,7 +10,7 @@ of $45 (at most $3 per module on average).
 | # | Module | P | B | C | L | V | M |
 |---|---|---|---|---|---|---|---|
 | 1 | prompt-chaining | x | x | x | x | x | #36 |
-| 2 | data-analyst-agent | x | x | x | x | | PR |
+| 2 | data-analyst-agent | x | x | x | x | x | #37 |
 | S | voice spike (result to the user, no PR) | | | | | | |
 | 3 | memory | | | | | | |
 | 4 | quarantined-reader | | | | | | |
@@ -26,6 +26,8 @@ of $45 (at most $3 per module on average).
 | 14 | agent-platform | | | | | | |
 
 Follow-ups (from reviews; none blocks a module's guarantee):
+- data-analyst-agent: `V3__access_and_gate.sql` has lines of up to 144 characters, too wide to film; three hung planning calls block
+  one-off questions for all regions; if Postgres dies between a click and its answer, the choice stays taken (all stated limits).
 - prompt-chaining: "Edith Varrick-Smith" counts as Edith Varrick; combining marks at a word's edge are untested.
 
 ---
