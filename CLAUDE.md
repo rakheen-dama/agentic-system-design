@@ -616,7 +616,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     `CheckedFacts` and `CheckedText` have private constructors with one caller, their gate; the facts gate judges against a
     makers file; one repair, then stop; `NoAnswer` is never sent back; a resumed chain reuses replies by equal request.
     App on 127.0.0.1:8120 (Host check, JSON-only), no infra. Main code 2.3k lines (skeleton 1.0k, with `Run.snapshot()`, LENGTH
-    with tool calls and no provider text in logs: copy it from here); tests: 10 core, 49 hardening, 2 live. Findings worth
+    with tool calls and no provider text in logs: copy it from here); tests: 10 core, 51 hardening, 2 live. Findings worth
     reusing (2026-12-25, `qwen3.5:4b`, M1 Pro):
     - On 18 held-out objects the chain changed no answer: 13 of 13 right with one prompt too, and 4 of 5 objects by nobody in
       the file got a wrong maker past the gate. A gate is as good as its data; it catches what that data rules out.
