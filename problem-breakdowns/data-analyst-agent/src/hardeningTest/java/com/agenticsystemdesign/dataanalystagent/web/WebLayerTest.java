@@ -85,7 +85,7 @@ class WebLayerTest extends WithDatabase {
 
         JsonNode answered = body(post(choice, pick(asked, 0)));
         assertThat(answered.path("text").asString()).contains(
-                "Picked     by Edda, who saw that this leaves out \"from students\"\n");
+                "Picked     by Edda, who was shown that this leaves out \"from students\"\n");
         assertThat(answered.at("/result/label").asString()).isEqualTo("OFFICIAL");
         assertThat(post(choice, pick(asked, 1))).as("a second time").hasStatus(HttpStatus.CONFLICT);
 

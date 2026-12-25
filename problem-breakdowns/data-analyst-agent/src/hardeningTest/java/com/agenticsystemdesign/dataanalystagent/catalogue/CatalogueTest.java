@@ -31,6 +31,9 @@ class CatalogueTest {
         assertThat(refunds.says()).as("what the model reads").isEqualTo("money given back to customers");
         assertThat(refunds.meaning()).as("what a person reads")
                 .isEqualTo("money given back to customers (counted on the day on which their order was paid)");
+        assertThat(perDay.says()).as("what the model reads").isEqualTo("takings for each day a cinema was open");
+        assertThat(perDay.meaning()).as("what a person reads").contains("an average, not each day's takings");
+        assertThat(perDay.version()).as("version 1 didn't say so").isEqualTo(2);
         assertThatIllegalArgumentException().isThrownBy(() -> catalogue.figure("profit"));
     }
 }

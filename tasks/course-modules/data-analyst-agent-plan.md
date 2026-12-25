@@ -1581,3 +1581,18 @@ a slot that a sentence doesn't have, somebody who sees more now, an offer withou
 - **"Per day" isn't a grouping any more;** "by day", "daily", "day by day" and "each day" are. `s8-per-day` gets an offer now that leaves out "take per day"; its count stays as it came out. No demo step, tuning question or question of the 48 has the phrase. Six breaks of the rule were red.
 - **The exam step, once more:** 13 wrong from clean-table SQL (15 before), the desk 4 marked (5), 10 unread (10). It took 4:15 minutes, and 2:40 the time before, so `demo.sh` still says "about 4 minutes".
 - Claude in all: 162 calls, $0.021163.
+
+### 24.15 After the viewer review
+
+| Finding | Change |
+|---|---|
+| B1: "0 wrong" is a reader with the answer key | The row is called "offers read perfectly", and the README says that a program played that reader and that nobody tried it on people |
+| B2: "Takings per open day" reads like a list | A `detail`: "an average, not each day's takings ...". The meaning is part of a version's definition, so the figure is **version 2**: an old database keeps version 1 and starts, and an offer of version 1 is out of date. A figure that divides says "Works out", not "Adds up". `EveryDefinition` leaves the new detail out: its runs were on version 1 |
+| B3: which one to use | Three lines: the desk, a stronger model's SQL, neither. The argument of 13 right answers against 25 is gone |
+| N1: `LEAVES OUT ""` | A gap at the start of a question made an empty word. Test first |
+| N2 | "who was shown that this leaves out" |
+| N3 to N5, N8 | `ask` shows the careless click; `prose` says what is true of the lines and has a table that is ranked; `exam` prints the wrong and the right number where there is one of each, and explains its rows; `oneoff` says the true sum first |
+| Episodes 4 and 6 | One takeaway each |
+
+**Nothing measured moved.** By script, before and after, for all 108 questions of the three sets with each of the ten figures or none as the model's pick: every prompt (the picker's, the one-off query's, the rival's) is the same text, and every reading is the same, but for the empty word, which is gone
+in 30 of 1,188. All 378 saved answers get the grades they had.

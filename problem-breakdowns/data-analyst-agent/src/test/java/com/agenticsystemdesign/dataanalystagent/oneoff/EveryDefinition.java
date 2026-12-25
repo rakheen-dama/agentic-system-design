@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 
 /**
  * The strongest rival: the clean tables, and what all ten agreed figures mean, copied from the catalogue. Everything
- * else is as in {@link SqlPrompt}.
+ * else is as in {@link SqlPrompt}. Its runs were on version 1 of every figure, so what a later version added is left out.
  */
 public class EveryDefinition extends SqlPrompt {
 
@@ -17,7 +17,8 @@ public class EveryDefinition extends SqlPrompt {
     public EveryDefinition(Calendar calendar, Catalogue catalogue) {
         super(calendar);
         this.definitions = catalogue.figures().stream()
-                .map(figure -> "\n- " + figure.name().replace('_', ' ') + ": " + figure.meaning() + ".")
+                .map(figure -> "\n- " + figure.name().replace('_', ' ') + ": "
+                        + (figure.version() == 1 ? figure.meaning() : figure.says()) + ".")
                 .collect(Collectors.joining());
     }
 

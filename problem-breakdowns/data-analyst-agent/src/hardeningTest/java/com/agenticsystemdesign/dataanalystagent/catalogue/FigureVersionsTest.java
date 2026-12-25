@@ -20,7 +20,7 @@ class FigureVersionsTest extends WithDatabase {
 
     @Test
     void aVersionKeepsItsDefinitionForGood() {
-        assertThat(records.sql("SELECT count(*) FROM desk.figures WHERE name <> 'test' AND version = 1").query(Integer.class).single())
+        assertThat(records.sql("SELECT count(*) FROM desk.figures WHERE name <> 'test'").query(Integer.class).single())
                 .isEqualTo(10);
         versions.keep(figure(1, "Finance", PRICE));
         versions.keep(figure(1, "Catering", PRICE)); // another owner, the same number

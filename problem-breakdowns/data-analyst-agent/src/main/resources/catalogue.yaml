@@ -110,12 +110,13 @@ figures:
     asked:
       - "snacks per ticket [at {place}] [{split}] {when}"
   - name: takings_per_open_day
-    version: 1
+    version: 2                         # version 1 didn't say that it is an average
     owner: Operations
     unit: POUNDS
     add: [ticket_money, snack_money, booking_fees]
     subtract: [refunds]
     per: open_days
     says: "takings for each day a cinema was open"
+    detail: "an average, not each day's takings: all of them divided by open days, where each cinema's open day counts as one"
     asked:
       - "takings per open day [at {place}] [{split}] {when}"

@@ -210,6 +210,8 @@ class WordingsTest {
     @CsvSource(delimiter = '|', textBlock = """
             What are our takings going to be this month? | takings | takings 1 Apr - 13 Apr without are,going to be
             How many student tickets did we sell in March? | tickets_sold | tickets_sold 1 Mar - 31 Mar without student,sell
+            Which cinema did best last month? | takings | takings 1 Mar - 31 Mar by CINEMA without best
+            Last month, how did Ferry Road do on snacks? | snack_sales | snack_sales 1 Mar - 31 Mar at Ferry Road without on snacks
             How many refunds last week? | refunds | refunds 6 Apr - 12 Apr without how many
             How many snack sales did we have last week? | snack_sales | snack_sales 6 Apr - 12 Apr without how many,have
             How much did we sell in tickets last week? | tickets_sold | tickets_sold 6 Apr - 12 Apr without how much did we sell in

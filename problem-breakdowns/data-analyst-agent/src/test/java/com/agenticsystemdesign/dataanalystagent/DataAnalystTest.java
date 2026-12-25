@@ -80,7 +80,7 @@ class DataAnalystTest extends WithDatabase {
                 .endsWith("Written for this question by a model. Check it before you use it.\n");
     }
 
-    /** A sentence that the figure's owner agreed to, or a click by whoever asked, who has seen what is left out. */
+    /** A sentence that the figure's owner agreed to, or a click by whoever asked, who was shown what is left out. */
     @Test
     void anOfficialFigureNeedsSomebodyWhoAgreed() {
         Reply lanternQuay = ask("Edda", "What did Lantern Quay take in March?");
@@ -110,7 +110,7 @@ class DataAnalystTest extends WithDatabase {
                 OFFICIAL   Tickets sold, all 8 cinemas, 1 to 31 March 2026
                              20,019
                 Asked      "How many student tickets did we sell in March?"
-                Picked     by Edda, who saw that this leaves out "student" and "sell"
+                Picked     by Edda, who was shown that this leaves out "student" and "sell"
                 """);
         assertThatThrownBy(() -> click(students, 1)).as("one question, one choice").isInstanceOf(AlreadyChosen.class);
 

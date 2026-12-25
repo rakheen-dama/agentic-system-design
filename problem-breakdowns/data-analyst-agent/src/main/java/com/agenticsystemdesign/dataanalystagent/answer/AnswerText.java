@@ -64,7 +64,7 @@ public class AnswerText {
             case Agreement.Owner(String sentence) ->
                     item("Agreed", "by %s: \"%s\" asks for this figure".formatted(owner, sentence));
             case Agreement.Asker asker -> item("Asked", '"' + asker.question() + '"') + item("Picked",
-                    "by " + asker.person() + (asker.leavesOut().isEmpty() ? "" : ", who saw that this leaves out "
+                    "by " + asker.person() + (asker.leavesOut().isEmpty() ? "" : ", who was shown that this leaves out "
                             + Wording.quoted(asker.leavesOut(), " and ")));
         };
     }

@@ -68,7 +68,7 @@ record Parts(Set<String> films, Set<Split> splits, Set<String> places, Set<Perio
         // Pounds are no answer to "how many".
         String otherUnit = figure.unit() == Figure.Unit.POUNDS ? "many" : "much";
         String previous = "";
-        for (String word : (Wordings.plain(rest) + Found.GAP).split(" +")) {
+        for (String word : (Wordings.plain(rest).strip() + Found.GAP).split(" +")) {
             if (word.equals(Found.GAP.strip()) || name.contains(word)) {
                 if (used > 0) {
                     runs.add(String.join(" ", run.subList(0, used)));

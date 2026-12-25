@@ -253,7 +253,12 @@ step_ask() {
   said
   echo
   note "Edda wanted a forecast, and there is none. She picks nothing."
-  if [[ -n $(offer takings) ]]; then note "Whoever picks takings without reading gets an official figure for another question."; fi
+  if [[ -n $(offer takings) ]]; then
+    note "But suppose that somebody doesn't read, and picks takings:"
+    click takings
+    said
+    note "The label is right: these are the takings. It isn't the answer to that question, and nothing stopped the click."
+  fi
 
   ask "How many student tickets did we sell in March?"
   desk Edda "How many student tickets did we sell in March?"
@@ -280,13 +285,19 @@ step_prose() { # question, and the start of the one line that the sentence shoul
   say "prose: a model tells what a finished table says"
   note "The model gets the whole table, with a remark at every line that covers less than its full period."
   note "Lantern Quay was closed from 9 to 29 March, and open again from the 30th. The model is told that too."
-  tell "How many tickets did we sell each week in March?" "week of 30 March" "week of 23 March"
-  tell "Takings for each month this year?" "April"
+  tell "How many tickets did we sell each week in March?" \
+    "Two days against seven, and Lantern Quay was open again: a fall here is no news, and no closure explains it." \
+    "week of 30 March" "week of 23 March"
+  tell "Takings for each month this year?" "April has 13 days so far. It can't be called a drop yet." "April"
+  ask "Takings by week from 2 February to 1 March?"
+  note "The desk again. Here every line covers its full week, so code ranks them:"
+  desk Edda "Takings by week from 2 February to 1 March?"
+  said
 }
 
-tell() { # question, starts of lines
-  local question=$1 line
-  shift
+tell() { # question, what is true of these lines whatever the model says, starts of lines
+  local question=$1 truth=$2 line
+  shift 2
   ask "$question"
   save /comparisons/prose "$(json question "$question")" "$DEMO/prose.json"
   note "The model:"
@@ -296,6 +307,7 @@ tell() { # question, starts of lines
     jq -r --arg l "$line" '.lines[] | select(.label | startswith($l))
       | "\(.label)\(if .gaps == "" then "" else " (\(.gaps))" end): \(.amount)"' "$DEMO/prose.json" | indent
   done
+  note "$truth"
   echo
   note "The desk, all of it written by code:"
   jq -r '.text | rtrimstr("\n")' "$DEMO/prose.json"
@@ -319,6 +331,7 @@ step_oneoff() {
   say "oneoff: a question that no agreed figure answers"
   truth=$(takings "channel = 'ONLINE' AND $WEEKEND")
   ask "$question"
+  note "The tills say $(pounds "$truth")."
   unchecked "$question" CLEAN
   compare "SQL over clean tables, nothing checked" "$(value "$DEMO/sql.json" .table)" "$truth"
   echo
@@ -435,15 +448,19 @@ ENDLESS
 }
 
 step_exam() {
+  # jq: both numbers, where there is one of each
+  local said_right='if (.answer.numbers | length) == 1 and (.question.expect | length) == 1
+    then "  It said \(.answer.numbers[0]), right is \(.question.expect[0])" else "" end'
   say "exam: 36 questions, for SQL over the clean tables and for the desk (about 4 minutes)"
+  note "The desk shows what it understood, and a person picks. We grade it twice: for somebody who always picks the right offer, or none, and for somebody who clicks the first one unread. \"Marked\" means that the answer itself says: not an agreed figure."
   save /exam '{"systems": ["CLEAN_SQL", "DESK"]}' "$DEMO/exam.json"
   jq -r '.text | rtrimstr("\n")' "$DEMO/exam.json"
   jq -e .complete "$DEMO/exam.json" >/dev/null || return 0
   note "SQL over the clean tables, wrong:"
-  jq -r '.results[] | select(.candidate == "CLEAN_SQL" and .grade == "WRONG") | "- \(.question.question)"' "$DEMO/exam.json" | indent
+  jq -r '.results[] | select(.candidate == "CLEAN_SQL" and .grade == "WRONG") | "- \(.question.question)\('"$said_right"')"' "$DEMO/exam.json" | indent
   note "The desk, wrong although every offer was read. Each says NOT AN AGREED FIGURE:"
   jq -r '.results[] | select(.candidate == "DESK" and (.grade | startswith("WRONG"))) | "- \(.question.question)\(
-    if .grade == "WRONG" then "  OFFICIAL" else "" end)"' "$DEMO/exam.json" | indent
+    if .grade == "WRONG" then "  OFFICIAL" else "" end)\('"$said_right"')"' "$DEMO/exam.json" | indent
   note "Look at the last row. It is the same desk, and somebody who always clicks the first offer without reading it: $(jq '[.results[]
     | select(.candidate == "DESK" and .unread == "WRONG")] | length' "$DEMO/exam.json") official figures for something they didn't ask. Real people are between the two rows."
   note "The prompts and the agreed sentences were written with these questions in view, so they flatter the desk. The README has the count for questions that it hadn't seen."

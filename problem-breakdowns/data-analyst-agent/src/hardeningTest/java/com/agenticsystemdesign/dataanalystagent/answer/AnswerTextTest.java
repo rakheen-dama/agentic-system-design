@@ -14,6 +14,7 @@ import com.agenticsystemdesign.dataanalystagent.desk.Sight;
 import com.agenticsystemdesign.dataanalystagent.gate.Column;
 import com.agenticsystemdesign.dataanalystagent.gate.Table;
 import com.agenticsystemdesign.dataanalystagent.gateway.ScriptedModel;
+import com.agenticsystemdesign.dataanalystagent.read.Offer;
 import com.agenticsystemdesign.dataanalystagent.read.Period;
 import com.agenticsystemdesign.dataanalystagent.read.Reading;
 import com.agenticsystemdesign.dataanalystagent.support.Readers;
@@ -23,6 +24,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -30,9 +32,25 @@ import org.junit.jupiter.api.Test;
 /** What stands on the screen, for results that a question can really give. */
 class AnswerTextTest {
 
+    private final Wording wording = new Wording(
+            new Calendar(LocalDate.of(2026, 4, 14), new Period(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 4, 13))));
     private final AnswerText answerText = new AnswerText(new Closures(List.of(new Closure("Lantern Quay",
-            new Period(LocalDate.of(2026, 3, 9), LocalDate.of(2026, 3, 29)), "flood repairs"))), new Wording(
-            new Calendar(LocalDate.of(2026, 4, 14), new Period(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 4, 13)))));
+            new Period(LocalDate.of(2026, 3, 9), LocalDate.of(2026, 3, 29)), "flood repairs"))), wording);
+
+    /** "Takings for each day" reads like the list that somebody asked for. The offer has to say that it isn't. */
+    @Test
+    void anOfferSaysWhatTheFigureDoesThatNobodyAskedFor() {
+        Reading average = reading("takings_per_open_day", "in March", Readers.ALL);
+        assertThat(wording.offer(1, new Offer(UUID.randomUUID(), Optional.of(average.meaning()), List.of("busiest")),
+                Readers.ALL)).isEqualTo("""
+                  1. Takings per open day
+                     LEAVES OUT   "busiest"
+                     Works out    takings for each day a cinema was open (an average, not each day's takings: all of
+                                  them divided by open days, where each cinema's open day counts as one)
+                     For          all 8 cinemas, 1 to 31 March 2026
+                """);
+        assertThat(official("takings_per_open_day", "in March")).contains("an average, not each day's takings");
+    }
 
     @Test
     void aLineSaysWhatItLacksAndOnlyFullOnesAreRanked() {

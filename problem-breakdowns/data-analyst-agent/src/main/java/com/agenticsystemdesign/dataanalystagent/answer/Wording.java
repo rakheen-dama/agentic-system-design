@@ -40,7 +40,8 @@ public class Wording {
         Meaning meaning = offer.meaning().get();
         return first + figure(meaning) + "\n"
                 + (offer.leavesOut().isEmpty() ? "" : lines("     LEAVES OUT   ", quoted(offer.leavesOut(), ", ")))
-                + lines("     Adds up      ", meaning.figure().meaning())
+                + lines(meaning.figure().per().isEmpty() ? "     Adds up      " : "     Works out    ",
+                        meaning.figure().meaning())
                 + lines("     For          ", scope(meaning, sight));
     }
 
