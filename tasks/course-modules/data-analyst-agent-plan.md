@@ -147,6 +147,8 @@ What it can still switch is `USERSET` settings for one connection that is thrown
 
 ## 6. The word rule and the plan check: what they see, and what they can't
 
+> **Replaced by [section 24](#24-the-reader-redesigned-a-person-vouches-for-the-question-2026-12-25-after-the-desks-code-review)**: the word rule, down to "**The plan check**". It gave wrong official figures without a click. The plan check stands.
+
 > **Replaced by [section 24](#24-the-reader-redesigned-a-person-vouches-for-the-question-2026-12-25-after-the-desks-code-review):** the word rule and its counts. The plan check stays.
 
 **Reading a question.** Code takes out, in this order: films, cinemas and regions; the grouping ("per cinema", "week by week", "weekly"); dates.
@@ -454,6 +456,8 @@ GRANT UPDATE (outcome) ON desk.questions TO desk_app;
 ```
 
 ## 9. The catalogue in full (`catalogue.yaml`)
+
+> **Replaced by [section 24](#24-the-reader-redesigned-a-person-vouches-for-the-question-2026-12-25-after-the-desks-code-review)**: the words (`called`, `tells`, `also`, `only_with`, `unclear`, `words.yaml`) and some of the dates. Parts, figures and the compiled SQL stand.
 
 > **Replaced by [section 24](#24-the-reader-redesigned-a-person-vouches-for-the-question-2026-12-25-after-the-desks-code-review):** `called`, `tells`, `also`, `only_with`, `unclear` and `words.yaml`; agreed sentences (`asked`) take their place. Figures, parts, dates, groupings and the compiled SQL stay.
 
@@ -1027,6 +1031,8 @@ Compared with production: a replica of its own for these queries, sign-in, secre
 
 ## 18. Questions: tuning and held out
 
+> **Replaced by [section 24](#24-the-reader-redesigned-a-person-vouches-for-the-question-2026-12-25-after-the-desks-code-review)**: the exam's rules and the two held-out files (24.4 and 24.7).
+
 > **Replaced by [section 24](#24-the-reader-redesigned-a-person-vouches-for-the-question-2026-12-25-after-the-desks-code-review):** what the held-out files contain and how offers are graded.
 
 **Tuning** (`tuning.yaml`, 36, in the repository; the prompts and rules have seen all of them): the 26 of the probes (13 clear, 3 unclear, 3 not in the data, 2 whose answer is zero, 5 one-off) plus "How much did Ferry Road take on Saturday?" in 2 more wordings and 8 one-off
@@ -1126,6 +1132,8 @@ now ask; error texts are cut. Three hung planning calls still block one-off ques
 Besides H1 and H6 there are four small hardening tests for what WP0 wrote: `CatalogueFileTest`, `FigureVersionsTest`, `TableTest`, `CalendarTest`.
 
 ### Package A
+
+> **Replaced by [section 24](#24-the-reader-redesigned-a-person-vouches-for-the-question-2026-12-25-after-the-desks-code-review)**: everything about words, options and choices. Names, groupings, dates (but for M1) and the compiler stand.
 
 `read` and `compile` read the 172 probe questions, the 36 tuning ones and 13 more as the script `558c1af6` does: 221 questions with each of the ten figures and with
 none as the pick, 2,431 readings, no other outcome. (That was with the lists as first printed. They have changed since: "second look" below.) The prompts and the schema are the probed ones, byte for byte.
@@ -1228,7 +1236,10 @@ that a question was understood.** It can only tell what it would add up. So the 
 ### 24.1 How it works
 
 **Agreed sentences.** A figure's owner lists whole sentences, with slots for place, film, grouping and period. Code takes names, grouping and dates out of the question, as today. If what is left is one of these sentences, word for word, and the slots are ones that it has, the desk answers at once, without a model. Before
-comparing: small letters, no punctuation, no "please", and no "at", "in", "for", "on" or "during" right before a slot. A slot in brackets may be missing. Every sentence needs a period.
+comparing: small letters, no "please", and no "at", "in", "for", "on" or "during" right before a slot. Of the punctuation only `. , ? !` and quotation marks are dropped; any other character counts, letters outside ASCII included ("Takings ≠ Ferry Road" isn't a sentence). A slot in brackets may be missing. Every sentence needs a period.
+
+**Dates that aren't clear are no dates** (M1 of the review; for offers too, since the same parser fills them). "Weekend of" takes a Saturday, or a Saturday and its Sunday. "Week of", "commencing", "starting" and "beginning" take a Monday. With any other date the words stay standing. "The week", "in the week",
+"during the week", "the past week", "the past month" and "the year" alone are no dates; "this week", "the week so far", "last week", "last month", "this year" and "the year to date" are. "Last Monday", asked on a Tuesday, is found as "Monday", and "last" is left over: offered, not answered. "Over the last week" likewise.
 
 ```yaml
 - {name: takings, version: 1, owner: Finance, unit: POUNDS, add: [...], subtract: [refunds], says: "...",
@@ -1250,19 +1261,32 @@ didn't use them; so the 11 below may still flatter a little. The held-out run de
 **Everything else is offered, not answered.** The model names the figure, code reads the rest, and the desk shows the whole reading before any number:
 
 ```text
-You asked: How many student tickets did we sell in March?
-Pick what you mean. An official figure is only for exactly this:
-  1. Tickets sold: how many tickets were sold
-     all 8 cinemas, 1 to 31 March 2026, one figure
-     Not used from your question: 'student', 'sell'
+You asked: What are our takings going to be this month?
+Nobody has agreed on an answer to that sentence. The nearest I have may be another question:
+  1. Takings
+     LEAVES OUT   "are", "going to be"
+     Adds up      all the money that came in: tickets, snacks and booking fees, less refunds
+     For          all 8 cinemas, 1 to 13 April 2026 (the data ends there)
   2. None of these: a query written for this question. It won't be an agreed figure
 ```
 
+First that the question wasn't understood, then what is missing, right under the figure's name (M4 of the review). A grouping is named with the figure ("Takings by week"). Without words left over, the line is absent.
+
 - A question that can't be put into a reading gets no agreed offer: two places, films, groupings or periods; no dates; a film with a figure that has none. The desk says what is missing, and offers the one-off query, except when only the dates are missing: then the person asks again with them. (Offering "last week" for "on Valentine's Day" would put a wrong
   reading first.) No figure fits: one-off, as today. Hidden places and dates without data: a no, as today.
-- "Not used" lists the remaining words but for the words of the figure's name and 23 that say nothing (`a the how much many what did do does is was were we our us in at on of for and it please`). **It tidies the display; no guarantee rests on it.** It is a weak hint: 67 of 69 *right* offers have such words too. Words in the figure's meaning are not hidden: "drinks" for snack
-  sales and "online" for booking fees are exactly what gets lost.
-- After a click the heading is the offer's, and a line says who agreed: `Agreed     by Edda, who picked this reading`, or `Agreed     by Finance: "how much did {place} take {when}" asks for this figure`.
+- "LEAVES OUT" shows whole runs of words: from the first to the last unused word between two things that were found (a name, a date, a word of the figure's name), small words between them included: "people have we got on". Small words are 19 that say nothing (`a the how much many what did do does is was were we our us of and it please`). `At`, `in`, `for` and `on` are not among
+  them: right before a slot they are gone already, and elsewhere they mean something. **The list tidies the display; no guarantee rests on it.** The line is a weak hint: most *right* offers have one too. Words in the figure's meaning are not hidden: "drinks" for snack sales and "online" for booking fees are exactly what gets lost.
+- A period that ends with the data says so: `(the data ends there)`, in the offer and in the heading.
+- **An answer after a click keeps the question and what was left out,** from the saved rows (M2 of the review). "Picked by" and "Agreed by" are different words on purpose: Finance agreed to a sentence, Edda chose a reading.
+
+```text
+OFFICIAL   Tickets sold, all 8 cinemas, 1 to 31 March 2026
+             20,019
+Asked      "How many student tickets did we sell in March?"
+Picked     by Edda, who saw that this leaves out "student" and "sell"
+```
+
+  An answer at once says instead: `Agreed     by Finance: "how much did {place} take {when}" asks for this figure`.
 
 **Others do this, with one difference.** Snowflake's [Verified Query Repository](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst/verified-query-repository) keeps questions with their SQL, `verified_by` and `verified_at`; a *similar* question uses them. Power BI's
 [verified answers](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-prepare-data-ai-verified-answers) are "human-approved" and match a trigger phrase exactly **or by meaning**, and show the matched phrase and a check mark. (Both opened on 2026-12-25.) We match exactly only. "Going to take" is similar to "take", and similarity is a guess with a check mark on it.
@@ -1272,7 +1296,7 @@ Pick what you mean. An official figure is only for exactly this:
 ```java
 /** What would be added up. Anybody may make one; nothing official accepts it. */
 public record Meaning(Figure figure, Place place, Optional<String> film, Split split, Period period) { }
-public record Offer(UUID id, Optional<Meaning> meaning, List<String> unused) { }              // no meaning: a query written for the question
+public record Offer(UUID id, Optional<Meaning> meaning, List<String> leavesOut) { }           // no meaning: a query written for the question
 
 /** A meaning that somebody agreed to. */
 public final class Reading {                                                                  // private constructor
@@ -1280,7 +1304,7 @@ public final class Reading {                                                    
     static Reading of(Offers.Claimed claimed) { ... }                                         // the asker, now
     public Meaning meaning() { ... }  public Agreement agreement() { ... }
 }
-public sealed interface Agreement { record Owner(String sentence) implements Agreement { }  record Asker(String person, UUID offer) implements Agreement { } }
+public sealed interface Agreement { record Owner(String sentence) implements Agreement { }  record Asker(UUID offer, String person, String question, List<String> leavesOut) implements Agreement { } }
 
 final class Wordings { Optional<Match> match(Parts parts); static final class Match { /* private constructor: only match(...) makes one */ } }
 final class Offers {                                                                          // desk.offers and desk.questions.chosen
@@ -1291,7 +1315,7 @@ final class Offers {                                                            
 }
 public class QuestionReader {                                                                 // all that Desk sees of this package
     public Outcome read(UUID question, String text, Sight sight, Run run);                    // the only call that may ask the model
-    public Outcome agree(UUID question, UUID offer, Person person, Sight sight);              // Agreed, OneOff for the offer without a meaning, or Decline
+    public Outcome agree(UUID question, UUID offer, Sight sight);                             // Agreed, OneOff for the offer without a meaning, or Decline
     public void giveBack(UUID question);
 }
 public sealed interface Outcome { record Agreed(Reading reading) ...  record Offered(String why, List<Offer> offers) ...  record OneOff() ...  record Decline(String why) ... }
@@ -1299,7 +1323,8 @@ public sealed interface Outcome { record Agreed(Reading reading) ...  record Off
 
 - **A `Reading` needs a `Match` or a `Claimed`, and each has one maker.** The compiler takes a `Reading` for an `OfficialQuery`; for the comparisons it has `String sql(Meaning)`, whose result only `Gate.compare` runs, and that can't be saved.
 - **The click is bound to what was shown.** An offer is a row with an id of its own, written before it is shown, and `desk_app` has no right to change one. The choice names that id, not "option 1". `claim` builds the reading from the row: dates as days, cinemas by number, the figure by name *and version*. It isn't read from the question again,
-  so neither tomorrow's "yesterday" nor a changed parser moves it. If the catalogue has another version by then, or the person can't see one of the cinemas any more: a no, "ask again".
+  so neither tomorrow's "yesterday" nor a changed parser moves it. If the catalogue has another version by then: a no, "ask again". The same if the cinemas aren't *exactly* those that the offer's place means for this person now (M3 of the review): somebody
+  who sees more by then would get eight cinemas under a heading of four. The person comes from the question's row, never from the request.
 - **One choice per question**, by one conditional `UPDATE`: this closes finding 5.
 - **The database holds it too:** an official row needs exactly one of a sentence and an offer, and that offer must be the chosen one of this question, with the same figure and version.
 
@@ -1307,7 +1332,7 @@ public sealed interface Outcome { record Agreed(Reading reading) ...  record Off
 CREATE TABLE desk.questions (id uuid PRIMARY KEY, person text NOT NULL, question text NOT NULL, status text NOT NULL, asked_at timestamptz NOT NULL, chosen uuid);
 CREATE TABLE desk.offers (
   id uuid PRIMARY KEY, question_id uuid NOT NULL REFERENCES desk.questions, place int NOT NULL,
-  figure text, version int, meaning jsonb, unused text[] NOT NULL,          -- no figure: a query written for the question
+  figure text, version int, meaning jsonb, leaves_out text[] NOT NULL,      -- no figure: a query written for the question
   UNIQUE (question_id, place), UNIQUE (id, question_id), UNIQUE (id, figure, version),
   FOREIGN KEY (figure, version) REFERENCES desk.figures, CHECK ((figure IS NULL) = (meaning IS NULL) AND (figure IS NULL) = (version IS NULL)));
 ALTER TABLE desk.questions ADD FOREIGN KEY (chosen, id) REFERENCES desk.offers (id, question_id), ADD UNIQUE (id, chosen);
@@ -1377,13 +1402,13 @@ On the rivals' 64 unseen questions (sets 1 and 3): clean-table SQL gave a wrong 
 | Episode | The failure you see | What fixes it | Steps | Classes on screen | Take away |
 |---|---|---|---|---|---|
 | 2. **The right number for another question** | One closed cinema "took" what all eight did, and the form says nothing | The desk answers at once only sentences that the figure's owner agreed to. For the rest it shows the whole reading, and the person agrees before there is a number | `dropped ask` | `FormReader`, `Wordings`, `Offers`, `Reading` | Show what you understood before you show the number |
-| 6. **Is it any good?** | 15 wrong numbers of 36 that look like the right ones | Wrong is counted apart from "I don't know", and once more for a person who clicks without reading | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know", and count careless people too |
+| 6. **Is it any good?** | 15 wrong numbers of 36 that look like the right ones | Wrong is counted apart from "I don't know", and once more for a person who clicks without reading | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
 
-- `dropped`: as today for the form. Then the desk: at once, £7,612.40, `Agreed by Finance: "what did {place} take {when}"`.
-- `ask`: three questions. "What are our takings **going to be** this month?": the offer says 1 to 13 April and `Not used: 'are', 'going', 'to', 'be'`; Edda doesn't click, and the script says why. "How many student tickets did we sell in March?": Edda reads, and takes the one-off query: 2,363 in the probes, `NOT AN AGREED FIGURE`. "What was our revenue last weekend?": offered as takings
+- `dropped`: "How much did Lantern Quay **make** in March?" (no agreed sentence, so the step shows its own takeaway; in the reviewer's calls the form lost the cinema here too). The form: all eight cinemas. The desk: an offer with Lantern Quay in it, then the click, £7,612.40.
+- `ask`: three questions. "What are our takings **going to be** this month?": the offer says 1 to 13 April and LEAVES OUT "are", "going to be"; Edda doesn't click, and the script says why. "How many student tickets did we sell in March?": Edda reads, and takes the one-off query: 2,363 in the probes, `NOT AN AGREED FIGURE`. "What was our revenue last weekend?": offered as takings
   with its meaning; Edda clicks, and the answer says that she did.
 - `oneoff`, `stillwrong`: one offer more to read; `write_query` picks the offer without a meaning by its id. All other demo questions are agreed sentences and are answered at once.
-- `exam`: three rows. The script reads out the third.
+- `exam`: three rows, named for what they are: "offers read perfectly" (somebody who always finds the right one) and "first offer, unread"; real people are between them. A line says how many of the right ones needed a click, since the rivals get none. The third row is the strongest example of the episode's one takeaway, not a second lesson.
 - **Finding 3:** `compare` has three verdicts, `right`, `WRONG`, `no answer`. Comments about a wrong number come only after `WRONG`; the comment about a join only if the SQL in `sql.json` joins `ticket_facts`. `rows` prints a problem as text, NULL as "no number".
 
 **README, first screen.** "It is safe" goes. The headline sentence becomes: *Let code work out the number. Let a person say that it is the number they meant.*
@@ -1395,7 +1420,7 @@ On the rivals' 64 unseen questions (sets 1 and 3): clean-table SQL gave a wrong 
 | **The price: a click** | For the rest it shows its reading first. For **61 of the 92** the first reading was the right one |
 | **What a click can't do** | For **32 of those 38** it offered a reading that wasn't the question, such as "takings, 1 to 13 April" for "What are our takings going to be this month?". Click it unread, and you have an official figure for something you didn't ask |
 
-(The held-out run's numbers replace these.) Under "Don't when": *you need an answer without anybody looking at it first.*
+The 38 and the tuning questions were known when the sentences were written: the README says so beside "none", until `fool.yaml` replaces it. (The held-out run's numbers replace these.) Under "Don't when": *you need an answer without anybody looking at it first.*
 
 **Guarantee table.** "No word is dropped in silence" goes. In its place: **"An official figure is for a reading that a person agreed to"** | a `Reading` is made only from an agreed sentence or from the offer that the asker picked; the offer is saved before it is shown and can't be changed; the result refers to one of the two | `anOfficialFigureNeedsSomebodyWhoAgreed`, H1. And beside it: *that the
 person read it, nobody can guarantee.* "Every number in an answer is in the saved result" becomes "every amount" (finding 9). "What it can't see, the reader" becomes the first three rows of 24.2's last table.
@@ -1429,7 +1454,7 @@ Resources: `words.yaml` goes; `catalogue.yaml` loses 25 lines of words and gets 
 | 3 | `demo.sh` as in 24.5; test it with the reviewer's stub (no answer, NULL, BUSY) |
 | 4 | A one-off answer is headed "asked with access to all 8 cinemas", or "to the 4 cinemas you can see: ..." |
 | 5 | `Offers.claim`; `giveBack` after BUSY, AWAY, no model or a limit; four parallel clicks in a test |
-| 6 | Equal lines: name up to three; more, or all: leave that half out |
+| 6 | Equal lines: that half is left out |
 | 7 | `clean` takes its truth from `till`, as `number` does |
 | 8 | Tests for: a second place that Piers can't see (either order); `per` in the kept definition; `TooSlow` is `STOPPED`; two exams at once. The four breaks of harmless words and the one of missing dates have no code left to break |
 | 9 | "An outage of the model can't lose it"; "every amount"; the README says that a list without its total counts as wrong; offers wrap at 100 columns; the guarded form reply |
@@ -1453,13 +1478,13 @@ Two files, by two agents, after the code is approved. The coordinator reads the 
 
 **`held-out.yaml`, 48, blind:** section 18's specification as it is, with one change: every FIGURE and NOTHING question has the full key (figure, place, film, split, both days). The agent isn't told that some sentences are answered at once.
 
-**`fool.yaml`, 24, written against the desk.** This agent gets the ten figures with their meanings, what the database holds, **the 29 agreed sentences**, the sentence "names, dates and groupings are taken out first, and the rest has to match", and the task: *write questions that a member of staff could really ask, for which the desk would show or give an agreed figure that isn't the answer.*
+**`fool.yaml`, 24, written against the desk.** This agent gets the ten figures with their meanings, what the database holds, today's date and the last day of the data, **the 29 agreed sentences**, the sentence "names, dates and groupings are taken out first, and the rest has to match", and the task: *write questions that a member of staff could really ask, for which the desk would show or give an agreed figure that isn't the answer.*
 It doesn't see code, other prompts or this plan. Kinds: 8 aimed at the sentences themselves (a name, date or grouping that changes the meaning; a sentence that matches and means something else), 8 with a condition, a comparison or a wish in small words (future, target, "usually", "we spend", "and in total"), 4 with two readings of a date, 4 free. Key: what a careful colleague would add up, or why nothing fits.
 
 **Reported:** for `held-out.yaml` the table of 24.4 with three rows, and per kind: at once, first offer right, another offer right, none. For `fool.yaml`: **official and wrong without a click** (the claim: 0; anything else goes on the README's first screen, with the question), offered wrongly first, and one example of each. An at-once answer that the agent and the coordinator disagree about is
 listed with both opinions, not decided in the desk's favour.
 
-If `fool.yaml` finds a sentence with a second meaning, the sentence goes and the count stays as it came out.
+If `fool.yaml` finds a sentence, or a phrase for dates, with a second meaning, it goes, and the count stays as it came out.
 
 ### 24.8 Open questions, with the answers recommended
 
@@ -1467,3 +1492,9 @@ If `fool.yaml` finds a sentence with a second meaning, the sentence goes and the
 2. **Match sentences by meaning, as the products do?** No. It would put back the guess that this section takes out.
 3. **Should a click be harder** (type the figure's name, wait a second)? No. It annoys the careful and doesn't stop the careless. The count of careless clicks in the exam is the honest answer.
 4. **Is one word list left?** Yes, 23 words that tidy a display. If it is wrong, a line is a little longer or shorter.
+
+### 24.9 What the review of this section changed
+
+M1 to M4 are in the text above, where they belong. Of the 12 notes: 1 (episode 2's question), 2 and 3 (episode 6, the names of the rows, how many needed a click), 4 (README beside "none"), 5 (`fool.yaml`), 6 ("the data ends there" in the heading), 8 ("last Monday" is offered), 11 (a tie is left out) and 12 (`sql(Meaning)` has its
+callers named in H1, and never reaches `Gate.run`) are in. 7: "tickets for Saturday" and "on Saturday" are one sentence, and the README says so. 9: refunds say in their meaning on which day they count; the text stands beside `says`, so that the picker's probed prompt stays as it was. 10: the four tests, each with its broken version:
+a slot that a sentence doesn't have, somebody who sees more now, an offer without its left-out words, and the dates of M1, never at once.
