@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -123,7 +124,11 @@ class PlanCheckTest {
                   {"Node Type": "Append", "Subplan Name": "CTE a", "Parent Relationship": "InitPlan", "Plans": [
                     {"Node Type": "CTE Scan", "CTE Name": "a", "Alias": "b"}]},
                   {"Node Type": "CTE Scan", "CTE Name": "a", "Alias": "a"}]}""";
-        for (String plan : List.of(unions, joins, circle)) {
+        // Ten branches, joined to themselves eight times: 90 steps, and a hundred million combinations.
+        String union = "{\"Node Type\": \"Append\", \"Plans\": [%s]}".formatted(String.join(", ", Collections.nCopies(10, orders)));
+        String product = "{\"Node Type\": \"Aggregate\", \"Output\": [\"sum(o.takings)\"], \"Plans\": [%s]}".formatted(
+                String.join(", ", Collections.nCopies(8, union)));
+        for (String plan : List.of(unions, joins, circle, product)) {
             assertTimeoutPreemptively(Duration.ofSeconds(2), () -> assertThat(check(plan))
                     .hasValue("The query has too many steps or combinations to be checked. Write it in a simpler way."));
         }

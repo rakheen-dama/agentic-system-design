@@ -41,9 +41,7 @@ class Joins {
         if (step.isUnionAll()) {
             List<List<PlanNode>> branches = new ArrayList<>();
             for (PlanNode branch : step.inputs()) {
-                List<List<PlanNode>> lists = from(branch);
-                work.spend(lists.size());
-                branches.addAll(lists);
+                branches.addAll(from(branch));
             }
             return branches;
         }
