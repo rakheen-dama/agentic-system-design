@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
-/** Asks the desk and its rivals the same questions. Only the desk shows something first, so only there a person picks. */
+/** Asks the desk and its rivals the same questions. Only the desk shows something first, so only there one picks. */
 @Component
 public class Exam {
 
@@ -60,7 +60,7 @@ public class Exam {
                         Grader.unread(question, answer));
                 results.add(result);
                 each.accept(result);
-                if (result.grade() == Grade.NOT_HEARD) {
+                if (result.grade() == Grade.NOT_HEARD || result.unread() == Grade.NOT_HEARD) {
                     return new ExamReport(candidates, questions.size(), results);
                 }
             }
@@ -87,6 +87,11 @@ public class Exam {
         Optional<Offer> right = offers.stream().filter(offer -> offer.meaning().isEmpty()
                 ? question.kind() == Kind.ONE_OFF : question.key() != null && question.key().is(offer.meaning().get()))
                 .findFirst();
-        return Answer.of(right.isEmpty() ? reply : desk.choose(reply.question(), right.get().id()), offers);
+        if (right.isPresent()) {
+            return Answer.of(desk.choose(reply.question(), right.get().id()), offers);
+        }
+        Answer answer = Answer.of(reply, offers);
+        return offers.isEmpty() || offers.getFirst().meaning().isPresent() ? answer // the grader sees that it is wrong
+                : answer.unread(Answer.of(desk.choose(reply.question(), offers.getFirst().id()), List.of()));
     }
 }

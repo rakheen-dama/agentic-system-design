@@ -90,7 +90,7 @@ class Offers {
                 .filter(one -> one.name().equals(name) && one.version() == version).findFirst();
         Place place = Place.of(Optional.ofNullable(saved.place()), sight);
         if (figure.isEmpty() || !place.isSeen(sight) || !numbers(place).equals(saved.cinemas())) {
-            return new Outcome.Decline("That offer is out of date. Please ask again."); // it would add up something else
+            return new Outcome.Decline("That offer is out of date. Please ask again."); // another sum by now
         }
         List<String> leavesOut = List.of((String[]) row.getArray("leaves_out").getArray());
         Meaning meaning = new Meaning(figure.get(), place, Optional.ofNullable(saved.film()), saved.split(),

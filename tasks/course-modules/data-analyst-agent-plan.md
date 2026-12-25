@@ -1,5 +1,7 @@
 # Plan: `problem-breakdowns/data-analyst-agent`
 
+> **How a question becomes an official figure was redesigned: read [section 24](#24-the-reader-redesigned-a-person-vouches-for-the-question-2026-12-25-after-the-desks-code-review) first.** Sections 1, 4, 5, 6 and 13 still tell the word rule that it replaced.
+
 Module 2 of the course ([brief](MODULES.md#2-data-analyst-agent-breakdown-java--postgres), [process](HANDOVER.md)). Written
 2026-12-25, before any code; revised the same day after its review (section 22 lists what changed). Gradle path `:problem-breakdowns:data-analyst-agent`, package
 `com.agenticsystemdesign.dataanalystagent`, app on 127.0.0.1:8121, compose project `asd-data-analyst-agent` with Postgres 18.7 on
@@ -106,7 +108,7 @@ writes the SQL by hand, does its worst.
 
 | Guarantee | Holds because | Attacked with, and what happened |
 |---|---|---|
-| **Nobody sees another region's figures**, except one: how many orders, tickets and snack lines it had in the whole period (first point under "What stays open") | The connection *logs in* as the access level: `desk_coast` owns nothing, is a member of nothing, and has no `BYPASSRLS`. The policies ask a table which cinemas `session_user` may see | `RESET ROLE`, `SET ROLE`, `SET SESSION AUTHORIZATION`, both through `set_config` inside a `SELECT`, `row_security = off`, raw tables, `UPDATE access`, `table_to_xml`. All refused, or still four cinemas |
+| **Nobody sees another region's figures**, except one: how many orders, tickets, snack lines, refunds and screenings it had in the whole period (first point under "What stays open") | The connection *logs in* as the access level: `desk_coast` owns nothing, is a member of nothing, and has no `BYPASSRLS`. The policies ask a table which cinemas `session_user` may see | `RESET ROLE`, `SET ROLE`, `SET SESSION AUTHORIZATION`, both through `set_config` inside a `SELECT`, `row_security = off`, raw tables, `UPDATE access`, `table_to_xml`. All refused, or still four cinemas |
 | ... nor their counts through the planner | Plans are asked for by a login of its own, `desk_plan`, which no query runs under; the others have no right to `explain_query`. The plan has no costs or row estimates in it, and `desk_plan` sees no rows | **The first version leaked:** through `explain_query` the reviewer read Millfold's order count exactly. Now refused; so are `EXPLAIN` inside `query_to_xml`, `query_to_xmlschema` and `ts_stat` |
 | ... nor through the plan's effects | The fact tables' columns have a statistics target of 0, set before the first `ANALYZE`: the planner knows nothing about any region's values | **The second version leaked:** which side of an outer join Postgres hashes shows in the order of the rows; 17 questions of halving gave a hidden cinema's orders to within about 2. Now the order is the same for all four hidden cinemas |
 | ... nor through the activity counters | The rule over functions below takes away every `pg_stat_get_*` function too, and with them the `pg_stat_*` and `pg_statio_*` views | **The second version leaked:** index entries are counted before row security drops them, so two readings of a counter gave Millfold's 4,770 orders exactly. Now refused |
@@ -136,7 +138,7 @@ What it can still switch is `USERSET` settings for one connection that is thrown
 
 - **A core, for a while.** Ending a session only sets a flag, and some built-in functions don't look at it: `strpos` ran on for 17 s after a 2 s limit (the reviewer's for 34 s), `LIKE` with a long pattern for 9 s, and longer texts would take hours. The person has the answer; the server process burns on. It keeps its place among the login's
   three connections, so after three such questions this region is `BUSY` until they end. Three that hang while *planning* block one-off questions for all regions; agreed figures go on. Production ends such a process or replaces the replica.
-- **Whole-period totals.** `pg_class.reltuples` is open to every login and gives the rows of each fact table over all cinemas, near enough (within 1 % here, exact after a `VACUUM`). With two regions, **the total less one's own is the other region's number of orders, tickets and snack lines for the whole period.** Not per cinema, not per day, and no money.
+- **Whole-period totals.** `pg_class.reltuples` is open to every login and gives the rows of each fact table over all cinemas, near enough (within 1 % here, exact after a `VACUUM`). With two regions, **the total less one's own is the other region's number of orders, tickets, snack lines, refunds and screenings for the whole period** (the tills' tables show their size too). Not per cinema, not per day, and no money.
   Closing it would take a table, or a database, per region. `pg_relation_size` and the `pg_stat_*` views are refused.
 - **Names.** Every login can read table, policy and function definitions, and the names of the other logins. No secrets are in there.
 - **Timing.** How long a query takes depends on rows it can't see. Not measured.
@@ -1514,3 +1516,17 @@ a slot that a sentence doesn't have, somebody who sees more now, an offer withou
 | Thinking, the model's own time and tool calls are gone from the gateway | No request uses them |
 | `prose` shows two tables, `attack` shows the session that is still busy | The desk review |
 | **`read` is 920 lines, not 755,** and the module about 5,080, not 4,850 | The estimate left out saving and claiming an offer (118 lines), the runs of words, and the rules for unclear dates. Everything on the list of cuts is cut |
+
+### 24.11 After the second code reviews
+
+| Finding | Change |
+|---|---|
+| Stacked `UNION ALL`s filled the checker's memory | One budget, `Work`, for the whole walk over a plan: 2,000 units for steps visited and tables listed, spent before the work is done. It replaces the limit on combinations. The dearest of the test queries takes 49 |
+| "How many refunds" was offered as pounds, and nothing said so | "Many" isn't small for a figure in pounds, "much" isn't for a count |
+| "Takings March 25" was answered at once | A month and then a bare number from 20 to 26 is no date: it may be the year |
+| `ask` and `dropped` clicked whatever came first | They pick by figure, and go on without a click if it isn't offered. Tried with a stub in four variants |
+| The careless person had no click where only a query was offered | The exam makes that click, and grades what the query gave |
+| `ExamQuestion.Key` could lose its days unnoticed | A test |
+| Refunds and screenings can be counted for the whole period too | Named, not closed. Hiding `reltuples` takes a grant on each other column of `pg_class`, and Inland's manager could still tell the Coast's rows from the page on which their own begin |
+| Postgres dies between the click and the answer | A stated limit: the choice stays taken, and the refusal says "ask it again" |
+| "Open day" is hidden from what an offer leaves out | Left as it is: the figure's name and meaning stand in the offer |

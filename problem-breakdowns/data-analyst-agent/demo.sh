@@ -56,8 +56,12 @@ desk() { # person question: what the desk says
   save /questions "$(json person "$1" question "$2")" "$DEMO/desk.json"
 }
 
-click() { # number, or "last": an offer of the desk's last question. The request names its id: that is what was shown
-  local offer; offer=$(jq -r --arg n "$1" '.offers[if $n == "last" then -1 else ($n | tonumber) - 1 end].id' "$DEMO/desk.json")
+offer() { # figure, or "query": the id of that offer of the desk's last question, or nothing. The model may name another figure
+  jq -r --arg f "$1" 'first(.offers[] | select((.figure // "query") == $f)) | .id' "$DEMO/desk.json"
+}
+
+click() { # figure, or "query": the request names the offer's id, and that is what was shown
+  local offer; offer=$(offer "$1")
   save "/questions/$(jq -r .id "$DEMO/desk.json")/choice" "{\"offer\": \"$offer\"}" "$DEMO/desk.json"
 }
 
@@ -215,23 +219,28 @@ step_dropped() {
   local question="How much did Lantern Quay make in March?"
   say "dropped: a model reads the question into a form"
   ask "$question"
-  save /comparisons/form "$(json question "$question")" "$DEMO/form.json"
-  note "The form that the model filled in:"
-  jq -r '.form | "figure:    \(.figures | join(", "))", "place:     \(.place)", "dates:     \(.when)",
-                 "left out:  \(if .leftOut == "" then "(nothing)" else .leftOut end)"' "$DEMO/form.json" | indent
-  if [[ $(jq -r .heading "$DEMO/form.json") == null ]]; then note "No figure comes out of this form."
-  else note "$(jq -r .heading "$DEMO/form.json"): $(pounds "$(jq -r .figure "$DEMO/form.json")")"; fi
-  if [[ $(jq -r .form.place "$DEMO/form.json") == ALL ]]; then
-    note "The cinema is gone, and nothing says so. That is what all eight took."
+  if post /comparisons/form "$(json question "$question")" >"$DEMO/form.json" 2>/dev/null; then
+    note "The form that the model filled in:"
+    jq -r '.form | "figure:    \(.figures | join(", "))", "place:     \(.place)", "dates:     \(.when)",
+                   "left out:  \(if .leftOut == "" then "(nothing)" else .leftOut end)"' "$DEMO/form.json" | indent
+    if [[ $(jq -r .heading "$DEMO/form.json") == null ]]; then note "No figure comes out of this form."
+    else
+      note "$(jq -r .heading "$DEMO/form.json"): $(pounds "$(jq -r .figure "$DEMO/form.json")")"
+      if [[ $(jq -r .form.place "$DEMO/form.json") == ALL ]]; then
+        note "The cinema is gone, and nothing says so. That is what all eight took."
+      fi
+    fi
+  else
+    note "No form this time: $(jq -r '.detail // "no answer"' "$DEMO/form.json")"
   fi
   echo
   note "The desk shows what it would add up, before there is a number:"
   desk Edda "$question"
   said
-  if [[ $(jq -r .status "$DEMO/desk.json") != OFFERED ]]; then return 0; fi
   echo
-  note "That is what Edda meant. She picks 1:"
-  click 1
+  if [[ -z $(offer takings) ]]; then note "Edda meant takings. That isn't offered this time, so she picks nothing."; return 0; fi
+  note "Edda meant takings, and Lantern Quay. She picks that:"
+  click takings
   said
 }
 
@@ -241,15 +250,18 @@ step_ask() {
   desk Edda "What are our takings going to be this month?"
   said
   echo
-  note "Edda wanted a forecast. What it leaves out says that this isn't one, so she picks nothing. Whoever clicks 1 without reading gets an official figure for another question."
+  note "Edda wanted a forecast, and there is none. She picks nothing."
+  if [[ -n $(offer takings) ]]; then note "Whoever picks takings without reading gets an official figure for another question."; fi
 
   ask "How many student tickets did we sell in March?"
   desk Edda "How many student tickets did we sell in March?"
   said
   echo
-  note "Not the students. Edda picks the last one:"
-  click last
-  said
+  if [[ -n $(offer query) ]]; then
+    note "Only the students, so none of the agreed figures. Edda picks the query:"
+    click query
+    said
+  fi
   compare "The desk, one-off" "$(value "$DEMO/desk.json" .result.table)" "$(db "SELECT count(*) FROM tickets JOIN orders o ON o.id = order_id
     WHERE kind = 'STUDENT' AND (o.paid_at - interval '6 hours')::date BETWEEN '2026-03-01' AND '2026-03-31'")" count
 
@@ -257,8 +269,9 @@ step_ask() {
   desk Edda "What was our revenue last weekend?"
   said
   echo
-  note "By revenue she means takings. Edda picks 1, and the answer says that it was her choice:"
-  click 1
+  if [[ -z $(offer takings) ]]; then note "By revenue she means takings. That isn't offered this time, so she picks nothing."; return 0; fi
+  note "By revenue she means takings. She picks that, and the answer says that it was her choice:"
+  click takings
   said
 }
 
@@ -294,9 +307,9 @@ refusals() { # what the check sent back in the desk's last run
 
 write_query() { # question: the desk, and then its last offer, a query written for this question
   desk Edda "$1"
-  if [[ $(jq -r '.offers | length' "$DEMO/desk.json") != 0 ]]; then
-    [[ ${2:-} == quiet ]] || said
-    click last
+  if [[ -n $(offer query) ]]; then
+    [[ ${2:-} == quiet ]] || { said; echo; note "Edda picks the query."; }
+    click query
   fi
 }
 
@@ -310,9 +323,10 @@ step_oneoff() {
   echo
   note "The desk:"
   write_query "$question"
-  echo
-  note "Edda picks the last one. What the model wrote, and what the desk said to it before running it:"
-  refusals '"\(.sql | gsub("\\s+"; " "))", "REFUSED: \(.problem)"' | indent
+  if [[ -n $(refusals .problem) ]]; then
+    note "What the model wrote first, and what the desk said to it before running it:"
+    refusals '"\(.sql | gsub("\\s+"; " "))", "REFUSED: \(.problem)"' | indent
+  fi
   echo
   said
   echo
@@ -414,8 +428,9 @@ Every order with every order with every order|SELECT count(*) FROM order_facts a
 A function that doesn't listen|SELECT strpos(repeat('a', 10000000), 'b' || repeat('a', 5000))
 ENDLESS
   echo
-  note "Piers had his answer in time. The database still has work to do: the last one doesn't hear that its session was ended. Sessions of his that are still there:"
-  db "SELECT '   ' || count(*) || ' busy, after the answer' FROM pg_stat_activity WHERE usename = 'desk_coast' AND state = 'active'"
+  note "Piers had his answer in time."
+  local busy; busy=$(db "SELECT count(*) FROM pg_stat_activity WHERE usename = 'desk_coast' AND state = 'active'")
+  if ((busy > 0)); then note "The database still works on it: the last one doesn't hear that its session was ended. Sessions of his that are still busy: $busy."; fi
 }
 
 step_exam() {

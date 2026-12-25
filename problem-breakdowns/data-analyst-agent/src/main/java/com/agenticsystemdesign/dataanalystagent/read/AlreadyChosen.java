@@ -4,6 +4,6 @@ package com.agenticsystemdesign.dataanalystagent.read;
 public class AlreadyChosen extends RuntimeException {
 
     AlreadyChosen() {
-        super("this question has its choice already, or was never offered this one");
+        super("this question has its choice already, or was never offered this one. Please ask it again");
     }
 }

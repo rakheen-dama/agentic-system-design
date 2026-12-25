@@ -34,28 +34,34 @@ public class PlanCheck {
 
     /** @return what is wrong, in words that the model can act on; empty if nothing is */
     public Optional<String> problem(JsonNode json) {
-        PlanNode plan = new PlanNode(json);
-        for (PlanNode step : plan.withAllBelow()) {
-            if (!KNOWN.contains(step.type())) {
-                return Optional.of(("The query can't be checked: its plan has a step of the kind \"%s\". Write it in a simpler "
-                        + "way, without WITH RECURSIVE. For a list of days there is generate_series.").formatted(step.type()));
-            }
-        }
-        Joins joins = new Joins(plan, schema);
+        Work work = new Work();
         try {
-            for (PlanNode step : plan.withAllBelow()) {
-                List<Call> sums = sums(step);
-                for (List<PlanNode> tables : sums.isEmpty() ? List.<List<PlanNode>>of() : joins.below(step)) {
-                    Optional<String> problem = problem(sums, tables);
-                    if (problem.isPresent()) {
-                        return problem;
-                    }
+            List<PlanNode> steps = new PlanNode(json).withAllBelow(work);
+            Optional<String> unknown = steps.stream().map(PlanNode::type).filter(type -> !KNOWN.contains(type))
+                    .findFirst();
+            if (unknown.isPresent()) {
+                return Optional.of(("The query can't be checked: its plan has a step of the kind \"%s\". Write it in a "
+                        + "simpler way, without WITH RECURSIVE. For a list of days there is generate_series.")
+                        .formatted(unknown.get()));
+            }
+            return problem(steps, new Joins(steps, schema, work));
+        } catch (Work.UsedUp e) {
+            return Optional.of("The query has too many steps or combinations to be checked. "
+                    + "Write it in a simpler way.");
+        }
+    }
+
+    private Optional<String> problem(List<PlanNode> steps, Joins joins) {
+        for (PlanNode step : steps) {
+            List<Call> sums = sums(step);
+            for (List<PlanNode> tables : sums.isEmpty() ? List.<List<PlanNode>>of() : joins.below(step)) {
+                Optional<String> problem = problem(sums, tables);
+                if (problem.isPresent()) {
+                    return problem;
                 }
             }
-            return Optional.empty();
-        } catch (Joins.TooMany e) {
-            return Optional.of("The query joins too many subqueries to be checked.");
         }
+        return Optional.empty();
     }
 
     private List<Call> sums(PlanNode step) {

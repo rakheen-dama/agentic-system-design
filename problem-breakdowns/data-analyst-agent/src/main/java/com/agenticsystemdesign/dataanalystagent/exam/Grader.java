@@ -40,6 +40,9 @@ public final class Grader {
 
     /** The grade of somebody who always picks the first offer, unread. */
     static Grade unread(ExamQuestion question, Answer answer) {
+        if (answer.clicked() != null) {
+            return grade(question, answer.clicked());
+        }
         Grade read = grade(question, answer);
         boolean wrongFirst = !answer.offers().isEmpty() && answer.offers().getFirst().meaning()
                 .filter(meaning -> question.key() == null || !question.key().is(meaning)).isPresent();

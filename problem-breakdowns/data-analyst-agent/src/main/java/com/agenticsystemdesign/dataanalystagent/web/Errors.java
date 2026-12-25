@@ -10,7 +10,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** An outage is no answer. It is said as such, and the question stays as it was. */
+/** An outage is no answer, and is said as such. The person can pick again, unless our own records are away too. */
 @RestControllerAdvice
 class Errors {
 

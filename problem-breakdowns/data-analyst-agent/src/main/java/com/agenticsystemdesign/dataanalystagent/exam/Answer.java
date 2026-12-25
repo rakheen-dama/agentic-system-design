@@ -11,10 +11,12 @@ import java.util.List;
 /**
  * What a candidate said to a question, as the grader sees it.
  *
- * @param marked whether the answer itself says that nobody has agreed to it
- * @param offers what the desk showed first; empty for its rivals, who have nothing to show but SQL
+ * @param marked  whether the answer itself says that nobody has agreed to it
+ * @param offers  what the desk showed first; empty for its rivals, who have nothing to show but SQL
+ * @param clicked what the query gave that stood first, if only somebody who doesn't read would pick it; else null
  */
-public record Answer(Said said, List<BigDecimal> numbers, boolean marked, String why, List<Offer> offers) {
+public record Answer(Said said, List<BigDecimal> numbers, boolean marked, String why, List<Offer> offers,
+                     Answer clicked) {
 
     public enum Said {
         FIGURES, ASKED, DECLINED,
@@ -33,7 +35,7 @@ public record Answer(Said said, List<BigDecimal> numbers, boolean marked, String
             case BROKEN_OFF -> Said.NOT_HEARD;
         };
         return new Answer(said, reply.result().map(result -> numbers(result.table())).orElse(List.of()),
-                !reply.result().map(SavedResult::isOfficial).orElse(false), reply.text(), offers);
+                !reply.result().map(SavedResult::isOfficial).orElse(false), reply.text(), offers, null);
     }
 
     static Answer of(UncheckedSql.Reply reply) {
@@ -44,11 +46,15 @@ public record Answer(Said said, List<BigDecimal> numbers, boolean marked, String
             case FAILED -> Said.FAILED;
         };
         return new Answer(said, reply.table() == null ? List.of() : numbers(reply.table()), false,
-                said == Said.FIGURES ? reply.sql() : reply.problem(), List.of());
+                said == Said.FIGURES ? reply.sql() : reply.problem(), List.of(), null);
+    }
+
+    Answer unread(Answer clicked) {
+        return new Answer(said, numbers, marked, why, offers, clicked);
     }
 
     static Answer notHeard(String why) {
-        return new Answer(Said.NOT_HEARD, List.of(), false, why, List.of());
+        return new Answer(Said.NOT_HEARD, List.of(), false, why, List.of(), null);
     }
 
     private static List<BigDecimal> numbers(Table table) {

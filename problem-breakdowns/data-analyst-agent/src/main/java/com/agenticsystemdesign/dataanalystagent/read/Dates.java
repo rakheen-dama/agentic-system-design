@@ -58,8 +58,8 @@ final class Dates {
                         m -> span(m, day(m.group(1), m.group(2), m.group(3) == null ? m.group(6) : m.group(3)),
                                 day(m.group(4), m.group(5), m.group(6)))),
                 phrase(ON + DAY + OF_MONTH + year, m -> days(day(m.group(1), m.group(2), m.group(3)), 1)),
-                phrase("(?<!\\bin )" + ON + MONTH + " " + DAY + "\\b" + year, // "in March 25" may be the year
-                        m -> days(day(m.group(1), m.group(3), m.group(2)), 1)),
+                phrase(ON + MONTH + " " + DAY + "\\b" + year,
+                        m -> days(notAYear(m, day(m.group(1), m.group(3), m.group(2))), 1)),
                 phrase(FROM + MONTH + " (?:to|and|until|through) " + MONTH + year,
                         m -> months(m, month(m.group(1)), month(m.group(2)))),
                 phrase(MONTH + year + "(?! \\d)", m -> month(m.group(1))),
@@ -115,6 +115,14 @@ final class Dates {
     private LocalDate notThisWeek(LocalDate date) {
         if (date.isAfter(today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusDays(1))) {
             throw new DateTimeException("this week's or last week's?");
+        }
+        return date;
+    }
+
+    /** "March 25" may be the 25th, or March of last year. "25 March" and "March 25th" are clear. */
+    private static LocalDate notAYear(MatchResult match, LocalDate date) {
+        if (match.group(1) == null && match.group().matches(".* 2[0-6]")) {
+            throw new DateTimeException("a day or a year: " + match.group());
         }
         return date;
     }

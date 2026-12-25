@@ -14,7 +14,7 @@ final class Splits {
             Map.of("daily", Split.DAY, "weekly", Split.WEEK, "monthly", Split.MONTH);
 
     private static final List<Phrase<Split>> PHRASES = List.of(
-            // "Week by week" is one split, "by cinema by week" two. In "per open day by cinema", the day is the figure's.
+            // "Week by week" is one split, "by cinema by week" two. "Open day" is the figure's.
             Phrase.of("(?<!\\bopen )(?:(?:by|per|each|every) )?" + UNIT + " by " + UNIT + "\\b",
                     match -> List.of(split(match.group(1)), split(match.group(2)))),
             Phrase.of(ONE_LINE + "(?:(?:split |broken down )?by|per|which|" + EVERY + ") " + UNIT + "s?\\b",

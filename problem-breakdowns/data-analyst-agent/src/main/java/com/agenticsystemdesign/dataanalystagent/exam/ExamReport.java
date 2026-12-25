@@ -17,12 +17,14 @@ public record ExamReport(List<Candidate> candidates, int planned, List<Result> r
 
     public boolean isComplete() {
         return results.size() == planned * candidates.size()
-                && results.stream().noneMatch(result -> result.grade() == Grade.NOT_HEARD);
+                && results.stream().noneMatch(result ->
+                result.grade() == Grade.NOT_HEARD || result.unread() == Grade.NOT_HEARD);
     }
 
     public String text() {
         if (!isComplete()) {
-            return "INCOMPLETE, so nothing is counted: " + results.getLast().answer().why() + "\n";
+            Answer last = results.getLast().answer();
+            return "INCOMPLETE, so nothing is counted: " + (last.clicked() == null ? last : last.clicked()).why() + "\n";
         }
         StringBuilder text = new StringBuilder(" ".repeat(38) + "Asked back or said no      No        WRONG NUMBER\n");
         text.append(ROW.formatted(planned + " questions", "Right", "rightly", "needlessly", "number", "marked as such",

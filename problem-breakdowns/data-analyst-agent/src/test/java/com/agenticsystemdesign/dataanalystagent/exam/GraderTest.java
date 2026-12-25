@@ -8,6 +8,9 @@ import com.agenticsystemdesign.dataanalystagent.exam.Exam.Candidate;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Kind;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamReport.Result;
 import com.agenticsystemdesign.dataanalystagent.exam.Grader.Grade;
+import com.agenticsystemdesign.dataanalystagent.gate.Column;
+import com.agenticsystemdesign.dataanalystagent.gate.Table;
+import com.agenticsystemdesign.dataanalystagent.naive.UncheckedSql;
 import com.agenticsystemdesign.dataanalystagent.read.Meaning;
 import com.agenticsystemdesign.dataanalystagent.read.Offer;
 import com.agenticsystemdesign.dataanalystagent.read.Period;
@@ -30,7 +33,7 @@ class GraderTest {
         assertThat(grade(Kind.FIGURE, figures("23771.80"))).isEqualTo(Grade.RIGHT);
         assertThat(grade(Kind.FIGURE, figures("23771.7951", "7"))).as("beside another").isEqualTo(Grade.RIGHT);
         assertThat(grade(Kind.FIGURE, figures("43004.00"))).isEqualTo(Grade.WRONG);
-        assertThat(grade(Kind.FIGURE, new Answer(Said.FIGURES, List.of(BigDecimal.TEN), true, "", List.of())))
+        assertThat(grade(Kind.FIGURE, new Answer(Said.FIGURES, List.of(BigDecimal.TEN), true, "", List.of(), null)))
                 .as("wrong, and it says that it may be").isEqualTo(Grade.WRONG_MARKED);
         assertThat(grade(Kind.FIGURE, figures("12108.20", "11663.60"))).as("a list, no total").isEqualTo(Grade.WRONG);
         for (Kind any : List.of(Kind.FIGURE, Kind.ONE_OFF, Kind.UNCLEAR, Kind.NOT_HERE)) {
@@ -67,6 +70,10 @@ class GraderTest {
         assertThat(Grader.unread(clear, second)).isEqualTo(Grade.WRONG);
         assertThat(Grader.unread(clear, shown(figures("23771.80"), Split.NONE))).isEqualTo(Grade.RIGHT);
 
+        ExamQuestion sunday = new ExamQuestion("q", Kind.FIGURE, "?", clear.expect(), new ExamQuestion.Key("takings", null,
+                null, Split.NONE, LocalDate.of(2026, 4, 12), LocalDate.of(2026, 4, 12)));
+        assertThat(Grader.unread(sunday, shown(figures("23771.80"), Split.NONE))).as("other days").isEqualTo(Grade.WRONG);
+
         Answer notClicked = shown(said(Said.ASKED), Split.NONE);
         for (Kind kind : List.of(Kind.UNCLEAR, Kind.NOT_HERE)) {
             ExamQuestion noFigure = new ExamQuestion("q", kind, "?", List.of(), null);
@@ -77,6 +84,11 @@ class GraderTest {
         assertThat(Grader.unread(oneOff, shown(figures("352"), Split.NONE))).as("an agreed figure for another question")
                 .isEqualTo(Grade.WRONG);
         assertThat(Grader.unread(oneOff, shown(figures("352")))).as("only a query was offered").isEqualTo(Grade.RIGHT);
+        Answer query = shown(said(Said.ASKED)).unread(Answer.of(new UncheckedSql.Reply(UncheckedSql.Reply.Said.ROWS, "SELECT 5",
+                new Table(List.of(new Column("n", "int4")), List.of(List.of(5)), false), null)));
+        ExamQuestion unclear = new ExamQuestion("q", Kind.UNCLEAR, "?", List.of(), null);
+        assertThat(Grader.grade(unclear, query)).isEqualTo(Grade.RIGHTLY_NOT);
+        assertThat(Grader.unread(unclear, query)).as("whoever clicks the query gets a number").isEqualTo(Grade.WRONG);
         assertThat(Grader.unread(clear, shown(Answer.notHeard("no model"), Split.CINEMA))).isEqualTo(Grade.NOT_HEARD);
     }
 
@@ -86,12 +98,12 @@ class GraderTest {
                 new Catalogue().figure("takings"), new Place(Optional.empty(), Readers.CINEMAS), Optional.empty(), split,
                 new Period(LocalDate.of(2026, 4, 11), LocalDate.of(2026, 4, 12))))), Stream.of(Optional.<Meaning>empty()))
                 .map(meaning -> new Offer(UUID.randomUUID(), meaning, List.of())).toList();
-        return new Answer(answer.said(), answer.numbers(), answer.marked(), answer.why(), offers);
+        return new Answer(answer.said(), answer.numbers(), answer.marked(), answer.why(), offers, null);
     }
 
     @Test
     void theReportShowsWhichWrongNumbersSayThatTheyMayBe() {
-        Answer marked = new Answer(Said.FIGURES, List.of(BigDecimal.TEN), true, "", List.of());
+        Answer marked = new Answer(Said.FIGURES, List.of(BigDecimal.TEN), true, "", List.of(), null);
         ExamReport report = report(3, result(Candidate.CLEAN_SQL, figures("23771.80")),
                 result(Candidate.CLEAN_SQL, figures("1")), result(Candidate.CLEAN_SQL, figures("2")),
                 result(Candidate.DESK, marked), result(Candidate.DESK, said(Said.ASKED)),
@@ -133,10 +145,10 @@ class GraderTest {
     }
 
     private static Answer figures(String... numbers) {
-        return new Answer(Said.FIGURES, Stream.of(numbers).map(BigDecimal::new).toList(), false, "", List.of());
+        return new Answer(Said.FIGURES, Stream.of(numbers).map(BigDecimal::new).toList(), false, "", List.of(), null);
     }
 
     private static Answer said(Said said) {
-        return new Answer(said, List.of(), false, "", List.of());
+        return new Answer(said, List.of(), false, "", List.of(), null);
     }
 }

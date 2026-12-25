@@ -87,6 +87,7 @@ class WordingsTest {
         "What did we take in the week commencing 18 March?", "What did we take during the week?",
         "What did we take in the week?", "How much did we take in the past month?", "How much did we take in the past week?",
         "What did we take last Monday?", "What did we take over the last week?", "What did we take in March 25?",
+        "Takings March 25", "Takings, March 25", "Takings for March 20",
         "Takings for the year", "What did we take last Saturday but one?", "What did we take every Saturday?",
         // a character that counts, and words around a name
         "Takings ≠ Ferry Road last week", "Takings last week (not Ferry Road)", "Takings - Ferry Road last week",
@@ -168,6 +169,11 @@ class WordingsTest {
             # dates
             tickets sold on 14 Feb | tickets_sold 14 Feb
             Takings on March 2nd | takings 2 Mar
+            Takings on March 25th | takings 25 Mar
+            Takings on Wednesday March 25 | takings 25 Mar
+            Takings on March 25 2026 | takings 25 Mar
+            Takings on 25 March | takings 25 Mar
+            Takings from March 20 to 25 | takings 20 Mar - 25 Mar
             Takings on Saturday 14 February? | takings 14 Feb
             Takings on Saturday 11 and Sunday 12 April | takings 11 Apr - 12 Apr
             tickets sold at Lantern Quay between 1 and 12 April | tickets_sold 1 Apr - 12 Apr at Lantern Quay
@@ -200,6 +206,9 @@ class WordingsTest {
     @CsvSource(delimiter = '|', textBlock = """
             What are our takings going to be this month? | takings | takings 1 Apr - 13 Apr without are,going to be
             How many student tickets did we sell in March? | tickets_sold | tickets_sold 1 Mar - 31 Mar without student,sell
+            How many refunds last week? | refunds | refunds 6 Apr - 12 Apr without how many
+            How many snack sales did we have last week? | snack_sales | snack_sales 6 Apr - 12 Apr without how many,have
+            How much did we sell in tickets last week? | tickets_sold | tickets_sold 6 Apr - 12 Apr without how much did we sell in
             How many people have we got on at Ferry Road on Saturday? | tickets_sold | tickets_sold 11 Apr at Ferry Road without people have we got on
             How much did Lantern Quay make in March? | takings | takings 1 Mar - 31 Mar at Lantern Quay without make
             What did the rest of the cinemas make on snacks last week? | snack_sales | snack_sales 6 Apr - 12 Apr without rest of the cinemas make on snacks

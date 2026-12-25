@@ -65,6 +65,9 @@ record Parts(Set<String> films, Set<Split> splits, Set<String> places, Set<Perio
         List<String> runs = new ArrayList<>();
         List<String> run = new ArrayList<>();
         int used = 0; // the run's words up to its last unused one
+        // Pounds are no answer to "how many".
+        String otherUnit = figure.unit() == Figure.Unit.POUNDS ? "many" : "much";
+        String previous = "";
         for (String word : (Wordings.plain(rest) + Found.GAP).split(" +")) {
             if (word.equals(Found.GAP.strip()) || name.contains(word)) {
                 if (used > 0) {
@@ -72,12 +75,16 @@ record Parts(Set<String> films, Set<Split> splits, Set<String> places, Set<Perio
                 }
                 run.clear();
                 used = 0;
+            } else if (word.equals(otherUnit)) {
+                run.add(previous.equals("how") && run.isEmpty() ? "how " + word : word);
+                used = run.size();
             } else if (!SMALL.contains(word)) {
                 run.add(word);
                 used = run.size();
             } else if (used > 0) {
                 run.add(word);
             }
+            previous = word;
         }
         return runs.stream().distinct().toList();
     }

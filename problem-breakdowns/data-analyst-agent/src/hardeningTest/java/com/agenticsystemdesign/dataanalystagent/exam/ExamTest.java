@@ -72,6 +72,13 @@ class ExamTest extends WithDatabase {
         assertThat(asked.grade()).isEqualTo(Grade.RIGHTLY_NOT);
         assertThat(asked.unread()).isEqualTo(Grade.WRONG);
 
+        ExamQuestion two = new ExamQuestion("t", Kind.UNCLEAR, "Our revenue at Tidewell and Millfold last week?", List.of(),
+                null);
+        model.enqueueReply("{\"figures\": [\"takings\"]}").enqueueReply("SELECT 7");
+        Result onlyQuery = sit(Candidate.DESK, two);
+        assertThat(onlyQuery.grade()).isEqualTo(Grade.RIGHTLY_NOT);
+        assertThat(onlyQuery.unread()).as("the query stood first, and gave a number").isEqualTo(Grade.WRONG_MARKED);
+
         Result atOnce = sit(Candidate.DESK, TAKINGS);
         assertThat(atOnce.grade()).isEqualTo(Grade.RIGHT);
         assertThat(atOnce.answer().marked()).isFalse();

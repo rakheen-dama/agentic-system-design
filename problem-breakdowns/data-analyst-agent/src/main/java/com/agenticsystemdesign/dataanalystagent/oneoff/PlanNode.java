@@ -64,9 +64,12 @@ record PlanNode(JsonNode json) {
         };
     }
 
-    List<PlanNode> withAllBelow() {
+    List<PlanNode> withAllBelow(Work work) {
         List<PlanNode> steps = new ArrayList<>(List.of(this));
-        children().forEach(child -> steps.addAll(child.withAllBelow()));
+        for (int i = 0; i < steps.size(); i++) { // it grows on the way
+            work.spend(1);
+            steps.addAll(i + 1, steps.get(i).children().toList());
+        }
         return steps;
     }
 
