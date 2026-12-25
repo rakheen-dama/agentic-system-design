@@ -36,10 +36,14 @@ stop and re-plan the design.
 - PostgreSQL (with pgvector where retrieval needs it) and Redis, run via each
   module's own named `compose.yaml` (see "Infra").
 - Tests: JUnit 5 + AssertJ + Testcontainers.
-- **TypeScript only for utilities, and only when it clearly beats Java for the job**
-  (e.g. Playwright browser automation, an MCP inspector, a small demo web UI).
-  It lives in the module's `ts/` folder with its own `package.json`, runs with Node
-  (version in `.nvmrc`), and is never needed for `./gradlew build`.
+- **Java by default; another language where Java is a poor fit.** Java owns state,
+  permissions, money and approvals. Another language is used only where its libraries
+  clearly win (Python for documents, audio and fine-tuning; TypeScript for browsers),
+  behind a narrow interface (a process over stdin/stdout, or HTTP on loopback). It lives
+  in the module's `py/` or `ts/` folder with pinned dependencies and a lockfile, has its
+  own tests and CI job, and Java tests use a scripted stand-in, so `./gradlew build` never
+  needs Python or Node. `agentic-patterns/gui-agent` is the example to follow.
+  - Versions: `.nvmrc` in `ts/` (Node, npm); `.python-version` and `uv.lock` in `py/` (uv).
 
 ## Model access
 
@@ -58,6 +62,9 @@ stop and re-plan the design.
     the default for demos.
   - `anthropic`: Claude through the official Java SDK (`com.anthropic:anthropic-java`).
     Opt in only, and always under the budget cap.
+- **Code in another language calls models through the module's Java gateway**, never by
+  itself, so that one budget counts every call. A part that runs its own model (a
+  fine-tuning job, a speech model) says so in the module's plan.
 - **Don't build on frameworks tied to a Spring Boot line** (Spring AI, Embabel)
   for model access. Agent frameworks often trail the current Boot version, and this
   repo upgrades Boot with Dependabot. LangChain4j is acceptable for pieces whose
@@ -72,7 +79,9 @@ stop and re-plan the design.
   download is about 3–4 GB; the context window is 256K. Every module uses it
   through `agent.model.name` (default from `OLLAMA_MODEL`), and every README
   names it next to any live-run result. Change it only with the user's OK, and
-  never per module without a reason written down.
+  never per module without a reason written down. The course modules' exceptions are in
+  their approved plans: `model-adaptation` trains and serves its own small model, and a
+  module may use Claude Haiku 5.5 for a named role when the 4B failed the plan's probe.
   - **Memory:** the Mac also runs IDEs, Docker/OrbStack and other apps, so
     request a modest context (`num_ctx` 8192 unless a module needs more and says
     why). Never load a second model at the same time.
@@ -88,12 +97,17 @@ stop and re-plan the design.
 ## Repository layout
 
 ```
-core-concepts/<lesson>/        llm-fundamentals, context-engineering, agents-and-harnesses, rag, evals
-problem-breakdowns/<problem>/  support-agent, incident-investigation-agent, code-review-bot, personal-assistant
+core-concepts/<lesson>/        llm-fundamentals, context-engineering, agents-and-harnesses, rag, evals;
+                               planned: memory, model-serving, operating-agents, model-adaptation
+problem-breakdowns/<problem>/  support-agent, incident-investigation-agent, code-review-bot, personal-assistant;
+                               planned: data-analyst-agent, deep-research-agent, invoice-processing-agent,
+                               agent-platform
 agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md lists them, with scope and build order
                                (routing, parallelization, reflection, planning, goal-monitoring,
                                resource-aware-optimization, guardrails, exception-handling-recovery,
-                               human-in-the-loop, mcp, a2a, gui-agent)
+                               human-in-the-loop, mcp, a2a, gui-agent;
+                               planned: prompt-chaining, quarantined-reader, code-execution,
+                               multi-agent-coordination, ambient-agent, learning-from-feedback)
 articles/<area>/<module>/      blog series per module (git-ignored drafts; voice in articles/STYLE.md)
 build-logic/                   Gradle convention plugin
 ```
@@ -175,6 +189,8 @@ hardware and the date), never used as pass/fail gates.
 ./gradlew :core-concepts:<lesson>:bootRun         # run a module (starts its compose.yaml)
 ./gradlew :core-concepts:<lesson>:liveTest        # tests against a real model (Ollama)
 ollama serve & ollama pull <model-tag>            # local model, native on macOS
+(cd <module>/py && uv sync --locked && uv run pytest)   # a module's Python part, if it has one
+(cd <module>/ts && npm ci && npm test)            # a module's TypeScript part, if it has one
 ```
 
 ## Current state
@@ -429,7 +445,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - Terminating a workflow with a running activity on Temporal's shared in-memory test server stops its clock for every
     later test: do that on the dev server.
   - A verifier says whether a claim is true, not whether it is worth posting (it backed 5 of 5 true but useless ones).
-- `agentic-patterns/` (being built by agents; process, ports and size budget in `tasks/patterns/PROCESS.md`). Each module
+- `agentic-patterns/` (1-12 built; process, ports and size budget in `tasks/patterns/PROCESS.md`, for 13-18 with the
+  changes in `tasks/course-modules/HANDOVER.md`). Each module
   copies a small skeleton (gateway, `Run` with budget and step cap, trace; under 1,000 lines) and leaves out the
   `anthropic` adapter unless its lesson needs it.
   - `routing`: a leisure centre's help desk with four routes; holds the skeleton (`gateway`, `run`, `RunController`) the
@@ -595,4 +612,5 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       success reports; with it the right meal 5/5, each shown by a fresh page; 25 calls, p50 1.3 s, $0.0010 shadow. The
       model chose a wrong row in 2 of 8 fresh wordings at review: the guard presses what was chosen, the card is the check.
     - The list cost ~715 tokens against ~1,315 for a marked screenshot, with the same choices.
-- Next: nothing planned in the layout; follow-ups are in `tasks/todo.md`.
+- Next: the 14 modules of the YouTube course, one at a time. Mandate, process, order and ports:
+  `tasks/course-modules/HANDOVER.md`; briefs: `tasks/course-modules/MODULES.md`; progress and follow-ups: `tasks/todo.md`.

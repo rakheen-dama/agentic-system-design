@@ -1,3 +1,32 @@
+# Course modules: the next 14
+
+Start from `tasks/course-modules/HANDOVER.md` (mandate, process, ports); briefs in `tasks/course-modules/MODULES.md`. One
+module and one pull request at a time. Started 2026-12-25.
+Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0
+of $45 (at most $3 per module on average).
+
+- [x] Setup PR #35 (language rule, catalogue entries 13-18, these files)
+
+| # | Module | P | B | C | L | V | M |
+|---|---|---|---|---|---|---|---|
+| 1 | prompt-chaining | | | | | | |
+| 2 | data-analyst-agent | | | | | | |
+| S | voice spike (result to the user, no PR) | | | | | | |
+| 3 | memory | | | | | | |
+| 4 | quarantined-reader | | | | | | |
+| 5 | code-execution | | | | | | |
+| 6 | multi-agent-coordination | | | | | | |
+| 7 | deep-research-agent | | | | | | |
+| 8 | invoice-processing-agent | | | | | | |
+| 9 | ambient-agent | | | | | | |
+| 10 | model-serving | | | | | | |
+| 11 | operating-agents | | | | | | |
+| 12 | learning-from-feedback | | | | | | |
+| 13 | model-adaptation | | | | | | |
+| 14 | agent-platform | | | | | | |
+
+---
+
 # agentic-patterns: all 12 modules
 
 Process, ports and size budget: `tasks/patterns/PROCESS.md`. Plans: `tasks/patterns/<slug>-plan.md`. The user delegated
@@ -37,8 +66,8 @@ Follow-ups (from reviews; none blocks a module's guarantee):
 - human-in-the-loop (CodeRabbit round 2 on #26, all Minor): show the card's deadline to the second; a restart during a
   long shutdown is dropped silently; read `factory` once in `isRunning`; the live test's £64 assertion should pick an
   accepted edit, not a displayed card.
-- **Open items after PRs #29 and #30: `tasks/open-items-handover.md`** (1, 2, 3 and 6 done on 2026-12-25; left:
-  Sonnet 5.6, a harder review benchmark).
+- Open items after PRs #29 and #30 (`tasks/open-items-handover.md`): closed on 2026-12-25. Done, except Sonnet 5.6 in four
+  modules and a harder review benchmark, which the user dropped.
 - personal-assistant: the benchmark's scripted user can't answer `ask_user`, so it can't grade Claude Haiku 5.5, which asks
   for the time, the city or a name before booking (live, 2026-12-25). It would need answers per case.
 - personal-assistant: a card on the page isn't redrawn when its action is voided, because `takeMessages` appends no event

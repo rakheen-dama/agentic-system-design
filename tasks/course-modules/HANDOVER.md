@@ -1,0 +1,146 @@
+# Handover: build the next 14 modules for the YouTube course (written 2026-12-25)
+
+For the coordinating agent, starting in a fresh session. You coordinate: other agents plan, build and review. Current progress
+is at the top of `tasks/todo.md`.
+
+Read in this order: `CLAUDE.md`, `tasks/lessons.md`, this file, [`MODULES.md`](MODULES.md) (the brief of every module),
+`tasks/patterns/PROCESS.md` (how the 12 pattern modules were built; it still applies, with the changes below) and
+`.claude/skills/agent-module/SKILL.md` (local file, git-ignored). The skill's "Delegated approval" applies to all 14 modules:
+the brief in `MODULES.md` replaces the lesson, the plan is a file, and questions for the user go in it with a recommended
+answer. Don't credit the Gulli book for `quarantined-reader`, `code-execution` or `ambient-agent`.
+
+## 1. What the user asked for
+
+Modules built one at a time by agents, with an agent review at each stage; merging when CI is green and the reviews pass;
+high-quality content and examples; another language where Java is a poor fit; material for a YouTube course.
+
+So: agents approve plans, not the user, and you merge these modules' PRs yourself. That covers the setup PR and the 14
+modules in section 3. It doesn't cover the open Dependabot PRs (#13, #14), other modules' follow-ups, or paid CodeRabbit runs.
+
+**Confirmed by the user on 2026-12-25:** the scope and order in section 3, including the voice spike; a cap on Claude spend
+through `ANT_API_KEY` of **$3 per module on average and $45 in total**; articles and video scripts stay with the user;
+agents approve the plans; the coordinator merges the setup PR and these modules' PRs.
+
+## 2. Before the first agent starts
+
+1. **Claude spend.** Local notes for this machine: `.claude/course-modules-local.md` in the main checkout (git-ignored). Only
+   the app under test gets an API key, for that one command, and it is never printed.
+2. **Machine.** Mac on power and awake (`caffeinate -i` around live runs), Docker and Ollama running, `qwen3.5:4b` pulled.
+   Containers and processes that you didn't start belong to the user: leave them alone.
+3. **Local tools**, in the git-ignored `.claude/tools/`: `machine-lock.py` (modes build, probe, live), `plaintest.py`,
+   `ci-break.sh`, `commit.sh`. Worktrees don't have them; `PROCESS.md` shows how to find the main checkout.
+4. **Start point.** Worktrees start at `main`, which has these files since the setup PR (#35).
+
+### Setup PR (#35, done)
+
+This folder and the tracker; the language rule in `CLAUDE.md` and the skill; catalogue entries 13-18.
+
+## 3. Order
+
+Status columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged. The live copy of this
+table is at the top of `tasks/todo.md`; keep it current there, not here.
+
+| # | Module | Folder | App port | Other ports |
+|---|---|---|---|---|
+| 1 | Prompt chaining | `agentic-patterns/prompt-chaining` | 8120 | |
+| 2 | Data analyst agent | `problem-breakdowns/data-analyst-agent` | 8121 | Postgres 25442 |
+| S | Voice spike (throwaway, no PR) | scratchpad | 8136 | |
+| 3 | Memory | `core-concepts/memory` | 8122 | Postgres 25443 |
+| 4 | Quarantined reader | `agentic-patterns/quarantined-reader` | 8123 | |
+| 5 | Code execution | `agentic-patterns/code-execution` | 8124 | |
+| 6 | Multi-agent coordination | `agentic-patterns/multi-agent-coordination` | 8125 | Postgres 25449 if needed |
+| 7 | Deep research agent | `problem-breakdowns/deep-research-agent` | 8126 | Postgres 25444, Temporal 27240, UI 28240 |
+| 8 | Invoice processing agent | `problem-breakdowns/invoice-processing-agent` | 8127 | reader 8128, Postgres 25445, Temporal 27241, UI 28241 |
+| 9 | Ambient agent | `agentic-patterns/ambient-agent` | 8134 | Postgres 25450, Temporal 27244, UI 28244 |
+| 10 | Model serving | `core-concepts/model-serving` | 8129 | Redis 26379, Postgres 25446 |
+| 11 | Operating agents | `core-concepts/operating-agents` | 8130 | Postgres 25447, Temporal 27242, UI 28242, trace UI 26686, OTLP 24318 |
+| 12 | Learning from feedback | `agentic-patterns/learning-from-feedback` | 8135 | |
+| 13 | Model adaptation | `core-concepts/model-adaptation` | 8131 | |
+| 14 | Agent platform | `problem-breakdowns/agent-platform` | 8132 | Python agent 8133, Postgres 25448, Temporal 27243, UI 28243 |
+
+All on 127.0.0.1. No compose file or `application.yaml` in either repo used these on 2026-12-25; check again in each plan.
+
+**Why this order.** Prompt chaining opens the patterns playlist. The data analyst agent fills the clearest gap with little
+new technology. 4-6 each teach one problem that deep research has all of. Invoice processing brings in Python and vision.
+Serving and operating come before the platform, which applies both to many teams. Learning (change the instructions) comes
+right before adaptation (change the weights). Modules stand alone, so a parked one never blocks the next.
+
+## 4. One module, start to finish
+
+One module and one pull request at a time. Branch `course/<slug>`, its own worktree. Files: plan in
+`tasks/course-modules/<slug>-plan.md`, reviews in `.claude/reviews/<slug>-{plan,code,viewer}.md`.
+
+| Stage | Who | Done when |
+|---|---|---|
+| 1. Plan | A planner, from the brief and sources it has opened | The plan follows the skill's Phase 2, has the episode list, and its riskiest model step was probed on `qwen3.5:4b` |
+| 2. Plan review | A fresh agent, `PROCESS.md`'s checklist | It ends with APPROVED. No code before that |
+| 3. Build | A builder in the worktree (work packages for a big module, contracts first) | Module tests and CI green. Before there is a pull request: push the branch, then `gh workflow run CI --ref course/<slug>` |
+| 4. Code review | A fresh agent; it breaks each guarantee on a copy to see whether a test notices | APPROVED; every true finding fixed. Graders and reports count as guarantees |
+| 5. Live run | The builder, with the machine to itself | `demo.sh` and `liveTest` ran on the final code; numbers in the README with model, hardware, date and cost |
+| 6. Viewer review | A fresh agent that hasn't seen the plan or the code (below) | PASS |
+| 7. Pull request | You | CI green on the final commit, stages 4 and 6 passed on it, CodeRabbit's true points fixed |
+| 8. Merge | You | `gh pr merge <n> --merge --match-head-commit <sha>`; tracker updated; worktree removed |
+
+Nothing on GitHub enforces this: `main` has no branch protection, and CodeRabbit can hit its review limit: on PR #34
+it reviewed the first commit and not the second. A missing CodeRabbit review
+is not an approval, and it doesn't block the merge either: stages 4 and 6 are the reviews that must pass. At most two
+CodeRabbit rounds, a third only for Major or Critical items; assess every comment it does post.
+
+If code changes after stage 4, the code reviewer sees the change. If the demo's behaviour changes, stages 5 and 6 run again.
+
+### The viewer review
+
+This is the check for "high quality content and examples". The reviewer gets only the module's README and a working checkout,
+follows the README, runs the demo, and answers:
+
+1. Could I run it from the README alone? What did I have to guess?
+2. Is the failure **visible on screen** from the output, without reading code? Does the same input then show the fix?
+3. Is the example believable: would a real business have this problem, with this data?
+4. After each episode, what is the one thing I could explain to a colleague? If there are two, or none, say which episode.
+5. Can each episode stand alone for someone who came from search?
+6. Which 6-10 classes would be on screen, and is each short enough to read there?
+7. Does any claim go further than the measured runs?
+
+It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each finding.
+
+### Changes from `PROCESS.md`
+
+- **Size** (main code, all languages): patterns 3,000 lines; core concepts 5,000; breakdowns 7,000; the platform 8,000. More
+  than 15 % over: cut something, or write down why not in the README. Earlier breakdowns reached 6.5-11.4k, too much to film.
+- **Episodes.** Every plan and README has an episode list: a title, the failure shown, the component that fixes it, the demo
+  step and the classes on screen. One failure and one fix each. Patterns 1-2 episodes, the rest 4-7.
+- **Money.** Claude only through the app under test, `claude-haiku-5-5` unless the approved plan says why not. $3 per module
+  on average, $45 in total (the user, 2026-12-25). The key goes to that one command only, and is never printed or exported
+  (section 2, item 1). Run everything else with `env -u ANTHROPIC_API_KEY -u ANT_API_KEY`. Keep a running total in the
+  tracker.
+- **Fiction.** New invented business per module, no real company or person. Already used: Larkfield Home, Marlow Market,
+  Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
+  Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
+  Snacks, Hollow Road Couriers. Search the repository for a new name before using it.
+- **Shared code.** Copy the skeleton from the newest pattern module and apply the shared follow-ups in `tasks/todo.md`
+  (`Run.snapshot()`, `done_reason: length`, no provider error text in logs) to the copy.
+
+## 5. Working without the user
+
+- **Decide and write it down.** Take the plan's recommended answer to a question and record it in the plan. Wait for the user
+  only for: spending over the cap, anything published outside this repo, deleting work that isn't yours, or a security
+  problem in a merged module.
+- **Park, don't force.** A plan refused twice, or a demo whose failure doesn't show after two rounds of probes: write what was
+  tried and what the user should decide in the tracker, then start the next module. Redesign on paper, not in code.
+- **Never soften a gate to keep going.** Red CI is diagnosed and reproduced, not re-run until green. A weak result is
+  reported as it came out.
+- **Stop safely at usage limits.** Commit work in progress on the branch and write the next step in
+  `.claude/status/<slug>.md`, so that a new session can carry on.
+- **After each merge,** report in a few lines: what merged, what it shows, live numbers, cost so far, what is next, and
+  anything parked.
+- **After modules 1 and 2,** re-read both as a pair, and correct the process before module 3. The user may look at them then;
+  don't wait, but put any feedback into `tasks/lessons.md` and apply it to later modules.
+
+## 6. What went wrong before, so that it doesn't again
+
+- `agents-and-harnesses` was rebuilt from scratch: review findings kept exposing narrower races, and patches piled up. Two
+  rounds of findings in the same area mean the design is wrong.
+- Parallel PRs and builds overloaded the laptop and CI. No build during a live run; container tests run in CI.
+- Several demos rested on a model behaviour that didn't happen when tried. Probe first, on held-out wordings.
+- Tests passed with their guarantee removed (14 of 20 deliberate breaks survived one module's first tests).
+- Committing on a pipe's exit code hid a failed build. Read `BUILD SUCCESSFUL`.

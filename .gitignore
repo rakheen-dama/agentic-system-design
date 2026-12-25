@@ -18,6 +18,11 @@ bin/
 .env
 *.local.yaml
 
+# Python parts
+__pycache__/
+.venv/
+.pytest_cache/
+
 # TypeScript utilities
 node_modules/
 dist/
