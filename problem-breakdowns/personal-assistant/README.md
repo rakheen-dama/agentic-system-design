@@ -441,6 +441,9 @@ Hardening (`src/hardeningTest`):
   retry reserves.
 - `FollowUpHardeningTest`: an UNKNOWN booking the user says didn't happen is followed up with no run waiting, and read
   back before any resend (no second booking).
+- `OlderCellHardeningTest`: a user's database from an earlier version is brought up to date when it is opened.
+- `SignedThinkingTest`, `ThinkingKeptHardeningTest`: Claude's signed thinking goes back with its turn only while
+  everything before it is unchanged, and a saved turn is read back with it.
 
 ## Review fixes
 

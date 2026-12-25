@@ -36,7 +36,8 @@ public class Broker {
     /**
      * The user's decision on a card.
      *
-     * @return the action as it is now: already VOIDED if the task's details changed right after the approval
+     * @return the action as it is now, which can be past APPROVED: VOIDED if the task's details changed right after the
+     *         approval, or EXECUTING and beyond if the task was already looking for it
      * @throws ApprovalConflictException if the action is no longer AWAITING_APPROVAL with that hash
      * @throws java.util.NoSuchElementException if the action isn't this user's
      */
