@@ -28,8 +28,9 @@ wrong answer that fits the file passes, and [that is easy to provoke](#what-the-
 
 Each stands alone. Two more steps, `resume` and `limits`, show a run that hits its limit and two objects that get past the gate.
 
-**The compass was chosen because the model misreads it.** It fails every time on these notes, which a film needs. The
-result on unseen objects (1 of 13 and 0 of 13, above) is the honest measure of how often that happens.
+**The compass was chosen because the model misreads it**: on these notes, in 7 of 7 probe runs. How often that happens with
+other objects is another question. On 13 unseen objects whose maker is in the file, one prompt got 1 wrong and the chain's
+first step 0: too few to call it a rate.
 
 ## Component map
 
@@ -90,7 +91,7 @@ says what doesn't fit. The curator corrects the note, and the same chain carries
 | "I don't know" is never turned into a name | `NoAnswer` is a case of its own in the sealed [`Outcome`](src/main/java/com/agenticsystemdesign/promptchaining/check/Outcome.java), and `GatedStep` stops on it at once: nothing is sent back | `theSameMisreadStopsTheChainBeforeAnyTextIsWritten`; [`nobodyIsAnAnswerWithoutAYearToo`](src/hardeningTest/java/com/agenticsystemdesign/promptchaining/check/GateEdgesTest.java) |
 | A resumed chain pays only for what changed or never passed | [`ChainRecord`](src/main/java/com/agenticsystemdesign/promptchaining/chain/ChainRecord.java) keeps each reply that passed with its request, and reuses it only for an equal request. The request contains the notes or the facts, so a change in them makes it another one | `aStoppedChainCarriesOnFromTheStepThatFailed`, `correctedNotesRunAgainWhateverDependsOnThem` |
 | A reply that is used again passes today's gate | The record holds plain text, never a checked value, so the only way on is through `check` | [`aKeptReplyGoesThroughTheGateAgain`](src/hardeningTest/java/com/agenticsystemdesign/promptchaining/chain/ChainRecordTest.java) |
-| A report never shows texts next to notes they weren't written from | A report's texts come from the pass that just ended, and only if all four steps passed. A new pass clears them first | `correctedNotesRunAgainWhateverDependsOnThem` |
+| A report never shows texts next to notes they weren't written from | A report's texts come from the pass that just ended, and only if all four steps passed. Each pass is a new `Pass` object, so nothing of the one before is left in it | `correctedNotesRunAgainWhateverDependsOnThem` |
 | One pass at a time, and none stays RUNNING | A lock held for the pass; notes are replaced, and the caller's report is built, while it is held. `endPass` runs in a `finally` | `ofTwoPassesAtOnceTheSecondWaitsAndPaysForNothing`, `aWaitingPassChangesNothingBeforeItsTurn`, `everyCallerGetsTheReportOfItsOwnPass`, `aPassThatBreaksDoesNotStayRunningAndTheNextOneCanStart` (all in `ChainRecordTest`) |
 | No call is sent that doesn't fit the run's step cap and, by estimate, its budget | `Run.reserve` before every call | [`GatewayTest`](src/test/java/com/agenticsystemdesign/promptchaining/gateway/GatewayTest.java) |
 
@@ -100,13 +101,14 @@ text to `writeAudio` compiles; the order is four visible lines in `Chain`. Refle
 
 ## What the gates can't see
 
-The facts gate checks that the reply is the JSON that was asked for, that the maker is in the file, that the year stands in the
-notes, and that the maker worked in that year. The text gate checks that a text has the maker's full name and the year, no
+The facts gate checks that the reply is the JSON that was asked for, that the maker is in the file and their surname in the
+notes, that the year stands in the notes, and that the maker worked in that year. (Ollama's schema already limits the names
+to those makers. The gate doesn't rely on that.) The text gate checks that a text has the maker's full name and the year, no
 other number in digits, and no more words than allowed.
 
 | The gates pass | Because | Seen |
 |---|---|---|
-| **Somebody from the file who owned, sold, fitted or paid for it**, when nobody in the file made it: "Edith Varrick, 1880" for a barograph that she only sold | She worked in that year, and the notes name her. The most ordinary mistake, and the gate's weakest place | The model named such a person for 4 of 6 objects by nobody in the file, and said `NOT_LISTED` for the other 2; a second set by the plan's reviewer: 2 of 3. All were written to tempt, so this is no rate for real notes. Demo step `limits` |
+| **Somebody from the file who owned, sold, fitted or paid for it**, when nobody in the file made it: "Edith Varrick, 1880" for a barograph that she only sold | She worked in that year, and the notes have her surname. That is all the gate looks for there, not what they say about her. The most ordinary mistake, and the gate's weakest place | The model named such a person for 4 of 6 objects by nobody in the file, and said `NOT_LISTED` for the other 2; a second set by the plan's reviewer: 2 of 3. All were written to tempt, so this is no rate for real notes. Demo step `limits` |
 | A wrong maker who fits the file as well as the right one: "Sarah Orme, 1854"; her sister Martha, 1872, is right | Both worked in both years, and both years are in the notes | The quilt, in every run. Demo step `limits` |
 | **A wrong answer that the repair made plausible** | The reason rules one name out, and the model takes another. On the compass only Edith is left, so its repair is nearly a forced choice | A reviewer's sextant, with three makers in its notes: John Calder refused, William Calder passed, Agnes was right. That is why a report marks facts as `repaired`: read those first |
 | "Thomas Varrick, 1859" for the compass | 1859 is in the notes, and is his last year | In 0 of 7 repairs. Once as a first answer, for another object and with an older prompt |
@@ -136,7 +138,8 @@ printed, first of all those that needed a repair.** This module ends before that
   fields, and every step added later makes that worse. For three short texts it is a fair choice.
 - **What does the split buy by itself?** In our probes, nothing we could measure against a prompt that asks for the facts first.
   [Anthropic's prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)
-  says as much: newer models handle many steps in one call, and chaining is for looking at what lies between them.
+  makes a related point about Claude, not about a 4B model: it handles most multi-step reasoning by itself, and explicit chaining
+  is still useful to look at what lies between the steps, or to enforce them.
 - **Why not simply tell the model when each maker worked?** It is told, in every prompt here. It writes "Thomas Varrick, 1866"
   with "worked 1815 to 1859" in front of it.
 - **Why doesn't the JSON schema offer only pairs that fit?** Then the model couldn't show that it had misread. A mistake we can see
@@ -156,7 +159,7 @@ The lesson, in request-path order. The first nine are the ones on screen:
 | [`check/CheckedFacts`](src/main/java/com/agenticsystemdesign/promptchaining/check/CheckedFacts.java) | A private constructor with one caller: the gate |
 | [`check/Outcome`](src/main/java/com/agenticsystemdesign/promptchaining/check/Outcome.java) | Passed, refused, or no answer: three cases, so that nobody forgets the third |
 | [`chain/GatedStep`](src/main/java/com/agenticsystemdesign/promptchaining/chain/GatedStep.java) | Ask, judge, repair once, stop |
-| [`chain/ChainRecord`](src/main/java/com/agenticsystemdesign/promptchaining/chain/ChainRecord.java) | What is kept (replies that passed, with their requests) and what a new pass forgets |
+| [`chain/ChainRecord`](src/main/java/com/agenticsystemdesign/promptchaining/chain/ChainRecord.java) | What is kept: replies that passed, with their requests. What one pass has done is in [`Pass`](src/main/java/com/agenticsystemdesign/promptchaining/chain/Pass.java), and each pass gets a new one |
 | [`check/CheckedText`](src/main/java/com/agenticsystemdesign/promptchaining/check/CheckedText.java) | The same idea for texts |
 | [`chain/FactsPrompt`](src/main/java/com/agenticsystemdesign/promptchaining/chain/FactsPrompt.java), [`TextPrompt`](src/main/java/com/agenticsystemdesign/promptchaining/chain/TextPrompt.java) | The words. `TextPrompt` takes unchecked facts because `UngatedChain` needs that, so it stays package-private |
 
@@ -198,7 +201,7 @@ facts come out the same, the text requests are the same and their replies are re
 | Nobody in the file made it | demo `limits` | 6 stops when the model says so. When it names the seller, **nothing here notices** |
 | A text loses the maker or invents a year | `aTextThatLosesTheMakerOrAddsAYearIsNotHandedOn`. The model never did this in our chains, so no demo step shows it | 5: refused, repaired once |
 | Broken, empty or cut-off JSON | `aReplyThatCannotBeReadIsRefusedAndNeverThrows`, `aReplyCutOffAtItsLimitIsRefusedEvenIfItWouldPass` | 3, 6: refused like any other mistake |
-| The run hits its limit, or Ollama is down | demo `resume`; `aLimitStopsAChainAndAnOutageLeavesNoComparison` | 0 refuses or retries; 6: stopped at that step, carried on later |
+| The run hits its limit, or Ollama is down | demo `resume`; `anOutageStopsTheChainAtItsStepAndTheNextPassCarriesOn` | 0 refuses or retries; 6: stopped at that step, carried on later |
 
 ## Laptop vs production
 
@@ -252,7 +255,7 @@ amounts are what the tokens would cost at Claude Haiku 5.5's price.
 | `notes` | The compass: catalogue entry, notes, and the makers they mention. No model |
 | `one` | One prompt: maker, year, three texts, the right answer beside them, and what the gate would have said |
 | `ungated` | The same from the chain without gates |
-| `chain` | With gates: the refused facts, the reason, the repair, the texts; calls and cost of all three versions; what the gate can't do |
+| `chain` | With gates: the refused facts, the reason, the repair, the texts; calls, tokens and cost of all three versions; what the gate can't do |
 | `typo` | The telescope's notes, first without gates, then with: refused twice, stopped |
 | `correct` | The same chain with the corrected note |
 | `resume` | An ordinary object in a run of two calls: stopped at the audio text, then carried on with two more calls |
@@ -313,15 +316,20 @@ model: no Ollama, no containers.
 Plus the skeleton's `GatewayTest`.
 
 **Hardening** (`src/hardeningTest`): `CheckedTypesTest` (no second way to a checked value), `GateEdgesTest` (unreadable and cut-off
-replies, names in capitals, digits, limits), `ChainRecordTest` (passes that meet or break), `WebLayerTest` and `LocalOnlyTest`
-(who may call), `VerdictTest` (the live test's grader), and the skeleton's three.
+replies, names in capitals, digits, limits), `PromptsTest` (the model can answer "nobody", it is told who worked when, and the one prompt
+gets the same), `ChainRecordTest` (passes that meet or break, an outage), `WebLayerTest` and `LocalOnlyTest` (who may call,
+corrected notes over HTTP), `VerdictTest` and `HeldOutTest` (the live test's grader, and the keys of the held-out set), and
+the skeleton's three.
 
 **Live** (needs Ollama, never in CI): `PromptChainingLiveTest` runs the full chain on the museum's five exhibits, and the chain's
 first step and the one prompt on `src/test/resources/held-out.yaml`. It prints one line per object and the counts; objects by nobody in
-the file are counted apart. It fails only when a run breaks its limits. Until the held-out file is there, that part is skipped and says so.
+the file are counted apart. How often the model is right is reported, not demanded. The test fails when Ollama doesn't answer, when
+a run hits its limits, or when a held-out key can't be right (checked before the first call): then there is nothing to report.
+Until the held-out file is there, that part is skipped and says so. Before you use a count, look for `BUILD SUCCESSFUL` and
+`scored n of n objects`.
 
 ```bash
-./gradlew :agentic-patterns:prompt-chaining:liveTest -i | grep LIVE
+./gradlew :agentic-patterns:prompt-chaining:liveTest -i | grep -E 'LIVE|FAILED|BUILD'
 ```
 
 ## Known limits

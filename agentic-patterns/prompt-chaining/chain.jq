@@ -8,7 +8,7 @@ def facts: (fromjson? // {}) | "\(.maker), \(.made_year)";
     else .attempts | to_entries[]
       | "\($step), try \(.key + 1): " + (if $step == "FACTS" then (.value.reply | facts) + " -> " else "" end)
           + (if .value.problems == [] then "passed" else "REFUSED" end),
-        (.value.problems[] | "    " + .)
+        (.value.problems[] | "  " + .)
     end),
 (if .status == "DONE" then "DONE"
  elif .problems == (.steps[-1].attempts[-1].problems // []) then "STOPPED at \(.stoppedAt): no texts"

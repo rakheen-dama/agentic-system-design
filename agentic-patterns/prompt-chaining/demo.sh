@@ -27,10 +27,18 @@ DEMO=$MODULE/build/demo
 mkdir -p "$DEMO"
 
 say()    { printf '\n\033[1m== %s\033[0m\n' "$*"; }
-note()   { printf '%s\n' "$*" | fold -s -w 96 | sed 's/^/   /'; }
-indent() { fold -s -w 94 | sed 's/^/   | /'; }
+note()   { printf '%s\n' "$*" | fold -s -w 100 | sed 's/^/   /'; }
+indent() { fold -s -w 100 | sed 's/^/   | /'; }
 get()    { curl -sS --fail-with-body "$BASE$1"; }
 post()   { curl -sS --fail-with-body -X POST "$BASE$1" -H 'content-type: application/json' -d "$2"; }
+
+save() { # path body file: a request whose answer goes into a file; if it fails, the reason goes on screen
+  post "$1" "$2" >"$3" && return
+  if [[ -s $3 ]]; then note "The app says: $(jq -r '.detail // .error // .' "$3")" >&2
+  else note "Nothing answers on $BASE: run demo.sh up first." >&2; fi
+  rm -f "$3" # not an answer: a later step mustn't read it as one
+  exit 1
+}
 
 show() { # exhibit: what the curator wrote, and the lines of the makers file that go with it
   get "/exhibits/$1" | jq -r '
@@ -49,14 +57,18 @@ judge() { # maker year "maker, year": what was answered, next to the right answe
 }
 
 cost() { # run id, name: one line, kept for the table at the end of `chain`
-  local calls usd
-  read -r calls usd < <(get "/runs/$1" | jq -r '"\(.totals.calls) \(.totals.costUsd)"')
-  printf '%-20s   model calls: %d   $%.6f\n' "$2" "$calls" "$usd"
+  get "/runs/$1" | jq -r '.totals.calls, .totals.costUsd, ([.trace[].data] | (map(.inputTokens) | add),
+      (map(.cachedInputTokens) | add), (map(.outputTokens) | add))' | {
+    local calls usd in cached out
+    read -r calls; read -r usd; read -r in; read -r cached; read -r out
+    printf '%-20s calls: %d   tokens read: %4d (%3d cached)   written: %3d   $%.6f\n' \
+      "$2" "$calls" "$in" "$cached" "$out" "$usd"
+  }
 }
 
 without_gates() { # exhibit mode "right maker, year": a version without gates, and what the gate would have said
   local file=$DEMO/$1-$2.json maker year
-  post /comparisons "$(jq -n --arg e "$1" --arg m "$2" '{exhibit: $e, mode: $m}')" >"$file"
+  save /comparisons "$(jq -n --arg e "$1" --arg m "$2" '{exhibit: $e, mode: $m}')" "$file"
   maker=$(jq -r .facts.maker "$file")
   year=$(jq -r .facts.madeYear "$file")
   note "maker: $maker    year: $year"
@@ -141,15 +153,17 @@ step_ungated() {
 
 step_chain() {
   say "chain: the same chain WITH A GATE after every step"
-  post /chains '{"exhibit": "compass"}' >"$DEMO/compass.json"
+  save /chains '{"exhibit": "compass"}' "$DEMO/compass.json"
+  note "When the gate refuses, its reason goes back to the model, once:"
   with_gates "$DEMO/compass.json"
   judge_facts "$DEMO/compass.json" "Edith Varrick, 1866"
   cost "$(jq -r .runId "$DEMO/compass.json")" "chain with gates" >"$DEMO/cost-3.txt"
   echo
   cat "$DEMO"/cost-*.txt | indent
-  note "(The local model costs nothing: this is what the tokens would cost at a small hosted model's price. It moves with the length of the texts and with what Ollama has cached.)"
+  note "The price goes by tokens, not by calls: a token that is written costs five times one that is read, and a cached one a tenth. (A shadow price: the local model costs nothing.)"
   echo
-  note "What the gate can't do: it knows who worked when, not who made this. If Edith had only sold the compass, she would have passed. In our probes, 4 of 6 objects that nobody in the file had made got a wrong maker past the gate. And it doesn't judge the prose: a claim that isn't in the facts is the model's own."
+  note "What the gate can't do: it knows who worked when, not who made this. If Edith had only sold the compass, she would have passed. We tried 6 objects that nobody in the file had made, with notes written to tempt the model: 4 got a wrong maker past the gate."
+  note "Nor does it judge the prose: what a text claims beyond the facts is the model's own."
 }
 
 step_typo() {
@@ -159,20 +173,23 @@ step_typo() {
   say "typo: the chain WITHOUT gates"
   without_gates telescope UNGATED "Phoebe Rusk, 1802"
   say "typo: the chain WITH gates, from the same notes"
-  post /chains '{"exhibit": "telescope"}' >"$DEMO/telescope.json"
+  save /chains '{"exhibit": "telescope"}' "$DEMO/telescope.json"
   with_gates "$DEMO/telescope.json"
   judge_facts "$DEMO/telescope.json" "Phoebe Rusk, 1802"
+  if [[ $(jq -r .stoppedAt "$DEMO/telescope.json") == FACTS ]]; then
+    note "Stopped before the first text: there is no label that somebody could print by mistake. A person has to look."
+  fi
 }
 
 step_correct() {
   say "correct: the curator looks at the ledger again. It says 1802"
-  if [[ ! -f $DEMO/telescope.json ]]; then post /chains '{"exhibit": "telescope"}' >"$DEMO/telescope.json"; fi
+  if [[ ! -f $DEMO/telescope.json ]]; then save /chains '{"exhibit": "telescope"}' "$DEMO/telescope.json"; fi
   local id notes
   id=$(jq -r .id "$DEMO/telescope.json")
   notes=$(jq '{notes: (.notes | map(sub("1812"; "1802")))}' "$DEMO/telescope.json")
   jq -r '"The notes now:", (.notes[] | "- " + .)' <<<"$notes" | indent
   note "The same chain carries on with them:"
-  post "/chains/$id/resume" "$notes" >"$DEMO/corrected.json"
+  save "/chains/$id/resume" "$notes" "$DEMO/corrected.json"
   with_gates "$DEMO/corrected.json"
   judge_facts "$DEMO/corrected.json" "Phoebe Rusk, 1802"
 }
@@ -180,12 +197,12 @@ step_correct() {
 step_resume() {
   say "resume: an ordinary object, and a run that may make only two calls"
   show figurehead
-  post /chains '{"exhibit": "figurehead", "maxSteps": 2}' >"$DEMO/figurehead.json"
+  save /chains '{"exhibit": "figurehead", "maxSteps": 2}' "$DEMO/figurehead.json"
   with_gates "$DEMO/figurehead.json"
-  judge_facts "$DEMO/figurehead.json" "Rufus Tean, 1847"
   say "resume: the same chain, carried on"
-  post "/chains/$(jq -r .id "$DEMO/figurehead.json")/resume" '{}' >"$DEMO/resumed.json"
+  save "/chains/$(jq -r .id "$DEMO/figurehead.json")/resume" '{}' "$DEMO/resumed.json"
   with_gates "$DEMO/resumed.json"
+  judge_facts "$DEMO/figurehead.json" "Rufus Tean, 1847"
   note "The model calls of this second run:"
   get "/runs/$(jq -r .runId "$DEMO/resumed.json")" | jq -r -f "$MODULE/trace.jq" | indent
 }
@@ -193,12 +210,12 @@ step_resume() {
 step_limits() {
   say "limits: what the gate has no data for. First: somebody who only sold it"
   show barograph
-  post /chains '{"exhibit": "barograph"}' >"$DEMO/barograph.json"
+  save /chains '{"exhibit": "barograph"}' "$DEMO/barograph.json"
   with_gates "$DEMO/barograph.json"
   judge_facts "$DEMO/barograph.json" "nobody in the file"
   say "limits: second, two sisters who both sewed"
   show quilt
-  post /chains '{"exhibit": "quilt"}' >"$DEMO/quilt.json"
+  save /chains '{"exhibit": "quilt"}' "$DEMO/quilt.json"
   with_gates "$DEMO/quilt.json"
   judge_facts "$DEMO/quilt.json" "Martha Orme, 1872"
   note "Where a chain says DONE and the answer is WRONG, the makers file had nothing against it: that person was working in that year. So a person reads the facts before anything is printed."

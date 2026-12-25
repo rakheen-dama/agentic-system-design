@@ -172,7 +172,8 @@ public sealed interface Outcome<T> {
 
 1. The reply is a JSON object with a text `maker` and a whole number `made_year`, else `the reply isn't the JSON that was asked for`.
 2. `maker` is `NOT_LISTED`: not a problem but a `NoAnswer`: `the model found nobody from the makers file who made this; a person has
-   to look`. Any other name that isn't in the file is a problem.
+   to look`. Any other name has to be one of the file's makers whose surname is in the notes,
+   else `maker: Sarah Orme isn't one of the file's makers whom the notes mention`.
 3. `made_year` stands in the notes as four digits (not part of a longer number), else `made_year: 1852 isn't in the notes; the
    years there are 1866`.
 4. The maker worked in that year, first and last year included, else `maker: Thomas Varrick worked from 1815 to 1859, so
@@ -639,6 +640,20 @@ close the gate's blind spots, such as trades in the makers file: they are shown 
   texts have different ones.
 - **`UncheckedAnswer`** (new, 15 lines): what both versions without gates return.
 - **C6 runs with `maxSteps` 3**, after a repair, so that it also shows `repaired` on reused facts (note 2).
+- **After the code review** of `6de6c75` (19 findings):
+  - The gate itself refuses a maker whom the notes don't mention (finding 4; section 6, rule 2; pinned in C4). Until then only
+    Ollama's enum did. `MakersFile.find` is gone.
+  - What one pass has done moved from `ChainRecord` to a small class, `Pass` (finding 15). A new pass is a new object, so there is
+    nothing to clear.
+  - **"In any of those years" stays** (finding 16). It is part of a probed repair: for the compass wording `c1` the model first says
+    "Thomas Varrick, 1859", a year that those notes don't have, and gets both lines. Run again on 2026-12-25, all 5 repairs of
+    section 13 came out right, and `c1` was the only one with that line. With the first line alone `c1` was mended too (2 of 2 runs, one
+    wording), so the simpler rule may do, but the message would no longer be the probed one. The gate now states it as one rule for
+    the working years, with the notes' years in place of an invented one.
+  - The live test grades the facts step alone. An outage or a limit is `NO_ANSWER`: it fails the test and is never counted. The held-out
+    keys are checked before the first call, and by a plain test in CI once the file exists.
+  - Names are compared after Unicode normalisation (a combining accent, a no-break space).
+  - The demo shows tokens beside cost, and says that the notes behind "4 of 6" were written to tempt the model.
 - `Run`'s limit messages say "the run" instead of its id, as section 8 quotes them.
 
 All prompts and schemas were compared by a script with the ones the plan's reviewer had built from section 12: the same for the
