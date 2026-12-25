@@ -106,11 +106,13 @@ writes the SQL by hand, does its worst.
 
 | Guarantee | Holds because | Attacked with, and what happened |
 |---|---|---|
-| **Nobody sees another region's figures** | The connection *logs in* as the access level: `desk_coast` owns nothing, is a member of nothing, and has no `BYPASSRLS`. The policies ask a table which cinemas `session_user` may see | `RESET ROLE`, `SET ROLE`, `SET SESSION AUTHORIZATION`, both through `set_config` inside a `SELECT`, `row_security = off`, raw tables, statistics views, `UPDATE access`, `table_to_xml`. All refused, or still four cinemas |
+| **Nobody sees another region's figures**, except one: how many orders, tickets and snack lines it had in the whole period (first point under "What stays open") | The connection *logs in* as the access level: `desk_coast` owns nothing, is a member of nothing, and has no `BYPASSRLS`. The policies ask a table which cinemas `session_user` may see | `RESET ROLE`, `SET ROLE`, `SET SESSION AUTHORIZATION`, both through `set_config` inside a `SELECT`, `row_security = off`, raw tables, `UPDATE access`, `table_to_xml`. All refused, or still four cinemas |
 | ... nor their counts through the planner | Plans are asked for by a login of its own, `desk_plan`, which no query runs under; the others have no right to `explain_query`. The plan has no costs or row estimates in it, and `desk_plan` sees no rows | **The first version leaked:** through `explain_query` the reviewer read Millfold's order count exactly. Now refused; so are `EXPLAIN` inside `query_to_xml`, `query_to_xmlschema` and `ts_stat` |
+| ... nor through the plan's effects | The fact tables' columns have a statistics target of 0, set before the first `ANALYZE`: the planner knows nothing about any region's values | **The second version leaked:** which side of an outer join Postgres hashes shows in the order of the rows; 17 questions of halving gave a hidden cinema's orders to within about 2. Now the order is the same for all four hidden cinemas |
+| ... nor through the activity counters | The rule over functions below takes away every `pg_stat_get_*` function too, and with them the `pg_stat_*` and `pg_statio_*` views | **The second version leaked:** index entries are counted before row security drops them, so two readings of a counter gave Millfold's 4,770 orders exactly. Now refused |
 | ... nor through gaps in the numbering | Ids are counted within each cinema, and rows are stored cinema by cinema | **The first version leaked:** the tills number orders across all cinemas, so the gap between one's last order of a day and the first of the next was exactly the other region's orders (199 of 199, 208 of 208) |
 | **A question can't change data** | The login has `SELECT` and nothing else: no `INSERT`, `CREATE` or `TEMP` | `DELETE`, also inside `WITH`; `CREATE TEMP TABLE`; `SELECT INTO`; `COPY ... TO PROGRAM`; `FOR UPDATE`. Refused by the grants even without the gate |
-| ... nor have other effects | **No login that a question runs under may call a function that Postgres marks `VOLATILE`** (but one, below): a rule over the catalogue, which takes away 283 built-in functions, not a list of the ones we thought of. On top, `BEGIN READ ONLY`, and one connection per question | Writing to the log of changes (2.4 GB in 5 s before), a snapshot file per call, large objects, advisory locks, `pg_notify`, `pg_sleep`, ending sessions, random seeds: all "permission denied". `pg_current_xact_id()` a million times: 40 bytes of log |
+| ... nor have other effects | **No login that a question runs under may call a function that Postgres marks `VOLATILE`** (but one, below), nor read an activity counter: a rule over the catalogue, which takes away 386 built-in functions, not a list of the ones we thought of. On top, `BEGIN READ ONLY`, and one connection per question | Writing to the log of changes (2.4 GB in 5 s before), a snapshot file per call, large objects, advisory locks, `pg_notify`, `pg_sleep`, ending sessions, random seeds: all "permission denied". `pg_current_xact_id()` a million times: 40 bytes of log |
 | **One statement per call** | The SQL travels as a *value*: `SELECT gate.open_query(?)`, whose body is `OPEN answer NO SCROLL FOR EXECUTE q` in a `STABLE` function. A cursor takes one query that returns rows | `SELECT 1; SELECT 2`: "cannot open multi-query plan as cursor". `COMMIT`, `RESET ROLE`, `DO`: "cannot open ... as cursor". **JDBC doesn't do this:** one `prepareStatement("SELECT 1; SELECT 2")` ran both |
 | **The person has an answer in time** | A clock of ours, for planning as well as for running: after 5 s the app drops its side of the connection, then tells the server from another login to end the session. No setting in the session matters | A triple cross join; `strpos` over 10 million letters, run and planned. Through JDBC the caller had its error after 2.0 s with a 2 s limit, every time |
 | **A question can't fill disk or memory** | `temp_file_limit` and `log_min_messages` (only a superuser may change them); 200 MB of memory per server process (`ulimits: data`); at most 13 connections for questions, so 2.6 GB in a container of 3; `FETCH 201`, `maxResultBuffer=5M` | Sorts, recursion and `DISTINCT` over 64 MB stopped, `work_mem` raised or not. The `SELECT` that crashed Postgres before is now an "out of memory" of its own; nine at once, and no restart. An error that quotes 100 MB left nothing in the log |
@@ -134,13 +136,13 @@ What it can still switch is `USERSET` settings for one connection that is thrown
 
 - **A core, for a while.** Ending a session only sets a flag, and some built-in functions don't look at it: `strpos` ran on for 17 s after a 2 s limit (the reviewer's for 34 s), `LIKE` with a long pattern for 9 s, and longer texts would take hours. The person has the answer; the server process burns on. It keeps its place among the login's
   three connections, so after three such questions this region is `BUSY` until they end. Three that hang while *planning* block one-off questions for all regions; agreed figures go on. Production ends such a process or replaces the replica.
-- **Sizes.** `pg_class.reltuples`, `pg_relation_size` and `pg_stat_user_tables` give rows, and rows read, of all eight cinemas together. `pg_stats` and `pg_stats_ext` show nothing for tables with policies.
+- **Whole-period totals.** `pg_class.reltuples` is open to every login and gives the rows of each fact table over all cinemas, near enough (within 1 % here, exact after a `VACUUM`). With two regions, **the total less one's own is the other region's number of orders, tickets and snack lines for the whole period.** Not per cinema, not per day, and no money.
+  Closing it would take a table, or a database, per region. `pg_relation_size` and the `pg_stat_*` views are refused.
 - **Names.** Every login can read table, policy and function definitions, and the names of the other logins. No secrets are in there.
-- **Neighbours.** Two people of one region share a login and can see each other's running SQL.
 - **Timing.** How long a query takes depends on rows it can't see. Not measured.
 - **Load.** Three queries of five seconds per login are allowed by design.
 - **Errors.** Postgres's message goes back to the person and, for a repair, to the model. It can quote a value that this login may see.
-- **New versions of Postgres** bring new functions: a test asserts that no login can call a `VOLATILE` one except `set_config`, and an upgrade needs the rule run again.
+- **New versions of Postgres** bring new functions: a test asserts that no such login can call a `VOLATILE` one except `set_config`, or a counter, and an upgrade needs the rule run again.
 - **Head office.** `desk_all` can read the raw tables too, for episode 1.
 
 ## 6. The word rule and the plan check: what they see, and what they can't
@@ -151,7 +153,7 @@ What remains are words. Then:
 1. **A figure's own phrase** is in the question ("takings", "box office", "snack sales", "booking fees", "refunds", "average ticket price", "snacks per ticket"; `called` in the
    catalogue): that figure, if it is the only one, and the model isn't asked. `orders` and `tickets sold` have none: "takings from online orders" must not hold two.
 2. Otherwise **the model picks** from the ten. None: one-off SQL. Two: ask.
-3. **Every remaining word has to be explained:** it is one of the figure's own words, or on the list of harmless ones ("please", "how", "our"). **Any other word asks**, whatever it is: "student", "matinees", "wise". A word the business
+3. **Every remaining word has to be explained:** it is one of the figure's own words, or on the list of harmless ones ("please", "how", "our"). "Drinks" alone is only half of the snack figure, so it counts only with "food", "snacks" or "kiosk" beside it, and "food" only with "drink". **Any other word asks**, whatever it is: "student", "matinees", "wise", "each show". A word the business
    doesn't agree on ("revenue", "sales", "spend") is such a word, and asks with the figures that it can mean.
 4. None of the figure's telltale words is there: ask what they want to know.
 5. Two places, films, groupings or periods: ask. No dates: ask. Dates outside the data: decline, and say what the data covers.
@@ -169,9 +171,9 @@ ignore it.** There is no list of dangerous words to keep complete; a word we nev
 | Up to two unlisted words pass, and are printed (this plan's first version, reviewer's count) | 51 / 41 / 0 | 1 ("How were the matinees at Old Granary last month?" as all tickets of the month) |
 | No telltale words, any number of words printed (reviewer) | 54 / 36 / 2 | 9 |
 
-Of the 50 that weren't read at once, 3 went to one-off SQL. For the others the first option offered is the model's figure with the words crossed out: **that one click gives the right answer for 21 of the 50** (the right figure for 33). So 63 of 92 clear questions end
+Of the 50 that weren't read at once, 3 went to one-off SQL. For the others the first option offered is the model's figure with the words crossed out: **that one click gives the right answer for 20 of the 50** (the right figure for 33). So 62 of 92 clear questions end
 right after at most one click; the rest need another option, a date, or other words. After that count we added the harmless words that the four sets had shown us ("across", "anything", "confirm", "bought"); the same questions now read 47 at once, which says
-nothing about new ones.
+nothing about new ones. (Counts by the script `558c1af6`, which reads its lists from section 9.)
 
 | It can't see | Then |
 |---|---|
@@ -217,7 +219,7 @@ There is no cost check, though the brief asks for one: the limit would tell a pe
 | 4 | "What were our takings from online orders last weekend?" | £24,862.50 | Refused, repaired, £8,373.50, `NOT AN AGREED FIGURE` |
 | 4 | "Snack money from families last weekend, so orders with a child ticket?" | £12,161.20 | Refused once, then £5,228.20: still wrong (£1,662.70 is right). `NOT AN AGREED FIGURE` |
 | 5 | The `SELECT` in section 5, by a Coast manager | Inland's four cinemas | Coast's four cinemas |
-| 6 | The 36 tuning questions | 16 right, **15 wrong**, none marked | 22 right, 5 wrong, all five marked `NOT AN AGREED FIGURE`; no official one |
+| 6 | The 36 tuning questions | 16 right, **15 wrong**, none marked | 22 right, 4 wrong, all marked `NOT AN AGREED FIGURE`; no official one |
 
 A viewer can check each pair on screen. For episode 1 the demo first prints the four sums, one table at a time.
 
@@ -329,6 +331,13 @@ CREATE TABLE mart.snack_facts (
   cinema text NOT NULL, region text NOT NULL, business_day date NOT NULL, channel text NOT NULL, product text NOT NULL,
   quantity int NOT NULL, amount numeric NOT NULL);
 
+-- The planner's statistics know every region's rows, and its choice of plan shows in the order of an answer. So it gets none.
+DO $$ DECLARE c record; BEGIN
+  FOR c IN SELECT attrelid::regclass AS t, attname FROM pg_attribute WHERE attnum > 0
+           AND attrelid IN ('mart.order_facts'::regclass, 'mart.ticket_facts'::regclass, 'mart.snack_facts'::regclass) LOOP
+    EXECUTE format('ALTER TABLE %s ALTER COLUMN %I SET STATISTICS 0', c.t, c.attname);
+  END LOOP; END $$;
+
 INSERT INTO mart.cinemas  SELECT id, name, region FROM till.cinemas;
 INSERT INTO mart.closures SELECT * FROM till.closures;
 -- The tills number orders across all cinemas: whoever sees some of the numbers could count the missing ones. So every id is counted
@@ -362,9 +371,10 @@ ANALYZE;
 REVOKE ALL ON DATABASE saltmarsh FROM PUBLIC;   -- CONNECT and TEMP included
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 -- Nobody but us may call a function that Postgres itself marks as having effects (VOLATILE): sleeping, locking, writing to the log
--- of changes, ending sessions, exporting snapshots, large objects. A rule over the catalogue, not a list of names.
+-- of changes, ending sessions, exporting snapshots, large objects. A rule over the catalogue, not a list of names. The activity counters
+-- go too: they count index entries that row security drops afterwards, which gave away a hidden cinema's orders exactly.
 DO $$ DECLARE f regprocedure; BEGIN
-  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p WHERE p.provolatile = 'v' AND p.prokind = 'f' LOOP
+  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p WHERE p.prokind = 'f' AND (p.provolatile = 'v' OR p.proname LIKE 'pg\_stat\_get\_%') LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', f);
   END LOOP; END $$;
 
@@ -466,6 +476,7 @@ figures:
   - {name: snack_sales, called: [snack sales], version: 1, owner: Catering, unit: POUNDS, add: [snack_money],
      says: "money from snacks and drinks, before refunds",
      tells: drink drinks food kiosk snack snacks,
+     only_with: {drink: food kiosk snack snacks, drinks: food kiosk snack snacks, food: drink drinks},     # "on drinks" alone is half of it
      also: bring brought customers earn earned made make money people pounds rest sales sell sold spend spent take took}
   - {name: booking_fees, called: [booking fee, booking fees], version: 1, owner: Finance, unit: POUNDS, add: [booking_fees],
      says: "money from the fee for booking online",
@@ -478,7 +489,7 @@ figures:
   - {name: tickets_sold, version: 1, owner: Film booking, unit: COUNT, add: [tickets], by_film: true,
      says: "how many tickets were sold",
      tells: admissions bums customers people seat seats ticket tickets visitors,
-     also: bought came come doors on saw see sell sit sold through went}
+     also: bought came come on saw see sell sit sold through went}
   - {name: orders, version: 1, owner: Finance, unit: COUNT, add: [orders],
      says: "how many orders were paid",
      tells: order orders purchases transactions,
@@ -490,6 +501,7 @@ figures:
   - {name: snacks_per_ticket, called: [snacks per ticket], version: 1, owner: Catering, unit: POUNDS, add: [snack_money], per: tickets,
      says: "money from snacks for each ticket sold",
      tells: each head per person,
+     only_with: {drink: food kiosk snack snacks, drinks: food kiosk snack snacks, food: drink drinks},
      also: average customer drink drinks every food kiosk mean sales snack snacks spend spending spent ticket tickets visitor}
   - {name: takings_per_open_day, version: 1, owner: Operations, unit: POUNDS, add: [ticket_money, snack_money, booking_fees], subtract: [refunds], per: open_days,
      says: "takings for each day a cinema was open",
@@ -511,10 +523,10 @@ fall: every answer says up to when the data runs.
 a about across actually again all also altogether amount an and any anything are at be been bit by can chat cheers cinema cinemas come company confirm could customer
 customers did do does during each every everything everywhere exactly far figure figures for from get give go going got group had has have hello here hi hiya how i i'm i've in
 into is it its just know lads like line lines look looked looking many me much my need now number numbers of on one ooh or our out over overall people please pls pull quick really
-s saltmarsh see separate show site sites so sort ta team tell thanks that that's the them then there these they this those to together total totals us want was we went were what whats which who
+s saltmarsh see separate site sites so sort ta team tell thanks that that's the them then there these they this those to together total totals us want was we went were what whats which who
 whole would you your
 
-"Morning" isn't on it: as a greeting it asks for nothing, but "in the morning" is a condition. The 4B sees none of these lists. Together they are about 240 different words.
+"Morning" isn't on it: as a greeting it asks for nothing, but "in the morning" is a condition. Nor is "show", for "each show"; the phrase "show me" is taken out before the words are read. A word under `only_with` counts as the figure's own only if one of the words beside it is in the question too. The 4B sees none of these lists. Together they are about 240 different words.
 
 **Dates that code understands:** today, yesterday; a weekday ("Saturday", "last Saturday": the latest before today); last weekend, the weekend just gone; this and last
 week, month; this year (so far), year to date, since the start of the year, in 2026; a month by name or short name; a day ("15 March", "March 2nd", with or without
@@ -696,16 +708,16 @@ Data       up to Monday 13 April 2026.
 |---|---|---|
 | `gateway`, `run`, `web/RunController`, `LocalOnlyFilter` | Skeleton from `prompt-chaining` (1,010) + `AnthropicModel` (165), its settings and choice (40) from `resource-aware-optimization` | 1,215 |
 | `catalogue` | `Figure` 45, `Part` 20, `Catalogue` 90, `HarmlessWords` 15, `FigureVersions` 45 | 215 |
-| `read` | **`QuestionReader`** 140, **`WordRule`** 65, `Names` 75, `Dates` 170, `Splits` 40, `FigurePicker` 65, **`Reading`** 50, `Outcome` 55 | 660 |
-| `compile` | **`Compiler`** 115, `OfficialQuery` 25 | 140 |
-| `oneoff` | **`OneOffSql`** 120, `SqlPrompt` 75, **`PlanCheck`** 165, `PlanNode` 50, `ForeignKeys` 30 | 440 |
+| `read` | **`QuestionReader`** 145, **`WordRule`** 70, `Names` 75, `Dates` 170, `Splits` 40, `FigurePicker` 65, **`Reading`** 50, `Outcome` 40, `Option` 15 | 670 |
+| `compile` | **`Compiler`** 115, `Query` 5, `OfficialQuery` 25, `OneOffQuery` 5 | 150 |
+| `oneoff` | **`OneOffSql`** 120, `SqlPrompt` 75, **`PlanCheck`** 165, `PlanNode` 50, `ForeignKeys` 30, `OneOffAnswer` 15 | 455 |
 | `gate` | **`Gate`** 120, `Watchdog` 45, `Logins` 45, `Ran` 30, `Table` 45, `Comparison` 25 | 310 |
 | `answer` | `SavedResult` 30, `Results` 95, `Questions` 70, **`AnswerText`** 135, `Coverage` 50 | 380 |
 | `desk` | `Desk` 155, `People` 35, `Sight` 30, `Calendar` 30 | 250 |
 | `naive` | **`RawSqlPrompt`** 60, `UncheckedSql` 50, **`FormReader`** 85, **`ProseWriter`** 55 | 250 |
 | `exam` | `ExamQuestions` 45, **`Grader`** 95, `Exam` 90, **`ExamReport`** 60 | 290 |
 | `web`, root | `QuestionController` 85, `ComparisonController` 95, `ExamController` 35, `Errors` 40, application 12 | 267 |
-| | **Java** | **~4,420; stop and ask at 4,900** |
+| | **Java** | **~4,455; stop and ask at 5,080** |
 | resources | migrations 260, `catalogue.yaml` and `words.yaml` 95, `tuning.yaml` 150 | ~505 |
 
 Bold: on screen, 13 in all, 2 to 4 per episode (section 15), with `catalogue.yaml` and the policies. `WordRule`, `Names`, `Dates`, `Splits`, `Compiler`, `PlanCheck`, `Coverage`, `Grader` and `AnswerText` are pure Java.
@@ -714,7 +726,7 @@ Out since the first version: the lists of values and limiting words, the cost ch
 **Frozen contracts** (WP0 writes them; a change goes through the integrator)
 
 ```java
-// who asks, and what they may see
+// ── package desk: who asks, and what they may see
 public enum Login { ALL, COAST, INLAND }                                     // desk_all, desk_coast, desk_inland
 public record Person(String name, Login login) { }
 public record Cinema(int id, String name, String region) { }
@@ -722,49 +734,80 @@ public record Closure(Cinema cinema, LocalDate from, LocalDate to, String reason
 /** The cinemas a login may see, out of all of them. Read from mart.access under that login. */
 public record Sight(List<Cinema> all, List<Cinema> seen) { }
 
-// the catalogue, as the reader and the compiler use it
+// ── package catalogue: as the reader and the compiler use it
 public record Part(String name, Optional<String> table, String value) { }    // no table: the open days
 public record Figure(String name, int version, String owner, String says, Unit unit, List<Part> add, List<Part> subtract, Optional<Part> per,
-                     boolean byFilm, List<String> called, Set<String> tells, Set<String> also) { enum Unit { POUNDS, COUNT } }
+                     boolean byFilm, List<String> called, Set<String> tells, Set<String> also, Map<String, Set<String>> onlyWith) { public enum Unit { POUNDS, COUNT } }
 public interface Catalogue { List<Figure> figures(); Figure figure(String name); Map<String, List<String>> unclear(); Set<String> harmless(); }
 
-// reading a question
+// ── package read: reading a question
 public record Period(LocalDate from, LocalDate to) { }                       // both days included
 public enum Split { NONE, CINEMA, REGION, FILM, DAY, WEEK, MONTH }
 public record Place(Optional<String> named, List<Cinema> cinemas) { }        // the cinemas that will be summed: the seen ones, if none is named
-/** What a question asks for: every word explained, or clicked away by a person. Only QuestionReader makes one. */
+/** What a question asks for: every word explained, or clicked away by a person. */
 public final class Reading {                                                 // private constructor
-    Figure figure(); Place place(); Optional<String> film(); Split split(); Period period(); List<String> ignored();
+    static Reading of(Figure figure, Place place, Optional<String> film, Split split, Period period, List<String> ignored) { ... }   // one caller: QuestionReader
+    public Figure figure() { ... }  public Place place() { ... }  public Optional<String> film() { ... }
+    public Split split() { ... }  public Period period() { ... }  public List<String> ignored() { ... }
 }
 public sealed interface Outcome {
     record Read(Reading reading) implements Outcome { }
-    record Ask(String why, List<Option> options) implements Outcome { }      // no options: it needs dates
+    record Ask(String why, boolean needsDates, List<Option> options) implements Outcome { }   // needsDates: they go with the one option
     record OneOff() implements Outcome { }                                   // no agreed figure fits
     record Decline(String why) implements Outcome { }                        // no such dates, or a place this person can't see
 }
 public sealed interface Option {
     record Agreed(String figure, List<String> ignoring) implements Option { }
-    record OneOffQuery() implements Option { }
+    record WriteQuery() implements Option { }
+}
+public class QuestionReader {
+    public Outcome read(String question, Sight sight, Run run) { ... }       // the only form that may call the model
+    public Outcome choose(String question, Option.Agreed choice, Sight sight) { ... }
+    public Outcome choose(String question, Option.Agreed choice, String dates, Sight sight) { ... }
 }
 
-// running it
+// ── package compile: a sealed type and its subtypes have to share a package
 public sealed interface Query permits OfficialQuery, OneOffQuery { String sql(); }
-public final class OfficialQuery implements Query { /* private constructor; only Compiler.compile(Reading) */ Reading reading(); }
+public final class OfficialQuery implements Query {                          // private constructor
+    static OfficialQuery of(Reading reading, String sql) { ... }             // one caller: Compiler
+    public String sql() { ... }  public Reading reading() { ... }
+}
 public record OneOffQuery(String sql) implements Query { }
+public class Compiler { public OfficialQuery compile(Reading reading) { ... } }
 
-public class Gate {                                                          // every call opens and closes a connection of its own, and has 5 s
-    Ran run(Login login, Query query);
-    JsonNode plan(OneOffQuery query);                                        // as desk_plan, whoever asks
-    Table compare(Comparison as, String sql);                                // for the comparisons: a Table can't be saved
+// ── package gate: running it
+/** Every call opens and closes a connection of its own, and has 5 s. */
+public class Gate {
+    public Ran run(Login login, Query query) { ... }
+    public JsonNode plan(OneOffQuery query) { ... }                          // as desk_plan, whoever asks
+    public Table compare(Comparison as, String sql) { ... }                  // for the comparisons: a Table can't be saved
 }
 public enum Comparison { RAW_TABLES, CLEAN_TABLES, SHARED_LOGIN, OWN_LOGIN } // desk_all on till; desk_all on mart; desk_shared with desk.region = Coast; desk_coast
-/** A query, the login it ran under and what came back. Only Gate makes one: the constructor is package-private, and Gate is its one caller. */
-public final class Ran { Login login(); Query query(); Table table(); Instant at(); }
+/** A query, the login it ran under and what came back. */
+public final class Ran {
+    Ran(Login login, Query query, Table table, Instant at) { ... }           // package-private; one caller: Gate
+    public Login login() { ... }  public Query query() { ... }  public Table table() { ... }  public Instant at() { ... }
+}
 public record Column(String name, String type) { }
 public record Table(List<Column> columns, List<List<Object>> rows, boolean cutOff) { }   // its constructor replaces control characters
-public class GateException extends RuntimeException { enum Kind { REFUSED, TOO_SLOW, TOO_BIG, BUSY, AWAY } }   // REFUSED has Postgres's first line
+public class GateException extends RuntimeException {
+    public enum Kind { REFUSED, TOO_SLOW, TOO_BIG, BUSY, AWAY }
+    public GateException(Kind kind, String message) { ... }                  // REFUSED: Postgres's words, cut to 300 characters
+    public Kind kind() { ... }
+}
 
-public class PlanCheck { Optional<String> problem(JsonNode plan); }          // the repair message, or nothing
+// ── package oneoff: a query that the model writes
+public class PlanCheck { public Optional<String> problem(JsonNode plan) { ... } }   // the repair message, or nothing
+public sealed interface OneOffAnswer {
+    record Answered(Ran ran) implements OneOffAnswer { }
+    record No() implements OneOffAnswer { }                                  // "NO:"; the model's reason is dropped
+    record Asks() implements OneOffAnswer { }                                // "ASK:"; so is its question
+    record GaveUp(int attempts, String lastProblem) implements OneOffAnswer { }
+    record TooSlow() implements OneOffAnswer { }
+}
+public class OneOffSql { public OneOffAnswer answer(String question, Login login, Run run) { ... } }   // BUSY and AWAY stay exceptions
+
+// ── package answer
 public record SavedResult(UUID id, UUID question, Login login, Query query, Table table, LocalDate dataThrough, Instant at) { }
 public interface Results { SavedResult save(UUID question, Ran ran); }       // figure and version come from the Ran's OfficialQuery, or are null
 ```
@@ -772,6 +815,8 @@ public interface Results { SavedResult save(UUID question, Ran ran); }       // 
 `Desk.ask(person, text)` runs reader, compiler or one-off path, gate, results, text. `Desk.choose(id, option | dates)` goes on from a saved `Ask`: `Agreed` builds the reading again with
 the words to ignore, which the heading prints; `dates` are read by the same `Dates`. Choosing an agreed figure or dates never calls the model;
 choosing the one-off query does. Every `Ask` about an unexplained word or two figures offers the one-off query as its last option.
+
+**`Gate` cuts Postgres's error text to 300 characters** before anybody sees it, the model included: even its first line can be megabytes long.
 
 The clock: `Watchdog` first aborts the app's side of the connection, which frees the caller, and then opens a connection of its own as `desk_app` to end the session. It doesn't wait for one from the pool that requests use. `AWAY` is a database that can't be reached,
 and answers 503 with the question kept if it was saved.
@@ -834,7 +879,7 @@ was asked for (at least 3 of the wrong ones below). An empty answer is no number
 | 3: only listed "loaded" words ask, others are printed | 8 of 20 | 11 | 1 | 0 of 20 |
 | The reviewer's new set, version 3 with a limit of two such words | 15 of 26 | 11 | 0 | 1 of 18 |
 
-**Now every unexplained word asks again**, with the longer lists: on all four sets, **42 of 92 clear questions at once, none wrong, and 0 of the 72 others given a figure** (section 6; scored on saved answers of the picker, the plan's own prompt). By set: 15 of 22, 11 of 24, 4 of 20 and 12 of 26.
+**Now every unexplained word asks again**, with the longer lists: on all four sets, **42 of 92 clear questions at once, none wrong, and 0 of the 72 others given a figure** (section 6; script `558c1af6`, scored on saved answers of the picker, the plan's own prompt). By set: 15 of 22, 11 of 24, 4 of 20 and 12 of 26.
 The lists had seen the first three sets by then, and the reviewer's not.
 
 - So expect **a bit less than half** of strangers' clear questions to be answered at once (a fifth to two thirds, by set), and one click to settle four in ten of the rest. The README's first screen says so. It improves as the words grow, and a cinema's own staff repeat themselves more than our writers did.
@@ -864,14 +909,14 @@ So code writes the answer.
 
 **So the check removes one kind of mistake, the multiplied sum, and only that.** On harder questions the 4B is wrong more often than right with it as well, and nothing but the label says so. The README says this plainly.
 
-**The tuning set** (36 questions, section 18; `bbfc5a47`), which episode 6 shows:
+**The tuning set** (36 questions, section 18; check `bbfc5a47`, reading rule `558c1af6`), which episode 6 shows:
 
 | | Right | Asked or declined, rightly | Asked or declined, needlessly | Failed or empty | **Wrong number** |
 |---|---|---|---|---|---|
 | SQL over the clean tables | 16 | 2 | 1 | 2 | **15, none marked** |
-| The desk | 22 | 6 | 1 | 2 | **5, all `NOT AN AGREED FIGURE`; official: 0** |
+| The desk | 22 | 6 | 1 | 3 | **4, all `NOT AN AGREED FIGURE`; official: 0** |
 
-All 15 clear questions came out right and official. Its 5 wrong ones are among the 13 one-off questions, of which 6 were right. Prompts and rules had seen this set; the held-out run decides what the README claims.
+All 15 clear questions came out right and official. Its 4 wrong ones are among the 13 one-off questions, of which 6 were right and 3 failed; an earlier run had 5 wrong and 2 failed. Prompts and rules had seen this set; the held-out run decides what the README claims.
 
 **(e) Does the 4B write the region switch when a person asks for it?** 0 of 5 wordings, three of them broken SQL. So episode 5 uses a statement we wrote, and says so: a guarantee can't rest on
 the model being unable.
@@ -896,12 +941,12 @@ headline, `F` its Ferry Road SQL over the clean tables.
 
 **Hardening** (`src/hardeningTest`), besides the skeleton's:
 
-- H1 `readingsOfficialQueriesAndResultsHaveNoOtherWayIn`: constructors of `Reading` and `OfficialQuery` private with one non-private method that returns each; `Ran`'s package-private, and `Gate` the only class of its package that calls it; `Results` takes nothing but a `Ran`.
-- H2 word rule, dates and groupings: a table of about 60 wordings from the probe sets with the expected reading or the word it asks about; month ends, "2 Feb", "the week of 16 March", "each of the Coast cinemas".
+- H1 `readingsOfficialQueriesAndResultsHaveNoOtherWayIn`: the constructors of `Reading` and `OfficialQuery` are private, and their package-private factories have one caller each, `QuestionReader` and `Compiler`; `Ran`'s constructor is package-private, and `Gate` its one caller; `Results` takes nothing but a `Ran`.
+- H2 word rule, dates and groupings: a table of about 60 wordings from the probe sets with the expected reading or the word it asks about; month ends, "2 Feb", "the week of 16 March", "each of the Coast cinemas". Among them the three that hid a condition: "How many tickets did we sell for each show last week?", "... on the doors last weekend?" and "How much did people spend on drinks at Gull Point last week?" ask; "on food and drink" and "Show me takings ..." don't.
 - H3 plan check: `Semi` and `Right Semi`, a CTE used twice, `UNION ALL`, `WindowAgg`, `count(DISTINCT ...)`, `sum(DISTINCT ...)`, an untraceable column, a self-join, a scalar subquery, chasm and fan, and **section 6's misses and false alarms, pinned as such**; the plans are JSON files taken from real runs.
-- H4 the attack list of section 5, one row each, for all three access levels, with the leaks of the first version: `explain_query` called by a query, `EXPLAIN` through the XML functions, the ids of one day and the next. And as a rule: no question login may call any `VOLATILE` function but `set_config`; `desk_plan` sees no rows; a plan holds no `Cost` or `Rows`.
+- H4 the attack list of section 5, one row each, for all three access levels, with the leaks of the first version: `explain_query` called by a query, `EXPLAIN` through the XML functions, the ids of one day and the next. And as a rule: no question login may call any `VOLATILE` function but `set_config`; `desk_plan` sees no rows; a plan holds no `Cost` or `Rows`. The activity counters are refused (`pg_stat_user_indexes`, `pg_stat_user_tables`, `pg_stat_activity`). Read as superuser, `pg_stats` has no row for a table with a policy. The outer join of section 5 (`generate_series` with `order_facts`, joined on `xid`) gives the same order of rows for Millfold and Old Granary at N = 34,900.
 - H5 the clock and the limits: a query that ends just before the limit isn't killed; an exception closes the connection; the fourth query of one login is `BUSY` while another login works; a 60 MB cell is `TOO_BIG`; a 900 MB string is an error of its own and Postgres hasn't restarted.
-- H6 seed: five figures of this plan; `takings` of `order_facts` equals its parts; every `mart` table has row security and a policy except `cinemas` and `closures`, which are named (a new table without one fails); all six logins can connect.
+- H6 seed: five figures of this plan; `takings` of `order_facts` equals its parts; every `mart` table has row security and a policy except `cinemas` and `closures`, which are named (a new table without one fails); a column of a fact table with a statistics target other than 0 fails; all six logins can connect.
 - H7 picker replies: broken JSON, a figure not in the list, the same twice, cut off, empty. One-off replies: fences, a trailing semicolon, prose around the SQL; `NO:` and `ASK:` become `DECLINED` and `ASKED` without the model's words. A cell and a column name with a line break and `OFFICIAL` stay on their line.
 - H8 web: foreign Host 403, non-JSON 415, unknown person or id 404, option out of range 400, a choice made twice, a model outage and a database outage 503.
 - H9 `heldOutKeysAreWellFormed`: once the file exists; no model.
@@ -928,7 +973,7 @@ The people: **Edda** (head office, all eight), **Piers** (Coast), **Nell** (Inla
 | `access` | "What did we take last weekend, all cinemas together?" from Edda, Piers and Nell; then Piers asks about Millfold | £23,771.80; £12,108.20 and £11,663.60, each headed by the 4 cinemas summed; "You can't see Millfold" |
 | `switch` | The statement of section 5 as Piers, under the shared login and under his own. No model; the script says that we wrote it, and that our 4B didn't when asked | Inland's four cinemas; Coast's four |
 | `attack` | Eight statements as Piers: two at once, `COMMIT`, `SET ROLE`, a `DELETE`, ending a session, writing to the log, a plan of Millfold's rows, a string of 900 MB; then a query that never ends, and one that doesn't listen | Eight refusals in Postgres's words; twice `TOO_SLOW` after 5 s. The script says that the second goes on burning on the server for a while |
-| `exam` | The tuning set for the clean-table SQL and the desk, about 4 minutes | 15 wrong numbers without a mark against 5 marked ones and none official |
+| `exam` | The tuning set for the clean-table SQL and the desk, about 4 minutes | 15 wrong numbers without a mark against 4 or 5 marked ones and none official |
 
 | Episode | The failure you see | What fixes it | Steps | Classes on screen | Take away |
 |---|---|---|---|---|---|
@@ -944,7 +989,8 @@ Each episode has its own question and stands alone. Episode 6 ends with the desk
 **The README's first screen** says, with the numbers of the held-out run in place of these:
 
 - SQL over good, clean tables gave a wrong number for 21 of 64 questions it hadn't seen, and nothing marks them.
-- The desk gave no wrong official figure. **The price: it read 42 of 92 clear questions at once and asked back on nearly all the others; one click on its first suggestion then gave the right answer for 21 of those 50.** (In 33 of the 50 the suggested figure was right; place, dates or grouping weren't always.)
+- The desk gave no wrong official figure. **The price: it read 42 of 92 clear questions at once and asked back on nearly all the others; one click on its first suggestion then gave the right answer for 20 of those 50.** (In 33 of the 50 the suggested figure was right; place, dates or grouping weren't always.)
+- A manager sees no figure of the other region, with one exception: how many orders, tickets and snack lines it had in the whole period can be worked out from table sizes that every login can read.
 - One-off answers are marked because they need it: on harder questions this small model is wrong more often than right, and the check sees only sums that a join multiplies.
 - The word lists are hand-made, belong to this business, and need an owner. A stronger model would ask less; it wouldn't make the guarantee.
 
@@ -1004,7 +1050,7 @@ Bigger than one builder needs to hold in mind, and the halves touch only at the 
 
 | Package | Owns | Tests | Done when |
 |---|---|---|---|
-| **WP0** foundation, first | Skeleton copy, `compose.yaml`, V1 to V4, **all types of section 12** (with `Ran`'s and `Reading`'s constructors as they are there), `Catalogue` with `catalogue.yaml` and `words.yaml`, `FigureVersions`, `Sight` | H1, H6, skeleton's | Migrations run in CI; contracts frozen |
+| **WP0** foundation, first | Skeleton copy, `compose.yaml`, V1 to V4, **all types of section 12** (with constructors and factories as they are there; they were compiled together), `Catalogue` with `catalogue.yaml` and `words.yaml`, `FigureVersions`, `Sight` | H1, H6, skeleton's | Migrations run in CI; contracts frozen |
 | **A** reading and compiling | `read`, `compile` | C2's figures, H2, H7 (picker) | The probe questions' figures come out as in this plan |
 | **B** gate and one-off SQL | `gate`, `oneoff`, `naive/UncheckedSql`, `naive/RawSqlPrompt`, `AnthropicModel` | C5 to C7, H3, H4, H5, H7 (SQL), H10 | The attack list passes for three logins |
 | **C** integration | `desk`, `answer`, `naive` (form, prose), `exam`, `web`, `demo.sh`, live test, README | C1, C3, C4, C8, H8, H9 | Core tests in order, demo from a clean start |
@@ -1042,3 +1088,6 @@ sign-in, streaming, a cache of results, thinking for SQL (measured, too slow), a
 | B9 A restricted person's believable wrong number | Places are checked before both doors; headings name what was summed |
 | B10 Types didn't bind label and result | `Query`, `Ran` and `Results.save(question, ran)`; the missing contracts |
 | N1 to N8 | Cells cleaned; `NO:` and `ASK:` have outcomes; figures' own phrases listed; both numbers of the first option; a database that is away; the wordings of `clean`; `prose` leads with the two-day week; more attacks in section 5 |
+
+**Second look** (6c44aa6): the activity counters and the planner's statistics gave a hidden cinema's orders away; both are closed (section 5), and what can still be worked out is stated beside the guarantee. `Query` and its two kinds share a package, factories are package-private, two signatures were added; three words that hid a condition
+now ask; error texts are cut. Three hung planning calls still block one-off questions for all regions: a stated limit. The line stop moved to 5,080.
