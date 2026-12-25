@@ -1,0 +1,61 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8121
+
+desk:
+  today: 2026-04-14             # a Tuesday; the data ends with Monday 13 April
+  database-url: jdbc:postgresql://127.0.0.1:25442/saltmarsh
+  passwords:                    # one for each login; V3 creates the logins with them. Local defaults
+    all: ${DESK_ALL_PASSWORD:desk-all}
+    coast: ${DESK_COAST_PASSWORD:desk-coast}
+    inland: ${DESK_INLAND_PASSWORD:desk-inland}
+    plan: ${DESK_PLAN_PASSWORD:desk-plan}
+    app: ${DESK_APP_PASSWORD:desk-app}
+    shared: ${DESK_SHARED_PASSWORD:desk-shared}
+
+spring:
+  application.name: data-analyst-agent
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+  docker.compose.file: compose.yaml              # this module's own compose project (asd-data-analyst-agent)
+  datasource:                                    # our own records. Questions never use this pool
+    url: ${desk.database-url}
+    username: desk_app
+    password: ${desk.passwords.app}
+    hikari: {maximum-pool-size: 3, connection-timeout: 5000}   # milliseconds: an outage is told in time
+  flyway:                                        # the container's superuser, for the migrations only
+    url: ${desk.database-url}
+    user: saltmarsh
+    password: ${POSTGRES_PASSWORD:saltmarsh}
+    placeholders:
+      allPassword: ${desk.passwords.all}
+      coastPassword: ${desk.passwords.coast}
+      inlandPassword: ${desk.passwords.inland}
+      planPassword: ${desk.passwords.plan}
+      appPassword: ${desk.passwords.app}
+      sharedPassword: ${desk.passwords.shared}
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  one-off:                                       # who writes the queries that no agreed figure covers
+    model: ${ONE_OFF_MODEL:local}                # local | haiku: opt in, real money, and the question leaves the laptop
+    haiku:
+      api-key: ${ANTHROPIC_API_KEY:}
+      base-url: https://api.anthropic.com
+      name: claude-haiku-5-5
+      # US dollars per million tokens, prompts up to 100K tokens, checked 2026-12-20 on
+      # https://platform.claude.com/docs/en/about-claude/pricing
+      price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one question
+  max-steps: 4                                   # model calls per run: the figure, and three attempts at a query
+  connect-timeout: 5s
+  response-timeout: 3m
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}

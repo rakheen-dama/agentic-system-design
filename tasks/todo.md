@@ -2,15 +2,15 @@
 
 Start from `tasks/course-modules/HANDOVER.md` (mandate, process, ports); briefs in `tasks/course-modules/MODULES.md`. One
 module and one pull request at a time. Started 2026-12-25.
-Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0
+Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.02
 of $45 (at most $3 per module on average).
 
 - [x] Setup PR #35 (language rule, catalogue entries 13-18, these files)
 
 | # | Module | P | B | C | L | V | M |
 |---|---|---|---|---|---|---|---|
-| 1 | prompt-chaining | x | x | x | x | x | PR |
-| 2 | data-analyst-agent | | | | | | |
+| 1 | prompt-chaining | x | x | x | x | x | #36 |
+| 2 | data-analyst-agent | x | x | x | x | x | #37 |
 | S | voice spike (result to the user, no PR) | | | | | | |
 | 3 | memory | | | | | | |
 | 4 | quarantined-reader | | | | | | |
@@ -24,6 +24,11 @@ of $45 (at most $3 per module on average).
 | 12 | learning-from-feedback | | | | | | |
 | 13 | model-adaptation | | | | | | |
 | 14 | agent-platform | | | | | | |
+
+Follow-ups (from reviews; none blocks a module's guarantee):
+- data-analyst-agent: `V3__access_and_gate.sql` has lines of up to 144 characters, too wide to film; three hung planning calls block
+  one-off questions for all regions; if Postgres dies between a click and its answer, the choice stays taken (all stated limits).
+- prompt-chaining: "Edith Varrick-Smith" counts as Edith Varrick; combining marks at a word's edge are untested.
 
 ---
 

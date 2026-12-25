@@ -99,9 +99,9 @@ stop and re-plan the design.
 ```
 core-concepts/<lesson>/        llm-fundamentals, context-engineering, agents-and-harnesses, rag, evals;
                                planned: memory, model-serving, operating-agents, model-adaptation
-problem-breakdowns/<problem>/  support-agent, incident-investigation-agent, code-review-bot, personal-assistant;
-                               planned: data-analyst-agent, deep-research-agent, invoice-processing-agent,
-                               agent-platform
+problem-breakdowns/<problem>/  support-agent, incident-investigation-agent, code-review-bot, personal-assistant,
+                               data-analyst-agent;
+                               planned: deep-research-agent, invoice-processing-agent, agent-platform
 agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md lists them, with scope and build order
                                (routing, parallelization, reflection, planning, goal-monitoring,
                                resource-aware-optimization, guardrails, exception-handling-recovery,
@@ -445,6 +445,24 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - Terminating a workflow with a running activity on Temporal's shared in-memory test server stops its clock for every
     later test: do that on the dev server.
   - A verifier says whether a claim is true, not whether it is worth posting (it backed 5 of 5 true but useless ones).
+- `problem-breakdowns/data-analyst-agent`: Saltmarsh Cinemas (fictional); questions in plain words, through a desk with two
+  doors. Agreed figures: `Wordings` (29 whole sentences that a figure's owner agreed to) are answered at once; for the rest the
+  model names a figure, code reads names, dates and grouping, and a person picks an offer bound to exactly what was shown;
+  `Compiler` writes the SQL. One-off SQL: `PlanCheck` over `EXPLAIN`, at most 2 repairs, always `NOT AN AGREED FIGURE`. `Gate`:
+  a login per access level with row security on `session_user`, the SQL as a value into a cursor function, a watchdog on another
+  login. No Temporal. App on 127.0.0.1:8121; compose project `asd-data-analyst-agent` (Postgres 18.7 on 127.0.0.1:25442).
+  `ONE_OFF_MODEL=haiku` has Claude write the one-off SQL. Main code 5.1k lines; tests: 19 core, 247 hardening, live.
+  Findings worth reusing (2026-12-25, `qwen3.5:4b`, M1 Pro, 48 unseen questions):
+  - SQL over clean tables with every definition in the prompt: 16 right, 17 wrong with nothing to tell. The desk: 25 right and 0
+    such if a perfect reader picks the offers, 22 and 16 if the first one is clicked unread. Haiku's SQL: 13 right, 0 wrong, 24
+    needless questions. A confirmation is worth what its reader is worth: measure the careless one too.
+  - A rule over single words can't tell whether a question was understood: it leaked four times (20 of 38 trick questions).
+    Whole agreed sentences, or a person's pick of the complete reading, held.
+  - The 4B drops a named cinema when it fills in a form, and explains right numbers wrongly: code reads names and writes answers.
+  - Postgres, with SQL that a model writes: a setting (`current_setting`) as the policy falls to one `SELECT set_config`; one JDBC
+    `PreparedStatement` runs two statements; `strpos` ignores `pg_terminate_backend` for half a minute, also while planning;
+    `EXPLAIN` estimates, `pg_stat_get_*` counters, consecutive ids, storage order and join order each gave hidden row counts away.
+    `maxResultBuffer` doesn't count notices: cap the socket. Walk an untrusted plan on one budget of work.
 - `agentic-patterns/` (1-12 built; process, ports and size budget in `tasks/patterns/PROCESS.md`, for 13-18 with the
   changes in `tasks/course-modules/HANDOVER.md`). Each module
   copies a small skeleton (gateway, `Run` with budget and step cap, trace; under 1,000 lines) and leaves out the
