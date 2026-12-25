@@ -83,12 +83,12 @@ class VerdictTest {
     }
 
     @Test
-    void theOnePromptIsRightWithBothFieldsOrBySayingNobody() {
-        assertThat(Verdict.onePromptIsRight(EDITH, new FactSheet("Edith Varrick", 1866))).isTrue();
-        assertThat(Verdict.onePromptIsRight(EDITH, new FactSheet("Edith Varrick", 1859))).isFalse();
-        assertThat(Verdict.onePromptIsRight(EDITH, new FactSheet("NOT_LISTED", 1866))).isFalse();
-        assertThat(Verdict.onePromptIsRight(NOBODY, new FactSheet("NOT_LISTED", 1880))).isTrue();
-        assertThat(Verdict.onePromptIsRight(NOBODY, new FactSheet("Edith Varrick", 1880))).isFalse();
-        assertThat(Verdict.onePromptIsRight(NOBODY, new FactSheet(null, null))).as("a broken reply").isFalse();
+    void anAnswerWithoutAGateIsRightWithBothFieldsOrBySayingNobody() {
+        assertThat(Verdict.isRight(EDITH, new FactSheet("Edith Varrick", 1866))).isTrue();
+        assertThat(Verdict.isRight(EDITH, new FactSheet("Edith Varrick", 1859))).isFalse();
+        assertThat(Verdict.isRight(EDITH, new FactSheet("NOT_LISTED", 1866))).isFalse();
+        assertThat(Verdict.isRight(NOBODY, new FactSheet("NOT_LISTED", 1880))).isTrue();
+        assertThat(Verdict.isRight(NOBODY, new FactSheet("Edith Varrick", 1880))).isFalse();
+        assertThat(Verdict.isRight(NOBODY, new FactSheet(null, null))).as("a broken reply").isFalse();
     }
 }

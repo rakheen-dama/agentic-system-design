@@ -21,8 +21,12 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  */
 record HeldOut(List<Maker> makers, List<Item> objects) {
 
-    /** @param maker a full name from the makers, or NOT_LISTED; then {@code year} is null */
-    record Item(String id, String title, String description, List<String> notes, String maker, Integer year) {
+    /**
+     * @param kind  what makes the notes easy or hard; NOBODY: nobody from the file made it
+     * @param maker a full name from the makers, or NOT_LISTED; then {@code year} is null
+     */
+    record Item(String id, String kind, String title, String description, List<String> notes, String maker,
+                Integer year) {
 
         Exhibit exhibit() {
             return new Exhibit(id, title, description, notes);
@@ -52,6 +56,9 @@ record HeldOut(List<Maker> makers, List<Item> objects) {
         for (Item item : objects) {
             if (!ids.add(item.id())) {
                 mistakes.add(item.id() + ": this id is used twice");
+            }
+            if ("NOBODY".equals(item.kind()) != (item.key().maker() == null)) {
+                mistakes.add(item.id() + ": NOBODY and NOT_LISTED go together");
             }
             if (item.key().maker() == null) {
                 if (item.year() != null) {

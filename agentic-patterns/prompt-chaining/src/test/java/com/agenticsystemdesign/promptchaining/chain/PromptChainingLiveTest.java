@@ -20,6 +20,7 @@ import com.agenticsystemdesign.promptchaining.run.LimitException;
 import com.agenticsystemdesign.promptchaining.run.Run;
 import com.agenticsystemdesign.promptchaining.run.Runs;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,8 +33,8 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The lesson against qwen3.5:4b on Ollama. Code compares maker and year with a key and prints the counts; objects made
- * by nobody in the makers file are counted apart. How often the model is right is reported, not demanded.
+ * The lesson against qwen3.5:4b on Ollama. Code compares maker and year with a key and prints the counts per kind of
+ * object; those made by nobody in the makers file stay apart. How often the model is right is reported, not demanded.
  *
  * <p>The test fails when there is nothing to report: Ollama doesn't answer, a run hits its limits, or a held-out key
  * can't be right. The model is Ollama's, built here, whatever the shell exports.
@@ -60,8 +61,14 @@ class PromptChainingLiveTest {
     private final Map<String, Integer> counts = new TreeMap<>();
     private int objects;
     private int scored;
-    private int calls;
-    private double costUsd;
+    private final Map<String, Bill> bills = new TreeMap<>();
+
+    /** What one version cost: every model call of its runs. */
+    private static final class Bill {
+        private int calls;
+        private double costUsd;
+        private final List<Long> latenciesMs = new ArrayList<>();
+    }
 
     @Test
     void theMuseumsOwnExhibits() {
@@ -71,10 +78,10 @@ class PromptChainingLiveTest {
         MUSEUM.forEach((id, key) -> {
             Run run = runs.start();
             ChainReport report = chain.run(run, new ChainRecord(id, exhibits.find(id).orElseThrow()), null);
-            score("chain", id, key, report);
+            score(id, "museum", key, report);
             print("     %s %s", report.status(), report.texts());
             assertThat(Verdict.brokeOff(report)).as(id + " broke off: " + report.problems()).isFalse();
-            paid(run);
+            paid("whole chain with gates", run);
             scored++;
         });
     }
@@ -94,8 +101,8 @@ class PromptChainingLiveTest {
         OnePrompt onePrompt = new OnePrompt(gateway, heldOut.makersFile());
         for (HeldOut.Item item : heldOut.objects()) {
             Run run = runs.start();
-            score("first step", item.id(), item.key(), firstStep(steps, run, item));
-            paid(run);
+            score(item.id(), item.kind(), item.key(), firstStep(steps, run, item));
+            paid("first step with its gate", run);
             onePrompt(onePrompt, heldOut.makersFile(), item);
             scored++;
         }
@@ -114,46 +121,60 @@ class PromptChainingLiveTest {
         return record.report();
     }
 
-    private void score(String version, String id, Key key, ChainReport report) {
+    /** Two grades from one run. The first answer is what a chain without gates would have written its texts from. */
+    private void score(String id, String kind, Key key, ChainReport report) {
         Verdict verdict = Verdict.ofFacts(key, report);
-        ChainReport.Step facts = report.steps().getFirst();
-        print("%-10s %-11s %-16s %s%s, key %s", version, id, verdict,
-                verdict == Verdict.RIGHT || verdict == Verdict.WRONG_BUT_PASSED
-                        ? FactSheet.read(facts.attempts().getLast().reply()) : report.problems(),
-                facts.repaired() ? " (after a repair)" : "", key);
+        List<ChainReport.Attempt> attempts = report.steps().getFirst().attempts();
+        print("%s (%s), key %s, %s", id, kind, key.maker(), key.year());
+        for (ChainReport.Attempt attempt : attempts) {
+            print("     first step: %s %s", attempt.reply().replaceAll("\\s+", " "),
+                    attempt.problems().isEmpty() ? "passed" : attempt.problems());
+        }
         assertThat(verdict).as(id + ": " + report.problems()).isNotEqualTo(Verdict.NO_ANSWER);
-        count(version, key, verdict.name());
+        String firstAnswer = Verdict.isRight(key, FactSheet.read(attempts.getFirst().reply())) ? "RIGHT" : "WRONG";
+        print("     first answer %s, with the gate %s", firstAnswer, verdict);
+        count("first answer, no gate", kind, firstAnswer);
+        count("with the gate", kind, verdict.name());
     }
 
     private void onePrompt(OnePrompt onePrompt, MakersFile makers, HeldOut.Item item) {
         Run run = runs.start();
         UncheckedAnswer answer = onePrompt.run(run, item.exhibit()); // throws at an outage or a limit
-        paid(run);
+        paid("one prompt", run);
         boolean gatePasses = CheckedFacts.check(item.exhibit(), makers, answer.factsReply()) instanceof Passed;
-        String verdict = (Verdict.onePromptIsRight(item.key(), answer.facts()) ? "RIGHT" : "WRONG")
-                + (gatePasses ? ", gate would pass it" : ", gate would stop it");
-        count("one prompt", item.key(), verdict);
-        print("%-10s %-11s %s %s, key %s", "one prompt", item.id(), verdict, answer.facts(), item.key());
+        String verdict = (Verdict.isRight(item.key(), answer.facts()) ? "RIGHT" : "WRONG")
+                + (gatePasses ? " (the gate would pass it)" : " (the gate would stop it)");
+        print("     one prompt: %s, %s %s", answer.facts().maker(), answer.facts().madeYear(), verdict);
+        count("one prompt", item.kind(), verdict);
     }
 
-    private void count(String version, Key key, String verdict) {
-        counts.merge(version + (key.maker() == null ? ", must stop: " : ", has a maker: ") + verdict, 1, Integer::sum);
+    private void count(String version, String kind, String verdict) {
+        counts.merge("%-22s %-15s %s".formatted(version, kind, verdict), 1, Integer::sum);
+        if (!List.of("NOBODY", "museum").contains(kind)) {
+            counts.merge("%-22s %-15s %s".formatted(version, "all but NOBODY", verdict), 1, Integer::sum);
+        }
     }
 
-    private void paid(Run run) {
+    private void paid(String version, Run run) {
         Run.Totals totals = run.totals();
         assertThat(totals.calls()).isLessThanOrEqualTo(totals.maxSteps());
         assertThat(totals.costUsd()).isLessThanOrEqualTo(totals.budgetUsd());
-        calls += totals.calls();
-        costUsd += totals.costUsd();
+        Bill bill = bills.computeIfAbsent(version, v -> new Bill());
+        bill.calls += totals.calls();
+        bill.costUsd += totals.costUsd();
+        run.trace().forEach(call -> bill.latenciesMs.add((Long) call.data().get("latencyMs")));
     }
 
     @AfterEach
     void totals() {
+        if (objects == 0) {
+            return; // skipped, or stopped at a key: nothing was scored
+        }
         print("TOTAL scored %d of %d objects%s", scored, objects,
                 scored < objects ? ": INCOMPLETE, don't report it" : "");
-        counts.forEach((what, howOften) -> print("TOTAL %s %d", what, howOften));
-        print("TOTAL %d model calls, $%.6f shadow", calls, costUsd);
+        counts.forEach((what, howOften) -> print("TOTAL %s: %d", what, howOften));
+        bills.forEach((version, bill) -> print("TOTAL %s: %d model calls, p50 %d ms, $%.6f shadow", version, bill.calls,
+                bill.latenciesMs.stream().sorted().toList().get(bill.latenciesMs.size() / 2), bill.costUsd));
     }
 
     private static void print(String format, Object... values) {

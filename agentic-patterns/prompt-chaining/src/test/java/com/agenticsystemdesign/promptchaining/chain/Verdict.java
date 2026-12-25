@@ -38,8 +38,8 @@ enum Verdict {
         return attempts.isEmpty() || !attempts.getLast().problems().equals(report.problems());
     }
 
-    /** The one prompt can't stop. Where nobody fits, saying so is right, whatever the texts then say. */
-    static boolean onePromptIsRight(Key key, FactSheet answer) {
+    /** For an answer that no gate has judged. Where nobody fits, saying so is right, whatever the texts then say. */
+    static boolean isRight(Key key, FactSheet answer) {
         return key.maker() == null ? FactSheet.NOT_LISTED.equals(answer.maker())
                 : answer.equals(new FactSheet(key.maker(), key.year()));
     }

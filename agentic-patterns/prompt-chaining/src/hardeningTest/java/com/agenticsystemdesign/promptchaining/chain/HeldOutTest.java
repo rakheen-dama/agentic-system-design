@@ -44,11 +44,21 @@ class HeldOutTest {
                 .containsExactly("twin: this id is used twice");
     }
 
+    @Test
+    void theKindNobodyBelongsToTheAnswerNotListed() {
+        List<String> notes = List.of("Lark, 1860.");
+        for (Item mixed : List.of(new Item("mixed", "NOBODY", "Wall clock", "Oak.", notes, "Una Lark", 1860),
+                new Item("mixed", "PLAIN", "Wall clock", "Oak.", notes, "NOT_LISTED", null))) {
+            assertThat(mistakes(mixed)).containsExactly("mixed: NOBODY and NOT_LISTED go together");
+        }
+    }
+
     private static List<String> mistakes(Item... items) {
         return new HeldOut(MAKERS, List.of(items)).mistakes();
     }
 
     private static Item item(String id, String note, String maker, Integer year) {
-        return new Item(id, "Wall clock", "Oak.", List.of(note), maker, year);
+        String kind = maker.equals("NOT_LISTED") ? "NOBODY" : "PLAIN";
+        return new Item(id, kind, "Wall clock", "Oak.", List.of(note), maker, year);
     }
 }
