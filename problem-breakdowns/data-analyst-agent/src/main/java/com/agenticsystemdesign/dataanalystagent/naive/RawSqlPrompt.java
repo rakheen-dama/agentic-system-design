@@ -5,7 +5,10 @@ import com.agenticsystemdesign.dataanalystagent.oneoff.SqlPrompt;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** The usual start: the tables as the tills write them, with a comment on every column and all the definitions. */
+/**
+ * The usual start: the tables as the tills write them, commented, and how takings, box office and business days are
+ * defined. Not the other agreed figures: the README says what that costs.
+ */
 @Component
 public class RawSqlPrompt {
 

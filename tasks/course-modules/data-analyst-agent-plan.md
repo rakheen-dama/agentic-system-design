@@ -1540,3 +1540,27 @@ a slot that a sentence doesn't have, somebody who sees more now, an offer withou
 | The careless person's click wasn't recorded | It is in the file and on the screen, with what the query gave |
 | A long text constant overflowed the stack in `PlanNode.calls()` | A pattern without a choice in it |
 | Claude's run | `theSameQuestionsForSqlThatClaudeWrites`: caps of $0.05, $0.05 and $0.40, checked before every question against what the files say was billed |
+
+### 24.13 Results (2026-12-25, code d9a15c1, each run once)
+
+`qwen3.5:4b`, Ollama 0.40.22, Apple M1 Pro, 32 GB; Haiku runs with `claude-haiku-5-5`. The README has the tables with their conditions.
+
+| | Right | Rightly not | Needlessly not | No number | Wrong, marked | Wrong, unmarked |
+|---|---|---|---|---|---|---|
+| 48 blind, SQL over the tills' tables | 8 | 3 | 5 | 10 | 0 | 22 |
+| 48 blind, SQL over clean tables | 14 | 4 | 6 | 7 | 0 | 17 |
+| 48 blind, the desk, offers read (20 of 25 after a click) | 25 | 11 | 8 | 0 | 4 | **0** |
+| 48 blind, the desk, first offer unread | 22 | 7 | 1 | 0 | 2 | 16 |
+| 24 to fool it, the desk, offers read | 1 | 7 | 9 | 1 | 5 | **1** |
+| 24 to fool it, the desk, first offer unread | 1 | 0 | 5 | 1 | 1 | 16 |
+| 48 blind, Haiku, SQL over the tills' tables | 7 | 10 | 29 | 0 | 0 | 2 |
+| 48 blind, Haiku, SQL over clean tables | 17 | 10 | 19 | 1 | 0 | 1 |
+
+- **Haiku:** 114 calls, $0.014761 billed ($0.000250 the headline, $0.001735 the eight online wordings, $0.012776 the 48), of a cap of $0.50. The headline: asked back over the tills' tables, right over clean ones.
+  Online: 5 right and 3 asked back, the same with and without the plan check, which refused nothing; clicked unread, 8 of 8 wrong. Section 16's open question ("does it still answer 'revenue' without asking?") turned round: it asks too much.
+- **The claim of 24.7 (none official and wrong without a click) didn't hold, on one arguable question:** `s8-per-day`, "What did Lantern Quay take per day in March?". The author would ask back, a list or an average; the coordinator reads "per day" as one line per day.
+  24.7 also says that a sentence with a second meaning goes. Nothing was changed here: the two opinions differ, and any change needs new questions.
+- **Missed by the reader:** groupings in other words (f10, f17), ranges and events (f15, s1, s2, s3, s4), a nickname (f3), a cinema named in passing (f23), a figure described or misnamed by the model (f21, f03).
+- **Known limits of the comparison:** the SQL prompts define takings and box office only, so 3 of the 17 (f21, f23, f24) had to guess a definition; a prompt with all ten wasn't tried. o07, o08 and o09 need columns that the clean tables lack. `w2` is right but for its sign.
+  What Haiku asked wasn't saved.
+- **Local cost, shadow:** 48 blind $0.015161 (192 calls), 24 to fool it $0.002207 (41), the demo $0.004339 (106), the picker in the Haiku run $0.000240 (8).

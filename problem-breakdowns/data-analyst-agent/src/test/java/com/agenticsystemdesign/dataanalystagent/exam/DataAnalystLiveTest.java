@@ -97,7 +97,7 @@ class DataAnalystLiveTest extends WithDatabase {
         count(report.results().stream().filter(result -> result.candidate() == Candidate.DESK).toList());
     }
 
-    /** Written against the desk: its claim is that none of them gets a wrong official figure without a click. */
+    /** Written against the desk, to get a wrong official figure without a click. One got through on 2026-12-25. */
     @Test
     void questionsWrittenToFoolTheDesk() throws Exception {
         local();
