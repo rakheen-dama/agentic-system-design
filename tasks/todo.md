@@ -37,14 +37,10 @@ Follow-ups (from reviews; none blocks a module's guarantee):
 - human-in-the-loop (CodeRabbit round 2 on #26, all Minor): show the card's deadline to the second; a restart during a
   long shutdown is dropped silently; read `factory` once in `isRunning`; the live test's £64 assertion should pick an
   accepted edit, not a displayed card.
-- **Open items after PRs #29 and #30: `tasks/open-items-handover.md`** (1 and 2 done on 2026-12-25: `ResponderUpdatesTest`
-  no longer depends on timing, `ShadowReviewTest` added; left: evals and personal-assistant on Claude with thinking on,
-  Sonnet 5.6, a harder review benchmark, merged branches).
+- **Open items after PRs #29 and #30: `tasks/open-items-handover.md`** (1, 2 and 6 done on 2026-12-25; left: evals
+  and personal-assistant on Claude with thinking on, Sonnet 5.6, a harder review benchmark).
 - personal-assistant: a card on the page isn't redrawn when its action is voided, because `takeMessages` appends no event
   for it: it keeps its old status until a reload or a click (which is a 409). Display only (review of #32, 2026-12-25).
-- Timed out once on main: problem-breakdowns/incident-investigation-agent
-  `CompactionTest.compactionKeepsWhatWasRuledOutAndEvidenceStaysRetrievable` wasn't REPORTED within 30 s (CI after #31,
-  2026-12-25). Cause not known yet.
 - For the user to decide (outside the 12 modules): the approval endpoints of support-agent, personal-assistant and
   incident-investigation-agent have no Host check; a DNS-rebinding guard like the patterns' is a small change in each.
 

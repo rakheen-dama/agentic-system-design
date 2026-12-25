@@ -314,7 +314,7 @@ children with the rest of the work.
 | [`anObjectOrAListWhereTextBelongsIsInvalid`](../../src/hardeningTest/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/CallArgsShapeTest.java) | Control-tool arguments of the wrong shape are INVALID, a repair the model can make |
 
 C7 runs with a roomy window and a low `compact-at` (4,500 / 3,500 in
-[`TightLimitsSupport`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/TightLimitsSupport.java))
+[`CompactionTest`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/CompactionTest.java))
 so the scripted lead compacts within a few steps.
 
 ## Measured
