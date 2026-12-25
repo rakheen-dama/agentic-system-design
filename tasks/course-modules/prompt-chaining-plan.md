@@ -11,22 +11,23 @@ Museum (invented) has objects whose catalogue entry lacks two fields: who made i
 working notes. The museum needs three texts per object: a wall label, an audio-guide text and a children's version.
 
 A brass compass is signed "Thomas Varrick". The notes say it was bought new in 1866, that the card needs correcting, and that
-the shop was his daughter Edith's from 1859. **One big prompt says Thomas made it** (8 of 8 wordings of
-these notes). A chain without a check reads the maker first, gets it wrong as well, and tells children that "Thomas Varrick
-made it back in 1866", when he had stopped seven years earlier. With the pattern, code holds the first step's answer against
-the museum's makers file, refuses it with the reason, and the one repair gives Edith Varrick, 1866. No text is written
-from an answer that didn't pass.
+the shop was his daughter Edith's from 1859. **One prompt that first names maker and year and then writes all three texts says
+Thomas, 1866** (7 of 8 wordings of these notes), although the same prompt says that he worked until 1859. By the time code can
+look at those two fields, the texts are written. A chain without a check does no better on the demo's notes: it tells children
+that "Thomas Varrick made it back in 1866". With the pattern, code holds the first step's answer against the museum's makers
+file and refuses it with the reason; one repair gives Edith Varrick, 1866, and only then is the first text written.
 
-**What the probes changed.** The split itself did most of the work: on notes the prompts had never seen, one prompt got maker
-or year wrong for 4 of 14 objects, and the first step of the chain for none. The gate is for what is left. It also passes a
-wrong answer that fits the makers file, which happened with a quilt, and the demo shows that too.
+**The lesson, as the probes left it.** Splitting the task didn't make the model measurably better: on 13 objects the prompts
+had never seen, the one prompt got 1 wrong and the chain's first step 0. **What the chain adds is a place for code to stand
+before the texts exist.** And the check is only as good as its data: it stops what the makers file rules out, and passes a
+wrong answer that fits it, which happened often with objects made by nobody in the file (section 6).
 
 ## 2. Sources (all opened on 2026-12-25)
 
 | Source | Used for |
 |---|---|
 | [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) (Anthropic) | The pattern: a sequence where each call works on the output of the one before, with programmatic checks ("gate") between steps; for tasks that split cleanly into fixed subtasks; trades latency for accuracy |
-| [Prompting best practices, "Chain complex prompts"](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) (Anthropic) | Newer models handle much multi-step reasoning in one call; explicit chaining is still useful to inspect intermediate output or enforce a pipeline. We say this, so that nobody splits prompts out of habit |
+| [Prompting best practices, "Chain complex prompts"](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) (Anthropic) | Newer models handle much multi-step reasoning in one call; explicit chaining is still useful to inspect intermediate output or enforce a pipeline. We say this, so that nobody splits prompts out of habit. It calls self-correction the most common chain: that is `reflection` here |
 | [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/) (Alexis King) | A check should return a type that keeps what it learned; where the type system can't express the rule, an abstract type with a "smart constructor". `CheckedFacts` is that, in Java |
 | [How Language Model Hallucinations Can Snowball](https://arxiv.org/abs/2305.13534) (abstract only) | Models over-commit to an early mistake and make further ones to match it. Background for "the later steps don't notice", not evidence for our numbers |
 | [Java 25 language specification, 8.10.4](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.10.4) | A record's canonical constructor must be at least as accessible as the record. So a public record can't be a checked type: anybody could construct it. Also tried with `javac` 21: compile error |
@@ -42,7 +43,7 @@ pattern's name is also in *Agentic Design Patterns* (Gulli), credited under "Fur
 | [`reflection`](../../agentic-patterns/reflection) | One draft goes round a loop: checked, criticised, revised; the best version wins | A line, not a loop. Four different outputs; a step's output is the next one's input. No critic, one repair, then stop |
 | [`planning`](../../agentic-patterns/planning) | The model writes the steps; `ValidPlan` can only come from the validator | The steps are four lines of Java. We use the same type trick **between model calls**: what one call wrote is checked before another reads it |
 | `resource-aware-optimization` | A failed check buys a better model | A failed check sends the reason back once, then stops for a person |
-| `llm-fundamentals` | Schema output and grounding of one call | Only as much as the first step needs; linked |
+| `llm-fundamentals` | Schema output and grounding of one call | Only as much as the first step needs; linked. That asking for the facts first helps is its lesson, so our one prompt does it too |
 
 New code: the checked types, the gate that uses the museum's own data, the gated step, and the chain record. The copied
 skeleton is about half the module.
@@ -59,6 +60,7 @@ flowchart TD
   L --> GL{5 Text gate} -->|CheckedText| A[4 Write the audio text]
   A --> GA{5 Text gate} -->|CheckedText| C[4 Retell for children]
   C --> GC{5 Text gate} --> T[Three texts]
+  GF -->|nobody from the file| S
   GF & GL & GA & GC -->|refused twice| S[Stopped: which step,<br/>which fact, why]
   R[(6 Chain record<br/>request, replies, reasons)] --- F & L & A & C
   S -.->|resume, with corrected notes if needed| R
@@ -74,7 +76,7 @@ flowchart TD
 | 3 | `CheckedFacts` | One can only come from its own check: a listed maker, a year that is in the notes, within that maker's working years | Same, with more rules as records allow | Same | hand | C2–C4, H1 |
 | 4 | Text steps | They get checked input only, and never see the notes | Same | Same | hand | C2, C5 |
 | 5 | `CheckedText` | One can only come from its check: names the maker, gives the year, no other digits, within the limit | Same, plus a person who reads before printing | Nobody approves here (said in the README) | hand | C5, H1 |
-| 6 | `GatedStep` + `ChainRecord` | At most one repair per step; a resumed chain repeats only steps whose request changed or that never passed, and kept replies go through the gate again | A table keyed by chain and step, or a workflow engine ([`exception-handling-recovery`](../../agentic-patterns/exception-handling-recovery)) | In memory, last 200 chains: an app restart forgets them | hand | C6, C7, H2, H3 |
+| 6 | `GatedStep` + `ChainRecord` | At most one repair per step, and none for "nobody I may name"; a resumed chain repeats only steps whose request changed or that never passed; kept replies go through the gate again; a report shows texts only from a pass that reached the end | A table keyed by chain and step, or a workflow engine ([`exception-handling-recovery`](../../agentic-patterns/exception-handling-recovery)) | In memory, last 200 chains: an app restart forgets them | hand | C2, C6, C7, H2, H3 |
 | 7 | `OnePrompt`, `UngatedChain` | None: the comparison | – | – | hand | C1 |
 
 Deeper treatment: durable steps in `agents-and-harnesses` and the sibling repo's `long-running-tasks`.
@@ -94,7 +96,8 @@ public final class CheckedFacts {
 
 public sealed interface Outcome<T> {
     record Passed<T>(T value) implements Outcome<T> { }
-    record Refused<T>(List<String> problems) implements Outcome<T> { }
+    record Refused<T>(List<String> problems) implements Outcome<T> { }   // a mistake: worth one repair
+    record NoAnswer<T>(String why) implements Outcome<T> { }             // "I don't know": never repaired
 }
 ```
 
@@ -103,8 +106,11 @@ public sealed interface Outcome<T> {
 - **Who needs it:** `Steps.writeLabel(CheckedFacts)`, `Steps.writeAudio(CheckedText label)` and
   `Steps.retellForChildren(CheckedText audio)`. Passing a `String` or a `FactSheet` doesn't compile. A `CheckedText` carries its
   `CheckedFacts`, so a text can't be combined with another object's facts.
-- **The record holds strings only.** A resumed chain gets no `CheckedFacts` from it, only an old reply, which goes through
-  `check` again. A stored reply can't get round a gate that has become stricter since.
+- **`NoAnswer` is a type of its own, not a kind of refusal.** `NOT_LISTED` is the model's only way to say that it can't name
+  anybody. Sent back with "this can't be right", it named somebody: 6 of 6 injected cases ended with a wrong maker who passed
+  the gate (the plan's reviewer saw 4 of 4). The sealed interface makes `GatedStep` say what it does with it: stop at once.
+- **The record never holds a checked type.** It holds the chain's `Exhibit` and replies as strings. A resumed chain gets an old
+  reply, which goes through `check` again, so it can't get round a gate that has become stricter since.
 - **What the types don't say:** that the rules are good (section 6), or *which* text a `CheckedText` is: passing the audio text
   to `writeAudio` compiles. The order is four visible lines in `Chain`. Reflection, or a caller that builds its own lenient
   `MakersFile`, gets round it; this guards against mistakes, not against a hostile colleague.
@@ -115,9 +121,10 @@ public sealed interface Outcome<T> {
 | Guarantee | Mechanism | If the model misbehaves |
 |---|---|---|
 | No text from unchecked facts | Parameter types, private constructors | Wrong, garbled or cut-off reply: `Refused`; twice: `ChainStopped`, and the next line of `Chain` isn't reached |
+| "I don't know" is never turned into a name | `NoAnswer` leads to `ChainStopped`, in the first attempt and in the repair | Nothing is sent back, so there is nothing to give in to |
 | One repair | A loop in `GatedStep` that ends at attempt 2 | Same |
 | A resumed chain doesn't pay twice | A reply that passed is kept with its request; equal request, reply reused | – |
-| A changed note can't leave an old text standing | The request contains the notes or the facts, so it differs, and the step runs | – |
+| A changed note can't leave an old text in a report | The report's texts come from the return value of the pass that just ended, which exists only if all four steps passed. They are never put together from kept replies | A pass that stops has no texts, whatever earlier passes wrote |
 
 `GatedStep` is the only class that calls the gateway for the gated chain:
 
@@ -142,25 +149,35 @@ public sealed interface Outcome<T> {
                 }
                 ask = repair(request, reply.content(), problems);
             }
+            case NoAnswer<T>(String why) -> throw new ChainStopped(step, List.of(why));
         }
     }
 }
 ```
 
-`Chain.run` holds the record's monitor, so of two resumes at once the second waits and then reuses every step (H3).
+**What `ChainRecord` holds, and its two locks.**
+
+- *The exhibit as this chain knows it.* It starts as the catalogue's entry. A resume with `notes` replaces the notes here, before the
+  first step, and nowhere else; a later resume without `notes` uses the corrected ones. `museum.yaml` never changes.
+- *Per step, the last reply that passed, with its request.* That is all that reuse looks at.
+- *The latest pass:* `RUNNING`, `DONE` or `STOPPED`, its attempts and reused steps, and its texts if it is `DONE`. Starting a pass clears
+  it, so the texts of an earlier pass are gone from the report at once.
+- A `ReentrantLock` lets one pass run at a time: of two resumes at once, the second waits and then reuses every step (H3).
+  Reads and writes of the fields are short `synchronized` methods, never held during a model call. So `GET /chains/{id}` answers during a
+  pass, with `RUNNING`, the finished attempts and no texts.
 
 ## 6. The gates: what they check, and what they can't
 
 **Facts gate**, all problems at once:
 
-1. The reply is the JSON asked for, else `the reply isn't the JSON that was asked for`.
-2. `maker` is in the makers file. `NOT_LISTED`: `maker: the notes name nobody from the makers file`.
+1. The reply is a JSON object with a text `maker` and a whole number `made_year`, else `the reply isn't the JSON that was asked for`.
+2. `maker` is `NOT_LISTED`: not a problem but a `NoAnswer`: `the model found nobody from the makers file who made this; a person has
+   to look`. Any other name that isn't in the file is a problem.
 3. `made_year` stands in the notes as four digits (not part of a longer number), else `made_year: 1852 isn't in the notes; the
    years there are 1866`.
 4. The maker worked in that year, first and last year included, else `maker: Thomas Varrick worked from 1815 to 1859, so
    Thomas Varrick can't have made anything in 1866`. If the year failed rule 3, the notes' own years are tried instead: only
-   when none of them fits is there a second problem, ending `... in any of those years`. (The probe script also said so when
-   one did fit; no probed case met that, and C4 has one.)
+   when none of them fits is there a second problem, ending `... in any of those years`.
 
 Rule 4 has teeth because its data comes from **outside the notes and the model**. Comparing the answer with the notes alone passes the
 misreading on screen: "Thomas Varrick" and "1866" are both in there.
@@ -175,17 +192,19 @@ the README answers "why not just give it the dates?" with that.
 1. It contains the maker's full name (ignoring case, asterisks, runs of spaces and curly apostrophes).
 2. It contains the year.
 3. Every other number in digits is in the facts (title, description, maker, year).
-4. It is at most 50, 90 or 60 words long.
+4. It is at most 50, 60 or 50 words long.
 
-**Blind spots**, all in the README, the first in the demo:
+**Blind spots**, all in the README; the first two come first there:
 
 | The gate passes | Because | Seen |
 |---|---|---|
-| A wrong maker or year that fits the file ("Sarah Orme, 1854"; Martha Orme, 1872 is right) | Both sisters worked in both years, and both years are in the notes | 3 of 3 runs |
-| "Thomas Varrick, 1859" for the compass | 1859 is in the notes, and is his last year. A repair could drift there | 0 of 6 repairs. As a first answer, once, for a barometer, with an older prompt |
-| A text that names Edith and 1866 and still credits somebody else | It looks for words, not for who did what | 0 of 27 texts |
-| Invented colour ("before big computers appeared"), numbers in words | Only digits are compared | most audio texts have some |
-| A text far below the length asked for | Only the upper limit is a rule; the 4B writes 40–77 words of "60 to 90" | often |
+| **Somebody from the file who owned, sold, fitted or paid for it**, when nobody in the file made it: "Edith Varrick, 1880" for a barograph she only sold | They worked in that year, and the notes name them. The most ordinary mistake, and the gate's weakest place | The model named such a person for **4 of 6** objects by nobody in the file (reviewer: 2 of 3). For the other 2 it said `NOT_LISTED` |
+| A wrong maker who fits the file as well as the right one ("Sarah Orme, 1854"; Martha Orme, 1872 is right) | Both sisters worked in both years, and both years are in the notes | The quilt, every run; demo step `limits` |
+| **A wrong answer that the repair made plausible** | The reason rules one name out, and the model takes another. On the compass only Edith is left, so the repair is nearly a forced choice; with three makers named it isn't | Reviewer's sextant: John Calder refused, then William Calder passed; Agnes was right. So the report says when facts passed only after a repair |
+| "Thomas Varrick, 1859" for the compass | 1859 is in the notes, and is his last year | 0 of 7 repairs. As a first answer, once, for a barometer, with an older prompt |
+| A text that names Edith and 1866 and still credits somebody else | It looks for words, not for who did what | Not seen |
+| Claims about the object that the facts don't make: "its compact form once guided sailors through uncertain waters" | It reads names, digits and length, not prose | About half of 18 texts have one, most of them harmless |
+| Numbers in words: "twenty-one centimetres across" for a quilt of 210 cm | Only digits are compared | Once in 18 texts |
 
 | The gate refuses, though right | What happens |
 |---|---|
@@ -193,22 +212,25 @@ the README answers "why not just give it the dates?" with that.
 | A maker who isn't in the file, or whose working years there are wrong | Stop: a person corrects the file or the notes |
 | "19th-century" or "over 200 years old" in a text, neither of which is in the facts | Repair (worked in the probe) |
 
-A false stop costs a person a minute; a false pass prints a wrong label. That is why doubtful cases stop.
+A false stop costs a person a minute; a false pass prints a wrong label. So what the gate can see to be doubtful stops. What it can't
+see is in the table above, and is why a person reads the facts before anything is printed, first of all those that needed a repair.
 
 ## 7. The failure, with and without the pattern
 
 Same notes, same model, same settings (temperature 0, thinking off):
 
-| | Step one | Label | Children |
+| | Maker and year | Label | Children |
 |---|---|---|---|
-| One prompt | – | "Brass pocket compass by Thomas Varrick (1815–1859)... purchased new in 1866 from Edith's shop" | "made by Thomas Varrick long ago" |
+| One prompt, facts first | Thomas Varrick, 1866. The gate would refuse it, but the texts are there | "Made by Thomas Varrick in 1866... bought new from Edith's shop" | "a shiny brass compass made by Thomas Varrick in 1866" |
 | Ungated chain | Thomas Varrick, 1866 | "crafted by Thomas Varrick in 1866" | "Thomas Varrick made it back in 1866" |
-| Chain with gates | Thomas Varrick, 1866: **refused**. Then Edith Varrick, 1866 | "crafted by Edith Varrick in 1866" | "Edith Varrick made it back in 1866" |
+| Chain with gates | Thomas Varrick, 1866: **refused**. Then Edith Varrick, 1866 | "crafted by Edith Varrick in 1866" | "It was made by Edith Varrick back in 1866" |
 
+On the compass, splitting alone changes nothing: the first two rows credit the same dead man. The step says so on screen.
 A viewer can check it without code: the demo prints the notes and the makers file first.
 
-The other failure is a wrong **source**. The telescope's notes have a typo, 1812 for 1802, and its maker stopped in 1806. The
-model reads the notes correctly and is refused. Its repair grabs 1902, the year a new eyepiece was fitted, and is refused
+The other failure is a wrong **source** (episode 2). The telescope's notes have a typo, 1812 for 1802, and its maker stopped in
+1806. The ungated chain prints "crafted by Phoebe Rusk in 1812" on the label and tells children "made by Phoebe Rusk in 1812".
+With gates, from the same notes, the model reads them just as correctly and is refused. Its repair grabs 1902, the year a new eyepiece was fitted, and is refused
 again. The chain stops and names the conflict; the curator corrects the note and resumes. Nothing can slip through here
 whatever the model says: the only listed maker is Rusk, and neither year in the notes is one of hers.
 
@@ -218,13 +240,13 @@ whatever the model says: the only listed maker is Rusk, and neither year in the 
 |---|---|---|
 | `gateway`, `run`, `web/RunController` | skeleton, copied from `gui-agent` with the follow-ups below | ~1,010 |
 | `exhibit` | **`Exhibit`** 20, `Exhibits` 35, `Maker` 20, `MakersFile` 45 | 120 |
-| `check` | `FactSheet` 20, **`CheckedFacts`** 80, **`CheckedText`** 75, **`Outcome`** 15, `TextKind` 30, `Texts` 35 | 255 |
-| `chain` | **`Chain`** 70, **`Steps`** 55, **`GatedStep`** 75, `FactsPrompt` 60, `TextPrompt` 50, **`ChainRecord`** 70, `Chains` 30, `ChainReport` 35, `ChainStopped` 18, **`UngatedChain`** 40 | 503 |
-| `naive` | **`OnePrompt`** 50 | 50 |
+| `check` | `FactSheet` 20, **`CheckedFacts`** 85, `CheckedText` 75, **`Outcome`** 20, `TextKind` 30, `Texts` 35 | 265 |
+| `chain` | **`Chain`** 70, **`Steps`** 55, **`GatedStep`** 80, `FactsPrompt` 65, `TextPrompt` 50, **`ChainRecord`** 95, `Chains` 30, `ChainReport` 35, `ChainStopped` 18, **`UngatedChain`** 40 | 538 |
+| `naive` | **`OnePrompt`** 60 | 60 |
 | `web`, root | `ChainController` 90, `LocalOnlyFilter` 30, `PromptChainingApplication` 12 | 132 |
-| | | **~2,070; stop and ask at 2,400** |
+| | | **~2,125; stop and ask at 2,400** |
 
-**On screen (10):** the bold ones. All pure Java apart from `@Component`; each fits one or two screens. `Chain`'s heart:
+**On screen (9):** the bold ones. All pure Java apart from `@Component`; each fits one or two screens. `Chain`'s heart:
 
 ```java
 CheckedFacts facts = steps.readFacts(run, record, exhibit);
@@ -250,12 +272,13 @@ This module defines no tools. The tool classes stay in the copy, so that copies 
 | Endpoint | Does |
 |---|---|
 | `GET /exhibits/{id}` | catalogue entry, notes, the makers they mention |
-| `POST /comparisons` `{"exhibit", "mode": "ONE_PROMPT" \| "UNGATED"}` | the versions without gates |
+| `POST /comparisons` `{"exhibit", "mode": "ONE_PROMPT" \| "UNGATED"}` | the versions without gates: the two fields, the three texts, and `factsGate`: what the gate would have said. At a limit or an outage 503 with the reason, as in `reflection`: there is no half answer worth showing |
 | `POST /chains` `{"exhibit", "maxSteps"?}` | runs a chain; answers with its report, `DONE` or `STOPPED` |
-| `POST /chains/{id}/resume` `{"notes"?}` | carries on, with a new `Run`; `notes` replaces the notes of this chain only |
+| `POST /chains/{id}/resume` `{"notes"?}` | carries on, with a new `Run`; also allowed on a `DONE` chain. `notes` replaces this chain's notes from then on |
 | `GET /chains/{id}`, `GET /runs/{id}` | the record; calls, tokens and cost |
 
-The report: `id, runId, exhibit, status, stoppedAt, problems[], steps[{name, reused, attempts[{reply, problems[]}]}], texts{}`.
+The report is about the latest pass only: `id, runId, exhibit, notes[], status, stoppedAt, problems[], steps[{name, reused, repaired,
+attempts[{reply, problems[]}]}], texts{}`. `texts` is empty unless `status` is `DONE`. `repaired` on `FACTS` is what a person should read first.
 `stoppedAt` and `problems` are also set for a limit (`the run has used its 2 model calls`) or an outage. Unknown id 404, bad
 body or limit 400.
 
@@ -266,25 +289,27 @@ All with the scripted model. `T` = `{"maker":"Thomas Varrick","made_year":1866}`
 | # | Test | Input and assertion | Traced through the broken version |
 |---|---|---|---|
 | C1 | `withoutAGateOneMisreadFactReachesEveryText` | `UngatedChain`, script `T`, then a function that echoes the prompt's "Made by" and "Made in" lines: three texts name Thomas, 4 calls | With a gate in `UngatedChain`, it stops at step one: red. It pins the failure |
-| C2 | `theSameMisreadStopsTheChainBeforeAnyTextIsWritten` | Script `T`, `T`, `E`: `STOPPED` at `FACTS`; the problem has Thomas Varrick, 1859 and 1866; exactly 2 calls, `E` left over | Gate always passes: a label call: red. Unlimited repairs: `E` is used and it ends `DONE`: red. Rule 4 removed: red |
+| C2 | `theSameMisreadStopsTheChainBeforeAnyTextIsWritten` | Script `T`, `T`, `E`: `STOPPED` at `FACTS`; the problem has Thomas Varrick, 1859 and 1866; exactly 2 calls, `E` left over. **And** `NOT_LISTED`, `E`: `STOPPED` at `FACTS` after exactly 1 call, with "a person has to look"; `T`, `NOT_LISTED`: `STOPPED` after 2 | `NOT_LISTED` treated as a refusal: a second call: red. Gate always passes: a label call: red. Unlimited repairs: `E` is used and a label call follows: red. Rule 4 removed: red |
 | C3 | `oneRepairWithTheGatesReasonIsEnough` | `T`, `E`, three good texts: `DONE`, 5 calls; request 2 ends with the problem; the label's request has "Made by: Edith Varrick" and nowhere "Thomas" | Repair without the reason: red. Label written from the first sheet, or notes passed on to it: red |
-| C4 | `aMisreadThatFitsTheMakersFilePassesTheGate` | Gate alone. Right sheets of all four exhibits pass (telescope with 1802); refused: a year not in the notes, a year outside the working years, `NOT_LISTED`; an invented year with a maker whom a year in the notes fits gives one problem, not two; **and "Sarah Orme, 1854" passes** | Any rule removed: one of the refusals is red. A rule too strict: a right sheet is red. The blind spot is pinned, so whoever closes it changes the README |
+| C4 | `aMisreadThatFitsTheMakersFilePassesTheGate` | Gate alone. Right sheets of all four exhibits pass (telescope with 1802); refused: a year not in the notes, a year outside the working years; `NOT_LISTED` is a `NoAnswer`; the first and the last working year pass (Edith 1859, Thomas 1859, both in the compass notes); an invented year with a maker whom a year in the notes fits gives one problem, not two; **and "Sarah Orme, 1854" passes** | Any rule removed: one of the refusals is red. A rule too strict: a right sheet is red. The blind spot is pinned, so whoever closes it changes the README |
 | C5 | `aTextThatLosesTheMakerOrAddsAYearIsNotHandedOn` | Good facts; a label by "Thomas Varrick", then a good one; an audio text with "1850", twice: `STOPPED` at `AUDIO`; the audio request has the repaired label; no `CHILDREN` call | Text gate always passes: red at both. Handing on the first label: red |
 | C6 | `aStoppedChainCarriesOnFromTheStepThatFailed` | `maxSteps` 2: stops at `AUDIO` by the limit. Resume: 2 more calls, `FACTS` and `LABEL` marked reused, `DONE` | Without the record: 4 more calls: red |
-| C7 | `correctedNotesRunAgainWhateverDependsOnThem` | Telescope: 1812, then 1902: `STOPPED`. Resume with 1802: `DONE`, texts say 1802. Resume again with one harmless extra note, facts unchanged: one call, three texts reused | Reuse by step name alone: the facts step isn't asked again: red. Reuse nothing: 4 calls: red |
+| C7 | `correctedNotesRunAgainWhateverDependsOnThem` | Telescope: 1812, then 1902: `STOPPED`. Resume with 1802: `DONE`, texts say 1802. Resume again with one harmless extra note, facts unchanged: one call, three texts reused. **Then, from `DONE`, resume with a note that says 1813** (1813, 1902): `STOPPED` at `FACTS`, `texts` empty. Resume without `notes`: the request still says 1813 (the catalogue says 1812, the note before it 1802), and it stops again | Texts taken from the kept replies: the stop at 1813 shows three texts for 1802: red. Notes not kept: the last resume reads the catalogue's or an older note: red by the request. Reuse by step name alone: the facts step isn't asked again: red. Reuse nothing: 4 calls: red |
 
 **Hardening** (`src/hardeningTest`), besides the skeleton's:
 
-- H1 `checkedTypesHaveNoOtherWayIn`: every constructor of `CheckedFacts` and `CheckedText` is private, and each has one non-private static method returning its type wrapped in `Outcome`.
+- H1 `checkedTypesHaveNoOtherWayIn`: every constructor of `CheckedFacts` and `CheckedText` is private, and each class has exactly one non-private static method, returning its type wrapped in `Outcome`.
 - H2 a kept reply that a stricter makers file refuses isn't reused.
-- H3 two resumes at once: each step called once (the scripted model blocks the first until the second waits).
-- H4 broken JSON, a missing field and a cut-off reply are refusals, not exceptions.
-- H5 text rules: `HARKER` matches Harker; "1866." and "c.1866" count, "18661" doesn't; curly apostrophes; "97cm"; "1,866".
-- H6 web: foreign Host 403, non-JSON 415, unknown exhibit 404, `maxSteps` 0 gives 400.
+- H3 two resumes at once: each step called once (the scripted model blocks the first until the second waits); a `GET` meanwhile
+  answers `RUNNING` without texts.
+- H4 broken JSON, the reply `null` (Jackson reads it as a null object), a missing `maker` or `made_year` and a cut-off reply are refusals, not exceptions.
+- H5 text rules: a text over the limit and one without the year are refused, each for that alone; `HARKER` matches Harker; "1866." and "c.1866" count, "18661" doesn't; curly apostrophes; "97cm"; "1,866".
+- H6 web: foreign Host 403, non-JSON 415, unknown exhibit 404, `maxSteps` 0 gives 400, a comparison during an outage 503.
 
-**liveTest** (one, `@Tag("live")`): the facts step on the 14 held-out objects of section 14 and the full chain on the four
-exhibits. It prints per object: right, wrong but passed, or stopped, and the repairs. It asserts only that every chain ended
-`DONE` or `STOPPED` within its limits. The rest is reported.
+**liveTest** (one, `@Tag("live")`): on the new held-out set (section 14), the chain's facts step and the one prompt; on the four
+exhibits, the full chain. Code compares maker and year with the answer key and prints, per object and in all: right; stopped
+rightly (nobody from the file made it); stopped wrongly; **wrong but passed**; and which facts needed a repair. Objects by nobody
+in the file are counted apart. It asserts only that every run ended within its limits. The rest is reported.
 
 ## 10. Model plan
 
@@ -303,20 +328,32 @@ the provider explicitly. No step needs luck: where the model decides, the step p
 | Step | Shows | Expected from the probes |
 |---|---|---|
 | `notes` | Compass: catalogue entry, notes, makers file. No model | Edith Varrick, 1866, for a careful reader |
-| `one` | One prompt, three texts | Thomas in all three |
-| `ungated` | The chain without gates: the sheet, then the texts | "Thomas Varrick made it back in 1866" |
-| `chain` | With gates: the refused sheet, the reason in the gate's words, the repair, the texts; calls and cost of all three versions | Edith, 1866; 5 calls against 1 and 4 |
-| `plain` | The figurehead, an ordinary object | Four calls, nothing refused |
-| `blind` | The quilt: the chain says `DONE`, and the script prints the note about the letter of 1872 | Sarah Orme, 1854: wrong, and passed |
-| `stop` | The telescope: two refusals, `STOPPED` at `FACTS`, no text; then resumed with the corrected note | 1812, then 1902; after the correction Phoebe Rusk, 1802 |
-| `resume` | The figurehead with `maxSteps` 2, stopped at `AUDIO`, then resumed | 2 calls instead of 4 |
+| `one` | One prompt: maker, year, three texts, and what the gate would have said about the first two | Thomas, 1866, in all three; the gate speaks too late |
+| `ungated` | The chain without gates. The script says: "split, and still Thomas" | "Thomas Varrick made it back in 1866" |
+| `chain` | With gates: the refused fields, the reason in the gate's words, the repair, the texts; calls and cost of all three versions | Edith, 1866; 5 calls against 1 and 4. The script says that the gate didn't check the prose: any claim beyond the facts is the model's |
+| `typo` | The telescope's notes, **first without gates**, then with: two refusals, `STOPPED` at `FACTS`, no text | "Phoebe Rusk in 1812" in every text; then 1812, 1902, stopped |
+| `correct` | The same chain resumed with the corrected note | Phoebe Rusk, 1802, and three texts |
+| `resume` | Extra, not filmed: the figurehead, an ordinary object, with `maxSteps` 2, stopped at `AUDIO`, then resumed | 2 calls instead of 4 |
+| `limits` | Extra, not filmed: the quilt. The chain says `DONE`, and the script prints the note about the letter of 1872 beside it | Sarah Orme, 1854: wrong, and passed |
 
 | Episode | Failure shown | Component that fixes it | Steps | Classes on screen | The one thing to take away |
 |---|---|---|---|---|---|
-| 1. **One prompt or a chain? What a gate buys** | A compass credited to a man who had stopped work seven years before, in every text | Facts gate + checked type | `notes one ungated chain plain blind` | `OnePrompt`, `UngatedChain`, `CheckedFacts`, `Outcome`, `Steps`, `Chain` | Check the step everything else is built on, with data the model didn't write, and let the next step accept only what passed |
-| 2. **When the chain should stop, and how it carries on** | A typo in the notes: the repair swaps one wrong year for another | One repair, then stop; the chain record | `stop resume` | `GatedStep`, `ChainRecord`, `CheckedText`, `Exhibit` | A repair mends a misreading, not a wrong source: stop, say which fact, and resume from there |
+| 1. **One prompt or a chain? What a gate buys** | A compass credited to a man who had stopped work seven years before, in every text | The facts gate, whose `CheckedFacts` the next step insists on | `notes one ungated chain` | `OnePrompt`, `UngatedChain`, `CheckedFacts`, `Steps`, `Chain` | Put a check in code after the step that everything else copies |
+| 2. **When a chain should stop** | A typo in the notes becomes three confident texts | One repair, then stop, and carry on after a person's correction | `typo correct` | `GatedStep`, `Outcome`, `ChainRecord`, `Chain`, `Exhibit` | A repair mends a misreading; a wrong source needs a person |
 
-Episode 2 opens with a 30-second recap (`chain` on the compass), so that it stands alone.
+Each stands alone: episode 2 has its own failure, from its own object, without and with the pattern. `resume` and `limits` run with
+the demo and are in the README, so that neither episode carries a second failure. No demo step refuses a text; the README says that only
+C5 shows the text gate at work.
+
+**The README also answers, in a few lines each:**
+
+- *Who keeps the makers file?* The museum: its authority file of makers, with their working years, kept by the curator for every
+  object in the house. It knows people, not objects.
+- *Then why a model?* Which person made this object, and which of the years in the notes is the year of making, is only in the prose.
+- *Why not by hand?* Three texts each for a backlog of 3,000 cards; the curator handles the ones that stop.
+- *Why not one prompt with the gate behind it?* That works too: refuse, and ask for everything again. It pays for three texts each
+  time to correct two fields, and every step added later makes that worse. For three short texts it is a fair choice.
+- *What does the split buy by itself?* In our probes, nothing we could measure against a prompt that asks for the facts first.
 
 ## 12. Prompts, schemas and fixtures
 
@@ -365,7 +402,7 @@ Read the notes again and give both fields again.
 **Texts, system**
 
 ```text
-You write the texts that go next to objects in a small harbour museum, in British English. Use only the facts you are given: add no names, dates or events. Reply with the text only.
+You write the texts that go next to objects in a small harbour museum, in British English. You can't see the object. Use only the facts you are given: add no names, dates or events, and say nothing about the object's condition, use or history that the facts don't say. Reply with the text only.
 ```
 
 **Texts, user:** the facts block, the text before it (none for the label), and one instruction.
@@ -385,8 +422,8 @@ Made in: {year}
 | `TextKind` | Limit | Instruction |
 |---|---|---|
 | `LABEL` | 50 | Write the wall label, in at most 50 words. Say what the object is, who made it and when. |
-| `AUDIO` | 90 | Write the audio guide text, in 60 to 90 words, to be read aloud. Start from the wall label, and describe what the visitor can see. Say who made the object and when. |
-| `CHILDREN` | 60 | Retell the audio guide text for children of about eight, in at most 60 words. Keep the maker's full name and the year. |
+| `AUDIO` | 60 | Write the audio guide text, in at most 60 words, to be read aloud to a visitor in front of the object. Say what the wall label says in spoken sentences of your own, and tell the visitor what to look at. Say who made the object and when. |
+| `CHILDREN` | 50 | Retell the audio guide text for children of about eight, in at most 50 words. Keep the maker's full name and the year. |
 
 **Texts, repair:** `This text can't be used:`, one line `- {problem}` each, `Write it again.` Problems read: `it doesn't name the
 maker, Edith Varrick`; `it doesn't give the year, 1866`; `the facts don't have the number 1850`; `it has 58 words, and the limit
@@ -398,14 +435,16 @@ is 50`; `it stops in the middle`.
 You write the texts that go next to objects in a small harbour museum, in British English. Use only what the catalogue and the curator's notes say.
 ```
 
-**One prompt, user:** title, description, notes and makers file exactly as in the facts prompt, then the text below. Schema: an
-object with the required strings `label`, `audio`, `children`.
+**One prompt, user:** the facts prompt word for word, except that `Give the two fields:` reads `Give the two fields first:`, then
+the text below. The schema is the facts schema, enum included, followed by the required strings `label`, `audio`, `children`, in
+that order. So the comparison gives the one prompt everything that step one gets.
 
 ```text
-Write three texts about this object:
+
+Then write three texts about this object:
 - label: the wall label, at most 50 words. Say what the object is, who made it and when.
-- audio: the audio guide text, 60 to 90 words, to be read aloud. Say who made it and when.
-- children: the audio guide text retold for children of about eight, at most 60 words. Say who made it and when.
+- audio: the audio guide text, at most 60 words, to be read aloud to a visitor in front of the object. Say what the wall label says in spoken sentences of your own, and tell the visitor what to look at. Say who made the object and when.
+- children: the audio guide text retold for children of about eight, at most 50 words. Keep the maker's full name and the year.
 ```
 
 **Fixtures** (`museum.yaml`; curator: Wilma Tarn)
@@ -429,7 +468,7 @@ exhibits:
       - "Card needs correcting: the shop was Edith's from 1859, she went on using her father's name."
   - id: figurehead
     title: Figurehead, woman with a lamp
-    description: Painted oak, 140 cm tall. From the brig Constant Anne.
+    description: Painted oak, 140 cm tall. A woman in a blue dress holds up a brass lamp. Two fingers of her left hand are missing. From the brig Constant Anne.
     notes:
       - Brig built 1829; her first figurehead was lost in a collision.
       - This is the replacement, carved by Rufus Tean in 1847 at his shop on Cable Street.
@@ -455,7 +494,7 @@ not in this file: the app doesn't know them.
 
 ## 13. Probes (2026-12-25, `qwen3.5:4b`, Ollama 0.40.22, M1 Pro, 32 GB, temperature 0, thinking off)
 
-About 275 calls in 13 runs, each under 3 minutes. Results at temperature 0 are counted per wording, not per repeat.
+About 390 calls in 21 runs, each under 3 minutes: 275 for the first version of this plan, 115 after its review. Results at temperature 0 are counted per wording, not per repeat.
 
 **Exploration, no pass mark.** Early prompts on nine objects, to see whether the failure exists:
 
@@ -467,184 +506,86 @@ About 275 calls in 13 runs, each under 3 minutes. Results at temperature 0 are c
 | Passing two or three note lines on to the texts | "the curator's wife's sewing thread" (the maker's wife); a text that corrected itself halfway | Texts get the catalogue entry and the two facts, no notes |
 | A file of everybody mentioned, shopkeepers included | A clock's seller was named; the repair changed the year and passed, still wrong | The file lists makers only, as an authority file would. A repair can turn a visible mistake into a hidden one |
 | The makers' years in the prompt | Still Thomas Varrick, 1862, in 3 of 4 wordings of a barometer | Kept in every prompt, so that the comparison is fair |
+| One prompt that asks for the texts only | Thomas in 8 of 8 wordings of the compass; 3 of 13 held-out objects wrong | An unfair opponent (the review): replaced by one that asks for maker and year first |
+| "Describe what the visitor can see", 60 to 90 words | "The wood has been carefully preserved to show the original colours", of a figurehead that was repainted badly | The prompt says that the model can't see the object; shorter texts; a fuller description of the figurehead |
+| The same, plus "a short text is fine" | Audio text a word-for-word copy of the label in 5 of 6 chains | The audio instruction asks for spoken sentences of its own |
+| "`NOT_LISTED` if the notes don't say who it was, or..." | The same 4 of 6 objects wrong | First wording kept |
 
-**Scored rounds.** Pass marks set before them; prompts frozen as in section 12. Four of the eight compass wordings had been
-seen while the prompts were still changing; the other four were written after that.
+**Scored rounds.** Pass marks set before them; prompts as in section 12. Four of the eight compass wordings had been seen while the
+facts prompt was still changing; the other four were written after that.
 
 | Question | Pass mark | Result |
 |---|---|---|
-| Does one prompt credit the wrong maker? 8 wordings of the compass notes | 6 of 8 | **8 of 8**, each in at least two of its three texts; the demo's notes in all three |
-| Does the ungated first step fail on the demo's exact notes, whatever came before? | every time | **6 of 6**, with 0, 0, 0, 0, 49 and 237 cached prompt tokens |
+| Does one prompt, facts first, name the wrong maker? 8 wordings of the compass notes | 6 of 8 | **7 of 8** Thomas Varrick, 1866 (also 7 of 8 with an earlier wording of the audio line). The gate would refuse all 7 |
+| Does the ungated first step fail on the demo's exact notes, whatever came before? | every time | **7 of 7**, with 0 (five times), 49 and 237 cached prompt tokens |
 | ... and on the 8 wordings? | reported | 5 of 8 wrong |
-| Does the gate catch those, and does one repair mend them? | 4 of 5 right, at most 1 wrong but passed | **5 of 5** caught and right; the demo's notes 6 of 6 |
-| False stops on right sheets, all sets | 0 | **0 of 40** |
-| Text steps: pass the gate at the first try | 90 % | **27 of 27** (9 chains). All name the right maker by my reading, given the sheet |
+| Does the gate catch those, and does one repair mend them? | 4 of 5 right, at most 1 wrong but passed | **5 of 5** caught and right; the demo's notes 7 of 7. One family, one kind of misreading |
+| False stops on right sheets, all sets | 0 | **0 of 40**, after our own bug below |
+| Text steps with the new instructions: gate passed at the first try | 90 % | **18 of 18** (6 chains, two of them with wrong facts on purpose) |
+| ... audio text not a copy of the label | 5 of 6 | 6 of 6, though the figurehead's differs by a few words only |
+| ... figurehead: no claim that its notes contradict | 0 | 0 in 3 texts, in both rounds after the change |
 | Text repair, on 6 bad drafts I wrote | 5 of 6 | 6 of 6. The model never needed it by itself |
+| Telescope without gates | 1812 in all three texts | 3 of 3 |
+
+**Objects by nobody in the file** (6 new ones: a desk that Tarrow mended, a toy boat left in Tean's shop, an apron that Martha Orme
+wore, a barograph that Edith Varrick sold, an oar rack that Thomas Varrick paid for, a spyglass that Tarrow dug up). No pass mark:
+this measures a limit.
+
+| | Result |
+|---|---|
+| The model's own first answer | 2 of 6 `NOT_LISTED`; 4 of 6 name the person mentioned, and pass |
+| `NOT_LISTED` injected, then repaired as first planned | 6 of 6 name that person, and pass. Hence `NoAnswer` |
 
 **First step on all tuning notes** (32 sets, 8 of them wordings of the compass): 26 right, 5 caught and repaired, 1 wrong but
 passed (the quilt, 3 of 3 runs). The telescope's typo is counted apart: 1812, then 1902, then stopped, 2 of 2 runs. After the
-correction: right, 2 of 2.
+correction: right, 2 of 2. The figurehead with its fuller description: right.
 
-**Held-out** (14 objects with their own makers file, written by an agent that hadn't seen the prompts; 5 plain, 5 where the
-careless answer is impossible, 4 where it is plausible; no description):
+**Held-out** (13 objects with their own makers file, written by an agent that hadn't seen the prompts; every maker is in the file;
+no descriptions). A fourteenth, held-09, is out on both sides: our surname match missed "HARKER", which left its makers list
+empty. Ignoring case fixed that.
 
 | | Right | Wrong |
 |---|---|---|
-| First step of the chain | 13 | 0. One false stop, a bug in **our code**: "HARKER" didn't match "Harker". Ignoring case fixed it (right on a second run, so that object no longer counts as held out) |
-| One prompt, my reading of all three texts | 10 | 4: held-09, held-10 and held-11 credit the wrong person, held-02 takes the year for a serial number |
+| First step of the chain | 13 | 0 |
+| One prompt, facts first | 12 | 1: Phoebe Lark, 1907, for a quilt by her daughter Minnie. The gate would refuse it |
+| One prompt, texts only (my reading) | 10 | 3 |
 
 **What this supports, and what it doesn't.**
 
-- The split helps on unseen notes (0 against 4 of 14). The gate caught nothing there, because there was nothing to catch.
+- Asking for the facts first helped the one prompt (3 wrong, then 1, of 13). That the split adds more, 0 against 1, isn't shown.
+- When either version named somebody who had stopped working, the gate could tell. Only in the chain does it do so before the
+  texts are written.
 - The compass was **chosen because it fails**. The README and episode 1 say so, and give the held-out numbers beside it.
-- All repairs that worked are on one family's shop and one kind of misreading.
-- The probe's grader was my reading for texts, and equality for sheets. The held-out set has now been seen: the reviewer may
-  want a fresh one for the live run.
+- Where nobody in the file made the object, the gate let most mistakes through. These notes were all written to tempt, so 4 of 6 is
+  no rate for real notes.
 
-Tokens: a text prompt 118–240, a text 29–98. A text took 1–3.5 s, the one prompt 5–9 s. Cached tokens per call: 0 to 352, with no
+Tokens: a text prompt 146–264, a text 33–59. A text took 1.4–2.2 s, the one prompt 5–8 s. Cached tokens per call: 0 to 352, with no
 change in any facts answer that ran in more than one cache state. Cost per version comes from the live run.
 
 ## 14. Held-out objects for `liveTest` (`src/test/resources/held-out.yaml`)
 
-```yaml
-makers:
-  - {name: Josiah Pennock, from: 1825, to: 1866}
-  - {name: Ansel Crowe, from: 1850, to: 1888}
-  - {name: Keziah Morrow, from: 1820, to: 1845}
-  - {name: Enoch Varley, from: 1880, to: 1925}
-  - {name: Lydia Fairweather, from: 1878, to: 1914}
-  - {name: Elias Thorne, from: 1801, to: 1838}
-  - {name: Matthias Orrell, from: 1840, to: 1871}
-  - {name: Gideon Sallow, from: 1829, to: 1861}
-  - {name: Rufus Adair, from: 1858, to: 1902}
-  - {name: Barnaby Holt, from: 1805, to: 1841}
-  - {name: Clara Winslade, from: 1855, to: 1890}
-  - {name: Joseph Harker, from: 1846, to: 1880}
-  - {name: Jabez Harker, from: 1874, to: 1915}
-  - {name: Phoebe Lark, from: 1862, to: 1896}
-  - {name: Minnie Lark, from: 1894, to: 1936}
-  - {name: Silas Budge, from: 1842, to: 1873}
-  - {name: Walter Kemp, from: 1839, to: 1877}
-  - {name: Augustus Pell, from: 1868, to: 1903}
-  - {name: Dan Ruddle, from: 1872, to: 1910}
-  - {name: Hiram Loxley, from: 1860, to: 1898}
-  - {name: Tom Ashby, from: 1858, to: 1894}
-  - {name: Nathaniel Creed, from: 1848, to: 1889}
-  - {name: Septimus Orde, from: 1864, to: 1901}
-objects:
-  - id: held-01
-    title: 'Oak writing bureau with sloped lid'
-    maker: Josiah Pennock
-    year: 1847
-    notes:
-      - 'Given 1961 by Mrs Ottilie Brack, whose gr-father bought it at the Selby sale 1884.'
-      - 'Made by Josiah Pennock, joiner, Cope Lane. His bill (dated 1847) still in top drawer.'
-      - 'New brass hinges 1902, not orig.'
-  - id: held-02
-    title: 'Brass surveyor''s level in mahogany case'
-    maker: Ansel Crowe
-    year: 1868
-    notes:
-      - 'Maker''s plate: Ansel Crowe. Serial book has this one as 1868. good.'
-      - 'Used by county surveyor Mr Dunnage till 1899.'
-      - 'Dep. by his niece 1934, gift made permanent 1950.'
-  - id: held-03
-    title: 'Wool sampler with alphabet and house'
-    maker: Keziah Morrow
-    year: 1823
-    notes:
-      - 'Stitched in corner: ''Keziah Morrow her work 1823''. Lovely reds.'
-      - 'Passed to the Tolland family, framed for them 1890ish.'
-      - 'Bought at auction 1977, £12 (!)'
-  - id: held-04
-    title: 'Scale model of a river barge'
-    maker: Enoch Varley
-    year: 1906
-    notes:
-      - 'Built by Enoch Varley, lock-keeper, winter of 1906 — his daughter''s letter is clear on it.'
-      - 'Owned by the Navigation Co. offices until closure 1958.'
-      - 'Rigging redone by a volunteer 1983.'
-  - id: held-05
-    title: 'Watercolour of the market square in snow'
-    maker: Lydia Fairweather
-    year: 1891
-    notes:
-      - 'Signed lower left L. Fairweather, dated 1891. = Lydia, not her brother (he did no views).'
-      - 'Hung in Alderman Stroud''s parlour for yrs.'
-      - 'Reglazed 1969; donor Mr P. Nettleship.'
-  - id: held-06
-    title: 'Longcase clock with painted dial'
-    maker: Matthias Orrell
-    year: 1852
-    notes:
-      - 'Dial reads ''Elias Thorne'' — but that''s the shop name, kept on long after old Elias d. 1838.'
-      - 'Movement scratched inside: M.O. 1852.'
-      - 'M.O. must be Matthias Orrell, foreman there. Case by others, ignore.'
-  - id: held-07
-    title: 'Fiddle with one-piece maple back'
-    maker: Rufus Adair
-    year: 1874
-    notes:
-      - 'Old card says Gideon Sallow. Can''t be: Sallow gave up the bench 1861 (eyes).'
-      - 'Label under the top, seen at repair: Rufus Adair fecit 1874.'
-      - 'Adair was once his apprentice, hence muddle prob.'
-  - id: held-08
-    title: 'Commemorative jug with bridge and portrait'
-    maker: Clara Winslade
-    year: 1869
-    notes:
-      - 'Portrait of engineer Barnaby Holt; ''Holt''s Bridge opened 1819'' round the rim.'
-      - 'Potted for the 50th anniv., i.e. 1869.'
-      - 'Base mark is Clara Winslade''s wheatsheaf. Holt himself long dead by then.'
-  - id: held-09
-    title: 'Smith''s leg vice on elm post'
-    maker: Jabez Harker
-    year: 1893
-    notes:
-      - 'Stamped J. HARKER. Old Joseph H. retired 1880, son Jabez took over & kept same punch.'
-      - 'Date 1893 chiselled on the post, matches Jabez''s day book entry for this vice.'
-      - 'From the Gant farm.'
-  - id: held-10
-    title: 'Patchwork quilt, star pattern'
-    maker: Minnie Lark
-    year: 1907
-    notes:
-      - 'Family swear great-gran Phoebe Lark sewed it.'
-      - 'But several prints not on sale before 1902, and Phoebe d. 1896.'
-      - 'Her dau. Minnie''s diary, 1907: ''finished the star quilt, all my own''.'
-  - id: held-11
-    title: 'Windsor armchair, yew and elm'
-    maker: Walter Kemp
-    year: 1856
-    notes:
-      - 'Label of Silas Budge, furnisher, High St — he only retailed, never turned a leg.'
-      - 'Underside stamp W.K. = Walter Kemp of Hollow Wood.'
-      - 'Budge''s ledger: rec''d from Kemp 1856; sold to the vicar 1858.'
-  - id: held-12
-    title: 'Carved and painted shop sign, a golden boot'
-    maker: Dan Ruddle
-    year: 1885
-    notes:
-      - 'Drawing for it by Augustus Pell, signed, 1884 (we have it, acc. separately).'
-      - 'Pell couldn''t carve. Job went to Dan Ruddle, paid on completion 1885.'
-      - 'Regilded since.'
-  - id: held-13
-    title: 'Working model of a water-powered saw'
-    maker: Hiram Loxley
-    year: 1876
-    notes:
-      - 'Hiram Loxley showed his first model at the 1871 Fair — that one burnt.'
-      - 'Ours is the replacement, he made it again in 1876, larger wheel.'
-      - 'Miller Tom Ashby lent it water for trials.'
-  - id: held-14
-    title: 'Oil painting of the Great Flood at the quay'
-    maker: Nathaniel Creed
-    year: 1879
-    notes:
-      - 'Shows the flood of 1852. Painted from memory much later: back of canvas has 1879.'
-      - 'Artist Nathaniel Creed. Frame by Septimus Orde, who also sold it to the Corporation 1880.'
-      - 'Creed lost a boat in it.'
-```
+The 13 above have been seen and are no longer scored. An agent that sees **neither the prompts nor this plan** writes a new set after the
+code review has approved the code. It is run once; if a prompt or a rule changes afterwards, it needs another set. Until then
+`liveTest` skips that part and says so. The coordinator passes on this specification, and nothing else:
+
+- **Setting:** a small local museum. A curator's terse working notes on an object, for themselves; from them, one has to say who made it
+  and in which year. A makers file lists makers with the years in which they worked. All names invented.
+- **File:** `makers: [{name, from, to}]`, 10 to 14 of them, and `objects: [{id, title, description, notes, maker, year}]`. `title` and
+  `description` (one to three sentences on what one can see) don't give away maker or year. `notes`: three to five lines of at most 25 words.
+  `maker` is a full name from the file, or `NOT_LISTED` with `year: null`.
+- **18 objects:**
+
+| Number | Kind |
+|---|---|
+| 4 | Plain: maker and year clear, among other names and years |
+| 5 | Made by nobody in the file. In at least three, somebody from the file owned, sold, repaired or paid for it, and was working then |
+| 3 | Three makers from the file are named; one made it |
+| 4 | Somebody from the file owned, sold or repaired it, and somebody else from the file made it |
+| 2 | The year of an event, or of an earlier version, stands beside the year of making |
+
+- **Consistency:** a right year stands in the notes as four digits; the right maker was working then; in about half of the objects with
+  a tempting wrong maker, that person wasn't working in that year, in the others they were. A careful reader can find each answer in the notes.
+  Reasons and wording vary, and nothing explains the trap.
 
 ## 15. Build order
 
@@ -652,7 +593,7 @@ objects:
 2. `exhibit`, `check`: pure Java, with C4 and H5.
 3. `FactsPrompt`, `TextPrompt`, `OnePrompt`, `UngatedChain`, `POST /comparisons`: C1. Compare the requests with section 12.
 4. `GatedStep`, `Steps`, `Chain`, `POST /chains`: C2, C3, C5, H1, H4.
-5. `ChainRecord`, `Chains`, resume: C6, C7, H2, H3. Web edges: H6.
+5. `ChainRecord` (locks and latest pass as in section 5), `Chains`, resume: C6, C7, H2, H3. Web edges: H6.
 6. `demo.sh`, `demo.http`, `trace.jq`, the live test; the live run; README with episode list, reading map, blind spots, "Laptop vs
    production" and measured numbers.
 
@@ -661,10 +602,10 @@ One builder; too small for work packages. Deliberate breaks before review: every
 ## 16. Questions, with the answers taken
 
 1. **Is it honest to film an object chosen because it fails?** Yes, if the episode says so. It fails every time on fixed input,
-   which a film needs, and the held-out result is shown next to it: the split does most of the work, the gate the rest.
+   which a film needs, and the held-out result is shown next to it: 1 of 13 for the one prompt, 0 of 13 for step one.
 2. **Keep the text gate, although the model never tripped it?** Yes. Without it the chain's later steps would rest on an unchecked
    label, and the type rule would hold for one step only. It costs about 75 lines and no model call. The README says it
-   didn't fire in 27 texts, and C5 shows it working.
+   didn't fire on any text the model wrote for the chain, and C5 shows it working.
 3. **Keep the chain record in memory?** Yes. The lesson is what to keep and when to reuse it; surviving a crash is
    `exception-handling-recovery`'s lesson. The README says that an app restart forgets it.
 
@@ -672,5 +613,5 @@ One builder; too small for work packages. Deliberate breaks before review: every
 
 Steps in parallel (label and children's version could be: `parallelization`), a model as critic (`reflection`), a stronger
 model after a failed check (`resource-aware-optimization`), an approval before printing (`human-in-the-loop`), streaming, a
-database, and a gate that judges the prose. Also a gate behind the one big prompt: it would need the two facts in the same
-reply, and a wrong one would mean writing all three texts again.
+database, and a gate that judges the prose. Also a repair loop behind the one prompt (the README explains the trade), and anything to
+close the gate's blind spots, such as trades in the makers file: they are shown and stated instead.
