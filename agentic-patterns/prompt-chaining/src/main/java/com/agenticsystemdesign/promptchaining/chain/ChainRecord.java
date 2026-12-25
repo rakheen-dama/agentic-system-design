@@ -1,16 +1,10 @@
 package com.agenticsystemdesign.promptchaining.chain;
 
-import com.agenticsystemdesign.promptchaining.chain.ChainReport.Attempt;
-import com.agenticsystemdesign.promptchaining.chain.ChainReport.Status;
-import com.agenticsystemdesign.promptchaining.chain.ChainReport.Step;
 import com.agenticsystemdesign.promptchaining.check.CheckedText;
 import com.agenticsystemdesign.promptchaining.check.Outcome;
 import com.agenticsystemdesign.promptchaining.check.Outcome.Passed;
-import com.agenticsystemdesign.promptchaining.check.TextKind;
 import com.agenticsystemdesign.promptchaining.exhibit.Exhibit;
 import com.agenticsystemdesign.promptchaining.gateway.ModelRequest;
-import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,13 +26,7 @@ public final class ChainRecord {
     private final ReentrantLock passLock = new ReentrantLock();
     private final Map<String, Kept> keptReplies = new HashMap<>();
     private Exhibit exhibit;
-
-    // The latest pass.
-    private String runId;
-    private Status status = Status.RUNNING;
-    private List<String> problems = List.of();
-    private final List<Step> steps = new ArrayList<>();
-    private final Map<TextKind, String> texts = new EnumMap<>(TextKind.class);
+    private Pass pass = new Pass(null);
 
     public ChainRecord(String id, Exhibit exhibit) {
         this.id = id;
@@ -49,16 +37,12 @@ public final class ChainRecord {
         return passLock;
     }
 
-    /** Forgets the pass before this one, its texts included, but not the replies that passed. */
-    public synchronized void startPass(String runId, List<String> correctedNotes) {
+    /** The replies that passed stay. The pass before is forgotten, its texts included. */
+    synchronized void startPass(String runId, List<String> correctedNotes) {
         if (correctedNotes != null) {
             exhibit = exhibit.withNotes(correctedNotes);
         }
-        this.runId = runId;
-        status = Status.RUNNING;
-        problems = List.of();
-        steps.clear();
-        texts.clear();
+        pass = new Pass(runId);
     }
 
     synchronized Exhibit exhibit() {
@@ -66,7 +50,7 @@ public final class ChainRecord {
     }
 
     synchronized void begin(String step) {
-        steps.add(new Step(step, false, false, List.of()));
+        pass.begin(step);
     }
 
     /** The reply that passed this step before, if the request is the same to the letter: same notes, same facts. */
@@ -76,43 +60,32 @@ public final class ChainRecord {
     }
 
     synchronized void reused(String step) {
-        steps.removeLast();
-        steps.add(new Step(step, true, keptReplies.get(step).repaired(), List.of()));
+        pass.reused(step, keptReplies.get(step).repaired());
     }
 
     synchronized void attempt(String step, ModelRequest request, String reply, Outcome<?> outcome) {
-        List<Attempt> attempts = new ArrayList<>(steps.removeLast().attempts());
-        attempts.add(new Attempt(reply, outcome.reasons()));
-        boolean passed = outcome instanceof Passed<?>;
-        boolean repaired = passed && attempts.size() > 1;
-        steps.add(new Step(step, false, repaired, List.copyOf(attempts)));
-        if (passed) {
+        boolean repaired = pass.attempt(step, reply, outcome);
+        if (outcome instanceof Passed<?>) {
             keptReplies.put(step, new Kept(request, reply, repaired));
         }
     }
 
-    synchronized void done(CheckedText... checked) {
-        for (CheckedText text : checked) {
-            texts.put(text.kind(), text.text());
-        }
-        status = Status.DONE;
+    synchronized void done(CheckedText... texts) {
+        pass.done(texts);
     }
 
     synchronized void stopped(List<String> reasons) {
-        problems = reasons;
-        status = Status.STOPPED;
+        pass.stopped(reasons);
     }
 
     /** However a pass ends, it doesn't stay RUNNING. */
     synchronized void endPass() {
-        if (status == Status.RUNNING) {
-            stopped(List.of("an unexpected error ended this pass; the application's log says which"));
+        if (pass.isRunning()) {
+            pass.stopped(List.of("an unexpected error ended this pass; the application's log says which"));
         }
     }
 
     public synchronized ChainReport report() {
-        String stoppedAt = status == Status.STOPPED && !steps.isEmpty() ? steps.getLast().name() : null;
-        return new ChainReport(id, runId, exhibit.id(), exhibit.notes(), status, stoppedAt, problems,
-                List.copyOf(steps), new EnumMap<>(texts));
+        return pass.report(id, exhibit);
     }
 }

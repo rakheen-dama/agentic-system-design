@@ -14,7 +14,7 @@ import tools.jackson.databind.node.ObjectNode;
 /** Step one's prompt: who made the object, and when. Two fields and no prose. */
 public final class FactsPrompt {
 
-    public static final String STEP = "FACTS";
+    static final String STEP = "FACTS";
 
     private static final String SYSTEM = "You read a curator's working notes for a small harbour museum. Two fields of "
             + "the catalogue are still empty: who made the object, and in which year. Use only what the notes say.";
@@ -32,7 +32,7 @@ public final class FactsPrompt {
                 + "\nRead the notes again and give both fields again.";
     }
 
-    /** The makers' working years are in here. They don't stop the misreading, but nobody can say it wasn't told. */
+    /** The makers' working years are in here. They don't stop the misreading, but the comparison has to be fair. */
     public static String question(String ask, Exhibit exhibit, MakersFile makers) {
         return """
                 %s

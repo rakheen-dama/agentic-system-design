@@ -87,12 +87,21 @@ class WebLayerTest {
         JsonNode run = body(get("/runs/" + done.path("runId").asString(), SELF));
         assertThat(run.path("totals").path("calls").asInt()).isEqualTo(2);
 
+        model.enqueueReply(facts("Edith Varrick", 1866));
+        JsonNode corrected = body(post("/chains/" + stopped.path("id").asString() + "/resume",
+                "{\"notes\": [\"Edith Varrick made it in 1866.\"]}"));
+        assertThat(corrected.path("notes")).isEqualTo(json.readTree("[\"Edith Varrick made it in 1866.\"]"));
+        String lastCall = model.received().getLast().messages().getLast().content();
+        assertThat(lastCall).contains("- Edith Varrick made it in 1866.").doesNotContain("receipt");
+
         model.respondWith(request -> {
-            throw new ModelException(ModelException.Kind.RETRYABLE, "Ollama returned 500", null);
+            throw new ModelException(ModelException.Kind.RETRYABLE, "Ollama returned 500",
+                    new IllegalStateException("http://maya:s3cret@ollama"));
         });
         for (String mode : new String[] {"ONE_PROMPT", "UNGATED"}) {
             MvcTestResult answer = post("/comparisons", "{\"exhibit\": \"compass\", \"mode\": \"" + mode + "\"}");
-            assertThat(answer).hasStatus(HttpStatus.SERVICE_UNAVAILABLE).bodyText().contains("Ollama returned 500");
+            assertThat(answer).hasStatus(HttpStatus.SERVICE_UNAVAILABLE).bodyText().contains("Ollama returned 500")
+                    .doesNotContain("s3cret");
         }
     }
 

@@ -198,6 +198,28 @@ class OllamaModelTest {
     }
 
     @Test
+    void aGoodCallLeavesNeitherPromptNorReplyInTheLogOrTheTrace() {
+        Logger calls = (Logger) LoggerFactory.getLogger("llm.calls");
+        ListAppender<ILoggingEvent> logged = new ListAppender<>();
+        logged.start();
+        calls.addAppender(logged);
+        try {
+            answer = "{\"message\": {\"content\": \"REPLY-MARKER\"}, \"prompt_eval_count\": 5, \"eval_count\": 2}";
+            Run run = new Run("quiet", 1.00, 8);
+            ModelGateway gateway = new ModelGateway(model, new Price(1, 1, 1), 8192,
+                    new Retry(1, Duration.ofMillis(1), Duration.ofMillis(1)));
+
+            gateway.complete(run, new ModelRequest("test", List.of(Message.user("PROMPT-MARKER")), List.of(), 50, false,
+                    null, null));
+
+            assertThat(logged.list).hasSize(1);
+            assertThat(run.trace() + logged.list.toString()).doesNotContain("MARKER");
+        } finally {
+            calls.detachAppender(logged);
+        }
+    }
+
+    @Test
     void anInterruptedCallIsCancelledAndNotAnOutage() throws Exception {
         mayAnswer = new CountDownLatch(1);
         CompletableFuture<Kind> kind = new CompletableFuture<>();

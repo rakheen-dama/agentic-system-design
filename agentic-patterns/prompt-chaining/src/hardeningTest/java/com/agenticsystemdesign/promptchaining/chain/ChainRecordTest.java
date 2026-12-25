@@ -11,6 +11,7 @@ import com.agenticsystemdesign.promptchaining.check.Outcome;
 import com.agenticsystemdesign.promptchaining.exhibit.Exhibit;
 import com.agenticsystemdesign.promptchaining.exhibit.Maker;
 import com.agenticsystemdesign.promptchaining.exhibit.MakersFile;
+import com.agenticsystemdesign.promptchaining.gateway.ModelException;
 import com.agenticsystemdesign.promptchaining.gateway.ModelRequest;
 import com.agenticsystemdesign.promptchaining.gateway.ScriptedModel;
 import com.agenticsystemdesign.promptchaining.run.Run;
@@ -142,6 +143,21 @@ class ChainRecordTest {
                 one.get(60, TimeUnit.SECONDS);
             }
         }
+    }
+
+    @Test
+    void anOutageStopsTheChainAtItsStepAndTheNextPassCarriesOn() {
+        museum.model.enqueueReply(EDITH).enqueueFailure(
+                new ModelException(ModelException.Kind.RETRYABLE, "no answer from Ollama", null));
+
+        ChainReport stopped = museum.pass(compass);
+        assertThat(stopped.status()).isEqualTo(Status.STOPPED);
+        assertThat(stopped.stoppedAt()).isEqualTo("LABEL");
+        assertThat(stopped.problems()).containsExactly("no answer from Ollama");
+
+        ChainReport resumed = museum.pass(compass);
+        assertThat(resumed.status()).isEqualTo(Status.DONE);
+        assertThat(resumed.steps()).extracting(Step::reused).containsExactly(true, false, false, false);
     }
 
     @Test
