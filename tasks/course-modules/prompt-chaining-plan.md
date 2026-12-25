@@ -225,7 +225,7 @@ Same notes, same model, same settings (temperature 0, thinking off):
 | Ungated chain | Thomas Varrick, 1866 | "crafted by Thomas Varrick in 1866" | "Thomas Varrick made it back in 1866" |
 | Chain with gates | Thomas Varrick, 1866: **refused**. Then Edith Varrick, 1866 | "crafted by Edith Varrick in 1866" | "It was made by Edith Varrick back in 1866" |
 
-On the compass, splitting alone changes nothing: the first two rows credit the same dead man. The step says so on screen.
+On the compass, splitting alone changes nothing: the first two rows credit the same man, who had stopped working by then. The step says so on screen.
 A viewer can check it without code: the demo prints the notes and the makers file first.
 
 The other failure is a wrong **source** (episode 2). The telescope's notes have a typo, 1812 for 1802, and its maker stopped in
