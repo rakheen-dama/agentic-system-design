@@ -71,7 +71,8 @@ several files away) and changes that look like bugs but aren't.
 `fix/claude-thinking-in-tool-loops` and `problem-breakdowns/code-review-bot` are merged into `main` and still exist locally
 and on GitHub. The user hasn't said to delete them.
 
-Older follow-ups from other modules are in `tasks/todo.md`, among them another flaky test, `ApproveVoidRaceTest`.
+Older follow-ups from other modules are in `tasks/todo.md`. (The flaky `ApproveVoidRaceTest` was fixed on 2026-12-25: a void
+landing between an approval and its answer makes the answer VOIDED, which is right; the test didn't allow for it.)
 
 ## Rules the user set
 

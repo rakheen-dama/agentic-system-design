@@ -429,7 +429,8 @@ Core tests (`src/test`), in lesson order:
 | C14 | `aConfirmedThumbsDownBecomesABenchmarkCase` | `evals/BenchmarkTest` |
 
 Hardening (`src/hardeningTest`):
-- `ApproveVoidRaceTest`: approve vs void, execute vs void, and a retry while an attempt may still be sending.
+- `ApproveVoidRaceTest`: approve vs void (and a void landing before the approval is answered), execute vs void, and a
+  retry while an attempt may still be sending.
 - `RecoveryPlanTest`: the key window, and strong vs eventual read-back.
 - `MemoryRulesHardeningTest`: key normalising, quote matching, a quote naming its value, the budget, forget matching.
 - `BenchmarkGradingHardeningTest`: unauthorized changes, Wilson intervals.
@@ -440,6 +441,9 @@ Hardening (`src/hardeningTest`):
   retry reserves.
 - `FollowUpHardeningTest`: an UNKNOWN booking the user says didn't happen is followed up with no run waiting, and read
   back before any resend (no second booking).
+- `OlderCellHardeningTest`: a user's database from an earlier version is brought up to date when it is opened.
+- `SignedThinkingTest`, `ThinkingKeptHardeningTest`: Claude's signed thinking goes back with its turn only while
+  everything before it is unchanged, and a saved turn is read back with it.
 
 ## Review fixes
 

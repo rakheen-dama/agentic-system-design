@@ -315,7 +315,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   `qwen3.5:4b` (agent, router, answer check, memory; thinking off); app on 127.0.0.1:8089 with a static chat page;
   compose project `asd-personal-assistant` (`pgvector/pgvector:0.8.7-pg18` on 127.0.0.1:25438, superuser `assistant`;
   Temporal dev server gRPC 27235, UI 28235). jsoup 1.24.1 in the catalog. Built as WP0 + four parallel work packages +
-  integration; main code ~9.8k lines after a simplification pass (from 10.0k) and review fixes. Tests: 14 core, 15
+  integration; main code ~9.8k lines after a simplification pass (from 10.0k) and review fixes. Tests: 14 core, 23
   hardening (incl. a worker restart on the dev server), 1 live. Design docs in `docs/` (system design + six deep dives).
   Findings worth reusing:
   - The 4B can't route by bare task ids ("The dinner." went to the flight task): put the goal inside each enum value.
@@ -356,7 +356,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   28236; `AGENT_SOURCES=observability` adds Prometheus v3.17.0 on 29090 (OTLP JSON in, out-of-order window 3h) and Loki
   3.7.11 on 23100 (JSON push), labelled per realm; evals always replay fake snapshots). Built as WP0 + two waves of
   parallel work packages + integration. Main code 11.4k lines (plan ~8k; a simplification pass took 11.1k -> 10.8k;
-  review fixes, incl. eval runs and learning as Temporal workflows, added back). Tests: 14 core, 16 hardening (incl. a worker restart on the dev server and Prometheus +
+  review fixes, incl. eval runs and learning as Temporal workflows, added back). Tests: 14 core, 20 hardening (incl. a worker restart on the dev server and Prometheus +
   Loki containers), 1 live. Findings worth reusing:
   - One context budget for every role broke the first live run: the Haiku lead's first request was ~4.3k tokens (12 tool
     definitions ≈ 3,060 = 65 %; estimates at Claude's 2.5 letters/token), and after one turn of four parallel results
