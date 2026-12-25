@@ -114,6 +114,9 @@ class ChainController {
     }
 
     private Exhibit findExhibit(String id) {
+        if (id == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "exhibit is missing");
+        }
         return exhibits.find(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no exhibit " + id));
     }

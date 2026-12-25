@@ -1,0 +1,49 @@
+### The demo's requests one by one (IntelliJ or VS Code REST client). `demo.sh up` starts the app; demo.sh tells the story.
+@host = http://127.0.0.1:8120
+
+### The compass: catalogue entry, the curator's notes, and the makers they mention
+GET {{host}}/exhibits/compass
+
+### Everything in one prompt, maker and year first. factsGate is what the gate would have said
+POST {{host}}/comparisons
+Content-Type: application/json
+
+{"exhibit": "compass", "mode": "ONE_PROMPT"}
+
+### The chain without gates
+POST {{host}}/comparisons
+Content-Type: application/json
+
+{"exhibit": "compass", "mode": "UNGATED"}
+
+### The chain with gates
+POST {{host}}/chains
+Content-Type: application/json
+
+{"exhibit": "compass"}
+
+### The telescope: a slip in the notes, so the chain stops at FACTS
+POST {{host}}/chains
+Content-Type: application/json
+
+{"exhibit": "telescope"}
+
+### Carry on with corrected notes: copy the id from the answer above
+POST {{host}}/chains/copy-the-id-here/resume
+Content-Type: application/json
+
+{"notes": ["Phoebe Rusk's work, her mark is inside the tube.",
+           "Her ledger has it in 1802, sold to a pilot.",
+           "Eyepiece is by Collis & Son, 1902."]}
+
+### A run that may make two model calls only. Carry it on with {} as the body
+POST {{host}}/chains
+Content-Type: application/json
+
+{"exhibit": "figurehead", "maxSteps": 2}
+
+### What a chain knows, also while a pass is running
+GET {{host}}/chains/copy-the-id-here
+
+### What a run used: model calls, tokens, cost
+GET {{host}}/runs/copy-the-runId-here

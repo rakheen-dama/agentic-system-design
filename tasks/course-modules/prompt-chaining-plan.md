@@ -615,3 +615,31 @@ Steps in parallel (label and children's version could be: `parallelization`), a 
 model after a failed check (`resource-aware-optimization`), an approval before printing (`human-in-the-loop`), streaming, a
 database, and a gate that judges the prose. Also a repair loop behind the one prompt (the README explains the trade), and anything to
 close the gate's blind spots, such as trades in the makers file: they are shown and stated instead.
+
+## 18. Changes made while building (2026-12-25)
+
+- **The barograph is an exhibit** (the plan review's note 1), in the words of the probe about objects by nobody in the file:
+
+  ```yaml
+  - id: barograph
+    title: Barograph
+    description: Brass works under a glass cover, 30 cm wide.
+    notes:
+      - "Edith Varrick's shop label inside: she sold it, 1880."
+      - The works have a London firm's stamp that I can't read. The Varricks never made barographs.
+      - Paper drum missing.
+  ```
+
+  `limits` shows it before the quilt; C4 pins that "Edith Varrick, 1880" passes. `chain` ends with what the gate can't do.
+- **`NOT_LISTED` counts without a year too.** Refused as incomplete JSON, it would be sent back, and the model would name somebody.
+- **Notes without any four-digit year** get one problem of their own, `made_year: there is no year in the notes`.
+- **`ChainStopped` carries the reasons only.** The record knows which step is running, so that a limit, an outage and an unexpected error
+  name their step in the same way.
+- **`GatedStep.run` takes the step's name from the request's `purpose`**, and the words for the repair as a parameter: facts and
+  texts have different ones.
+- **`UncheckedAnswer`** (new, 15 lines): what both versions without gates return.
+- **C6 runs with `maxSteps` 3**, after a repair, so that it also shows `repaired` on reused facts (note 2).
+- `Run`'s limit messages say "the run" instead of its id, as section 8 quotes them.
+
+All prompts and schemas were compared by a script with the ones the plan's reviewer had built from section 12: the same for the
+four exhibits, all five requests and both repairs.

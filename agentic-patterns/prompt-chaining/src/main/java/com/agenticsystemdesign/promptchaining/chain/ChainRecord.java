@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -29,7 +28,8 @@ public final class ChainRecord {
     private record Kept(ModelRequest request, String reply, boolean repaired) { }
 
     private final String id;
-    private final Lock passLock = new ReentrantLock(); // held for a whole pass; the methods below hold theirs briefly
+    /** Held for a whole pass. The synchronized methods below take a moment each, so a report can be read meanwhile. */
+    private final ReentrantLock passLock = new ReentrantLock();
     private final Map<String, Kept> keptReplies = new HashMap<>();
     private Exhibit exhibit;
 
@@ -45,7 +45,7 @@ public final class ChainRecord {
         this.exhibit = exhibit;
     }
 
-    Lock passLock() {
+    ReentrantLock passLock() {
         return passLock;
     }
 

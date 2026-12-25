@@ -3,7 +3,6 @@ package com.agenticsystemdesign.promptchaining.exhibit;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,8 +14,7 @@ public class MakersFile {
 
     private final List<Maker> makers;
 
-    @Autowired
-    MakersFile() {
+    public MakersFile() {
         this(MuseumFile.read().makers());
     }
 

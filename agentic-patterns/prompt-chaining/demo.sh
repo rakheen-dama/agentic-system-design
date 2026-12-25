@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# Prompt chaining, end to end, against a real model. It is also the outline of two videos. The Skarrow Harbour Museum
+# wants a wall label, an audio text and a children's text for each object; maker and year are only in the curator's notes.
+#   Episode 1 (notes one ungated chain): a compass signed by a man who had stopped work before it was made.
+#   Episode 2 (typo correct): a slip in the notes themselves, which no repair can mend.
+#
+#   ollama serve                                          # native on macOS (CLAUDE.md); in another terminal:
+#   ollama pull qwen3.5:4b
+#   agentic-patterns/prompt-chaining/demo.sh              # every step, in order
+#   agentic-patterns/prompt-chaining/demo.sh up one chain # or name the steps
+#   agentic-patterns/prompt-chaining/demo.sh down         # stops the app; never run by default
+#
+# Steps: up notes one ungated chain typo correct resume limits
+# `up` always builds this worktree's code and starts it from a copy of its jar; the log is in build/demo/app.log.
+# A 4B model is not deterministic: each step prints what happened. The right answers are written down here, not in the app.
+set -euo pipefail
+export LC_ALL=C.UTF-8
+
+command -v caffeinate >/dev/null && { caffeinate -dims -w $$ & } # a sleeping laptop would count as a slow model
+
+MODULE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$MODULE/../.." && pwd)
+BASE=http://127.0.0.1:8120
+OLLAMA=${OLLAMA_BASE_URL:-http://localhost:11434}
+MODEL=${OLLAMA_MODEL:-qwen3.5:4b}
+DEMO=$MODULE/build/demo
+mkdir -p "$DEMO"
+
+say()    { printf '\n\033[1m== %s\033[0m\n' "$*"; }
+note()   { printf '%s\n' "$*" | fold -s -w 96 | sed 's/^/   /'; }
+indent() { fold -s -w 94 | sed 's/^/   | /'; }
+get()    { curl -sS --fail-with-body "$BASE$1"; }
+post()   { curl -sS --fail-with-body -X POST "$BASE$1" -H 'content-type: application/json' -d "$2"; }
+
+show() { # exhibit: what the curator wrote, and the lines of the makers file that go with it
+  get "/exhibits/$1" | jq -r '
+    "\(.exhibit.title). \(.exhibit.description)", "",
+    "The curator'"'"'s notes:", (.exhibit.notes[] | "- " + .), "",
+    "The makers file, for the names in there:", (.makers[] | "- \(.name), worked \(.from) to \(.to)")' | indent
+}
+
+texts() { # file: the three texts in it
+  jq -r '.texts | ("LABEL", "AUDIO", "CHILDREN") as $kind | "\($kind): \(.[$kind])"' "$1" | indent
+}
+
+judge() { # maker year "maker, year": what was answered, next to the right answer
+  if [[ "$1, $2" == "$3" ]]; then note "The right answer is $3: RIGHT."
+  else note "The right answer is $3: \"$1, $2\" is WRONG."; fi
+}
+
+cost() { # run id, name: one line, kept for the table at the end of `chain`
+  local calls usd
+  read -r calls usd < <(get "/runs/$1" | jq -r '"\(.totals.calls) \(.totals.costUsd)"')
+  printf '%-20s   model calls: %d   $%.6f\n' "$2" "$calls" "$usd"
+}
+
+without_gates() { # exhibit mode "right maker, year": a version without gates, and what the gate would have said
+  local file=$DEMO/$1-$2.json maker year
+  post /comparisons "$(jq -n --arg e "$1" --arg m "$2" '{exhibit: $e, mode: $m}')" >"$file"
+  maker=$(jq -r .facts.maker "$file")
+  year=$(jq -r .facts.madeYear "$file")
+  note "maker: $maker    year: $year"
+  texts "$file"
+  judge "$maker" "$year" "$3"
+  note "Texts that say \"$maker\" and \"$year\": $(jq --arg m "$maker" --arg y "$year" \
+    '[.texts[] | select(contains($m) and contains($y))] | length' "$file") of 3."
+  jq -r 'if .factsGate == [] then "The gate would have let these facts through."
+         else "What the gate would have said: " + (.factsGate | join("; ")) end' "$file" >"$DEMO/gate.txt"
+  note "$(cat "$DEMO/gate.txt")"
+}
+
+with_gates() { # file: a chain's report, step by step, with its texts if it has any
+  jq -r -f "$MODULE/chain.jq" "$1" | indent
+  if [[ $(jq -r .status "$1") == DONE ]]; then echo; texts "$1"; fi
+}
+
+judge_facts() { # file "right maker, year": the facts that got past the gate in this pass, if any did
+  local answer
+  answer=$(jq -r '.steps[0].attempts[-1] | select(. != null and .problems == []) | .reply | fromjson
+                  | "\(.maker)|\(.made_year)"' "$1")
+  if [[ -n $answer ]]; then judge "${answer%|*}" "${answer#*|}" "$2"; fi
+}
+
+stop_app() { # the app an earlier `up` of this worktree started, and no other
+  local pid; pid=$(cat "$DEMO/app.pid" 2>/dev/null) || return 0
+  # Pids are reused, and other worktrees run this demo too: only this worktree's jar will do. -ww: never cut the path.
+  if [[ $(ps -ww -p "$pid" -o command=) == *" -jar $DEMO/app.jar" ]]; then
+    kill "$pid"
+    while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
+  fi
+  rm -f "$DEMO/app.pid"
+}
+
+step_up() { # always builds and starts the code in this worktree: numbers from an older jar would be wrong
+  say "up: build and start the app"
+  stop_app
+  local version; version=$(curl -sf "$OLLAMA/api/version" | jq -r .version) \
+    || { note "Ollama doesn't answer on $OLLAMA. Start it in another terminal: ollama serve"; exit 1; }
+  curl -sf -o /dev/null "$OLLAMA/api/show" -d "$(jq -n --arg m "$MODEL" '{model: $m}')" \
+    || { note "Ollama doesn't have $MODEL yet: ollama pull $MODEL"; exit 1; }
+  if curl -s -o /dev/null "$BASE"; then
+    note "Something else already answers on $BASE: stop it first."
+    exit 1
+  fi
+  (cd "$ROOT" && ./gradlew -q :agentic-patterns:prompt-chaining:bootJar)
+  rm -f "$DEMO"/*.json "$DEMO"/cost-*.txt # a new app has forgotten the old chains
+  cp "$MODULE/build/libs/prompt-chaining.jar" "$DEMO/app.jar" # a running jar must not be rewritten by a build
+  local java; java=$(cd "$ROOT" && ./gradlew -q :agentic-patterns:prompt-chaining:printJavaLauncher)
+  (cd "$DEMO"
+   AGENT_MODEL_PROVIDER=ollama OLLAMA_BASE_URL=$OLLAMA OLLAMA_MODEL=$MODEL \
+     nohup "$java" -jar "$DEMO/app.jar" >app.log 2>&1 </dev/null &
+   echo $! >app.pid)
+  until curl -sf -o /dev/null "$BASE/exhibits/compass"; do
+    kill -0 "$(cat "$DEMO/app.pid")" 2>/dev/null || { tail -5 "$DEMO/app.log"; exit 1; }
+    sleep 0.5
+  done
+  note "$BASE, with $MODEL on Ollama $version"
+}
+
+step_notes() {
+  say "notes: who made this compass, and when? (no model yet)"
+  show compass
+  note "The dial says Thomas. But it was bought new in 1866, and by then the shop was Edith's."
+}
+
+step_one() {
+  say "one: everything in ONE PROMPT. Maker and year first, then the three texts"
+  without_gates compass ONE_PROMPT "Edith Varrick, 1866"
+  note "Whatever the gate says now, it comes too late: the texts were written in the same call."
+  cost "$(jq -r .runId "$DEMO/compass-ONE_PROMPT.json")" "one prompt" | tee "$DEMO/cost-1.txt" | indent
+}
+
+step_ungated() {
+  say "ungated: the same work as a CHAIN of four calls, with nothing between them"
+  without_gates compass UNGATED "Edith Varrick, 1866"
+  if [[ $(jq -r .facts.maker "$DEMO/compass-UNGATED.json") == "Thomas Varrick" ]]; then
+    note "Split into steps, and still Thomas: every step believes the one before it."
+  fi
+  cost "$(jq -r .runId "$DEMO/compass-UNGATED.json")" "chain without gates" | tee "$DEMO/cost-2.txt" | indent
+}
+
+step_chain() {
+  say "chain: the same chain WITH A GATE after every step"
+  post /chains '{"exhibit": "compass"}' >"$DEMO/compass.json"
+  with_gates "$DEMO/compass.json"
+  judge_facts "$DEMO/compass.json" "Edith Varrick, 1866"
+  cost "$(jq -r .runId "$DEMO/compass.json")" "chain with gates" >"$DEMO/cost-3.txt"
+  echo
+  cat "$DEMO"/cost-*.txt | indent
+  note "(The local model costs nothing: this is what the tokens would cost at a small hosted model's price. It moves with the length of the texts and with what Ollama has cached.)"
+  echo
+  note "What the gate can't do: it knows who worked when, not who made this. If Edith had only sold the compass, she would have passed. In our probes, 4 of 6 objects that nobody in the file had made got a wrong maker past the gate. And it doesn't judge the prose: a claim that isn't in the facts is the model's own."
+}
+
+step_typo() {
+  say "typo: this time the notes themselves are wrong"
+  show telescope
+  note "By her own ledger, as the curator copied it, Phoebe Rusk made this six years after she stopped working."
+  say "typo: the chain WITHOUT gates"
+  without_gates telescope UNGATED "Phoebe Rusk, 1802"
+  say "typo: the chain WITH gates, from the same notes"
+  post /chains '{"exhibit": "telescope"}' >"$DEMO/telescope.json"
+  with_gates "$DEMO/telescope.json"
+  judge_facts "$DEMO/telescope.json" "Phoebe Rusk, 1802"
+}
+
+step_correct() {
+  say "correct: the curator looks at the ledger again. It says 1802"
+  if [[ ! -f $DEMO/telescope.json ]]; then post /chains '{"exhibit": "telescope"}' >"$DEMO/telescope.json"; fi
+  local id notes
+  id=$(jq -r .id "$DEMO/telescope.json")
+  notes=$(jq '{notes: (.notes | map(sub("1812"; "1802")))}' "$DEMO/telescope.json")
+  jq -r '"The notes now:", (.notes[] | "- " + .)' <<<"$notes" | indent
+  note "The same chain carries on with them:"
+  post "/chains/$id/resume" "$notes" >"$DEMO/corrected.json"
+  with_gates "$DEMO/corrected.json"
+  judge_facts "$DEMO/corrected.json" "Phoebe Rusk, 1802"
+}
+
+step_resume() {
+  say "resume: an ordinary object, and a run that may make only two calls"
+  show figurehead
+  post /chains '{"exhibit": "figurehead", "maxSteps": 2}' >"$DEMO/figurehead.json"
+  with_gates "$DEMO/figurehead.json"
+  judge_facts "$DEMO/figurehead.json" "Rufus Tean, 1847"
+  say "resume: the same chain, carried on"
+  post "/chains/$(jq -r .id "$DEMO/figurehead.json")/resume" '{}' >"$DEMO/resumed.json"
+  with_gates "$DEMO/resumed.json"
+  note "The model calls of this second run:"
+  get "/runs/$(jq -r .runId "$DEMO/resumed.json")" | jq -r -f "$MODULE/trace.jq" | indent
+}
+
+step_limits() {
+  say "limits: what the gate has no data for. First: somebody who only sold it"
+  show barograph
+  post /chains '{"exhibit": "barograph"}' >"$DEMO/barograph.json"
+  with_gates "$DEMO/barograph.json"
+  judge_facts "$DEMO/barograph.json" "nobody in the file"
+  say "limits: second, two sisters who both sewed"
+  show quilt
+  post /chains '{"exhibit": "quilt"}' >"$DEMO/quilt.json"
+  with_gates "$DEMO/quilt.json"
+  judge_facts "$DEMO/quilt.json" "Martha Orme, 1872"
+  note "Where a chain says DONE and the answer is WRONG, the makers file had nothing against it: that person was working in that year. So a person reads the facts before anything is printed."
+}
+
+step_down() {
+  say "down: stop the app"
+  stop_app
+}
+
+[[ $# -gt 0 ]] || set -- up notes one ungated chain typo correct resume limits
+for step in "$@"; do "step_$step"; done
