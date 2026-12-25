@@ -1,6 +1,6 @@
 package com.agenticsystemdesign.dataanalystagent.desk;
 
-import java.time.LocalDate;
+import com.agenticsystemdesign.dataanalystagent.read.Period;
 
-/** @param to the last closed day */
-public record Closure(Cinema cinema, LocalDate from, LocalDate to, String reason) { }
+/** @param days from the first closed day to the last */
+public record Closure(String cinema, Period days, String reason) { }

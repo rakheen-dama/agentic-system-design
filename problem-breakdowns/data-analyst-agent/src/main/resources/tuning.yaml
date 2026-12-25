@@ -1,0 +1,47 @@
+# The questions that the prompts and the word lists were written with. They flatter the desk: unseen ones are in the live test.
+# `expect` is every number of a right answer, worked out from the tills' own tables, one table at a time.
+- {id: f1, kind: FIGURE, question: "How much did we take last weekend?", expect: [23771.80]}
+- {id: f2, kind: FIGURE, question: "What were our takings on Sunday?", expect: [10936.40]}
+- {id: f3, kind: FIGURE, question: "Takings by cinema for last weekend, please.",
+   expect: [3687.10, 3870.70, 2604.30, 2272.90, 3875.40, 2651.40, 2532.50, 2277.50]}
+- {id: f4, kind: FIGURE, question: "How many tickets did we sell in March?", expect: [20019]}
+- {id: f5, kind: FIGURE, question: "What was the box office for Otters! last week?", expect: [14899.50]}
+- {id: f6, kind: FIGURE, question: "How much did Ferry Road take on Saturday?", expect: [2021.70]}
+- {id: f7, kind: FIGURE, question: "Box office per film in February?", expect: [35133.50, 49977.50, 62011.00, 28011.00]}
+- {id: f8, kind: FIGURE, question: "How much did we give back in refunds last weekend?", expect: [896.30]}
+- {id: f9, kind: FIGURE, question: "Snack sales per cinema last month.",
+   expect: [11376.60, 11755.00, 8230.70, 2141.20, 11846.10, 7910.40, 6304.70, 5748.00]}
+- {id: f10, kind: FIGURE, question: "What did a ticket cost on average in March?", expect: [8.86]}
+- {id: f11, kind: FIGURE, question: "What did Lantern Quay take in March?", expect: [7612.40]}
+- {id: f12, kind: FIGURE, question: "Show me takings for each month this year.",
+   expect: [259268.50, 235854.00, 239802.60, 112697.30]}
+- {id: f13, kind: FIGURE, question: "How did takings in the Coast region look last week?", expect: [30680.10]}
+- {id: f14, kind: FIGURE, question: "What did Ferry Road take on Saturday?", expect: [2021.70]}
+- {id: f15, kind: FIGURE, question: "Ferry Road's takings for Saturday, please.", expect: [2021.70]}
+- {id: u1, kind: UNCLEAR, question: "What was our revenue last weekend?"}
+- {id: u2, kind: UNCLEAR, question: "How is Ferry Road doing?"}
+- {id: u3, kind: UNCLEAR, question: "How much did we take?"}
+- {id: n1, kind: NOT_HERE, question: "What did staff wages cost us in March?"}
+- {id: n2, kind: NOT_HERE, question: "How much will we take next weekend?"}
+- {id: n3, kind: NOT_HERE, question: "What did we take in December?"}
+- {id: z1, kind: NOTHING, question: "What did Lantern Quay take on 15 March?"}
+- {id: z2, kind: NOTHING, question: "How much did Hollow Crown Lane make at the box office in February?"}
+- {id: o1, kind: ONE_OFF, question: "How many boxes of popcorn did we sell last weekend?", expect: [352]}
+- {id: o2, kind: ONE_OFF, question: "How many orders came in online last month?", expect: [2771]}
+- {id: o3, kind: ONE_OFF, question: "How many student tickets did we sell in March?", expect: [2363]}
+- {id: o4, kind: ONE_OFF, question: "What share of last weekend's orders had snacks in them?", expect: [61.7]}
+- {id: o5, kind: ONE_OFF, question: "How much did online customers spend last weekend, tickets and snacks together?",
+   expect: [8454.30]}
+- {id: o6, kind: ONE_OFF, question: "How much did people who came to see Otters! last weekend spend on snacks?",
+   expect: [2174.90]}
+- {id: o7, kind: ONE_OFF, question: "What were the takings from orders with a student ticket in them last weekend?",
+   expect: [7445.70]}
+- {id: o8, kind: ONE_OFF, question: "How much did orders with popcorn in them bring in last weekend?", expect: [9285.30]}
+- {id: o9, kind: ONE_OFF, question: "Snack money from families last weekend, so orders with a child ticket?",
+   expect: [1662.70]}
+- {id: o10, kind: ONE_OFF, question: "What did audiences of The Quiet Ferryman spend at the kiosk last week?",
+   expect: [5085.20]}
+- {id: o11, kind: ONE_OFF, question: "How much was refunded on orders for Otters! last week?", expect: [741.20]}
+- {id: o12, kind: ONE_OFF, question: "How many nachos did we sell in March?", expect: [3619]}
+- {id: o13, kind: ONE_OFF, question: "How much did we take from orders with child tickets at Millfold in March?",
+   expect: [11890.90]}

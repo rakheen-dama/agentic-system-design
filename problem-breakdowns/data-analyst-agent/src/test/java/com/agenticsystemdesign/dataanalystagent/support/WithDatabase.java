@@ -32,7 +32,8 @@ public abstract class WithDatabase {
             .withCreateContainerCmdModifier(container -> container.getHostConfig().withMemory(3 * GIGABYTE)
                     .withUlimits(List.of(new Ulimit("data", 209_715_200L, 209_715_200L))));
 
-    @Autowired protected ScriptedModel model;
+    /** Null in a live test: there the model is a real one. */
+    @Autowired(required = false) protected ScriptedModel model;
     @Autowired protected Logins logins;
 
     @DynamicPropertySource
@@ -44,7 +45,9 @@ public abstract class WithDatabase {
 
     @BeforeEach
     void forgetTheScript() {
-        model.reset();
+        if (model != null) {
+            model.reset();
+        }
     }
 
     /** The one value that a statement of the test's own returns to this login. */
@@ -57,5 +60,10 @@ public abstract class WithDatabase {
     /** Past every policy: for what a test has to know and no login of the app may see. */
     protected static JdbcClient superuser() {
         return JdbcClient.create(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), OWNER, OWNER));
+    }
+
+    /** The same, for queries that name the tills' tables without their schema. */
+    protected static JdbcClient tills() {
+        return JdbcClient.create(new DriverManagerDataSource(POSTGRES.getJdbcUrl() + "&currentSchema=till", OWNER, OWNER));
     }
 }

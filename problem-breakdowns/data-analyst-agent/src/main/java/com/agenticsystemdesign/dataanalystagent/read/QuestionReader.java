@@ -67,7 +67,12 @@ public class QuestionReader {
 
     /** @param dates in the person's words, such as "last week". They are read as the end of the question */
     public Outcome choose(String question, Option.Agreed choice, String dates, Sight sight) {
-        return choose(question + " ; " + dates, choice, sight);
+        return choose(withDates(question, dates), choice, sight);
+    }
+
+    /** The question as it is read from now on. */
+    public static String withDates(String question, String dates) {
+        return question + Found.GAP + dates;
     }
 
     /**

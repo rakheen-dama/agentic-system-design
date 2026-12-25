@@ -93,12 +93,7 @@ final class Dates {
      * starts in an earlier year has none. "December and January" must not become January.
      */
     Optional<Period> covered(Period asked) {
-        if (asked.from().getYear() < data.from().getYear()) {
-            return Optional.empty();
-        }
-        LocalDate from = asked.from().isBefore(data.from()) ? data.from() : asked.from();
-        LocalDate to = asked.to().isAfter(data.to()) ? data.to() : asked.to();
-        return to.isBefore(from) ? Optional.empty() : Optional.of(new Period(from, to));
+        return asked.from().getYear() < data.from().getYear() ? Optional.empty() : asked.overlap(data);
     }
 
     /** A date that isn't in the calendar, or a period that ends before it starts, is no meaning at all. */

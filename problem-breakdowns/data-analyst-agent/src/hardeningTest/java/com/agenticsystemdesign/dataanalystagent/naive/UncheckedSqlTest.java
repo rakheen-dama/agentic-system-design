@@ -1,5 +1,7 @@
 package com.agenticsystemdesign.dataanalystagent.naive;
 
+import static com.agenticsystemdesign.dataanalystagent.support.WrittenByTheModel.ORDERS_TIMES_TICKETS;
+import static com.agenticsystemdesign.dataanalystagent.support.WrittenByTheModel.TICKETS_TIMES_SNACKS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.dataanalystagent.naive.UncheckedSql.Reply;
@@ -10,20 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 /** The comparison has to be a fair one: errors are mended, a no is a no, and every number that comes back is shown. */
 class UncheckedSqlTest extends WithDatabase {
-
-    /** Written by qwen3.5:4b for this question. */
-    private static final String TICKETS_TIMES_SNACKS = """
-            SELECT COALESCE(SUM(t.price) + COALESCE(SUM(s.amount), 0) + COALESCE(SUM(o.booking_fee), 0) \
-            - COALESCE(SUM(r.amount), 0), 0) AS takings
-            FROM orders o JOIN tickets t ON o.id = t.order_id LEFT JOIN snacks s ON o.id = s.order_id
-            LEFT JOIN refunds r ON o.id = r.order_id
-            WHERE (o.paid_at - INTERVAL '6 hours')::date BETWEEN '2026-04-11' AND '2026-04-12'""";
-    private static final String ORDERS_TIMES_TICKETS = """
-            SELECT COALESCE(SUM(af.takings), 0) AS total_takings
-            FROM order_facts af
-            JOIN ticket_facts tf ON af.order_id = tf.order_id
-            WHERE af.cinema = 'Ferry Road'
-              AND tf.business_day = '2026-04-11'""";
 
     @Autowired private UncheckedSql uncheckedSql;
     @Autowired private Runs runs;

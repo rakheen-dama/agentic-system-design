@@ -15,6 +15,7 @@ import com.agenticsystemdesign.dataanalystagent.oneoff.OneOffAnswer.TooSlow;
 import com.agenticsystemdesign.dataanalystagent.run.Run;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
@@ -68,6 +69,7 @@ public class OneOffSql {
                     case BUSY, AWAY -> throw e;
                 }
             }
+            run.record("QUERY_REFUSED", Map.of("sql", sql, "problem", problem));
             messages.add(reply.toMessage());
             messages.add(prompt.repair(problem));
         }

@@ -22,7 +22,7 @@ spring:
     url: ${desk.database-url}
     username: desk_app
     password: ${desk.passwords.app}
-    hikari.maximum-pool-size: 3
+    hikari: {maximum-pool-size: 3, connection-timeout: 5000}   # milliseconds: an outage is told in time
   flyway:                                        # the container's superuser, for the migrations only
     url: ${desk.database-url}
     user: saltmarsh
