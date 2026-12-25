@@ -57,7 +57,7 @@ one means.
 | 3. **Right figures, wrong story** | Two days of a week told as a collapse | Code writes the answer from the saved result, and ranks only full periods | `prose` | `ProseWriter`, `AnswerText`, `Coverage` | If code already knows the answer, don't let a model retell it |
 | 4. **The question nobody planned for** | £24,862.50 of online takings, three times the real sum; then a wrong one that no check sees | Postgres's own plan shows the multiplied join before the query runs. For the rest there is the label | `oneoff stillwrong` | `OneOffSql`, `PlanCheck` | A check before the run catches one kind of wrong SQL; the label is for all the others |
 | 5. **Who may see what, when a model writes the SQL** | One `SELECT` switches the region | A login per access level, one read-only statement at a time, and a clock outside the session | `access switch attack` | `V3__access_and_gate.sql`, `Gate` | Put the limit where the SQL can't reach it: in the login, not in the session |
-| 6. **Is it any good?** | 15 wrong numbers of 36 that look like the right ones | Wrong numbers are counted apart from questions and noes, and once more for somebody who clicks without reading | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
+| 6. **Is it any good?** | 14 wrong numbers of 36 that look like the right ones | Wrong numbers are counted apart from questions and noes, and once more for somebody who clicks without reading | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
 
 Each episode stands alone after `up`.
 
@@ -84,7 +84,7 @@ ollama pull qwen3.5:4b
 Then, from the root of the repository:
 
 ```bash
-problem-breakdowns/data-analyst-agent/demo.sh                       # everything, about 6 minutes
+problem-breakdowns/data-analyst-agent/demo.sh                       # everything, about 5 minutes
 problem-breakdowns/data-analyst-agent/demo.sh up number why clean   # episode 1
 problem-breakdowns/data-analyst-agent/demo.sh oneoff stillwrong     # episode 4, if the app is up already
 problem-breakdowns/data-analyst-agent/demo.sh down                  # stop the app and Postgres
@@ -266,7 +266,13 @@ The reader's counts are from a script that runs the module's own code on the mod
 
 **The 36 questions of the `exam` step**, which prompts and sentences were written with, so they flatter the desk:
 
-@@EXAM@@
+| | Right | Asked or said no, rightly | Needlessly | No number | **Wrong, marked** | **Wrong, unmarked** |
+|---|---|---|---|---|---|---|
+| SQL over the clean tables | 15 | 2 | 2 | 3 | 0 | **14** |
+| The desk, its offers read perfectly | 23 | 6 | 0 | 3 | **4** | 0 |
+| The desk, the first offer clicked unread | 17 | 5 | 0 | 2 | 2 | **10** |
+
+Of the desk's 23 right ones, 6 needed a click. Real people are between its two rows. The whole demo took 109 model calls and $0.0047. Naming a figure took 0.9 s, each attempt at a query 2.4 s (medians).
 
 ## Laptop vs production
 
