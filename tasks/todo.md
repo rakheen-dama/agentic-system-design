@@ -9,7 +9,7 @@ of $45 (at most $3 per module on average).
 
 | # | Module | P | B | C | L | V | M |
 |---|---|---|---|---|---|---|---|
-| 1 | prompt-chaining | x | x | x | x | x | PR |
+| 1 | prompt-chaining | x | x | x | x | x | #36 |
 | 2 | data-analyst-agent | | | | | | |
 | S | voice spike (result to the user, no PR) | | | | | | |
 | 3 | memory | | | | | | |
@@ -24,6 +24,9 @@ of $45 (at most $3 per module on average).
 | 12 | learning-from-feedback | | | | | | |
 | 13 | model-adaptation | | | | | | |
 | 14 | agent-platform | | | | | | |
+
+Follow-ups (from reviews; none blocks a module's guarantee):
+- prompt-chaining: "Edith Varrick-Smith" counts as Edith Varrick; combining marks at a word's edge are untested.
 
 ---
 
