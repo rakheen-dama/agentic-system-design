@@ -62,7 +62,7 @@ one means.
 | 5. **Who may see what, when a model writes the SQL** | One `SELECT` switches the region | A login per access level, one read-only statement at a time, and a clock outside the session | `access switch attack` | `V3__access_and_gate.sql`, `Gate` | Put the limit where the SQL can't reach it: in the login, not in the session |
 | 6. **Is it any good?** | 13 to 15 wrong numbers of 36 that look like the right ones | Wrong numbers are counted apart from questions and noes, and once more for somebody who clicks without reading | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
 
-Each episode stands alone after `up`.
+Each stands alone after `up`.
 
 ## Run it
 
@@ -72,7 +72,7 @@ You need macOS or Linux, Docker, a JDK (17 or newer; Gradle fetches Java 25), `j
 brew install ollama jq
 ```
 
-Start Ollama in its own terminal, unless its app is running:
+Start Ollama in its own terminal, unless it's running:
 
 ```bash
 ollama serve
@@ -245,7 +245,7 @@ counted orders paid at the counter: wrong, and marked.
 | Clean, all ten, 4B | 16 | 4 | 4 | 7 | **17** |
 | Clean, all ten, Haiku | 13 | 10 | 24 | 1 | **0** |
 
-Definitions aren't what the 4B lacks. It takes the Coast for a cinema, gets dates wrong, and answers vague questions.
+Definitions aren't what the 4B lacks. It takes the Coast for a cinema, misreads dates, answers vague questions.
 
 ### With Claude Haiku 5.5 writing the queries
 
@@ -259,7 +259,7 @@ name something that the tables lack, such as when an order was paid. And clickin
 ### The demo, and earlier tests
 
 The whole demo took 106 model calls and $0.0043. We knew the 36 questions of its `exam` step when we wrote prompts and sentences, so they flatter the desk. Two runs: 15 and 13 wrong numbers from SQL over clean tables; from the desk
-5 and 4, all marked, or 10 official ones for somebody who clicks unread. 6 of its 23 right answers needed a click.
+5 and 4, all marked, or 10 official ones if clicked unread. 6 of its 23 right answers needed a click.
 
 Earlier, eight wordings of "online takings" as one-off queries: 3 right without the plan check, 8 with it.
 
