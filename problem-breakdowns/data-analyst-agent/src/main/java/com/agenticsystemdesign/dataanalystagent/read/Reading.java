@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * What a question asks for: every word explained, or clicked away by a person. Only {@link QuestionReader} makes one, so
- * whoever holds a reading knows that no word was dropped in silence.
+ * What a question asks for: every word explained, or clicked away by a person. Only {@link QuestionReader} makes one,
+ * so whoever holds a reading knows that no word was dropped in silence.
  */
 public final class Reading {
 

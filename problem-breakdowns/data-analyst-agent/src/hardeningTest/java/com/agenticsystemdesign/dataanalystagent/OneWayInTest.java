@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 
-/** What "official" rests on. A private or package-private door doesn't say who uses it, so this reads the class files. */
+/** What "official" rests on. Access modifiers alone don't say who uses a door, so this reads the class files. */
 class OneWayInTest {
 
     private static final String CONSTRUCTOR = "<init>";

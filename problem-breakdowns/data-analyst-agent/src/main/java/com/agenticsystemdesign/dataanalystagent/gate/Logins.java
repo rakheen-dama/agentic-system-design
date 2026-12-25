@@ -8,7 +8,7 @@ import java.sql.SQLException;
 import java.util.Locale;
 import org.springframework.stereotype.Component;
 
-/** Opens connections as the database's logins. No pool: what a question changes in its session ends with the session. */
+/** Opens connections as the database's logins. No pool: what a question changes in its session ends with it. */
 @Component
 public class Logins {
 

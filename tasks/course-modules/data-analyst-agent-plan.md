@@ -1091,3 +1091,22 @@ sign-in, streaming, a cache of results, thinking for SQL (measured, too slow), a
 
 **Second look** (6c44aa6): the activity counters and the planner's statistics gave a hidden cinema's orders away; both are closed (section 5), and what can still be worked out is stated beside the guarantee. `Query` and its two kinds share a package, factories are package-private, two signatures were added; three words that hid a condition
 now ask; error texts are cut. Three hung planning calls still block one-off questions for all regions: a stated limit. The line stop moved to 5,080.
+
+## 23. Deviations while building
+
+**WP0.** The migrations are as printed. The contracts of section 12 are as printed, with these additions, because A and B both need them or because the types need a source:
+
+| Added or decided | Why |
+|---|---|
+| `desk.Calendar(today, data)` with `lastWeekend()`, `lastWeek()` and `lastMonth()`; `desk.Films(titles)`. Both are beans, read once at the start as `desk_all` | A reads dates and film names with them, B writes them into the prompts. No contract carried them, and two versions of "last weekend" could differ |
+| `gate.Logins.open(Login)` is written, with `BUSY` and `AWAY`; B owns it from here | `People.sight(Person)` reads the cinemas under the person's own login, and the tests log in the same way |
+| `CatalogueFile` implements `Catalogue` and reads `words.yaml` too; no `HarmlessWords` | One loader for two files. An unknown key, part or figure name stops the start |
+| What a version fixes: `says`, unit, and the parts with their table and column | A changed part changes every figure that uses it. Owner and words may change without a new version |
+| A cell of a `Table` is a number, a boolean, null or text. Everything else, dates included, becomes text of one line | An array or a JSON value could carry a line break too. Dates read as `2026-04-11` |
+| `GateException` cuts its message itself; a `Period` that ends before it starts is refused | Nobody can forget the cut. A reversed period would add up to £0.00 |
+| H1 says "no caller but this one", so it holds while A and B are still stubs | It reads the class files, method references included |
+| Compose hides its Postgres from Spring Boot's service connections (a label) | Boot would have connected the app as the superuser |
+
+**For A.** The rule that was counted in section 6 also drops a trailing `'s` before it looks a word up ("it's", "what's", "Saturday's"); section 6 doesn't say so.
+
+Besides H1 and H6 there are four small hardening tests for what WP0 wrote: `CatalogueFileTest`, `FigureVersionsTest`, `TableTest`, `CalendarTest`.

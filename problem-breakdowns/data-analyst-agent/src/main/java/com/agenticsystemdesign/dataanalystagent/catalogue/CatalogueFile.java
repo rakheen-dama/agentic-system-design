@@ -21,7 +21,8 @@ public final class CatalogueFile implements Catalogue {
             .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
-    private record Entries(Map<String, PartEntry> parts, List<FigureEntry> figures, Map<String, List<String>> unclear) { }
+    private record Entries(Map<String, PartEntry> parts, List<FigureEntry> figures,
+                           Map<String, List<String>> unclear) { }
 
     private record PartEntry(String table, String value, String days) { }
 

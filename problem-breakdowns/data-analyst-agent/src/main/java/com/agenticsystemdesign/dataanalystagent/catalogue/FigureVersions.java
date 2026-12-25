@@ -11,7 +11,8 @@ import tools.jackson.databind.json.JsonMapper;
 public final class FigureVersions {
 
     /** What makes a number mean what it means. Its owner and its words may change without a new version. */
-    private record Definition(String says, Figure.Unit unit, List<Part> add, List<Part> subtract, Optional<Part> per) { }
+    private record Definition(String says, Figure.Unit unit, List<Part> add, List<Part> subtract,
+                              Optional<Part> per) { }
 
     private final JdbcClient records;
     private final JsonMapper json;
