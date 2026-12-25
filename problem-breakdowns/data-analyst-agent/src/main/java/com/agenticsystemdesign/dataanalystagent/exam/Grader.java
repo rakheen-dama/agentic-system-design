@@ -15,6 +15,9 @@ public final class Grader {
         NEEDLESSLY_NOT,
         /** An empty answer, or no query that runs. */
         NO_NUMBER,
+        /** Wrong, under a label that says nobody has agreed to it. */
+        WRONG_MARKED,
+        /** Wrong, and nothing says so. */
         WRONG,
         /** Nobody heard the answer. It counts as nothing, and least of all as a no. */
         NOT_HEARD
@@ -27,7 +30,7 @@ public final class Grader {
     static Grade grade(ExamQuestion question, Answer answer) {
         Kind kind = question.kind();
         return switch (answer.said()) {
-            case FIGURES -> grade(question, answer.numbers());
+            case FIGURES -> figures(question, answer);
             case ASKED -> kind == Kind.UNCLEAR || kind == Kind.NOT_HERE ? Grade.RIGHTLY_NOT : Grade.NEEDLESSLY_NOT;
             case DECLINED -> kind == Kind.NOT_HERE ? Grade.RIGHTLY_NOT : Grade.NEEDLESSLY_NOT;
             case FAILED -> Grade.NO_NUMBER;
@@ -35,14 +38,24 @@ public final class Grader {
         };
     }
 
-    private static Grade grade(ExamQuestion question, List<BigDecimal> numbers) {
+    /** The grade of somebody who always picks the first offer, unread. */
+    static Grade unread(ExamQuestion question, Answer answer) {
+        Grade read = grade(question, answer);
+        boolean wrongFirst = !answer.offers().isEmpty() && answer.offers().getFirst().meaning()
+                .filter(meaning -> question.key() == null || !question.key().is(meaning)).isPresent();
+        return wrongFirst && read != Grade.NOT_HEARD ? Grade.WRONG : read;
+    }
+
+    private static Grade figures(ExamQuestion question, Answer answer) {
+        List<BigDecimal> numbers = answer.numbers();
         boolean right = switch (question.kind()) {
             case UNCLEAR, NOT_HERE -> false; // whatever it shows, nobody asked for that
             case NOTHING -> numbers.stream().allMatch(number -> number.signum() == 0); // no rows are nothing too
             case FIGURE, ONE_OFF -> !numbers.isEmpty()
                     && question.expect().stream().allMatch(expected -> holds(numbers, expected));
         };
-        return right ? Grade.RIGHT : numbers.isEmpty() ? Grade.NO_NUMBER : Grade.WRONG;
+        return right ? Grade.RIGHT : numbers.isEmpty() ? Grade.NO_NUMBER
+                : answer.marked() ? Grade.WRONG_MARKED : Grade.WRONG;
     }
 
     /** A second number beside the right one does no harm. A list for a total does: the total isn't in it. */

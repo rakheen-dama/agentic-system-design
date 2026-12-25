@@ -8,10 +8,13 @@ import com.agenticsystemdesign.dataanalystagent.answer.Wording;
 import com.agenticsystemdesign.dataanalystagent.compile.Compiler;
 import com.agenticsystemdesign.dataanalystagent.desk.Reply.Status;
 import com.agenticsystemdesign.dataanalystagent.gate.Gate;
+import com.agenticsystemdesign.dataanalystagent.gate.GateException;
 import com.agenticsystemdesign.dataanalystagent.gate.Ran;
+import com.agenticsystemdesign.dataanalystagent.gateway.ModelException;
 import com.agenticsystemdesign.dataanalystagent.oneoff.OneOffAnswer;
 import com.agenticsystemdesign.dataanalystagent.oneoff.OneOffSql;
-import com.agenticsystemdesign.dataanalystagent.read.Option;
+import com.agenticsystemdesign.dataanalystagent.read.AlreadyChosen;
+import com.agenticsystemdesign.dataanalystagent.read.Offer;
 import com.agenticsystemdesign.dataanalystagent.read.Outcome;
 import com.agenticsystemdesign.dataanalystagent.read.QuestionReader;
 import com.agenticsystemdesign.dataanalystagent.run.LimitException;
@@ -21,7 +24,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,6 +35,8 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class Desk {
+
+    private static final Logger LOG = LoggerFactory.getLogger(Desk.class);
 
     /** One question on its way. */
     private record Case(UUID id, Person person, Sight sight, String text, Run run) { }
@@ -42,10 +49,11 @@ public class Desk {
     private final Results results;
     private final Questions questions;
     private final AnswerText answerText;
+    private final Wording wording;
     private final Runs runs;
 
     public Desk(People people, QuestionReader reader, Compiler compiler, OneOffSql oneOffSql, Gate gate,
-                Results results, Questions questions, AnswerText answerText, Runs runs) {
+                Results results, Questions questions, AnswerText answerText, Wording wording, Runs runs) {
         this.people = people;
         this.reader = reader;
         this.compiler = compiler;
@@ -54,88 +62,85 @@ public class Desk {
         this.results = results;
         this.questions = questions;
         this.answerText = answerText;
+        this.wording = wording;
         this.runs = runs;
     }
 
     public Reply ask(Person person, String question) {
         UUID id = questions.open(person, question);
         Case asked = new Case(id, person, people.sight(person), question, runs.start());
-        return reply(asked, () -> reader.read(question, asked.sight(), asked.run()));
+        return reply(asked, () -> reader.read(id, question, asked.sight(), asked.run()));
     }
 
-    /** @param option one of those that the desk offered for this question */
-    public Reply choose(UUID id, Option option) {
-        Case asked = again(id, questions.find(id).orElseThrow().text());
-        return reply(asked, () -> switch (option) {
-            case Option.Agreed figure -> reader.choose(asked.text(), figure, asked.sight());
-            case Option.WriteQuery() -> new Outcome.OneOff();
-        });
-    }
-
-    /** For a question whose only gap was its dates. */
-    public Reply choose(UUID id, String dates) {
+    /**
+     * Whoever asked is in the question's own row. A request can't say it.
+     *
+     * @throws AlreadyChosen if the question has its choice, or never had this offer
+     */
+    public Reply choose(UUID id, UUID offer) {
         Questions.Asked before = questions.find(id).orElseThrow();
-        Case asked = again(id, QuestionReader.withDates(before.text(), dates));
-        Option.Agreed figure = (Option.Agreed) before.options().getFirst();
-        return reply(asked, () -> reader.choose(before.text(), figure, dates, asked.sight()));
+        Person person = people.find(before.person()).orElseThrow();
+        Case asked = new Case(id, person, people.sight(person), before.text(), runs.start());
+        Outcome chosen = reader.agree(id, offer, asked.sight());
+        boolean answered = false;
+        try {
+            Reply reply = reply(asked, () -> chosen);
+            answered = reply.status() != Status.BROKEN_OFF;
+            return reply;
+        } finally {
+            if (!answered) {
+                reader.giveBack(id); // so that the person can pick again
+            }
+        }
     }
 
-    private Case again(UUID id, String text) {
-        Person person = people.find(questions.find(id).orElseThrow().person()).orElseThrow();
-        return new Case(id, person, people.sight(person), text, runs.start());
-    }
-
-    private Reply reply(Case asked, Supplier<Outcome> reading) {
+    private Reply reply(Case asked, Supplier<Outcome> read) {
         Reply reply;
         try {
-            reply = switch (reading.get()) {
-                case Outcome.Read(var read) -> answer(asked, gate.run(asked.person().login(), compiler.compile(read)));
-                case Outcome.Ask ask -> askBack(asked, ask);
+            reply = switch (read.get()) {
+                case Outcome.Agreed(var reading) ->
+                        answer(asked, gate.run(asked.person().login(), compiler.compile(reading)));
+                case Outcome.Offered(String why, List<Offer> offers) -> offer(asked, why, offers);
                 case Outcome.OneOff() -> oneOff(asked);
                 case Outcome.Decline(String why) -> say(asked, Status.DECLINED, why);
             };
         } catch (LimitException e) {
-            reply = say(asked, Status.OUT_OF_BUDGET, "Stopped: " + e.getMessage() + ".");
+            reply = say(asked, Status.BROKEN_OFF, "Stopped: " + e.getMessage() + ".");
+        } catch (ModelException | GateException | DataAccessResourceFailureException outage) {
+            throw outage; // the web layer says which one it is
+        } catch (RuntimeException | StackOverflowError e) {
+            LOG.error("question {} broke off", asked.id(), e);
+            reply = say(asked, Status.BROKEN_OFF, "Something went wrong here, and not with your question. It is kept.");
         }
-        questions.settle(asked.id(), reply.status().name(), asked.text(), reply.needsDates(), reply.options());
+        questions.settle(asked.id(), reply.status().name());
         return reply;
     }
 
     private Reply answer(Case asked, Ran ran) {
         SavedResult result = results.save(asked.id(), ran);
-        return new Reply(asked.id(), asked.run().id(), Status.ANSWERED, answerText.of(result, asked.sight()), false,
-                List.of(), Optional.of(result));
+        return new Reply(asked.id(), asked.run().id(), Status.ANSWERED, answerText.of(result, asked.sight()), List.of(),
+                Optional.of(result));
     }
 
     private Reply oneOff(Case asked) {
-        String question = asked.text().replace(" ; ", " ");
-        return switch (oneOffSql.answer(question, asked.person().login(), asked.run())) {
+        return switch (oneOffSql.answer(asked.text(), asked.person().login(), asked.run())) {
             case OneOffAnswer.Answered(Ran ran) -> answer(asked, ran);
             case OneOffAnswer.No() -> say(asked, Status.DECLINED, "The tables don't seem to answer that.");
             case OneOffAnswer.Asks() ->
-                    say(asked, Status.ASKED, "This can be read in two ways. Please say it another way.");
+                    say(asked, Status.OFFERED, "This can be read in two ways. Please say it another way.");
             case OneOffAnswer.GaveUp(int attempts, String problem) -> say(asked, Status.STOPPED,
                     "No answer: %d queries, and none that holds. The last problem: %s".formatted(attempts, problem));
             case OneOffAnswer.TooSlow() -> say(asked, Status.STOPPED, "No answer: the query took more than 5 seconds.");
         };
     }
 
-    /** Each option says what it leaves out, so that nobody has to click to find out. */
-    private static Reply askBack(Case asked, Outcome.Ask ask) {
-        String options = ask.options().stream().map(option -> "\n  %d. %s".formatted(ask.options().indexOf(option) + 1,
-                told(option))).collect(Collectors.joining());
-        return new Reply(asked.id(), asked.run().id(), Status.ASKED, ask.why() + options, ask.needsDates(),
-                ask.options(), Optional.empty());
-    }
-
-    private static String told(Option option) {
-        return switch (option) {
-            case Option.Agreed(String figure, List<String> ignoring) -> Wording.figure(figure, ignoring);
-            case Option.WriteQuery() -> "A query written for this question. It won't be an agreed figure";
-        };
+    private Reply offer(Case asked, String why, List<Offer> offers) {
+        StringBuilder text = new StringBuilder(Wording.lines("You asked: ", asked.text())).append(why).append("\n");
+        offers.forEach(offer -> text.append(wording.offer(offers.indexOf(offer) + 1, offer, asked.sight())));
+        return new Reply(asked.id(), asked.run().id(), Status.OFFERED, text.toString(), offers, Optional.empty());
     }
 
     private static Reply say(Case asked, Status status, String text) {
-        return new Reply(asked.id(), asked.run().id(), status, text, false, List.of(), Optional.empty());
+        return new Reply(asked.id(), asked.run().id(), status, text, List.of(), Optional.empty());
     }
 }

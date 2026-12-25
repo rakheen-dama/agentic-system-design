@@ -41,7 +41,7 @@ class CompilerTest {
     }
 
     private static String sql(String figure, String question) {
-        return new Compiler().compile(Readers.chosen(Readers.reader(new ScriptedModel(), List.of("Dover's End")),
+        return new Compiler().compile(Readers.agreed(Readers.reader(new ScriptedModel(), List.of("Dover's End")),
                 figure, question, new Sight(CINEMAS, CINEMAS))).sql();
     }
 }

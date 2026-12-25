@@ -6,6 +6,7 @@ import com.agenticsystemdesign.dataanalystagent.answer.AnswerText.Line;
 import com.agenticsystemdesign.dataanalystagent.compile.Compiler;
 import com.agenticsystemdesign.dataanalystagent.compile.OneOffQuery;
 import com.agenticsystemdesign.dataanalystagent.compile.Query;
+import com.agenticsystemdesign.dataanalystagent.desk.Calendar;
 import com.agenticsystemdesign.dataanalystagent.desk.Closure;
 import com.agenticsystemdesign.dataanalystagent.desk.Closures;
 import com.agenticsystemdesign.dataanalystagent.desk.Login;
@@ -13,8 +14,6 @@ import com.agenticsystemdesign.dataanalystagent.desk.Sight;
 import com.agenticsystemdesign.dataanalystagent.gate.Column;
 import com.agenticsystemdesign.dataanalystagent.gate.Table;
 import com.agenticsystemdesign.dataanalystagent.gateway.ScriptedModel;
-import com.agenticsystemdesign.dataanalystagent.read.Option;
-import com.agenticsystemdesign.dataanalystagent.read.Outcome;
 import com.agenticsystemdesign.dataanalystagent.read.Period;
 import com.agenticsystemdesign.dataanalystagent.read.Reading;
 import com.agenticsystemdesign.dataanalystagent.support.Readers;
@@ -32,7 +31,8 @@ import org.junit.jupiter.api.Test;
 class AnswerTextTest {
 
     private final AnswerText answerText = new AnswerText(new Closures(List.of(new Closure("Lantern Quay",
-            new Period(LocalDate.of(2026, 3, 9), LocalDate.of(2026, 3, 29)), "flood repairs"))));
+            new Period(LocalDate.of(2026, 3, 9), LocalDate.of(2026, 3, 29)), "flood repairs"))), new Wording(
+            new Calendar(LocalDate.of(2026, 4, 14), new Period(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 4, 13)))));
 
     @Test
     void aLineSaysWhatItLacksAndOnlyFullOnesAreRanked() {
@@ -59,6 +59,22 @@ class AnswerTextTest {
                 .doesNotContain("Lowest", "ranked");
     }
 
+    /** "Lowest: Ferry Road, £0.00" isn't true when two others had nothing either. */
+    @Test
+    void ofEqualLinesNoneIsTheLowest() {
+        assertThat(ranked("0.00", "5.00", "0.00")).contains("Highest: Tidewell, £5.00.").doesNotContain("Lowest");
+        assertThat(ranked("5.00", "0.00", "5.00")).contains("Lowest: Tidewell, £0.00.").doesNotContain("Highest");
+        assertThat(ranked("5.00", "5.00", "5.00")).doesNotContain("Highest", "Lowest", "ranked");
+    }
+
+    private String ranked(String lanternQuay, String tidewell, String gullPoint) {
+        Table table = table(List.of(List.of("Lantern Quay", new BigDecimal(lanternQuay)),
+                List.of("Tidewell", new BigDecimal(tidewell)), List.of("Gull Point", new BigDecimal(gullPoint)),
+                Arrays.asList(null, BigDecimal.TEN)));
+        return answerText.of(result(new Compiler().compile(reading("refunds", "by cinema last week", Readers.ALL)), table),
+                Readers.ALL);
+    }
+
     @Test
     void anAverageOfNothingIsNoNumber() {
         Reading reading = reading("average_ticket_price", "at Lantern Quay on 15 March", Readers.ALL);
@@ -74,7 +90,7 @@ class AnswerTextTest {
         Table table = new Table(List.of(new Column(forged, "text")), List.of(List.of(forged)), false);
         String text = answerText.of(result(new OneOffQuery("SELECT '" + forged + "'"), table), Readers.COAST);
 
-        assertThat(text).startsWith("NOT AN AGREED FIGURE, for the 4 cinemas you can see: Gull Point, ")
+        assertThat(text).startsWith("NOT AN AGREED FIGURE, asked with access to the 4 cinemas you can see: Gull Point, ")
                 .doesNotContain("\u001b", "\u2028");
         assertThat(text.lines().skip(1))
                 .allMatch(line -> line.startsWith("SQL        ") || line.startsWith(" ".repeat(11)));
@@ -100,12 +116,12 @@ class AnswerTextTest {
         assertThat(official("takings", "by day at Coast in March", "2026-03-01", "2026-03-02"))
                 .startsWith("OFFICIAL   Takings by day, the 4 Coast cinemas, 1 to 31 March 2026\n");
         assertThat(official("takings", "by month in April", "2026-04")).as("the days with data, not the month")
-                .startsWith("OFFICIAL   Takings by month, all 8 cinemas, 1 to 13 April 2026\n");
+                .startsWith("OFFICIAL   Takings by month, all 8 cinemas, 1 to 13 April 2026 (the data ends there)\n");
     }
 
     /** The gaps of each line, the total's last. */
     private List<String> gaps(String figure, String question, String... keys) {
-        return answerText.lines(reading(figure, question, Readers.ALL), table(rows(keys))).stream().map(Line::gaps)
+        return answerText.lines(reading(figure, question, Readers.ALL).meaning(), table(rows(keys))).stream().map(Line::gaps)
                 .toList();
     }
 
@@ -115,9 +131,7 @@ class AnswerTextTest {
     }
 
     private static Reading reading(String figure, String question, Sight sight) {
-        Outcome outcome = Readers.reader(new ScriptedModel(), Readers.FILMS)
-                .choose(question, new Option.Agreed(figure, List.of()), sight);
-        return ((Outcome.Read) outcome).reading();
+        return Readers.agreed(Readers.reader(new ScriptedModel(), Readers.FILMS), figure, question, sight);
     }
 
     /** 1, 2, 3 ... for the keys, and then a total. */

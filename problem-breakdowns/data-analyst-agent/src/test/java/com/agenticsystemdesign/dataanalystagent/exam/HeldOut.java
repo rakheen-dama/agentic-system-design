@@ -1,10 +1,10 @@
 package com.agenticsystemdesign.dataanalystagent.exam;
 
-import com.agenticsystemdesign.dataanalystagent.catalogue.CatalogueFile;
+import com.agenticsystemdesign.dataanalystagent.catalogue.Catalogue;
 import com.agenticsystemdesign.dataanalystagent.catalogue.Figure;
+import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Key;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Kind;
 import com.agenticsystemdesign.dataanalystagent.read.Period;
-import com.agenticsystemdesign.dataanalystagent.read.Reading;
 import com.agenticsystemdesign.dataanalystagent.read.Split;
 import com.agenticsystemdesign.dataanalystagent.support.ByHand;
 import com.agenticsystemdesign.dataanalystagent.support.Readers;
@@ -23,7 +23,8 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
- * {@code held-out.yaml}: questions from somebody who has seen neither the prompts nor the word lists. The set can be
+ * {@code held-out.yaml}: questions from somebody who has seen neither the prompts nor the agreed sentences.
+ * {@code fool.yaml}: questions from somebody who has read the sentences, and tries to get a wrong figure. Each set can be
  * used once, so its keys are checked before a model sees any of it.
  */
 record HeldOut(List<Item> questions) {
@@ -31,7 +32,7 @@ record HeldOut(List<Item> questions) {
     private static final Period DATA = new Period(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 4, 13));
 
     /**
-     * @param figure what a FIGURE question asks for, with place, film, split and both days
+     * @param figure what a FIGURE or NOTHING question asks for, with place, film, split and both days
      * @param place  a cinema, a region, or null for all cinemas
      * @param film   a title, or null
      * @param sql    for a ONE_OFF question: a query over the tills' tables that gives every number of a right answer
@@ -40,16 +41,14 @@ record HeldOut(List<Item> questions) {
     record Item(String id, Kind kind, String question, String figure, String place, String film, Split split,
                 LocalDate from, LocalDate to, String sql, String note) {
 
-        boolean isReadAs(Reading reading) {
-            return reading.figure().name().equals(figure) && reading.place().named().equals(Optional.ofNullable(place))
-                    && reading.film().equals(Optional.ofNullable(film)) && reading.split() == split
-                    && reading.period().equals(new Period(from, to));
+        Key key() {
+            return figure == null ? null : new Key(figure, place, film, split, from, to);
         }
     }
 
-    /** Empty until somebody has written the file. */
-    static Optional<HeldOut> read() throws IOException {
-        try (InputStream in = HeldOut.class.getResourceAsStream("/held-out.yaml")) {
+    /** @param file "/held-out.yaml" or "/fool.yaml". Empty until somebody has written it */
+    static Optional<HeldOut> read(String file) throws IOException {
+        try (InputStream in = HeldOut.class.getResourceAsStream(file)) {
             return in == null ? Optional.empty() : Optional.of(new HeldOut(List.of(YAMLMapper.builder()
                     .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build().readValue(in, Item[].class))));
         }
@@ -64,7 +63,7 @@ record HeldOut(List<Item> questions) {
             if (!seen.add(String.valueOf(item.id())) | !seen.add(String.valueOf(item.question()).toLowerCase())) {
                 mistakes.add(item.id() + ": this id or question is used twice, or was tuned on");
             }
-            if (item.kind() == Kind.FIGURE) {
+            if (item.kind() == Kind.FIGURE || item.kind() == Kind.NOTHING) {
                 mistake(item).ifPresent(mistake -> mistakes.add(item.id() + ": " + mistake));
             }
             if ((item.kind() == Kind.ONE_OFF) != (item.sql() != null)) {
@@ -75,7 +74,7 @@ record HeldOut(List<Item> questions) {
     }
 
     private static Optional<String> mistake(Item item) {
-        Optional<Figure> figure = new CatalogueFile().figures().stream()
+        Optional<Figure> figure = new Catalogue().figures().stream()
                 .filter(known -> known.name().equals(item.figure())).findFirst();
         if (figure.isEmpty()) {
             return Optional.of("no figure " + item.figure());
@@ -103,7 +102,7 @@ record HeldOut(List<Item> questions) {
                             item.place(), item.film(), item.split(), new Period(item.from(), item.to()))).values()));
                     case ONE_OFF -> found(item, numbers(tills, item.sql()));
                     case UNCLEAR, NOT_HERE, NOTHING -> List.of();
-                })).toList();
+                }, item.key())).toList();
     }
 
     private static List<BigDecimal> found(Item item, List<BigDecimal> numbers) {

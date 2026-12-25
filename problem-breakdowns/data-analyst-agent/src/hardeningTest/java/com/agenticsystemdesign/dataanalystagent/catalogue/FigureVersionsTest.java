@@ -5,9 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import com.agenticsystemdesign.dataanalystagent.support.WithDatabase;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,7 +20,7 @@ class FigureVersionsTest extends WithDatabase {
 
     @Test
     void aVersionKeepsItsDefinitionForGood() {
-        assertThat(records.sql("SELECT count(*) FROM desk.figures WHERE name <> 'test'").query(Integer.class).single())
+        assertThat(records.sql("SELECT count(*) FROM desk.figures WHERE name <> 'test' AND version = 1").query(Integer.class).single())
                 .isEqualTo(10);
         versions.keep(figure(1, "Finance", PRICE));
         versions.keep(figure(1, "Catering", PRICE)); // another owner, the same number
@@ -32,10 +30,16 @@ class FigureVersionsTest extends WithDatabase {
                 .withMessage("test v1 has another definition than before: give it a new version");
         versions.keep(figure(2, "Finance", changed));
         versions.keep(figure(1, "Finance", PRICE));
+        for (Figure other : List.of(new Figure("test", 1, "Finance", "a test", "a test", Figure.Unit.POUNDS, List.of(PRICE),
+                List.of(), Optional.of(PRICE), false, List.of()), new Figure("test", 1, "Finance", "a test", "a test",
+                Figure.Unit.POUNDS, List.of(PRICE), List.of(PRICE), Optional.empty(), false, List.of()))) {
+            assertThatIllegalStateException().as("divided by something, or less something")
+                    .isThrownBy(() -> versions.keep(other));
+        }
     }
 
     private static Figure figure(int version, String owner, Part part) {
-        return new Figure("test", version, owner, "a test", Figure.Unit.POUNDS, List.of(part), List.of(),
-                Optional.empty(), false, List.of(), Set.of(), Set.of(), Map.of());
+        return new Figure("test", version, owner, "a test", "a test", Figure.Unit.POUNDS, List.of(part),
+                List.of(), Optional.empty(), false, List.of());
     }
 }

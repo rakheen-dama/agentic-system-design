@@ -79,7 +79,7 @@ class AnthropicModelTest {
 
         assertThat(reply.content()).isEqualTo("SELECT 1");
         assertThat(reply.usage()).as("uncached, cache reads and cache writes together")
-                .isEqualTo(new Usage(925, 70, 900, 0));
+                .isEqualTo(new Usage(925, 70, 900));
         assertThat(reply.finishReason()).isEqualTo(FinishReason.STOP);
 
         answer = REPLY.formatted("max_tokens");
@@ -158,14 +158,8 @@ class AnthropicModelTest {
 
     @Test
     void whatItCannotSendIsRefusedInsteadOfDropped() {
-        List<Message> hi = List.of(Message.user("Hi"));
-        JsonNode schema = JSON.readTree("{\"type\": \"object\"}");
-        for (ModelRequest request : List.of(
-                new ModelRequest("test", hi, List.of(new ToolDefinition("a", "A.", schema)), 50, false, null, null),
-                new ModelRequest("test", hi, List.of(), 50, false, schema, null),
-                new ModelRequest("test", hi, List.of(), 50, true, null, null))) {
-            assertThatIllegalArgumentException().isThrownBy(() -> model.complete(request));
-        }
+        assertThatIllegalArgumentException().isThrownBy(() -> model.complete(new ModelRequest("test",
+                List.of(Message.user("Hi")), 50, JSON.readTree("{\"type\": \"object\"}"), null)));
         assertThat(calls).hasValue(0);
     }
 
@@ -181,6 +175,6 @@ class AnthropicModelTest {
 
     private static ModelRequest request() {
         return new ModelRequest("test", List.of(Message.system("Write SQL."), Message.user("Takings?"),
-                Message.assistant("SELECT x"), Message.user("PostgreSQL refused it.")), List.of(), 500, false, null, 0.0);
+                Message.assistant("SELECT x"), Message.user("PostgreSQL refused it.")), 500, null, 0.0);
     }
 }

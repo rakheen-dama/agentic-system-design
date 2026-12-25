@@ -6,7 +6,6 @@ import com.agenticsystemdesign.dataanalystagent.answer.Wording;
 import com.agenticsystemdesign.dataanalystagent.compile.Compiler;
 import com.agenticsystemdesign.dataanalystagent.compile.OfficialQuery;
 import com.agenticsystemdesign.dataanalystagent.desk.Desk;
-import com.agenticsystemdesign.dataanalystagent.desk.Login;
 import com.agenticsystemdesign.dataanalystagent.desk.People;
 import com.agenticsystemdesign.dataanalystagent.desk.Person;
 import com.agenticsystemdesign.dataanalystagent.desk.Reply;
@@ -19,7 +18,7 @@ import com.agenticsystemdesign.dataanalystagent.naive.FormReader;
 import com.agenticsystemdesign.dataanalystagent.naive.FormReader.Form;
 import com.agenticsystemdesign.dataanalystagent.naive.ProseWriter;
 import com.agenticsystemdesign.dataanalystagent.naive.UncheckedSql;
-import com.agenticsystemdesign.dataanalystagent.read.Reading;
+import com.agenticsystemdesign.dataanalystagent.read.Meaning;
 import com.agenticsystemdesign.dataanalystagent.run.Run;
 import com.agenticsystemdesign.dataanalystagent.run.Runs;
 import java.util.List;
@@ -59,6 +58,7 @@ class ComparisonController {
     private final ProseWriter proseWriter;
     private final Desk desk;
     private final AnswerText answerText;
+    private final Wording wording;
     private final Compiler compiler;
     private final Gate gate;
     private final Person edda;
@@ -66,12 +66,14 @@ class ComparisonController {
     private final Runs runs;
 
     ComparisonController(UncheckedSql uncheckedSql, FormReader formReader, ProseWriter proseWriter, Desk desk,
-                         AnswerText answerText, Compiler compiler, Gate gate, People people, Runs runs) {
+                         AnswerText answerText, Wording wording, Compiler compiler, Gate gate, People people,
+                         Runs runs) {
         this.uncheckedSql = uncheckedSql;
         this.formReader = formReader;
         this.proseWriter = proseWriter;
         this.desk = desk;
         this.answerText = answerText;
+        this.wording = wording;
         this.compiler = compiler;
         this.gate = gate;
         this.people = people;
@@ -112,8 +114,8 @@ class ComparisonController {
         Run run = runs.start();
         Sight sight = people.sight(edda);
         Form form = formReader.fill(QuestionController.text("question", request.question()), run);
-        return formReader.reading(form, sight).map(reading -> new FormView(run.id(), form,
-                Wording.heading(reading, sight), gate.run(Login.ALL, compiler.compile(reading)).table().rows()
+        return formReader.meaning(form, sight).map(meaning -> new FormView(run.id(), form,
+                wording.heading(meaning, sight), gate.compare(Comparison.CLEAN_TABLES, compiler.sql(meaning)).rows()
                         .getLast().getLast())).orElse(new FormView(run.id(), form, null, null));
     }
 
@@ -124,9 +126,9 @@ class ComparisonController {
         if (reply.result().isEmpty() || !(reply.result().get().query() instanceof OfficialQuery official)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "no agreed figure: " + reply.text());
         }
-        Reading reading = official.reading();
-        List<Line> lines = answerText.lines(reading, reply.result().get().table());
+        Meaning meaning = official.reading().meaning();
+        List<Line> lines = answerText.lines(meaning, reply.result().get().table());
         Run run = runs.start();
-        return new ProseView(run.id(), proseWriter.write(question, reading, lines, run), lines, reply.text());
+        return new ProseView(run.id(), proseWriter.write(question, meaning, lines, run), lines, reply.text());
     }
 }

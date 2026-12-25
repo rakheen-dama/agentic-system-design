@@ -1,23 +1,19 @@
 package com.agenticsystemdesign.dataanalystagent.catalogue;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
- * A figure the company has agreed on: what it adds up, whose it is, and the words that ask for it.
+ * A figure the company has agreed on: what it adds up, whose it is, and the sentences that ask for it.
  *
- * @param per      the sum it is divided by, for an average
- * @param byFilm   whether it can be told for one film
- * @param called   its own phrases: one of them in a question names it, without a model
- * @param tells    a question for this figure holds at least one of these words
- * @param also     words that it explains, and that don't tell it from others
- * @param onlyWith words that count as its own only beside one of the others: "drinks" alone is half of the snacks
+ * @param says    what it means, in the words that the model reads
+ * @param meaning the same for a person, with what else there is to know
+ * @param per     the sum it is divided by, for an average
+ * @param byFilm  whether it can be told for one film
+ * @param asked   whole sentences: the owner has agreed that whoever says one of them wants this figure
  */
-public record Figure(String name, int version, String owner, String says, Unit unit, List<Part> add,
-                     List<Part> subtract, Optional<Part> per, boolean byFilm, List<String> called, Set<String> tells,
-                     Set<String> also, Map<String, Set<String>> onlyWith) {
+public record Figure(String name, int version, String owner, String says, String meaning, Unit unit, List<Part> add,
+                     List<Part> subtract, Optional<Part> per, boolean byFilm, List<String> asked) {
 
     public enum Unit { POUNDS, COUNT }
 }

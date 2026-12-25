@@ -107,6 +107,6 @@ class EveryFigureTest extends WithDatabase {
     }
 
     private Map<String, BigDecimal> compiled(JdbcClient clean, String figure, String question, Sight sight) {
-        return ByHand.figures(clean, compiler.compile(Readers.chosen(reader, figure, question, sight)).sql());
+        return ByHand.figures(clean, compiler.compile(Readers.agreed(reader, figure, question, sight)).sql());
     }
 }

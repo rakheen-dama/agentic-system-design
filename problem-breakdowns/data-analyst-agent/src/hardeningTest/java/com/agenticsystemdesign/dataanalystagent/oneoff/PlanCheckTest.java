@@ -95,6 +95,20 @@ class PlanCheckTest {
         assertThat(check(join.formatted("Inner", orders, tickets))).isPresent();
     }
 
+    /** A recursive query reads itself: following it back never ended, and took the question down with it. */
+    @Test
+    void aStepThatTheCheckCannotFollowIsRefusedInWords() {
+        String recursive = """
+                {"Node Type": "Aggregate", "Output": ["sum(o.takings)"], "Plans": [
+                  {"Node Type": "Recursive Union", "Subplan Name": "CTE d", "Parent Relationship": "InitPlan", "Plans": [
+                    {"Node Type": "Result"}, {"Node Type": "WorkTable Scan", "CTE Name": "d", "Alias": "d_1"}]},
+                  {"Node Type": "CTE Scan", "CTE Name": "d", "Alias": "d"}]}""";
+        assertThat(check(recursive)).hasValue("The query can't be checked: its plan has a step of the kind \"Recursive "
+                + "Union\". Write it in a simpler way, without WITH RECURSIVE. For a list of days there is generate_series.");
+        assertThat(check("{\"Node Type\": \"Gather\", \"Plans\": [{\"Node Type\": \"Seq Scan\"}]}")).isPresent();
+        assertThat(check("{}")).as("no plan at all").isPresent();
+    }
+
     private static Optional<String> check(String plan) {
         return CHECK.problem(JsonMapper.builder().build().readTree(plan));
     }

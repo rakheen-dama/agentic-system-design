@@ -108,7 +108,7 @@ record PlanNode(JsonNode json) {
         return json.path("Plans").valueStream().map(PlanNode::new);
     }
 
-    private String type() {
+    String type() {
         return text("Node Type");
     }
 

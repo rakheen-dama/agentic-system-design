@@ -76,6 +76,24 @@ class SeedTest extends WithDatabase {
         assertThat(targets).hasSizeGreaterThan(30).containsOnly("0");
     }
 
+    /**
+     * The tills number orders across all cinemas: between two of one's own, the missing numbers were the other region's
+     * orders. And a row's place on disk, which every query can read as {@code ctid}, showed the same gaps.
+     */
+    @Test
+    void neitherNumbersNorPlacesOfRowsHaveGapsWhereOtherCinemasAre() throws Exception {
+        for (String table : List.of("order_facts order_id", "ticket_facts ticket_id", "snack_facts snack_id")) {
+            String name = table.split(" ")[0];
+            String id = table.split(" ")[1];
+            assertThat(one(Login.COAST, "SELECT string_agg(DISTINCT gap::text, ',') FROM (SELECT %2$s - lag(%2$s) OVER "
+                    .formatted(name, id) + "(PARTITION BY cinema_id ORDER BY %2$s) AS gap FROM %1$s) x"
+                    .formatted(name, id), String.class)).as(table).isEqualTo("1");
+            assertThat(superuser().sql("SELECT count(*) FROM (SELECT cinema_id, lag(cinema_id) OVER (ORDER BY ctid) AS before "
+                    + "FROM mart.%s) x WHERE cinema_id <> before".formatted(name)).query(Integer.class).single())
+                    .as(name + ": eight cinemas, one block each").isEqualTo(7);
+        }
+    }
+
     @Test
     void allSixLoginsConnectAndEachSeesItsOwnCinemas() throws Exception {
         assertThat(desk.passwords()).hasSize(6);

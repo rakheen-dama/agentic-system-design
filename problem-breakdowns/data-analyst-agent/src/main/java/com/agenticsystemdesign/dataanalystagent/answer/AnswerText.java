@@ -5,6 +5,8 @@ import com.agenticsystemdesign.dataanalystagent.compile.OfficialQuery;
 import com.agenticsystemdesign.dataanalystagent.desk.Closures;
 import com.agenticsystemdesign.dataanalystagent.desk.Sight;
 import com.agenticsystemdesign.dataanalystagent.gate.Table;
+import com.agenticsystemdesign.dataanalystagent.read.Agreement;
+import com.agenticsystemdesign.dataanalystagent.read.Meaning;
 import com.agenticsystemdesign.dataanalystagent.read.Reading;
 import com.agenticsystemdesign.dataanalystagent.read.Split;
 import java.math.BigDecimal;
@@ -24,9 +26,11 @@ public class AnswerText {
     public record Line(String label, String gaps, String amount, Object value) { }
 
     private final Closures closures;
+    private final Wording wording;
 
-    public AnswerText(Closures closures) {
+    public AnswerText(Closures closures, Wording wording) {
         this.closures = closures;
+        this.wording = wording;
     }
 
     public String of(SavedResult result, Sight sight) {
@@ -35,9 +39,10 @@ public class AnswerText {
     }
 
     private String official(SavedResult result, Reading reading, Sight sight) {
-        Figure figure = reading.figure();
-        StringBuilder text = new StringBuilder(item(result.label(), Wording.heading(reading, sight)));
-        List<Line> lines = lines(reading, result.table());
+        Meaning meaning = reading.meaning();
+        Figure figure = meaning.figure();
+        StringBuilder text = new StringBuilder(item("OFFICIAL", wording.heading(meaning, sight)));
+        List<Line> lines = lines(meaning, result.table());
         if (lines.size() == 1) {
             text.append("             " + lines.getFirst().amount() + "\n");
         }
@@ -45,56 +50,72 @@ public class AnswerText {
             String gaps = line.gaps().isEmpty() ? "" : "(" + line.gaps() + ")";
             text.append("             %-22s%-50s%14s%n".formatted(line.label(), gaps, line.amount()));
         }
-        text.append(ranking(reading, lines));
-        text.append(item("Means", "%s (%s v%d, %s)".formatted(figure.says(), figure.name(), figure.version(),
+        text.append(ranking(meaning, lines)).append(agreed(reading.agreement(), figure.owner()));
+        text.append(item("Means", "%s (%s v%d, %s)".formatted(figure.meaning(), figure.name(), figure.version(),
                 figure.owner())));
-        notes(reading).forEach(note -> text.append(item("Note", note)));
+        notes(meaning).forEach(note -> text.append(item("Note", note)));
         return text.append(item("Data", "up to " + Wording.day(result.dataThrough()) + "."))
                 .toString();
     }
 
+    /** Two words for two people: an owner agreed to a sentence, whoever asked picked a meaning. */
+    private static String agreed(Agreement agreement, String owner) {
+        return switch (agreement) {
+            case Agreement.Owner(String sentence) ->
+                    item("Agreed", "by %s: \"%s\" asks for this figure".formatted(owner, sentence));
+            case Agreement.Asker asker -> item("Asked", '"' + asker.question() + '"') + item("Picked",
+                    "by " + asker.person() + (asker.leavesOut().isEmpty() ? "" : ", who saw that this leaves out "
+                            + Wording.quoted(asker.leavesOut(), " and ")));
+        };
+    }
+
     /** The last one is the total, which Postgres worked out. */
-    public List<Line> lines(Reading reading, Table table) {
-        Coverage coverage = new Coverage(reading, closures);
+    public List<Line> lines(Meaning meaning, Table table) {
+        Coverage coverage = new Coverage(meaning, closures);
         List<Line> lines = new ArrayList<>();
         for (List<Object> row : table.rows()) {
             String key = row.size() == 1 ? null : (String) row.getFirst();
-            String amount = Wording.amount(reading.figure().unit(), row.getLast());
+            String amount = Wording.amount(meaning.figure().unit(), row.getLast());
             lines.add(key == null ? new Line("All together", "", amount, row.getLast())
                     : new Line(coverage.label(key), coverage.gaps(key), amount, row.getLast()));
         }
         return lines;
     }
 
-    public List<String> notes(Reading reading) {
-        return closures.in(reading).stream().map(closure -> "%s was closed from %s: %s.".formatted(closure.cinema(),
+    public List<String> notes(Meaning meaning) {
+        return closures.in(meaning).stream().map(closure -> "%s was closed from %s: %s.".formatted(closure.cinema(),
                 Wording.days(closure.days()), closure.reason())).toList();
     }
 
-    /** Only lines that cover equal time are ranked. Averages never are. */
-    private String ranking(Reading reading, List<Line> all) {
+    /** Only lines that cover equal time are ranked, averages never, and of equal lines none is the highest. */
+    private String ranking(Meaning meaning, List<Line> all) {
         List<Line> lines = all.subList(0, all.size() - 1); // without the total
-        if (lines.size() < 2 || reading.figure().per().isPresent()) {
+        if (lines.size() < 2 || meaning.figure().per().isPresent()) {
             return "";
         }
-        if (reading.split() == Split.FILM) {
+        if (meaning.split() == Split.FILM) {
             return item("", "Not ranked: the films didn't all open on the same day.");
         }
         long partial = lines.stream().filter(line -> !line.gaps().isEmpty()).count();
         if (partial > 0) {
             return item("", "Not ranked: %d of the %d lines %s cover a full %s.".formatted(partial, lines.size(),
-                    partial == 1 ? "doesn't" : "don't", new Coverage(reading, closures).unit()));
+                    partial == 1 ? "doesn't" : "don't", new Coverage(meaning, closures).unit()));
         }
         Comparator<Line> byAmount = Comparator.comparing(line -> new BigDecimal(line.value().toString()));
-        Line highest = lines.stream().max(byAmount).orElseThrow();
-        Line lowest = lines.stream().min(byAmount).orElseThrow();
-        return item("", "Highest: %s, %s. Lowest: %s, %s.".formatted(highest.label(), highest.amount(), lowest.label(),
-                lowest.amount()));
+        List<Line> sorted = lines.stream().sorted(byAmount).toList();
+        String ranks = only("Highest", sorted.getLast(), sorted.get(sorted.size() - 2))
+                + only("Lowest", sorted.getFirst(), sorted.get(1));
+        return ranks.isEmpty() ? "" : item("", ranks);
+    }
+
+    private static String only(String rank, Line line, Line next) {
+        return line.amount().equals(next.amount()) ? "" : "%s: %s, %s. ".formatted(rank, line.label(), line.amount());
     }
 
     private static String oneOff(SavedResult result, Sight sight) {
         Table table = result.table();
-        StringBuilder text = new StringBuilder(result.label() + ", for " + Wording.cinemas(sight) + "\n");
+        StringBuilder text = new StringBuilder(Wording.lines(result.label(),
+                ", asked with access to " + Wording.cinemas(sight)));
         text.append(row(table.columns().stream().map(column -> column.name()).toList()));
         table.rows().stream().limit(MOST_ROWS).forEach(cells -> text.append(row(cells)));
         if (table.rows().size() > MOST_ROWS) {
@@ -114,10 +135,7 @@ public class AnswerText {
         return text.length() <= longest ? text : text.substring(0, longest - 3) + "...";
     }
 
-    /** At most 100 columns, and only the label stands at the start of a line: no SQL can pretend to be one. */
     private static String item(String label, String text) {
-        String wrapped = text.replaceAll("[\\s\\p{Cc}\\p{Zl}\\p{Zp}]+", " ").strip()
-                .replaceAll("(.{1,89})(?: |$)|(.{89})", "           $1$2\n");
-        return label + wrapped.substring(Math.min(label.length(), 11));
+        return Wording.lines("%-11s".formatted(label), text);
     }
 }

@@ -32,8 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class OllamaModelTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final ModelRequest REQUEST = new ModelRequest("test", List.of(Message.user("Hi")), List.of(), 50,
-            false, null, null);
+    private static final ModelRequest REQUEST = new ModelRequest("test", List.of(Message.user("Hi")), 50, null, null);
 
     private final CountDownLatch called = new CountDownLatch(1);
     private volatile CountDownLatch mayAnswer = new CountDownLatch(0);
@@ -74,75 +73,42 @@ class OllamaModelTest {
     }
 
     @Test
-    void theRequestCarriesItsSchemaToolsAndLimits() {
+    void theRequestCarriesItsSchemaAndLimits() {
         JsonNode schema = JSON.readTree("{\"type\": \"object\"}");
-        ToolCall call = new ToolCall("call_1", "look_up", JSON.readTree("{\"ref\": \"A-1\"}"), "{\"ref\": \"A-1\"}");
 
         model.complete(new ModelRequest("test", List.of(Message.system("Be brief."), Message.user("A-1?"),
-                Message.assistant("", List.of(call)), Message.toolResult(call, "found")),
-                List.of(new ToolDefinition("look_up", "Looks a reference up.", schema)), 77, true, schema, 0.0));
+                Message.assistant("Found."), Message.user("And A-2?")), 77, schema, 0.0));
 
         assertThat(sent.path("model").asString()).isEqualTo("qwen3.5:4b");
         assertThat(sent.path("stream").asBoolean(true)).isFalse();
-        assertThat(sent.path("think").asBoolean()).isTrue();
+        assertThat(sent.path("think").asBoolean(true)).isFalse();
         assertThat(sent.path("format")).isEqualTo(schema);
         assertThat(sent.path("options")).isEqualTo(
                 JSON.readTree("{\"num_ctx\": 8192, \"num_predict\": 77, \"temperature\": 0.0}"));
-        assertThat(sent.path("tools")).isEqualTo(JSON.readTree("""
-                [{"type": "function", "function": {"name": "look_up", "description": "Looks a reference up.",
-                  "parameters": {"type": "object"}}}]"""));
         assertThat(sent.path("messages")).isEqualTo(JSON.readTree("""
-                [{"role": "system", "content": "Be brief."},
-                 {"role": "user", "content": "A-1?"},
-                 {"role": "assistant", "content": "", "tool_calls": [
-                   {"type": "function", "function": {"name": "look_up", "arguments": {"ref": "A-1"}}}]},
-                 {"role": "tool", "content": "found", "tool_name": "look_up"}]"""));
+                [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "A-1?"},
+                 {"role": "assistant", "content": "Found."}, {"role": "user", "content": "And A-2?"}]"""));
     }
 
     @Test
-    void theReplyCarriesItsUsageReasoningAndModelTime() {
+    void theReplyCarriesItsUsageAndCountsAreNeverNegative() {
         answer = """
-                {"message": {"content": "", "thinking": "Look it up.", "tool_calls": [
-                   {"function": {"name": "look_up", "arguments": {"ref": "A-1"}}},
-                   {"function": {"name": "look_up", "arguments": "{broken"}}]},
-                 "done_reason": "stop", "prompt_eval_count": 12, "prompt_eval_cached_count": 8, "eval_count": 30,
-                 "load_duration": 3000000, "prompt_eval_duration": 40000000, "eval_duration": 90000000}""";
+                {"message": {"content": "Hello"}, "done_reason": "stop", "prompt_eval_count": 12,
+                 "prompt_eval_cached_count": 8, "eval_count": 30}""";
         ModelResponse reply = model.complete(REQUEST);
+        assertThat(reply.usage()).isEqualTo(new Usage(12, 30, 8));
+        assertThat(reply.finishReason()).isEqualTo(FinishReason.STOP);
 
-        assertThat(reply.usage()).isEqualTo(new Usage(12, 30, 8, TokenEstimator.estimate("Look it up.")));
-        assertThat(reply.reasoning()).isEqualTo("Look it up.");
-        assertThat(reply.modelMs()).as("load + prefill + decode").isEqualTo(133);
-        assertThat(reply.finishReason()).isEqualTo(FinishReason.TOOL_CALLS);
-        assertThat(reply.toolCalls()).extracting(ToolCall::name).containsExactly("look_up", "look_up");
-        assertThat(reply.toolCalls().getFirst().arguments().path("ref").asString()).isEqualTo("A-1");
-        assertThat(reply.toolCalls().getLast().arguments()).isNull();
-        assertThat(reply.toolCalls().getLast().rawArguments()).isEqualTo("{broken");
-
-        answer = "{\"message\": {\"content\": \"Hel\"}, \"done_reason\": \"length\"}";
+        answer = """
+                {"message": {"content": "Hel"}, "done_reason": "length", "prompt_eval_count": -50, "eval_count": -7,
+                 "prompt_eval_cached_count": -3}""";
         ModelResponse cutOff = model.complete(REQUEST);
         assertThat(cutOff.finishReason()).isEqualTo(FinishReason.LENGTH);
-        assertThat(cutOff.modelMs()).as("no durations reported").isEqualTo(-1);
-    }
-
-    /** A turn cut off at its limit isn't a turn, also when tool calls came before the cut. Counts can't be negative. */
-    @Test
-    void aCutOffTurnRunsNoToolsAndCountsAreNeverNegative() {
-        answer = """
-                {"message": {"content": "", "tool_calls": [{"function": {"name": "look_up", "arguments": {}}}]},
-                 "done_reason": "length", "prompt_eval_count": -50, "eval_count": -7, "prompt_eval_cached_count": -3}""";
-        ModelResponse reply = model.complete(REQUEST);
-        assertThat(reply.finishReason()).isEqualTo(FinishReason.LENGTH);
-        assertThat(reply.usage()).isEqualTo(new Usage(0, 0, 0, 0));
+        assertThat(cutOff.usage()).isEqualTo(new Usage(0, 0, 0));
     }
 
     @Test
-    void aGarbledToolCallIsTheModelsMistakeAndNotAnOutage() {
-        assertThat(failure(500, "{\"error\": \"XML syntax error on line 3: element <function> closed by </p>\"}"))
-                .isEqualTo(Kind.MALFORMED_TOOL_CALL);
-        assertThat(failure(500, "{\"error\": \"error parsing tool call: raw='{'\"}"))
-                .isEqualTo(Kind.MALFORMED_TOOL_CALL);
-        assertThat(failure(500, "{\"padding\": \"" + "x".repeat(1_000) + "\", \"error\": \"XML syntax error\"}"))
-                .as("found in the whole body").isEqualTo(Kind.MALFORMED_TOOL_CALL);
+    void anOutageMayPassAndARefusalDoesNot() {
         assertThat(failure(500, "{\"error\": \"model runner has unexpectedly stopped\"}")).isEqualTo(Kind.RETRYABLE);
         assertThat(failure(503, "busy")).isEqualTo(Kind.RETRYABLE);
         assertThat(failure(429, "slow down")).isEqualTo(Kind.RETRYABLE);
@@ -209,8 +175,7 @@ class OllamaModelTest {
             ModelGateway gateway = new ModelGateway(model, new Price(1, 1, 1), 8192,
                     new Retry(1, Duration.ofMillis(1), Duration.ofMillis(1)));
 
-            gateway.complete(run, new ModelRequest("test", List.of(Message.user("PROMPT-MARKER")), List.of(), 50, false,
-                    null, null));
+            gateway.complete(run, new ModelRequest("test", List.of(Message.user("PROMPT-MARKER")), 50, null, null));
 
             assertThat(logged.list).hasSize(1);
             assertThat(run.trace() + logged.list.toString()).doesNotContain("MARKER");

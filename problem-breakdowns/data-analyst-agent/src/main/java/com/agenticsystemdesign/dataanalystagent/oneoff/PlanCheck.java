@@ -19,6 +19,13 @@ public class PlanCheck {
     /** Repeated rows change nothing for these, nor for {@code count(DISTINCT ...)}. */
     private static final Set<String> SAFE = Set.of("min", "max", "bool_and", "bool_or", "every", "any_value");
 
+    /** The steps whose rows this check can follow. A recursive query isn't there: it reads itself, without end. */
+    private static final Set<String> KNOWN = Set.of("Aggregate", "Append", "Bitmap Heap Scan", "Bitmap Index Scan",
+            "BitmapAnd", "BitmapOr", "CTE Scan", "Function Scan", "Group", "Hash", "Hash Join", "Incremental Sort",
+            "Index Only Scan", "Index Scan", "Limit", "Materialize", "Memoize", "Merge Append", "Merge Join",
+            "Nested Loop", "ProjectSet", "Result", "Seq Scan", "SetOp", "Sort", "Subquery Scan", "Table Function Scan",
+            "Tid Range Scan", "Tid Scan", "Unique", "Values Scan", "WindowAgg");
+
     private final Schema schema;
 
     PlanCheck(Schema schema) {
@@ -28,6 +35,12 @@ public class PlanCheck {
     /** @return what is wrong, in words that the model can act on; empty if nothing is */
     public Optional<String> problem(JsonNode json) {
         PlanNode plan = new PlanNode(json);
+        for (PlanNode step : plan.withAllBelow()) {
+            if (!KNOWN.contains(step.type())) {
+                return Optional.of(("The query can't be checked: its plan has a step of the kind \"%s\". Write it in a simpler "
+                        + "way, without WITH RECURSIVE. For a list of days there is generate_series.").formatted(step.type()));
+            }
+        }
         Joins joins = new Joins(plan, schema);
         try {
             for (PlanNode step : plan.withAllBelow()) {

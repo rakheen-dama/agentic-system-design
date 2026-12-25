@@ -2,6 +2,7 @@ package com.agenticsystemdesign.dataanalystagent.web;
 
 import com.agenticsystemdesign.dataanalystagent.gate.GateException;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelException;
+import com.agenticsystemdesign.dataanalystagent.read.AlreadyChosen;
 import com.agenticsystemdesign.dataanalystagent.run.LimitException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
@@ -13,9 +14,21 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 class Errors {
 
-    @ExceptionHandler({ModelException.class, LimitException.class})
-    ProblemDetail noModel(RuntimeException e) {
+    @ExceptionHandler
+    ProblemDetail noModel(ModelException e) {
+        boolean retry = e.kind() != ModelException.Kind.REJECTED;
+        return ProblemDetail.forStatusAndDetail(retry ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY,
+                e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail noBudget(LimitException e) {
         return unavailable(e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail chosen(AlreadyChosen e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
     @ExceptionHandler

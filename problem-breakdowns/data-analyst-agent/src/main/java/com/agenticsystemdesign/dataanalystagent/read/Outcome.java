@@ -5,14 +5,14 @@ import java.util.List;
 /** What reading a question came to. */
 public sealed interface Outcome {
 
-    record Read(Reading reading) implements Outcome { }
+    record Agreed(Reading reading) implements Outcome { }
 
-    /** @param needsDates the question has no dates: whoever answers gives them, with the one option */
-    record Ask(String why, boolean needsDates, List<Option> options) implements Outcome { }
+    /** @param offers empty if the person has to ask again, with dates */
+    record Offered(String why, List<Offer> offers) implements Outcome { }
 
-    /** No agreed figure fits. */
+    /** A query written for the question: no agreed figure fits, or the person chose it. */
     record OneOff() implements Outcome { }
 
-    /** The data doesn't cover the dates, or this person can't see the place. */
+    /** The data doesn't cover the dates, this person can't see the place, or an offer is out of date. */
     record Decline(String why) implements Outcome { }
 }

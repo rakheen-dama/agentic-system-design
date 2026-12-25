@@ -5,8 +5,6 @@ import com.agenticsystemdesign.dataanalystagent.exam.Exam.Candidate;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamReport;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamReport.Result;
-import com.agenticsystemdesign.dataanalystagent.exam.Grader.Grade;
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.http.HttpStatus;
@@ -22,10 +20,7 @@ class ExamController {
 
     record ExamRequest(List<Candidate> systems) { }
 
-    record ResultView(Candidate system, String id, String question, Grade grade, boolean official,
-                      List<BigDecimal> numbers, List<BigDecimal> expected) { }
-
-    record ExamView(boolean complete, String text, List<ResultView> results) { }
+    record ExamView(boolean complete, String text, List<Result> results) { }
 
     private final Exam exam;
     private final AtomicBoolean running = new AtomicBoolean();
@@ -45,15 +40,9 @@ class ExamController {
         try {
             List<Candidate> systems = request.systems().stream().distinct().toList();
             ExamReport report = exam.sit(systems, ExamQuestion.tuning(), each -> { });
-            return new ExamView(report.isComplete(), report.text(), report.results().stream().map(ExamController::view)
-                    .toList());
+            return new ExamView(report.isComplete(), report.text(), report.results());
         } finally {
             running.set(false);
         }
-    }
-
-    private static ResultView view(Result result) {
-        return new ResultView(result.candidate(), result.question().id(), result.question().question(), result.grade(),
-                result.answer().official(), result.answer().numbers(), result.question().expect());
     }
 }

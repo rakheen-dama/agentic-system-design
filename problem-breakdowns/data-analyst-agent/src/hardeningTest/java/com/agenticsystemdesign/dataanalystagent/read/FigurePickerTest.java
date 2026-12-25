@@ -36,7 +36,6 @@ class FigurePickerTest {
         assertThat(sent.responseSchema().at("/properties/figures/items/enum")).hasSize(10);
         assertThat(sent.maxOutputTokens()).isEqualTo(80);
         assertThat(sent.temperature()).isZero();
-        assertThat(sent.think()).isFalse();
     }
 
     /** Never a guess and no second try: the desk asks the person. */
@@ -51,18 +50,15 @@ class FigurePickerTest {
     }
 
     @Test
-    void aReplyThatIsCutOffIsNoPickAndTheDeskAsks() {
+    void aReplyThatIsCutOffIsNoPick() {
         model.enqueue(request -> {
             ModelResponse whole = ScriptedModel.reply("{\"figures\": []}");
-            return new ModelResponse(whole.model(), whole.content(), "", List.of(), FinishReason.LENGTH, whole.usage(),
-                    0, -1, 0);
+            return new ModelResponse(whole.model(), whole.content(), FinishReason.LENGTH, whole.usage(), 0, 0);
         });
         assertThat(picker.pick("What did we take last week?", run())).isEmpty();
 
         model.enqueueReply("no idea");
-        assertThat(Readers.reader(model, Readers.FILMS).read("What did we take last week?", Readers.ALL,
-                run())).isEqualTo(new Outcome.Ask("I can't tell which figure you mean.", false,
-                List.of(new Option.WriteQuery())));
+        assertThat(picker.pick("What did we make last week?", run())).isEmpty();
     }
 
     private Optional<List<String>> pick(String reply) {

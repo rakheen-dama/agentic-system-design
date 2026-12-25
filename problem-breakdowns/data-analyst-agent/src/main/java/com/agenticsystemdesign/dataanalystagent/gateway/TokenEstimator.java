@@ -6,8 +6,8 @@ package com.agenticsystemdesign.dataanalystagent.gateway;
  * and random letters, where it counted 71 tokens and the model read 83. {@link com.agenticsystemdesign.dataanalystagent.run.Run}
  * says what that means for a budget.
  *
- * <p>The model reads more than we send: its chat template adds markers and, once there are tools, a page of rules for
- * calling them. The allowances for that were measured on qwen3.5:4b (Ollama 0.40.22, 2026-12-20).
+ * <p>The model reads more than we send: its chat template adds markers. The allowances for that were measured on
+ * qwen3.5:4b (Ollama 0.40.22, 2026-12-20).
  */
 public final class TokenEstimator {
 
@@ -15,22 +15,13 @@ public final class TokenEstimator {
     private static final double NON_ASCII_BYTES_PER_TOKEN = 1.5;
     private static final int TOKENS_PER_REQUEST = 10;
     private static final int TOKENS_PER_MESSAGE = 6;
-    private static final int TOKENS_PER_TOOL = 20; // a definition, or a call
-    private static final int TOKENS_FOR_TOOL_RULES = 220;
 
     private TokenEstimator() { }
 
     public static int estimate(ModelRequest request) {
-        int tokens = TOKENS_PER_REQUEST + (request.tools().isEmpty() ? 0 : TOKENS_FOR_TOOL_RULES);
+        int tokens = TOKENS_PER_REQUEST;
         for (Message message : request.messages()) {
             tokens += TOKENS_PER_MESSAGE + estimate(message.content());
-            for (ToolCall call : message.toolCalls()) {
-                tokens += TOKENS_PER_TOOL + estimate(call.name()) + estimate(call.rawArguments());
-            }
-        }
-        for (ToolDefinition tool : request.tools()) {
-            tokens += TOKENS_PER_TOOL + estimate(tool.name()) + estimate(tool.description())
-                    + estimate(tool.parameters().toString());
         }
         return tokens;
     }

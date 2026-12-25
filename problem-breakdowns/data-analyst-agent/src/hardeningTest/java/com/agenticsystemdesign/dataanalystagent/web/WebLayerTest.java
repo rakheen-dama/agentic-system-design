@@ -10,6 +10,9 @@ import com.agenticsystemdesign.dataanalystagent.support.WrittenByTheModel;
 import java.sql.Connection;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -28,6 +31,7 @@ class WebLayerTest extends WithDatabase {
 
     private static final String SELF = "localhost:80"; // MockMvc's own address
     private static final String QUESTION = "{\"person\": \"Edda\", \"question\": \"Takings from students last week\"}";
+    private static final String TAKINGS = "{\"figures\": [\"takings\"]}";
 
     @Autowired private MockMvcTester http;
     @Autowired private JsonMapper json;
@@ -50,52 +54,47 @@ class WebLayerTest extends WithDatabase {
     void whatIsMissingIs404AndWhatIsWrongIs400() throws Exception {
         String nobody = "/questions/" + UUID.randomUUID() + "/choice";
         assertThat(post("/questions", "{\"person\": \"Zed\", \"question\": \"Takings?\"}")).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(post(nobody, "{\"option\": 1}")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post(nobody, "{\"offer\": \"" + UUID.randomUUID() + "\"}")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/results/" + UUID.randomUUID(), SELF)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/runs/abc", SELF)).hasStatus(HttpStatus.NOT_FOUND);
         for (String body : List.of("{}", "{\"person\": \"Edda\"}", "{\"person\": \"Edda\", \"question\": \" \\n\"}",
                 "{\"person\": \"Edda\", \"question\": \"" + "x".repeat(501) + "\"}", "{")) {
             assertThat(post("/questions", body)).as(body).hasStatus(HttpStatus.BAD_REQUEST);
         }
-        assertThat(post("/questions/abc/choice", "{\"option\": 1}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/questions/abc/choice", "{}")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post("/comparisons/statement", "{}")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post("/exam", "{\"systems\": []}")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(model.received()).isEmpty();
     }
 
     @Test
-    void aChoiceIsOneOfTheOptionsAndIsMadeOnce() throws Exception {
+    void aChoiceIsOneOfTheOffersAndIsMadeOnce() throws Exception {
+        model.enqueueReply(TAKINGS).enqueueReply(TAKINGS);
         JsonNode asked = body(post("/questions", QUESTION));
+        JsonNode other = body(post("/questions", QUESTION));
         String choice = "/questions/" + asked.path("id").asString() + "/choice";
-        assertThat(asked.path("status").asString()).isEqualTo("ASKED");
-        assertThat(asked.path("options").asInt()).isEqualTo(2);
-        for (String wrong : List.of("{\"option\": 0}", "{\"option\": 3}", "{}", "{\"dates\": \"last week\"}")) {
+        assertThat(asked.path("status").asString()).isEqualTo("OFFERED");
+        assertThat(asked.path("offers")).hasSize(2);
+        assertThat(asked.at("/offers/0/figure").asString()).isEqualTo("takings");
+        assertThat(asked.at("/offers/1/figure").isNull()).as("the query").isTrue();
+        for (String wrong : List.of("{}", "{\"option\": 1}", "{\"offer\": \"1\"}")) {
             assertThat(post(choice, wrong)).as(wrong).hasStatus(HttpStatus.BAD_REQUEST);
         }
+        assertThat(post(choice, pick(other, 0))).as("another question's offer").hasStatus(HttpStatus.CONFLICT);
 
-        JsonNode answered = body(post(choice, "{\"option\": 1}"));
-        assertThat(answered.path("text").asString()).contains("without regard to 'from', 'students'");
+        JsonNode answered = body(post(choice, pick(asked, 0)));
+        assertThat(answered.path("text").asString()).contains(
+                "Picked     by Edda, who saw that this leaves out \"from students\"\n");
         assertThat(answered.at("/result/label").asString()).isEqualTo("OFFICIAL");
-        assertThat(post(choice, "{\"option\": 1}")).as("a second time").hasStatus(HttpStatus.CONFLICT);
+        assertThat(post(choice, pick(asked, 1))).as("a second time").hasStatus(HttpStatus.CONFLICT);
 
-        JsonNode saved = body(get("/results/" + answered.at("/result/id").asString(), SELF));
-        assertThat(saved.path("rows")).isEqualTo(answered.at("/result/table/rows"));
-        assertThat(saved.path("official").asBoolean()).isTrue();
+        String saved = get("/results/" + answered.at("/result/id").asString(), SELF).getResponse().getContentAsString();
+        assertThat(saved).contains("\"official\":true", "\"rows\":[[59508.30]]");
         assertThat(body(get("/figures", SELF))).hasSize(10);
     }
 
-    /** The dates that came later stay with the question, whatever is asked next. */
-    @Test
-    void datesWithAnotherOpenWordAreAskedAboutAndNotLost() throws Exception {
-        JsonNode asked = body(post("/questions", "{\"person\": \"Edda\", \"question\": \"Our takings, please\"}"));
-        String choice = "/questions/" + asked.path("id").asString() + "/choice";
-        assertThat(asked.path("needsDates").asBoolean()).isTrue();
-        assertThat(post(choice, "{\"option\": 1}")).hasStatus(HttpStatus.BAD_REQUEST);
-
-        JsonNode again = body(post(choice, "{\"dates\": \"last week, online\"}"));
-        assertThat(again.path("text").asString()).startsWith("No agreed figure covers 'online'.");
-        assertThat(body(post(choice, "{\"option\": 1}")).path("text").asString())
-                .startsWith("OFFICIAL   Takings, without regard to 'online', all 8 cinemas, 6 to 12 April 2026\n");
+    private static String pick(JsonNode asked, int place) {
+        return "{\"offer\": \"" + asked.path("offers").path(place).path("id").asString() + "\"}";
     }
 
     @Test
@@ -108,10 +107,9 @@ class WebLayerTest extends WithDatabase {
 
         model.enqueueReply("{\"figures\": []}").enqueueReply("ASK: MARKER?");
         JsonNode ask = body(post("/questions", wages));
-        assertThat(ask.path("status").asString()).isEqualTo("ASKED");
+        assertThat(ask.path("status").asString()).isEqualTo("OFFERED");
+        assertThat(ask.path("offers")).isEmpty();
         assertThat(ask.path("text").asString()).doesNotContain("MARKER");
-        assertThat(post("/questions/" + ask.path("id").asString() + "/choice", "{\"option\": 1}"))
-                .hasStatus(HttpStatus.CONFLICT);
     }
 
     @Test
@@ -124,15 +122,16 @@ class WebLayerTest extends WithDatabase {
         assertThat(post("/questions", "{\"person\": \"Edda\", \"question\": \"" + question + "\"}"))
                 .hasStatus(HttpStatus.SERVICE_UNAVAILABLE).bodyText().contains("Ollama returned 500")
                 .doesNotContain("s3cret");
-        assertThat(records.sql("SELECT outcome ->> 'status' FROM desk.questions WHERE question = ?").param(question)
+        assertThat(records.sql("SELECT status FROM desk.questions WHERE question = ?").param(question)
                 .query(String.class).single()).isEqualTo("OPEN");
 
+        model.enqueueReply(TAKINGS);
         JsonNode asked = body(post("/questions", QUESTION));
         String choice = "/questions/" + asked.path("id").asString() + "/choice";
-        assertThat(post(choice, "{\"option\": 2}")).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(post(choice, pick(asked, 1))).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
         model.reset();
         model.enqueueReply("SELECT 1");
-        assertThat(body(post(choice, "{\"option\": 2}")).path("status").asString()).as("it still waits")
+        assertThat(body(post(choice, pick(asked, 1))).path("status").asString()).as("it still waits")
                 .isEqualTo("ANSWERED");
     }
 
@@ -155,6 +154,29 @@ class WebLayerTest extends WithDatabase {
                 .doesNotContain("secret");
     }
 
+    /** They would share one model, and each would time out the other's answers. */
+    @Test
+    void oneExamAtATime() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch mayEnd = new CountDownLatch(1);
+        model.respondWith(request -> {
+            started.countDown();
+            try {
+                mayEnd.await();
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            throw new ModelException(ModelException.Kind.REJECTED, "enough", null);
+        });
+        String exam = "{\"systems\": [\"CLEAN_SQL\"]}";
+        CompletableFuture<MvcTestResult> first = CompletableFuture.supplyAsync(() -> post("/exam", exam));
+        assertThat(started.await(20, TimeUnit.SECONDS)).isTrue();
+        assertThat(post("/exam", exam)).hasStatus(HttpStatus.CONFLICT);
+        mayEnd.countDown();
+        assertThat(body(first.get(20, TimeUnit.SECONDS)).path("text").asString()).startsWith("INCOMPLETE");
+        assertThat(body(post("/exam", exam)).path("complete").asBoolean(true)).as("the next one may start").isFalse();
+    }
+
     @Test
     void theComparisonsShowWhatTheModelWroteAndSaveNothing() throws Exception {
         Integer before = records.sql("SELECT count(*) FROM desk.results").query(Integer.class).single();
@@ -174,10 +196,13 @@ class WebLayerTest extends WithDatabase {
                 {"figures": ["box_office", "takings"], "split_by": "WEEK", "place": "Coast", "film": "Otters!",
                  "when": "early April", "left_out": "matinees"}""");
         assertThat(body(post("/comparisons/form", march)).path("heading").asString()).startsWith(
-                "Box office by week, without regard to 'early', Otters!, the 4 Coast cinemas, 1 to 13 April 2026");
+                "Box office by week, Otters!, the 4 Coast cinemas, 1 to 13 April 2026 (the data ends there)");
         model.enqueueReply("""
                 {"figures": [], "split_by": "NONE", "place": "ALL", "film": "ALL", "when": "", "left_out": ""}""");
         assertThat(body(post("/comparisons/form", march)).path("heading").isNull()).isTrue();
+        model.enqueueReply("{\"figures\": [\"takings\"], \"split_");
+        assertThat(post("/comparisons/form", march)).as("cut off").hasStatus(HttpStatus.BAD_GATEWAY).bodyText()
+                .contains("the model's form can't be read");
 
         for (String sql : List.of("COMMIT", "SELECT 1; SELECT 2")) {
             JsonNode refused = body(post("/comparisons/statement", "{\"sql\": \"" + sql + "\", \"login\": \"OWN\"}"));
@@ -189,7 +214,7 @@ class WebLayerTest extends WithDatabase {
     /** The model reads the whole table with its gaps, as a person would. */
     @Test
     void theProseComparisonIsAFairOne() throws Exception {
-        model.enqueueReply("{\"figures\": [\"tickets_sold\"]}").enqueueReply("Sales collapsed.");
+        model.enqueueReply("Sales collapsed.");
         JsonNode prose = body(post("/comparisons/prose",
                 "{\"question\": \"How many tickets did we sell each week in March?\"}"));
         assertThat(prose.path("sentence").asString()).isEqualTo("Sales collapsed.");
@@ -213,6 +238,7 @@ class WebLayerTest extends WithDatabase {
         assertThat(model.received().getLast().messages().getLast().content())
                 .contains("- April (13 of 30 days): £112,697.30\n",
                         "flood repairs.\n- The data ends with Monday 13 April 2026.\n");
+        model.enqueueReply(TAKINGS);
         assertThat(post("/comparisons/prose", "{\"question\": \"Takings from students\"}"))
                 .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
     }

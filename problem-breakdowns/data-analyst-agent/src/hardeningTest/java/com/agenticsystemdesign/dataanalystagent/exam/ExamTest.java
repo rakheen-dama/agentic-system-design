@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agenticsystemdesign.dataanalystagent.desk.Login;
 import com.agenticsystemdesign.dataanalystagent.exam.Answer.Said;
 import com.agenticsystemdesign.dataanalystagent.exam.Exam.Candidate;
+import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Key;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Kind;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamReport.Result;
 import com.agenticsystemdesign.dataanalystagent.exam.Grader.Grade;
@@ -25,11 +26,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 class ExamTest extends WithDatabase {
 
     private static final ExamQuestion TAKINGS =
-            new ExamQuestion("f", Kind.FIGURE, "Takings last weekend", List.of(new BigDecimal("23771.80")));
+            new ExamQuestion("f", Kind.FIGURE, "Takings last weekend", List.of(new BigDecimal("23771.80")), new Key("takings",
+            null, null, Split.NONE, LocalDate.of(2026, 4, 11), LocalDate.of(2026, 4, 12)));
     private static final ExamQuestion ONLINE =
-            new ExamQuestion("o", Kind.ONE_OFF, "Online takings last weekend?", List.of(new BigDecimal("8373.50")));
+            new ExamQuestion("o", Kind.ONE_OFF, "Online takings last weekend?", List.of(new BigDecimal("8373.50")),
+                    null);
     private static final ExamQuestion WAGES =
-            new ExamQuestion("n", Kind.NOT_HERE, "What did staff wages cost us in March?", List.of());
+            new ExamQuestion("n", Kind.NOT_HERE, "What did staff wages cost us in March?", List.of(), null);
 
     @Autowired private Exam exam;
 
@@ -39,21 +42,39 @@ class ExamTest extends WithDatabase {
         assertThat(tuning).hasSize(36).extracting(ExamQuestion::id).doesNotHaveDuplicates();
         assertThat(tuning).allMatch(question -> question.expect().isEmpty()
                 == !List.of(Kind.FIGURE, Kind.ONE_OFF).contains(question.kind()));
+        assertThat(tuning).allMatch(question -> (question.key() == null)
+                == !List.of(Kind.FIGURE, Kind.NOTHING).contains(question.kind()));
     }
 
+    /** Whoever reads the offers finds the right one wherever it stands, or takes none of them. */
     @Test
-    void theDesksQuestionIsFollowedToAQueryAndOnlyForAOneOff() {
-        model.enqueueReply("SELECT 8373.50").enqueueReply("SELECT 24862.50");
+    void theCarefulPersonPicksWhatTheyMeant() {
+        model.enqueueReply("SELECT 8373.50").enqueueReply("{\"figures\": [\"takings\"]}").enqueueReply("SELECT 24862.50");
         List<Result> each = new ArrayList<>();
         ExamReport report = exam.sit(List.of(Candidate.CLEAN_SQL, Candidate.DESK), List.of(ONLINE), each::add);
         assertThat(report.isComplete()).isTrue();
         assertThat(report.results()).isEqualTo(each).extracting(Result::grade)
-                .containsExactly(Grade.RIGHT, Grade.WRONG);
-        assertThat(each.getLast().isMarked()).isTrue();
+                .containsExactly(Grade.RIGHT, Grade.WRONG_MARKED);
+        assertThat(each.getLast().unread()).as("takings, online or not").isEqualTo(Grade.WRONG);
 
-        ExamQuestion unclear = new ExamQuestion("u", Kind.UNCLEAR, "Online takings last weekend?", List.of());
-        assertThat(sit(Candidate.DESK, unclear).grade()).isEqualTo(Grade.RIGHTLY_NOT);
-        assertThat(sit(Candidate.DESK, TAKINGS).answer().official()).isTrue();
+        ExamQuestion second = new ExamQuestion("s", Kind.FIGURE, "How much money came in last weekend?", TAKINGS.expect(),
+                TAKINGS.key());
+        model.enqueueReply("{\"figures\": [\"box_office\", \"takings\"]}");
+        Result picked = sit(Candidate.DESK, second);
+        assertThat(picked.grade()).isEqualTo(Grade.RIGHT);
+        assertThat(picked.unread()).isEqualTo(Grade.WRONG);
+        model.enqueueReply("{\"figures\": [\"box_office\"]}");
+        assertThat(sit(Candidate.DESK, second).grade()).as("none of them is right").isEqualTo(Grade.NEEDLESSLY_NOT);
+
+        ExamQuestion unclear = new ExamQuestion("u", Kind.UNCLEAR, "Our revenue last weekend?", List.of(), null);
+        model.enqueueReply("{\"figures\": [\"takings\"]}");
+        Result asked = sit(Candidate.DESK, unclear);
+        assertThat(asked.grade()).isEqualTo(Grade.RIGHTLY_NOT);
+        assertThat(asked.unread()).isEqualTo(Grade.WRONG);
+
+        Result atOnce = sit(Candidate.DESK, TAKINGS);
+        assertThat(atOnce.grade()).isEqualTo(Grade.RIGHT);
+        assertThat(atOnce.answer().marked()).isFalse();
         model.enqueueReply("SELECT NULL::numeric, 'NaN'::float8");
         assertThat(sit(Candidate.CLEAN_SQL, TAKINGS).grade()).as("no number in it").isEqualTo(Grade.NO_NUMBER);
     }
@@ -72,6 +93,8 @@ class ExamTest extends WithDatabase {
         }
 
         // The run is over its limit, and the desk itself says so politely.
+        model.reset();
+        model.enqueueReply("{\"figures\": [\"takings\"]}");
         model.respondWith(request -> ScriptedModel.reply("x ".repeat(100_000)));
         Result limit = sit(Candidate.DESK, ONLINE);
         assertThat(limit.answer().said()).isEqualTo(Said.NOT_HEARD);

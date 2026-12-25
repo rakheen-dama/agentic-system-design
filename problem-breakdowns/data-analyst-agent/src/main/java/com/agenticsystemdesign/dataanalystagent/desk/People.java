@@ -3,12 +3,12 @@ package com.agenticsystemdesign.dataanalystagent.desk;
 import com.agenticsystemdesign.dataanalystagent.gate.GateException;
 import com.agenticsystemdesign.dataanalystagent.gate.Logins;
 import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.stereotype.Component;
 
 /** Who works here, and which login their questions run under. It never depends on what a question says. */
@@ -30,23 +30,16 @@ public class People {
 
     /** Asks the database under the person's own login: the policy on {@code mart.access} leaves only its lines. */
     public Sight sight(Person person) {
-        List<Cinema> all = new ArrayList<>();
-        List<Cinema> seen = new ArrayList<>();
-        try (Connection connection = logins.open(person.login());
-             Statement statement = connection.createStatement();
-             ResultSet row = statement.executeQuery("""
-                     SELECT cinema_id, name, region, login IS NOT NULL AS seen
-                     FROM mart.cinemas LEFT JOIN mart.access USING (cinema_id) ORDER BY cinema_id""")) {
-            while (row.next()) {
-                Cinema cinema = new Cinema(row.getInt("cinema_id"), row.getString("name"), row.getString("region"));
-                all.add(cinema);
-                if (row.getBoolean("seen")) {
-                    seen.add(cinema);
-                }
-            }
-        } catch (SQLException e) {
+        record Line(Cinema cinema, boolean seen) { }
+        try (Connection connection = logins.open(person.login())) {
+            List<Line> lines = JdbcClient.create(new SingleConnectionDataSource(connection, true)).sql("""
+                    SELECT cinema_id, name, region, login IS NOT NULL AS seen
+                    FROM mart.cinemas LEFT JOIN mart.access USING (cinema_id) ORDER BY cinema_id""").query((row, number) ->
+                    new Line(new Cinema(row.getInt(1), row.getString(2), row.getString(3)), row.getBoolean(4))).list();
+            return new Sight(lines.stream().map(Line::cinema).toList(),
+                    lines.stream().filter(Line::seen).map(Line::cinema).toList());
+        } catch (SQLException | DataAccessException e) {
             throw new GateException(GateException.Kind.AWAY, "the database didn't answer");
         }
-        return new Sight(all, seen);
     }
 }

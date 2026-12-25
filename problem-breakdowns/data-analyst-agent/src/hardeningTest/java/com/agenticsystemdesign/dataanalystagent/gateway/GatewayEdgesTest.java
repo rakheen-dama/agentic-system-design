@@ -49,15 +49,15 @@ class GatewayEdgesTest {
         ModelAdapter confused = new ScriptedModel() {
             @Override
             public ModelResponse complete(ModelRequest request) {
-                return new ModelResponse("scripted", "Hi", "", List.of(), ModelResponse.FinishReason.STOP,
-                        new ModelResponse.Usage(10, 1, 100_000, 0), 0, -1, 0);
+                return new ModelResponse("scripted", "Hi", ModelResponse.FinishReason.STOP,
+                        new ModelResponse.Usage(10, 1, 100_000), 0, 0);
             }
         };
 
         ModelResponse reply = gateway(confused).complete(run, REQUEST);
 
         assertThat(reply.usage().cachedInputTokens()).isEqualTo(10);
-        assertThat(reply.costUsd()).isEqualTo(PRICE.cost(new ModelResponse.Usage(10, 1, 10, 0))).isPositive();
+        assertThat(reply.costUsd()).isEqualTo(PRICE.cost(new ModelResponse.Usage(10, 1, 10))).isPositive();
         assertThat(run.totals().costUsd()).isEqualTo(reply.costUsd());
     }
 
@@ -73,7 +73,7 @@ class GatewayEdgesTest {
         Price dearCache = new Price(1, 1, 2);
 
         assertThat(dearCache.worstCase(100, 10))
-                .isGreaterThanOrEqualTo(dearCache.cost(new ModelResponse.Usage(100, 10, 100, 0)));
+                .isGreaterThanOrEqualTo(dearCache.cost(new ModelResponse.Usage(100, 10, 100)));
     }
 
     /** The estimate can be wrong. Then one call can end over the budget, but it is charged in full and is the last. */
@@ -83,8 +83,8 @@ class GatewayEdgesTest {
             @Override
             public ModelResponse complete(ModelRequest request) {
                 ModelResponse reply = super.complete(request);
-                return new ModelResponse("scripted", "Hi", "", List.of(), reply.finishReason(),
-                        new ModelResponse.Usage(10_000, 100, 0, 0), 0, -1, 0);
+                return new ModelResponse("scripted", "Hi", reply.finishReason(),
+                        new ModelResponse.Usage(10_000, 100, 0), 0, 0);
             }
         };
         Run tight = new Run("tight", WORST_CASE, 8);
@@ -95,21 +95,6 @@ class GatewayEdgesTest {
         assertThat(tight.totals()).isEqualTo(new Run.Totals(1, costUsd, 0, WORST_CASE, 8));
         assertThatThrownBy(() -> gateway(readsMore).complete(tight, REQUEST)).isInstanceOf(LimitException.class);
         assertThat(readsMore.received()).hasSize(1);
-    }
-
-    /** The chat template adds far more than we send once there are tools. Recorded: qwen3.5:4b, 2026-12-20. */
-    @Test
-    void theEstimateCoversWhatTheChatTemplateAddsForTools() {
-        ToolDefinition tool = new ToolDefinition("cancel_booking", "Cancels one booking.", JSON.readTree("""
-                {"type": "object", "properties": {
-                   "booking_id": {"type": "string", "description": "The booking's reference"},
-                   "reason": {"type": "string", "enum": ["ILLNESS", "TRAVEL", "OTHER"]},
-                   "notify": {"type": "boolean"}},
-                 "required": ["booking_id", "reason"]}"""));
-        ModelRequest recorded = new ModelRequest("test",
-                List.of(Message.user("I can't make Thursday, please cancel it.")), List.of(tool), 1, false, null, null);
-
-        assertThat(TokenEstimator.estimate(recorded)).as("the model read 326 tokens").isBetween(326, 2 * 326);
     }
 
     @Test
@@ -146,7 +131,6 @@ class GatewayEdgesTest {
     }
 
     private static ModelRequest request(int maxOutputTokens) {
-        return new ModelRequest("test", List.of(Message.user("Say hello.")), List.of(), maxOutputTokens, false, null,
-                null);
+        return new ModelRequest("test", List.of(Message.user("Say hello.")), maxOutputTokens, null, null);
     }
 }

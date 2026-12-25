@@ -2,7 +2,7 @@ package com.agenticsystemdesign.dataanalystagent.gateway;
 
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelResponse.Usage;
 
-/** What a model's tokens cost, in US dollars per million. Reasoning is billed as output. */
+/** What a model's tokens cost, in US dollars per million. */
 public record Price(double input, double output, double cacheRead) {
 
     private static final double PER_MILLION = 1_000_000.0;

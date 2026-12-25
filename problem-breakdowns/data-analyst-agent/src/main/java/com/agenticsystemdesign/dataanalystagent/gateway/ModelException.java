@@ -8,8 +8,6 @@ public class ModelException extends RuntimeException {
         RETRYABLE,
         /** The provider refused the request itself. Sending it again won't help. */
         REJECTED,
-        /** The model wrote a tool call its provider couldn't parse. Tell the model, so that it can correct itself. */
-        MALFORMED_TOOL_CALL,
         /** The calling thread was interrupted: somebody no longer wants the answer. */
         CANCELLED
     }

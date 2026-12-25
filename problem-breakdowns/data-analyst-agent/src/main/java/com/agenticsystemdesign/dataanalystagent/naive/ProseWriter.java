@@ -7,7 +7,7 @@ import com.agenticsystemdesign.dataanalystagent.desk.Calendar;
 import com.agenticsystemdesign.dataanalystagent.gateway.Message;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelGateway;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelRequest;
-import com.agenticsystemdesign.dataanalystagent.read.Reading;
+import com.agenticsystemdesign.dataanalystagent.read.Meaning;
 import com.agenticsystemdesign.dataanalystagent.run.Run;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,16 +33,16 @@ public class ProseWriter {
         this.calendar = calendar;
     }
 
-    public String write(String question, Reading reading, List<Line> lines, Run run) {
-        List<String> notes = new ArrayList<>(answerText.notes(reading));
-        if (reading.period().to().equals(calendar.data().to())) {
+    public String write(String question, Meaning meaning, List<Line> lines, Run run) {
+        List<String> notes = new ArrayList<>(answerText.notes(meaning));
+        if (meaning.period().to().equals(calendar.data().to())) {
             notes.add("The data ends with " + Wording.day(calendar.data().to()) + ".");
         }
         String table = lines.stream().map(ProseWriter::told).collect(Collectors.joining("\n"));
-        String user = "Question: %s\n\n%s\n%s%s\n\n%s".formatted(question, Wording.title(reading), table,
+        String user = "Question: %s\n\n%s\n%s%s\n\n%s".formatted(question, Wording.title(meaning), table,
                 notes.isEmpty() ? "" : "\n\nNotes:\n- " + String.join("\n- ", notes), TASK);
         return model.complete(run, new ModelRequest("prose", List.of(Message.system(SYSTEM), Message.user(user)),
-                List.of(), 250, false, null, 0.0)).content().strip();
+                250, null, 0.0)).content().strip();
     }
 
     private static String told(Line line) {

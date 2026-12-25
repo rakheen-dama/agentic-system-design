@@ -25,7 +25,7 @@ DO $$ DECLARE c record; BEGIN
 INSERT INTO mart.cinemas  SELECT id, name, region FROM till.cinemas;
 INSERT INTO mart.closures SELECT * FROM till.closures;
 -- The tills number orders across all cinemas: whoever sees some of the numbers could count the missing ones. So every id is counted
--- anew within its cinema, and rows are stored cinema by cinema, so that their place on disk (ctid) shows no gaps either.
+-- anew within its cinema. A row's place on disk (ctid) would show the same gaps, so CLUSTER stores the rows cinema by cinema.
 CREATE TEMP TABLE own_order AS
   SELECT id, cinema_id * 1000000 + row_number() OVER (PARTITION BY cinema_id ORDER BY id) AS order_id FROM till.orders;
 INSERT INTO mart.order_facts
@@ -34,16 +34,16 @@ INSERT INTO mart.order_facts
   FROM till.orders o JOIN own_order n USING (id) JOIN till.cinemas c ON c.id = o.cinema_id
   CROSS JOIN LATERAL (SELECT count(*) AS tickets, coalesce(sum(price), 0) AS money FROM till.tickets WHERE order_id = o.id) t
   CROSS JOIN LATERAL (SELECT coalesce(sum(amount), 0) AS money FROM till.snacks WHERE order_id = o.id) s
-  CROSS JOIN LATERAL (SELECT coalesce(sum(amount), 0) AS money FROM till.refunds WHERE order_id = o.id) r
-  ORDER BY n.order_id;
+  CROSS JOIN LATERAL (SELECT coalesce(sum(amount), 0) AS money FROM till.refunds WHERE order_id = o.id) r;
 INSERT INTO mart.ticket_facts
   SELECT o.cinema_id * 1000000 + row_number() OVER (PARTITION BY o.cinema_id ORDER BY t.id), o.order_id, o.cinema_id, o.cinema, o.region,
          o.business_day, o.channel, t.kind, t.price, f.title, s.screen, s.starts_at
   FROM till.tickets t JOIN own_order n ON n.id = t.order_id JOIN mart.order_facts o ON o.order_id = n.order_id
-  JOIN till.screenings s ON s.id = t.screening_id JOIN till.films f ON f.id = s.film_id ORDER BY 1;
+  JOIN till.screenings s ON s.id = t.screening_id JOIN till.films f ON f.id = s.film_id;
 INSERT INTO mart.snack_facts
   SELECT o.cinema_id * 1000000 + row_number() OVER (PARTITION BY o.cinema_id ORDER BY x.id), o.order_id, o.cinema_id, o.cinema, o.region,
          o.business_day, o.channel, x.product, x.quantity, x.amount
-  FROM till.snacks x JOIN own_order n ON n.id = x.order_id JOIN mart.order_facts o ON o.order_id = n.order_id ORDER BY 1;
+  FROM till.snacks x JOIN own_order n ON n.id = x.order_id JOIN mart.order_facts o ON o.order_id = n.order_id;
 CREATE INDEX ON mart.ticket_facts (order_id);  CREATE INDEX ON mart.snack_facts (order_id);
+CLUSTER mart.order_facts USING order_facts_pkey;  CLUSTER mart.ticket_facts USING ticket_facts_pkey;  CLUSTER mart.snack_facts USING snack_facts_pkey;
 ANALYZE;

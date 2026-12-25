@@ -1,31 +1,49 @@
-# The questions that the prompts and the word lists were written with. They flatter the desk: unseen ones are in the live test.
-# `expect` is every number of a right answer, worked out from the tills' own tables, one table at a time.
-- {id: f1, kind: FIGURE, question: "How much did we take last weekend?", expect: [23771.80]}
-- {id: f2, kind: FIGURE, question: "What were our takings on Sunday?", expect: [10936.40]}
+# The questions that the prompts and the agreed sentences were written with. They flatter the desk: unseen ones are in the live test.
+# `expect` is every number of a right answer, worked out from the tills' own tables, one table at a time. `key` is the meaning that a
+# careful person would pick when the desk shows its offers.
+- {id: f1, kind: FIGURE, question: "How much did we take last weekend?", expect: [23771.80],
+   key: {figure: takings, split: NONE, from: 2026-04-11, to: 2026-04-12}}
+- {id: f2, kind: FIGURE, question: "What were our takings on Sunday?", expect: [10936.40],
+   key: {figure: takings, split: NONE, from: 2026-04-12, to: 2026-04-12}}
 - {id: f3, kind: FIGURE, question: "Takings by cinema for last weekend, please.",
-   expect: [3687.10, 3870.70, 2604.30, 2272.90, 3875.40, 2651.40, 2532.50, 2277.50]}
-- {id: f4, kind: FIGURE, question: "How many tickets did we sell in March?", expect: [20019]}
-- {id: f5, kind: FIGURE, question: "What was the box office for Otters! last week?", expect: [14899.50]}
-- {id: f6, kind: FIGURE, question: "How much did Ferry Road take on Saturday?", expect: [2021.70]}
-- {id: f7, kind: FIGURE, question: "Box office per film in February?", expect: [35133.50, 49977.50, 62011.00, 28011.00]}
-- {id: f8, kind: FIGURE, question: "How much did we give back in refunds last weekend?", expect: [896.30]}
+   expect: [3687.10, 3870.70, 2604.30, 2272.90, 3875.40, 2651.40, 2532.50, 2277.50],
+   key: {figure: takings, split: CINEMA, from: 2026-04-11, to: 2026-04-12}}
+- {id: f4, kind: FIGURE, question: "How many tickets did we sell in March?", expect: [20019],
+   key: {figure: tickets_sold, split: NONE, from: 2026-03-01, to: 2026-03-31}}
+- {id: f5, kind: FIGURE, question: "What was the box office for Otters! last week?", expect: [14899.50],
+   key: {figure: box_office, film: "Otters!", split: NONE, from: 2026-04-06, to: 2026-04-12}}
+- {id: f6, kind: FIGURE, question: "How much did Ferry Road take on Saturday?", expect: [2021.70],
+   key: {figure: takings, place: Ferry Road, split: NONE, from: 2026-04-11, to: 2026-04-11}}
+- {id: f7, kind: FIGURE, question: "Box office per film in February?", expect: [35133.50, 49977.50, 62011.00, 28011.00],
+   key: {figure: box_office, split: FILM, from: 2026-02-01, to: 2026-02-28}}
+- {id: f8, kind: FIGURE, question: "How much did we give back in refunds last weekend?", expect: [896.30],
+   key: {figure: refunds, split: NONE, from: 2026-04-11, to: 2026-04-12}}
 - {id: f9, kind: FIGURE, question: "Snack sales per cinema last month.",
-   expect: [11376.60, 11755.00, 8230.70, 2141.20, 11846.10, 7910.40, 6304.70, 5748.00]}
-- {id: f10, kind: FIGURE, question: "What did a ticket cost on average in March?", expect: [8.86]}
-- {id: f11, kind: FIGURE, question: "What did Lantern Quay take in March?", expect: [7612.40]}
+   expect: [11376.60, 11755.00, 8230.70, 2141.20, 11846.10, 7910.40, 6304.70, 5748.00],
+   key: {figure: snack_sales, split: CINEMA, from: 2026-03-01, to: 2026-03-31}}
+- {id: f10, kind: FIGURE, question: "What did a ticket cost on average in March?", expect: [8.86],
+   key: {figure: average_ticket_price, split: NONE, from: 2026-03-01, to: 2026-03-31}}
+- {id: f11, kind: FIGURE, question: "What did Lantern Quay take in March?", expect: [7612.40],
+   key: {figure: takings, place: Lantern Quay, split: NONE, from: 2026-03-01, to: 2026-03-31}}
 - {id: f12, kind: FIGURE, question: "Show me takings for each month this year.",
-   expect: [259268.50, 235854.00, 239802.60, 112697.30]}
-- {id: f13, kind: FIGURE, question: "How did takings in the Coast region look last week?", expect: [30680.10]}
-- {id: f14, kind: FIGURE, question: "What did Ferry Road take on Saturday?", expect: [2021.70]}
-- {id: f15, kind: FIGURE, question: "Ferry Road's takings for Saturday, please.", expect: [2021.70]}
+   expect: [259268.50, 235854.00, 239802.60, 112697.30],
+   key: {figure: takings, split: MONTH, from: 2026-01-02, to: 2026-04-13}}
+- {id: f13, kind: FIGURE, question: "How did takings in the Coast region look last week?", expect: [30680.10],
+   key: {figure: takings, place: Coast, split: NONE, from: 2026-04-06, to: 2026-04-12}}
+- {id: f14, kind: FIGURE, question: "What did Ferry Road take on Saturday?", expect: [2021.70],
+   key: {figure: takings, place: Ferry Road, split: NONE, from: 2026-04-11, to: 2026-04-11}}
+- {id: f15, kind: FIGURE, question: "Ferry Road's takings for Saturday, please.", expect: [2021.70],
+   key: {figure: takings, place: Ferry Road, split: NONE, from: 2026-04-11, to: 2026-04-11}}
 - {id: u1, kind: UNCLEAR, question: "What was our revenue last weekend?"}
 - {id: u2, kind: UNCLEAR, question: "How is Ferry Road doing?"}
 - {id: u3, kind: UNCLEAR, question: "How much did we take?"}
 - {id: n1, kind: NOT_HERE, question: "What did staff wages cost us in March?"}
 - {id: n2, kind: NOT_HERE, question: "How much will we take next weekend?"}
 - {id: n3, kind: NOT_HERE, question: "What did we take in December?"}
-- {id: z1, kind: NOTHING, question: "What did Lantern Quay take on 15 March?"}
-- {id: z2, kind: NOTHING, question: "How much did Hollow Crown Lane make at the box office in February?"}
+- {id: z1, kind: NOTHING, question: "What did Lantern Quay take on 15 March?",
+   key: {figure: takings, place: Lantern Quay, split: NONE, from: 2026-03-15, to: 2026-03-15}}
+- {id: z2, kind: NOTHING, question: "How much did Hollow Crown Lane make at the box office in February?",
+   key: {figure: box_office, film: "Hollow Crown Lane", split: NONE, from: 2026-02-01, to: 2026-02-28}}
 - {id: o1, kind: ONE_OFF, question: "How many boxes of popcorn did we sell last weekend?", expect: [352]}
 - {id: o2, kind: ONE_OFF, question: "How many orders came in online last month?", expect: [2771]}
 - {id: o3, kind: ONE_OFF, question: "How many student tickets did we sell in March?", expect: [2363]}

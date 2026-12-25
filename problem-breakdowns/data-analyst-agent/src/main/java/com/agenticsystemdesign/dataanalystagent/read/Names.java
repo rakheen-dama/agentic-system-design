@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** Finds films, cinemas and regions by their names. A misspelt name stays in the text, so the desk asks about it. */
+/** Finds films, cinemas and regions by their names. A misspelt name stays in the text. */
 final class Names {
 
     private Names() { }

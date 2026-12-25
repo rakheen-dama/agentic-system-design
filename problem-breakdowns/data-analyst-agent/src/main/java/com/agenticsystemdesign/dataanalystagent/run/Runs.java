@@ -26,20 +26,7 @@ public final class Runs {
     }
 
     public Run start() {
-        return start(null, null);
-    }
-
-    /**
-     * A run with limits of its own. They can only lower the configured caps: a higher value is capped to them, and
-     * null means the cap itself.
-     *
-     * @throws IllegalArgumentException for a limit that isn't finite and above zero
-     */
-    public Run start(Double budgetUsd, Integer maxSteps) {
-        double budget = budgetUsd == null ? this.budgetUsd
-                : Math.min(Run.positive("budgetUsd", budgetUsd), this.budgetUsd);
-        int steps = maxSteps == null ? this.maxSteps : Math.min(Run.positive("maxSteps", maxSteps), this.maxSteps);
-        Run run = new Run("run-" + UUID.randomUUID(), budget, steps);
+        Run run = new Run("run-" + UUID.randomUUID(), budgetUsd, maxSteps);
         synchronized (recent) {
             recent.put(run.id(), run);
         }

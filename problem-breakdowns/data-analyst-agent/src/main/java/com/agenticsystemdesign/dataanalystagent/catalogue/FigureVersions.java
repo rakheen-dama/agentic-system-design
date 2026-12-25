@@ -10,8 +10,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public final class FigureVersions {
 
-    /** What makes a number mean what it means. Its owner and its words may change without a new version. */
-    private record Definition(String says, Figure.Unit unit, List<Part> add, List<Part> subtract,
+    /** What makes a number mean what it means. Its owner and its sentences may change without a new version. */
+    private record Definition(String meaning, Figure.Unit unit, List<Part> add, List<Part> subtract,
                               Optional<Part> per) { }
 
     private final JdbcClient records;
@@ -25,7 +25,7 @@ public final class FigureVersions {
 
     void keep(Figure figure) {
         String definition = json.writeValueAsString(
-                new Definition(figure.says(), figure.unit(), figure.add(), figure.subtract(), figure.per()));
+                new Definition(figure.meaning(), figure.unit(), figure.add(), figure.subtract(), figure.per()));
         records.sql("INSERT INTO desk.figures VALUES (?, ?, ?::jsonb) ON CONFLICT DO NOTHING")
                 .params(figure.name(), figure.version(), definition).update();
         boolean same = records.sql("SELECT definition = ?::jsonb FROM desk.figures WHERE name = ? AND version = ?")

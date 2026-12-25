@@ -1,10 +1,8 @@
 package com.agenticsystemdesign.dataanalystagent.web;
 
 import com.agenticsystemdesign.dataanalystagent.answer.Questions;
-import com.agenticsystemdesign.dataanalystagent.answer.Questions.Asked;
-import com.agenticsystemdesign.dataanalystagent.answer.SavedResult;
-import com.agenticsystemdesign.dataanalystagent.answer.SavedResults;
-import com.agenticsystemdesign.dataanalystagent.answer.SavedResults.Stored;
+import com.agenticsystemdesign.dataanalystagent.answer.Results;
+import com.agenticsystemdesign.dataanalystagent.answer.Results.Stored;
 import com.agenticsystemdesign.dataanalystagent.catalogue.Catalogue;
 import com.agenticsystemdesign.dataanalystagent.catalogue.Figure;
 import com.agenticsystemdesign.dataanalystagent.desk.Desk;
@@ -31,31 +29,33 @@ class QuestionController {
 
     record QuestionRequest(String person, String question) { }
 
-    /** One of the two: the number of an option, or the dates that the desk asked for. */
-    record ChoiceRequest(Integer option, String dates) { }
+    /** The id of an offer. "Option 1" could be another one by the time of the click. */
+    record ChoiceRequest(UUID offer) { }
 
     record ResultView(UUID id, String label, String sql, Table table) { }
 
-    record ReplyView(UUID id, String runId, Reply.Status status, String text, int options, boolean needsDates,
+    /** @param figure null for a query written for the question */
+    record OfferView(UUID id, String figure) { }
+
+    record ReplyView(UUID id, String runId, Reply.Status status, String text, List<OfferView> offers,
                      ResultView result) {
 
         static ReplyView of(Reply reply) {
-            return new ReplyView(reply.question(), reply.runId(), reply.status(), reply.text(), reply.options().size(),
-                    reply.needsDates(), reply.result().map(ReplyView::of).orElse(null));
-        }
-
-        private static ResultView of(SavedResult result) {
-            return new ResultView(result.id(), result.label(), result.query().sql(), result.table());
+            return new ReplyView(reply.question(), reply.runId(), reply.status(), reply.text(),
+                    reply.offers().stream().map(offer -> new OfferView(offer.id(),
+                            offer.meaning().map(meaning -> meaning.figure().name()).orElse(null))).toList(),
+                    reply.result().map(result -> new ResultView(result.id(), result.label(), result.query().sql(),
+                            result.table())).orElse(null));
         }
     }
 
     private final Desk desk;
     private final People people;
     private final Questions questions;
-    private final SavedResults results;
+    private final Results results;
     private final Catalogue catalogue;
 
-    QuestionController(Desk desk, People people, Questions questions, SavedResults results, Catalogue catalogue) {
+    QuestionController(Desk desk, People people, Questions questions, Results results, Catalogue catalogue) {
         this.desk = desk;
         this.people = people;
         this.questions = questions;
@@ -72,17 +72,11 @@ class QuestionController {
 
     @PostMapping(path = "/questions/{id}/choice", consumes = MediaType.APPLICATION_JSON_VALUE)
     ReplyView choose(@PathVariable UUID id, @RequestBody ChoiceRequest choice) {
-        Asked asked = questions.find(id).orElseThrow(() -> notFound("no question " + id));
-        if (asked.options().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "this question isn't waiting for a choice");
+        questions.find(id).orElseThrow(() -> notFound("no question " + id));
+        if (choice.offer() == null) {
+            throw badRequest("offer must be the id of one that the desk has shown");
         }
-        if (asked.needsDates()) {
-            return ReplyView.of(desk.choose(id, text("dates", choice.dates())));
-        }
-        if (choice.option() == null || choice.option() < 1 || choice.option() > asked.options().size()) {
-            throw badRequest("option must be a number from 1 to " + asked.options().size());
-        }
-        return ReplyView.of(desk.choose(id, asked.options().get(choice.option() - 1)));
+        return ReplyView.of(desk.choose(id, choice.offer()));
     }
 
     @GetMapping("/results/{id}")

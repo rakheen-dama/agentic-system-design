@@ -14,7 +14,6 @@ import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.BetaThinkingConfigDisabled;
 import com.anthropic.models.beta.messages.MessageCreateParams;
 import java.time.Duration;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -56,9 +55,8 @@ public class AnthropicModel implements ModelAdapter {
     }
 
     private MessageCreateParams params(ModelRequest request) {
-        if (!request.tools().isEmpty() || request.responseSchema() != null || request.think()) {
-            throw new IllegalArgumentException("this adapter has no tools, schemas or thinking, and "
-                    + request.purpose() + " asks for one of them");
+        if (request.responseSchema() != null) {
+            throw new IllegalArgumentException("this adapter has no schemas, and " + request.purpose() + " has one");
         }
         MessageCreateParams.Builder params = MessageCreateParams.builder().model(model)
                 .maxTokens(request.maxOutputTokens()) // no temperature: Claude Haiku 5.5 refuses one
@@ -67,7 +65,7 @@ public class AnthropicModel implements ModelAdapter {
             switch (message.role()) {
                 case SYSTEM -> params.system(message.content());
                 case ASSISTANT -> params.addAssistantMessage(message.content());
-                default -> params.addUserMessage(message.content());
+                case USER -> params.addUserMessage(message.content());
             }
         }
         return params.build();
@@ -83,8 +81,8 @@ public class AnthropicModel implements ModelAdapter {
         long input = used.inputTokens() + cached + used.cacheCreationInputTokens().orElse(0L);
         FinishReason finish = message.stopReason().filter(BetaStopReason.MAX_TOKENS::equals).isPresent()
                 ? FinishReason.LENGTH : FinishReason.STOP;
-        return new ModelResponse(model, content.toString(), "", List.of(), finish,
-                new Usage((int) input, (int) used.outputTokens(), (int) cached, 0), 0, -1, 0);
+        return new ModelResponse(model, content.toString(), finish,
+                new Usage((int) input, (int) used.outputTokens(), (int) cached), 0, 0);
     }
 
     /**

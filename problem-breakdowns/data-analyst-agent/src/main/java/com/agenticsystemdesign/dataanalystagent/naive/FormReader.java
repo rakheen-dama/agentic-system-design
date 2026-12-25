@@ -2,17 +2,17 @@ package com.agenticsystemdesign.dataanalystagent.naive;
 
 import com.agenticsystemdesign.dataanalystagent.desk.Sight;
 import com.agenticsystemdesign.dataanalystagent.gateway.Message;
+import com.agenticsystemdesign.dataanalystagent.gateway.ModelException;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelGateway;
 import com.agenticsystemdesign.dataanalystagent.gateway.ModelRequest;
-import com.agenticsystemdesign.dataanalystagent.read.Option;
-import com.agenticsystemdesign.dataanalystagent.read.Outcome;
+import com.agenticsystemdesign.dataanalystagent.read.Meaning;
 import com.agenticsystemdesign.dataanalystagent.read.QuestionReader;
-import com.agenticsystemdesign.dataanalystagent.read.Reading;
 import com.agenticsystemdesign.dataanalystagent.run.Run;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -78,26 +78,24 @@ public class FormReader {
     }
 
     public Form fill(String question, Run run) {
-        JsonNode form = json.readTree(model.complete(run, new ModelRequest("form",
-                List.of(Message.system(SYSTEM), Message.user(USER.formatted(question))), List.of(), 250, false,
-                json.readTree(SCHEMA), 0.0)).content());
-        return new Form(form.path("figures").valueStream().map(JsonNode::asString).toList(),
-                form.path("split_by").asString(), form.path("place").asString(), form.path("film").asString(),
-                form.path("when").asString(), form.path("left_out").asString());
+        String reply = model.complete(run, new ModelRequest("form",
+                List.of(Message.system(SYSTEM), Message.user(USER.formatted(question))), 250,
+                json.readTree(SCHEMA), 0.0)).content();
+        try {
+            JsonNode form = json.readTree(reply);
+            return new Form(form.path("figures").valueStream().map(JsonNode::asString).toList(),
+                    form.path("split_by").asString(), form.path("place").asString(), form.path("film").asString(),
+                    form.path("when").asString(), form.path("left_out").asString());
+        } catch (JacksonException e) { // cut off at its limit, for instance
+            throw new ModelException(ModelException.Kind.REJECTED, "the model's form can't be read", null);
+        }
     }
 
-    /** What the form says, whatever is missing in it: as if somebody clicked every question of the desk away. */
-    public Optional<Reading> reading(Form form, Sight sight) {
-        if (form.figures().isEmpty()) {
-            return Optional.empty();
-        }
+    /** What the form says, whatever is missing in it. */
+    public Optional<Meaning> meaning(Form form, Sight sight) {
         List<String> said = new ArrayList<>(List.of(form.film(), form.place(), "by " + form.splitBy(), form.when()));
         said.removeAll(List.of("ALL", "by NONE"));
-        String text = String.join(" ; ", said);
-        Outcome outcome = reader.choose(text, new Option.Agreed(form.figures().getFirst(), List.of()), sight);
-        if (outcome instanceof Outcome.Ask ask && ask.options().getFirst() instanceof Option.Agreed all) {
-            outcome = reader.choose(text, all, sight);
-        }
-        return outcome instanceof Outcome.Read(Reading reading) ? Optional.of(reading) : Optional.empty();
+        return form.figures().stream().findFirst()
+                .flatMap(figure -> reader.meaning(figure, String.join(", ", said), sight));
     }
 }

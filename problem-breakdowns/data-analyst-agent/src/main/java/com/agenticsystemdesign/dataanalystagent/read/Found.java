@@ -5,11 +5,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 
-/** What a text says, and the text without it: words that nothing understands stay there, and make the desk ask. */
+/** What a text says, and the text without it: words that nothing understands stay there, for somebody to look at. */
 record Found<T>(Set<T> values, String rest) {
 
-    /** Stands where something was taken out, so that the words around it don't make a new phrase. */
-    static final String GAP = " ; ";
+    /** Stands where something was taken out. No question can hold it: control characters become spaces. */
+    static final String GAP = " \u0001 ";
 
     /** @param phrases tried in this order, so a longer one has to stand before its parts */
     static <T> Found<T> in(String text, List<Phrase<T>> phrases) {

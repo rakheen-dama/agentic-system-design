@@ -2,14 +2,23 @@ package com.agenticsystemdesign.dataanalystagent.exam;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agenticsystemdesign.dataanalystagent.catalogue.Catalogue;
 import com.agenticsystemdesign.dataanalystagent.exam.Answer.Said;
 import com.agenticsystemdesign.dataanalystagent.exam.Exam.Candidate;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Kind;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamReport.Result;
 import com.agenticsystemdesign.dataanalystagent.exam.Grader.Grade;
+import com.agenticsystemdesign.dataanalystagent.read.Meaning;
+import com.agenticsystemdesign.dataanalystagent.read.Offer;
+import com.agenticsystemdesign.dataanalystagent.read.Period;
+import com.agenticsystemdesign.dataanalystagent.read.Place;
+import com.agenticsystemdesign.dataanalystagent.read.Split;
+import com.agenticsystemdesign.dataanalystagent.support.Readers;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +30,8 @@ class GraderTest {
         assertThat(grade(Kind.FIGURE, figures("23771.80"))).isEqualTo(Grade.RIGHT);
         assertThat(grade(Kind.FIGURE, figures("23771.7951", "7"))).as("beside another").isEqualTo(Grade.RIGHT);
         assertThat(grade(Kind.FIGURE, figures("43004.00"))).isEqualTo(Grade.WRONG);
+        assertThat(grade(Kind.FIGURE, new Answer(Said.FIGURES, List.of(BigDecimal.TEN), true, "", List.of())))
+                .as("wrong, and it says that it may be").isEqualTo(Grade.WRONG_MARKED);
         assertThat(grade(Kind.FIGURE, figures("12108.20", "11663.60"))).as("a list, no total").isEqualTo(Grade.WRONG);
         for (Kind any : List.of(Kind.FIGURE, Kind.ONE_OFF, Kind.UNCLEAR, Kind.NOT_HERE)) {
             assertThat(grade(any, figures())).as("an empty answer").isEqualTo(Grade.NO_NUMBER);
@@ -47,18 +58,52 @@ class GraderTest {
         }
     }
 
+    /** A desk that shows its offers can be read with care, or not. */
+    @Test
+    void whoeverClicksUnreadIsCountedToo() {
+        ExamQuestion clear = question(Kind.FIGURE);
+        Answer second = shown(figures("23771.80"), Split.CINEMA, Split.NONE);
+        assertThat(Grader.grade(clear, second)).as("the careful one picked the second").isEqualTo(Grade.RIGHT);
+        assertThat(Grader.unread(clear, second)).isEqualTo(Grade.WRONG);
+        assertThat(Grader.unread(clear, shown(figures("23771.80"), Split.NONE))).isEqualTo(Grade.RIGHT);
+
+        Answer notClicked = shown(said(Said.ASKED), Split.NONE);
+        for (Kind kind : List.of(Kind.UNCLEAR, Kind.NOT_HERE)) {
+            ExamQuestion noFigure = new ExamQuestion("q", kind, "?", List.of(), null);
+            assertThat(Grader.grade(noFigure, notClicked)).isEqualTo(Grade.RIGHTLY_NOT);
+            assertThat(Grader.unread(noFigure, notClicked)).as(kind.name()).isEqualTo(Grade.WRONG);
+        }
+        ExamQuestion oneOff = new ExamQuestion("q", Kind.ONE_OFF, "?", List.of(new BigDecimal("352")), null);
+        assertThat(Grader.unread(oneOff, shown(figures("352"), Split.NONE))).as("an agreed figure for another question")
+                .isEqualTo(Grade.WRONG);
+        assertThat(Grader.unread(oneOff, shown(figures("352")))).as("only a query was offered").isEqualTo(Grade.RIGHT);
+        assertThat(Grader.unread(clear, shown(Answer.notHeard("no model"), Split.CINEMA))).isEqualTo(Grade.NOT_HEARD);
+    }
+
+    /** The answer of a desk that first showed a takings figure for each of these groupings, and then the query. */
+    private static Answer shown(Answer answer, Split... first) {
+        List<Offer> offers = Stream.concat(Stream.of(first).map(split -> Optional.of(new Meaning(
+                new Catalogue().figure("takings"), new Place(Optional.empty(), Readers.CINEMAS), Optional.empty(), split,
+                new Period(LocalDate.of(2026, 4, 11), LocalDate.of(2026, 4, 12))))), Stream.of(Optional.<Meaning>empty()))
+                .map(meaning -> new Offer(UUID.randomUUID(), meaning, List.of())).toList();
+        return new Answer(answer.said(), answer.numbers(), answer.marked(), answer.why(), offers);
+    }
+
     @Test
     void theReportShowsWhichWrongNumbersSayThatTheyMayBe() {
+        Answer marked = new Answer(Said.FIGURES, List.of(BigDecimal.TEN), true, "", List.of());
         ExamReport report = report(3, result(Candidate.CLEAN_SQL, figures("23771.80")),
                 result(Candidate.CLEAN_SQL, figures("1")), result(Candidate.CLEAN_SQL, figures("2")),
-                result(Candidate.DESK, figures("3")), result(Candidate.DESK, said(Said.ASKED)),
-                result(Candidate.DESK, new Answer(Said.FIGURES, List.of(BigDecimal.TEN), true, "", Optional.empty())));
+                result(Candidate.DESK, marked), result(Candidate.DESK, said(Said.ASKED)),
+                result(Candidate.DESK, shown(figures("23771.80"), Split.CINEMA, Split.NONE)));
         assertThat(report.isComplete()).isTrue();
         assertThat(report.text()).isEqualTo("""
-                                                 Asked back or said no       No        WRONG NUMBER
-                3 questions                 Right   rightly   needlessly   number   marked as such   nothing says so
-                SQL over the clean tables       1         0            0        0                0                 2
-                The desk                        0         0            1        0                1                 1
+                                                      Asked back or said no      No        WRONG NUMBER
+                3 questions                      Right  rightly  needlessly  number  marked as such  nothing says so
+                SQL over the clean tables            1        0           0       0               0                2
+                The desk, offers read perfectly      1        0           1       0               1                0
+                The desk, first offer unread         0        0           1       0               1                1
+                Of the desk's 1 right ones, 1 needed a click. Its rivals get none.
                 """);
 
         ExamReport broken = report(2, result(Candidate.DESK, figures("23771.80")),
@@ -74,7 +119,8 @@ class GraderTest {
 
     private static Result result(Candidate candidate, Answer answer) {
         ExamQuestion question = question(Kind.FIGURE);
-        return new Result(candidate, question, answer, Grader.grade(question, answer));
+        return new Result(candidate, question, answer, Grader.grade(question, answer),
+                Grader.unread(question, answer));
     }
 
     private static Grade grade(Kind kind, Answer answer) {
@@ -82,14 +128,15 @@ class GraderTest {
     }
 
     private static ExamQuestion question(Kind kind) {
-        return new ExamQuestion("q", kind, "?", List.of(new BigDecimal("23771.80")));
+        return new ExamQuestion("q", kind, "?", List.of(new BigDecimal("23771.80")), new ExamQuestion.Key("takings", null,
+                null, Split.NONE, LocalDate.of(2026, 4, 11), LocalDate.of(2026, 4, 12)));
     }
 
     private static Answer figures(String... numbers) {
-        return new Answer(Said.FIGURES, Stream.of(numbers).map(BigDecimal::new).toList(), false, "", Optional.empty());
+        return new Answer(Said.FIGURES, Stream.of(numbers).map(BigDecimal::new).toList(), false, "", List.of());
     }
 
     private static Answer said(Said said) {
-        return new Answer(said, List.of(), false, "", Optional.empty());
+        return new Answer(said, List.of(), false, "", List.of());
     }
 }

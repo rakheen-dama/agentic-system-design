@@ -54,8 +54,8 @@ public class FigurePicker {
     /** @return the figures it could mean, or nothing if the reply makes no sense */
     Optional<List<Figure>> pick(String question, Run run) {
         ModelResponse reply = gateway.complete(run, new ModelRequest("figure-picker",
-                List.of(Message.system(SYSTEM), Message.user(USER.formatted(list, question))), List.of(),
-                REPLY_TOKENS, false, schema, 0.0));
+                List.of(Message.system(SYSTEM), Message.user(USER.formatted(list, question))),
+                REPLY_TOKENS, schema, 0.0));
         return reply.finishReason() == FinishReason.LENGTH ? Optional.empty() : figures(reply.content());
     }
 

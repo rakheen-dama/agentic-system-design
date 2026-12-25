@@ -15,7 +15,10 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** Finds the days that a question is about. Words for dates that aren't here ("over Easter") make the desk ask. */
+/**
+ * Finds the days that a question is about. A phrase that people use for different days isn't here, or only where it is
+ * clear: "the past month", "the week of 18 March", which is a Wednesday. Then its words stay, for a person to see.
+ */
 final class Dates {
 
     private static final String WEEKDAY = "(monday|tuesday|wednesday|thursday|friday|saturday|sunday)";
@@ -26,12 +29,6 @@ final class Dates {
     private static final String OF_MONTH = "(?: of)? " + MONTH;
     private static final String TO = " ?(?:to|and|until|till|-|–) ?";
     private static final String FROM = "(?:from |between )?";
-
-    /** What "takings to Saturday" leaves once the day is found. Not so "come to", "the till" and "went through". */
-    private static final Pattern LIMIT = Pattern.compile("(?:(?<!\\b(?:come|came) )\\bto|(?<!\\bthe )\\btill"
-            + "|(?<!\\b(?:go|went|come|came|put) )\\bthrough) (?:the )?(?=" + Found.GAP + ")");
-    /** "Over the last week" is during it; "over last week" can also be more than it. */
-    private static final String OVER = "(?:over (?:the |(?=the )))?";
 
     private final LocalDate today;
     private final Period data;
@@ -46,10 +43,10 @@ final class Dates {
         phrases = List.of(
                 // A longer phrase stands before its parts: "week of 16 March" before "16 March" before "March".
                 phrase("(?:the )?week (?:of|commencing|starting|beginning) (?:monday )?" + DAY + OF_MONTH + year,
-                        m -> days(day(m.group(1), m.group(2)), 7)),
+                        m -> days(on(DayOfWeek.MONDAY, day(m.group(1), m.group(2))), 7)),
                 phrase("(?:the )?weekend of " + DAY + "(?:" + TO + DAY + ")?" + OF_MONTH + year,
-                        m -> m.group(2) == null ? days(day(m.group(1), m.group(3)), 2)
-                                : span(m, day(m.group(1), m.group(3)), day(m.group(2), m.group(3)))),
+                        m -> weekend(on(DayOfWeek.SATURDAY, day(m.group(1), m.group(3))),
+                                m.group(2) == null ? null : day(m.group(2), m.group(3)))),
                 phrase("(?:since|from) the (?:start|beginning) of the year\\b|(?:so far )?in " + today.getYear()
                         + "\\b", m -> new Period(newYear, yesterday)),
                 phrase(FROM + MONTH + " " + DAY + TO + "(?:" + MONTH + " )?" + DAY + "\\b",
@@ -61,31 +58,31 @@ final class Dates {
                         m -> span(m, day(m.group(1), m.group(2), m.group(3) == null ? m.group(6) : m.group(3)),
                                 day(m.group(4), m.group(5), m.group(6)))),
                 phrase(ON + DAY + OF_MONTH + year, m -> days(day(m.group(1), m.group(2), m.group(3)), 1)),
-                phrase(ON + MONTH + " " + DAY + "\\b" + year,
+                phrase("(?<!\\bin )" + ON + MONTH + " " + DAY + "\\b" + year, // "in March 25" may be the year
                         m -> days(day(m.group(1), m.group(3), m.group(2)), 1)),
                 phrase(FROM + MONTH + " (?:to|and|until|through) " + MONTH + year,
                         m -> months(m, month(m.group(1)), month(m.group(2)))),
                 phrase(MONTH + year + "(?! \\d)", m -> month(m.group(1))),
-                phrase("(?:last weekend|the weekend(?: just gone)?|(?:this|the) past weekend)\\b",
+                phrase("(?:last weekend|the weekend(?: just gone)?|(?:this|the) past weekend)\\b(?! of)",
                         m -> calendar.lastWeekend()),
-                phrase("(?:last week|the past week|the week just gone)\\b", m -> calendar.lastWeek()),
-                phrase("(?:this|the) week(?: so far)?\\b",
+                phrase("(?:last week|the week just gone)\\b", m -> calendar.lastWeek()),
+                phrase("(?:this week(?: so far)?|the week so far)\\b",
                         m -> new Period(calendar.lastWeek().to().plusDays(1), yesterday)),
-                phrase("(?:last month|the past month)\\b", m -> calendar.lastMonth()),
+                phrase("last month\\b", m -> calendar.lastMonth()),
                 phrase("this month(?: so far)?\\b", m -> new Period(today.withDayOfMonth(1), yesterday)),
-                phrase("(?:(?:this|the) year(?: so far| to date)?|year to date|ytd|so far this year)\\b",
+                phrase("(?:this year(?: so far| to date)?|(?:the )?year (?:so far|to date)|ytd|so far this year)\\b",
                         m -> new Period(newYear, yesterday)),
                 phrase("yesterday\\b", m -> days(yesterday, 1)),
                 phrase("today\\b", m -> days(today, 1)),
-                // "Every Saturday" and "a Saturday" aren't last Saturday.
-                phrase("(?<!\\b(?:a|each|every) )(?:last |this past )?" + WEEKDAY + "\\b(?! \\d)",
-                        m -> days(today.with(TemporalAdjusters.previous(weekday(m.group(1)))), 1)));
+                // On a Tuesday, "last Monday" can be yesterday or a week before: only "Monday" is found then.
+                phrase("(?:last|this past) " + WEEKDAY + "\\b(?! \\d)",
+                        m -> days(notThisWeek(latest(m.group(1))), 1)),
+                // "Every Saturday" and "a Saturday" aren't the latest one.
+                phrase("(?<!\\b(?:a|each|every) )" + WEEKDAY + "\\b(?! \\d)", m -> days(latest(m.group(1)), 1)));
     }
 
     Found<Period> in(String text) {
-        Found<Period> found = Found.in(text.replace(Found.GAP, " , "), phrases); // now every gap is a date
-        // "To Saturday" isn't Saturday. "Until" is on no list of words, and neither is "from", so the desk asks.
-        return new Found<>(found.values(), LIMIT.matcher(found.rest()).replaceAll("until"));
+        return Found.in(text, phrases);
     }
 
     /**
@@ -98,7 +95,7 @@ final class Dates {
 
     /** A date that isn't in the calendar, or a period that ends before it starts, is no meaning at all. */
     private static Phrase<Period> phrase(String regex, Function<MatchResult, Period> meaning) {
-        return Phrase.of(OVER + "(?:" + regex + ")", match -> {
+        return Phrase.of(regex, match -> {
             try {
                 return List.of(meaning.apply(match));
             } catch (DateTimeException | IllegalArgumentException e) {
@@ -109,6 +106,32 @@ final class Dates {
 
     private static Period days(LocalDate first, int count) {
         return new Period(first, first.plusDays(count - 1));
+    }
+
+    private LocalDate latest(String weekday) {
+        return today.with(TemporalAdjusters.previous(weekday(weekday)));
+    }
+
+    private LocalDate notThisWeek(LocalDate date) {
+        if (date.isAfter(today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusDays(1))) {
+            throw new DateTimeException("this week's or last week's?");
+        }
+        return date;
+    }
+
+    private static LocalDate on(DayOfWeek weekday, LocalDate date) {
+        if (date.getDayOfWeek() != weekday) {
+            throw new DateTimeException(date + " isn't a " + weekday);
+        }
+        return date;
+    }
+
+    /** @param sunday as in "the weekend of 21 and 22 March", or null */
+    private static Period weekend(LocalDate saturday, LocalDate sunday) {
+        if (sunday != null && !sunday.equals(saturday.plusDays(1))) {
+            throw new DateTimeException(sunday + " isn't the day after " + saturday);
+        }
+        return days(saturday, 2);
     }
 
     /** "4 to 11 April" means the days between them too, "4 and 11 April" doesn't. */
@@ -135,10 +158,7 @@ final class Dates {
     /** @param weekday as in "Saturday 11 April", or null; a wrong one makes the date doubtful */
     private LocalDate day(String weekday, String day, String month) {
         LocalDate date = day(day, month);
-        if (weekday != null && date.getDayOfWeek() != weekday(weekday)) {
-            throw new DateTimeException(date + " isn't a " + weekday);
-        }
-        return date;
+        return weekday == null ? date : on(weekday(weekday), date);
     }
 
     /** A month that hasn't come yet this year is last year's. */

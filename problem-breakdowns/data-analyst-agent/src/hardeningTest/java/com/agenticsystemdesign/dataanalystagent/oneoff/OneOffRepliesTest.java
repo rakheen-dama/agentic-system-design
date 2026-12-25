@@ -61,8 +61,8 @@ class OneOffRepliesTest {
     /** Cut before its WHERE, this one would run, and add up the whole year. */
     @Test
     void aStatementThatWasCutOffNeverRuns() {
-        model.enqueue(request -> new ModelResponse("scripted", "SELECT sum(takings) FROM order_facts", "", List.of(),
-                FinishReason.LENGTH, new Usage(0, 900, 0, 0), 0, -1, 0));
+        model.enqueue(request -> new ModelResponse("scripted", "SELECT sum(takings) FROM order_facts",
+                FinishReason.LENGTH, new Usage(0, 900, 0), 0, 0));
         assertThat(answer()).isEqualTo(new GaveUp(1, "the query was too long"));
     }
 

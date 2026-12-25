@@ -89,16 +89,13 @@ class RunTest {
     }
 
     @Test
-    void aBadLimitIsRefusedAndAHigherOneIsCapped() {
+    void aBadLimitIsRefused() {
         Runs runs = new Runs(0.02, 8);
         for (double bad : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
-            assertThatIllegalArgumentException().isThrownBy(() -> runs.start(bad, null));
             assertThatIllegalArgumentException().isThrownBy(() -> new Run("bad", bad, 8));
             assertThatIllegalArgumentException().isThrownBy(() -> new Runs(bad, 8));
         }
-        assertThatIllegalArgumentException().isThrownBy(() -> runs.start(null, 0));
-
-        assertThat(runs.start(0.01, 2).totals()).isEqualTo(new Run.Totals(0, 0, 0, 0.01, 2));
-        assertThat(runs.start(5.0, 100).totals()).isEqualTo(new Run.Totals(0, 0, 0, 0.02, 8));
+        assertThatIllegalArgumentException().isThrownBy(() -> new Runs(0.02, 0));
+        assertThat(runs.start().totals()).isEqualTo(new Run.Totals(0, 0, 0, 0.02, 8));
     }
 }

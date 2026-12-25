@@ -1,59 +1,32 @@
 package com.agenticsystemdesign.dataanalystagent.read;
 
-import com.agenticsystemdesign.dataanalystagent.catalogue.Figure;
-import java.util.List;
-import java.util.Optional;
-
 /**
- * What a question asks for: every word explained, or clicked away by a person. Only {@link QuestionReader} makes one,
- * so whoever holds a reading knows that no word was dropped in silence.
+ * A meaning that somebody agreed to: the figure's owner, by an agreed sentence, or the person who asked, by picking an
+ * offer. There is no third way to make one, and nothing official without one.
  */
 public final class Reading {
 
-    private final Figure figure;
-    private final Place place;
-    private final Optional<String> film;
-    private final Split split;
-    private final Period period;
-    private final List<String> ignored;
+    private final Meaning meaning;
+    private final Agreement agreement;
 
-    private Reading(Figure figure, Place place, Optional<String> film, Split split, Period period,
-                    List<String> ignored) {
-        this.figure = figure;
-        this.place = place;
-        this.film = film;
-        this.split = split;
-        this.period = period;
-        this.ignored = List.copyOf(ignored);
+    private Reading(Meaning meaning, Agreement agreement) {
+        this.meaning = meaning;
+        this.agreement = agreement;
     }
 
-    static Reading of(Figure figure, Place place, Optional<String> film, Split split, Period period,
-                      List<String> ignored) {
-        return new Reading(figure, place, film, split, period, ignored);
+    static Reading of(Wordings.Match match) {
+        return new Reading(match.meaning, new Agreement.Owner(match.sentence));
     }
 
-    public Figure figure() {
-        return figure;
+    static Reading of(Offers.Claimed claimed) {
+        return new Reading(claimed.meaning, claimed.asker);
     }
 
-    public Place place() {
-        return place;
+    public Meaning meaning() {
+        return meaning;
     }
 
-    public Optional<String> film() {
-        return film;
-    }
-
-    public Split split() {
-        return split;
-    }
-
-    public Period period() {
-        return period;
-    }
-
-    /** The words that a person chose to leave out. Every answer names them. */
-    public List<String> ignored() {
-        return ignored;
+    public Agreement agreement() {
+        return agreement;
     }
 }

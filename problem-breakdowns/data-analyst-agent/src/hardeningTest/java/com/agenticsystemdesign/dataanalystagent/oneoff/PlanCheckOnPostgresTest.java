@@ -29,6 +29,15 @@ class PlanCheckOnPostgresTest extends WithDatabase {
                 .map(query -> query.path("name").asString()).collect(toSet());
     }
 
+    /** "Takings per day", as a model may well write it. */
+    @Test
+    void aRecursiveQueryIsRefusedAndNotACrash() {
+        assertThat(check.problem(gate.plan(new OneOffQuery("""
+                WITH RECURSIVE d(day) AS (SELECT date '2026-04-06' UNION ALL SELECT day + 1 FROM d WHERE day < '2026-04-12')
+                SELECT day, sum(takings) FROM d JOIN order_facts ON business_day = day GROUP BY day"""))))
+                .hasValueSatisfying(problem -> assertThat(problem).contains("without WITH RECURSIVE"));
+    }
+
     /** Every WITH query reads the one before it twice, so the joins double 40 times. The check gives up, not the app. */
     @Test
     void aQueryThatDoublesItsJoinsIsRefusedInsteadOfFillingTheMemory() {

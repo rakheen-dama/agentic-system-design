@@ -122,9 +122,7 @@ public class ModelGateway {
         details.put("inputTokens", reply.usage().inputTokens());
         details.put("cachedInputTokens", reply.usage().cachedInputTokens());
         details.put("outputTokens", reply.usage().outputTokens());
-        details.put("reasoningTokens", reply.usage().reasoningTokens());
         details.put("latencyMs", reply.latencyMs());
-        details.put("modelMs", reply.modelMs());
         details.put("finishReason", reply.finishReason().name());
     }
 

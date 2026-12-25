@@ -70,7 +70,7 @@ class GatewayTest {
                 .isCloseTo(2 * WORST_CASE + reply.costUsd(), within(1e-12));
         assertThat(run.totals().inFlightUsd()).isCloseTo(0, within(1e-12));
 
-        for (Kind kind : List.of(Kind.REJECTED, Kind.MALFORMED_TOOL_CALL, Kind.CANCELLED)) {
+        for (Kind kind : List.of(Kind.REJECTED, Kind.CANCELLED)) {
             model.enqueueFailure(failure(kind));
             Run once = new Run("once", 1.00, 8);
             assertThatThrownBy(() -> gateway.complete(once, REQUEST)).isInstanceOfSatisfying(ModelException.class,
@@ -121,7 +121,6 @@ class GatewayTest {
     }
 
     private static ModelRequest request(int maxOutputTokens) {
-        return new ModelRequest("test", List.of(Message.user("Say hello.")), List.of(), maxOutputTokens, false, null,
-                null);
+        return new ModelRequest("test", List.of(Message.user("Say hello.")), maxOutputTokens, null, null);
     }
 }

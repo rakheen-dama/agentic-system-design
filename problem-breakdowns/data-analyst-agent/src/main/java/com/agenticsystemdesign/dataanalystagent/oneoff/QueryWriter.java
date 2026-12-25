@@ -19,6 +19,6 @@ public class QueryWriter {
     }
 
     public ModelResponse write(Run run, List<Message> messages) {
-        return model.complete(run, new ModelRequest("one-off-sql", messages, List.of(), MAX_TOKENS, false, null, 0.0));
+        return model.complete(run, new ModelRequest("one-off-sql", messages, MAX_TOKENS, null, 0.0));
     }
 }

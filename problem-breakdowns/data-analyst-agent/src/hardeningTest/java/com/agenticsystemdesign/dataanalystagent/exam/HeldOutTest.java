@@ -9,6 +9,7 @@ import com.agenticsystemdesign.dataanalystagent.read.Split;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** The held-out set can be run once. A wrong key has to show here, and not after half of the questions are spent. */
@@ -16,10 +17,13 @@ class HeldOutTest {
 
     @Test
     void heldOutKeysAreWellFormed() throws Exception {
-        Optional<HeldOut> heldOut = HeldOut.read();
-        assumeTrue(heldOut.isPresent(), "held-out.yaml isn't there yet");
-        assertThat(heldOut.get().questions()).isNotEmpty();
-        assertThat(heldOut.get().mistakes()).isEmpty();
+        Optional<HeldOut> blind = HeldOut.read("/held-out.yaml");
+        Optional<HeldOut> fool = HeldOut.read("/fool.yaml");
+        assumeTrue(blind.isPresent() || fool.isPresent(), "neither file is there yet");
+        for (HeldOut heldOut : Stream.concat(blind.stream(), fool.stream()).toList()) {
+            assertThat(heldOut.questions()).isNotEmpty();
+            assertThat(heldOut.mistakes()).isEmpty();
+        }
     }
 
     @Test

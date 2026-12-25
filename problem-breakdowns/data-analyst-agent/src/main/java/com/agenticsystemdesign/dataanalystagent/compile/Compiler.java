@@ -2,6 +2,7 @@ package com.agenticsystemdesign.dataanalystagent.compile;
 
 import com.agenticsystemdesign.dataanalystagent.catalogue.Figure;
 import com.agenticsystemdesign.dataanalystagent.catalogue.Part;
+import com.agenticsystemdesign.dataanalystagent.read.Meaning;
 import com.agenticsystemdesign.dataanalystagent.read.Period;
 import com.agenticsystemdesign.dataanalystagent.read.Reading;
 import com.agenticsystemdesign.dataanalystagent.read.Split;
@@ -11,33 +12,37 @@ import org.springframework.stereotype.Component;
 
 /**
  * Writes the SQL of an agreed figure. Its parts stand under each other (UNION ALL), never beside each other in a join
- * that would multiply their rows. Only the closed lists of a {@link Reading} reach the text, never words of a question.
+ * that would multiply their rows. Only the closed lists of a {@link Meaning} reach the text, never words of a question.
  */
 @Component
 public class Compiler {
 
     public OfficialQuery compile(Reading reading) {
-        Figure figure = reading.figure();
-        boolean split = reading.split() != Split.NONE;
-        String sql = """
+        return OfficialQuery.of(reading, sql(reading.meaning()));
+    }
+
+    /** For the comparisons too. A text isn't an {@link OfficialQuery}, and its rows can't be saved. */
+    public String sql(Meaning meaning) {
+        Figure figure = meaning.figure();
+        boolean split = meaning.split() != Split.NONE;
+        return """
                 WITH line (cinema, region, business_day, film, top, bottom) AS (
                   %s
                 )
                 SELECT %s%s AS %s FROM line
-                WHERE %s%s""".formatted(String.join("\n  UNION ALL ", lines(reading)),
-                split ? key(reading.split()) + ", " : "", value(figure), figure.name(),
-                String.join(" AND ", conditions(reading)),
+                WHERE %s%s""".formatted(String.join("\n  UNION ALL ", lines(meaning)),
+                split ? key(meaning.split()) + ", " : "", value(figure), figure.name(),
+                String.join(" AND ", conditions(meaning)),
                 // The last row is the total, worked out from all lines: never an average of averages.
                 split ? "\nGROUP BY GROUPING SETS ((1), ()) ORDER BY 1 NULLS LAST" : "");
-        return OfficialQuery.of(reading, sql);
     }
 
     /** What is added up is in {@code top}, what it is divided by in {@code bottom}. */
-    private static List<String> lines(Reading reading) {
-        Figure figure = reading.figure();
-        Period period = reading.period();
+    private static List<String> lines(Meaning meaning) {
+        Figure figure = meaning.figure();
+        Period period = meaning.period();
         List<String> lines = new ArrayList<>();
-        if (reading.film().isEmpty() && reading.split() != Split.FILM) {
+        if (meaning.film().isEmpty() && meaning.split() != Split.FILM) {
             lines.add(everyDay("0, 0", period)); // so that a closed cinema shows as 0.00 instead of missing
         }
         figure.add().forEach(part -> lines.add(line(part, "%s, 0", period)));
@@ -70,15 +75,15 @@ public class Compiler {
         return figure.per().isPresent() ? "round(sum(top) / nullif(sum(bottom), 0), 2)" : "coalesce(sum(top), 0)";
     }
 
-    private static List<String> conditions(Reading reading) {
+    private static List<String> conditions(Meaning meaning) {
         List<String> conditions = new ArrayList<>();
         conditions.add("business_day BETWEEN date '%s' AND date '%s'"
-                .formatted(reading.period().from(), reading.period().to()));
-        reading.place().named().ifPresent(name -> {
-            boolean cinema = reading.place().cinemas().getFirst().name().equals(name);
+                .formatted(meaning.period().from(), meaning.period().to()));
+        meaning.place().named().ifPresent(name -> {
+            boolean cinema = meaning.place().cinemas().getFirst().name().equals(name);
             conditions.add((cinema ? "cinema = " : "region = ") + quoted(name));
         });
-        reading.film().ifPresent(film -> conditions.add("film = " + quoted(film)));
+        meaning.film().ifPresent(film -> conditions.add("film = " + quoted(film)));
         return conditions;
     }
 
