@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.incidentinvestigationagent.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ScriptedModel;
@@ -14,6 +15,7 @@ import io.temporal.client.WorkflowClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,9 +30,9 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * Base class of the core tests: the whole app on the scripted model ({@link ScriptedModel}: every role answers from
- * a script), Temporal's in-memory test server, and Postgres in a container. The Spring context is shared by every
- * test class, so each test moves the world's clock 4 hours on ({@link #freshModelAndClock}): its incidents and alert
- * ids never meet another test's.
+ * a script), Temporal's in-memory test server, and Postgres in a container. Test classes with the same settings share
+ * a Spring context, so each test moves the world's clock 4 hours on ({@link #freshModelAndClock}): its incidents and
+ * alert ids never meet another test's.
  *
  * <pre>{@code
  * model.on(Role.LEAD).calls("get_errors", "{\"service\":\"checkout-api\"}").says("...");
@@ -44,6 +46,9 @@ import org.springframework.web.context.WebApplicationContext;
                 "agent.sandbox.worker-enabled=false"})
 @Import({PostgresContainer.class, InMemoryTemporal.class})
 public abstract class IncidentTestSupport {
+
+    private static final Set<String> ENDED = Set.of(InvestigationStatus.REPORTED.name(),
+            InvestigationStatus.INCOMPLETE.name(), InvestigationStatus.FAILED.name());
 
     @Autowired protected ScriptedModel model;
     @Autowired protected WorkflowClient client;
@@ -91,8 +96,13 @@ public abstract class IncidentTestSupport {
         return body.replaceAll(".*\"investigation_id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
     }
 
+    /** Waits for {@code status}. An investigation that ended another way fails at once, with its report as the reason. */
     protected void awaitStatus(String investigationId, InvestigationStatus status) {
-        await().atMost(Duration.ofSeconds(30)).until(() -> status.name().equals(statusOf(investigationId)));
+        String reached = await().atMost(Duration.ofSeconds(30)).until(() -> statusOf(investigationId),
+                s -> status.name().equals(s) || ENDED.contains(s));
+        assertThat(reached).as(() -> "how " + investigationId + " ended; its report: " + jdbc.sql(
+                        "select text from reports where investigation_id = :i").param("i", investigationId)
+                .query(String.class).optional().orElse("none")).isEqualTo(status.name());
     }
 
     protected String statusOf(String investigationId) {

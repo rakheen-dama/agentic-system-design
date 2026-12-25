@@ -10,14 +10,18 @@ import com.agenticsystemdesign.incidentinvestigationagent.gateway.ModelRequest;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ScriptedModel;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ToolCall;
+import com.agenticsystemdesign.incidentinvestigationagent.support.IncidentTestSupport;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
 
 /** Compaction is a view: old results are masked behind their evidence ids, the typed state record stands in. */
-class CompactionTest extends TightLimitsSupport {
+@TestPropertySource(properties = {"agent.context.context-window=32768", "agent.context.compact-at=4500",
+        "agent.context.compact-to=3500"}) // compaction well inside a roomy window
+class CompactionTest extends IncidentTestSupport {
 
     private static final String RULED_OUT = "Payments is not the cause: its own error ratio stayed at baseline";
     private static final Pattern MASKED = Pattern.compile("\\[ev-(\\d+) masked: ");

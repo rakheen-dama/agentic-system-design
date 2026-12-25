@@ -6,12 +6,25 @@ import static org.awaitility.Awaitility.await;
 
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.Role;
 import com.agenticsystemdesign.incidentinvestigationagent.gateway.ScriptedModel;
+import com.agenticsystemdesign.incidentinvestigationagent.support.IncidentTestSupport;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
 
-/** The hard limit: a durable timer cancels the work, closes the budget and reports from saved findings. */
-class HardLimitTest extends TightLimitsSupport {
+/**
+ * The hard limit: a durable timer cancels the work, closes the budget and reports from saved findings. The limit is
+ * seconds here, with room for the two steps before the call that hangs; the update loop ticks every second, and
+ * heartbeats are sent as they beat (so a cancelled model call learns it within a beat, not the SDK's 24 s throttle).
+ *
+ * <p>Why not time skipping: Temporal's test server never skips time while an activity is in flight (it holds a
+ * time-skipping lock from schedule to completion), so a model call that hangs keeps a minutes-long timer from ever
+ * firing early. Short real limits test the same workflow code.
+ */
+@TestPropertySource(properties = {"agent.limits.soft-time=8s", "agent.limits.hard-time=12s",
+        "agent.notifications.update-interval=1s", "agent.notifications.heartbeat=2s",
+        "agent.temporal.heartbeat-throttle=1s"})
+class HardLimitTest extends IncidentTestSupport {
 
     private static final String OBSERVED = "C-311 cut checkout's payments client timeout from 2000 ms to 250 ms";
 
@@ -25,10 +38,12 @@ class HardLimitTest extends TightLimitsSupport {
                 .hangs(); // the third call never returns
 
         String inv = postAlert(startIncident("checkout-timeout"));
-        await().atMost(Duration.ofSeconds(30)).until(() -> model.hanging() == 1);
+        await().atMost(Duration.ofSeconds(30)).until(() -> model.hanging() == 1
+                || InvestigationStatus.INCOMPLETE.name().equals(statusOf(inv)));
+        assertThat(model.hanging()).as("calls hanging when the limit comes (0: the steps before it were too slow)").isOne();
         long hungAt = System.nanoTime();
         awaitStatus(inv, InvestigationStatus.INCOMPLETE);
-        assertThat(Duration.ofNanos(System.nanoTime() - hungAt)).isLessThan(Duration.ofSeconds(12));
+        assertThat(Duration.ofNanos(System.nanoTime() - hungAt)).isLessThan(Duration.ofSeconds(25));
 
         int calls = model.received().size();
         int rows = modelCalls(inv);

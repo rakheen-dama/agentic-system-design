@@ -363,15 +363,15 @@ sequenceDiagram
 | Test | Shows |
 |---|---|
 | C1 [`aRetriedAlertStartsOneInvestigationAndARelatedAlertJoinsIt`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/intake/AlertIntakeTest.java) | A wrong signature is 401; the same alert twice gets the same investigation; a payments alert (one edge away) joins, twice, counted once by the workflow; a notifications alert opens its own |
-| C12 [`atTheHardLimitTheInvestigationStopsAndReportsWithoutAnotherModelCall`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/HardLimitTest.java) | A hung third call: INCOMPLETE within seconds of the 8 s limit; `lead/step-3 FAILED`; budget CLOSED and its count equal to the rows; no model call after; the report holds the saved OBSERVED finding; `InvestigationCloseBudget` comes before the cancel in the history, and the initial assessment before the first step |
+| C12 [`atTheHardLimitTheInvestigationStopsAndReportsWithoutAnotherModelCall`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/HardLimitTest.java) | A hung third call: INCOMPLETE within seconds of the 12 s limit; `lead/step-3 FAILED`; budget CLOSED and its count equal to the rows; no model call after; the report holds the saved OBSERVED finding; `InvestigationCloseBudget` comes before the cancel in the history, and the initial assessment before the first step |
 | C8 [`independentLeadsRunInParallelUnderOneBudget`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/SubagentsTest.java) | Every author's calls on one budget row: `model_calls` count and `spent_usd` equal the rows, `reserved_usd` back to zero |
 | H1 [`aWorkerRestartMidInvestigationRepeatsNoFinishedStep`](../../src/hardeningTest/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/WorkerRestartTest.java) | Worker killed under step 2 on the dev server: one row for `lead/step-1`, one evidence row by the lead, two rows for `lead/step-2` (the last OK), report LIKELY |
 | [`aRetriedRecordFindingOrConcludeSavesOneRow`](../../src/hardeningTest/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/RecordedOncePerCallTest.java) | A retried `record_finding` or `conclude` answers with the first seq |
 | [`aRetriedToolCallAddsNoEvidence`](../../src/hardeningTest/java/com/agenticsystemdesign/incidentinvestigationagent/tools/EvidenceOncePerCallTest.java) | A retried tool call and a repeated head start add no evidence |
 
-The limit tests use real short limits (hard 8 s) rather than time skipping: Temporal's test server never skips time
+C12 uses real short limits (hard 12 s) rather than time skipping: Temporal's test server never skips time
 while an activity is in flight, so a hung call would keep a long timer from firing
-([`TightLimitsSupport`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/TightLimitsSupport.java)).
+([`HardLimitTest`](../../src/test/java/com/agenticsystemdesign/incidentinvestigationagent/investigation/HardLimitTest.java)).
 
 ## Measured
 

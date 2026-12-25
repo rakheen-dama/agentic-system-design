@@ -67,9 +67,9 @@ several files away) and changes that look like bugs but aren't.
   reported. Never tune prompts on held-out cases.
 - **Plan it with the user first.** Main code is 6.5k lines, of a 7.5k budget.
 
-### 6. Merged branches (ask first)
-`fix/claude-thinking-in-tool-loops` and `problem-breakdowns/code-review-bot` are merged into `main` and still exist locally
-and on GitHub. The user hasn't said to delete them.
+### 6. Merged branches (ask first): DONE 2026-12-25, deleted locally and on GitHub
+`fix/claude-thinking-in-tool-loops` and `problem-breakdowns/code-review-bot` went with the user's OK, and so did
+the branches of PR #31 and #32.
 
 Older follow-ups from other modules are in `tasks/todo.md`. (The flaky `ApproveVoidRaceTest` was fixed on 2026-12-25: a void
 landing between an approval and its answer makes the answer VOIDED, which is right; the test didn't allow for it.)
