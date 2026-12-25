@@ -105,8 +105,8 @@ problem-breakdowns/<problem>/  support-agent, incident-investigation-agent, code
 agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md lists them, with scope and build order
                                (routing, parallelization, reflection, planning, goal-monitoring,
                                resource-aware-optimization, guardrails, exception-handling-recovery,
-                               human-in-the-loop, mcp, a2a, gui-agent;
-                               planned: prompt-chaining, quarantined-reader, code-execution,
+                               human-in-the-loop, mcp, a2a, gui-agent, prompt-chaining;
+                               planned: quarantined-reader, code-execution,
                                multi-agent-coordination, ambient-agent, learning-from-feedback)
 articles/<area>/<module>/      blog series per module (git-ignored drafts; voice in articles/STYLE.md)
 build-logic/                   Gradle convention plugin
@@ -612,5 +612,18 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       success reports; with it the right meal 5/5, each shown by a fresh page; 25 calls, p50 1.3 s, $0.0010 shadow. The
       model chose a wrong row in 2 of 8 fresh wordings at review: the guard presses what was chosen, the card is the check.
     - The list cost ~715 tokens against ~1,315 for a marked screenshot, with the same choices.
+  - `prompt-chaining`: Skarrow Harbour Museum (fictional) turns a curator's notes into maker and year, then three texts.
+    `CheckedFacts` and `CheckedText` have private constructors with one caller, their gate; the facts gate judges against a
+    makers file; one repair, then stop; `NoAnswer` is never sent back; a resumed chain reuses replies by equal request.
+    App on 127.0.0.1:8120 (Host check, JSON-only), no infra. Main code 2.3k lines (skeleton 1.0k, with `Run.snapshot()`, LENGTH
+    with tool calls and no provider text in logs: copy it from here); tests: 10 core, 49 hardening, 2 live. Findings worth
+    reusing (2026-12-25, `qwen3.5:4b`, M1 Pro):
+    - On 18 held-out objects the chain changed no answer: 13 of 13 right with one prompt too, and 4 of 5 objects by nobody in
+      the file got a wrong maker past the gate. A gate is as good as its data; it catches what that data rules out.
+    - Never send "I don't know" back as a mistake: the repair named somebody in 6 of 6 tries, and all passed the gate.
+    - Asking for the facts first, in one prompt, mended most of what splitting seemed to mend: compare a pattern with the
+      strongest simple version, not with the plainest prompt.
+    - A held-out set needs cases whose right answer is "none", and a grader must tell "no answer" from "rightly stopped": with
+      Ollama off, the first live test scored two objects as right.
 - Next: the 14 modules of the YouTube course, one at a time. Mandate, process, order and ports:
   `tasks/course-modules/HANDOVER.md`; briefs: `tasks/course-modules/MODULES.md`; progress and follow-ups: `tasks/todo.md`.

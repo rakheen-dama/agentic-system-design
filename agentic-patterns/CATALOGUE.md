@@ -27,7 +27,7 @@ A2A specifications).
 | 10 | [MCP](#10-mcp) | [`mcp`](mcp) | none | 🧪 built, live-run on qwen3.5:4b |
 | 11 | [A2A](#11-a2a) | [`a2a`](a2a) | none | 🧪 built, live-run on qwen3.5:4b |
 | 12 | [GUI agent](#12-gui-agent) | [`gui-agent`](gui-agent) | none (Node 24 and Playwright's Chromium for the driver, its CI job and the demo) | 🧪 built, live-run on qwen3.5:4b |
-| 13 | [Prompt chaining](#13-prompt-chaining) | `prompt-chaining` | none | planned |
+| 13 | [Prompt chaining](#13-prompt-chaining) | [`prompt-chaining`](prompt-chaining) | none | 🧪 built, live-run on qwen3.5:4b |
 | 14 | [Quarantined reader](#14-quarantined-reader) | `quarantined-reader` | none | planned |
 | 15 | [Code execution](#15-code-execution) | `code-execution` | Docker, for the sandbox | planned |
 | 16 | [Multi-agent coordination](#16-multi-agent-coordination) | `multi-agent-coordination` | none, or Postgres | planned |
@@ -298,19 +298,20 @@ cap and a step limit, and a per-run trace.
 
 ## Added for the course
 
-Briefs, not yet plans: each module's plan settles its components, and probes the failure on `qwen3.5:4b` first.
+Entries still "planned" in the table are briefs: each module's plan settles its components, and probes the failure on `qwen3.5:4b` first.
 
 ### 13. Prompt chaining
 
 - **Job:** split one task into fixed steps, with a check in code between them.
-- **Failure the demo shows:** step one misreads a fact, and every later step builds on it, politely and confidently. With
-  the pattern, the check stops the chain at step one and says which fact failed.
-- **Components:**
-  - typed steps, where the next step accepts only an output that passed its check;
-  - a gate in code per step;
-  - one repair with the gate's message, then stop;
-  - a record of each step's input and output, so that a run can restart at the failed step;
-  - one big prompt, for comparison.
+- **Failure the demo shows:** a museum's compass is credited to a man who had stopped work seven years before, and all three
+  texts repeat it, from one prompt and from a chain without checks. With the pattern, code refuses the answer against the
+  museum's makers file before any text is written, and one repair mends it. A wrong year in the notes stops the chain.
+- **Components (as built):**
+  - checked types with a private constructor and one caller, the gate: the next step takes nothing else;
+  - a facts gate that judges with data neither the model nor the notes wrote, and a text gate;
+  - one repair with the gate's reason, then stop; "I don't know" ends the chain and is never sent back;
+  - a record of requests and replies that passed, so that a stopped chain carries on and corrected notes run again;
+  - one prompt that asks for the facts first, and a chain without checks, for comparison.
 - **Overlaps:** `reflection` (loops on one draft), `planning` (the model picks the steps). Here the steps are fixed in code.
 - **Infrastructure:** none.
 
