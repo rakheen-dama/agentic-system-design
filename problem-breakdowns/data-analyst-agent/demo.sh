@@ -5,7 +5,7 @@
 #   3 prose                right figures, wrong story
 #   4 oneoff stillwrong    the question that nobody planned for
 #   5 access switch attack who may see what, when a model writes the SQL
-#   6 exam                 is it any good? (about 3 minutes)
+#   6 exam                 is it any good? (about 4 minutes)
 #
 #   ollama serve                                                  # native on macOS (CLAUDE.md); in another terminal:
 #   ollama pull qwen3.5:4b
@@ -435,7 +435,7 @@ ENDLESS
 }
 
 step_exam() {
-  say "exam: 36 questions, for SQL over the clean tables and for the desk (about 3 minutes)"
+  say "exam: 36 questions, for SQL over the clean tables and for the desk (about 4 minutes)"
   save /exam '{"systems": ["CLEAN_SQL", "DESK"]}' "$DEMO/exam.json"
   jq -r '.text | rtrimstr("\n")' "$DEMO/exam.json"
   jq -e .complete "$DEMO/exam.json" >/dev/null || return 0

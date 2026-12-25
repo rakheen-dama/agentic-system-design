@@ -1559,8 +1559,25 @@ a slot that a sentence doesn't have, somebody who sees more now, an offer withou
 - **Haiku:** 114 calls, $0.014761 billed ($0.000250 the headline, $0.001735 the eight online wordings, $0.012776 the 48), of a cap of $0.50. The headline: asked back over the tills' tables, right over clean ones.
   Online: 5 right and 3 asked back, the same with and without the plan check, which refused nothing; clicked unread, 8 of 8 wrong. Section 16's open question ("does it still answer 'revenue' without asking?") turned round: it asks too much.
 - **The claim of 24.7 (none official and wrong without a click) didn't hold, on one arguable question:** `s8-per-day`, "What did Lantern Quay take per day in March?". The author would ask back, a list or an average; the coordinator reads "per day" as one line per day.
-  24.7 also says that a sentence with a second meaning goes. Nothing was changed here: the two opinions differ, and any change needs new questions.
+  24.7 also says that a sentence with a second meaning goes: see 24.14.
 - **Missed by the reader:** groupings in other words (f10, f17), ranges and events (f15, s1, s2, s3, s4), a nickname (f3), a cinema named in passing (f23), a figure described or misnamed by the model (f21, f03).
-- **Known limits of the comparison:** the SQL prompts define takings and box office only, so 3 of the 17 (f21, f23, f24) had to guess a definition; a prompt with all ten wasn't tried. o07, o08 and o09 need columns that the clean tables lack. `w2` is right but for its sign.
-  What Haiku asked wasn't saved.
+- **Known limits of the comparison:** the SQL prompts define takings and box office only, so 3 of the 17 (f21, f23, f24) had to guess a definition; a prompt with all ten came next (24.14). o07, o08 and o09 need columns that the clean tables lack. `w2` is right but for its sign.
+  What Haiku asked wasn't saved in these runs; in 24.14 it was.
 - **Local cost, shadow:** 48 blind $0.015161 (192 calls), 24 to fool it $0.002207 (41), the demo $0.004339 (106), the picker in the Haiku run $0.000240 (8).
+
+### 24.14 A fairer rival, and "per day" (2026-12-25, code 08993e8)
+
+**All ten definitions in the prompt of SQL over the clean tables** (`EveryDefinition`, a test class: name and meaning of each figure, copied from the catalogue; committed before its runs; each run once). It is the README's main comparison now.
+
+| 48 blind | Right | Rightly not | Needlessly not | No number | Wrong, unmarked | Calls, cost |
+|---|---|---|---|---|---|---|
+| `qwen3.5:4b` | 16 | 4 | 4 | 7 | 17 | 52, $0.002802 shadow |
+| `claude-haiku-5-5` | 13 | 10 | 24 | 1 | **0** | 48, $0.006402 billed |
+
+- **The 4B gains nothing that counts:** 17 wrong before and after. It misreads places and dates and answers vague questions; definitions weren't what it lacked.
+- **Haiku reaches the desk's 0 without a careful reader,** with 13 right answers against 25. Of its 24 needless questions, read one by one, 19 want a yes to what the question or the prompt says, or a choice between two ways to one number
+  (f01, f03, f04, f06-f10, f12, f15, f19-f22, o04, o05, o10, z01, z03; some name the business day, which the prompt defines). 5 are fair: o07, o08 and o09 need columns that the clean tables lack, f23 and f24 ask what an open day is.
+  Nobody answered its questions: how it does with a second turn wasn't tried.
+- **"Per day" isn't a grouping any more;** "by day", "daily", "day by day" and "each day" are. `s8-per-day` gets an offer now that leaves out "take per day"; its count stays as it came out. No demo step, tuning question or question of the 48 has the phrase. Six breaks of the rule were red.
+- **The exam step, once more:** 13 wrong from clean-table SQL (15 before), the desk 4 marked (5), 10 unread (10). It took 4:15 minutes, and 2:40 the time before, so `demo.sh` still says "about 4 minutes".
+- Claude in all: 162 calls, $0.021163.

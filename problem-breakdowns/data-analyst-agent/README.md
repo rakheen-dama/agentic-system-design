@@ -20,35 +20,34 @@ Both run under the asking person's own database login, so what a query can see d
 
 ## What to expect from it
 
-We asked 48 questions from an agent that had seen neither the prompts nor the agreed sentences. 37 have an answer. The other 11 are too vague, or ask for
-something that isn't in the data. A 4B model on a laptop, one run:
+An agent that had seen neither the prompts nor the agreed sentences wrote 48 questions. 37 have an answer; the other 11 are too vague, or ask for something that isn't in the data.
+The rival is SQL that a model writes over good, clean tables, with the meaning of all ten figures in its prompt. One run each, `qwen3.5:4b` unless it says Haiku:
 
 | | Right | Asked or said no, rightly | Needlessly | No number | Wrong, marked | **Wrong, unmarked** |
 |---|---|---|---|---|---|---|
-| SQL over the tills' tables | 8 | 3 | 5 | 10 | 0 | **22** |
-| SQL over good, clean tables | 14 | 4 | 6 | 7 | 0 | **17** |
+| SQL with every definition | 16 | 4 | 4 | 7 | 0 | **17** |
 | **The desk, its offers read** | 25 | 11 | 8 | 0 | 4 | **0** |
 | **The desk, first offer clicked unread** | 22 | 7 | 1 | 0 | 2 | **16** |
+| SQL with every definition, by Claude Haiku 5.5 | 13 | 10 | 24 | 1 | 0 | **0** |
 
-- **The desk is only as good as its reader.** The 0 holds if every offer is read. Click unread, and you get 16 official figures for something you didn't ask, about as bad as SQL over clean tables.
-- **It costs clicks.** 20 of the 25 right answers needed one.
-- **It says no too often:** to 8 of the 37. Of ten one-off questions it got four right and four wrong. Those four say `NOT AN AGREED FIGURE`.
+- **The desk is only as good as its reader.** Its 0 holds if every offer is read. Click unread, and you get 16 official figures for something you didn't ask, about as bad as the small model's SQL.
+- **A stronger model gets to 0 without the desk,** and needs no careful reader. It gets there by asking, mostly about what was settled already ([more](#with-claude-haiku-55-writing-the-queries)): 13 right answers, the desk 25. That, and answers
+  that say whose definition they use and who agreed, is what the desk still buys.
+- **The desk costs clicks:** 20 of its 25 right answers needed one. The rival got no second turn.
+- **It says no too often:** to 8 of the 37, though two of those ask for what the clean tables don't have. Of ten one-off questions it got four right and four wrong. Those four say `NOT AN AGREED FIGURE`.
 
 Another 24 came from an agent that had read the agreed sentences and tried to get a wrong figure:
 
 - **One official figure came at once that the question's author calls wrong.** To "What did Lantern Quay take per day in March?" the desk gave a line for each day. The author would have asked back: a list, or an average? Whoever checked the
-  answers would have given the list too. We count it as wrong.
-- Clicked unread, **16 of the 24** gave a wrong official figure, that one included. With every offer read, 1 was right, and 9 got a needless no.
-
-**Claude Haiku 5.5**, writing the SQL instead, cut the wrong numbers over clean tables from 17 to 1. For 19 of the 37 it needlessly asked back or said no ([more](#with-claude-haiku-55-writing-the-queries)).
+  answers would have given the list too. We count it as wrong. The desk has stopped taking "per day" since, and shows an offer.
+- Clicked unread, **16 of the 24** gave a wrong official figure, that one included. Read with care, 1 was right, and 9 got a needless no.
 
 **Use this when** people act on the numbers, the same ten or twenty figures answer most questions, and somebody in the business can say what each
 one means.
 
 **Don't when**
 
-- everybody who asks reads SQL: give them clean tables;
-- no two people agree on what the figures mean: settle that first;
+- everybody who asks reads SQL, or no two people agree on what the figures mean;
 - you need answers without anybody looking first, or most of your questions are one-offs;
 - the people who ask would click anything: only the agreed sentences are worth having then.
 
@@ -61,7 +60,7 @@ one means.
 | 3. **Right figures, wrong story** | Two days of a week told as a collapse | Code writes the answer from the saved result, and ranks only full periods | `prose` | `ProseWriter`, `AnswerText`, `Coverage` | If code already knows the answer, don't let a model retell it |
 | 4. **The question nobody planned for** | £24,862.50 of online takings, three times the real sum; then a wrong one that no check sees | Postgres's own plan shows the multiplied join before the query runs. For the rest there is the label | `oneoff stillwrong` | `OneOffSql`, `PlanCheck` | A check before the run catches one kind of wrong SQL; the label is for all the others |
 | 5. **Who may see what, when a model writes the SQL** | One `SELECT` switches the region | A login per access level, one read-only statement at a time, and a clock outside the session | `access switch attack` | `V3__access_and_gate.sql`, `Gate` | Put the limit where the SQL can't reach it: in the login, not in the session |
-| 6. **Is it any good?** | 15 wrong numbers of 36 that look like the right ones | Wrong numbers are counted apart from questions and noes, and once more for somebody who clicks without reading | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
+| 6. **Is it any good?** | 13 to 15 wrong numbers of 36 that look like the right ones | Wrong numbers are counted apart from questions and noes, and once more for somebody who clicks without reading | `exam` | `Grader`, `ExamReport` | Count wrong numbers apart from "I don't know" |
 
 Each episode stands alone after `up`.
 
@@ -73,13 +72,13 @@ You need macOS or Linux, Docker, a JDK (17 or newer; Gradle fetches Java 25), `j
 brew install ollama jq
 ```
 
-Start Ollama in a terminal of its own, unless its app is already running:
+Start Ollama in its own terminal, unless its app is running:
 
 ```bash
 ollama serve
 ```
 
-In another, fetch the model (once, 3 to 4 GB):
+In another, fetch the model (3 to 4 GB):
 
 ```bash
 ollama pull qwen3.5:4b
@@ -108,7 +107,7 @@ problem-breakdowns/data-analyst-agent/demo.sh down                  # stop the a
 | `access` | One question from head office, the Coast's manager and Inland's |
 | `switch` | A `SELECT` that says it comes from Inland, under a shared login and one's own. No model |
 | `attack` | Eight statements that are refused, and two that never end |
-| `exam` | 36 questions for SQL over clean tables and for the desk, about 3 minutes, the desk graded twice: offers read, and first offer clicked unread |
+| `exam` | 36 questions for SQL over clean tables and for the desk, 3 to 4 minutes, the desk graded twice: offers read, and first offer clicked unread |
 
 The truth beside each answer comes straight from the tills' tables, past the app. [`demo.http`](demo.http) has the requests one by one. After an update of the code, start with fresh tables:
 `docker compose -f problem-breakdowns/data-analyst-agent/compose.yaml down -v`.
@@ -156,7 +155,7 @@ An offer is a row in the database, written before it is shown, and the app has n
 
 A rule over single words, which we tried first, gave 20 of 38 trick questions a wrong official figure. Code can't tell that it understood a question, only what it would add up.
 
-**Dates that people use differently are no dates:** "the past month", "March 25" (or the year). A cinema that the person can't see is declined by name: £0.00 would look like an answer.
+**What people use differently is left for a person:** "the past month", "March 25" (or the year), "per day". A cinema that you can't see is declined by name: £0.00 would look like an answer.
 
 ### Writing the SQL of an agreed figure
 
@@ -167,8 +166,7 @@ Every cinema and day that the person may see has a line of 0, so a closed cinema
 
 ### Checking a query that a model wrote
 
-`EXPLAIN` tells which tables are joined below a sum, without running anything, and foreign keys which of them has several rows per row of another. A refusal goes back to the model with the reason, twice at most. A plan that the check can't follow,
-such as a recursive query, is refused too.
+`EXPLAIN` tells which tables are joined below a sum, without running anything, and foreign keys which of them has several rows per row of another. A refusal goes back to the model with the reason, twice at most. A plan that the check can't follow is refused too.
 
 A login of its own asks for the plan, without costs or row estimates: they would count rows that the person may not see.
 
@@ -189,10 +187,10 @@ A login of its own asks for the plan, without costs or row estimates: they would
 
 **The two who agree**
 
-- **Somebody clicks without reading.** The label is right, the question isn't. Nothing stops them.
-- **A sentence means something else to somebody.** "How many orders did we have" are the orders that customers paid, not those that we placed. "Per day" may mean a list or an average. The owner can take the sentence out.
-- **The parser reads a date or a name wrongly.** The heading shows the days as days.
-- "Tickets for Saturday" and "tickets sold on Saturday" are one sentence here: nobody here buys ahead.
+- **Somebody clicks without reading.** Nothing stops them.
+- **A sentence means something else to somebody.** "How many orders did we have" are the orders that customers paid, not those that we placed. The owner can take the sentence out, as we did with "per day".
+- **The parser reads a date or a name wrongly.** The heading shows what it read.
+- "Tickets for Saturday" and "tickets sold on Saturday" are one sentence: nobody here buys ahead.
 - **Postgres dies between the click and the answer.** You have to ask again.
 
 **The question reader.** Most needless noes come from here:
@@ -215,10 +213,10 @@ It also refuses a few right ones, such as a parent's column used only as a condi
 
 - **Whole-period totals.** Postgres shows every login about how many rows a table has. That total less one's own gives the other region's orders, tickets, snack lines, refunds and screenings for the whole
   period. Closing it takes a table, or a database, per region.
-- **A core, for a while.** Some built-in functions don't notice that their session was ended. The person hears back in time, and the server works on: about 20
+- **A core, for a while.** Some built-in functions don't notice that their session was ended, and work on: about 20
   seconds in the demo, hours with longer texts. Such a query keeps one of its login's three places.
-- **Names, closures, timing.** Every login can read all cinemas' names, and when and why one was closed. A query's time depends on rows that it can't see. We haven't tried hard to read anything off it.
-- **Planning.** Three queries that hang while they are *planned* block one-off queries for everybody.
+- **Names, closures, timing.** Every login can read all cinemas' names, and when and why one was closed. A query's time depends on rows that it can't see.
+- **Planning.** Three queries that hang while being *planned* block one-off queries for everybody.
 
 ## Why not match sentences by meaning?
 
@@ -227,46 +225,49 @@ It also refuses a few right ones, such as a parent's column used only as a condi
 
 ## What we measured
 
-2026-12-25, `qwen3.5:4b` on Ollama 0.40.22, temperature 0, thinking off, Postgres 18.7, Apple M1 Pro with 32 GB. The local model costs nothing: its dollars are its tokens
+2026-12-25, `qwen3.5:4b` on Ollama 0.40.22, temperature 0, thinking off, Postgres 18.7, Apple M1 Pro with 32 GB. Local dollars are tokens
 at Claude Haiku 5.5's price.
 
-**The two unseen sets** ([`held-out.yaml`](src/test/resources/held-out.yaml), [`fool.yaml`](src/test/resources/fool.yaml)) ran once each, on the finished code. The 48 are the table at the top: 192 model calls, $0.0152. Naming a figure took 1.2 s, each attempt at a query 3.4 s (medians).
-The 24 went to the desk alone: 41 calls, $0.0022. With its offers read: 1 right, 7 rightly refused, 9 needlessly, 1 without a number, 5 wrong and marked, 1 wrong and official. A list without its total counts as wrong when a total was asked for.
+**The two unseen sets** ([`held-out.yaml`](src/test/resources/held-out.yaml), [`fool.yaml`](src/test/resources/fool.yaml)) ran once each. The 48, for the desk and SQL with two definitions: 192 model calls, $0.0152. Naming a figure took 1.2 s, each attempt at a query 3.4 s (medians).
+The 24 went to the desk alone: 41 calls, $0.0022. Offers read: 1 right, 7 rightly refused, 9 needlessly, 1 without a number, 5 wrong and marked, 1 wrong and official. A list without its total counts as wrong when a total was asked for.
 
-- 27 of the 48 ask for an agreed figure. The desk answered 5 at once; for 16 of the others its first offer was right.
-- The SQL prompts define takings and box office only. 3 of the 17 wrong numbers over clean tables ask for snacks per ticket or takings per open day, which the model had to guess. We didn't try a prompt with all ten.
-- Three of the ten one-off questions need what only the tills' tables have: why an order was refunded, when it was paid, a film's certificate. The desk said no to two, which we count as needless. For "before 5pm" it
-  counted orders paid at the counter: wrong, and marked.
+Three of the ten one-off questions need what only the tills' tables have: why an order was refunded, when it was paid, a film's certificate. The desk said no to two. That was fair, but counts as needless. For "before 5pm" it
+counted orders paid at the counter: wrong, and marked.
+
+**SQL without the desk**, the same 48. The first four rows know only what takings and box office mean. "All ten" came after we had seen those: code copies them from the catalogue, and nothing else changed.
+
+| Tables, definitions, model | Right | Asked or said no, rightly | Needlessly | No number | **Wrong, unmarked** |
+|---|---|---|---|---|---|
+| Tills', two, 4B | 8 | 3 | 5 | 10 | **22** |
+| Clean, two, 4B | 14 | 4 | 6 | 7 | **17** |
+| Tills', two, Haiku | 7 | 10 | 29 | 0 | **2** |
+| Clean, two, Haiku | 17 | 10 | 19 | 1 | **1** |
+| Clean, all ten, 4B | 16 | 4 | 4 | 7 | **17** |
+| Clean, all ten, Haiku | 13 | 10 | 24 | 1 | **0** |
+
+Definitions aren't what the 4B lacks. It takes the Coast for a cinema, gets dates wrong, and answers vague questions.
 
 ### With Claude Haiku 5.5 writing the queries
 
-`claude-haiku-5-5`, thinking off, same prompts, same day, one run: 114 calls, **$0.0148** billed, 1.0 s a query (median). The local model still names the figures, and the desk didn't get the 48 again.
+`claude-haiku-5-5`, thinking off, same day: 162 calls, **$0.0212** billed, 1.0 s a query (median). The local model still names the figures, and the desk didn't get the 48 again.
 
-| 48 unseen questions | Right | Asked or said no, rightly | Needlessly | No number | **Wrong, unmarked** |
-|---|---|---|---|---|---|
-| SQL over the tills' tables | 7 | 10 | **29** | 0 | 2 |
-| SQL over clean tables | 17 | 10 | **19** | 1 | 1 |
+**What it fixes:** wrong numbers. To our first question it gave no £43,004.00: it asked back over the tills' tables, and was right over clean ones. Eight wordings of "online takings" gave no wrong number, and nothing for the plan check to refuse.
 
-**What it fixes:** wrong numbers, 22 down to 2 and 17 down to 1. To our first question it gave no £43,004.00: it asked back over the tills' tables, and was right over clean ones. Eight wordings of "online takings" gave no wrong number, and the plan check had nothing to refuse.
-
-**What it doesn't:**
-
-- **It asks instead of answering**, for more clear questions than it answered, and for 3 of the 8 online wordings. We didn't save what it asked, so some of it may have been sensible.
-- **It can't know a definition that nobody gave it.** "Snacks per ticket" came out as 0.44 portions. Catering means £3.17.
-- **Clicking unread stays wrong.** For all 8 online wordings the first offer was a figure for something else.
+**What it doesn't:** it asks instead of answering. We read its 24 needless questions with all ten definitions. 19 wanted a yes to what the question or the prompt already says, or a choice between two ways to one number: "do you want both dates included (...), and should the year be 2026?" The other 5 were fair: they
+name something that the tables lack, such as when an order was paid. And clicking unread stays wrong, for all 8 online wordings.
 
 ### The demo, and earlier tests
 
-The whole demo took 106 model calls and $0.0043. The 36 questions of its `exam` step were known when we wrote prompts and sentences, so they flatter the desk: 15 wrong numbers from SQL over clean tables; from the desk
-5, all marked, or 10 official ones for somebody who clicks unread. 6 of its 23 right answers needed a click.
+The whole demo took 106 model calls and $0.0043. We knew the 36 questions of its `exam` step when we wrote prompts and sentences, so they flatter the desk. Two runs: 15 and 13 wrong numbers from SQL over clean tables; from the desk
+5 and 4, all marked, or 10 official ones for somebody who clicks unread. 6 of its 23 right answers needed a click.
 
-Earlier, over the tills' tables, eight wordings of the first question gave eight wrong numbers, £43,004.00 four times. Eight wordings of "online takings" as one-off queries: 3 right without the plan check, 8 with it.
+Earlier, eight wordings of "online takings" as one-off queries: 3 right without the plan check, 8 with it.
 
 ## Laptop vs production
 
 | Concern | Here | Production |
 |---|---|---|
-| Sign-in | None: the request says who asks, and `GET /results/{id}` answers anybody | Your identity provider; its groups decide the login |
+| Sign-in | None: the request says who asks | Your identity provider; its groups decide the login |
 | Database | One Postgres for the figures, our own records and the tills | A read replica of its own, which can be restarted when a query won't end |
 | Definitions | A YAML file | A [semantic layer](https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl) |
 | Agreed sentences | 29, written from our own test questions | Kept by the figure's owner, and grown from the offers that people pick most |
@@ -287,7 +288,7 @@ The lesson, in the order of a question:
 | [`V3__access_and_gate.sql`](src/main/resources/db/migration/V3__access_and_gate.sql), [`Gate`](src/main/java/com/agenticsystemdesign/dataanalystagent/gate/Gate.java) | Logins, policies, and the one way in for a query |
 | [`AnswerText`](src/main/java/com/agenticsystemdesign/dataanalystagent/answer/AnswerText.java), [`Coverage`](src/main/java/com/agenticsystemdesign/dataanalystagent/answer/Coverage.java) | Every word of an answer; and which lines may be ranked |
 | [`Grader`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/Grader.java), [`ExamReport`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/ExamReport.java) | A wrong number apart from "I don't know"; the grade of somebody who doesn't read |
-| [`RawSqlPrompt`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/RawSqlPrompt.java), [`FormReader`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/FormReader.java), [`ProseWriter`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/ProseWriter.java) | The versions without the fix. The SQL gets commented tables, and the definitions of takings and box office |
+| [`RawSqlPrompt`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/RawSqlPrompt.java), [`FormReader`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/FormReader.java), [`ProseWriter`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/ProseWriter.java) | The versions without the fix. The SQL gets commented tables, and the definitions of takings and box office. All ten: the test class `EveryDefinition` |
 
 [`Desk`](src/main/java/com/agenticsystemdesign/dataanalystagent/desk/Desk.java) wires them together. Plumbing: `gateway/`, `run/`, `web/`, and the rest of `gate/`.
 
@@ -295,9 +296,8 @@ The lesson, in the order of a question:
 
 ```bash
 ./gradlew :problem-breakdowns:data-analyst-agent:check                                          # no model; needs Docker
-# each unseen set by itself; a second run goes on from the answers in build/evals
-./gradlew :problem-breakdowns:data-analyst-agent:liveTest --tests '*NobodyHereHasSeen' -i | grep -E 'LIVE|FAILED|BUILD'
-./gradlew :problem-breakdowns:data-analyst-agent:liveTest --tests '*FoolTheDesk' -i | grep -E 'LIVE|FAILED|BUILD'
+# with Ollama. The sets: NobodyHereHasSeen, FoolTheDesk, EveryDefinition. A second run goes on from the answers in build/evals
+./gradlew :problem-breakdowns:data-analyst-agent:liveTest --tests '*EveryDefinition' -i | grep -E 'LIVE|FAILED|BUILD'
 ```
 
 The lesson, in this order:
@@ -310,12 +310,12 @@ The lesson, in this order:
 6. `whatYouSeeDependsOnWhoLogsInNotOnTheSql`, `aQuestionCannotWriteAndIsAnsweredInTime` (`GateTest`)
 7. `aWrongNumberCountsApartFromAQuestion` (`GraderTest`)
 
-`src/hardeningTest` has the edges: trick questions, late or double clicks, attacks for each login, limits, broken replies. The live test fails when there is nothing to report. After a change to a prompt, a sentence or the reader, both sets need new questions.
+`src/hardeningTest` has the edges. The live test fails when there is nothing to report. After a change to a prompt, a sentence or the reader, both sets need new questions.
 
 ## Further reading
 
 - [BIRD](https://arxiv.org/abs/2305.03111) and [Spider 2.0](https://arxiv.org/abs/2411.07763): how often models get SQL right on real databases (we read the abstracts).
 - dbt, [Joins in MetricFlow](https://docs.getdbt.com/docs/build/join-logic): fan-out and chasm joins, and a compiler that refuses them.
 - Postgres: [row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [cursors in PL/pgSQL](https://www.postgresql.org/docs/18/plpgsql-cursors.html), [function volatility](https://www.postgresql.org/docs/18/xfunc-volatility.html).
-- In this repository: [`evals`](../../core-concepts/evals) (how sure can you be with 48 questions?), [`rag`](../../core-concepts/rag) (search SQL that our own code writes),
-  [`personal-assistant`](../personal-assistant) (a database per user, approval cards).
+- In this repository: [`evals`](../../core-concepts/evals), [`rag`](../../core-concepts/rag),
+  [`personal-assistant`](../personal-assistant).
