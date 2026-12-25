@@ -35,7 +35,7 @@ public final class ChainRecord {
 
     // The latest pass.
     private String runId;
-    private Status status;
+    private Status status = Status.RUNNING;
     private List<String> problems = List.of();
     private final List<Step> steps = new ArrayList<>();
     private final Map<TextKind, String> texts = new EnumMap<>(TextKind.class);
@@ -113,6 +113,6 @@ public final class ChainRecord {
     public synchronized ChainReport report() {
         String stoppedAt = status == Status.STOPPED && !steps.isEmpty() ? steps.getLast().name() : null;
         return new ChainReport(id, runId, exhibit.id(), exhibit.notes(), status, stoppedAt, problems,
-                List.copyOf(steps), Map.copyOf(texts));
+                List.copyOf(steps), new EnumMap<>(texts));
     }
 }
