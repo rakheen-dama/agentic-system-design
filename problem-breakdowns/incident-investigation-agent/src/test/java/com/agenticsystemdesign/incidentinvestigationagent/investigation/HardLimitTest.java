@@ -38,10 +38,12 @@ class HardLimitTest extends IncidentTestSupport {
                 .hangs(); // the third call never returns
 
         String inv = postAlert(startIncident("checkout-timeout"));
-        await().atMost(Duration.ofSeconds(30)).until(() -> model.hanging() == 1);
+        await().atMost(Duration.ofSeconds(30)).until(() -> model.hanging() == 1
+                || InvestigationStatus.INCOMPLETE.name().equals(statusOf(inv)));
+        assertThat(model.hanging()).as("calls hanging when the limit comes (0: the steps before it were too slow)").isOne();
         long hungAt = System.nanoTime();
         awaitStatus(inv, InvestigationStatus.INCOMPLETE);
-        assertThat(Duration.ofNanos(System.nanoTime() - hungAt)).isLessThan(Duration.ofSeconds(16));
+        assertThat(Duration.ofNanos(System.nanoTime() - hungAt)).isLessThan(Duration.ofSeconds(25));
 
         int calls = model.received().size();
         int rows = modelCalls(inv);

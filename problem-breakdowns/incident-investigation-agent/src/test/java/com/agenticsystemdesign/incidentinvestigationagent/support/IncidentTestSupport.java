@@ -30,9 +30,9 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * Base class of the core tests: the whole app on the scripted model ({@link ScriptedModel}: every role answers from
- * a script), Temporal's in-memory test server, and Postgres in a container. The Spring context is shared by every
- * test class, so each test moves the world's clock 4 hours on ({@link #freshModelAndClock}): its incidents and alert
- * ids never meet another test's.
+ * a script), Temporal's in-memory test server, and Postgres in a container. Test classes with the same settings share
+ * a Spring context, so each test moves the world's clock 4 hours on ({@link #freshModelAndClock}): its incidents and
+ * alert ids never meet another test's.
  *
  * <pre>{@code
  * model.on(Role.LEAD).calls("get_errors", "{\"service\":\"checkout-api\"}").says("...");
