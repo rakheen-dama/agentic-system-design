@@ -20,6 +20,9 @@ Both run under the asking person's own database login, so what a query can see d
 
 ## What to expect from it
 
+**On 48 questions, a small model's own SQL gave 17 wrong numbers with nothing to tell. The desk gave none if every offer is read
+perfectly, and 16 if the first one is clicked unread.**
+
 Another AI model, which knew nothing of how the desk works, wrote 48 questions. 37 have an answer; the other 11 are too vague, or ask for something that isn't in the data.
 We compared the desk with a model that simply writes SQL, over clean tables and with the meaning of all ten figures in its prompt:
 
@@ -85,7 +88,7 @@ curl -s 127.0.0.1:8121/questions -H 'content-type: application/json' \
 [`demo.http`](demo.http) has the click, and every other request. If an update of the code changed the tables, start with fresh ones:
 `docker compose -f problem-breakdowns/data-analyst-agent/compose.yaml down -v`, then `up`.
 
-**With Claude writing the queries** (less than a cent for this step): `ONE_OFF_MODEL=haiku ANTHROPIC_API_KEY=... demo.sh up oneoff`. The question, the table definitions and Postgres's error texts leave your laptop then; rows don't, though an error text can quote a value.
+**With Claude writing the queries** (less than a cent for this step): `ONE_OFF_MODEL=haiku ANTHROPIC_API_KEY=... problem-breakdowns/data-analyst-agent/demo.sh up oneoff`. The question, the table definitions and Postgres's error texts leave your laptop then; rows don't, though an error text can quote a value.
 
 ## How it works
 
@@ -127,9 +130,9 @@ An offer is saved before it is shown, and the app can't change it. Your click na
 **Why not accept a *similar* sentence,** as [Snowflake](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst/verified-query-repository) and
 [Power BI](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-prepare-data-ai-verified-answers) do? "What are our takings going to be" is similar to "What were our takings". Our own first rule, over single words, gave 20 of 38 trick questions a wrong official figure.
 
-**The SQL of an agreed figure.** A figure adds and subtracts columns, each of one table. The compiler puts them under each other with `UNION ALL`, never beside each other in a join. Every cinema and day has a line of 0, so a closed cinema shows as £0.00 with a note.
+**The SQL of an agreed figure.** A figure adds and subtracts columns, each of one table. The compiler puts them under each other with `UNION ALL`, never beside each other in a join. Unless the question is about films, every cinema and day has a line of 0, so a closed cinema shows as £0.00 with a note.
 
-**The check of a model's query.** `EXPLAIN` tells which tables are joined below a sum, without running anything, and foreign keys which of them has several rows per row of another. A refusal goes back to the model with the reason, twice at most. A plan that the check can't follow is refused too.
+**The check of a model's query.** `EXPLAIN` tells which tables are joined below a sum, without running anything, and foreign keys which of them has several rows per row of another. A refusal goes back to the model with the reason, twice at most: Postgres's error or the check says what is wrong with the query. ([Prompt chaining](../../agentic-patterns/prompt-chaining) sends a refusal back only once, because there a second reason can lead to a plausible guess.) A plan that the check can't follow is refused too.
 
 ## Guarantees
 
@@ -141,7 +144,7 @@ An offer is saved before it is shown, and the app can't change it. Your click na
 | **Every amount in an answer is in the saved result** | Code writes the text. No model reads the rows | `theAnswerHoldsOnlyWhatTheResultSays` |
 | **Nobody sees another region's figures** (except [whole-period totals](#what-it-cant-see)) | The connection logs in as the access level. Row policies ask which cinemas `session_user` may see, and no statement can change that | `whatYouSeeDependsOnWhoLogsInNotOnTheSql` |
 | **A question can't change data or have other effects**, and is one statement | The logins may only read, and call no function that Postgres marks as having effects, except one that the demo needs. A cursor opens the SQL, and takes one query that returns rows | `aQuestionCannotWriteAndIsAnsweredInTime` |
-| **The person hears back in time** | After 5 seconds the app drops its side of the connection. No setting in the session matters | the same |
+| **No statement keeps the person waiting** longer than 5 seconds (a model call may take longer) | After 5 seconds the app drops its side of the connection. No setting in the session matters | the same |
 | **An outage is never graded** | It ends the exam, and nothing is counted | `whateverKeepsAnAnswerFromBeingHeardEndsTheExamAndCountsAsNothing` |
 
 ## What it can't see
@@ -204,7 +207,7 @@ and each attempt at a query 3.4 s (medians). Claude took 1.0 s, and cost $0.0212
 | 3 | [`ProseWriter`](src/main/java/com/agenticsystemdesign/dataanalystagent/naive/ProseWriter.java), [`AnswerText`](src/main/java/com/agenticsystemdesign/dataanalystagent/answer/AnswerText.java), [`Coverage`](src/main/java/com/agenticsystemdesign/dataanalystagent/answer/Coverage.java) | A model's story; every word of the desk's answer; which lines may be ranked |
 | 4 | [`OneOffSql`](src/main/java/com/agenticsystemdesign/dataanalystagent/oneoff/OneOffSql.java), [`PlanCheck`](src/main/java/com/agenticsystemdesign/dataanalystagent/oneoff/PlanCheck.java), [`Joins`](src/main/java/com/agenticsystemdesign/dataanalystagent/oneoff/Joins.java) | Plan first, run after; and how a plan shows a multiplied sum |
 | 5 | [`V3__access_and_gate.sql`](src/main/resources/db/migration/V3__access_and_gate.sql), [`Gate`](src/main/java/com/agenticsystemdesign/dataanalystagent/gate/Gate.java), [`Watchdog`](src/main/java/com/agenticsystemdesign/dataanalystagent/gate/Watchdog.java) | Logins and policies; the one way in for a query; the clock outside the session |
-| 6 | [`Exam`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/Exam.java), [`Grader`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/Grader.java) | `askDesk`: the perfect reader and the careless one. A wrong number apart from "I don't know" |
+| 6 | [`Exam`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/Exam.java), [`Grader`](src/main/java/com/agenticsystemdesign/dataanalystagent/exam/Grader.java) | `askDesk`: the perfect reader. `unread`: the careless one. A wrong number apart from "I don't know" |
 
 [`Desk`](src/main/java/com/agenticsystemdesign/dataanalystagent/desk/Desk.java) wires them together. Plumbing: `gateway/`, `run/`, `web/`, and the rest of `gate/`.
 

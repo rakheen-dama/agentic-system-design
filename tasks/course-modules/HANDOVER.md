@@ -152,6 +152,12 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
   short brief and the results' folder. Split a large code review in two halves by subject.
 - **Security claims** are tried on a real server before the plan is approved, and again on the running code.
 
+### Learned from modules 1 and 2 as a pair
+
+[`COURSE.md`](COURSE.md) holds the course's words, its results table, the run sheet of an episode and the rule that the rival is on
+screen. A plan is checked against it, and so is the viewer review, whose reviewer also reads the previous module's README. Said here
+before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), and 2,500 words for a pattern's README (module 1: 2,900).
+
 ## 5. Working without the user
 
 - **Decide and write it down.** Take the plan's recommended answer to a question and record it in the plan. Wait for the user
