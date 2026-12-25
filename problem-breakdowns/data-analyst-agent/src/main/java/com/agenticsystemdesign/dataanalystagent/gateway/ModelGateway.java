@@ -45,7 +45,7 @@ public class ModelGateway {
      *                        afford one (the refusal is then its suppressed exception)
      */
     public ModelResponse complete(Run run, ModelRequest request) {
-        int inputTokens = TokenEstimator.estimate(request);
+        int inputTokens = adapter.estimateInput(request);
         double worstCaseUsd = price.worstCase(inputTokens, request.maxOutputTokens());
         ModelException outage = null;
         for (int attempt = 1; ; attempt++) {
@@ -134,6 +134,7 @@ public class ModelGateway {
         event.put("model", adapter.model());
         event.put("attempt", attempt);
         event.put("outcome", outcome);
+        event.put("dollars", adapter.dollars());
         event.putAll(details);
         run.record("MODEL_CALL", event);
         CALLS.info("run={} {}", run.id(), event.entrySet().stream()

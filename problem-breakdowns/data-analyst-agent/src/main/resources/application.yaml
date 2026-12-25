@@ -44,6 +44,15 @@ agent:
     # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
     # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
     price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  one-off:                                       # who writes the queries that no agreed figure covers
+    model: ${ONE_OFF_MODEL:local}                # local | haiku: opt in, real money, and the question leaves the laptop
+    haiku:
+      api-key: ${ANTHROPIC_API_KEY:}
+      base-url: https://api.anthropic.com
+      name: claude-haiku-5-5
+      # US dollars per million tokens, prompts up to 100K tokens, checked 2026-12-20 on
+      # https://platform.claude.com/docs/en/about-claude/pricing
+      price: {input: 0.10, output: 0.50, cache-read: 0.01}
   ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
   budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one question
   max-steps: 4                                   # model calls per run: the figure, and three attempts at a query
