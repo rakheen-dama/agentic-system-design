@@ -32,6 +32,7 @@ include(":problem-breakdowns:support-agent")
 include(":problem-breakdowns:personal-assistant")
 include(":problem-breakdowns:incident-investigation-agent")
 include(":problem-breakdowns:code-review-bot")
+include(":problem-breakdowns:data-analyst-agent")
 
 // ── Agentic patterns ─────────────────────────────────────────────────
 include(":agentic-patterns:routing")

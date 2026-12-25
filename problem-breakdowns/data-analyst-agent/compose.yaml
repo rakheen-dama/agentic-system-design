@@ -1,0 +1,31 @@
+# Local infrastructure for the data-analyst-agent module only. bootRun starts it.
+#   docker compose -f problem-breakdowns/data-analyst-agent/compose.yaml down -v
+# Tests use Testcontainers with the same image and limits instead.
+# Ports checked on 2026-12-25 against every compose file in this repo and in engineering-with-spring-boot.
+name: asd-data-analyst-agent
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: saltmarsh
+      POSTGRES_USER: saltmarsh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-saltmarsh}
+    ports:
+      - "127.0.0.1:25442:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    # 200 MB for each server process: a query that builds a huge text fails by itself, and Postgres stays up.
+    ulimits: {data: 209715200}
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U saltmarsh -d saltmarsh"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    labels:
+      # Boot would connect the app as the superuser above. It has to use the logins in application.yaml.
+      org.springframework.boot.ignore: true
+
+volumes:
+  pgdata:
