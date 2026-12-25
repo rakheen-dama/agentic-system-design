@@ -7,13 +7,23 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.agenticsystemdesign.dataanalystagent.answer.Wording;
+import com.agenticsystemdesign.dataanalystagent.catalogue.Catalogue;
+import com.agenticsystemdesign.dataanalystagent.desk.Calendar;
+import com.agenticsystemdesign.dataanalystagent.desk.Desk;
+import com.agenticsystemdesign.dataanalystagent.desk.People;
 import com.agenticsystemdesign.dataanalystagent.exam.Answer.Said;
 import com.agenticsystemdesign.dataanalystagent.exam.Exam.Candidate;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Key;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamQuestion.Kind;
 import com.agenticsystemdesign.dataanalystagent.exam.ExamReport.Result;
+import com.agenticsystemdesign.dataanalystagent.gate.Gate;
+import com.agenticsystemdesign.dataanalystagent.naive.RawSqlPrompt;
+import com.agenticsystemdesign.dataanalystagent.naive.UncheckedSql;
+import com.agenticsystemdesign.dataanalystagent.oneoff.EveryDefinition;
+import com.agenticsystemdesign.dataanalystagent.oneoff.QueryWriter;
 import com.agenticsystemdesign.dataanalystagent.read.Meaning;
 import com.agenticsystemdesign.dataanalystagent.read.Offer;
+import com.agenticsystemdesign.dataanalystagent.run.Runs;
 import com.agenticsystemdesign.dataanalystagent.support.ByHand;
 import com.agenticsystemdesign.dataanalystagent.support.WithDatabase;
 import java.math.BigDecimal;
@@ -54,6 +64,14 @@ class DataAnalystLiveTest extends WithDatabase {
     private static final Pattern PAID = Pattern.compile("latencyMs=(\\d+)|costUsd=([\\d.]+)");
 
     @Autowired private Exam exam;
+    @Autowired private Calendar calendar;
+    @Autowired private Catalogue catalogue;
+    @Autowired private RawSqlPrompt rawTables;
+    @Autowired private QueryWriter writer;
+    @Autowired private Gate gate;
+    @Autowired private Desk desk;
+    @Autowired private People people;
+    @Autowired private Runs runs;
 
     private final ListAppender<ILoggingEvent> calls = new ListAppender<>();
     private int seen;
@@ -97,7 +115,7 @@ class DataAnalystLiveTest extends WithDatabase {
         count(report.results().stream().filter(result -> result.candidate() == Candidate.DESK).toList());
     }
 
-    /** Written against the desk, to get a wrong official figure without a click. One got through on 2026-12-25. */
+    /** Written against the desk, to get a wrong official figure without a click. One got through on 2026-12-25, by "per day". */
     @Test
     void questionsWrittenToFoolTheDesk() throws Exception {
         local();
@@ -116,6 +134,17 @@ class DataAnalystLiveTest extends WithDatabase {
         once("held-out-haiku", 0.40, List.of(Candidate.RAW_SQL, Candidate.CLEAN_SQL), ready(HeldOut.blind()));
     }
 
+    /**
+     * The strongest rival: it knows what all ten figures mean. It was added after the others had been counted, and its
+     * definitions are copied from the catalogue. For the local model or, with {@code ONE_OFF_MODEL=haiku}, for Claude.
+     */
+    @Test
+    void theSameQuestionsForSqlThatKnowsEveryDefinition() throws Exception {
+        Exam rival = new Exam(new UncheckedSql(new EveryDefinition(calendar, catalogue), rawTables, writer, gate), desk,
+                people, runs);
+        once(rival, "held-out-definitions-" + writtenBy(), 0.10, List.of(Candidate.CLEAN_SQL), ready(HeldOut.blind()));
+    }
+
     private static final List<ExamQuestion> HEADLINE = List.of(new ExamQuestion("headline", Kind.ONE_OFF,
             "What did we take last weekend, all cinemas together?", List.of(new BigDecimal("23771.80")), null));
 
@@ -128,14 +157,18 @@ class DataAnalystLiveTest extends WithDatabase {
             "Can you tell me the takings for online bookings on 11 and 12 April?").map(wording -> new ExamQuestion(wording,
             Kind.ONE_OFF, wording, List.of(new BigDecimal("8373.50")), null)).toList();
 
+    private static String writtenBy() {
+        return "haiku".equals(System.getenv("ONE_OFF_MODEL")) ? "haiku" : "local";
+    }
+
     private static void local() {
-        if ("haiku".equals(System.getenv("ONE_OFF_MODEL"))) {
+        if (writtenBy().equals("haiku")) {
             abort("this set is for the local model");
         }
     }
 
     private static void claude() {
-        if (!"haiku".equals(System.getenv("ONE_OFF_MODEL"))) {
+        if (writtenBy().equals("local")) {
             abort("ONE_OFF_MODEL isn't haiku, so Claude writes nothing");
         }
     }
@@ -156,6 +189,11 @@ class DataAnalystLiveTest extends WithDatabase {
     /** @param capUsd real money only: the local model has none to spend */
     private ExamReport once(String set, double capUsd, List<Candidate> candidates, List<ExamQuestion> questions)
             throws Exception {
+        return once(exam, set, capUsd, candidates, questions);
+    }
+
+    private ExamReport once(Exam exam, String set, double capUsd, List<Candidate> candidates,
+            List<ExamQuestion> questions) throws Exception {
         print("== %s: every answer goes to build/evals/%s.jsonl", set, set);
         Sitting sitting = new Sitting(exam, Path.of("build/evals", set + ".jsonl"), Duration.ofMinutes(1),
                 capUsd, this::newCalls);

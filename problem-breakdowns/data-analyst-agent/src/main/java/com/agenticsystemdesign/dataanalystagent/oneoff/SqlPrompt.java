@@ -20,7 +20,7 @@ public class SqlPrompt {
             If the tables can't answer the question, reply with "NO:" and the reason. If it can mean two different things, \
             reply with "ASK:" and your question.""";
 
-    private static final String CLEAN_TABLES = """
+    static final String CLEAN_TABLES = """
             Tables:
             CREATE TABLE order_facts (order_id int PRIMARY KEY, cinema text, region text /* 'Coast' or 'Inland' */, \
             business_day date /* runs from 06:00 to 06:00, so late shows count for the day before */, \

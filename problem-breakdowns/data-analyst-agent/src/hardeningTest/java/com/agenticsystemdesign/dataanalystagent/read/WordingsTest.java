@@ -93,6 +93,8 @@ class WordingsTest {
         "Takings ≠ Ferry Road last week", "Takings last week (not Ferry Road)", "Takings - Ferry Road last week",
         "What did we take at non-Coast cinemas last week?", "Takings to Saturday", "Takings from 2 March",
         "Takings, not Ferry Road, last week", "Takings 学生 last week",
+        // a list, or an average?
+        "What did Lantern Quay take per day in March?", "Takings per day last week", "Takings per day by cinema last week",
         // a slot that the sentence doesn't have
         "How many orders did we have for Otters! last week?", "Takings by film last week",
         "How much did Otters! make at the box office by cinema last week?",
@@ -162,7 +164,9 @@ class WordingsTest {
             Takings per open day by cinema in March | takings_per_open_day 1 Mar - 31 Mar by CINEMA
             Takings by region for February, please. | takings 1 Feb - 28 Feb by REGION
             Weekly takings for Inland from 2 February to 1 March, please | takings 2 Feb - 1 Mar at Inland by WEEK
-            Number of orders per day at Gull Point last week, please. | orders 6 Apr - 12 Apr at Gull Point by DAY
+            Number of orders by day at Gull Point last week, please. | orders 6 Apr - 12 Apr at Gull Point by DAY
+            What did Lantern Quay take day by day in March? | takings 1 Mar - 31 Mar at Lantern Quay by DAY
+            Daily takings at Tidewell last week | takings 6 Apr - 12 Apr at Tidewell by DAY
             Show me takings for each month this year. | takings 2 Jan - 13 Apr by MONTH
             What did we take last weekend, all cinemas together? | takings 11 Apr - 12 Apr
 
@@ -216,6 +220,9 @@ class WordingsTest {
             Takings on the weekend of 15 March | takings | takings 15 Mar without on the weekend
             What did we take last Monday? | takings | takings 13 Apr without take last
             What was our revenue last weekend? | takings box_office | takings 11 Apr - 12 Apr without revenue or box_office 11 Apr - 12 Apr without revenue
+            What did Lantern Quay take per day in March? | takings | takings 1 Mar - 31 Mar at Lantern Quay without take per day
+            Number of orders per day at Gull Point last week, please. | orders | orders 6 Apr - 12 Apr at Gull Point without number,per day
+            Takings per day by cinema last week | takings | takings 6 Apr - 12 Apr by CINEMA without per day
             Takings at Ferry Road and Tidewell last week | takings | NONE
             Takings on 4 and 11 April | takings | takings 11 Apr without on 4
             Takings on Friday 14 February? | takings | takings 1 Feb - 28 Feb without on friday 14

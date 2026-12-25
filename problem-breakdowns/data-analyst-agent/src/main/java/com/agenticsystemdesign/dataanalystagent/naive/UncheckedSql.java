@@ -21,7 +21,7 @@ public class UncheckedSql {
 
     private static final int ATTEMPTS = 3;
 
-    /** @param problem why there is no table */
+    /** @param problem why there is no table: the model's own words, if it asked back or said no */
     public record Reply(Said said, String sql, Table table, String problem) {
 
         public enum Said { ROWS, NO, ASKS, FAILED }
@@ -62,10 +62,10 @@ public class UncheckedSql {
             }
             String sql = cleanTables.statement(reply.content());
             if (sql.startsWith("NO:")) {
-                return Reply.without(Said.NO, "the model said no");
+                return Reply.without(Said.NO, sql);
             }
             if (sql.startsWith("ASK:")) {
-                return Reply.without(Said.ASKS, "the model asked back");
+                return Reply.without(Said.ASKS, sql);
             }
             try {
                 return new Reply(Said.ROWS, sql, gate.compare(tables, sql), null);

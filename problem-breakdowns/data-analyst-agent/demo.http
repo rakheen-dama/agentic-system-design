@@ -52,7 +52,7 @@ Content-Type: application/json
 
 {"sql": "SELECT cinema, sum(takings) FROM order_facts GROUP BY 1", "login": "OWN"}
 
-### The exam, about 4 minutes
+### The exam, about 3 minutes
 POST {{host}}/exam
 Content-Type: application/json
 
