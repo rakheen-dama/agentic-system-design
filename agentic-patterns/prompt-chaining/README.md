@@ -27,8 +27,8 @@ the prompts or the code:
 Splitting the task didn't make the answer better. It gives code a chance to refuse it first, and that code is only as good as its data.
 
 **Use a chain when** the steps are always the same, later steps copy an earlier answer, and code can check that answer against data
-that neither the model nor its input wrote. Nothing is written before the check, so the chain pays more as more steps, or dearer ones,
-follow.
+that neither the model nor its input wrote. Nothing is written before the check, so the chain pays off more as more steps, or dearer
+ones, follow.
 
 **Don't when**
 

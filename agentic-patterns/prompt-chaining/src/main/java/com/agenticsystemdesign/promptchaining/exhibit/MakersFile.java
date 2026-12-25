@@ -1,8 +1,6 @@
 package com.agenticsystemdesign.promptchaining.exhibit;
 
-import java.text.Normalizer;
 import java.util.List;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,21 +20,9 @@ public class MakersFile {
         this.makers = List.copyOf(makers);
     }
 
-    /**
-     * The makers whose surname is in the notes, in the file's order. Notes shout sometimes: "HARKER" is Harker. And an
-     * accent can be stored in two ways.
-     */
+    /** The makers whose surname is in the notes, in the file's order. Notes shout sometimes: "HARKER" is Harker. */
     public List<Maker> mentionedIn(List<String> notes) {
-        String text = joinAccents(String.join("\n", notes));
-        return makers.stream().filter(maker -> wholeWord(maker.surname()).matcher(text).find()).toList();
-    }
-
-    private static String joinAccents(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFC);
-    }
-
-    private static Pattern wholeWord(String word) {
-        return Pattern.compile("(?<!\\w)" + Pattern.quote(joinAccents(word)) + "(?!\\w)",
-                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
+        String text = String.join("\n", notes);
+        return makers.stream().filter(maker -> WholeWords.in(text, maker.surname())).toList();
     }
 }

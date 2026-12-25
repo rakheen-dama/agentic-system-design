@@ -78,6 +78,7 @@ class GateEdgesTest {
             assertThat(accents.mentionedIn(List.of(note))).as(note).hasSize(1);
         }
         assertThat(accents.mentionedIn(List.of("Muller's work."))).as("another name").isEmpty();
+        assertThat(MAKERS.mentionedIn(List.of("_Harker_ on the back"))).hasSize(1);
         assertThat(MAKERS.mentionedIn(List.of("The Harkers came later.", "éHarker"))).isEmpty();
         assertThat(clock("Made 1893, no. 18934, c.1901, again 1893.").yearsInNotes()).containsExactly(1893, 1901);
     }
@@ -107,6 +108,19 @@ class GateEdgesTest {
         for (String zoe : List.of("Zoë Lund", "Zoe\u0308 Lund", "Zoë\u00a0Lund")) {
             assertThat(CheckedText.check(facts.value(), TextKind.LABEL, zoe + " made it in 1866.")).as(zoe)
                     .isInstanceOf(Passed.class);
+        }
+    }
+
+    /** "Edith Varrickson" is somebody else. */
+    @Test
+    void aTextHasToNameTheMakerInWholeWords() {
+        for (String good : List.of("Una O'Dell's clock, 1866", "Una O\u2019Dell\u2019s clock, 1866",
+                "By Una O'Dell. 1866", "(Una O'Dell, 1866)", "_Una O'Dell_, 1866", "**Una** O'Dell, 1866")) {
+            assertThat(text(good)).as(good).isInstanceOf(Passed.class);
+        }
+        for (String other : List.of("Una O'Dellson, 1866", "Luna O'Dell, 1866", "Una O'Dellé, 1866",
+                "ÉUna O'Dell, 1866", "Una O'Dell2, 1866")) {
+            assertThat(text(other).reasons()).as(other).contains("it doesn't name the maker, Una O'Dell");
         }
     }
 

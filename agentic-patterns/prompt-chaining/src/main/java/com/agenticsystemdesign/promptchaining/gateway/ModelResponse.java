@@ -18,7 +18,13 @@ public record ModelResponse(String model, String content, String reasoning, List
     public enum FinishReason { STOP, TOOL_CALLS, LENGTH }
 
     /** Cached tokens are part of the input count, reasoning tokens part of the output count. */
-    public record Usage(int inputTokens, int outputTokens, int cachedInputTokens, int reasoningTokens) { }
+    public record Usage(int inputTokens, int outputTokens, int cachedInputTokens, int reasoningTokens) {
+
+        public Usage {
+            // More cached than read can't be true, and would make a call cost less than nothing.
+            cachedInputTokens = Math.min(cachedInputTokens, inputTokens);
+        }
+    }
 
     public ModelResponse {
         toolCalls = List.copyOf(toolCalls);

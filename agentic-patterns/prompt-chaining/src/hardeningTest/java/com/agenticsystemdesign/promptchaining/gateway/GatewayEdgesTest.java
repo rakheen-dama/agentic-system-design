@@ -43,6 +43,24 @@ class GatewayEdgesTest {
         assertThat(gateway(silent).complete(run, REQUEST).costUsd()).isEqualTo(WORST_CASE);
     }
 
+    /** A provider that reports more cached tokens than input would otherwise be paid less than nothing. */
+    @Test
+    void moreCachedTokensThanInputNeverLowerWhatARunHasSpent() {
+        ModelAdapter confused = new ScriptedModel() {
+            @Override
+            public ModelResponse complete(ModelRequest request) {
+                return new ModelResponse("scripted", "Hi", "", List.of(), ModelResponse.FinishReason.STOP,
+                        new ModelResponse.Usage(10, 1, 100_000, 0), 0, -1, 0);
+            }
+        };
+
+        ModelResponse reply = gateway(confused).complete(run, REQUEST);
+
+        assertThat(reply.usage().cachedInputTokens()).isEqualTo(10);
+        assertThat(reply.costUsd()).isEqualTo(PRICE.cost(new ModelResponse.Usage(10, 1, 10, 0))).isPositive();
+        assertThat(run.totals().costUsd()).isEqualTo(reply.costUsd());
+    }
+
     @Test
     void aReplyLimitOfAnySizeIsCheckedAgainstTheWindow() {
         assertThatThrownBy(() -> gateway(new ScriptedModel()).complete(run, request(Integer.MAX_VALUE)))

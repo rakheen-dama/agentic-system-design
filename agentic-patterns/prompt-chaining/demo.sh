@@ -99,7 +99,11 @@ stop_app() { # the app an earlier `up` of this worktree started, and no other
   # Pids are reused, and other worktrees run this demo too: only this worktree's jar will do. -ww: never cut the path.
   if [[ $(ps -ww -p "$pid" -o command=) == *" -jar $DEMO/app.jar" ]]; then
     kill "$pid"
-    while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
+    local deadline=$((SECONDS + 35)) # Spring gives running requests 30 s to finish
+    while kill -0 "$pid" 2>/dev/null; do
+      if ((SECONDS >= deadline)); then note "The app doesn't stop by itself: killing it."; kill -9 "$pid" || true; break; fi
+      sleep 0.2
+    done
   fi
   rm -f "$DEMO/app.pid"
 }
@@ -107,11 +111,11 @@ stop_app() { # the app an earlier `up` of this worktree started, and no other
 step_up() { # always builds and starts the code in this worktree: numbers from an older jar would be wrong
   say "up: build and start the app"
   stop_app
-  local version; version=$(curl -sf "$OLLAMA/api/version" | jq -r .version) \
+  local version; version=$(curl -sf -m 5 "$OLLAMA/api/version" | jq -r .version) \
     || { note "Ollama doesn't answer on $OLLAMA. Start it in another terminal: ollama serve"; exit 1; }
-  curl -sf -o /dev/null "$OLLAMA/api/show" -d "$(jq -n --arg m "$MODEL" '{model: $m}')" \
+  curl -sf -m 5 -o /dev/null "$OLLAMA/api/show" -d "$(jq -n --arg m "$MODEL" '{model: $m}')" \
     || { note "Ollama doesn't have $MODEL yet: ollama pull $MODEL"; exit 1; }
-  if curl -s -o /dev/null "$BASE"; then
+  if curl -s -m 5 -o /dev/null "$BASE" || [[ $? != 7 ]]; then # 7: nobody listens there
     note "Something else already answers on $BASE: stop it first."
     exit 1
   fi
@@ -123,8 +127,14 @@ step_up() { # always builds and starts the code in this worktree: numbers from a
    AGENT_MODEL_PROVIDER=ollama OLLAMA_BASE_URL=$OLLAMA OLLAMA_MODEL=$MODEL \
      nohup "$java" -jar "$DEMO/app.jar" >app.log 2>&1 </dev/null &
    echo $! >app.pid)
-  until curl -sf -o /dev/null "$BASE/exhibits/compass"; do
-    kill -0 "$(cat "$DEMO/app.pid")" 2>/dev/null || { tail -5 "$DEMO/app.log"; exit 1; }
+  local deadline=$((SECONDS + 60))
+  until curl -sf -m 2 -o /dev/null "$BASE/exhibits/compass"; do
+    if ((SECONDS >= deadline)) || ! kill -0 "$(cat "$DEMO/app.pid")" 2>/dev/null; then
+      note "The app didn't start. The end of its log, build/demo/app.log:"
+      tail -15 "$DEMO/app.log" | indent
+      stop_app
+      exit 1
+    fi
     sleep 0.5
   done
   note "$BASE, with $MODEL on Ollama $version"
@@ -244,7 +254,7 @@ for step in "$@"; do
   [[ " $ALL_STEPS down " == *" $step "* ]] || { note "There is no step \"$step\". The steps are: $ALL_STEPS down"; exit 1; }
 done
 for step in "$@"; do
-  if [[ $step != up && $step != down ]] && ! curl -s -o /dev/null "$BASE"; then
+  if [[ $step != up && $step != down ]] && ! curl -s -m 5 -o /dev/null "$BASE"; then
     note "The app isn't running: run demo.sh up first."
     exit 1
   fi

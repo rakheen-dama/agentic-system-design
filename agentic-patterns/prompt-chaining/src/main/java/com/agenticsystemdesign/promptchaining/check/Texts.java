@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.promptchaining.check;
 
+import com.agenticsystemdesign.promptchaining.exhibit.WholeWords;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Set;
@@ -17,7 +18,7 @@ final class Texts {
     private Texts() { }
 
     static boolean names(String text, String name) {
-        return plain(text).contains(plain(name));
+        return WholeWords.in(plain(text), plain(name));
     }
 
     /** "1866." and "c.1866" give the year 1866; "18661" and "1,866" don't. */
