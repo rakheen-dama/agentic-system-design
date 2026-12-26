@@ -2,17 +2,19 @@
 
 Start from `tasks/course-modules/HANDOVER.md` (mandate, process, ports); briefs in `tasks/course-modules/MODULES.md`. One
 module and one pull request at a time. Started 2026-12-25.
-Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.02
+Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.10
 of $45 (at most $3 per module on average).
 
+- Merging is on hold since 2026-12-25 (CI unavailable): finished modules wait on their branches.
+- [x] Modules 1 and 2 re-read as a pair: [`COURSE.md`](course-modules/COURSE.md)
 - [x] Setup PR #35 (language rule, catalogue entries 13-18, these files)
 
 | # | Module | P | B | C | L | V | M |
 |---|---|---|---|---|---|---|---|
 | 1 | prompt-chaining | x | x | x | x | x | #36 |
 | 2 | data-analyst-agent | x | x | x | x | x | #37 |
-| S | voice spike (result to the user, no PR) | | | | | | |
-| 3 | memory | | | | | | |
+| S | voice spike: [result](course-modules/voice-spike.md); whether to build a module is the user's decision | | x | | x | | no PR |
+| 3 | memory | x | x | x | x | x | ready, waits for CI and the merge |
 | 4 | quarantined-reader | | | | | | |
 | 5 | code-execution | | | | | | |
 | 6 | multi-agent-coordination | | | | | | |
@@ -28,6 +30,8 @@ of $45 (at most $3 per module on average).
 Follow-ups (from reviews; none blocks a module's guarantee):
 - data-analyst-agent: `V3__access_and_gate.sql` has lines of up to 144 characters, too wide to film; three hung planning calls block
   one-off questions for all regions; if Postgres dies between a click and its answer, the choice stays taken (all stated limits).
+- memory (stated limits): a key for the new house, told after an announced move was forgotten, is filed at the old one; the tidy-up looks at
+  the newest 40 loose sentences only; `Forgetting.PREVIEW` has a line of 113 columns.
 - prompt-chaining: "Edith Varrick-Smith" counts as Edith Varrick; combining marks at a word's edge are untested.
 
 ---

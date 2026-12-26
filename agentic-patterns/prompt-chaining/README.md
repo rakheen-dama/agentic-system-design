@@ -186,8 +186,8 @@ also writes the texts, 18 calls and $0.002559.
 | Version | Maker and year | Calls | Tokens read (cached) | Written | Time | Cost |
 |---|---|---|---|---|---|---|
 | One prompt | Thomas Varrick, 1866: wrong | 1 | 362 (358) | 229 | 6.6 s | $0.000118 |
-| Chain without checks | Thomas Varrick, 1866: wrong | 4 | 819 (803) | 167 | 5.6 s | $0.000093 |
-| Chain with checks | refused, then Edith Varrick, 1866: right | 5 | 1,152 (1,132) | 185 | 6.2 s | $0.000106 |
+| Chain without gates | Thomas Varrick, 1866: wrong | 4 | 819 (803) | 167 | 5.6 s | $0.000093 |
+| Chain with gates | refused, then Edith Varrick, 1866: right | 5 | 1,152 (1,132) | 185 | 6.2 s | $0.000106 |
 
 Compare tokens, not dollars: most were cached from earlier runs, at a tenth of the price. The whole demo took 32 calls and $0.001020.
 

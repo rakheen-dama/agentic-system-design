@@ -1,0 +1,30 @@
+# Local infrastructure for the memory module only. bootRun starts it.
+#   docker compose -f core-concepts/memory/compose.yaml down -v
+# Tests use Testcontainers with the same image and settings instead.
+# Port checked on 2026-12-25 against every compose file in this repo and in engineering-with-spring-boot.
+name: asd-memory
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    # terse: an error message may quote the refused row, and that row may be about a forgotten sentence.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
+    environment:
+      POSTGRES_DB: dunmallow
+      POSTGRES_USER: dunmallow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dunmallow}
+    ports:
+      - "127.0.0.1:25443:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U dunmallow -d dunmallow"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    labels:
+      # Boot would connect the app as the superuser above. It has to use the four logins in application.yaml.
+      org.springframework.boot.ignore: true
+
+volumes:
+  pgdata:

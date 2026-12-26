@@ -26,6 +26,7 @@ include(":core-concepts:context-engineering")
 include(":core-concepts:agents-and-harnesses")
 include(":core-concepts:rag")
 include(":core-concepts:evals")
+include(":core-concepts:memory")
 
 // ── Problem breakdowns ───────────────────────────────────────────────
 include(":problem-breakdowns:support-agent")

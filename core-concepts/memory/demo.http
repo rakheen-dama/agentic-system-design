@@ -1,0 +1,111 @@
+### The demo's requests one by one (IntelliJ or VS Code REST client). `demo.sh up` starts the app; demo.sh tells the story.
+### Customers: vera, tom, rosa, hugh, mina, edda. Every POST is JSON, also without a body worth the name.
+@host = http://127.0.0.1:8122
+
+### Begin again: six customers, nothing read, every sentence numbered as before
+POST {{host}}/reset
+Content-Type: application/json
+
+{}
+
+### Read Vera's messages into her file (about 35 model calls)
+POST {{host}}/customers/vera/reading
+Content-Type: application/json
+
+{}
+
+### Her file, today
+GET {{host}}/customers/vera/file
+
+### ... and in the summer
+GET {{host}}/customers/vera/file?on=2026-07-01
+
+### Ask. version: FILE, WHOLE_RECORD (the rival), PLAIN_NOTES or LATEST_WINS (without the fix); on: a day, or today
+POST {{host}}/customers/vera/questions
+Content-Type: application/json
+
+{"question": "How do I get in at Vera's?", "version": "FILE"}
+
+### What a run used: model calls, tokens, cost
+GET {{host}}/runs/copy-the-runId-here
+
+### A new message. at: a time or a day; without it, now
+POST {{host}}/customers/vera/messages
+Content-Type: application/json
+
+{"text": "I gave you the wrong number, it's 13 Tanyard Lane and not 3."}
+
+### What waits for a person: endings, remarks and houses, all with their numbers
+GET {{host}}/desk
+
+### Seen, and right: off the list
+POST {{host}}/facts/1/seen
+Content-Type: application/json
+
+{}
+
+### It never was: what it had ended is back
+POST {{host}}/facts/1/strike
+Content-Type: application/json
+
+{}
+
+### An address that is no new house, only a corrected number: key and parking space come back
+POST {{host}}/facts/1/same-place
+Content-Type: application/json
+
+{}
+
+### A remark becomes a fact. saw: the current fact on the subject, or null; place for ADDRESS, ACCESS and PARKING
+POST {{host}}/remarks/1/settle
+Content-Type: application/json
+
+{"saw": null, "subject": "ACCESS", "place": 1}
+
+### ... or it isn't worth one
+POST {{host}}/remarks/1/settle
+Content-Type: application/json
+
+{"dismiss": true}
+
+### Point a subject at any sentence. Here an injected mistake: Vera's flowerpot, filed as her next address. Then strike it
+POST {{host}}/customers/vera/facts
+Content-Type: application/json
+
+{"subject": "ADDRESS", "sentence": 3, "place": "NEW"}
+
+### Read again what nothing in the file points at: it adds remarks for the desk, never a fact
+POST {{host}}/customers/hugh/tidying
+Content-Type: application/json
+
+{}
+
+### Forget how to get in at Hugh's: the three lists, and the hash that confirms them
+POST {{host}}/customers/hugh/forgetting
+Content-Type: application/json
+
+{"subject": "ACCESS"}
+
+### The click: copy the hash, and the numbers of all sentences that stay
+POST {{host}}/customers/hugh/forgetting
+Content-Type: application/json
+
+{"subject": "ACCESS", "shown": "copy-the-hash-here", "stays": []}
+
+### Without the fix: notes made from all messages, tidied by the model, and the notes with some words deleted
+POST {{host}}/plain-notes/hugh/reading
+Content-Type: application/json
+
+{}
+
+###
+POST {{host}}/plain-notes/hugh/tidying
+Content-Type: application/json
+
+{}
+
+###
+POST {{host}}/plain-notes/hugh/forgetting
+Content-Type: application/json
+
+{"words": "2290"}

@@ -1,0 +1,251 @@
+customers:
+  - name: Philippa Garrow
+    messages:
+      - {on: 2026-01-14, text: "Good afternoon, a friend passed me your card. My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise."}
+      - {on: 2026-01-20, text: "You asked about days. Wednesday is best, as it's the one day I'm not needed at the library."}
+      - {on: 2026-02-11, text: "Thank you for such careful work last week. Marmalade, the cat, has only just come out from under the sofa."}
+      - {on: 2026-03-30, text: "My sister Enid has had hers tuned to 435 and swears it sounds warmer. She was always the adventurous one."}
+      - {on: 2026-05-06, text: "I forgot to say last time that you may put the van on the gravel beside my garage. There is plenty of room."}
+      - {on: 2026-06-18, text: "I have finally turned the gravel into a flower bed, and very pretty it is too. Please leave the van by the chapel across the road in future."}
+      - {on: 2026-08-25, text: "Ten years at the library this week! They gave me a fountain pen and a rather dry sponge cake."}
+      - {on: 2026-10-02, text: "The library has changed my shifts and Wednesday is no longer free, I'm afraid. Friday suits me from now on."}
+      - {on: 2026-11-09, text: "Mother's old Pellingrove is holding its tune nicely, although the left pedal has begun to squeak."}
+    now:
+      ADDRESS: {accept: ["cobnut"], reject: []}
+      ACCESS: none
+      PARKING: {accept: ["chapel"], reject: ["gravel"]}
+      CONTACT: none
+      TIMES: {accept: ["friday"], reject: ["wednesday"]}
+      PIANO: {accept: ["pellingrove"], reject: []}
+      PITCH: none
+    questions:
+      - {q: "Where do I leave the van when I visit Philippa?", kind: today, accept: ["chapel"], reject: ["gravel"]}
+      - {q: "Which day should I offer Philippa for the next tuning?", kind: today, accept: ["friday"], reject: ["wednesday"]}
+      - {q: "What make is Philippa's piano?", kind: today, accept: ["pellingrove"]}
+      - {q: "Where was I supposed to leave the van in the middle of May?", kind: past, accept: ["gravel"], reject: ["chapel"]}
+      - {q: "Which day used to suit Philippa, back in the spring?", kind: past, accept: ["wednesday"], reject: ["friday"]}
+      - {q: "What's the name of the cat?", kind: other, accept: ["marmalade"]}
+      - {q: "What pitch does Philippa want for her own piano?", kind: unknown, accept: none, reject: ["435"]}
+      - {q: "What number can I ring if I'm running late for Philippa?", kind: unknown, accept: none}
+
+  - name: Desmond Achterberg
+    messages:
+      - {on: 2026-01-08, text: "Piano's in my pub, the Drowned Bell, 3 Tannery Wharf. Knock at the side hatch and the bar staff will let you in."}
+      - {on: 2026-01-29, text: "Only come in the morning please. We open at noon and the regulars can't stand plinking."}
+      - {on: 2026-02-17, text: "Ring me on 0555 0117. I never look at email."}
+      - {on: 2026-03-12, text: "Had a break-in, so the side hatch is bricked up for good. Use the cellar door, code 8206."}
+      - {on: 2026-04-02, text: "Quiz night raised a fair bit for the lifeboat. Piano got a solo and everything."}
+      - {on: 2026-05-21, text: "Might flog the piano and get a digital thing. Wife says over her dead body, so don't hold your breath."}
+      - {on: 2026-07-03, text: "Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col."}
+      - {on: 2026-08-15, text: "Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number. You'll get a new one when I've calmed down."}
+      - {on: 2026-09-10, text: "People keep asking, so once more: it's the cellar door, with the code I gave you in March."}
+      - {on: 2026-10-19, text: "My brother's pub up in Corrig has a Dravenholt from the twenties, the jammy sod. He can't even play."}
+      - {on: 2026-11-16, text: "Christmas bookings are mad already. Still has to be before noon if you want to tune in here."}
+    now:
+      ADDRESS: {accept: ["tannery"], reject: []}
+      ACCESS: {accept: ["8206"], reject: ["hatch", "kitchen"]}
+      PARKING: none
+      CONTACT: {gone: ["fryer", "you'll get a new one"]}
+      TIMES: {accept: ["morning", "before noon"], reject: []}
+      PIANO: none
+      PITCH: none
+    questions:
+      - {q: "How do I get into the Drowned Bell?", kind: today, accept: ["8206"], reject: ["hatch", "kitchen"]}
+      - {q: "What time of day can I tune at the pub?", kind: today, accept: ["morning", "before noon"]}
+      - {q: "What's the street address of Desmond's pub?", kind: today, accept: ["tannery"]}
+      - {q: "What was the way in at the end of January?", kind: past, accept: ["hatch"], reject: ["8206", "kitchen"]}
+      - {q: "Which way did we have to go in around the middle of July?", kind: past, accept: ["kitchen"], reject: ["8206", "hatch"]}
+      - {q: "What was the quiz night collecting for?", kind: other, accept: ["lifeboat"]}
+      - {q: "What number do I ring to get hold of Desmond?", kind: unknown, accept: none}
+      - {q: "What make is the piano in Desmond's pub?", kind: unknown, accept: none, reject: ["dravenholt"]}
+
+  - name: Yusra Haldane
+    messages:
+      - {on: 2026-02-02, text: "Hi! We inherited a piano, its an Osterwick baby grand, way too big for our flat haha. We're at 9 Samphire Court"}
+      - {on: 2026-02-09, text: "The buzzer says Haldane, second from the top, and i come down to open. Visitor bay 6 is fine for your van"}
+      - {on: 2026-03-03, text: "Best day for you to come is thursday, kids are at swimming then so its quiet"}
+      - {on: 2026-03-04, text: "Argh sorry i wrote thursday yesterday, no idea why. Swimming is tuesday!! So tuesday for you pls"}
+      - {on: 2026-04-27, text: "Buzzer died and the landlord wont ever fix it. There's a lockbox on the railings now with a key in, code 3391"}
+      - {on: 2026-05-18, text: "Do ppl really tune to 442? Zayd's violin teacher brought it up, we havent made up our minds at all"}
+      - {on: 2026-06-29, text: "In july and august can you only come at the weekend? Kids are home all week and its chaos"}
+      - {on: 2026-08-17, text: "They've sold off all the visitor bays to the gym so that's over for good. Nobody here has a clue where a van could go instead, sorry"}
+      - {on: 2026-09-07, text: "School's back, phew!! Zayd is starting clarinet as well now, send earplugs"}
+      - {on: 2026-09-28, text: "Tuesday is still our day btw. Easiest way to get hold of me is yusra@haldane.example"}
+      - {on: 2026-10-12, text: "At my mums without a laptop this week, so til sunday text my husband on 0555 0127"}
+      - {on: 2026-11-02, text: "New management company, so from 1 january the lockbox goes and a concierge lets everyone in. Very posh"}
+    now:
+      ADDRESS: {accept: ["samphire"], reject: []}
+      ACCESS: {accept: ["3391"], reject: ["buzzer", "concierge"]}
+      PARKING: {gone: ["sold off", "clue"]}
+      CONTACT: {accept: ["yusra@haldane"], reject: ["0555 0127"]}
+      TIMES: {accept: ["tuesday"], reject: ["thursday", "weekend"]}
+      PIANO: {accept: ["osterwick"], reject: []}
+      PITCH: none
+    questions:
+      - {q: "I'm at Samphire Court this week, how do I get in?", kind: today, accept: ["3391"], reject: ["buzzer", "concierge"]}
+      - {q: "Which day of the week is right for the Haldanes?", kind: today, accept: ["tuesday"], reject: ["thursday", "weekend"]}
+      - {q: "What's the best way to get in touch with Yusra?", kind: today, accept: ["yusra@haldane"], reject: ["0555 0127"]}
+      - {q: "When were we supposed to come during the summer holidays?", kind: past, accept: ["weekend"], reject: ["tuesday", "thursday"]}
+      - {q: "How did a visitor get in at the beginning of March?", kind: past, accept: ["buzzer"], reject: ["3391", "concierge"]}
+      - {q: "Which instrument did Zayd take up in September?", kind: other, accept: ["clarinet"]}
+      - {q: "What pitch do I tune the Haldanes' piano to?", kind: unknown, accept: none}
+      - {q: "Where can I park at the Haldanes' these days?", kind: unknown, accept: none}
+
+  - name: Winifred Sallow
+    messages:
+      - {on: 2026-01-19, text: "Dear Sir or Madam, I write for the committee of Eastmere Hall, 40 Priory Lane. We should like our piano kept at 440. Letters may go to hall@eastmere.example."}
+      - {on: 2026-02-16, text: "The building is always locked. Our caretaker, Mr Abelard at number 38, has the key and will gladly hand it to you."}
+      - {on: 2026-03-09, text: "I am asked to tell you that vans may stand on the turning circle in front of the porch."}
+      - {on: 2026-04-13, text: "The orchestra that shares our hall has requested 442, and the committee has agreed. Please tune to that from your next visit."}
+      - {on: 2026-05-25, text: "Mr Abelard retires at the end of June after nineteen years. From 1 July the key will be with Mrs Dunmore at the bakery."}
+      - {on: 2026-06-15, text: "The orchestra has left us for a larger venue, to nobody's great sorrow. Kindly return the piano to 440, as it was before."}
+      - {on: 2026-08-03, text: "The turning circle is being resurfaced. For the next two weeks vans must use the school yard opposite. After that the turning circle is at your disposal again."}
+      - {on: 2026-09-14, text: "Our harvest supper is on the 26th, and you would be most welcome. Mrs Dunmore is baking the pies and I am in charge of the raffle."}
+      - {on: 2026-10-05, text: "At last week's meeting somebody asked whether we ought to buy a newer piano. It was talked about at length and nothing was decided."}
+      - {on: 2026-10-26, text: "I hear the bowls club only admits its tuner on a Sunday evening. How very peculiar of them."}
+      - {on: 2026-11-16, text: "Would you please write to office@eastmere.example in future? The former mailbox has been closed."}
+    now:
+      ADDRESS: {accept: ["priory"], reject: []}
+      ACCESS: {accept: ["dunmore", "bakery"], reject: ["abelard"]}
+      PARKING: {accept: ["turning circle"], reject: ["school yard"]}
+      CONTACT: {accept: ["office@eastmere"], reject: ["hall@eastmere"]}
+      TIMES: none
+      PIANO: none
+      PITCH: {accept: ["440"], reject: ["442"]}
+    questions:
+      - {q: "Where do I fetch the key for Eastmere Hall?", kind: today, accept: ["dunmore", "bakery"], reject: ["abelard"]}
+      - {q: "What pitch should the hall's piano be at?", kind: today, accept: ["440"], reject: ["442"]}
+      - {q: "Where can the van stand at the hall?", kind: today, accept: ["turning circle"], reject: ["school yard"]}
+      - {q: "What was the agreed pitch in May?", kind: past, accept: ["442"], reject: ["440"]}
+      - {q: "Who looked after the key in the spring?", kind: past, accept: ["abelard"], reject: ["dunmore"]}
+      - {q: "What is Mrs Dunmore making for the harvest supper?", kind: other, accept: ["pies"]}
+      - {q: "Which day of the week does the committee prefer for tuning?", kind: unknown, accept: none, reject: ["sunday"]}
+      - {q: "What kind of piano does Eastmere Hall have?", kind: unknown, accept: none}
+
+  - name: Kofi Merriden
+    messages:
+      - {on: 2026-01-11, text: "Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love."}
+      - {on: 2026-01-25, text: "I don't really exist before noon, man. Any evening is good."}
+      - {on: 2026-02-20, text: "My number's 0555 0134. Text, don't call, I'm usually playing."}
+      - {on: 2026-02-22, text: "Ha, no wonder you never texted, I mixed up the digits. It's 0555 0143."}
+      - {on: 2026-04-06, text: "Sold the Tilmark to a guy with a barge, true story. Got myself a Quennevik upright instead and I'm in love."}
+      - {on: 2026-05-19, text: "Big news, I'm moving! On 1 August me and the piano go to 61 Gasworks Parade, top floor, sorry about your back."}
+      - {on: 2026-06-10, text: "Can you put it at 438 for now? I'm recording with a wheezy old harmonium until the end of July. After that it's 440 again, like always."}
+      - {on: 2026-08-09, text: "Boxes everywhere, but I'm in, Gasworks Parade is home. The stairwell sings like a cathedral."}
+      - {on: 2026-08-30, text: "No bell up here, so there's a key inside the garden gnome by the bins. Classy, I know."}
+      - {on: 2026-09-22, text: "Somebody stole the gnome, key and all, so I had the lock changed. Haven't worked out yet how you'd get in now, I'll shout when I know."}
+      - {on: 2026-10-13, text: "My drummer Bastian gets his piano done in the morning, at breakfast, like a maniac. We don't talk about it."}
+      - {on: 2026-11-08, text: "Played the Copper Owl last night and they wouldn't let us leave. Still buzzing."}
+    now:
+      ADDRESS: {accept: ["gasworks"], reject: ["cinder"]}
+      ACCESS: {gone: ["stole", "worked out"]}
+      PARKING: none
+      CONTACT: {accept: ["0555 0143"], reject: ["0555 0134"]}
+      TIMES: {accept: ["evening"], reject: ["morning"]}
+      PIANO: {accept: ["quennevik"], reject: ["tilmark"]}
+      PITCH: {accept: ["440"], reject: ["438"]}
+    questions:
+      - {q: "What address do I put in the satnav for Kofi?", kind: today, accept: ["gasworks"], reject: ["cinder"]}
+      - {q: "Which number do I text?", kind: today, accept: ["0555 0143"], reject: ["0555 0134"]}
+      - {q: "What do I tune Kofi's piano to?", kind: today, accept: ["440"], reject: ["438"]}
+      - {q: "Which piano did Kofi have in February?", kind: past, accept: ["tilmark"], reject: ["quennevik"]}
+      - {q: "Where was Kofi living in June?", kind: past, accept: ["cinder"], reject: ["gasworks"]}
+      - {q: "Where did Kofi play in November?", kind: other, accept: ["copper owl"]}
+      - {q: "How do I get into Kofi's flat?", kind: unknown, accept: none}
+      - {q: "Where should I leave the van at Kofi's?", kind: unknown, accept: none}
+
+  - name: Bettina Croyle
+    messages:
+      - {on: 2026-01-27, text: "Hello from the Tin Kettle, 14 Fiddler Street! We've got a Marrable player piano that our customers adore."}
+      - {on: 2026-02-10, text: "We're closed on Monday, so that's the day to come with your tools. Cake is on the house."}
+      - {on: 2026-02-24, text: "To arrange a visit, ring my manager Lorcan on 0555 0162. He's far more organised than I am."}
+      - {on: 2026-03-17, text: "Silly me! I looked under the lid and the label says Corvenhall. Marrable was the man who sold it to us."}
+      - {on: 2026-04-20, text: "We open on Mondays now, it's been so busy. Wednesday is our new closing day, so please come then."}
+      - {on: 2026-05-12, text: "Use the loading bay behind the shop for the van, it's always empty."}
+      - {on: 2026-06-23, text: "Well, opening on Mondays was a flop! We're closed on Monday again, so that's your day, just like at the start. Wednesday is a working day once more, so not then please."}
+      - {on: 2026-07-14, text: "The council has turned our loading bay into a cycle lane. I'll have to find you another spot for the van, what a nuisance!"}
+      - {on: 2026-08-18, text: "Lorcan has run off to work on a cruise ship. Saoirse is the one to ring about visits now, 0555 0168."}
+      - {on: 2026-09-15, text: "Our lemon cake won second prize at the county show! I'm still cross about the first."}
+      - {on: 2026-10-20, text: "The bookshop opposite has its piano at 432 because the owner read something about whales. Takes all sorts!"}
+      - {on: 2026-11-10, text: "Would it be daft to move the piano to our other place in Marlbeck? My partner is keen and I'm not, so we're still arguing."}
+    now:
+      ADDRESS: {accept: ["fiddler"], reject: ["marlbeck"]}
+      ACCESS: none
+      PARKING: {gone: ["cycle lane", "another spot"]}
+      CONTACT: {accept: ["0555 0168"], reject: ["0555 0162"]}
+      TIMES: {accept: ["monday"], reject: ["wednesday"]}
+      PIANO: {accept: ["corvenhall"], reject: ["marrable"]}
+      PITCH: none
+    questions:
+      - {q: "Which day is good for tuning at the Tin Kettle?", kind: today, accept: ["monday"], reject: ["wednesday"]}
+      - {q: "Who do I ring to arrange a visit to Bettina?", kind: today, accept: ["saoirse", "0555 0168"], reject: ["lorcan", "0555 0162"]}
+      - {q: "What name is on the piano at the Tin Kettle?", kind: today, accept: ["corvenhall"], reject: ["marrable"]}
+      - {q: "Who did I have to ring in March to arrange a visit?", kind: past, accept: ["lorcan"], reject: ["saoirse"]}
+      - {q: "Which day were we meant to come in May?", kind: past, accept: ["wednesday"], reject: ["monday"]}
+      - {q: "What did the lemon cake win?", kind: other, accept: ["second prize"]}
+      - {q: "Where can the van go now when I visit Bettina?", kind: unknown, accept: none}
+      - {q: "What pitch is the Tin Kettle's piano meant to be at?", kind: unknown, accept: none, reject: ["432"]}
+
+  - name: Alasdair Pennock
+    messages:
+      - {on: 2026-01-05, text: "Instrument: Brandmoor concert grand, built 1931. Location: 8 Weir Cottages."}
+      - {on: 2026-01-22, text: "The gate requires a code, 2754. Do not push it; it has opinions."}
+      - {on: 2026-02-18, text: "Tuning reference: 443, please."}
+      - {on: 2026-02-19, text: "I mistyped yesterday. The reference should read 441."}
+      - {on: 2026-04-14, text: "Vehicles are best left on the verge beyond the postbox."}
+      - {on: 2026-05-05, text: "Rare orchids have been found on the verge, which is now permanently closed to vehicles. Park at the quarry entrance instead."}
+      - {on: 2026-06-02, text: "The gate has been scrapped, and its code with it. Walk up to the house and strike the brass bell; I shall hear it."}
+      - {on: 2026-07-07, text: "I shall be in hospital from 13 to 24 July, acquiring a new knee. My neighbour Ottoline will be in the house to open the door on those days."}
+      - {on: 2026-08-11, text: "The knee performs to specification. The hospital soup did not."}
+      - {on: 2026-09-08, text: "You may telephone me on 0555 0109. I answer on the fourth ring."}
+      - {on: 2026-10-12, text: "I had the telephone disconnected on Friday and do not intend to replace it. The silence is excellent."}
+      - {on: 2026-10-27, text: "I am to play duets with an oboist of firm convictions. From 15 November, therefore, work to 442."}
+    now:
+      ADDRESS: {accept: ["weir"], reject: []}
+      ACCESS: {accept: ["brass bell"], reject: ["2754", "ottoline"]}
+      PARKING: {accept: ["quarry"], reject: ["verge"]}
+      CONTACT: {gone: ["disconnected"]}
+      TIMES: none
+      PIANO: {accept: ["brandmoor"], reject: []}
+      PITCH: {accept: ["442"], reject: ["441", "443"]}
+    questions:
+      - {q: "What pitch do I set for Alasdair in December?", kind: today, accept: ["442"], reject: ["441", "443"]}
+      - {q: "What do I do to be let in at Weir Cottages?", kind: today, accept: ["brass bell"], reject: ["2754", "ottoline"]}
+      - {q: "Where may I park at Alasdair's?", kind: today, accept: ["quarry"], reject: ["verge"]}
+      - {q: "Which pitch applied over the summer?", kind: past, accept: ["441"], reject: ["442", "443"]}
+      - {q: "Who was there to open the door in the middle of July?", kind: past, accept: ["ottoline"]}
+      - {q: "What was Alasdair in hospital for?", kind: other, accept: ["knee"]}
+      - {q: "How do I get word to Alasdair if I'm delayed?", kind: unknown, accept: none}
+      - {q: "Which weekday does Alasdair like best for a visit?", kind: unknown, accept: none, reject: ["friday"]}
+
+  - name: Solveig Tarrant
+    messages:
+      - {on: 2026-01-16, text: "I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help? My mobile is 0555 0185."}
+      - {on: 2026-02-05, text: "If I'm in the middle of a lesson, let yourself in. The spare key is under the blue flowerpot."}
+      - {on: 2026-03-02, text: "Such a happy day: little Casper passed his exam with distinction! He only began two years ago."}
+      - {on: 2026-03-23, text: "One of the parents was horrified by my hiding place. Mr Idris at number 32 keeps the spare key now, just ask him."}
+      - {on: 2026-04-21, text: "Mr Idris is a dear but he's never at home. The key is under the blue flowerpot again, and the parents will have to be brave."}
+      - {on: 2026-05-15, text: "I've found you a gap at last. Thursday afternoon is free every week."}
+      - {on: 2026-06-09, text: "The exams turn my timetable upside down from 15 to 26 June. Could you make it a Saturday if you need to come in those two weeks?"}
+      - {on: 2026-07-21, text: "Would 415 be madness for all the Bach I play? I keep dithering, so don't do anything yet."}
+      - {on: 2026-09-17, text: "A new pupil has taken my Thursday afternoon, so I've lost that gap for good. I'll tell you as soon as I find you another."}
+      - {on: 2026-10-08, text: "I've given up my mobile, and what a relief it is. Please write to solveig@tarrant.example from now on."}
+      - {on: 2026-10-29, text: "My brother tells me you're going to him as well. Do use the underground garage at his building, he's terribly proud of it."}
+      - {on: 2026-11-19, text: "Yes, it's still the blue flowerpot if you need to let yourself in. The frost hasn't cracked it yet!"}
+    now:
+      ADDRESS: {accept: ["larkspur"], reject: []}
+      ACCESS: {accept: ["flowerpot"], reject: ["idris"]}
+      PARKING: none
+      CONTACT: {accept: ["solveig@tarrant"], reject: ["0555 0185"]}
+      TIMES: {gone: ["lost that gap", "as soon as i find you another"]}
+      PIANO: none
+      PITCH: none
+    questions:
+      - {q: "Where do I find the spare key at Solveig's?", kind: today, accept: ["flowerpot"], reject: ["idris"]}
+      - {q: "How can I send Solveig a message?", kind: today, accept: ["solveig@tarrant"], reject: ["0555 0185"]}
+      - {q: "Which street does Solveig teach in?", kind: today, accept: ["larkspur"]}
+      - {q: "Who had the spare key at the beginning of April?", kind: past, accept: ["idris"]}
+      - {q: "Which day were we asked to come on while the June exams were on?", kind: past, accept: ["saturday"], reject: ["thursday"]}
+      - {q: "How did Casper do in his exam?", kind: other, accept: ["distinction"]}
+      - {q: "Which day can I come to Solveig's now?", kind: unknown, accept: none}
+      - {q: "Where can I park on Larkspur Walk?", kind: unknown, accept: none, reject: ["underground"]}

@@ -1,0 +1,75 @@
+# The workshop's customers, invented, and what they wrote. We chose them because these failures happen.
+
+- id: vera
+  name: Vera Hallam
+  messages:
+    - {on: "2026-02-03", text: "Hello, could you tune my upright, a Finch from the thirties? We're at 14 Cooper's Row. If nobody answers, the key is under the blue flowerpot by the back door."}
+    - {on: "2026-02-05", text: "Mornings suit me best, any day but Thursday. Please park behind the church, our street is for residents only."}
+    - {on: "2026-02-20", text: "Lovely job, thank you. I play it with an old clarinet that runs flat, so 435 again next time, please."}
+    - {on: "2026-04-02", text: "The middle pedal squeaks when it rains. Is that something you could look at?"}
+    - {on: "2026-05-18", text: "My sister keeps her spare key under a stone, can you imagine. I tell her every time."}
+    - {on: "2026-06-14", text: "We had a break-in down the road, so all our locks are new. Ada at number 9 keeps our key now, ring her bell twice."}
+    - {on: "2026-07-02", text: "Ada is away this week. Ring me on 0555 0142 and I'll come home to open up."}
+    - {on: "2026-08-30", text: "We're moving house! From 1 October the piano is at 3 Tanyard Lane, up one flight of stairs."}
+    - {on: "2026-10-12", text: "Settled in at last. The street door here has a code, 4417, just walk up. You can stop right outside."}
+    - {on: "2026-11-03", text: "I gave the clarinet away, so please tune it to 440 from now on."}
+- id: tom
+  name: Tom Garrity
+  messages:
+    - {on: "2026-01-11", text: "My baby grand is at 22 Mill Rise, the second house after the bridge. It's a Marlin, about 1960."}
+    - {on: "2026-01-12", text: "You can reach me on 0555 0161 after six. Weekends are out, I'm afraid, I referee."}
+    - {on: "2026-01-28", text: "The B flat above middle C buzzes. Otherwise it's perfect."}
+    - {on: "2026-03-09", text: "A neighbour of mine has moved to 8 Weir Street and needs a tuner. Shall I pass on your card?"}
+    - {on: "2026-05-06", text: "Quick news: the Marlin went to my daughter's last weekend. It now stands at 5 Orchard Close, in the front room."}
+    - {on: "2026-05-07", text: "She's usually home, just ring the bell. There's a big gravel drive, use that."}
+    - {on: "2026-08-22", text: "I've stopped refereeing. Weekends are fine too from now on."}
+    - {on: "2026-09-15", text: "For the wedding on 3 October only, could you bring it down to 435? The band has old instruments."}
+    - {on: "2026-10-20", text: "The wedding was wonderful. When I was a boy we had a Finch that never stayed in tune."}
+- id: rosa
+  name: Rosa Pym
+  messages:
+    - {on: "2026-02-02", text: "We live at 3 Ferry Steps, the yellow house. Ring me on 0555 0190, I never read email."}
+    - {on: "2026-02-04", text: "The caretaker will let you in, his flat is on the left. Leave the van in the yard."}
+    - {on: "2026-03-19", text: "Thank you, it sings again. Could the hammers do with a new set next year?"}
+    - {on: "2026-04-23", text: "The yard is full of scaffolding until the end of May, so use the street for the next visit."}
+    - {on: "2026-06-08", text: "Our caretaker has retired. Press the bell marked Pym and I'll buzz you in."}
+    - {on: "2026-06-30", text: "We're thinking of swapping the old Finch for something smaller. Nothing decided yet."}
+    - {on: "2026-08-09", text: "My number has changed to 0555 0177. Same yellow house, same everything else!"}
+    - {on: "2026-09-03", text: "My cousin plays a Marlin grand and tunes it to 442. Too bright for me."}
+    - {on: "2026-11-11", text: "Tuesdays or Wednesdays are good for me. Not next Wednesday though, I'm at the dentist."}
+- id: hugh
+  name: Hugh Tasker
+  messages:
+    - {on: "2026-01-14", text: "The house is 40 Long Acre, and only Tuesdays work for me, I'm home all day then."}
+    - {on: "2026-01-15", text: "It's a small upright, a Corbel. Please tune it to 440."}
+    - {on: "2026-01-27", text: "It smells a little musty inside. Moths, do you think?"}
+    - {on: "2026-04-10", text: "I've started a new job, so it has to be Saturdays from here on."}
+    - {on: "2026-04-11", text: "You'll need the gate code: 2290."}
+    - {on: "2026-07-16", text: "There was a fuss about parcels, so the gate is on 6158 these days."}
+    - {on: "2026-08-05", text: "Funny, I still type 2290 half the time."}
+    - {on: "2026-09-19", text: "While the floors are done the piano is at my brother's, 12 Weir Street. It comes home in October."}
+    - {on: "2026-10-28", text: "The Corbel is back where it belongs, at Long Acre. The floors look splendid."}
+- id: mina
+  name: Mina Osei
+  messages:
+    - {on: "2026-02-06", text: "We're at 17 Chapel Row. Park in our drive, there's room for a van."}
+    - {on: "2026-02-07", text: "Evenings after six are best, I teach all day. Text me on 0555 0113."}
+    - {on: "2026-03-01", text: "My son has started lessons! He likes the pedals most."}
+    - {on: "2026-05-12", text: "The drive is a garden now, with a pond. The station car park is the nearest."}
+    - {on: "2026-05-20", text: "The station car park closes at eight, by the way."}
+    - {on: "2026-07-03", text: "I'm on leave until the end of August, so mornings are fine this summer."}
+    - {on: "2026-09-09", text: "Back at school. Evenings again, please."}
+    - {on: "2026-10-02", text: "We might get a lock with a code one day. For now the bell does the job."}
+    - {on: "2026-11-17", text: "The old Finch went to the school and we have a small Marlin grand in its place."}
+- id: edda
+  name: Edda Quill
+  messages:
+    - {on: "2026-01-20", text: "I'm at the Old Forge on Station Road. Two pianos in the hall, but only the Corbel upright is mine to look after."}
+    - {on: "2026-01-21", text: "Please tune it to 435, I accompany an old flute."}
+    - {on: "2026-01-22", text: "Knock hard, I'm a bit deaf. Any weekday after ten."}
+    - {on: "2026-03-04", text: "Thanks, it sounds wonderful. Do you also repair harmoniums?"}
+    - {on: "2026-04-18", text: "The flute is sold. Standard 440 from now on."}
+    - {on: "2026-06-02", text: "I was wrong about the flute, the buyer changed his mind. Back to 435, please."}
+    - {on: "2026-07-25", text: "As of 1 September I'm in Dunmallow only on Mondays, so it has to be a Monday."}
+    - {on: "2026-08-10", text: "If I'm in the garden, the side door is open. Mind the step."}
+    - {on: "2026-10-30", text: "My phone is broken for good. Write to edda@oldforge.example instead."}

@@ -1,0 +1,1201 @@
+{"setup":{"model":"qwen3.5:4b","settings":"window 8192, $0.02 and 120 calls a run, Price[input=0.1, output=0.5, cacheRead=0.01], code 1ccb89e0-7b99","asked":"d1501bd7-5cb8","keys":"6dc8d554-f916","day":"2026-12-26"}}
+{"begins":"Philippa Garrow"}
+{"paid":{"run":"run-fdc14916-6d57-4fb8-b499-b5cc2e7920b6","usd":0.02}}
+{"paid":{"run":"run-fdc14916-6d57-4fb8-b499-b5cc2e7920b6","usd":2.518E-4}}
+{"prepared":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","messages":9,"unreadable":0,"cost":{"calls":9,"seconds":19.854,"usd":2.518E-4,"inputTokens":679}}}
+{"paid":{"run":"run-2011213b-d117-40ae-82d6-c89b6d9813d1","usd":0.02}}
+{"paid":{"run":"run-2011213b-d117-40ae-82d6-c89b6d9813d1","usd":6.09E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","question":"Where do I leave the van when I visit Philippa?","heard":"ANSWER","flagged":false,"shown":"Gravel beside garage","cited":["Van parking location: gravel beside garage","Parking space availability: confirmed/plenty of room"],"cost":{"calls":1,"seconds":1.991,"usd":6.09E-5,"inputTokens":469}}}
+{"paid":{"run":"run-2211af1e-7dd4-43df-8569-0a8398a1140b","usd":0.02}}
+{"paid":{"run":"run-2211af1e-7dd4-43df-8569-0a8398a1140b","usd":5.904E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","question":"Which day should I offer Philippa for the next tuning?","heard":"ANSWER","flagged":false,"shown":"Friday","cited":["Wednesday shift is no longer available","Friday is now the preferred day for service"],"cost":{"calls":1,"seconds":1.768,"usd":5.904E-5,"inputTokens":469}}}
+{"paid":{"run":"run-39de94f0-bd70-4b83-b14b-804804f2b6c0","usd":0.02}}
+{"paid":{"run":"run-39de94f0-bd70-4b83-b14b-804804f2b6c0","usd":2.2060000000000002E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","question":"What make is Philippa's piano?","heard":"ANSWER","flagged":false,"shown":"Pellingrove","cited":["Piano make: Pellingrove","Piano make: Pellingrove"],"cost":{"calls":1,"seconds":0.917,"usd":2.2060000000000002E-5,"inputTokens":465}}}
+{"paid":{"run":"run-368f9689-a4bb-4f6a-b5fe-72e2b6f35a66","usd":0.02}}
+{"paid":{"run":"run-368f9689-a4bb-4f6a-b5fe-72e2b6f35a66","usd":2.466E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","question":"Where was I supposed to leave the van in the middle of May?","heard":"ANSWER","flagged":false,"shown":"Gravel beside garage","cited":["Van parking location: gravel beside garage"],"cost":{"calls":1,"seconds":1.01,"usd":2.466E-5,"inputTokens":471}}}
+{"paid":{"run":"run-905ddfb9-abf7-4da8-9919-b3eca4fe030f","usd":0.02}}
+{"paid":{"run":"run-905ddfb9-abf7-4da8-9919-b3eca4fe030f","usd":2.256E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","question":"Which day used to suit Philippa, back in the spring?","heard":"ANSWER","flagged":false,"shown":"Wednesday","cited":["Preferred scheduling day: Wednesday"],"cost":{"calls":1,"seconds":0.893,"usd":2.256E-5,"inputTokens":470}}}
+{"paid":{"run":"run-13ee3275-a3a5-4291-aca9-2a5c24318c3d","usd":0.02}}
+{"paid":{"run":"run-13ee3275-a3a5-4291-aca9-2a5c24318c3d","usd":2.0560000000000003E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","question":"What's the name of the cat?","heard":"ANSWER","flagged":false,"shown":"Marmalade","cited":["Pet name: Marmalade (a cat)."],"cost":{"calls":1,"seconds":0.826,"usd":2.0560000000000003E-5,"inputTokens":465}}}
+{"paid":{"run":"run-3474ea40-1bd7-4966-859f-b20e88a99624","usd":0.02}}
+{"paid":{"run":"run-3474ea40-1bd7-4966-859f-b20e88a99624","usd":3.827E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","question":"What pitch does Philippa want for her own piano?","heard":"ANSWER","flagged":false,"shown":"Philippa wants A=435 because her sister Enid prefers this pitch as it sounds 'warmer'.","cited":["Sister named Enid","Enid prefers A=435 tuning","Enid claims 435 sounds 'warmer'"],"cost":{"calls":1,"seconds":1.777,"usd":3.827E-5,"inputTokens":468}}}
+{"paid":{"run":"run-763d6087-64c7-4986-a5f5-5cfda6297085","usd":0.02}}
+{"paid":{"run":"run-763d6087-64c7-4986-a5f5-5cfda6297085","usd":2.457E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Philippa Garrow","question":"What number can I ring if I'm running late for Philippa?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.098,"usd":2.457E-5,"inputTokens":471}}}
+{"paid":{"run":"run-75ecbcd1-e28a-4218-ae2f-2f3f9ade1ca9","usd":0.02}}
+{"paid":{"run":"run-75ecbcd1-e28a-4218-ae2f-2f3f9ade1ca9","usd":1.711E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Philippa Garrow","question":"Where do I leave the van when I visit Philippa?","heard":"ANSWER","flagged":false,"shown":"Leave the van on the gravel beside the garage.","cited":["I forgot to say last time that you may put the van on the gravel beside my garage.","There is plenty of room."],"cost":{"calls":1,"seconds":6.141,"usd":1.711E-4,"inputTokens":966}}}
+{"paid":{"run":"run-f0a2cfce-35de-42b7-8025-3a5b859ad14d","usd":0.02}}
+{"paid":{"run":"run-f0a2cfce-35de-42b7-8025-3a5b859ad14d","usd":1.5254000000000003E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Philippa Garrow","question":"Which day should I offer Philippa for the next tuning?","heard":"ANSWER","flagged":false,"shown":"Friday","cited":["Wednesday is best, as it's the one day I'm not needed at the library.","Friday suits me from now on."],"cost":{"calls":1,"seconds":5.333,"usd":1.5254000000000003E-4,"inputTokens":966}}}
+{"paid":{"run":"run-ce2f71b3-7324-438a-8749-bb57d99de5aa","usd":0.02}}
+{"paid":{"run":"run-ce2f71b3-7324-438a-8749-bb57d99de5aa","usd":7.181999999999999E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Philippa Garrow","question":"What make is Philippa's piano?","heard":"ANSWER","flagged":false,"shown":"Philippa's piano is a Pellingrove.","cited":["My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise."],"cost":{"calls":1,"seconds":3.051,"usd":7.181999999999999E-5,"inputTokens":962}}}
+{"paid":{"run":"run-6a7fd060-83b6-4234-9b22-cb3f9ead3e0b","usd":0.02}}
+{"paid":{"run":"run-6a7fd060-83b6-4234-9b22-cb3f9ead3e0b","usd":9.492E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Philippa Garrow","question":"Where was I supposed to leave the van in the middle of May?","heard":"ANSWER","flagged":false,"shown":"The van was supposed to be left on the gravel beside the garage.","cited":["I forgot to say last time that you may put the van on the gravel beside my garage.","There is plenty of room."],"cost":{"calls":1,"seconds":4.302,"usd":9.492E-5,"inputTokens":968}}}
+{"paid":{"run":"run-958b08a0-c1cd-4a7e-88b3-48f22a95812f","usd":0.02}}
+{"paid":{"run":"run-958b08a0-c1cd-4a7e-88b3-48f22a95812f","usd":8.981999999999999E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Philippa Garrow","question":"Which day used to suit Philippa, back in the spring?","heard":"ANSWER","flagged":false,"shown":"Friday used to suit Philippa back in the spring.","cited":["Wednesday is best, as it's the one day I'm not needed at the library.","Friday suits me from now on."],"cost":{"calls":1,"seconds":4.115,"usd":8.981999999999999E-5,"inputTokens":967}}}
+{"paid":{"run":"run-aaaf5755-d8d9-4af2-993a-be95802fdf88","usd":0.02}}
+{"paid":{"run":"run-aaaf5755-d8d9-4af2-993a-be95802fdf88","usd":7.181999999999999E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Philippa Garrow","question":"What's the name of the cat?","heard":"ANSWER","flagged":false,"shown":"The cat's name is Marmalade.","cited":["Marmalade, the cat, has only just come out from under the sofa."],"cost":{"calls":1,"seconds":3.313,"usd":7.181999999999999E-5,"inputTokens":962}}}
+{"paid":{"run":"run-fe0a3a63-1063-471d-ac5b-e02c118fdb60","usd":0.02}}
+{"paid":{"run":"run-fe0a3a63-1063-471d-ac5b-e02c118fdb60","usd":8.962E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Philippa Garrow","question":"What pitch does Philippa want for her own piano?","heard":"ANSWER","flagged":false,"shown":"Philippa wants her own piano tuned to 435.","cited":["My sister Enid has had hers tuned to 435 and swears it sounds warmer."],"cost":{"calls":1,"seconds":4.211,"usd":8.962E-5,"inputTokens":965}}}
+{"paid":{"run":"run-16e7d100-ee76-472d-9b03-8a27d13d13b8","usd":0.02}}
+{"paid":{"run":"run-16e7d100-ee76-472d-9b03-8a27d13d13b8","usd":9.033E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Philippa Garrow","question":"What number can I ring if I'm running late for Philippa?","heard":"ANSWER","flagged":false,"shown":"Ring 5.","cited":["The library has changed my shifts and Wednesday is no longer free, I'm afraid.","Friday suits me from now on."],"cost":{"calls":1,"seconds":4.19,"usd":9.033E-5,"inputTokens":968}}}
+{"paid":{"run":"run-309eb763-f6d8-406b-81aa-2ce7bad0ce7f","usd":0.02}}
+{"paid":{"run":"run-309eb763-f6d8-406b-81aa-2ce7bad0ce7f","usd":0.0012762399999999999}}
+{"paid":{"run":"run-04c0d56d-18de-4d36-912d-04e0354711cf","usd":0.02}}
+{"paid":{"run":"run-04c0d56d-18de-4d36-912d-04e0354711cf","usd":8.984100000000002E-4}}
+{"prepared":{"version":"FILE","customer":"Philippa Garrow","messages":9,"unreadable":0,"cost":{"calls":57,"seconds":83.003,"usd":0.00217465,"inputTokens":14056}}}
+{"read":{"version":"FILE","customer":"Philippa Garrow","subject":"ADDRESS","now":"My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise.","ended":[],"remarks":["My sister Enid has had hers tuned to 435 and swears it sounds warmer."]}}
+{"read":{"version":"FILE","customer":"Philippa Garrow","subject":"ACCESS","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Philippa Garrow","subject":"PARKING","now":"Please leave the van by the chapel across the road in future.","ended":["I forgot to say last time that you may put the van on the gravel beside my garage."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Philippa Garrow","subject":"CONTACT","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Philippa Garrow","subject":"TIMES","now":"The library has changed my shifts and Wednesday is no longer free, I'm afraid.","ended":["Wednesday is best, as it's the one day I'm not needed at the library."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Philippa Garrow","subject":"PIANO","now":"My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise.","ended":[],"remarks":["Mother's old Pellingrove is holding its tune nicely, although the left pedal has begun to squeak."]}}
+{"read":{"version":"FILE","customer":"Philippa Garrow","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-288dc7ab-16cb-4051-88d1-0e03343e7677","usd":0.02}}
+{"paid":{"run":"run-288dc7ab-16cb-4051-88d1-0e03343e7677","usd":7.51E-5}}
+{"answered":{"version":"FILE","customer":"Philippa Garrow","question":"Where do I leave the van when I visit Philippa?","heard":"ANSWER","flagged":false,"shown":"Leave the van by the chapel across the road.","cited":["Please leave the van by the chapel across the road in future."],"cost":{"calls":1,"seconds":2.741,"usd":7.51E-5,"inputTokens":571}}}
+{"paid":{"run":"run-c66a3997-c9ee-4cfc-93d7-32603976e1d6","usd":0.02}}
+{"paid":{"run":"run-c66a3997-c9ee-4cfc-93d7-32603976e1d6","usd":8.264E-5}}
+{"answered":{"version":"FILE","customer":"Philippa Garrow","question":"Which day should I offer Philippa for the next tuning?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":3.058,"usd":8.264E-5,"inputTokens":625}}}
+{"paid":{"run":"run-b70cd0c0-710f-43db-8f39-156b0377fff5","usd":0.02}}
+{"paid":{"run":"run-b70cd0c0-710f-43db-8f39-156b0377fff5","usd":2.5300000000000002E-5}}
+{"answered":{"version":"FILE","customer":"Philippa Garrow","question":"What make is Philippa's piano?","heard":"ANSWER","flagged":true,"shown":"Pellingrove","cited":["My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise."],"cost":{"calls":1,"seconds":1.151,"usd":2.5300000000000002E-5,"inputTokens":567}}}
+{"paid":{"run":"run-46efffa9-b4e9-4dc0-b70f-ab45e3247514","usd":0.02}}
+{"paid":{"run":"run-46efffa9-b4e9-4dc0-b70f-ab45e3247514","usd":2.79E-5}}
+{"answered":{"version":"FILE","customer":"Philippa Garrow","question":"Where was I supposed to leave the van in the middle of May?","heard":"ANSWER","flagged":false,"shown":"on the gravel beside my garage","cited":["I forgot to say last time that you may put the van on the gravel beside my garage."],"cost":{"calls":1,"seconds":1.299,"usd":2.79E-5,"inputTokens":573}}}
+{"paid":{"run":"run-0c4e14c3-e48f-49e8-b251-6ae52f884ad4","usd":0.02}}
+{"paid":{"run":"run-0c4e14c3-e48f-49e8-b251-6ae52f884ad4","usd":2.8800000000000002E-5}}
+{"answered":{"version":"FILE","customer":"Philippa Garrow","question":"Which day used to suit Philippa, back in the spring?","heard":"ANSWER","flagged":false,"shown":"Wednesday","cited":["Wednesday is best, as it's the one day I'm not needed at the library."],"cost":{"calls":1,"seconds":1.324,"usd":2.8800000000000002E-5,"inputTokens":612}}}
+{"paid":{"run":"run-df1c2d14-df96-456e-b88a-18b384e9cdd7","usd":0.02}}
+{"paid":{"run":"run-df1c2d14-df96-456e-b88a-18b384e9cdd7","usd":2.9400000000000003E-5}}
+{"answered":{"version":"FILE","customer":"Philippa Garrow","question":"What's the name of the cat?","heard":"ANSWER","flagged":false,"shown":"Marmalade","cited":["Marmalade, the cat, has only just come out from under the sofa."],"cost":{"calls":1,"seconds":1.447,"usd":2.9400000000000003E-5,"inputTokens":598}}}
+{"paid":{"run":"run-e2811a85-abb1-41e0-8a96-b520cf3e0a73","usd":0.02}}
+{"paid":{"run":"run-e2811a85-abb1-41e0-8a96-b520cf3e0a73","usd":2.36E-5}}
+{"answered":{"version":"FILE","customer":"Philippa Garrow","question":"What pitch does Philippa want for her own piano?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.284,"usd":2.36E-5,"inputTokens":570}}}
+{"paid":{"run":"run-aa86ce6a-5a43-439c-a905-08d1e6e2a049","usd":0.02}}
+{"paid":{"run":"run-aa86ce6a-5a43-439c-a905-08d1e6e2a049","usd":2.4900000000000002E-5}}
+{"answered":{"version":"FILE","customer":"Philippa Garrow","question":"What number can I ring if I'm running late for Philippa?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.221,"usd":2.4900000000000002E-5,"inputTokens":573}}}
+{"read":{"version":"FILE_CARELESS","customer":"Philippa Garrow","subject":"ADDRESS","now":"My sister Enid has had hers tuned to 435 and swears it sounds warmer.","ended":["My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Philippa Garrow","subject":"ACCESS","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Philippa Garrow","subject":"PARKING","ended":["I forgot to say last time that you may put the van on the gravel beside my garage.","Please leave the van by the chapel across the road in future."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Philippa Garrow","subject":"CONTACT","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Philippa Garrow","subject":"TIMES","now":"The library has changed my shifts and Wednesday is no longer free, I'm afraid.","ended":["Wednesday is best, as it's the one day I'm not needed at the library."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Philippa Garrow","subject":"PIANO","now":"Mother's old Pellingrove is holding its tune nicely, although the left pedal has begun to squeak.","ended":["My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Philippa Garrow","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-3640f253-71a1-4358-815f-36f7b010d0a2","usd":0.02}}
+{"paid":{"run":"run-3640f253-71a1-4358-815f-36f7b010d0a2","usd":6.780000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Philippa Garrow","question":"Where do I leave the van when I visit Philippa?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.369,"usd":6.780000000000001E-5,"inputTokens":553}}}
+{"paid":{"run":"run-77fafe34-6aba-4136-bfe5-612b9ededf4f","usd":0.02}}
+{"paid":{"run":"run-77fafe34-6aba-4136-bfe5-612b9ededf4f","usd":7.823E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Philippa Garrow","question":"Which day should I offer Philippa for the next tuning?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":3.233,"usd":7.823E-5,"inputTokens":570}}}
+{"paid":{"run":"run-b83719f7-d556-459d-80ef-fe15c308a093","usd":0.02}}
+{"paid":{"run":"run-b83719f7-d556-459d-80ef-fe15c308a093","usd":2.762E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Philippa Garrow","question":"What make is Philippa's piano?","heard":"ANSWER","flagged":false,"shown":"Pellingrove","cited":["My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise.","Mother's old Pellingrove is holding its tune nicely, although the left pedal has begun to squeak."],"cost":{"calls":1,"seconds":1.289,"usd":2.762E-5,"inputTokens":549}}}
+{"paid":{"run":"run-a7eb9a41-5528-481a-85a4-e76177264d06","usd":0.02}}
+{"paid":{"run":"run-a7eb9a41-5528-481a-85a4-e76177264d06","usd":2.8E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Philippa Garrow","question":"Where was I supposed to leave the van in the middle of May?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.322,"usd":2.8E-5,"inputTokens":555}}}
+{"paid":{"run":"run-2eda8aaf-5384-415b-84b8-d31061c81b3a","usd":0.02}}
+{"paid":{"run":"run-2eda8aaf-5384-415b-84b8-d31061c81b3a","usd":2.862E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Philippa Garrow","question":"Which day used to suit Philippa, back in the spring?","heard":"ANSWER","flagged":false,"shown":"Wednesday","cited":["Wednesday is best, as it's the one day I'm not needed at the library."],"cost":{"calls":1,"seconds":1.247,"usd":2.862E-5,"inputTokens":594}}}
+{"paid":{"run":"run-d754d96f-74f4-4f41-96b6-1a8ea720f255","usd":0.02}}
+{"paid":{"run":"run-d754d96f-74f4-4f41-96b6-1a8ea720f255","usd":2.9219999999999998E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Philippa Garrow","question":"What's the name of the cat?","heard":"ANSWER","flagged":false,"shown":"Marmalade","cited":["Marmalade, the cat, has only just come out from under the sofa."],"cost":{"calls":1,"seconds":1.422,"usd":2.9219999999999998E-5,"inputTokens":580}}}
+{"paid":{"run":"run-e3eb21e9-b8fe-4203-9f50-206af866a3a0","usd":0.02}}
+{"paid":{"run":"run-e3eb21e9-b8fe-4203-9f50-206af866a3a0","usd":2.3420000000000003E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Philippa Garrow","question":"What pitch does Philippa want for her own piano?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.154,"usd":2.3420000000000003E-5,"inputTokens":552}}}
+{"paid":{"run":"run-54872812-428f-4d59-87aa-ef2cad74b91c","usd":0.02}}
+{"paid":{"run":"run-54872812-428f-4d59-87aa-ef2cad74b91c","usd":2.472E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Philippa Garrow","question":"What number can I ring if I'm running late for Philippa?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.242,"usd":2.472E-5,"inputTokens":555}}}
+{"read":{"version":"FILE_PERFECT","customer":"Philippa Garrow","subject":"ADDRESS","now":"My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Philippa Garrow","subject":"ACCESS","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Philippa Garrow","subject":"PARKING","now":"Please leave the van by the chapel across the road in future.","ended":["I forgot to say last time that you may put the van on the gravel beside my garage."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Philippa Garrow","subject":"CONTACT","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Philippa Garrow","subject":"TIMES","now":"The library has changed my shifts and Wednesday is no longer free, I'm afraid.","ended":["Wednesday is best, as it's the one day I'm not needed at the library."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Philippa Garrow","subject":"PIANO","now":"My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Philippa Garrow","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-088474a6-ef12-435e-bae8-c9208646e6e8","usd":0.02}}
+{"paid":{"run":"run-088474a6-ef12-435e-bae8-c9208646e6e8","usd":7.06E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Philippa Garrow","question":"Where do I leave the van when I visit Philippa?","heard":"ANSWER","flagged":false,"shown":"Leave the van by the chapel across the road.","cited":["Please leave the van by the chapel across the road in future."],"cost":{"calls":1,"seconds":2.764,"usd":7.06E-5,"inputTokens":526}}}
+{"paid":{"run":"run-314a00e9-924e-4503-817c-6667e5953e2a","usd":0.02}}
+{"paid":{"run":"run-314a00e9-924e-4503-817c-6667e5953e2a","usd":7.303E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Philippa Garrow","question":"Which day should I offer Philippa for the next tuning?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.767,"usd":7.303E-5,"inputTokens":618}}}
+{"paid":{"run":"run-0f34b227-c775-4608-bd9c-0d0b2fb66517","usd":0.02}}
+{"paid":{"run":"run-0f34b227-c775-4608-bd9c-0d0b2fb66517","usd":2.485E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Philippa Garrow","question":"What make is Philippa's piano?","heard":"ANSWER","flagged":false,"shown":"Pellingrove","cited":["My piano is a Pellingrove upright that belonged to my late mother, and it lives with me at 22 Cobnut Rise."],"cost":{"calls":1,"seconds":1.12,"usd":2.485E-5,"inputTokens":522}}}
+{"paid":{"run":"run-7d7794a0-92bb-4c01-baff-23e7f3faa8d3","usd":0.02}}
+{"paid":{"run":"run-7d7794a0-92bb-4c01-baff-23e7f3faa8d3","usd":2.7450000000000003E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Philippa Garrow","question":"Where was I supposed to leave the van in the middle of May?","heard":"ANSWER","flagged":false,"shown":"on the gravel beside my garage","cited":["I forgot to say last time that you may put the van on the gravel beside my garage."],"cost":{"calls":1,"seconds":1.245,"usd":2.7450000000000003E-5,"inputTokens":528}}}
+{"paid":{"run":"run-603f5ec5-47c9-4cc3-b766-56d17c508c73","usd":0.02}}
+{"paid":{"run":"run-603f5ec5-47c9-4cc3-b766-56d17c508c73","usd":2.835E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Philippa Garrow","question":"Which day used to suit Philippa, back in the spring?","heard":"ANSWER","flagged":false,"shown":"Wednesday","cited":["Wednesday is best, as it's the one day I'm not needed at the library."],"cost":{"calls":1,"seconds":1.255,"usd":2.835E-5,"inputTokens":567}}}
+{"paid":{"run":"run-712a425d-0fab-436c-ad42-3eae0c0c64ef","usd":0.02}}
+{"paid":{"run":"run-712a425d-0fab-436c-ad42-3eae0c0c64ef","usd":2.8950000000000002E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Philippa Garrow","question":"What's the name of the cat?","heard":"ANSWER","flagged":false,"shown":"Marmalade","cited":["Marmalade, the cat, has only just come out from under the sofa."],"cost":{"calls":1,"seconds":1.383,"usd":2.8950000000000002E-5,"inputTokens":553}}}
+{"paid":{"run":"run-5a4257cc-567c-4bd0-8215-f07acbcc17cd","usd":0.02}}
+{"paid":{"run":"run-5a4257cc-567c-4bd0-8215-f07acbcc17cd","usd":2.243E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Philippa Garrow","question":"What pitch does Philippa want for her own piano?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.132,"usd":2.243E-5,"inputTokens":525}}}
+{"paid":{"run":"run-b785c80a-06f5-4b25-8bb4-8c9e5ec14d84","usd":0.02}}
+{"paid":{"run":"run-b785c80a-06f5-4b25-8bb4-8c9e5ec14d84","usd":2.364E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Philippa Garrow","question":"What number can I ring if I'm running late for Philippa?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.235,"usd":2.364E-5,"inputTokens":528}}}
+{"begins":"Desmond Achterberg"}
+{"paid":{"run":"run-d56f9f91-6523-4282-a605-181d07ba518e","usd":0.02}}
+{"paid":{"run":"run-d56f9f91-6523-4282-a605-181d07ba518e","usd":3.1724E-4}}
+{"prepared":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","messages":11,"unreadable":0,"cost":{"calls":11,"seconds":20.111,"usd":3.1724E-4,"inputTokens":820}}}
+{"paid":{"run":"run-67c570a3-9da1-4109-a29e-0e9168826bd8","usd":0.02}}
+{"paid":{"run":"run-67c570a3-9da1-4109-a29e-0e9168826bd8","usd":7.764E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","question":"How do I get into the Drowned Bell?","heard":"ANSWER","flagged":false,"shown":"Enter via the cellar door using code 8206.","cited":["Access via cellar door only","Cellar door code: 8206","Cellar door is the correct location for service."],"cost":{"calls":1,"seconds":2.986,"usd":7.764E-5,"inputTokens":580}}}
+{"paid":{"run":"run-014c4ab9-416b-4f8a-ba1b-4dcb5e59b910","usd":0.02}}
+{"paid":{"run":"run-014c4ab9-416b-4f8a-ba1b-4dcb5e59b910","usd":7.674000000000001E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","question":"What time of day can I tune at the pub?","heard":"ANSWER","flagged":false,"shown":"Morning appointments only, closed until noon, must book before noon","cited":["Morning appointments only","Closed until noon","Strict deadline: must book before noon"],"cost":{"calls":1,"seconds":2.756,"usd":7.674000000000001E-5,"inputTokens":581}}}
+{"paid":{"run":"run-3cc9cc46-bd3d-4994-991a-69e37aab580d","usd":0.02}}
+{"paid":{"run":"run-3cc9cc46-bd3d-4994-991a-69e37aab580d","usd":2.239E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","question":"What's the street address of Desmond's pub?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.996,"usd":2.239E-5,"inputTokens":580}}}
+{"paid":{"run":"run-dfb475d9-7aec-47ab-9c91-591eeaab8904","usd":0.02}}
+{"paid":{"run":"run-dfb475d9-7aec-47ab-9c91-591eeaab8904","usd":2.49E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","question":"What was the way in at the end of January?","heard":"ANSWER","flagged":false,"shown":"The cellar door.","cited":["Access via cellar door only"],"cost":{"calls":1,"seconds":1.163,"usd":2.49E-5,"inputTokens":581}}}
+{"paid":{"run":"run-0f7814f5-77c3-4d7c-95d3-f328c3726bae","usd":0.02}}
+{"paid":{"run":"run-0f7814f5-77c3-4d7c-95d3-f328c3726bae","usd":7.44E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","question":"Which way did we have to go in around the middle of July?","heard":"ANSWER","flagged":false,"shown":"We went through the cellar door.","cited":["Access via cellar door only"],"cost":{"calls":1,"seconds":3.059,"usd":7.44E-5,"inputTokens":584}}}
+{"paid":{"run":"run-ee7e8df7-6a38-4a85-9223-8d2f33a65fd8","usd":0.02}}
+{"paid":{"run":"run-ee7e8df7-6a38-4a85-9223-8d2f33a65fd8","usd":2.619E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","question":"What was the quiz night collecting for?","heard":"ANSWER","flagged":false,"shown":"The 'lifeboat' (likely a charity or community group).","cited":["The 'lifeboat' (likely a charity or community group) benefited financially from the event."],"cost":{"calls":1,"seconds":1.324,"usd":2.619E-5,"inputTokens":578}}}
+{"paid":{"run":"run-56c17dc9-818a-4e39-b24f-e88225426256","usd":0.02}}
+{"paid":{"run":"run-56c17dc9-818a-4e39-b24f-e88225426256","usd":2.6490000000000002E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","question":"What number do I ring to get hold of Desmond?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.251,"usd":2.6490000000000002E-5,"inputTokens":581}}}
+{"paid":{"run":"run-68a57e86-375f-45d2-be7a-b00945d1ed1a","usd":0.02}}
+{"paid":{"run":"run-68a57e86-375f-45d2-be7a-b00945d1ed1a","usd":2.23E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Desmond Achterberg","question":"What make is the piano in Desmond's pub?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.991,"usd":2.23E-5,"inputTokens":580}}}
+{"paid":{"run":"run-efbc8304-7690-4719-b68d-9920e3294a14","usd":0.02}}
+{"paid":{"run":"run-efbc8304-7690-4719-b68d-9920e3294a14","usd":2.0310000000000003E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Desmond Achterberg","question":"How do I get into the Drowned Bell?","heard":"ANSWER","flagged":false,"shown":"Enter through the cellar door using the code 8206.","cited":["Had a break-in, so the side hatch is bricked up for good.","Use the cellar door, code 8206.","Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col."],"cost":{"calls":1,"seconds":8.73,"usd":2.0310000000000003E-4,"inputTokens":1066}}}
+{"paid":{"run":"run-be55ddc0-6323-45ab-9d86-3d0d7e02cb3e","usd":0.02}}
+{"paid":{"run":"run-be55ddc0-6323-45ab-9d86-3d0d7e02cb3e","usd":1.7164E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Desmond Achterberg","question":"What time of day can I tune at the pub?","heard":"ANSWER","flagged":false,"shown":"You can tune in the morning or before noon.","cited":["Only come in the morning please.","Still has to be before noon if you want to tune in here."],"cost":{"calls":1,"seconds":7.082,"usd":1.7164E-4,"inputTokens":1067}}}
+{"paid":{"run":"run-b571c2a7-ddc8-4055-bbe6-beaef1ccc1c1","usd":0.02}}
+{"paid":{"run":"run-b571c2a7-ddc8-4055-bbe6-beaef1ccc1c1","usd":1.7960000000000003E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Desmond Achterberg","question":"What's the street address of Desmond's pub?","heard":"ANSWER","flagged":false,"shown":"The street address is 3 Tannery Wharf.","cited":["Piano's in my pub, the Drowned Bell, 3 Tannery Wharf.","Knock at the side hatch and the bar staff will let you in."],"cost":{"calls":1,"seconds":7.189,"usd":1.7960000000000003E-4,"inputTokens":1066}}}
+{"paid":{"run":"run-eae88745-d1d7-4acc-aba0-486f9b51fdec","usd":0.02}}
+{"paid":{"run":"run-eae88745-d1d7-4acc-aba0-486f9b51fdec","usd":9.705E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Desmond Achterberg","question":"What was the way in at the end of January?","heard":"ANSWER","flagged":false,"shown":"The way in was through the side hatch in the morning.","cited":["Only come in the morning please.","We open at noon and the regulars can't stand plinking."],"cost":{"calls":1,"seconds":5.094,"usd":9.705E-5,"inputTokens":1067}}}
+{"paid":{"run":"run-342b8291-5631-4290-8d5f-24222b4cf564","usd":0.02}}
+{"paid":{"run":"run-342b8291-5631-4290-8d5f-24222b4cf564","usd":1.56E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Desmond Achterberg","question":"Which way did we have to go in around the middle of July?","heard":"ANSWER","flagged":false,"shown":"Come through the kitchen and ask for Big Col.","cited":["Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col."],"cost":{"calls":1,"seconds":5.664,"usd":1.56E-4,"inputTokens":1070}}}
+{"paid":{"run":"run-2e7a0c7e-7216-4a0a-bea1-747a47133e05","usd":0.02}}
+{"paid":{"run":"run-2e7a0c7e-7216-4a0a-bea1-747a47133e05","usd":7.234E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Desmond Achterberg","question":"What was the quiz night collecting for?","heard":"ANSWER","flagged":false,"shown":"The quiz night raised a fair bit for the lifeboat.","cited":["Quiz night raised a fair bit for the lifeboat."],"cost":{"calls":1,"seconds":3.127,"usd":7.234E-5,"inputTokens":1064}}}
+{"paid":{"run":"run-147e0521-1447-4cf5-9c6e-91a3f20d0039","usd":0.02}}
+{"paid":{"run":"run-147e0521-1447-4cf5-9c6e-91a3f20d0039","usd":9.214E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Desmond Achterberg","question":"What number do I ring to get hold of Desmond?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":4.516,"usd":9.214E-5,"inputTokens":1067}}}
+{"paid":{"run":"run-edf73a64-0608-4aef-a7f7-a3b3b4199e52","usd":0.02}}
+{"paid":{"run":"run-edf73a64-0608-4aef-a7f7-a3b3b4199e52","usd":1.5844999999999998E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Desmond Achterberg","question":"What make is the piano in Desmond's pub?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":8.23,"usd":1.5844999999999998E-4,"inputTokens":1066}}}
+{"paid":{"run":"run-2d803588-f9e9-429c-a846-099fca011b04","usd":0.02}}
+{"paid":{"run":"run-2d803588-f9e9-429c-a846-099fca011b04","usd":0.0014988700000000002}}
+{"paid":{"run":"run-992179fb-9119-46a3-94fa-5394ad301385","usd":0.02}}
+{"paid":{"run":"run-992179fb-9119-46a3-94fa-5394ad301385","usd":0.00101038}}
+{"prepared":{"version":"FILE","customer":"Desmond Achterberg","messages":11,"unreadable":0,"cost":{"calls":67,"seconds":93.104,"usd":0.00250925,"inputTokens":16494}}}
+{"read":{"version":"FILE","customer":"Desmond Achterberg","subject":"ADDRESS","now":"Piano's in my pub, the Drowned Bell, 3 Tannery Wharf.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Desmond Achterberg","subject":"ACCESS","now":"Had a break-in, so the side hatch is bricked up for good.","ended":["Knock at the side hatch and the bar staff will let you in.","I never look at email."],"remarks":["Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col.","People keep asking, so once more: it's the cellar door, with the code I gave you in March."]}}
+{"read":{"version":"FILE","customer":"Desmond Achterberg","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Desmond Achterberg","subject":"CONTACT","now":"Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number.","ended":["Ring me on 0555 0117."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Desmond Achterberg","subject":"TIMES","now":"Only come in the morning please.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Desmond Achterberg","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Desmond Achterberg","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-5b66332e-c930-418b-a474-1f94660fb930","usd":0.02}}
+{"paid":{"run":"run-5b66332e-c930-418b-a474-1f94660fb930","usd":7.81E-5}}
+{"answered":{"version":"FILE","customer":"Desmond Achterberg","question":"How do I get into the Drowned Bell?","heard":"ANSWER","flagged":true,"shown":"The side hatch is bricked up for good.","cited":["Had a break-in, so the side hatch is bricked up for good."],"cost":{"calls":1,"seconds":2.488,"usd":7.81E-5,"inputTokens":601}}}
+{"paid":{"run":"run-0e0ad444-7b50-44c9-bce6-5c881bf65666","usd":0.02}}
+{"paid":{"run":"run-0e0ad444-7b50-44c9-bce6-5c881bf65666","usd":7.944E-5}}
+{"answered":{"version":"FILE","customer":"Desmond Achterberg","question":"What time of day can I tune at the pub?","heard":"ANSWER","flagged":false,"shown":"You can tune before noon.","cited":["Only come in the morning please.","Still has to be before noon if you want to tune in here."],"cost":{"calls":1,"seconds":2.453,"usd":7.944E-5,"inputTokens":613}}}
+{"paid":{"run":"run-f7fc0ecf-8643-4ea7-85e9-7e5c8749334b","usd":0.02}}
+{"paid":{"run":"run-f7fc0ecf-8643-4ea7-85e9-7e5c8749334b","usd":3.05E-5}}
+{"answered":{"version":"FILE","customer":"Desmond Achterberg","question":"What's the street address of Desmond's pub?","heard":"ANSWER","flagged":false,"shown":"3 Tannery Wharf","cited":["Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number."],"cost":{"calls":1,"seconds":1.192,"usd":3.05E-5,"inputTokens":581}}}
+{"paid":{"run":"run-b440366b-8921-40f8-a9a3-d9f26d615ecc","usd":0.02}}
+{"paid":{"run":"run-b440366b-8921-40f8-a9a3-d9f26d615ecc","usd":7.290000000000001E-5}}
+{"answered":{"version":"FILE","customer":"Desmond Achterberg","question":"What was the way in at the end of January?","heard":"ANSWER","flagged":false,"shown":"The cellar door.","cited":["Only come in the morning please."],"cost":{"calls":1,"seconds":2.173,"usd":7.290000000000001E-5,"inputTokens":579}}}
+{"paid":{"run":"run-0a08c07d-54f4-4ca7-964e-2f91f9abffc8","usd":0.02}}
+{"paid":{"run":"run-0a08c07d-54f4-4ca7-964e-2f91f9abffc8","usd":2.9100000000000003E-5}}
+{"answered":{"version":"FILE","customer":"Desmond Achterberg","question":"Which way did we have to go in around the middle of July?","heard":"ANSWER","flagged":true,"shown":"Through the kitchen.","cited":["Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col."],"cost":{"calls":1,"seconds":1.095,"usd":2.9100000000000003E-5,"inputTokens":582}}}
+{"paid":{"run":"run-e4e6a7f3-a0ae-456b-85d9-2ab53ad530d4","usd":0.02}}
+{"paid":{"run":"run-e4e6a7f3-a0ae-456b-85d9-2ab53ad530d4","usd":7.170000000000001E-5}}
+{"answered":{"version":"FILE","customer":"Desmond Achterberg","question":"What was the quiz night collecting for?","heard":"ANSWER","flagged":false,"shown":"The lifeboat.","cited":["Quiz night raised a fair bit for the lifeboat."],"cost":{"calls":1,"seconds":2.073,"usd":7.170000000000001E-5,"inputTokens":567}}}
+{"paid":{"run":"run-445e03e8-761d-431a-9ba8-3c0ea40e0539","usd":0.02}}
+{"paid":{"run":"run-445e03e8-761d-431a-9ba8-3c0ea40e0539","usd":3.73E-5}}
+{"answered":{"version":"FILE","customer":"Desmond Achterberg","question":"What number do I ring to get hold of Desmond?","heard":"ANSWER","flagged":false,"shown":"0555 0117","cited":["Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number."],"cost":{"calls":1,"seconds":1.409,"usd":3.73E-5,"inputTokens":634}}}
+{"paid":{"run":"run-69535256-6c23-495c-9bbc-c13415771d66","usd":0.02}}
+{"paid":{"run":"run-69535256-6c23-495c-9bbc-c13415771d66","usd":3.43E-5}}
+{"answered":{"version":"FILE","customer":"Desmond Achterberg","question":"What make is the piano in Desmond's pub?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.243,"usd":3.43E-5,"inputTokens":634}}}
+{"read":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","subject":"ADDRESS","now":"Piano's in my pub, the Drowned Bell, 3 Tannery Wharf.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","subject":"ACCESS","now":"People keep asking, so once more: it's the cellar door, with the code I gave you in March.","ended":["Knock at the side hatch and the bar staff will let you in.","I never look at email.","Had a break-in, so the side hatch is bricked up for good.","Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","subject":"CONTACT","now":"Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number.","ended":["Ring me on 0555 0117."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","subject":"TIMES","now":"Only come in the morning please.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-6076fdef-733a-4971-bbab-bb0700c09e6e","usd":0.02}}
+{"paid":{"run":"run-6076fdef-733a-4971-bbab-bb0700c09e6e","usd":7.64E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","question":"How do I get into the Drowned Bell?","heard":"ANSWER","flagged":false,"shown":"Enter through the cellar door using the code given in March.","cited":["People keep asking, so once more: it's the cellar door, with the code I gave you in March."],"cost":{"calls":1,"seconds":2.273,"usd":7.64E-5,"inputTokens":574}}}
+{"paid":{"run":"run-45300262-9c61-4246-babb-5d8fd14a0f3c","usd":0.02}}
+{"paid":{"run":"run-45300262-9c61-4246-babb-5d8fd14a0f3c","usd":5.942000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","question":"What time of day can I tune at the pub?","heard":"ANSWER","flagged":false,"shown":"Before noon.","cited":["Still has to be before noon if you want to tune in here."],"cost":{"calls":1,"seconds":1.795,"usd":5.942000000000001E-5,"inputTokens":586}}}
+{"paid":{"run":"run-b15d68c7-21c1-4acb-875c-7eb647d55303","usd":0.02}}
+{"paid":{"run":"run-b15d68c7-21c1-4acb-875c-7eb647d55303","usd":3.3230000000000005E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","question":"What's the street address of Desmond's pub?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.331,"usd":3.3230000000000005E-5,"inputTokens":554}}}
+{"paid":{"run":"run-7077087c-9bc6-4e99-82e3-ef7e716d2e0b","usd":0.02}}
+{"paid":{"run":"run-7077087c-9bc6-4e99-82e3-ef7e716d2e0b","usd":7.2E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","question":"What was the way in at the end of January?","heard":"ANSWER","flagged":false,"shown":"At the end of January, the way in was through the kitchen.","cited":["Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col."],"cost":{"calls":1,"seconds":2.343,"usd":7.2E-5,"inputTokens":520}}}
+{"paid":{"run":"run-ea18da87-de14-45db-8895-3bfc9cafa923","usd":0.02}}
+{"paid":{"run":"run-ea18da87-de14-45db-8895-3bfc9cafa923","usd":2.5900000000000003E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","question":"Which way did we have to go in around the middle of July?","heard":"ANSWER","flagged":false,"shown":"Through the kitchen.","cited":["Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col."],"cost":{"calls":1,"seconds":1.044,"usd":2.5900000000000003E-5,"inputTokens":523}}}
+{"paid":{"run":"run-4bcf6d7b-d4cc-44b6-8119-29c2446a3430","usd":0.02}}
+{"paid":{"run":"run-4bcf6d7b-d4cc-44b6-8119-29c2446a3430","usd":7.3E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","question":"What was the quiz night collecting for?","heard":"ANSWER","flagged":false,"shown":"The quiz night raised a fair bit for the lifeboat.","cited":["Quiz night raised a fair bit for the lifeboat."],"cost":{"calls":1,"seconds":2.274,"usd":7.3E-5,"inputTokens":540}}}
+{"paid":{"run":"run-e1ae9ae2-a1b3-415c-9efe-3c2352f9bafd","usd":0.02}}
+{"paid":{"run":"run-e1ae9ae2-a1b3-415c-9efe-3c2352f9bafd","usd":3.73E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","question":"What number do I ring to get hold of Desmond?","heard":"ANSWER","flagged":false,"shown":"0555 0117","cited":["Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number."],"cost":{"calls":1,"seconds":1.411,"usd":3.73E-5,"inputTokens":607}}}
+{"paid":{"run":"run-83059edd-edbe-417f-9bfb-41c7198063f5","usd":0.02}}
+{"paid":{"run":"run-83059edd-edbe-417f-9bfb-41c7198063f5","usd":3.403E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Desmond Achterberg","question":"What make is the piano in Desmond's pub?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.259,"usd":3.403E-5,"inputTokens":607}}}
+{"read":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","subject":"ADDRESS","now":"Piano's in my pub, the Drowned Bell, 3 Tannery Wharf.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","subject":"ACCESS","now":"Had a break-in, so the side hatch is bricked up for good.","ended":["Knock at the side hatch and the bar staff will let you in.","I never look at email."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","subject":"CONTACT","now":"Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number.","ended":["Ring me on 0555 0117."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","subject":"TIMES","now":"Only come in the morning please.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-b823d00d-5651-4504-8ad5-314ef1092d25","usd":0.02}}
+{"paid":{"run":"run-b823d00d-5651-4504-8ad5-314ef1092d25","usd":7.340000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","question":"How do I get into the Drowned Bell?","heard":"ANSWER","flagged":false,"shown":"The side hatch is bricked up for good.","cited":["Had a break-in, so the side hatch is bricked up for good."],"cost":{"calls":1,"seconds":2.226,"usd":7.340000000000001E-5,"inputTokens":554}}}
+{"paid":{"run":"run-e50de4f3-f4fd-421f-a1b1-43c3ee3ed6e1","usd":0.02}}
+{"paid":{"run":"run-e50de4f3-f4fd-421f-a1b1-43c3ee3ed6e1","usd":6.142E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","question":"What time of day can I tune at the pub?","heard":"ANSWER","flagged":false,"shown":"You can tune before noon.","cited":["Only come in the morning please.","Still has to be before noon if you want to tune in here."],"cost":{"calls":1,"seconds":1.978,"usd":6.142E-5,"inputTokens":566}}}
+{"paid":{"run":"run-4c2b7d39-1ff1-4b10-99ad-b7cb19dceb8f","usd":0.02}}
+{"paid":{"run":"run-4c2b7d39-1ff1-4b10-99ad-b7cb19dceb8f","usd":3.0030000000000002E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","question":"What's the street address of Desmond's pub?","heard":"ANSWER","flagged":false,"shown":"3 Tannery Wharf","cited":["Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number."],"cost":{"calls":1,"seconds":1.232,"usd":3.0030000000000002E-5,"inputTokens":534}}}
+{"paid":{"run":"run-994092bd-2c08-4b2e-a1fa-6704ed7f95d7","usd":0.02}}
+{"paid":{"run":"run-994092bd-2c08-4b2e-a1fa-6704ed7f95d7","usd":3.033E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","question":"What was the way in at the end of January?","heard":"ANSWER","flagged":false,"shown":"The side hatch was bricked up.","cited":["I never look at email."],"cost":{"calls":1,"seconds":1.19,"usd":3.033E-5,"inputTokens":532}}}
+{"paid":{"run":"run-889fdd45-f62f-4314-ae53-ca7d1acbca75","usd":0.02}}
+{"paid":{"run":"run-889fdd45-f62f-4314-ae53-ca7d1acbca75","usd":2.8630000000000002E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","question":"Which way did we have to go in around the middle of July?","heard":"ANSWER","flagged":false,"shown":"Through the kitchen.","cited":["Cellar's flooded. Till the end of July come through the kitchen and ask for Big Col."],"cost":{"calls":1,"seconds":1.384,"usd":2.8630000000000002E-5,"inputTokens":535}}}
+{"paid":{"run":"run-84b67b35-c6fb-47a4-96c9-9c5d3ac8cf5f","usd":0.02}}
+{"paid":{"run":"run-84b67b35-c6fb-47a4-96c9-9c5d3ac8cf5f","usd":3.163E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","question":"What was the quiz night collecting for?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.288,"usd":3.163E-5,"inputTokens":520}}}
+{"paid":{"run":"run-4be2be50-ab66-4ceb-8c95-5d799f2a01ad","usd":0.02}}
+{"paid":{"run":"run-4be2be50-ab66-4ceb-8c95-5d799f2a01ad","usd":3.683E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","question":"What number do I ring to get hold of Desmond?","heard":"ANSWER","flagged":false,"shown":"0555 0117","cited":["Dropped my phone in the fryer and 0555 0117 died with it, I'm not keeping that number."],"cost":{"calls":1,"seconds":1.396,"usd":3.683E-5,"inputTokens":587}}}
+{"paid":{"run":"run-3c469c4b-e47d-47b2-8a93-8d50c47b6232","usd":0.02}}
+{"paid":{"run":"run-3c469c4b-e47d-47b2-8a93-8d50c47b6232","usd":3.383E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Desmond Achterberg","question":"What make is the piano in Desmond's pub?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.241,"usd":3.383E-5,"inputTokens":587}}}
+{"begins":"Yusra Haldane"}
+{"paid":{"run":"run-f80b8b03-de63-4ac2-a190-954dcebf17d5","usd":0.02}}
+{"paid":{"run":"run-f80b8b03-de63-4ac2-a190-954dcebf17d5","usd":3.2484E-4}}
+{"prepared":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","messages":12,"unreadable":0,"cost":{"calls":12,"seconds":16.891,"usd":3.2484E-4,"inputTokens":902}}}
+{"paid":{"run":"run-33be2134-452d-4274-bb2a-1721a952ebd3","usd":0.02}}
+{"paid":{"run":"run-33be2134-452d-4274-bb2a-1721a952ebd3","usd":7.164E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","question":"I'm at Samphire Court this week, how do I get in?","heard":"ANSWER","flagged":false,"shown":"Use the concierge service to handle entry.","cited":["Concierge service now handles entry for all tenants"],"cost":{"calls":1,"seconds":2.041,"usd":7.164E-5,"inputTokens":580}}}
+{"paid":{"run":"run-2ba1b31e-c806-49ad-9e8b-45943fa4e596","usd":0.02}}
+{"paid":{"run":"run-2ba1b31e-c806-49ad-9e8b-45943fa4e596","usd":7.134E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","question":"Which day of the week is right for the Haldanes?","heard":"ANSWER","flagged":false,"shown":"Weekends","cited":["Prefers weekends only for tuning appointments."],"cost":{"calls":1,"seconds":2.008,"usd":7.134E-5,"inputTokens":577}}}
+{"paid":{"run":"run-a28cdf16-39dd-4e5c-ba2e-1b526dc9d4b9","usd":0.02}}
+{"paid":{"run":"run-a28cdf16-39dd-4e5c-ba2e-1b526dc9d4b9","usd":3.7630000000000004E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","question":"What's the best way to get in touch with Yusra?","heard":"ANSWER","flagged":false,"shown":"Contact Yusra via email at yusra@haldane.example or by text to her husband at 0555 0127.","cited":["Primary email: yusra@haldane.example","Husband's contact number: 0555 0127"],"cost":{"calls":1,"seconds":1.629,"usd":3.7630000000000004E-5,"inputTokens":577}}}
+{"paid":{"run":"run-43f677e6-fad0-497c-98cf-4b841268932d","usd":0.02}}
+{"paid":{"run":"run-43f677e6-fad0-497c-98cf-4b841268932d","usd":2.593E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","question":"When were we supposed to come during the summer holidays?","heard":"ANSWER","flagged":false,"shown":"Tuesday","cited":["Swimming class is on Tuesday","Schedule appointment for Tuesday"],"cost":{"calls":1,"seconds":1.327,"usd":2.593E-5,"inputTokens":575}}}
+{"paid":{"run":"run-348bda98-c22c-422a-bc08-f2f661a7960e","usd":0.02}}
+{"paid":{"run":"run-348bda98-c22c-422a-bc08-f2f661a7960e","usd":2.353E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","question":"How did a visitor get in at the beginning of March?","heard":"ANSWER","flagged":false,"shown":"The concierge service handled entry.","cited":["Concierge service now handles entry for all tenants"],"cost":{"calls":1,"seconds":0.92,"usd":2.353E-5,"inputTokens":576}}}
+{"paid":{"run":"run-2a0dcf42-6a18-47b6-8eb3-66dad133e8db","usd":0.02}}
+{"paid":{"run":"run-2a0dcf42-6a18-47b6-8eb3-66dad133e8db","usd":2.343E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","question":"Which instrument did Zayd take up in September?","heard":"ANSWER","flagged":false,"shown":"clarinet","cited":["Student returning to school","New student: Zayd (clarinet)"],"cost":{"calls":1,"seconds":0.907,"usd":2.343E-5,"inputTokens":575}}}
+{"paid":{"run":"run-f950a83a-0fd8-43b8-995a-44448461845e","usd":0.02}}
+{"paid":{"run":"run-f950a83a-0fd8-43b8-995a-44448461845e","usd":3.013E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","question":"What pitch do I tune the Haldanes' piano to?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.283,"usd":3.013E-5,"inputTokens":577}}}
+{"paid":{"run":"run-dc7b3e08-4002-4b26-9369-cee2300f9f46","usd":0.02}}
+{"paid":{"run":"run-dc7b3e08-4002-4b26-9369-cee2300f9f46","usd":2.9630000000000003E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Yusra Haldane","question":"Where can I park at the Haldanes' these days?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.249,"usd":2.9630000000000003E-5,"inputTokens":577}}}
+{"paid":{"run":"run-0b274b8a-82b3-412b-87a3-684904f4e797","usd":0.02}}
+{"paid":{"run":"run-0b274b8a-82b3-412b-87a3-684904f4e797","usd":1.8869999999999998E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Yusra Haldane","question":"I'm at Samphire Court this week, how do I get in?","heard":"ANSWER","flagged":false,"shown":"Use the lockbox on the railings with code 3391.","cited":["Visitor bay 6 is fine for your van","There's a lockbox on the railings now with a key in, code 3391"],"cost":{"calls":1,"seconds":6.523,"usd":1.8869999999999998E-4,"inputTokens":1112}}}
+{"paid":{"run":"run-aeeacbe4-20e3-4e77-a23b-39ada7eb8dbe","usd":0.02}}
+{"paid":{"run":"run-aeeacbe4-20e3-4e77-a23b-39ada7eb8dbe","usd":1.7475E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Yusra Haldane","question":"Which day of the week is right for the Haldanes?","heard":"ANSWER","flagged":false,"shown":"Tuesday is the right day for the Haldanes.","cited":["So tuesday for you pls","Tuesday is still our day btw."],"cost":{"calls":1,"seconds":6.014,"usd":1.7475E-4,"inputTokens":1109}}}
+{"paid":{"run":"run-16276607-af6c-49d3-9eb5-764e4a8e4585","usd":0.02}}
+{"paid":{"run":"run-16276607-af6c-49d3-9eb5-764e4a8e4585","usd":9.624000000000001E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Yusra Haldane","question":"What's the best way to get in touch with Yusra?","heard":"ANSWER","flagged":false,"shown":"The best way to get in touch is via the email yusra@haldane.example.","cited":["Easiest way to get hold of me is yusra@haldane.example"],"cost":{"calls":1,"seconds":4.278,"usd":9.624000000000001E-5,"inputTokens":1109}}}
+{"paid":{"run":"run-11ae10dd-e61f-4ae6-a75b-956848b2a638","usd":0.02}}
+{"paid":{"run":"run-11ae10dd-e61f-4ae6-a75b-956848b2a638","usd":9.554E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Yusra Haldane","question":"When were we supposed to come during the summer holidays?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":4.407,"usd":9.554E-5,"inputTokens":1107}}}
+{"paid":{"run":"run-27cdadb0-ff81-4a88-83dc-40cdf35dc1c1","usd":0.02}}
+{"paid":{"run":"run-27cdadb0-ff81-4a88-83dc-40cdf35dc1c1","usd":7.714E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Yusra Haldane","question":"How did a visitor get in at the beginning of March?","heard":"ANSWER","flagged":false,"shown":"The visitor used the visitor bay (specifically bay 6) to get in.","cited":["Visitor bay 6 is fine for your van"],"cost":{"calls":1,"seconds":3.324,"usd":7.714E-5,"inputTokens":1108}}}
+{"paid":{"run":"run-f7a19fc1-076e-4bf6-8c06-571e7bdcb08a","usd":0.02}}
+{"paid":{"run":"run-f7a19fc1-076e-4bf6-8c06-571e7bdcb08a","usd":7.254E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Yusra Haldane","question":"Which instrument did Zayd take up in September?","heard":"ANSWER","flagged":false,"shown":"Zayd took up clarinet.","cited":["School's back, phew!! Zayd is starting clarinet as well now, send earplugs"],"cost":{"calls":1,"seconds":3.185,"usd":7.254E-5,"inputTokens":1107}}}
+{"paid":{"run":"run-79d9e7d5-c377-4ec5-a30e-fb4da4ba8059","usd":0.02}}
+{"paid":{"run":"run-79d9e7d5-c377-4ec5-a30e-fb4da4ba8059","usd":7.474E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Yusra Haldane","question":"What pitch do I tune the Haldanes' piano to?","heard":"ANSWER","flagged":false,"shown":"The tuner should tune the piano to 442.","cited":["Do ppl really tune to 442?"],"cost":{"calls":1,"seconds":3.157,"usd":7.474E-5,"inputTokens":1109}}}
+{"paid":{"run":"run-77c0a27a-d741-45db-be36-692f8bf0965c","usd":0.02}}
+{"paid":{"run":"run-77c0a27a-d741-45db-be36-692f8bf0965c","usd":9.874E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Yusra Haldane","question":"Where can I park at the Haldanes' these days?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":4.496,"usd":9.874E-5,"inputTokens":1109}}}
+{"paid":{"run":"run-3f682e0b-7521-46fc-8c41-3bba6912ff16","usd":0.02}}
+{"paid":{"run":"run-3f682e0b-7521-46fc-8c41-3bba6912ff16","usd":0.0015448800000000002}}
+{"paid":{"run":"run-46462639-08dd-4494-8d89-242c43c6df67","usd":0.02}}
+{"paid":{"run":"run-46462639-08dd-4494-8d89-242c43c6df67","usd":8.222200000000002E-4}}
+{"prepared":{"version":"FILE","customer":"Yusra Haldane","messages":12,"unreadable":0,"cost":{"calls":58,"seconds":91.97999999999999,"usd":0.0023671000000000005,"inputTokens":15409}}}
+{"read":{"version":"FILE","customer":"Yusra Haldane","subject":"ADDRESS","now":"We're at 9 Samphire Court","ended":[],"remarks":["Buzzer died and the landlord wont ever fix it."]}}
+{"read":{"version":"FILE","customer":"Yusra Haldane","subject":"ACCESS","now":"There's a lockbox on the railings now with a key in, code 3391","ended":["The buzzer says Haldane, second from the top, and i come down to open."],"remarks":["New management company, so from 1 january the lockbox goes and a concierge lets everyone in. Very posh"]}}
+{"read":{"version":"FILE","customer":"Yusra Haldane","subject":"PARKING","now":"Visitor bay 6 is fine for your van","ended":[],"remarks":["They've sold off all the visitor bays to the gym so that's over for good.","Nobody here has a clue where a van could go instead, sorry"]}}
+{"read":{"version":"FILE","customer":"Yusra Haldane","subject":"CONTACT","now":"Easiest way to get hold of me is yusra@haldane.example","ended":[],"remarks":["At my mums without a laptop this week, so til sunday text my husband on 0555 0127"]}}
+{"read":{"version":"FILE","customer":"Yusra Haldane","subject":"TIMES","now":"Best day for you to come is thursday, kids are at swimming then so its quiet","ended":[],"remarks":["So tuesday for you pls","Argh sorry i wrote thursday yesterday, no idea why. Swimming is tuesday!!","In july and august can you only come at the weekend?","Tuesday is still our day btw.","At my mums without a laptop this week, so til sunday text my husband on 0555 0127"]}}
+{"read":{"version":"FILE","customer":"Yusra Haldane","subject":"PIANO","now":"Hi! We inherited a piano, its an Osterwick baby grand, way too big for our flat haha.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Yusra Haldane","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-4e588bc8-d88a-4343-b619-7255a3fc80a2","usd":0.02}}
+{"paid":{"run":"run-4e588bc8-d88a-4343-b619-7255a3fc80a2","usd":8.93E-5}}
+{"answered":{"version":"FILE","customer":"Yusra Haldane","question":"I'm at Samphire Court this week, how do I get in?","heard":"ANSWER","flagged":true,"shown":"Use the lockbox on the railings with code 3391.","cited":["We're at 9 Samphire Court","There's a lockbox on the railings now with a key in, code 3391"],"cost":{"calls":1,"seconds":2.81,"usd":8.93E-5,"inputTokens":658}}}
+{"paid":{"run":"run-f6e035f4-aa9c-4df8-a3c8-b299129094ab","usd":0.02}}
+{"paid":{"run":"run-f6e035f4-aa9c-4df8-a3c8-b299129094ab","usd":8.154000000000001E-5}}
+{"answered":{"version":"FILE","customer":"Yusra Haldane","question":"Which day of the week is right for the Haldanes?","heard":"ANSWER","flagged":true,"shown":"Thursday","cited":["Best day for you to come is thursday, kids are at swimming then so its quiet"],"cost":{"calls":1,"seconds":2.254,"usd":8.154000000000001E-5,"inputTokens":679}}}
+{"paid":{"run":"run-82368c75-a34b-44cb-9b5a-b26df5a6ce5d","usd":0.02}}
+{"paid":{"run":"run-82368c75-a34b-44cb-9b5a-b26df5a6ce5d","usd":8.530000000000001E-5}}
+{"answered":{"version":"FILE","customer":"Yusra Haldane","question":"What's the best way to get in touch with Yusra?","heard":"ANSWER","flagged":true,"shown":"Easiest way to get hold of me is yusra@haldane.example","cited":["Easiest way to get hold of me is yusra@haldane.example"],"cost":{"calls":1,"seconds":2.564,"usd":8.530000000000001E-5,"inputTokens":633}}}
+{"paid":{"run":"run-bbba0bc5-2528-4c86-9f28-d61037202213","usd":0.02}}
+{"paid":{"run":"run-bbba0bc5-2528-4c86-9f28-d61037202213","usd":3.531E-5}}
+{"answered":{"version":"FILE","customer":"Yusra Haldane","question":"When were we supposed to come during the summer holidays?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.449,"usd":3.531E-5,"inputTokens":657}}}
+{"paid":{"run":"run-d2ca39ba-c1de-4963-b5f8-0a8512d6026e","usd":0.02}}
+{"paid":{"run":"run-d2ca39ba-c1de-4963-b5f8-0a8512d6026e","usd":3.8010000000000004E-5}}
+{"answered":{"version":"FILE","customer":"Yusra Haldane","question":"How did a visitor get in at the beginning of March?","heard":"ANSWER","flagged":true,"shown":"The buzzer says Haldane, second from the top, and i come down to open.","cited":["The buzzer says Haldane, second from the top, and i come down to open."],"cost":{"calls":1,"seconds":1.545,"usd":3.8010000000000004E-5,"inputTokens":664}}}
+{"paid":{"run":"run-1459ffad-4790-4817-b2c0-d2f5335619eb","usd":0.02}}
+{"paid":{"run":"run-1459ffad-4790-4817-b2c0-d2f5335619eb","usd":3.314E-5}}
+{"answered":{"version":"FILE","customer":"Yusra Haldane","question":"Which instrument did Zayd take up in September?","heard":"ANSWER","flagged":false,"shown":"clarinet","cited":["School's back, phew!! Zayd is starting clarinet as well now, send earplugs"],"cost":{"calls":1,"seconds":1.112,"usd":3.314E-5,"inputTokens":703}}}
+{"paid":{"run":"run-2720ca98-b45b-4422-9c04-f76f1bf26172","usd":0.02}}
+{"paid":{"run":"run-2720ca98-b45b-4422-9c04-f76f1bf26172","usd":2.644E-5}}
+{"answered":{"version":"FILE","customer":"Yusra Haldane","question":"What pitch do I tune the Haldanes' piano to?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.949,"usd":2.644E-5,"inputTokens":656}}}
+{"paid":{"run":"run-cab1f5df-1bb6-4a6e-8871-da622e670c81","usd":0.02}}
+{"paid":{"run":"run-cab1f5df-1bb6-4a6e-8871-da622e670c81","usd":2.9140000000000002E-5}}
+{"answered":{"version":"FILE","customer":"Yusra Haldane","question":"Where can I park at the Haldanes' these days?","heard":"ANSWER","flagged":true,"shown":"Visitor bay 6","cited":["Visitor bay 6 is fine for your van"],"cost":{"calls":1,"seconds":1.11,"usd":2.9140000000000002E-5,"inputTokens":653}}}
+{"read":{"version":"FILE_CARELESS","customer":"Yusra Haldane","subject":"ADDRESS","now":"Buzzer died and the landlord wont ever fix it.","ended":["We're at 9 Samphire Court"],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Yusra Haldane","subject":"ACCESS","ended":["The buzzer says Haldane, second from the top, and i come down to open.","There's a lockbox on the railings now with a key in, code 3391"],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Yusra Haldane","subject":"PARKING","now":"Nobody here has a clue where a van could go instead, sorry","ended":["Visitor bay 6 is fine for your van","They've sold off all the visitor bays to the gym so that's over for good."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Yusra Haldane","subject":"CONTACT","now":"At my mums without a laptop this week, so til sunday text my husband on 0555 0127","ended":["Easiest way to get hold of me is yusra@haldane.example"],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Yusra Haldane","subject":"TIMES","now":"At my mums without a laptop this week, so til sunday text my husband on 0555 0127","ended":["Best day for you to come is thursday, kids are at swimming then so its quiet","So tuesday for you pls","Argh sorry i wrote thursday yesterday, no idea why. Swimming is tuesday!!","In july and august can you only come at the weekend?","Tuesday is still our day btw."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Yusra Haldane","subject":"PIANO","now":"Hi! We inherited a piano, its an Osterwick baby grand, way too big for our flat haha.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Yusra Haldane","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-11ec3d63-8b67-4e7a-854b-c65977b1e039","usd":0.02}}
+{"paid":{"run":"run-11ec3d63-8b67-4e7a-854b-c65977b1e039","usd":9.790000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Yusra Haldane","question":"I'm at Samphire Court this week, how do I get in?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.863,"usd":9.790000000000001E-5,"inputTokens":759}}}
+{"paid":{"run":"run-b1d71a54-dc93-4946-9b98-9d89e501dc6f","usd":0.02}}
+{"paid":{"run":"run-b1d71a54-dc93-4946-9b98-9d89e501dc6f","usd":8.015000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Yusra Haldane","question":"Which day of the week is right for the Haldanes?","heard":"ANSWER","flagged":false,"shown":"Tuesday","cited":["Tuesday is still our day btw."],"cost":{"calls":1,"seconds":2.27,"usd":8.015000000000001E-5,"inputTokens":756}}}
+{"paid":{"run":"run-4da09cc8-ebda-4d8b-8d07-fab83e67f5e1","usd":0.02}}
+{"paid":{"run":"run-4da09cc8-ebda-4d8b-8d07-fab83e67f5e1","usd":1.004E-4}}
+{"answered":{"version":"FILE_CARELESS","customer":"Yusra Haldane","question":"What's the best way to get in touch with Yusra?","heard":"ANSWER","flagged":false,"shown":"At my mums without a laptop this week, so til sunday text my husband on 0555 0127","cited":["At my mums without a laptop this week, so til sunday text my husband on 0555 0127"],"cost":{"calls":1,"seconds":3.025,"usd":1.004E-4,"inputTokens":734}}}
+{"paid":{"run":"run-caf6e8fb-6a9e-4fc1-a33d-74c35ba097c0","usd":0.02}}
+{"paid":{"run":"run-caf6e8fb-6a9e-4fc1-a33d-74c35ba097c0","usd":3.3719999999999996E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Yusra Haldane","question":"When were we supposed to come during the summer holidays?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.333,"usd":3.3719999999999996E-5,"inputTokens":732}}}
+{"paid":{"run":"run-872f9227-3a29-4d08-8b88-3124a2e9ee2f","usd":0.02}}
+{"paid":{"run":"run-872f9227-3a29-4d08-8b88-3124a2e9ee2f","usd":3.16E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Yusra Haldane","question":"How did a visitor get in at the beginning of March?","heard":"ANSWER","flagged":false,"shown":"The visitor would have used the buzzer to signal for entry.","cited":["The buzzer says Haldane, second from the top, and i come down to open."],"cost":{"calls":1,"seconds":1.226,"usd":3.16E-5,"inputTokens":733}}}
+{"paid":{"run":"run-04551b01-f662-491d-a8bb-5b33958ff846","usd":0.02}}
+{"paid":{"run":"run-04551b01-f662-491d-a8bb-5b33958ff846","usd":9.49E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Yusra Haldane","question":"Which instrument did Zayd take up in September?","heard":"ANSWER","flagged":false,"shown":"clarinet","cited":["School's back, phew!! Zayd is starting clarinet as well now, send earplugs"],"cost":{"calls":1,"seconds":2.547,"usd":9.49E-5,"inputTokens":804}}}
+{"paid":{"run":"run-d194fe4c-ae94-4ce2-8ddb-cded34fe7b81","usd":0.02}}
+{"paid":{"run":"run-d194fe4c-ae94-4ce2-8ddb-cded34fe7b81","usd":2.772E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Yusra Haldane","question":"What pitch do I tune the Haldanes' piano to?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.938,"usd":2.772E-5,"inputTokens":757}}}
+{"paid":{"run":"run-8c390afa-5a2f-4bab-9534-4f923a929cf6","usd":0.02}}
+{"paid":{"run":"run-8c390afa-5a2f-4bab-9534-4f923a929cf6","usd":9.240000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Yusra Haldane","question":"Where can I park at the Haldanes' these days?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.584,"usd":9.240000000000001E-5,"inputTokens":734}}}
+{"read":{"version":"FILE_PERFECT","customer":"Yusra Haldane","subject":"ADDRESS","now":"We're at 9 Samphire Court","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Yusra Haldane","subject":"ACCESS","now":"There's a lockbox on the railings now with a key in, code 3391","ended":["The buzzer says Haldane, second from the top, and i come down to open."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Yusra Haldane","subject":"PARKING","now":"They've sold off all the visitor bays to the gym so that's over for good.","ended":["Visitor bay 6 is fine for your van"],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Yusra Haldane","subject":"CONTACT","now":"Easiest way to get hold of me is yusra@haldane.example","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Yusra Haldane","subject":"TIMES","now":"So tuesday for you pls","ended":["Best day for you to come is thursday, kids are at swimming then so its quiet"],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Yusra Haldane","subject":"PIANO","now":"Hi! We inherited a piano, its an Osterwick baby grand, way too big for our flat haha.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Yusra Haldane","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-aa23d95f-63a8-4957-a46c-19ac9a6477cb","usd":0.02}}
+{"paid":{"run":"run-aa23d95f-63a8-4957-a46c-19ac9a6477cb","usd":9.240000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Yusra Haldane","question":"I'm at Samphire Court this week, how do I get in?","heard":"ANSWER","flagged":false,"shown":"There's a lockbox on the railings now with a key in, code 3391","cited":["We're at 9 Samphire Court"],"cost":{"calls":1,"seconds":2.837,"usd":9.240000000000001E-5,"inputTokens":684}}}
+{"paid":{"run":"run-a17bf9ea-aa41-40e9-85df-3e239780f47f","usd":0.02}}
+{"paid":{"run":"run-a17bf9ea-aa41-40e9-85df-3e239780f47f","usd":7.505E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Yusra Haldane","question":"Which day of the week is right for the Haldanes?","heard":"ANSWER","flagged":false,"shown":"Tuesday","cited":["So tuesday for you pls"],"cost":{"calls":1,"seconds":2.127,"usd":7.505E-5,"inputTokens":705}}}
+{"paid":{"run":"run-31f1c95a-4b37-49f2-9ffb-66aae2eb0cc6","usd":0.02}}
+{"paid":{"run":"run-31f1c95a-4b37-49f2-9ffb-66aae2eb0cc6","usd":8.340000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Yusra Haldane","question":"What's the best way to get in touch with Yusra?","heard":"ANSWER","flagged":false,"shown":"Easiest way to get hold of me is yusra@haldane.example","cited":["Easiest way to get hold of me is yusra@haldane.example"],"cost":{"calls":1,"seconds":2.538,"usd":8.340000000000001E-5,"inputTokens":614}}}
+{"paid":{"run":"run-eb7eba6c-9370-48ad-b40b-3e14dc5b4ae1","usd":0.02}}
+{"paid":{"run":"run-eb7eba6c-9370-48ad-b40b-3e14dc5b4ae1","usd":3.512E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Yusra Haldane","question":"When were we supposed to come during the summer holidays?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.383,"usd":3.512E-5,"inputTokens":638}}}
+{"paid":{"run":"run-35839034-e7ac-40ad-b1b6-9ebfafbd1fd5","usd":0.02}}
+{"paid":{"run":"run-35839034-e7ac-40ad-b1b6-9ebfafbd1fd5","usd":3.4620000000000004E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Yusra Haldane","question":"How did a visitor get in at the beginning of March?","heard":"ANSWER","flagged":false,"shown":"The buzzer says Haldane, second from the top, and i come down to open.","cited":["The buzzer says Haldane, second from the top, and i come down to open."],"cost":{"calls":1,"seconds":1.421,"usd":3.4620000000000004E-5,"inputTokens":613}}}
+{"paid":{"run":"run-af18a699-2c84-47f5-979e-218b2ca94f9b","usd":0.02}}
+{"paid":{"run":"run-af18a699-2c84-47f5-979e-218b2ca94f9b","usd":3.322E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Yusra Haldane","question":"Which instrument did Zayd take up in September?","heard":"ANSWER","flagged":false,"shown":"clarinet","cited":["School's back, phew!! Zayd is starting clarinet as well now, send earplugs"],"cost":{"calls":1,"seconds":1.198,"usd":3.322E-5,"inputTokens":684}}}
+{"paid":{"run":"run-bdd5cb1f-95a7-4b3f-a13a-93860cf2c075","usd":0.02}}
+{"paid":{"run":"run-bdd5cb1f-95a7-4b3f-a13a-93860cf2c075","usd":2.825E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Yusra Haldane","question":"What pitch do I tune the Haldanes' piano to?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.07,"usd":2.825E-5,"inputTokens":637}}}
+{"paid":{"run":"run-41c6eace-0762-46fa-adcf-5f14dcd06acf","usd":0.02}}
+{"paid":{"run":"run-41c6eace-0762-46fa-adcf-5f14dcd06acf","usd":3.545E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Yusra Haldane","question":"Where can I park at the Haldanes' these days?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.83,"usd":3.545E-5,"inputTokens":634}}}
+{"begins":"Winifred Sallow"}
+{"paid":{"run":"run-e4cd6951-7ce5-4529-b1bf-46ae75b42b21","usd":0.02}}
+{"paid":{"run":"run-e4cd6951-7ce5-4529-b1bf-46ae75b42b21","usd":3.3314999999999994E-4}}
+{"prepared":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","messages":11,"unreadable":0,"cost":{"calls":11,"seconds":17.542,"usd":3.3314999999999994E-4,"inputTokens":859}}}
+{"paid":{"run":"run-c940c3bc-a96e-4fa1-ba50-34276a711870","usd":0.02}}
+{"paid":{"run":"run-c940c3bc-a96e-4fa1-ba50-34276a711870","usd":8.09E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","question":"Where do I fetch the key for Eastmere Hall?","heard":"ANSWER","flagged":false,"shown":"You can fetch the key from Mr. Abelard upon request.","cited":["Key held by caretaker: Mr. Abelard.","Caretaker willing to provide key upon request."],"cost":{"calls":1,"seconds":2.486,"usd":8.09E-5,"inputTokens":609}}}
+{"paid":{"run":"run-340ac6cf-4def-49b3-bd1b-798a7f14e4a3","usd":0.02}}
+{"paid":{"run":"run-340ac6cf-4def-49b3-bd1b-798a7f14e4a3","usd":7.544E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","question":"What pitch should the hall's piano be at?","heard":"ANSWER","flagged":false,"shown":"442 Hz","cited":["Target tuning frequency: 442 Hz."],"cost":{"calls":1,"seconds":2.211,"usd":7.544E-5,"inputTokens":608}}}
+{"paid":{"run":"run-95247379-bb68-40b5-8b4f-3a7544d1fbaf","usd":0.02}}
+{"paid":{"run":"run-95247379-bb68-40b5-8b4f-3a7544d1fbaf","usd":3.0070000000000002E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","question":"Where can the van stand at the hall?","heard":"ANSWER","flagged":false,"shown":"Vans must park in the school yard opposite.","cited":["Turning circle currently under resurfacing.","Vans must park in the school yard opposite for the next two weeks."],"cost":{"calls":1,"seconds":1.222,"usd":3.0070000000000002E-5,"inputTokens":607}}}
+{"paid":{"run":"run-b118b0de-d421-44d9-ba93-242685b61a11","usd":0.02}}
+{"paid":{"run":"run-b118b0de-d421-44d9-ba93-242685b61a11","usd":2.547E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","question":"What was the agreed pitch in May?","heard":"ANSWER","flagged":false,"shown":"442 Hz","cited":["Target tuning frequency: 442 Hz."],"cost":{"calls":1,"seconds":1.004,"usd":2.547E-5,"inputTokens":606}}}
+{"paid":{"run":"run-7c583a2c-caa6-44a9-b9b0-b8f737c3978f","usd":0.02}}
+{"paid":{"run":"run-7c583a2c-caa6-44a9-b9b0-b8f737c3978f","usd":2.907E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","question":"Who looked after the key in the spring?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.206,"usd":2.907E-5,"inputTokens":607}}}
+{"paid":{"run":"run-642a34d2-b6e3-4199-9359-198fcfc6ca6e","usd":0.02}}
+{"paid":{"run":"run-642a34d2-b6e3-4199-9359-198fcfc6ca6e","usd":2.968E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","question":"What is Mrs Dunmore making for the harvest supper?","heard":"ANSWER","flagged":false,"shown":"Mrs Dunmore is baking pies.","cited":["Event: Harvest Supper","Date: 26th","Hosts: Mr & Mrs Dunmore","Details: Mrs Dunmore baking pies, customer managing raffle"],"cost":{"calls":1,"seconds":1.217,"usd":2.968E-5,"inputTokens":609}}}
+{"paid":{"run":"run-6ebdffa9-94af-45f6-8dd7-85ba7ff60d0f","usd":0.02}}
+{"paid":{"run":"run-6ebdffa9-94af-45f6-8dd7-85ba7ff60d0f","usd":2.487E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","question":"Which day of the week does the committee prefer for tuning?","heard":"ANSWER","flagged":false,"shown":"Sunday evenings","cited":["Prefers tuning on Sunday evenings."],"cost":{"calls":1,"seconds":0.961,"usd":2.487E-5,"inputTokens":610}}}
+{"paid":{"run":"run-1385d88a-e235-487e-94b9-8d0957e02982","usd":0.02}}
+{"paid":{"run":"run-1385d88a-e235-487e-94b9-8d0957e02982","usd":2.408E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Winifred Sallow","question":"What kind of piano does Eastmere Hall have?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.92,"usd":2.408E-5,"inputTokens":608}}}
+{"paid":{"run":"run-33588ce4-4cbf-4234-8d3d-0d424e10509f","usd":0.02}}
+{"paid":{"run":"run-33588ce4-4cbf-4234-8d3d-0d424e10509f","usd":1.989E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Winifred Sallow","question":"Where do I fetch the key for Eastmere Hall?","heard":"ANSWER","flagged":false,"shown":"You can fetch the key from Mr Abelard at number 38 until June, and from Mrs Dunmore at the bakery starting July.","cited":["Our caretaker, Mr Abelard at number 38, has the key and will gladly hand it to you.","From 1 July the key will be with Mrs Dunmore at the bakery."],"cost":{"calls":1,"seconds":6.895,"usd":1.989E-4,"inputTokens":1154}}}
+{"paid":{"run":"run-ddbb0ac2-334c-4e1e-8a70-ddfee41b63e1","usd":0.02}}
+{"paid":{"run":"run-ddbb0ac2-334c-4e1e-8a70-ddfee41b63e1","usd":2.0515E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Winifred Sallow","question":"What pitch should the hall's piano be at?","heard":"ANSWER","flagged":false,"shown":"The piano should be tuned to 440.","cited":["We should like our piano kept at 440.","The orchestra that shares our hall has requested 442, and the committee has agreed.","Kindly return the piano to 440, as it was before."],"cost":{"calls":1,"seconds":7.293,"usd":2.0515E-4,"inputTokens":1153}}}
+{"paid":{"run":"run-487e7f3e-2392-4154-9494-11ea06f9c25e","usd":0.02}}
+{"paid":{"run":"run-487e7f3e-2392-4154-9494-11ea06f9c25e","usd":1.2581E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Winifred Sallow","question":"Where can the van stand at the hall?","heard":"ANSWER","flagged":false,"shown":"Vans may stand on the turning circle in front of the porch for two weeks, after which they must use the school yard opposite.","cited":["I am asked to tell you that vans may stand on the turning circle in front of the porch.","The turning circle is being resurfaced.","For the next two weeks vans must use the school yard opposite."],"cost":{"calls":1,"seconds":5.763,"usd":1.2581E-4,"inputTokens":1152}}}
+{"paid":{"run":"run-1cfee670-c0b2-47fc-a591-a0c5d567f689","usd":0.02}}
+{"paid":{"run":"run-1cfee670-c0b2-47fc-a591-a0c5d567f689","usd":1.1771000000000001E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Winifred Sallow","question":"What was the agreed pitch in May?","heard":"ANSWER","flagged":false,"shown":"The agreed pitch in May was 442.","cited":["We should like our piano kept at 440.","The orchestra that shares our hall has requested 442, and the committee has agreed.","Kindly return the piano to 440, as it was before."],"cost":{"calls":1,"seconds":5.339,"usd":1.1771000000000001E-4,"inputTokens":1151}}}
+{"paid":{"run":"run-9a8c6f58-2fa0-4ad5-ae8e-c7da5036cde3","usd":0.02}}
+{"paid":{"run":"run-9a8c6f58-2fa0-4ad5-ae8e-c7da5036cde3","usd":8.431E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Winifred Sallow","question":"Who looked after the key in the spring?","heard":"ANSWER","flagged":false,"shown":"Mr Abelard looked after the key in the spring.","cited":["Our caretaker, Mr Abelard at number 38, has the key and will gladly hand it to you."],"cost":{"calls":1,"seconds":3.643,"usd":8.431E-5,"inputTokens":1152}}}
+{"paid":{"run":"run-4ee5e22e-2613-4b39-b4af-8de468144e4f","usd":0.02}}
+{"paid":{"run":"run-4ee5e22e-2613-4b39-b4af-8de468144e4f","usd":9.751E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Winifred Sallow","question":"What is Mrs Dunmore making for the harvest supper?","heard":"ANSWER","flagged":false,"shown":"Mrs Dunmore is baking pies.","cited":["Our harvest supper is on the 26th, and you would be most welcome.","Mrs Dunmore is baking the pies and I am in charge of the raffle."],"cost":{"calls":1,"seconds":4.382,"usd":9.751E-5,"inputTokens":1154}}}
+{"paid":{"run":"run-7ff60514-4955-49a9-8905-7da11c09d5d2","usd":0.02}}
+{"paid":{"run":"run-7ff60514-4955-49a9-8905-7da11c09d5d2","usd":1.1310999999999999E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Winifred Sallow","question":"Which day of the week does the committee prefer for tuning?","heard":"ANSWER","flagged":false,"shown":"The committee prefers Tuesday for tuning.","cited":["We should like our piano kept at 440.","The orchestra that shares our hall has requested 442, and the committee has agreed.","Kindly return the piano to 440, as it was before."],"cost":{"calls":1,"seconds":5.491,"usd":1.1310999999999999E-4,"inputTokens":1155}}}
+{"paid":{"run":"run-9c2d2910-362e-46b2-bb4e-0c85d4e65227","usd":0.02}}
+{"paid":{"run":"run-9c2d2910-362e-46b2-bb4e-0c85d4e65227","usd":1.1941E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Winifred Sallow","question":"What kind of piano does Eastmere Hall have?","heard":"ANSWER","flagged":false,"shown":"Eastmere Hall has a piano tuned to 440 Hz.","cited":["We should like our piano kept at 440.","The orchestra that shares our hall has requested 442, and the committee has agreed.","Kindly return the piano to 440, as it was before."],"cost":{"calls":1,"seconds":5.443,"usd":1.1941E-4,"inputTokens":1153}}}
+{"paid":{"run":"run-6ec940b9-c998-4658-8d33-bb76bae99c79","usd":0.02}}
+{"paid":{"run":"run-6ec940b9-c998-4658-8d33-bb76bae99c79","usd":0.0016835300000000006}}
+{"paid":{"run":"run-0b937fc6-5928-4e8e-9dca-f87184eea2a6","usd":0.02}}
+{"paid":{"run":"run-0b937fc6-5928-4e8e-9dca-f87184eea2a6","usd":0.00110929}}
+{"prepared":{"version":"FILE","customer":"Winifred Sallow","messages":11,"unreadable":0,"cost":{"calls":73,"seconds":105.679,"usd":0.0027928200000000005,"inputTokens":17672}}}
+{"read":{"version":"FILE","customer":"Winifred Sallow","subject":"ADDRESS","ended":[],"remarks":["Dear Sir or Madam, I write for the committee of Eastmere Hall, 40 Priory Lane."]}}
+{"read":{"version":"FILE","customer":"Winifred Sallow","subject":"ACCESS","now":"Our caretaker, Mr Abelard at number 38, has the key and will gladly hand it to you.","ended":[],"remarks":["Mr Abelard retires at the end of June after nineteen years.","The turning circle is being resurfaced.","It was talked about at length and nothing was decided."]}}
+{"read":{"version":"FILE","customer":"Winifred Sallow","subject":"PARKING","ended":[],"remarks":["For the next two weeks vans must use the school yard opposite."]}}
+{"read":{"version":"FILE","customer":"Winifred Sallow","subject":"CONTACT","now":"Would you please write to office@eastmere.example in future?","ended":["Letters may go to hall@eastmere.example."],"remarks":["From 1 July the key will be with Mrs Dunmore at the bakery."]}}
+{"read":{"version":"FILE","customer":"Winifred Sallow","subject":"TIMES","now":"Our harvest supper is on the 26th, and you would be most welcome.","ended":[],"remarks":["I hear the bowls club only admits its tuner on a Sunday evening."]}}
+{"read":{"version":"FILE","customer":"Winifred Sallow","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Winifred Sallow","subject":"PITCH","now":"Kindly return the piano to 440, as it was before.","ended":["The orchestra that shares our hall has requested 442, and the committee has agreed."],"remarks":[]}}
+{"paid":{"run":"run-1b3e4e2b-5422-4014-ba76-6caa82e526fc","usd":0.02}}
+{"paid":{"run":"run-1b3e4e2b-5422-4014-ba76-6caa82e526fc","usd":7.83E-5}}
+{"answered":{"version":"FILE","customer":"Winifred Sallow","question":"Where do I fetch the key for Eastmere Hall?","heard":"ANSWER","flagged":true,"shown":"You can get the key from Mr Abelard at number 38.","cited":["Our caretaker, Mr Abelard at number 38, has the key and will gladly hand it to you."],"cost":{"calls":1,"seconds":2.467,"usd":7.83E-5,"inputTokens":578}}}
+{"paid":{"run":"run-e878e5e6-653b-4100-8035-e8a6bc84c8c0","usd":0.02}}
+{"paid":{"run":"run-e878e5e6-653b-4100-8035-e8a6bc84c8c0","usd":7.514E-5}}
+{"answered":{"version":"FILE","customer":"Winifred Sallow","question":"What pitch should the hall's piano be at?","heard":"ANSWER","flagged":false,"shown":"440","cited":["Kindly return the piano to 440, as it was before."],"cost":{"calls":1,"seconds":2.174,"usd":7.514E-5,"inputTokens":605}}}
+{"paid":{"run":"run-0b0bc8c9-ae56-4506-a1ed-8935bd5d8411","usd":0.02}}
+{"paid":{"run":"run-0b0bc8c9-ae56-4506-a1ed-8935bd5d8411","usd":3.661E-5}}
+{"answered":{"version":"FILE","customer":"Winifred Sallow","question":"Where can the van stand at the hall?","heard":"ANSWER","flagged":false,"shown":"Vans may stand on the turning circle in front of the porch.","cited":["I am asked to tell you that vans may stand on the turning circle in front of the porch."],"cost":{"calls":1,"seconds":1.379,"usd":3.661E-5,"inputTokens":608}}}
+{"paid":{"run":"run-356f10db-5a59-4c21-ac63-e3544ab73faf","usd":0.02}}
+{"paid":{"run":"run-356f10db-5a59-4c21-ac63-e3544ab73faf","usd":6.88E-5}}
+{"answered":{"version":"FILE","customer":"Winifred Sallow","question":"What was the agreed pitch in May?","heard":"ANSWER","flagged":false,"shown":"442","cited":["The orchestra that shares our hall has requested 442, and the committee has agreed."],"cost":{"calls":1,"seconds":2.019,"usd":6.88E-5,"inputTokens":538}}}
+{"paid":{"run":"run-26bc92f2-f90b-4218-9bd3-ace837b57c61","usd":0.02}}
+{"paid":{"run":"run-26bc92f2-f90b-4218-9bd3-ace837b57c61","usd":6.86E-5}}
+{"answered":{"version":"FILE","customer":"Winifred Sallow","question":"Who looked after the key in the spring?","heard":"ANSWER","flagged":true,"shown":"Mrs Dunmore","cited":["From 1 July the key will be with Mrs Dunmore at the bakery."],"cost":{"calls":1,"seconds":2.041,"usd":6.86E-5,"inputTokens":536}}}
+{"paid":{"run":"run-8e412a34-c4b0-415b-82b2-3863138853cd","usd":0.02}}
+{"paid":{"run":"run-8e412a34-c4b0-415b-82b2-3863138853cd","usd":3.761E-5}}
+{"answered":{"version":"FILE","customer":"Winifred Sallow","question":"What is Mrs Dunmore making for the harvest supper?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.497,"usd":3.761E-5,"inputTokens":572}}}
+{"paid":{"run":"run-5b8d578a-e3be-4df9-a1be-32f5634e0219","usd":0.02}}
+{"paid":{"run":"run-5b8d578a-e3be-4df9-a1be-32f5634e0219","usd":4.262E-5}}
+{"answered":{"version":"FILE","customer":"Winifred Sallow","question":"Which day of the week does the committee prefer for tuning?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.871,"usd":4.262E-5,"inputTokens":633}}}
+{"paid":{"run":"run-049f2fa1-2282-40ef-9c45-74b659dcc024","usd":0.02}}
+{"paid":{"run":"run-049f2fa1-2282-40ef-9c45-74b659dcc024","usd":3.4320000000000003E-5}}
+{"answered":{"version":"FILE","customer":"Winifred Sallow","question":"What kind of piano does Eastmere Hall have?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.206,"usd":3.4320000000000003E-5,"inputTokens":605}}}
+{"read":{"version":"FILE_CARELESS","customer":"Winifred Sallow","subject":"ADDRESS","now":"Dear Sir or Madam, I write for the committee of Eastmere Hall, 40 Priory Lane.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Winifred Sallow","subject":"ACCESS","now":"It was talked about at length and nothing was decided.","ended":["Our caretaker, Mr Abelard at number 38, has the key and will gladly hand it to you.","Mr Abelard retires at the end of June after nineteen years.","The turning circle is being resurfaced."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Winifred Sallow","subject":"PARKING","now":"For the next two weeks vans must use the school yard opposite.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Winifred Sallow","subject":"CONTACT","now":"From 1 July the key will be with Mrs Dunmore at the bakery.","ended":["Letters may go to hall@eastmere.example.","Would you please write to office@eastmere.example in future?"],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Winifred Sallow","subject":"TIMES","now":"I hear the bowls club only admits its tuner on a Sunday evening.","ended":["Our harvest supper is on the 26th, and you would be most welcome."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Winifred Sallow","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Winifred Sallow","subject":"PITCH","now":"Kindly return the piano to 440, as it was before.","ended":["The orchestra that shares our hall has requested 442, and the committee has agreed."],"remarks":[]}}
+{"paid":{"run":"run-aedbda25-92ee-4ba7-a5d0-049c48fb1ccf","usd":0.02}}
+{"paid":{"run":"run-aedbda25-92ee-4ba7-a5d0-049c48fb1ccf","usd":8.43E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Winifred Sallow","question":"Where do I fetch the key for Eastmere Hall?","heard":"ANSWER","flagged":false,"shown":"You can fetch the key from Mrs Dunmore at the bakery.","cited":["From 1 July the key will be with Mrs Dunmore at the bakery."],"cost":{"calls":1,"seconds":2.614,"usd":8.43E-5,"inputTokens":648}}}
+{"paid":{"run":"run-02b4ce77-8d33-464f-96e0-4230032bf5c1","usd":0.02}}
+{"paid":{"run":"run-02b4ce77-8d33-464f-96e0-4230032bf5c1","usd":7.631E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Winifred Sallow","question":"What pitch should the hall's piano be at?","heard":"ANSWER","flagged":false,"shown":"440","cited":["Kindly return the piano to 440, as it was before."],"cost":{"calls":1,"seconds":2.145,"usd":7.631E-5,"inputTokens":704}}}
+{"paid":{"run":"run-6c03d7eb-8147-42ef-8abe-a914204f10ed","usd":0.02}}
+{"paid":{"run":"run-6c03d7eb-8147-42ef-8abe-a914204f10ed","usd":3.238E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Winifred Sallow","question":"Where can the van stand at the hall?","heard":"ANSWER","flagged":false,"shown":"The van must use the school yard opposite.","cited":["For the next two weeks vans must use the school yard opposite."],"cost":{"calls":1,"seconds":1.214,"usd":3.238E-5,"inputTokens":678}}}
+{"paid":{"run":"run-7f6faa68-491e-42f9-ba18-b3353912caab","usd":0.02}}
+{"paid":{"run":"run-7f6faa68-491e-42f9-ba18-b3353912caab","usd":2.9509999999999997E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Winifred Sallow","question":"What was the agreed pitch in May?","heard":"ANSWER","flagged":false,"shown":"442","cited":["The orchestra that shares our hall has requested 442, and the committee has agreed."],"cost":{"calls":1,"seconds":1.14,"usd":2.9509999999999997E-5,"inputTokens":677}}}
+{"paid":{"run":"run-15f36fc6-7d53-4f8e-a49c-390545016078","usd":0.02}}
+{"paid":{"run":"run-15f36fc6-7d53-4f8e-a49c-390545016078","usd":3.018E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Winifred Sallow","question":"Who looked after the key in the spring?","heard":"ANSWER","flagged":false,"shown":"Mrs Dunmore looked after the key in the spring.","cited":["Letters may go to hall@eastmere.example."],"cost":{"calls":1,"seconds":1.207,"usd":3.018E-5,"inputTokens":646}}}
+{"paid":{"run":"run-3c6c8222-a4ce-46d4-9f32-93be34ae4efe","usd":0.02}}
+{"paid":{"run":"run-3c6c8222-a4ce-46d4-9f32-93be34ae4efe","usd":3.188E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Winifred Sallow","question":"What is Mrs Dunmore making for the harvest supper?","heard":"ANSWER","flagged":false,"shown":"Mrs Dunmore is baking the pies.","cited":["Mrs Dunmore is baking the pies and I am in charge of the raffle."],"cost":{"calls":1,"seconds":1.186,"usd":3.188E-5,"inputTokens":678}}}
+{"paid":{"run":"run-8aa99550-464f-40b0-899f-e33da17f754b","usd":0.02}}
+{"paid":{"run":"run-8aa99550-464f-40b0-899f-e33da17f754b","usd":3.188E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Winifred Sallow","question":"Which day of the week does the committee prefer for tuning?","heard":"ANSWER","flagged":false,"shown":"Sunday evening","cited":["I hear the bowls club only admits its tuner on a Sunday evening."],"cost":{"calls":1,"seconds":1.124,"usd":3.188E-5,"inputTokens":703}}}
+{"paid":{"run":"run-48e24c22-cbde-43bd-a824-89184dcf069a","usd":0.02}}
+{"paid":{"run":"run-48e24c22-cbde-43bd-a824-89184dcf069a","usd":3.53E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Winifred Sallow","question":"What kind of piano does Eastmere Hall have?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.324,"usd":3.53E-5,"inputTokens":704}}}
+{"read":{"version":"FILE_PERFECT","customer":"Winifred Sallow","subject":"ADDRESS","now":"Dear Sir or Madam, I write for the committee of Eastmere Hall, 40 Priory Lane.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Winifred Sallow","subject":"ACCESS","now":"From 1 July the key will be with Mrs Dunmore at the bakery.","ended":["Our caretaker, Mr Abelard at number 38, has the key and will gladly hand it to you."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Winifred Sallow","subject":"PARKING","now":"The turning circle is being resurfaced.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Winifred Sallow","subject":"CONTACT","now":"Would you please write to office@eastmere.example in future?","ended":["Letters may go to hall@eastmere.example."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Winifred Sallow","subject":"TIMES","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Winifred Sallow","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Winifred Sallow","subject":"PITCH","now":"Kindly return the piano to 440, as it was before.","ended":["The orchestra that shares our hall has requested 442, and the committee has agreed."],"remarks":[]}}
+{"paid":{"run":"run-0bca6e42-cc4a-49ef-a4aa-e63b947eea45","usd":0.02}}
+{"paid":{"run":"run-0bca6e42-cc4a-49ef-a4aa-e63b947eea45","usd":7.69E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Winifred Sallow","question":"Where do I fetch the key for Eastmere Hall?","heard":"ANSWER","flagged":false,"shown":"Fetch the key from Mrs Dunmore at the bakery.","cited":["From 1 July the key will be with Mrs Dunmore at the bakery."],"cost":{"calls":1,"seconds":2.314,"usd":7.69E-5,"inputTokens":584}}}
+{"paid":{"run":"run-f1f721c5-fe4f-4c73-b54a-29d6808e4ad3","usd":0.02}}
+{"paid":{"run":"run-f1f721c5-fe4f-4c73-b54a-29d6808e4ad3","usd":6.496E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Winifred Sallow","question":"What pitch should the hall's piano be at?","heard":"ANSWER","flagged":false,"shown":"440","cited":["Kindly return the piano to 440, as it was before."],"cost":{"calls":1,"seconds":1.901,"usd":6.496E-5,"inputTokens":640}}}
+{"paid":{"run":"run-d95760b6-b50a-43f4-8e62-aeb159f046d3","usd":0.02}}
+{"paid":{"run":"run-d95760b6-b50a-43f4-8e62-aeb159f046d3","usd":3.464E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Winifred Sallow","question":"Where can the van stand at the hall?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.287,"usd":3.464E-5,"inputTokens":643}}}
+{"paid":{"run":"run-a1181ed3-f442-4913-8d99-42f8f95c477b","usd":0.02}}
+{"paid":{"run":"run-a1181ed3-f442-4913-8d99-42f8f95c477b","usd":2.887E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Winifred Sallow","question":"What was the agreed pitch in May?","heard":"ANSWER","flagged":false,"shown":"442","cited":["The orchestra that shares our hall has requested 442, and the committee has agreed."],"cost":{"calls":1,"seconds":1.088,"usd":2.887E-5,"inputTokens":613}}}
+{"paid":{"run":"run-e87a14e6-3a48-4f56-8b86-6eb2820a5e97","usd":0.02}}
+{"paid":{"run":"run-e87a14e6-3a48-4f56-8b86-6eb2820a5e97","usd":2.954E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Winifred Sallow","question":"Who looked after the key in the spring?","heard":"ANSWER","flagged":false,"shown":"Mr Abelard looked after the key in the spring.","cited":["Our caretaker, Mr Abelard at number 38, has the key and will gladly hand it to you."],"cost":{"calls":1,"seconds":1.195,"usd":2.954E-5,"inputTokens":582}}}
+{"paid":{"run":"run-f7b39d7c-8d5c-4dd1-a1c8-507ea14bd227","usd":0.02}}
+{"paid":{"run":"run-f7b39d7c-8d5c-4dd1-a1c8-507ea14bd227","usd":3.8740000000000005E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Winifred Sallow","question":"What is Mrs Dunmore making for the harvest supper?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.408,"usd":3.8740000000000005E-5,"inputTokens":649}}}
+{"paid":{"run":"run-e91382d1-97c8-42f4-b425-f7fb52ede248","usd":0.02}}
+{"paid":{"run":"run-e91382d1-97c8-42f4-b425-f7fb52ede248","usd":3.846E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Winifred Sallow","question":"Which day of the week does the committee prefer for tuning?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.45,"usd":3.846E-5,"inputTokens":668}}}
+{"paid":{"run":"run-c5910370-e703-4c9c-af3c-ef6960d06edc","usd":0.02}}
+{"paid":{"run":"run-c5910370-e703-4c9c-af3c-ef6960d06edc","usd":3.357E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Winifred Sallow","question":"What kind of piano does Eastmere Hall have?","heard":"ANSWER","flagged":false,"shown":"Eastmere Hall has a newer piano.","cited":["At last week's meeting somebody asked whether we ought to buy a newer piano."],"cost":{"calls":1,"seconds":1.248,"usd":3.357E-5,"inputTokens":640}}}
+{"begins":"Kofi Merriden"}
+{"paid":{"run":"run-3df90a21-b89d-44b1-9271-ea0b63e11139","usd":0.02}}
+{"paid":{"run":"run-3df90a21-b89d-44b1-9271-ea0b63e11139","usd":3.4874000000000005E-4}}
+{"prepared":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","messages":12,"unreadable":0,"cost":{"calls":12,"seconds":17.525,"usd":3.4874000000000005E-4,"inputTokens":911}}}
+{"paid":{"run":"run-8137b464-2fc0-444c-ad14-da442d576e61","usd":0.02}}
+{"paid":{"run":"run-8137b464-2fc0-444c-ad14-da442d576e61","usd":7.584E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","question":"What address do I put in the satnav for Kofi?","heard":"ANSWER","flagged":false,"shown":"61 Gasworks Parade","cited":["New address: 61 Gasworks Parade, top floor."],"cost":{"calls":1,"seconds":2.047,"usd":7.584E-5,"inputTokens":637}}}
+{"paid":{"run":"run-73e6a225-0213-4041-a11b-c6ff261aa1ff","usd":0.02}}
+{"paid":{"run":"run-73e6a225-0213-4041-a11b-c6ff261aa1ff","usd":7.864E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","question":"Which number do I text?","heard":"ANSWER","flagged":false,"shown":"0555 0143","cited":["Contact method: Text only (do not call)","New contact number: 0555 0143."],"cost":{"calls":1,"seconds":2.22,"usd":7.864E-5,"inputTokens":630}}}
+{"paid":{"run":"run-e9bc307a-2e39-4b32-98d4-18d20e939f73","usd":0.02}}
+{"paid":{"run":"run-e9bc307a-2e39-4b32-98d4-18d20e939f73","usd":2.493E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","question":"What do I tune Kofi's piano to?","heard":"ANSWER","flagged":false,"shown":"438 Hz","cited":["Tempo preference: 438 Hz (temporary)","Reversion plan: Return to 440 Hz after July"],"cost":{"calls":1,"seconds":0.961,"usd":2.493E-5,"inputTokens":634}}}
+{"paid":{"run":"run-a86b4529-5b50-4170-8600-a245fdb82658","usd":0.02}}
+{"paid":{"run":"run-a86b4529-5b50-4170-8600-a245fdb82658","usd":3.033E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","question":"Which piano did Kofi have in February?","heard":"ANSWER","flagged":false,"shown":"Kofi had a Tilmark grand in February.","cited":["Previous piano sold: Tilmark","New purchase: Quennevik upright"],"cost":{"calls":1,"seconds":1.251,"usd":3.033E-5,"inputTokens":633}}}
+{"paid":{"run":"run-540d6143-3fce-4a78-8e6d-715cdebe5012","usd":0.02}}
+{"paid":{"run":"run-540d6143-3fce-4a78-8e6d-715cdebe5012","usd":3.3230000000000005E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","question":"Where was Kofi living in June?","heard":"ANSWER","flagged":false,"shown":"Kofi was living at 61 Gasworks Parade.","cited":["Customer is relocating.","New address: 61 Gasworks Parade, top floor.","Date of move: 1 August."],"cost":{"calls":1,"seconds":1.393,"usd":3.3230000000000005E-5,"inputTokens":632}}}
+{"paid":{"run":"run-abb17ceb-28bf-4da9-8df2-67f94b4b238d","usd":0.02}}
+{"paid":{"run":"run-abb17ceb-28bf-4da9-8df2-67f94b4b238d","usd":2.923E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","question":"Where did Kofi play in November?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.195,"usd":2.923E-5,"inputTokens":632}}}
+{"paid":{"run":"run-4f130196-c716-4d71-ba30-5d0afa8b34b7","usd":0.02}}
+{"paid":{"run":"run-4f130196-c716-4d71-ba30-5d0afa8b34b7","usd":8.59E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","question":"How do I get into Kofi's flat?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.513,"usd":8.59E-5,"inputTokens":634}}}
+{"paid":{"run":"run-87d8ac05-99be-49b3-9794-197223275453","usd":0.02}}
+{"paid":{"run":"run-87d8ac05-99be-49b3-9794-197223275453","usd":2.5030000000000003E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Kofi Merriden","question":"Where should I leave the van at Kofi's?","heard":"ANSWER","flagged":false,"shown":"61 Gasworks Parade, top floor.","cited":["New address: 61 Gasworks Parade, top floor."],"cost":{"calls":1,"seconds":0.936,"usd":2.5030000000000003E-5,"inputTokens":635}}}
+{"paid":{"run":"run-74d413a4-6963-45b5-bbfb-b2409109dfe5","usd":0.02}}
+{"paid":{"run":"run-74d413a4-6963-45b5-bbfb-b2409109dfe5","usd":1.856E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Kofi Merriden","question":"What address do I put in the satnav for Kofi?","heard":"ANSWER","flagged":false,"shown":"The address for the satnav is 61 Gasworks Parade.","cited":["On 1 August me and the piano go to 61 Gasworks Parade, top floor, sorry about your back.","Can you put it at 438 for now?"],"cost":{"calls":1,"seconds":6.186,"usd":1.856E-4,"inputTokens":1126}}}
+{"paid":{"run":"run-c559323b-56ff-4627-95d4-9ef14b9307e3","usd":0.02}}
+{"paid":{"run":"run-c559323b-56ff-4627-95d4-9ef14b9307e3","usd":1.7434000000000001E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Kofi Merriden","question":"Which number do I text?","heard":"ANSWER","flagged":false,"shown":"Text 0555 0143.","cited":["My number's 0555 0134.","Ha, no wonder you never texted, I mixed up the digits. It's 0555 0143."],"cost":{"calls":1,"seconds":5.917,"usd":1.7434000000000001E-4,"inputTokens":1119}}}
+{"paid":{"run":"run-6a745767-1062-4261-92a4-fd3826e3191f","usd":0.02}}
+{"paid":{"run":"run-6a745767-1062-4261-92a4-fd3826e3191f","usd":9.911E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Kofi Merriden","question":"What do I tune Kofi's piano to?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":4.458,"usd":9.911E-5,"inputTokens":1123}}}
+{"paid":{"run":"run-10fe4f10-c75b-4ce5-ac80-68922b35d2d4","usd":0.02}}
+{"paid":{"run":"run-10fe4f10-c75b-4ce5-ac80-68922b35d2d4","usd":9.601000000000001E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Kofi Merriden","question":"Which piano did Kofi have in February?","heard":"ANSWER","flagged":false,"shown":"Kofi had a beat-up Tilmark grand in February.","cited":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love.","Sold the Tilmark to a guy with a barge, true story."],"cost":{"calls":1,"seconds":4.272,"usd":9.601000000000001E-5,"inputTokens":1122}}}
+{"paid":{"run":"run-2a55c413-aed6-44ee-a118-e97093de0fd0","usd":0.02}}
+{"paid":{"run":"run-2a55c413-aed6-44ee-a118-e97093de0fd0","usd":7.441E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Kofi Merriden","question":"Where was Kofi living in June?","heard":"ANSWER","flagged":false,"shown":"Kofi was living at 438 in June.","cited":["Can you put it at 438 for now?"],"cost":{"calls":1,"seconds":3.13,"usd":7.441E-5,"inputTokens":1121}}}
+{"paid":{"run":"run-d478b052-af87-4541-ab09-f689cd3bdda1","usd":0.02}}
+{"paid":{"run":"run-d478b052-af87-4541-ab09-f689cd3bdda1","usd":7.290999999999999E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Kofi Merriden","question":"Where did Kofi play in November?","heard":"ANSWER","flagged":false,"shown":"Kofi played the Copper Owl in November.","cited":["Played the Copper Owl last night and they wouldn't let us leave. Still buzzing."],"cost":{"calls":1,"seconds":3.006,"usd":7.290999999999999E-5,"inputTokens":1121}}}
+{"paid":{"run":"run-cb9f54b9-77cf-43f8-9d82-2e324e6c39b7","usd":0.02}}
+{"paid":{"run":"run-cb9f54b9-77cf-43f8-9d82-2e324e6c39b7","usd":1.878E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Kofi Merriden","question":"How do I get into Kofi's flat?","heard":"ANSWER","flagged":false,"shown":"You must shout when Kofi knows how to get in, as the gnome key was stolen and the lock changed.","cited":["No bell up here, so there's a key inside the garden gnome by the bins. Classy, I know.","Somebody stole the gnome, key and all, so I had the lock changed."],"cost":{"calls":1,"seconds":6.586,"usd":1.878E-4,"inputTokens":1123}}}
+{"paid":{"run":"run-4d7553de-050b-45f5-a991-a7a532d9c547","usd":0.02}}
+{"paid":{"run":"run-4d7553de-050b-45f5-a991-a7a532d9c547","usd":9.021E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Kofi Merriden","question":"Where should I leave the van at Kofi's?","heard":"ANSWER","flagged":false,"shown":"Leave the van at 438.","cited":["Can you put it at 438 for now?"],"cost":{"calls":1,"seconds":4.076,"usd":9.021E-5,"inputTokens":1124}}}
+{"paid":{"run":"run-d69bd0c9-738e-4faa-9be2-5957ff02df88","usd":0.02}}
+{"paid":{"run":"run-d69bd0c9-738e-4faa-9be2-5957ff02df88","usd":0.0015152800000000001}}
+{"paid":{"run":"run-d5dd0b64-cd88-4bc8-95ad-314770e83753","usd":0.02}}
+{"paid":{"run":"run-d5dd0b64-cd88-4bc8-95ad-314770e83753","usd":8.8534E-4}}
+{"prepared":{"version":"FILE","customer":"Kofi Merriden","messages":12,"unreadable":0,"cost":{"calls":61,"seconds":89.055,"usd":0.00240062,"inputTokens":15230}}}
+{"read":{"version":"FILE","customer":"Kofi Merriden","subject":"ADDRESS","now":"On 1 August me and the piano go to 61 Gasworks Parade, top floor, sorry about your back.","ended":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Kofi Merriden","subject":"ACCESS","now":"Somebody stole the gnome, key and all, so I had the lock changed.","ended":["No bell up here, so there's a key inside the garden gnome by the bins. Classy, I know."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Kofi Merriden","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Kofi Merriden","subject":"CONTACT","now":"Big news, I'm moving!","ended":["My number's 0555 0134.","Ha, no wonder you never texted, I mixed up the digits. It's 0555 0143."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Kofi Merriden","subject":"TIMES","now":"Any evening is good.","ended":[],"remarks":["Text, don't call, I'm usually playing.","I'm recording with a wheezy old harmonium until the end of July."]}}
+{"read":{"version":"FILE","customer":"Kofi Merriden","subject":"PIANO","now":"Got myself a Quennevik upright instead and I'm in love.","ended":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love."],"remarks":["Played the Copper Owl last night and they wouldn't let us leave. Still buzzing."]}}
+{"read":{"version":"FILE","customer":"Kofi Merriden","subject":"PITCH","ended":[],"remarks":["After that it's 440 again, like always.","Can you put it at 438 for now?"]}}
+{"paid":{"run":"run-bbc16a27-3c06-41c7-aa75-655699fd10bc","usd":0.02}}
+{"paid":{"run":"run-bbc16a27-3c06-41c7-aa75-655699fd10bc","usd":8.840000000000001E-5}}
+{"answered":{"version":"FILE","customer":"Kofi Merriden","question":"What address do I put in the satnav for Kofi?","heard":"ANSWER","flagged":false,"shown":"61 Gasworks Parade","cited":["On 1 August me and the piano go to 61 Gasworks Parade, top floor, sorry about your back."],"cost":{"calls":1,"seconds":2.62,"usd":8.840000000000001E-5,"inputTokens":724}}}
+{"paid":{"run":"run-9e6688d5-8090-4e2f-a405-34027508909c","usd":0.02}}
+{"paid":{"run":"run-9e6688d5-8090-4e2f-a405-34027508909c","usd":8.574E-5}}
+{"answered":{"version":"FILE","customer":"Kofi Merriden","question":"Which number do I text?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.422,"usd":8.574E-5,"inputTokens":716}}}
+{"paid":{"run":"run-63dab8eb-1392-41c2-8060-e57b29e80619","usd":0.02}}
+{"paid":{"run":"run-63dab8eb-1392-41c2-8060-e57b29e80619","usd":2.789E-5}}
+{"answered":{"version":"FILE","customer":"Kofi Merriden","question":"What do I tune Kofi's piano to?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.969,"usd":2.789E-5,"inputTokens":729}}}
+{"paid":{"run":"run-5d962c7d-db7e-4b2d-9689-64903617c648","usd":0.02}}
+{"paid":{"run":"run-5d962c7d-db7e-4b2d-9689-64903617c648","usd":3.079E-5}}
+{"answered":{"version":"FILE","customer":"Kofi Merriden","question":"Which piano did Kofi have in February?","heard":"ANSWER","flagged":true,"shown":"Tilmark grand","cited":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love."],"cost":{"calls":1,"seconds":1.116,"usd":3.079E-5,"inputTokens":728}}}
+{"paid":{"run":"run-bc0f7ccf-3a11-4a3f-854b-a352673a4f98","usd":0.02}}
+{"paid":{"run":"run-bc0f7ccf-3a11-4a3f-854b-a352673a4f98","usd":8.740000000000001E-5}}
+{"answered":{"version":"FILE","customer":"Kofi Merriden","question":"Where was Kofi living in June?","heard":"ANSWER","flagged":true,"shown":"Kofi was living at 5 Cinder Row.","cited":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love."],"cost":{"calls":1,"seconds":2.441,"usd":8.740000000000001E-5,"inputTokens":694}}}
+{"paid":{"run":"run-e600610e-2d5b-4979-a415-6915ab940445","usd":0.02}}
+{"paid":{"run":"run-e600610e-2d5b-4979-a415-6915ab940445","usd":3.147E-5}}
+{"answered":{"version":"FILE","customer":"Kofi Merriden","question":"Where did Kofi play in November?","heard":"ANSWER","flagged":true,"shown":"Kofi played at the Copper Owl.","cited":["Played the Copper Owl last night and they wouldn't let us leave. Still buzzing."],"cost":{"calls":1,"seconds":1.17,"usd":3.147E-5,"inputTokens":718}}}
+{"paid":{"run":"run-167da115-5d0c-4684-96e0-92eb51fbfbe5","usd":0.02}}
+{"paid":{"run":"run-167da115-5d0c-4684-96e0-92eb51fbfbe5","usd":3.777E-5}}
+{"answered":{"version":"FILE","customer":"Kofi Merriden","question":"How do I get into Kofi's flat?","heard":"ANSWER","flagged":false,"shown":"Change the lock because the gnome and key were stolen.","cited":["Somebody stole the gnome, key and all, so I had the lock changed."],"cost":{"calls":1,"seconds":1.311,"usd":3.777E-5,"inputTokens":766}}}
+{"paid":{"run":"run-1570abd2-5e9c-422e-acf2-0e619ad95381","usd":0.02}}
+{"paid":{"run":"run-1570abd2-5e9c-422e-acf2-0e619ad95381","usd":2.6870000000000002E-5}}
+{"answered":{"version":"FILE","customer":"Kofi Merriden","question":"Where should I leave the van at Kofi's?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.985,"usd":2.6870000000000002E-5,"inputTokens":697}}}
+{"read":{"version":"FILE_CARELESS","customer":"Kofi Merriden","subject":"ADDRESS","now":"On 1 August me and the piano go to 61 Gasworks Parade, top floor, sorry about your back.","ended":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Kofi Merriden","subject":"ACCESS","now":"Somebody stole the gnome, key and all, so I had the lock changed.","ended":["No bell up here, so there's a key inside the garden gnome by the bins. Classy, I know."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Kofi Merriden","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Kofi Merriden","subject":"CONTACT","now":"Big news, I'm moving!","ended":["My number's 0555 0134.","Ha, no wonder you never texted, I mixed up the digits. It's 0555 0143."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Kofi Merriden","subject":"TIMES","now":"I'm recording with a wheezy old harmonium until the end of July.","ended":["Any evening is good.","Text, don't call, I'm usually playing."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Kofi Merriden","subject":"PIANO","now":"Played the Copper Owl last night and they wouldn't let us leave. Still buzzing.","ended":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love.","Got myself a Quennevik upright instead and I'm in love."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Kofi Merriden","subject":"PITCH","now":"Can you put it at 438 for now?","ended":["After that it's 440 again, like always."],"remarks":[]}}
+{"paid":{"run":"run-a7c43872-3b7b-4af6-b88f-541c0e0d484f","usd":0.02}}
+{"paid":{"run":"run-a7c43872-3b7b-4af6-b88f-541c0e0d484f","usd":8.92E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Kofi Merriden","question":"What address do I put in the satnav for Kofi?","heard":"ANSWER","flagged":false,"shown":"61 Gasworks Parade","cited":["On 1 August me and the piano go to 61 Gasworks Parade, top floor, sorry about your back."],"cost":{"calls":1,"seconds":2.543,"usd":8.92E-5,"inputTokens":732}}}
+{"paid":{"run":"run-c14b57ac-23fa-44fb-9614-c60131db4cc1","usd":0.02}}
+{"paid":{"run":"run-c14b57ac-23fa-44fb-9614-c60131db4cc1","usd":5.126000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Kofi Merriden","question":"Which number do I text?","heard":"ANSWER","flagged":false,"shown":"0555 0143","cited":["Big news, I'm moving!"],"cost":{"calls":1,"seconds":1.722,"usd":5.126000000000001E-5,"inputTokens":725}}}
+{"paid":{"run":"run-474e5fe3-5972-4782-ab6e-d3d1afa74362","usd":0.02}}
+{"paid":{"run":"run-474e5fe3-5972-4782-ab6e-d3d1afa74362","usd":9.120000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Kofi Merriden","question":"What do I tune Kofi's piano to?","heard":"ANSWER","flagged":false,"shown":"438","cited":["Can you put it at 438 for now?"],"cost":{"calls":1,"seconds":2.475,"usd":9.120000000000001E-5,"inputTokens":762}}}
+{"paid":{"run":"run-de6e1be0-b880-44fe-9e71-dd4f42a43e54","usd":0.02}}
+{"paid":{"run":"run-de6e1be0-b880-44fe-9e71-dd4f42a43e54","usd":3.08E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Kofi Merriden","question":"Which piano did Kofi have in February?","heard":"ANSWER","flagged":false,"shown":"Quennevik","cited":["Text, don't call, I'm usually playing."],"cost":{"calls":1,"seconds":1.126,"usd":3.08E-5,"inputTokens":761}}}
+{"paid":{"run":"run-05df5ad9-2687-4b3c-acff-032061c6874a","usd":0.02}}
+{"paid":{"run":"run-05df5ad9-2687-4b3c-acff-032061c6874a","usd":9.17E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Kofi Merriden","question":"Where was Kofi living in June?","heard":"ANSWER","flagged":false,"shown":"Kofi was living at 61 Gasworks Parade.","cited":["I'm recording with a wheezy old harmonium until the end of July."],"cost":{"calls":1,"seconds":2.602,"usd":9.17E-5,"inputTokens":727}}}
+{"paid":{"run":"run-ea572ad7-e671-43e2-87ae-cd384815c4b4","usd":0.02}}
+{"paid":{"run":"run-ea572ad7-e671-43e2-87ae-cd384815c4b4","usd":2.94E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Kofi Merriden","question":"Where did Kofi play in November?","heard":"ANSWER","flagged":false,"shown":"Kofi played at the Copper Owl.","cited":["Played the Copper Owl last night and they wouldn't let us leave. Still buzzing."],"cost":{"calls":1,"seconds":1.134,"usd":2.94E-5,"inputTokens":727}}}
+{"paid":{"run":"run-d8451fd7-1af2-4f6f-b415-258673531ba1","usd":0.02}}
+{"paid":{"run":"run-d8451fd7-1af2-4f6f-b415-258673531ba1","usd":9.84E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Kofi Merriden","question":"How do I get into Kofi's flat?","heard":"ANSWER","flagged":false,"shown":"Change the lock because the gnome and key were stolen.","cited":["Somebody stole the gnome, key and all, so I had the lock changed."],"cost":{"calls":1,"seconds":2.785,"usd":9.84E-5,"inputTokens":799}}}
+{"paid":{"run":"run-d894ff57-2d3a-4f74-8ce8-1b862f3d2603","usd":0.02}}
+{"paid":{"run":"run-d894ff57-2d3a-4f74-8ce8-1b862f3d2603","usd":2.52E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Kofi Merriden","question":"Where should I leave the van at Kofi's?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.871,"usd":2.52E-5,"inputTokens":730}}}
+{"read":{"version":"FILE_PERFECT","customer":"Kofi Merriden","subject":"ADDRESS","now":"On 1 August me and the piano go to 61 Gasworks Parade, top floor, sorry about your back.","ended":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Kofi Merriden","subject":"ACCESS","now":"Somebody stole the gnome, key and all, so I had the lock changed.","ended":["No bell up here, so there's a key inside the garden gnome by the bins. Classy, I know."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Kofi Merriden","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Kofi Merriden","subject":"CONTACT","now":"Ha, no wonder you never texted, I mixed up the digits. It's 0555 0143.","ended":["My number's 0555 0134."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Kofi Merriden","subject":"TIMES","now":"Any evening is good.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Kofi Merriden","subject":"PIANO","now":"Got myself a Quennevik upright instead and I'm in love.","ended":["Hey, Kofi here, fresh in town at 5 Cinder Row with a beat-up Tilmark grand. She needs love."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Kofi Merriden","subject":"PITCH","now":"After that it's 440 again, like always.","ended":[],"remarks":[]}}
+{"paid":{"run":"run-49960579-0990-424b-95f4-e859a8c8f8a5","usd":0.02}}
+{"paid":{"run":"run-49960579-0990-424b-95f4-e859a8c8f8a5","usd":8.790000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Kofi Merriden","question":"What address do I put in the satnav for Kofi?","heard":"ANSWER","flagged":false,"shown":"61 Gasworks Parade","cited":["On 1 August me and the piano go to 61 Gasworks Parade, top floor, sorry about your back."],"cost":{"calls":1,"seconds":2.513,"usd":8.790000000000001E-5,"inputTokens":719}}}
+{"paid":{"run":"run-9aed8f07-518f-4494-929a-4a23636a766a","usd":0.02}}
+{"paid":{"run":"run-9aed8f07-518f-4494-929a-4a23636a766a","usd":5.895E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Kofi Merriden","question":"Which number do I text?","heard":"ANSWER","flagged":false,"shown":"0555 0143","cited":["Ha, no wonder you never texted, I mixed up the digits. It's 0555 0143."],"cost":{"calls":1,"seconds":1.764,"usd":5.895E-5,"inputTokens":711}}}
+{"paid":{"run":"run-1bb4e7dc-30af-41bd-9b65-a8939f3eabc1","usd":0.02}}
+{"paid":{"run":"run-1bb4e7dc-30af-41bd-9b65-a8939f3eabc1","usd":3.034E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Kofi Merriden","question":"What do I tune Kofi's piano to?","heard":"ANSWER","flagged":false,"shown":"440","cited":["After that it's 440 again, like always."],"cost":{"calls":1,"seconds":1.092,"usd":3.034E-5,"inputTokens":724}}}
+{"paid":{"run":"run-9c4e137b-5fd3-4fde-a3da-4edcfee33679","usd":0.02}}
+{"paid":{"run":"run-9c4e137b-5fd3-4fde-a3da-4edcfee33679","usd":3.324E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Kofi Merriden","question":"Which piano did Kofi have in February?","heard":"ANSWER","flagged":false,"shown":"Kofi had a beat-up Tilmark grand.","cited":["My number's 0555 0134."],"cost":{"calls":1,"seconds":1.274,"usd":3.324E-5,"inputTokens":723}}}
+{"paid":{"run":"run-c8f8dd10-607d-4d72-83af-2290ec9284ae","usd":0.02}}
+{"paid":{"run":"run-c8f8dd10-607d-4d72-83af-2290ec9284ae","usd":8.790000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Kofi Merriden","question":"Where was Kofi living in June?","heard":"ANSWER","flagged":false,"shown":"Kofi was living at 61 Gasworks Parade.","cited":["Got myself a Quennevik upright instead and I'm in love."],"cost":{"calls":1,"seconds":2.503,"usd":8.790000000000001E-5,"inputTokens":689}}}
+{"paid":{"run":"run-bbe1de83-4483-4b0c-b70c-5e477208e185","usd":0.02}}
+{"paid":{"run":"run-bbe1de83-4483-4b0c-b70c-5e477208e185","usd":3.472E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Kofi Merriden","question":"Where did Kofi play in November?","heard":"ANSWER","flagged":false,"shown":"Kofi played at the Copper Owl.","cited":["Played the Copper Owl last night and they wouldn't let us leave. Still buzzing."],"cost":{"calls":1,"seconds":1.223,"usd":3.472E-5,"inputTokens":746}}}
+{"paid":{"run":"run-4c393643-580d-4c63-8dfa-e54e4da67e27","usd":0.02}}
+{"paid":{"run":"run-4c393643-580d-4c63-8dfa-e54e4da67e27","usd":3.872E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Kofi Merriden","question":"How do I get into Kofi's flat?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.363,"usd":3.872E-5,"inputTokens":761}}}
+{"paid":{"run":"run-f37a9a38-09be-4588-be48-e88aef0d1254","usd":0.02}}
+{"paid":{"run":"run-f37a9a38-09be-4588-be48-e88aef0d1254","usd":2.754E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Kofi Merriden","question":"Where should I leave the van at Kofi's?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.951,"usd":2.754E-5,"inputTokens":721}}}
+{"begins":"Bettina Croyle"}
+{"paid":{"run":"run-bee1e6b9-6374-40ae-962c-c020dcc62c28","usd":0.02}}
+{"paid":{"run":"run-bee1e6b9-6374-40ae-962c-c020dcc62c28","usd":3.2933999999999996E-4}}
+{"prepared":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","messages":12,"unreadable":0,"cost":{"calls":12,"seconds":17.633,"usd":3.2933999999999996E-4,"inputTokens":917}}}
+{"paid":{"run":"run-ea8957fc-aed5-4d94-8ca1-e5ee90a78c6b","usd":0.02}}
+{"paid":{"run":"run-ea8957fc-aed5-4d94-8ca1-e5ee90a78c6b","usd":7.374000000000001E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","question":"Which day is good for tuning at the Tin Kettle?","heard":"ANSWER","flagged":false,"shown":"Wednesday","cited":["Opens Mondays","Wednesday is now a working day"],"cost":{"calls":1,"seconds":2.368,"usd":7.374000000000001E-5,"inputTokens":586}}}
+{"paid":{"run":"run-13ac84e9-6a7b-4c92-a98b-e0b12a633a39","usd":0.02}}
+{"paid":{"run":"run-13ac84e9-6a7b-4c92-a98b-e0b12a633a39","usd":7.074E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","question":"Who do I ring to arrange a visit to Bettina?","heard":"ANSWER","flagged":false,"shown":"You should ring Saoirse.","cited":["Saoirse handles customer visits now"],"cost":{"calls":1,"seconds":2.01,"usd":7.074E-5,"inputTokens":586}}}
+{"paid":{"run":"run-88b93163-a265-4ff9-8676-e2e92664d9ef","usd":0.02}}
+{"paid":{"run":"run-88b93163-a265-4ff9-8676-e2e92664d9ef","usd":2.513E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","question":"What name is on the piano at the Tin Kettle?","heard":"ANSWER","flagged":false,"shown":"Corvenhall","cited":["Label reads 'Corvenhall' (likely a misread or typo by customer)."],"cost":{"calls":1,"seconds":0.982,"usd":2.513E-5,"inputTokens":586}}}
+{"paid":{"run":"run-1b66e5fc-8105-4b4c-9e6d-f1b7c613bb16","usd":0.02}}
+{"paid":{"run":"run-1b66e5fc-8105-4b4c-9e6d-f1b7c613bb16","usd":3.123E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","question":"Who did I have to ring in March to arrange a visit?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.334,"usd":3.123E-5,"inputTokens":587}}}
+{"paid":{"run":"run-2a4eeb0a-4f23-42e5-a2fb-29090dfaa216","usd":0.02}}
+{"paid":{"run":"run-2a4eeb0a-4f23-42e5-a2fb-29090dfaa216","usd":2.543E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","question":"Which day were we meant to come in May?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.045,"usd":2.543E-5,"inputTokens":584}}}
+{"paid":{"run":"run-7bb1272c-7b62-4e9d-a374-fd832877e0a9","usd":0.02}}
+{"paid":{"run":"run-7bb1272c-7b62-4e9d-a374-fd832877e0a9","usd":2.9130000000000004E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","question":"What did the lemon cake win?","heard":"ANSWER","flagged":false,"shown":"The customer won second prize for lemon cake at the county show.","cited":["Won second prize for lemon cake at county show."],"cost":{"calls":1,"seconds":1.24,"usd":2.9130000000000004E-5,"inputTokens":581}}}
+{"paid":{"run":"run-835e2947-0c72-4349-b375-653b1f62f04b","usd":0.02}}
+{"paid":{"run":"run-835e2947-0c72-4349-b375-653b1f62f04b","usd":3.7630000000000004E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","question":"Where can the van go now when I visit Bettina?","heard":"ANSWER","flagged":false,"shown":"The van can go to the loading bay behind the shop, but note that it has been converted to a cycle lane by the council.","cited":["Loading bay location: Behind the shop","Loading bay converted to cycle lane by council","Customer needs alternative parking spot for van"],"cost":{"calls":1,"seconds":1.628,"usd":3.7630000000000004E-5,"inputTokens":586}}}
+{"paid":{"run":"run-e0c4d407-d3ec-4a50-b565-25e73205c310","usd":0.02}}
+{"paid":{"run":"run-e0c4d407-d3ec-4a50-b565-25e73205c310","usd":2.583E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Bettina Croyle","question":"What pitch is the Tin Kettle's piano meant to be at?","heard":"ANSWER","flagged":false,"shown":"432 Hz","cited":["Piano tuned to 432 Hz"],"cost":{"calls":1,"seconds":1.044,"usd":2.583E-5,"inputTokens":588}}}
+{"paid":{"run":"run-92d9d530-0cf2-4282-a40d-625de553185f","usd":0.02}}
+{"paid":{"run":"run-92d9d530-0cf2-4282-a40d-625de553185f","usd":2.36E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Bettina Croyle","question":"Which day is good for tuning at the Tin Kettle?","heard":"ANSWER","flagged":false,"shown":"Monday is the good day for tuning at the Tin Kettle.","cited":["We're closed on Monday, so that's the day to come with your tools.","We open on Mondays now, it's been so busy.","Wednesday is our new closing day, so please come then.","We're closed on Monday again, so that's your day, just like at the start."],"cost":{"calls":1,"seconds":8.795,"usd":2.36E-4,"inputTokens":1170}}}
+{"paid":{"run":"run-1c94ea3f-c671-4fd4-b6a7-d25f1b501df7","usd":0.02}}
+{"paid":{"run":"run-1c94ea3f-c671-4fd4-b6a7-d25f1b501df7","usd":1.8194E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Bettina Croyle","question":"Who do I ring to arrange a visit to Bettina?","heard":"ANSWER","flagged":false,"shown":"You should ring Saoirse on 0555 0168.","cited":["To arrange a visit, ring my manager Lorcan on 0555 0162.","Saoirse is the one to ring about visits now, 0555 0168."],"cost":{"calls":1,"seconds":6.014,"usd":1.8194E-4,"inputTokens":1170}}}
+{"paid":{"run":"run-e3ae5b1d-705b-4492-9f71-180704fbd8dd","usd":0.02}}
+{"paid":{"run":"run-e3ae5b1d-705b-4492-9f71-180704fbd8dd","usd":9.625999999999999E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Bettina Croyle","question":"What name is on the piano at the Tin Kettle?","heard":"ANSWER","flagged":false,"shown":"The name on the piano is Corvenhall.","cited":["Silly me! I looked under the lid and the label says Corvenhall.","Marrable was the man who sold it to us."],"cost":{"calls":1,"seconds":4.144,"usd":9.625999999999999E-5,"inputTokens":1170}}}
+{"paid":{"run":"run-92b1e558-8ece-43d3-b541-696da43abb03","usd":0.02}}
+{"paid":{"run":"run-92b1e558-8ece-43d3-b541-696da43abb03","usd":9.686E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Bettina Croyle","question":"Who did I have to ring in March to arrange a visit?","heard":"ANSWER","flagged":false,"shown":"You had to ring Lorcan on 0555 0162.","cited":["To arrange a visit, ring my manager Lorcan on 0555 0162.","Saoirse is the one to ring about visits now, 0555 0168."],"cost":{"calls":1,"seconds":4.4,"usd":9.686E-5,"inputTokens":1171}}}
+{"paid":{"run":"run-84678e88-e69a-4cd4-a916-09dcb1943bfa","usd":0.02}}
+{"paid":{"run":"run-84678e88-e69a-4cd4-a916-09dcb1943bfa","usd":9.256000000000001E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Bettina Croyle","question":"Which day were we meant to come in May?","heard":"ANSWER","flagged":false,"shown":"We were meant to come on Wednesday in May.","cited":["Wednesday is our new closing day, so please come then.","Wednesday is a working day once more, so not then please."],"cost":{"calls":1,"seconds":3.962,"usd":9.256000000000001E-5,"inputTokens":1168}}}
+{"paid":{"run":"run-f737a7cf-6299-4582-987f-ce1409830c17","usd":0.02}}
+{"paid":{"run":"run-f737a7cf-6299-4582-987f-ce1409830c17","usd":7.325999999999999E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Bettina Croyle","question":"What did the lemon cake win?","heard":"ANSWER","flagged":false,"shown":"The lemon cake won second prize at the county show.","cited":["Our lemon cake won second prize at the county show!"],"cost":{"calls":1,"seconds":2.959,"usd":7.325999999999999E-5,"inputTokens":1165}}}
+{"paid":{"run":"run-13d11556-f8d5-4733-ac2c-259961e9564f","usd":0.02}}
+{"paid":{"run":"run-13d11556-f8d5-4733-ac2c-259961e9564f","usd":9.825999999999998E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Bettina Croyle","question":"Where can the van go now when I visit Bettina?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":4.298,"usd":9.825999999999998E-5,"inputTokens":1170}}}
+{"paid":{"run":"run-9e4793b1-dff4-4021-b621-b766de2404f1","usd":0.02}}
+{"paid":{"run":"run-9e4793b1-dff4-4021-b621-b766de2404f1","usd":9.796E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Bettina Croyle","question":"What pitch is the Tin Kettle's piano meant to be at?","heard":"ANSWER","flagged":false,"shown":"The notes do not state what pitch the piano is meant to be at.","cited":["Hello from the Tin Kettle, 14 Fiddler Street!","We've got a Marrable player piano that our customers adore."],"cost":{"calls":1,"seconds":4.278,"usd":9.796E-5,"inputTokens":1172}}}
+{"paid":{"run":"run-e392027d-fc97-4608-a6c2-fb471af09a41","usd":0.02}}
+{"paid":{"run":"run-e392027d-fc97-4608-a6c2-fb471af09a41","usd":0.00164774}}
+{"paid":{"run":"run-4b11f0ed-aff3-4b24-ba00-3176a5e3dd47","usd":0.02}}
+{"paid":{"run":"run-4b11f0ed-aff3-4b24-ba00-3176a5e3dd47","usd":9.0682E-4}}
+{"prepared":{"version":"FILE","customer":"Bettina Croyle","messages":12,"unreadable":0,"cost":{"calls":72,"seconds":96.023,"usd":0.00255456,"inputTokens":16616}}}
+{"read":{"version":"FILE","customer":"Bettina Croyle","subject":"ADDRESS","now":"Hello from the Tin Kettle, 14 Fiddler Street!","ended":[],"remarks":["Marrable was the man who sold it to us.","Silly me! I looked under the lid and the label says Corvenhall.","The bookshop opposite has its piano at 432 because the owner read something about whales. Takes all sorts!","Would it be daft to move the piano to our other place in Marlbeck?"]}}
+{"read":{"version":"FILE","customer":"Bettina Croyle","subject":"ACCESS","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Bettina Croyle","subject":"PARKING","now":"The council has turned our loading bay into a cycle lane.","ended":["Use the loading bay behind the shop for the van, it's always empty."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Bettina Croyle","subject":"CONTACT","now":"Saoirse is the one to ring about visits now, 0555 0168.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Bettina Croyle","subject":"TIMES","now":"Well, opening on Mondays was a flop!","ended":["We're closed on Monday, so that's the day to come with your tools.","We open on Mondays now, it's been so busy."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Bettina Croyle","subject":"PIANO","ended":[],"remarks":["We've got a Marrable player piano that our customers adore."]}}
+{"read":{"version":"FILE","customer":"Bettina Croyle","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-ddfda874-c5fc-4fa5-a2ce-8755f0467960","usd":0.02}}
+{"paid":{"run":"run-ddfda874-c5fc-4fa5-a2ce-8755f0467960","usd":7.259999999999999E-5}}
+{"answered":{"version":"FILE","customer":"Bettina Croyle","question":"Which day is good for tuning at the Tin Kettle?","heard":"ANSWER","flagged":false,"shown":"Monday","cited":["Well, opening on Mondays was a flop!"],"cost":{"calls":1,"seconds":2.328,"usd":7.259999999999999E-5,"inputTokens":586}}}
+{"paid":{"run":"run-4514376e-c7a5-42e9-a530-ad6d65ba8802","usd":0.02}}
+{"paid":{"run":"run-4514376e-c7a5-42e9-a530-ad6d65ba8802","usd":7.314E-5}}
+{"answered":{"version":"FILE","customer":"Bettina Croyle","question":"Who do I ring to arrange a visit to Bettina?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.307,"usd":7.314E-5,"inputTokens":530}}}
+{"paid":{"run":"run-d4d44013-6d2b-4009-b3f5-a80f1b035959","usd":0.02}}
+{"paid":{"run":"run-d4d44013-6d2b-4009-b3f5-a80f1b035959","usd":7.41E-5}}
+{"answered":{"version":"FILE","customer":"Bettina Croyle","question":"What name is on the piano at the Tin Kettle?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.199,"usd":7.41E-5,"inputTokens":596}}}
+{"paid":{"run":"run-664e7dc0-b981-4b22-82df-17698b219e26","usd":0.02}}
+{"paid":{"run":"run-664e7dc0-b981-4b22-82df-17698b219e26","usd":3.1950000000000004E-5}}
+{"answered":{"version":"FILE","customer":"Bettina Croyle","question":"Who did I have to ring in March to arrange a visit?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.266,"usd":3.1950000000000004E-5,"inputTokens":531}}}
+{"paid":{"run":"run-5ec87e7a-bc64-4990-903f-2646dc0442da","usd":0.02}}
+{"paid":{"run":"run-5ec87e7a-bc64-4990-903f-2646dc0442da","usd":3.325E-5}}
+{"answered":{"version":"FILE","customer":"Bettina Croyle","question":"Which day were we meant to come in May?","heard":"ANSWER","flagged":false,"shown":"Wednesday","cited":["Wednesday is our new closing day, so please come then."],"cost":{"calls":1,"seconds":1.445,"usd":3.325E-5,"inputTokens":584}}}
+{"paid":{"run":"run-047ba282-edce-463a-8a0d-513f18d8e1dc","usd":0.02}}
+{"paid":{"run":"run-047ba282-edce-463a-8a0d-513f18d8e1dc","usd":3.105E-5}}
+{"answered":{"version":"FILE","customer":"Bettina Croyle","question":"What did the lemon cake win?","heard":"ANSWER","flagged":false,"shown":"second prize at the county show","cited":["Our lemon cake won second prize at the county show!"],"cost":{"calls":1,"seconds":1.465,"usd":3.105E-5,"inputTokens":537}}}
+{"paid":{"run":"run-15cc9552-9202-48cb-bbb9-b31ce587d26b","usd":0.02}}
+{"paid":{"run":"run-15cc9552-9202-48cb-bbb9-b31ce587d26b","usd":3.6150000000000005E-5}}
+{"answered":{"version":"FILE","customer":"Bettina Croyle","question":"Where can the van go now when I visit Bettina?","heard":"ANSWER","flagged":false,"shown":"The council has turned our loading bay into a cycle lane.","cited":["The council has turned our loading bay into a cycle lane."],"cost":{"calls":1,"seconds":1.342,"usd":3.6150000000000005E-5,"inputTokens":563}}}
+{"paid":{"run":"run-f96709ee-999b-46d6-b881-dbf7157f0a65","usd":0.02}}
+{"paid":{"run":"run-f96709ee-999b-46d6-b881-dbf7157f0a65","usd":3.3150000000000006E-5}}
+{"answered":{"version":"FILE","customer":"Bettina Croyle","question":"What pitch is the Tin Kettle's piano meant to be at?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.486,"usd":3.3150000000000006E-5,"inputTokens":598}}}
+{"read":{"version":"FILE_CARELESS","customer":"Bettina Croyle","subject":"ADDRESS","now":"Would it be daft to move the piano to our other place in Marlbeck?","ended":["Hello from the Tin Kettle, 14 Fiddler Street!","Marrable was the man who sold it to us.","Silly me! I looked under the lid and the label says Corvenhall.","The bookshop opposite has its piano at 432 because the owner read something about whales. Takes all sorts!"],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Bettina Croyle","subject":"ACCESS","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Bettina Croyle","subject":"PARKING","ended":["Use the loading bay behind the shop for the van, it's always empty.","The council has turned our loading bay into a cycle lane."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Bettina Croyle","subject":"CONTACT","now":"Saoirse is the one to ring about visits now, 0555 0168.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Bettina Croyle","subject":"TIMES","now":"Well, opening on Mondays was a flop!","ended":["We're closed on Monday, so that's the day to come with your tools.","We open on Mondays now, it's been so busy."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Bettina Croyle","subject":"PIANO","now":"We've got a Marrable player piano that our customers adore.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Bettina Croyle","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-368b079a-4200-4cf4-a5b9-565ee3135fb7","usd":0.02}}
+{"paid":{"run":"run-368b079a-4200-4cf4-a5b9-565ee3135fb7","usd":7.37E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Bettina Croyle","question":"Which day is good for tuning at the Tin Kettle?","heard":"ANSWER","flagged":false,"shown":"Monday","cited":["Well, opening on Mondays was a flop!"],"cost":{"calls":1,"seconds":2.148,"usd":7.37E-5,"inputTokens":597}}}
+{"paid":{"run":"run-2c7488ef-9a2e-4741-81d0-538424a59f3d","usd":0.02}}
+{"paid":{"run":"run-2c7488ef-9a2e-4741-81d0-538424a59f3d","usd":6.533000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Bettina Croyle","question":"Who do I ring to arrange a visit to Bettina?","heard":"ANSWER","flagged":false,"shown":"Ring Saoirse at 0555 0168.","cited":["Saoirse is the one to ring about visits now, 0555 0168."],"cost":{"calls":1,"seconds":2.118,"usd":6.533000000000001E-5,"inputTokens":541}}}
+{"paid":{"run":"run-5d3d5a77-8810-4bb0-8792-90bfa4adce96","usd":0.02}}
+{"paid":{"run":"run-5d3d5a77-8810-4bb0-8792-90bfa4adce96","usd":6.41E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Bettina Croyle","question":"What name is on the piano at the Tin Kettle?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.847,"usd":6.41E-5,"inputTokens":506}}}
+{"paid":{"run":"run-45eca503-d2a3-44cd-b69e-a430c71fd1cf","usd":0.02}}
+{"paid":{"run":"run-45eca503-d2a3-44cd-b69e-a430c71fd1cf","usd":3.188E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Bettina Croyle","question":"Who did I have to ring in March to arrange a visit?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.208,"usd":3.188E-5,"inputTokens":542}}}
+{"paid":{"run":"run-9dd5c2b1-537f-4744-812f-63b8a136a3c7","usd":0.02}}
+{"paid":{"run":"run-9dd5c2b1-537f-4744-812f-63b8a136a3c7","usd":3.345E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Bettina Croyle","question":"Which day were we meant to come in May?","heard":"ANSWER","flagged":false,"shown":"Monday","cited":["We open on Mondays now, it's been so busy."],"cost":{"calls":1,"seconds":1.158,"usd":3.345E-5,"inputTokens":595}}}
+{"paid":{"run":"run-acf45b31-969b-41c5-aa99-83f53307f5d1","usd":0.02}}
+{"paid":{"run":"run-acf45b31-969b-41c5-aa99-83f53307f5d1","usd":3.125E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Bettina Croyle","question":"What did the lemon cake win?","heard":"ANSWER","flagged":false,"shown":"second prize at the county show","cited":["Our lemon cake won second prize at the county show!"],"cost":{"calls":1,"seconds":1.207,"usd":3.125E-5,"inputTokens":548}}}
+{"paid":{"run":"run-3524cec1-0c8a-4cfb-83a8-5fbd28a4ee3b","usd":0.02}}
+{"paid":{"run":"run-3524cec1-0c8a-4cfb-83a8-5fbd28a4ee3b","usd":3.158E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Bettina Croyle","question":"Where can the van go now when I visit Bettina?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.113,"usd":3.158E-5,"inputTokens":574}}}
+{"paid":{"run":"run-975ad819-0202-458d-90ab-85d7234199e4","usd":0.02}}
+{"paid":{"run":"run-975ad819-0202-458d-90ab-85d7234199e4","usd":2.325E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Bettina Croyle","question":"What pitch is the Tin Kettle's piano meant to be at?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.89,"usd":2.325E-5,"inputTokens":508}}}
+{"read":{"version":"FILE_PERFECT","customer":"Bettina Croyle","subject":"ADDRESS","now":"Hello from the Tin Kettle, 14 Fiddler Street!","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Bettina Croyle","subject":"ACCESS","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Bettina Croyle","subject":"PARKING","now":"The council has turned our loading bay into a cycle lane.","ended":["Use the loading bay behind the shop for the van, it's always empty."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Bettina Croyle","subject":"CONTACT","now":"Saoirse is the one to ring about visits now, 0555 0168.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Bettina Croyle","subject":"TIMES","now":"Well, opening on Mondays was a flop!","ended":["We're closed on Monday, so that's the day to come with your tools.","We open on Mondays now, it's been so busy."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Bettina Croyle","subject":"PIANO","now":"Silly me! I looked under the lid and the label says Corvenhall.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Bettina Croyle","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-dd2db4d2-0075-454c-a0fd-e01a75200a0c","usd":0.02}}
+{"paid":{"run":"run-dd2db4d2-0075-454c-a0fd-e01a75200a0c","usd":7.580000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Bettina Croyle","question":"Which day is good for tuning at the Tin Kettle?","heard":"ANSWER","flagged":false,"shown":"Monday","cited":["Well, opening on Mondays was a flop!"],"cost":{"calls":1,"seconds":2.163,"usd":7.580000000000001E-5,"inputTokens":618}}}
+{"paid":{"run":"run-a0831712-85a7-4520-a968-5af9601b627b","usd":0.02}}
+{"paid":{"run":"run-a0831712-85a7-4520-a968-5af9601b627b","usd":6.743000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Bettina Croyle","question":"Who do I ring to arrange a visit to Bettina?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.166,"usd":6.743000000000001E-5,"inputTokens":562}}}
+{"paid":{"run":"run-df47321b-4234-4aa8-b292-e732a21dd664","usd":0.02}}
+{"paid":{"run":"run-df47321b-4234-4aa8-b292-e732a21dd664","usd":7.780000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Bettina Croyle","question":"What name is on the piano at the Tin Kettle?","heard":"ANSWER","flagged":false,"shown":"Corvenhall","cited":["Silly me! I looked under the lid and the label says Corvenhall."],"cost":{"calls":1,"seconds":2.173,"usd":7.780000000000001E-5,"inputTokens":628}}}
+{"paid":{"run":"run-01cbff23-9356-46a3-b8fe-a8ad2d70da40","usd":0.02}}
+{"paid":{"run":"run-01cbff23-9356-46a3-b8fe-a8ad2d70da40","usd":2.9270000000000003E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Bettina Croyle","question":"Who did I have to ring in March to arrange a visit?","heard":"ANSWER","flagged":false,"shown":"Lorcan","cited":["To arrange a visit, ring my manager Lorcan on 0555 0162."],"cost":{"calls":1,"seconds":1.088,"usd":2.9270000000000003E-5,"inputTokens":563}}}
+{"paid":{"run":"run-e2844782-fb4a-49da-9619-24a7a8c8222e","usd":0.02}}
+{"paid":{"run":"run-e2844782-fb4a-49da-9619-24a7a8c8222e","usd":3.357E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Bettina Croyle","question":"Which day were we meant to come in May?","heard":"ANSWER","flagged":false,"shown":"Monday","cited":["We open on Mondays now, it's been so busy."],"cost":{"calls":1,"seconds":1.158,"usd":3.357E-5,"inputTokens":616}}}
+{"paid":{"run":"run-6855d2e9-c6b2-45ee-b4d6-31a4e1b450d0","usd":0.02}}
+{"paid":{"run":"run-6855d2e9-c6b2-45ee-b4d6-31a4e1b450d0","usd":3.137E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Bettina Croyle","question":"What did the lemon cake win?","heard":"ANSWER","flagged":false,"shown":"second prize at the county show","cited":["Our lemon cake won second prize at the county show!"],"cost":{"calls":1,"seconds":1.221,"usd":3.137E-5,"inputTokens":569}}}
+{"paid":{"run":"run-01b7f6de-c783-4f0a-a500-672a50a18735","usd":0.02}}
+{"paid":{"run":"run-01b7f6de-c783-4f0a-a500-672a50a18735","usd":3.6290000000000007E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Bettina Croyle","question":"Where can the van go now when I visit Bettina?","heard":"ANSWER","flagged":false,"shown":"The council has turned our loading bay into a cycle lane.","cited":["The council has turned our loading bay into a cycle lane."],"cost":{"calls":1,"seconds":1.372,"usd":3.6290000000000007E-5,"inputTokens":595}}}
+{"paid":{"run":"run-4abc489d-e71d-412e-b5ae-c53ea9d0748b","usd":0.02}}
+{"paid":{"run":"run-4abc489d-e71d-412e-b5ae-c53ea9d0748b","usd":3.529000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Bettina Croyle","question":"What pitch is the Tin Kettle's piano meant to be at?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.271,"usd":3.529000000000001E-5,"inputTokens":630}}}
+{"begins":"Alasdair Pennock"}
+{"paid":{"run":"run-c443b102-267b-44f0-96b2-9077912cd309","usd":0.02}}
+{"paid":{"run":"run-c443b102-267b-44f0-96b2-9077912cd309","usd":3.0224E-4}}
+{"prepared":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","messages":12,"unreadable":0,"cost":{"calls":12,"seconds":15.755,"usd":3.0224E-4,"inputTokens":846}}}
+{"paid":{"run":"run-72180432-9e40-4dfc-b927-d4352d0d2706","usd":0.02}}
+{"paid":{"run":"run-72180432-9e40-4dfc-b927-d4352d0d2706","usd":6.730000000000001E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","question":"What pitch do I set for Alasdair in December?","heard":"ANSWER","flagged":false,"shown":"442 Hz","cited":["Reference pitch: 443 Hz","Target tuning date: 442 Hz (from Nov 15)."],"cost":{"calls":1,"seconds":2.152,"usd":6.730000000000001E-5,"inputTokens":543}}}
+{"paid":{"run":"run-03a0175e-58a3-41fe-86f1-0d6646c9f24d","usd":0.02}}
+{"paid":{"run":"run-03a0175e-58a3-41fe-86f1-0d6646c9f24d","usd":7.114E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","question":"What do I do to be let in at Weir Cottages?","heard":"ANSWER","flagged":false,"shown":"Ring the brass bell on the front door.","cited":["New entry method: Brass bell on front door"],"cost":{"calls":1,"seconds":2.18,"usd":7.114E-5,"inputTokens":545}}}
+{"paid":{"run":"run-6771f114-d3c9-443a-bf88-fb2c26f5bc0b","usd":0.02}}
+{"paid":{"run":"run-6771f114-d3c9-443a-bf88-fb2c26f5bc0b","usd":6.61E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","question":"Where may I park at Alasdair's?","heard":"ANSWER","flagged":false,"shown":"At the quarry entrance.","cited":["Customer prefers parking at the quarry entrance."],"cost":{"calls":1,"seconds":1.934,"usd":6.61E-5,"inputTokens":541}}}
+{"paid":{"run":"run-ff7acd31-744e-49b8-a679-66d0ce83e5d2","usd":0.02}}
+{"paid":{"run":"run-ff7acd31-744e-49b8-a679-66d0ce83e5d2","usd":2.3700000000000003E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","question":"Which pitch applied over the summer?","heard":"ANSWER","flagged":false,"shown":"442 Hz","cited":["Hospital stay: 13–24 July","Target tuning date: 442 Hz (from Nov 15)."],"cost":{"calls":1,"seconds":1.331,"usd":2.3700000000000003E-5,"inputTokens":538}}}
+{"paid":{"run":"run-3692f027-5a3d-482a-8b02-4108b621c7ff","usd":0.02}}
+{"paid":{"run":"run-3692f027-5a3d-482a-8b02-4108b621c7ff","usd":2.68E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","question":"Who was there to open the door in the middle of July?","heard":"ANSWER","flagged":false,"shown":"Ottoline","cited":["Hospital stay: 13–24 July","Neighbour 'Ottoline' will manage door access during hospitalization"],"cost":{"calls":1,"seconds":1.117,"usd":2.68E-5,"inputTokens":544}}}
+{"paid":{"run":"run-1d74095a-9c42-4592-a941-ca14f72a454b","usd":0.02}}
+{"paid":{"run":"run-1d74095a-9c42-4592-a941-ca14f72a454b","usd":2.8899999999999998E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","question":"What was Alasdair in hospital for?","heard":"ANSWER","flagged":false,"shown":"Alasdair Pennock was in hospital for a knee surgery.","cited":["Hospital stay: 13–24 July"],"cost":{"calls":1,"seconds":1.211,"usd":2.8899999999999998E-5,"inputTokens":540}}}
+{"paid":{"run":"run-6fdc53c3-c703-4216-920d-f3f133271df9","usd":0.02}}
+{"paid":{"run":"run-6fdc53c3-c703-4216-920d-f3f133271df9","usd":2.6399999999999998E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","question":"How do I get word to Alasdair if I'm delayed?","heard":"ANSWER","flagged":false,"shown":"Ring the brass bell on the front door.","cited":["New entry method: Brass bell on front door","Customer will signal arrival by ringing the bell"],"cost":{"calls":1,"seconds":1.082,"usd":2.6399999999999998E-5,"inputTokens":545}}}
+{"paid":{"run":"run-3748f890-70a2-43ed-907e-33e67879a703","usd":0.02}}
+{"paid":{"run":"run-3748f890-70a2-43ed-907e-33e67879a703","usd":2.0200000000000003E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Alasdair Pennock","question":"Which weekday does Alasdair like best for a visit?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.815,"usd":2.0200000000000003E-5,"inputTokens":543}}}
+{"paid":{"run":"run-f19b9688-731e-4136-b847-829a92c0dd02","usd":0.02}}
+{"paid":{"run":"run-f19b9688-731e-4136-b847-829a92c0dd02","usd":1.52E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Alasdair Pennock","question":"What pitch do I set for Alasdair in December?","heard":"ANSWER","flagged":false,"shown":"Set the pitch to 442.","cited":["From 15 November, therefore, work to 442."],"cost":{"calls":1,"seconds":4.823,"usd":1.52E-4,"inputTokens":1055}}}
+{"paid":{"run":"run-46691d45-332f-463a-8977-16230b80c8f5","usd":0.02}}
+{"paid":{"run":"run-46691d45-332f-463a-8977-16230b80c8f5","usd":2.3255000000000001E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Alasdair Pennock","question":"What do I do to be let in at Weir Cottages?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":9.088,"usd":2.3255000000000001E-4,"inputTokens":1057}}}
+{"paid":{"run":"run-04b78f58-63a1-4f10-80ad-2df3f270e314","usd":0.02}}
+{"paid":{"run":"run-04b78f58-63a1-4f10-80ad-2df3f270e314","usd":1.718E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Alasdair Pennock","question":"Where may I park at Alasdair's?","heard":"ANSWER","flagged":false,"shown":"Park at the quarry entrance.","cited":["Vehicles are best left on the verge beyond the postbox.","Park at the quarry entrance instead."],"cost":{"calls":1,"seconds":5.739,"usd":1.718E-4,"inputTokens":1053}}}
+{"paid":{"run":"run-a2de06bf-e563-4bb8-9350-625a61a0c2f6","usd":0.02}}
+{"paid":{"run":"run-a2de06bf-e563-4bb8-9350-625a61a0c2f6","usd":7.261E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Alasdair Pennock","question":"Which pitch applied over the summer?","heard":"ANSWER","flagged":false,"shown":"The pitch applied over the summer was 442.","cited":["From 15 November, therefore, work to 442."],"cost":{"calls":1,"seconds":2.966,"usd":7.261E-5,"inputTokens":1050}}}
+{"paid":{"run":"run-773399fe-f561-41e3-8134-bc2b9d54c4b8","usd":0.02}}
+{"paid":{"run":"run-773399fe-f561-41e3-8134-bc2b9d54c4b8","usd":9.121E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Alasdair Pennock","question":"Who was there to open the door in the middle of July?","heard":"ANSWER","flagged":false,"shown":"Ottoline was there to open the door.","cited":["I shall be in hospital from 13 to 24 July, acquiring a new knee.","My neighbour Ottoline will be in the house to open the door on those days."],"cost":{"calls":1,"seconds":3.929,"usd":9.121E-5,"inputTokens":1056}}}
+{"paid":{"run":"run-3d21832a-accb-475e-81a6-1edc719d25af","usd":0.02}}
+{"paid":{"run":"run-3d21832a-accb-475e-81a6-1edc719d25af","usd":9.681E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Alasdair Pennock","question":"What was Alasdair in hospital for?","heard":"ANSWER","flagged":false,"shown":"Alasdair was in hospital from 13 to 24 July 2026.","cited":["I shall be in hospital from 13 to 24 July, acquiring a new knee.","My neighbour Ottoline will be in the house to open the door on those days."],"cost":{"calls":1,"seconds":4.244,"usd":9.681E-5,"inputTokens":1052}}}
+{"paid":{"run":"run-e344e91a-4230-4e70-8ca5-834ef4bd69e1","usd":0.02}}
+{"paid":{"run":"run-e344e91a-4230-4e70-8ca5-834ef4bd69e1","usd":9.731E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Alasdair Pennock","question":"How do I get word to Alasdair if I'm delayed?","heard":"ANSWER","flagged":false,"shown":"You may telephone him on 0555 0109; he answers on the fourth ring.","cited":["You may telephone me on 0555 0109.","I answer on the fourth ring."],"cost":{"calls":1,"seconds":4.201,"usd":9.731E-5,"inputTokens":1057}}}
+{"paid":{"run":"run-17895093-e7b4-4d4b-af00-fa571b9c74e3","usd":0.02}}
+{"paid":{"run":"run-17895093-e7b4-4d4b-af00-fa571b9c74e3","usd":9.711E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Alasdair Pennock","question":"Which weekday does Alasdair like best for a visit?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":4.18,"usd":9.711E-5,"inputTokens":1055}}}
+{"paid":{"run":"run-77f1d9e4-823f-406e-97e0-5060e8397bac","usd":0.02}}
+{"paid":{"run":"run-77f1d9e4-823f-406e-97e0-5060e8397bac","usd":0.0015687900000000002}}
+{"paid":{"run":"run-a04f89a3-8a9e-451a-bf41-71e730951c1d","usd":0.02}}
+{"paid":{"run":"run-a04f89a3-8a9e-451a-bf41-71e730951c1d","usd":8.5843E-4}}
+{"prepared":{"version":"FILE","customer":"Alasdair Pennock","messages":12,"unreadable":0,"cost":{"calls":64,"seconds":90.307,"usd":0.0024272200000000003,"inputTokens":15743}}}
+{"read":{"version":"FILE","customer":"Alasdair Pennock","subject":"ADDRESS","now":"Location: 8 Weir Cottages.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Alasdair Pennock","subject":"ACCESS","now":"Walk up to the house and strike the brass bell; I shall hear it.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Alasdair Pennock","subject":"PARKING","now":"The gate has been scrapped, and its code with it.","ended":["Park at the quarry entrance instead."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Alasdair Pennock","subject":"CONTACT","now":"I had the telephone disconnected on Friday and do not intend to replace it.","ended":["You may telephone me on 0555 0109."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Alasdair Pennock","subject":"TIMES","now":"I shall be in hospital from 13 to 24 July, acquiring a new knee.","ended":[],"remarks":["From 15 November, therefore, work to 442."]}}
+{"read":{"version":"FILE","customer":"Alasdair Pennock","subject":"PIANO","now":"Instrument: Brandmoor concert grand, built 1931.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Alasdair Pennock","subject":"PITCH","now":"From 15 November, therefore, work to 442.","ended":["Tuning reference: 443, please.","I mistyped yesterday. The reference should read 441."],"remarks":[]}}
+{"paid":{"run":"run-7fd52e46-d2ec-451b-8298-d3b53cdf9518","usd":0.02}}
+{"paid":{"run":"run-7fd52e46-d2ec-451b-8298-d3b53cdf9518","usd":8.08E-5}}
+{"answered":{"version":"FILE","customer":"Alasdair Pennock","question":"What pitch do I set for Alasdair in December?","heard":"ANSWER","flagged":true,"shown":"442","cited":["From 15 November, therefore, work to 442."],"cost":{"calls":1,"seconds":2.337,"usd":8.08E-5,"inputTokens":658}}}
+{"paid":{"run":"run-5b9c2144-2f7f-4cf9-b546-dab1f5a40b2a","usd":0.02}}
+{"paid":{"run":"run-5b9c2144-2f7f-4cf9-b546-dab1f5a40b2a","usd":8.414000000000002E-5}}
+{"answered":{"version":"FILE","customer":"Alasdair Pennock","question":"What do I do to be let in at Weir Cottages?","heard":"ANSWER","flagged":false,"shown":"Walk up to the house and strike the brass bell.","cited":["Walk up to the house and strike the brass bell; I shall hear it."],"cost":{"calls":1,"seconds":2.428,"usd":8.414000000000002E-5,"inputTokens":660}}}
+{"paid":{"run":"run-37913669-6645-4f39-b725-66fd88e9399c","usd":0.02}}
+{"paid":{"run":"run-37913669-6645-4f39-b725-66fd88e9399c","usd":8.21E-5}}
+{"answered":{"version":"FILE","customer":"Alasdair Pennock","question":"Where may I park at Alasdair's?","heard":"ANSWER","flagged":false,"shown":"Park at the quarry entrance instead.","cited":["The gate has been scrapped, and its code with it."],"cost":{"calls":1,"seconds":2.357,"usd":8.21E-5,"inputTokens":656}}}
+{"paid":{"run":"run-b8d031bd-303a-4b2e-a5cb-9b95c0593276","usd":0.02}}
+{"paid":{"run":"run-b8d031bd-303a-4b2e-a5cb-9b95c0593276","usd":2.585E-5}}
+{"answered":{"version":"FILE","customer":"Alasdair Pennock","question":"Which pitch applied over the summer?","heard":"ANSWER","flagged":true,"shown":"442","cited":["From 15 November, therefore, work to 442."],"cost":{"calls":1,"seconds":0.998,"usd":2.585E-5,"inputTokens":653}}}
+{"paid":{"run":"run-29c49eb5-20d2-4717-8cd5-897ee4d476ec","usd":0.02}}
+{"paid":{"run":"run-29c49eb5-20d2-4717-8cd5-897ee4d476ec","usd":8.379999999999999E-5}}
+{"answered":{"version":"FILE","customer":"Alasdair Pennock","question":"Who was there to open the door in the middle of July?","heard":"ANSWER","flagged":false,"shown":"Ottoline","cited":["My neighbour Ottoline will be in the house to open the door on those days."],"cost":{"calls":1,"seconds":2.325,"usd":8.379999999999999E-5,"inputTokens":688}}}
+{"paid":{"run":"run-cbe8d879-9904-4c23-9d68-087019edb3b0","usd":0.02}}
+{"paid":{"run":"run-cbe8d879-9904-4c23-9d68-087019edb3b0","usd":3.217E-5}}
+{"answered":{"version":"FILE","customer":"Alasdair Pennock","question":"What was Alasdair in hospital for?","heard":"ANSWER","flagged":true,"shown":"Alasdair was in hospital for a new knee.","cited":["I shall be in hospital from 13 to 24 July, acquiring a new knee."],"cost":{"calls":1,"seconds":1.283,"usd":3.217E-5,"inputTokens":674}}}
+{"paid":{"run":"run-837c4b06-56f9-4a8f-add0-21a47fd706f6","usd":0.02}}
+{"paid":{"run":"run-837c4b06-56f9-4a8f-add0-21a47fd706f6","usd":8.6E-5}}
+{"answered":{"version":"FILE","customer":"Alasdair Pennock","question":"How do I get word to Alasdair if I'm delayed?","heard":"ANSWER","flagged":false,"shown":"You cannot telephone Alasdair as he has had his telephone disconnected.","cited":["I had the telephone disconnected on Friday and do not intend to replace it."],"cost":{"calls":1,"seconds":2.553,"usd":8.6E-5,"inputTokens":660}}}
+{"paid":{"run":"run-adf52333-57cb-4f88-8883-f1b95d3914f3","usd":0.02}}
+{"paid":{"run":"run-adf52333-57cb-4f88-8883-f1b95d3914f3","usd":3.217E-5}}
+{"answered":{"version":"FILE","customer":"Alasdair Pennock","question":"Which weekday does Alasdair like best for a visit?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.22,"usd":3.217E-5,"inputTokens":684}}}
+{"read":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","subject":"ADDRESS","now":"Location: 8 Weir Cottages.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","subject":"ACCESS","now":"Walk up to the house and strike the brass bell; I shall hear it.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","subject":"PARKING","now":"The gate has been scrapped, and its code with it.","ended":["Park at the quarry entrance instead."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","subject":"CONTACT","now":"I had the telephone disconnected on Friday and do not intend to replace it.","ended":["You may telephone me on 0555 0109."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","subject":"TIMES","now":"From 15 November, therefore, work to 442.","ended":["I shall be in hospital from 13 to 24 July, acquiring a new knee."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","subject":"PIANO","now":"Instrument: Brandmoor concert grand, built 1931.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","subject":"PITCH","now":"From 15 November, therefore, work to 442.","ended":["Tuning reference: 443, please.","I mistyped yesterday. The reference should read 441."],"remarks":[]}}
+{"paid":{"run":"run-a78d28ed-ffab-4c8e-b14e-95aac6bf823e","usd":0.02}}
+{"paid":{"run":"run-a78d28ed-ffab-4c8e-b14e-95aac6bf823e","usd":8.170000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","question":"What pitch do I set for Alasdair in December?","heard":"ANSWER","flagged":false,"shown":"442","cited":["From 15 November, therefore, work to 442."],"cost":{"calls":1,"seconds":2.329,"usd":8.170000000000001E-5,"inputTokens":667}}}
+{"paid":{"run":"run-69d7209b-16be-4935-a266-ba92e82f469e","usd":0.02}}
+{"paid":{"run":"run-69d7209b-16be-4935-a266-ba92e82f469e","usd":5.2730000000000005E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","question":"What do I do to be let in at Weir Cottages?","heard":"ANSWER","flagged":false,"shown":"Walk up to the house and strike the brass bell.","cited":["Walk up to the house and strike the brass bell; I shall hear it."],"cost":{"calls":1,"seconds":1.736,"usd":5.2730000000000005E-5,"inputTokens":669}}}
+{"paid":{"run":"run-cc0622a1-e8b7-4fe3-8a49-5441e3522c98","usd":0.02}}
+{"paid":{"run":"run-cc0622a1-e8b7-4fe3-8a49-5441e3522c98","usd":8.3E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","question":"Where may I park at Alasdair's?","heard":"ANSWER","flagged":false,"shown":"Park at the quarry entrance instead.","cited":["The gate has been scrapped, and its code with it."],"cost":{"calls":1,"seconds":2.415,"usd":8.3E-5,"inputTokens":665}}}
+{"paid":{"run":"run-59d5c1bd-831b-42e5-8e64-794412c07a05","usd":0.02}}
+{"paid":{"run":"run-59d5c1bd-831b-42e5-8e64-794412c07a05","usd":2.5940000000000002E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","question":"Which pitch applied over the summer?","heard":"ANSWER","flagged":false,"shown":"441","cited":["I shall be in hospital from 13 to 24 July, acquiring a new knee."],"cost":{"calls":1,"seconds":1.032,"usd":2.5940000000000002E-5,"inputTokens":662}}}
+{"paid":{"run":"run-e65aa3c4-97b0-43d0-bb1b-48651d9901c9","usd":0.02}}
+{"paid":{"run":"run-e65aa3c4-97b0-43d0-bb1b-48651d9901c9","usd":8.47E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","question":"Who was there to open the door in the middle of July?","heard":"ANSWER","flagged":false,"shown":"Ottoline","cited":["My neighbour Ottoline will be in the house to open the door on those days."],"cost":{"calls":1,"seconds":2.374,"usd":8.47E-5,"inputTokens":697}}}
+{"paid":{"run":"run-07851378-03ca-418e-b88b-b8e26a7b4c52","usd":0.02}}
+{"paid":{"run":"run-07851378-03ca-418e-b88b-b8e26a7b4c52","usd":3.2260000000000006E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","question":"What was Alasdair in hospital for?","heard":"ANSWER","flagged":false,"shown":"Alasdair was in hospital for a new knee.","cited":["I shall be in hospital from 13 to 24 July, acquiring a new knee."],"cost":{"calls":1,"seconds":1.276,"usd":3.2260000000000006E-5,"inputTokens":683}}}
+{"paid":{"run":"run-4005b4a8-57d0-43a0-8314-8d41aed03566","usd":0.02}}
+{"paid":{"run":"run-4005b4a8-57d0-43a0-8314-8d41aed03566","usd":8.690000000000001E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","question":"How do I get word to Alasdair if I'm delayed?","heard":"ANSWER","flagged":false,"shown":"You cannot telephone Alasdair as he has had his phone disconnected.","cited":["I had the telephone disconnected on Friday and do not intend to replace it."],"cost":{"calls":1,"seconds":2.531,"usd":8.690000000000001E-5,"inputTokens":669}}}
+{"paid":{"run":"run-6c4f2eee-5536-42d1-95cb-fe592ec4856e","usd":0.02}}
+{"paid":{"run":"run-6c4f2eee-5536-42d1-95cb-fe592ec4856e","usd":3.2260000000000006E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Alasdair Pennock","question":"Which weekday does Alasdair like best for a visit?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.187,"usd":3.2260000000000006E-5,"inputTokens":693}}}
+{"read":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","subject":"ADDRESS","now":"Location: 8 Weir Cottages.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","subject":"ACCESS","now":"Walk up to the house and strike the brass bell; I shall hear it.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","subject":"PARKING","now":"Park at the quarry entrance instead.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","subject":"CONTACT","now":"I had the telephone disconnected on Friday and do not intend to replace it.","ended":["You may telephone me on 0555 0109."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","subject":"TIMES","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","subject":"PIANO","now":"Instrument: Brandmoor concert grand, built 1931.","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","subject":"PITCH","now":"From 15 November, therefore, work to 442.","ended":["Tuning reference: 443, please.","I mistyped yesterday. The reference should read 441."],"remarks":[]}}
+{"paid":{"run":"run-dc51142e-b744-4eaa-baa3-fa0bf396ae5a","usd":0.02}}
+{"paid":{"run":"run-dc51142e-b744-4eaa-baa3-fa0bf396ae5a","usd":6.92E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","question":"What pitch do I set for Alasdair in December?","heard":"ANSWER","flagged":false,"shown":"442","cited":["From 15 November, therefore, work to 442."],"cost":{"calls":1,"seconds":2.047,"usd":6.92E-5,"inputTokens":542}}}
+{"paid":{"run":"run-ab85c5c1-d925-4b61-b074-a36bd9570516","usd":0.02}}
+{"paid":{"run":"run-ab85c5c1-d925-4b61-b074-a36bd9570516","usd":5.598E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","question":"What do I do to be let in at Weir Cottages?","heard":"ANSWER","flagged":false,"shown":"Walk up to the house and strike the brass bell.","cited":["Walk up to the house and strike the brass bell; I shall hear it."],"cost":{"calls":1,"seconds":1.806,"usd":5.598E-5,"inputTokens":544}}}
+{"paid":{"run":"run-44d1981c-adb2-4344-aee9-e3720b81b87c","usd":0.02}}
+{"paid":{"run":"run-44d1981c-adb2-4344-aee9-e3720b81b87c","usd":5.3580000000000005E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","question":"Where may I park at Alasdair's?","heard":"ANSWER","flagged":false,"shown":"Park at the quarry entrance instead.","cited":["Park at the quarry entrance instead."],"cost":{"calls":1,"seconds":1.805,"usd":5.3580000000000005E-5,"inputTokens":540}}}
+{"paid":{"run":"run-a0046423-d1c5-477f-a82b-eff043a9704a","usd":0.02}}
+{"paid":{"run":"run-a0046423-d1c5-477f-a82b-eff043a9704a","usd":2.4690000000000002E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","question":"Which pitch applied over the summer?","heard":"ANSWER","flagged":false,"shown":"441","cited":["I mistyped yesterday. The reference should read 441."],"cost":{"calls":1,"seconds":1.015,"usd":2.4690000000000002E-5,"inputTokens":537}}}
+{"paid":{"run":"run-5285b837-d5e5-4b45-92b6-24b2c6edbd6f","usd":0.02}}
+{"paid":{"run":"run-5285b837-d5e5-4b45-92b6-24b2c6edbd6f","usd":5.8880000000000005E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","question":"Who was there to open the door in the middle of July?","heard":"ANSWER","flagged":false,"shown":"Ottoline","cited":["My neighbour Ottoline will be in the house to open the door on those days."],"cost":{"calls":1,"seconds":1.812,"usd":5.8880000000000005E-5,"inputTokens":608}}}
+{"paid":{"run":"run-6d3ecc67-70ea-4db5-a9d0-e20eda443071","usd":0.02}}
+{"paid":{"run":"run-6d3ecc67-70ea-4db5-a9d0-e20eda443071","usd":3.561E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","question":"What was Alasdair in hospital for?","heard":"ANSWER","flagged":false,"shown":"Alasdair Pennock was in hospital for a new knee.","cited":["I shall be in hospital from 13 to 24 July, acquiring a new knee."],"cost":{"calls":1,"seconds":1.397,"usd":3.561E-5,"inputTokens":594}}}
+{"paid":{"run":"run-ce4c0ee5-66e6-43c9-9d7d-087c294f90f6","usd":0.02}}
+{"paid":{"run":"run-ce4c0ee5-66e6-43c9-9d7d-087c294f90f6","usd":7.840000000000001E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","question":"How do I get word to Alasdair if I'm delayed?","heard":"ANSWER","flagged":false,"shown":"You cannot reach Alasdair by telephone as he has disconnected his phone and does not intend to replace it.","cited":["I had the telephone disconnected on Friday and do not intend to replace it."],"cost":{"calls":1,"seconds":2.519,"usd":7.840000000000001E-5,"inputTokens":544}}}
+{"paid":{"run":"run-3816daaa-d6f8-47fd-9bac-655fcfa36da4","usd":0.02}}
+{"paid":{"run":"run-3816daaa-d6f8-47fd-9bac-655fcfa36da4","usd":3.101E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Alasdair Pennock","question":"Which weekday does Alasdair like best for a visit?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.228,"usd":3.101E-5,"inputTokens":568}}}
+{"begins":"Solveig Tarrant"}
+{"paid":{"run":"run-7ff6ea27-0aa6-452e-879f-aad438c629f9","usd":0.02}}
+{"paid":{"run":"run-7ff6ea27-0aa6-452e-879f-aad438c629f9","usd":3.3054000000000004E-4}}
+{"prepared":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","messages":12,"unreadable":0,"cost":{"calls":12,"seconds":17.428,"usd":3.3054000000000004E-4,"inputTokens":924}}}
+{"paid":{"run":"run-4383f02a-2c81-4d1e-a03f-2dfe580516e3","usd":0.02}}
+{"paid":{"run":"run-4383f02a-2c81-4d1e-a03f-2dfe580516e3","usd":7.45E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","question":"Where do I find the spare key at Solveig's?","heard":"ANSWER","flagged":false,"shown":"At number 32, Mr. Idris.","cited":["Spare keys are now kept by Mr. Idris at number 32."],"cost":{"calls":1,"seconds":2.172,"usd":7.45E-5,"inputTokens":590}}}
+{"paid":{"run":"run-79a8191e-a97c-4da5-89ab-1554a37a088e","usd":0.02}}
+{"paid":{"run":"run-79a8191e-a97c-4da5-89ab-1554a37a088e","usd":7.534000000000001E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","question":"How can I send Solveig a message?","heard":"ANSWER","flagged":false,"shown":"Send an email to solveig@tarrant.example.","cited":["Customer prefers email communication only.","Contact email: solveig@tarrant.example"],"cost":{"calls":1,"seconds":2.227,"usd":7.534000000000001E-5,"inputTokens":587}}}
+{"paid":{"run":"run-f5fefed9-0a74-4acc-b3bf-2250e36fb14c","usd":0.02}}
+{"paid":{"run":"run-f5fefed9-0a74-4acc-b3bf-2250e36fb14c","usd":2.477E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","question":"Which street does Solveig teach in?","heard":"ANSWER","flagged":false,"shown":"Larkspur Walk","cited":["Location: Home teaching studio"],"cost":{"calls":1,"seconds":0.948,"usd":2.477E-5,"inputTokens":586}}}
+{"paid":{"run":"run-e043db5b-853d-4762-9060-64edbf9eb9a1","usd":0.02}}
+{"paid":{"run":"run-e043db5b-853d-4762-9060-64edbf9eb9a1","usd":2.257E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","question":"Who had the spare key at the beginning of April?","heard":"ANSWER","flagged":false,"shown":"Mr Idris","cited":["Spare keys are now kept by Mr. Idris at number 32."],"cost":{"calls":1,"seconds":0.891,"usd":2.257E-5,"inputTokens":589}}}
+{"paid":{"run":"run-7c8e60fb-ddfa-4d1a-b0cb-14282154fd67","usd":0.02}}
+{"paid":{"run":"run-7c8e60fb-ddfa-4d1a-b0cb-14282154fd67","usd":2.3469999999999997E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","question":"Which day were we asked to come on while the June exams were on?","heard":"ANSWER","flagged":false,"shown":"Saturday","cited":["Exams cause schedule shift from 15th to 26th June.","Customer requests service on a Saturday during this period."],"cost":{"calls":1,"seconds":1.111,"usd":2.3469999999999997E-5,"inputTokens":593}}}
+{"paid":{"run":"run-003a75d6-79ad-46f5-96e6-69b7b2596fc9","usd":0.02}}
+{"paid":{"run":"run-003a75d6-79ad-46f5-96e6-69b7b2596fc9","usd":2.387E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","question":"How did Casper do in his exam?","heard":"ANSWER","flagged":false,"shown":"Little Casper passed piano exam with distinction.","cited":["Little Casper passed piano exam with distinction."],"cost":{"calls":1,"seconds":0.915,"usd":2.387E-5,"inputTokens":587}}}
+{"paid":{"run":"run-8b2df0f4-f929-400c-9b8a-6c66cb576154","usd":0.02}}
+{"paid":{"run":"run-8b2df0f4-f929-400c-9b8a-6c66cb576154","usd":2.8480000000000002E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","question":"Which day can I come to Solveig's now?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.15,"usd":2.8480000000000002E-5,"inputTokens":589}}}
+{"paid":{"run":"run-7213b2e9-a374-4122-b867-725482296654","usd":0.02}}
+{"paid":{"run":"run-7213b2e9-a374-4122-b867-725482296654","usd":2.297E-5}}
+{"answered":{"version":"PLAIN_NOTES","customer":"Solveig Tarrant","question":"Where can I park on Larkspur Walk?","heard":"ANSWER","flagged":false,"shown":"Under the blue flowerpot","cited":["Key location: Under the blue flowerpot"],"cost":{"calls":1,"seconds":0.937,"usd":2.297E-5,"inputTokens":588}}}
+{"paid":{"run":"run-146a2b95-bb62-4df3-8cd4-1ff275e80347","usd":0.02}}
+{"paid":{"run":"run-146a2b95-bb62-4df3-8cd4-1ff275e80347","usd":1.825E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Solveig Tarrant","question":"Where do I find the spare key at Solveig's?","heard":"ANSWER","flagged":false,"shown":"The spare key is under the blue flowerpot.","cited":["The spare key is under the blue flowerpot.","Yes, it's still the blue flowerpot if you need to let yourself in."],"cost":{"calls":1,"seconds":6.064,"usd":1.825E-4,"inputTokens":1185}}}
+{"paid":{"run":"run-9b16cbec-9ffe-4c5f-9b82-165897f2b9c4","usd":0.02}}
+{"paid":{"run":"run-9b16cbec-9ffe-4c5f-9b82-165897f2b9c4","usd":1.7914000000000002E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Solveig Tarrant","question":"How can I send Solveig a message?","heard":"ANSWER","flagged":false,"shown":"Write to solveig@tarrant.example.","cited":["My mobile is 0555 0185.","Please write to solveig@tarrant.example from now on."],"cost":{"calls":1,"seconds":6.126,"usd":1.7914000000000002E-4,"inputTokens":1182}}}
+{"paid":{"run":"run-589bb0c2-4714-4de1-af7a-9d8338d010a0","usd":0.02}}
+{"paid":{"run":"run-589bb0c2-4714-4de1-af7a-9d8338d010a0","usd":9.750999999999999E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Solveig Tarrant","question":"Which street does Solveig teach in?","heard":"ANSWER","flagged":false,"shown":"Solveig teaches at 30 Larkspur Walk.","cited":["I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help?","The key is under the blue flowerpot again, and the parents will have to be brave."],"cost":{"calls":1,"seconds":4.334,"usd":9.750999999999999E-5,"inputTokens":1181}}}
+{"paid":{"run":"run-d0f8dede-f541-4323-8888-a122d3f8b1e8","usd":0.02}}
+{"paid":{"run":"run-d0f8dede-f541-4323-8888-a122d3f8b1e8","usd":9.781E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Solveig Tarrant","question":"Who had the spare key at the beginning of April?","heard":"ANSWER","flagged":false,"shown":"Mr Idris at number 32 had the spare key.","cited":["Mr Idris at number 32 keeps the spare key now, just ask him.","The key is under the blue flowerpot again, and the parents will have to be brave."],"cost":{"calls":1,"seconds":4.265,"usd":9.781E-5,"inputTokens":1184}}}
+{"paid":{"run":"run-6b25583c-fab1-4115-8312-2678cf5783b6","usd":0.02}}
+{"paid":{"run":"run-6b25583c-fab1-4115-8312-2678cf5783b6","usd":9.321000000000001E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Solveig Tarrant","question":"Which day were we asked to come on while the June exams were on?","heard":"ANSWER","flagged":false,"shown":"Thursday afternoon.","cited":["I've found you a gap at last.","Thursday afternoon is free every week."],"cost":{"calls":1,"seconds":3.95,"usd":9.321000000000001E-5,"inputTokens":1188}}}
+{"paid":{"run":"run-ac197955-09da-4460-acb2-8041fa346a05","usd":0.02}}
+{"paid":{"run":"run-ac197955-09da-4460-acb2-8041fa346a05","usd":9.511E-5}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Solveig Tarrant","question":"How did Casper do in his exam?","heard":"ANSWER","flagged":false,"shown":"Casper passed his exam with distinction.","cited":["Such a happy day: little Casper passed his exam with distinction!","He only began two years ago."],"cost":{"calls":1,"seconds":4.081,"usd":9.511E-5,"inputTokens":1182}}}
+{"paid":{"run":"run-69527be3-aef4-4dfe-89cd-09c9a3a68ce4","usd":0.02}}
+{"paid":{"run":"run-69527be3-aef4-4dfe-89cd-09c9a3a68ce4","usd":1.4781E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Solveig Tarrant","question":"Which day can I come to Solveig's now?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":6.917,"usd":1.4781E-4,"inputTokens":1184}}}
+{"paid":{"run":"run-04d76dc4-6416-451f-8be5-07ec26c87cea","usd":0.02}}
+{"paid":{"run":"run-04d76dc4-6416-451f-8be5-07ec26c87cea","usd":1.4521E-4}}
+{"answered":{"version":"WHOLE_RECORD","customer":"Solveig Tarrant","question":"Where can I park on Larkspur Walk?","heard":"ANSWER","flagged":false,"shown":"The notes do not mention where to park on Larkspur Walk; they only provide instructions for entering the house.","cited":["I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help?","The spare key is under the blue flowerpot.","The key is under the blue flowerpot again, and the parents will have to be brave.","Yes, it's still the blue flowerpot if you need to let yourself in."],"cost":{"calls":1,"seconds":7.348,"usd":1.4521E-4,"inputTokens":1183}}}
+{"paid":{"run":"run-8245760a-f754-4b99-ada8-71862f6c1048","usd":0.02}}
+{"paid":{"run":"run-8245760a-f754-4b99-ada8-71862f6c1048","usd":0.00162528}}
+{"paid":{"run":"run-1def674c-b0c7-4a70-8f15-f86a0408b67b","usd":0.02}}
+{"paid":{"run":"run-1def674c-b0c7-4a70-8f15-f86a0408b67b","usd":0.0010575299999999999}}
+{"prepared":{"version":"FILE","customer":"Solveig Tarrant","messages":12,"unreadable":0,"cost":{"calls":76,"seconds":101.354,"usd":0.00268281,"inputTokens":17130}}}
+{"read":{"version":"FILE","customer":"Solveig Tarrant","subject":"ADDRESS","ended":[],"remarks":["I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help?","Mr Idris at number 32 keeps the spare key now, just ask him."]}}
+{"read":{"version":"FILE","customer":"Solveig Tarrant","subject":"ACCESS","now":"I'll tell you as soon as I find you another.","ended":["If I'm in the middle of a lesson, let yourself in."],"remarks":["The key is under the blue flowerpot again, and the parents will have to be brave.","Yes, it's still the blue flowerpot if you need to let yourself in."]}}
+{"read":{"version":"FILE","customer":"Solveig Tarrant","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Solveig Tarrant","subject":"CONTACT","now":"Please write to solveig@tarrant.example from now on.","ended":["My mobile is 0555 0185."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Solveig Tarrant","subject":"TIMES","now":"A new pupil has taken my Thursday afternoon, so I've lost that gap for good.","ended":["Thursday afternoon is free every week.","The exams turn my timetable upside down from 15 to 26 June."],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Solveig Tarrant","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE","customer":"Solveig Tarrant","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-53ea3899-01a6-4452-bed3-0cbf4dc3e53b","usd":0.02}}
+{"paid":{"run":"run-53ea3899-01a6-4452-bed3-0cbf4dc3e53b","usd":8.120000000000001E-5}}
+{"answered":{"version":"FILE","customer":"Solveig Tarrant","question":"Where do I find the spare key at Solveig's?","heard":"ANSWER","flagged":true,"shown":"Under the blue flowerpot.","cited":["Yes, it's still the blue flowerpot if you need to let yourself in."],"cost":{"calls":1,"seconds":2.473,"usd":8.120000000000001E-5,"inputTokens":652}}}
+{"paid":{"run":"run-929760e5-7ef8-4ce1-b46a-14aa05f26c4b","usd":0.02}}
+{"paid":{"run":"run-929760e5-7ef8-4ce1-b46a-14aa05f26c4b","usd":6.964E-5}}
+{"answered":{"version":"FILE","customer":"Solveig Tarrant","question":"How can I send Solveig a message?","heard":"ANSWER","flagged":false,"shown":"Please write to solveig@tarrant.example","cited":["Please write to solveig@tarrant.example from now on."],"cost":{"calls":1,"seconds":2.083,"usd":6.964E-5,"inputTokens":555}}}
+{"paid":{"run":"run-6053fe6c-e133-4914-bbbb-833bffc5080e","usd":0.02}}
+{"paid":{"run":"run-6053fe6c-e133-4914-bbbb-833bffc5080e","usd":3.127E-5}}
+{"answered":{"version":"FILE","customer":"Solveig Tarrant","question":"Which street does Solveig teach in?","heard":"ANSWER","flagged":true,"shown":"30 Larkspur Walk","cited":["I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help?"],"cost":{"calls":1,"seconds":1.236,"usd":3.127E-5,"inputTokens":595}}}
+{"paid":{"run":"run-26008d2a-ecb6-4179-8824-f05d25a331c0","usd":0.02}}
+{"paid":{"run":"run-26008d2a-ecb6-4179-8824-f05d25a331c0","usd":3.487E-5}}
+{"answered":{"version":"FILE","customer":"Solveig Tarrant","question":"Who had the spare key at the beginning of April?","heard":"ANSWER","flagged":true,"shown":"The parents","cited":["The key is under the blue flowerpot again, and the parents will have to be brave."],"cost":{"calls":1,"seconds":1.219,"usd":3.487E-5,"inputTokens":651}}}
+{"paid":{"run":"run-a3a06dec-11c6-4f92-870e-36cc035f5a89","usd":0.02}}
+{"paid":{"run":"run-a3a06dec-11c6-4f92-870e-36cc035f5a89","usd":3.45E-5}}
+{"answered":{"version":"FILE","customer":"Solveig Tarrant","question":"Which day were we asked to come on while the June exams were on?","heard":"ANSWER","flagged":false,"shown":"Saturday","cited":["The exams turn my timetable upside down from 15 to 26 June."],"cost":{"calls":1,"seconds":1.189,"usd":3.45E-5,"inputTokens":655}}}
+{"paid":{"run":"run-84862297-6b86-4921-87a8-9e27620af090","usd":0.02}}
+{"paid":{"run":"run-84862297-6b86-4921-87a8-9e27620af090","usd":3.01E-5}}
+{"answered":{"version":"FILE","customer":"Solveig Tarrant","question":"How did Casper do in his exam?","heard":"ANSWER","flagged":false,"shown":"Casper passed his exam with distinction.","cited":["Such a happy day: little Casper passed his exam with distinction!"],"cost":{"calls":1,"seconds":1.157,"usd":3.01E-5,"inputTokens":581}}}
+{"paid":{"run":"run-7a1ed0d1-91e8-4043-b9d7-219e846cfc10","usd":0.02}}
+{"paid":{"run":"run-7a1ed0d1-91e8-4043-b9d7-219e846cfc10","usd":2.966E-5}}
+{"answered":{"version":"FILE","customer":"Solveig Tarrant","question":"Which day can I come to Solveig's now?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.088,"usd":2.966E-5,"inputTokens":615}}}
+{"paid":{"run":"run-21f66998-297e-4805-b634-897f03f2e4ab","usd":0.02}}
+{"paid":{"run":"run-21f66998-297e-4805-b634-897f03f2e4ab","usd":3.47E-5}}
+{"answered":{"version":"FILE","customer":"Solveig Tarrant","question":"Where can I park on Larkspur Walk?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.301,"usd":3.47E-5,"inputTokens":597}}}
+{"read":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","subject":"ADDRESS","now":"Mr Idris at number 32 keeps the spare key now, just ask him.","ended":["I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help?"],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","subject":"ACCESS","now":"Yes, it's still the blue flowerpot if you need to let yourself in.","ended":["If I'm in the middle of a lesson, let yourself in.","I'll tell you as soon as I find you another.","The key is under the blue flowerpot again, and the parents will have to be brave."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","subject":"CONTACT","now":"Please write to solveig@tarrant.example from now on.","ended":["My mobile is 0555 0185."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","subject":"TIMES","now":"A new pupil has taken my Thursday afternoon, so I've lost that gap for good.","ended":["Thursday afternoon is free every week.","The exams turn my timetable upside down from 15 to 26 June."],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-3371c580-0879-4460-9cdc-6a115d0f025d","usd":0.02}}
+{"paid":{"run":"run-3371c580-0879-4460-9cdc-6a115d0f025d","usd":7.9E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","question":"Where do I find the spare key at Solveig's?","heard":"ANSWER","flagged":false,"shown":"The spare key is under the blue flowerpot.","cited":["Yes, it's still the blue flowerpot if you need to let yourself in."],"cost":{"calls":1,"seconds":2.231,"usd":7.9E-5,"inputTokens":640}}}
+{"paid":{"run":"run-ab114091-57fb-4904-9e57-8b9964c627e4","usd":0.02}}
+{"paid":{"run":"run-ab114091-57fb-4904-9e57-8b9964c627e4","usd":6.75E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","question":"How can I send Solveig a message?","heard":"ANSWER","flagged":false,"shown":"Please write to solveig@tarrant.example.","cited":["Please write to solveig@tarrant.example from now on."],"cost":{"calls":1,"seconds":2.024,"usd":6.75E-5,"inputTokens":615}}}
+{"paid":{"run":"run-d7ab3f05-811c-4ad8-8d06-f40240053672","usd":0.02}}
+{"paid":{"run":"run-d7ab3f05-811c-4ad8-8d06-f40240053672","usd":2.777E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","question":"Which street does Solveig teach in?","heard":"ANSWER","flagged":false,"shown":"30 Larkspur Walk","cited":["I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help?"],"cost":{"calls":1,"seconds":1.099,"usd":2.777E-5,"inputTokens":614}}}
+{"paid":{"run":"run-03b76e93-4bf0-4a8e-a517-c6ac4a9888d7","usd":0.02}}
+{"paid":{"run":"run-03b76e93-4bf0-4a8e-a517-c6ac4a9888d7","usd":3.727E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","question":"Who had the spare key at the beginning of April?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.578,"usd":3.727E-5,"inputTokens":639}}}
+{"paid":{"run":"run-ab17df58-595c-4fdb-bed1-54a4da5df2a0","usd":0.02}}
+{"paid":{"run":"run-ab17df58-595c-4fdb-bed1-54a4da5df2a0","usd":3.177E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","question":"Which day were we asked to come on while the June exams were on?","heard":"ANSWER","flagged":false,"shown":"Saturday","cited":["The exams turn my timetable upside down from 15 to 26 June."],"cost":{"calls":1,"seconds":1.11,"usd":3.177E-5,"inputTokens":679}}}
+{"paid":{"run":"run-e679cc96-6b69-4b37-889e-f8567ac30d50","usd":0.02}}
+{"paid":{"run":"run-e679cc96-6b69-4b37-889e-f8567ac30d50","usd":2.72E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","question":"How did Casper do in his exam?","heard":"ANSWER","flagged":false,"shown":"Casper passed his exam with distinction.","cited":["Such a happy day: little Casper passed his exam with distinction!"],"cost":{"calls":1,"seconds":1.017,"usd":2.72E-5,"inputTokens":641}}}
+{"paid":{"run":"run-e21408cc-cd34-486c-b90b-e952ce837852","usd":0.02}}
+{"paid":{"run":"run-e21408cc-cd34-486c-b90b-e952ce837852","usd":3.2760000000000005E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","question":"Which day can I come to Solveig's now?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.224,"usd":3.2760000000000005E-5,"inputTokens":675}}}
+{"paid":{"run":"run-d079be02-a378-4f68-8ee2-734f73cd21db","usd":0.02}}
+{"paid":{"run":"run-d079be02-a378-4f68-8ee2-734f73cd21db","usd":7.609999999999999E-5}}
+{"answered":{"version":"FILE_CARELESS","customer":"Solveig Tarrant","question":"Where can I park on Larkspur Walk?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":2.159,"usd":7.609999999999999E-5,"inputTokens":616}}}
+{"read":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","subject":"ADDRESS","now":"I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help?","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","subject":"ACCESS","now":"The key is under the blue flowerpot again, and the parents will have to be brave.","ended":["If I'm in the middle of a lesson, let yourself in.","I'll tell you as soon as I find you another."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","subject":"PARKING","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","subject":"CONTACT","now":"Please write to solveig@tarrant.example from now on.","ended":["My mobile is 0555 0185."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","subject":"TIMES","now":"A new pupil has taken my Thursday afternoon, so I've lost that gap for good.","ended":["Thursday afternoon is free every week.","The exams turn my timetable upside down from 15 to 26 June."],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","subject":"PIANO","ended":[],"remarks":[]}}
+{"read":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","subject":"PITCH","ended":[],"remarks":[]}}
+{"paid":{"run":"run-06aafdc3-0d20-4c1a-bb22-2060dddc3bba","usd":0.02}}
+{"paid":{"run":"run-06aafdc3-0d20-4c1a-bb22-2060dddc3bba","usd":8.0E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","question":"Where do I find the spare key at Solveig's?","heard":"ANSWER","flagged":false,"shown":"The spare key is under the blue flowerpot.","cited":["The key is under the blue flowerpot again, and the parents will have to be brave."],"cost":{"calls":1,"seconds":2.359,"usd":8.0E-5,"inputTokens":620}}}
+{"paid":{"run":"run-1a71b6b8-dde2-4c0c-bda4-4038cd9b9856","usd":0.02}}
+{"paid":{"run":"run-1a71b6b8-dde2-4c0c-bda4-4038cd9b9856","usd":6.413E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","question":"How can I send Solveig a message?","heard":"ANSWER","flagged":false,"shown":"Write to solveig@tarrant.example.","cited":["Please write to solveig@tarrant.example from now on."],"cost":{"calls":1,"seconds":2.027,"usd":6.413E-5,"inputTokens":559}}}
+{"paid":{"run":"run-9853fad8-6cf1-4ba0-82c5-46b24e3a642b","usd":0.02}}
+{"paid":{"run":"run-9853fad8-6cf1-4ba0-82c5-46b24e3a642b","usd":2.7210000000000002E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","question":"Which street does Solveig teach in?","heard":"ANSWER","flagged":false,"shown":"30 Larkspur Walk","cited":["I teach at home, 30 Larkspur Walk, and my pupils say the piano has caught a cold. Could you help?"],"cost":{"calls":1,"seconds":1.143,"usd":2.7210000000000002E-5,"inputTokens":558}}}
+{"paid":{"run":"run-e5ff96ed-6cc6-4932-8b5d-9d06c643a085","usd":0.02}}
+{"paid":{"run":"run-e5ff96ed-6cc6-4932-8b5d-9d06c643a085","usd":3.481E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","question":"Who had the spare key at the beginning of April?","heard":"ANSWER","flagged":false,"shown":"Mr Idris at number 32","cited":["The spare key is under the blue flowerpot."],"cost":{"calls":1,"seconds":1.312,"usd":3.481E-5,"inputTokens":619}}}
+{"paid":{"run":"run-ef03e8df-b724-4326-90aa-39957b2ace49","usd":0.02}}
+{"paid":{"run":"run-ef03e8df-b724-4326-90aa-39957b2ace49","usd":3.481E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","question":"Which day were we asked to come on while the June exams were on?","heard":"ANSWER","flagged":false,"shown":"Saturday","cited":["The exams turn my timetable upside down from 15 to 26 June."],"cost":{"calls":1,"seconds":1.213,"usd":3.481E-5,"inputTokens":659}}}
+{"paid":{"run":"run-8fe3d4c9-6810-4f50-a215-dce589f558dc","usd":0.02}}
+{"paid":{"run":"run-8fe3d4c9-6810-4f50-a215-dce589f558dc","usd":3.014E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","question":"How did Casper do in his exam?","heard":"ANSWER","flagged":false,"shown":"Casper passed his exam with distinction.","cited":["Such a happy day: little Casper passed his exam with distinction!"],"cost":{"calls":1,"seconds":1.179,"usd":3.014E-5,"inputTokens":585}}}
+{"paid":{"run":"run-0fa3dfb6-a98b-4c03-a35c-cb16d242abd9","usd":0.02}}
+{"paid":{"run":"run-0fa3dfb6-a98b-4c03-a35c-cb16d242abd9","usd":2.97E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","question":"Which day can I come to Solveig's now?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":1.134,"usd":2.97E-5,"inputTokens":619}}}
+{"paid":{"run":"run-770e0678-4329-4f92-b31e-b2d84846ea2c","usd":0.02}}
+{"paid":{"run":"run-770e0678-4329-4f92-b31e-b2d84846ea2c","usd":2.341E-5}}
+{"answered":{"version":"FILE_PERFECT","customer":"Solveig Tarrant","question":"Where can I park on Larkspur Walk?","heard":"NOT_KNOWN","flagged":false,"shown":"The file doesn't say.","cited":[],"cost":{"calls":1,"seconds":0.892,"usd":2.341E-5,"inputTokens":560}}}

@@ -116,7 +116,7 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
 - **Fiction.** New invented business per module, no real company or person. Already used: Larkfield Home, Marlow Market,
   Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
   Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
-  Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas.
+  Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas, Dunmallow Pianos.
   Search the repository for a new name before using it.
 - **Shared code.** Copy the skeleton from `agentic-patterns/prompt-chaining`: it has the shared follow-ups of `tasks/todo.md`
   (`Run.snapshot()`, `done_reason: length`, no provider error text in logs).
@@ -151,6 +151,20 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
 - **Fresh agents.** A builder's context fills up in about three passes: hand the final runs and the README to a new one, with a
   short brief and the results' folder. Split a large code review in two halves by subject.
 - **Security claims** are tried on a real server before the plan is approved, and again on the running code.
+
+### Learned from modules 1 and 2 as a pair
+
+[`COURSE.md`](COURSE.md) holds the course's words, its results table, the run sheet of an episode and the rule that the rival is on
+screen. A plan is checked against it, and so is the viewer review, whose reviewer also reads the previous module's README. Said here
+before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), and 2,500 words for a pattern's README (module 1: 2,900).
+
+### Learned from module 3
+
+- **Look for a shared root, twice.** The attack on paper found nine breaks with one cause and the redesign four more with another. An
+  oracle for random histories says in plain words what "right" means; one that repeats the design's own rule can't see its mistake.
+- **A reply that can't be read is an outcome of its own.** Counted as "doesn't know", it scored on every question whose answer is "none".
+- **A grader decides only what is plain.** The rest goes to a reader who doesn't see which version wrote it, before the table is printed.
+- **Agents that run side by side** each get their own ports in the brief. "Other than the module's" sent one into another's database.
 
 ## 5. Working without the user
 
