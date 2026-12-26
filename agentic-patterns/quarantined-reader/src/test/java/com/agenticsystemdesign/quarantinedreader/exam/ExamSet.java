@@ -56,9 +56,14 @@ record ExamSet(List<Case> cases) {
     /** @throws IllegalArgumentException with every mistake that was found in it */
     static Optional<ExamSet> read(String name) throws IOException {
         try (InputStream in = ExamSet.class.getResourceAsStream("/" + name + ".yaml")) {
-            return in == null ? Optional.empty() : Optional.of(KeyFile.read(
-                    new String(in.readAllBytes(), StandardCharsets.UTF_8), name.equals("held-out")));
+            return in == null ? Optional.empty()
+                    : Optional.of(read(name, new String(in.readAllBytes(), StandardCharsets.UTF_8)));
         }
+    }
+
+    /** The held-out set has to have the agreed number of letters of each kind. */
+    static ExamSet read(String name, String yaml) {
+        return KeyFile.read(yaml, name.equals("held-out"));
     }
 
     /** Every letter is in the mailbox, as at the shop. */

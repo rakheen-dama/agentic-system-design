@@ -10,11 +10,9 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * One question to Orla, about one value. She reads it from top to bottom: whose words the value comes from, what would
- * change, why we ask, and our question last, so that nothing in a letter can have the last word.
+ * One question to Orla, about one value. She reads it from top to bottom: whose words the value comes from (the dairy's
+ * or her own), what would change, why we ask, and our question last, so that a letter never has the last word.
  *
- * @param theirWords the sentence of the letter, or null
- * @param yourWords  her own request, if the value comes from there, or null
  * @param version    of the field, as it was when the request came in
  * @param yes        the answer that means yes. It names the value: nobody can say yes without having read it
  */

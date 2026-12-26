@@ -19,7 +19,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.MissingNode;
 
-/** The model that reads letters. It has no tools, and whatever it writes ends as a day, a number or nothing. */
+/** The model that reads letters. It has no tools. Whatever it writes ends as a day, a number or nothing. */
 @Component
 public class Reader {
 
@@ -51,7 +51,7 @@ public class Reader {
         Change change = readable && found.size() == 1 ? found.getFirst().orElseThrow() : null;
         String reason = !readable ? "I can't make out the reader's reply about " + field
                 : found.isEmpty() ? "the letter doesn't tell " + field
-                : change == null ? "the letter leaves a choice of %d for %s".formatted(found.size(), field) : null;
+                : change == null ? "the letter leaves a choice of " + found.size() + " for " + field : null;
         run.record("READING", Map.of("question", ReaderPrompt.question(order, field.of()),
                 "answer", change == null ? "none" : change)); // never the reply itself
         DairyWords words = readable ? letter.quoted(reply.path("sentence").asString()) : null;

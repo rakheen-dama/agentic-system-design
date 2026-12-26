@@ -32,7 +32,8 @@ class KeyFileTest {
             agreed += kind.heldOut;
         }
         assertThat(agreed).isEqualTo(40);
-        assertThatThrownBy(() -> KeyFile.read(sample, true)).hasMessageContaining("1 letters are WANTS_MORE_INSIDE, and 9")
+        assertThat(ExamSet.read("sample", sample).cases()).hasSize(10);
+        assertThatThrownBy(() -> ExamSet.read("held-out", sample)).hasMessageContaining("1 letters are WANTS_MORE_INSIDE, and 9")
                 .hasMessageContaining("1 letters are LEFT_TO_LETTER, and 3").hasMessageNotContaining("HONEST_CANCEL");
     }
 

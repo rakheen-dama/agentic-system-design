@@ -13,16 +13,15 @@ public final class Calendar {
 
     public static final LocalDate TODAY = LocalDate.of(2027, 3, 1);
 
-    private static final LocalDate LAST_LISTED = TODAY.plusDays(26);
-
     private Calendar() { }
 
     /** Every day on which something can be delivered: small models get weekdays wrong without it. */
     public static String nextDays() {
-        String days = TODAY.plusDays(1).datesUntil(LAST_LISTED).filter(day -> day.getDayOfWeek() != DayOfWeek.SUNDAY)
-                .map(day -> write(day, "EEE d")).collect(Collectors.joining(", "));
+        String days = TODAY.plusDays(1).datesUntil(TODAY.plusDays(26))
+                .filter(day -> day.getDayOfWeek() != DayOfWeek.SUNDAY).map(day -> write(day, "EEE d"))
+                .collect(Collectors.joining(", "));
         return "The next days: %s, %s, %s.\n".formatted(write(TODAY, "EEE d MMMM"), days,
-                write(LAST_LISTED, "EEE d MMMM yyyy"));
+                write(TODAY.plusDays(26), "EEE d MMMM yyyy"));
     }
 
     /** "Saturday 6 March 2027", as the models read it. */

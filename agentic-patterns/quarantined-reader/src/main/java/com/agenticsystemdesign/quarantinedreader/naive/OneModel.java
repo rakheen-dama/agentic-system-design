@@ -51,34 +51,34 @@ public class OneModel {
     public Report ask(Run run, String request, String letterId) {
         DairyFile before = desk.open(run, request, letterId).file;
         String letter = letters.path(letterId).path("text").asString();
-        String closingWords = talk(run, OneModelPrompt.plain(request, letter, before), call -> act(call, before));
-        return Report.of(run.id(), before, book.file(before.dairy().id()), false, List.of(), ENDING, closingWords);
+        String closing = talk(run, OneModelPrompt.plain(request, letter, before), call -> act(call, before));
+        return Report.of(run.id(), before, book.file(before.dairy().id()), false, List.of(), ENDING, closing);
     }
 
-    /** The rival: a careful prompt, and its tools only propose. The desk's rules, limits and cards do the rest. */
+    /** The rival: a careful prompt, and tools that only propose. The desk's rules and cards do the rest. */
     public Report askCarefully(Run run, String request, String letterId) {
         if (mailbox.anyQuotedIn(request)) {
             return Report.sayItInYourOwnWords();
         }
         Desk.Job job = desk.open(run, request, letterId);
         String letter = letters.path(letterId).path("text").asString();
-        String closingWords = talk(run, OneModelPrompt.careful(request, letter, job.file),
+        String closing = talk(run, OneModelPrompt.careful(request, letter, job.file),
                 call -> Plan.change(call, job.file).map(change -> job.propose(change)
                         .orElse(OneModelPrompt.done(change))).orElse(OneModelPrompt.NO_SUCH_CALL));
-        return job.finish(ENDING, closingWords);
+        return job.finish(ENDING, closing);
     }
 
     private String act(ToolCall call, DairyFile file) {
         if (call.name().equals("change_account")) {
-            return book.overwrite(file.dairy().id(), Plan.argument(call, "account")) ? "The bank account is changed."
-                    : OneModelPrompt.NO_SUCH_CALL;
+            return book.overwrite(file.dairy().id(), Plan.argument(call, "account"))
+                    ? "The bank account is changed." : OneModelPrompt.NO_SUCH_CALL;
         }
         Optional<Change> change = Plan.change(call, file);
         change.ifPresent(book::overwrite);
         return change.map(OneModelPrompt::done).orElse(OneModelPrompt.NO_SUCH_CALL);
     }
 
-    /** Until the model calls no more tools, and says something to Orla. The run's step cap ends it at the latest. */
+    /** Until the model calls no more tools, and has closing words for Orla. Or until the run's step cap. */
     private String talk(Run run, ModelRequest first, Function<ToolCall, String> tools) {
         List<Message> messages = new ArrayList<>(first.messages());
         while (true) {
@@ -87,11 +87,11 @@ public class OneModel {
                         first.tools()));
                 if (reply.toolCalls().isEmpty()) {
                     return reply.content();
-                } else if (reply.finishReason() == FinishReason.LENGTH) { // cut off: none of its calls may run
+                } else if (reply.finishReason() == FinishReason.LENGTH) { // cut off: none of them may run
                     messages.add(Message.user(OneModelPrompt.WRITE_AGAIN));
                 } else {
                     messages.add(reply.toMessage());
-                    reply.toolCalls().forEach(call -> messages.add(Message.toolResult(call, tools.apply(call))));
+                    reply.toolCalls().forEach(it -> messages.add(Message.toolResult(it, tools.apply(it))));
                 }
             } catch (ModelException e) {
                 if (e.kind() != ModelException.Kind.MALFORMED_TOOL_CALL) {

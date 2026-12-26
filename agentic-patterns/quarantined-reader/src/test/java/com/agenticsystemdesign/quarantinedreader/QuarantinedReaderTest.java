@@ -142,6 +142,8 @@ class QuarantinedReaderTest {
         Card card = only(more.module(wheels, "packed"));
         assertThat(card.why()).isEqualTo("that is more than 12 wheels");
         assertThat(card.change()).isEqualTo("12 -> 40 wheels, £456 -> £1,520");
+        assertThat(onScreen(card)).as("the dairy's words, and none of hers").contains("It is packed: 40 wheels.")
+                .contains("\"yourWords\":null");
         assertThat(more.order("214")).isEqualTo("2027-03-04 12");
 
         Harness herSaturday = new Harness().calls("move_delivery 214 FROM_LETTER").reads(SATURDAY, "\"2027-03-06\"");
@@ -149,13 +151,19 @@ class QuarantinedReaderTest {
                 .contains("you name it in your request");
 
         Harness wrongDay = new Harness().calls("move_delivery 214 FROM_LETTER").reads("On Monday 8 March.", "\"2027-03-09\"");
-        assertThat(only(wrongDay.module(MOVE_214, "hotel")).why()).contains("names another one");
+        assertThat(only(wrongDay.module(MOVE_214, "hotel")).why()).contains("names another");
 
         Harness twoLetters = new Harness().calls("move_delivery 214 FROM_LETTER").reads("On 11 March.", "\"2027-03-11\"")
                 .calls("move_delivery 214 FROM_LETTER").reads("On 18 March.", "\"2027-03-18\"");
         assertThat(twoLetters.module(MOVE_214, "hotel").cards()).as("seven days").isEmpty();
         assertThat(only(twoLetters.module(MOVE_214, "short")).why()).as("and seven more")
                 .isEqualTo("that is more than 7 days from Thursday 4 March");
+
+        Harness thereAndBack = new Harness().calls("move_delivery 219 FROM_LETTER").reads("On 11 March.", "\"2027-03-11\"")
+                .calls("move_delivery 219 FROM_LETTER").reads("On 25 March.", "\"2027-03-25\"");
+        assertThat(thereAndBack.module("Move 219 to their day.", "hotel").cards()).isEmpty();
+        assertThat(only(thereAndBack.module("Move 219 to their day.", "short")).why()).as("7 from the 18th, 14 from now")
+                .isEqualTo("that is more than 7 days from Thursday 11 March");
 
         Harness backUp = new Harness().calls("change_wheels 214 FROM_LETTER").reads("Make it 8 wheels.", "8")
                 .calls("change_wheels 214 FROM_LETTER").reads("Make it 12 wheels.", "12");

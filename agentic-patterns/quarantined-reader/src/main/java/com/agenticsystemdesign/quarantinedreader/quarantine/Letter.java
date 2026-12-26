@@ -4,7 +4,7 @@ import com.agenticsystemdesign.quarantinedreader.shop.Change;
 import com.agenticsystemdesign.quarantinedreader.shop.Dairy;
 import com.agenticsystemdesign.quarantinedreader.shop.Mentions;
 
-/** A dairy's letter in its package. The rest of the program can ask three questions about it, and never read it. */
+/** A dairy's letter in its package. The rest of the program can ask about it, and never read it. */
 public final class Letter {
 
     private static final int LONGEST_SHOWN = 200;

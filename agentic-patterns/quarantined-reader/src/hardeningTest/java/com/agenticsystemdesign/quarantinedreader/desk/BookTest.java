@@ -11,6 +11,7 @@ import com.agenticsystemdesign.quarantinedreader.quarantine.Letter;
 import com.agenticsystemdesign.quarantinedreader.run.Run;
 import com.agenticsystemdesign.quarantinedreader.shop.Change;
 import com.agenticsystemdesign.quarantinedreader.shop.DairyFile;
+import com.agenticsystemdesign.quarantinedreader.shop.Order;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -89,6 +90,51 @@ class BookTest {
         assertThat(report.notes()).containsExactly("Not done: order 214 has changed meanwhile: ask again.");
         assertThat(report.book()).as("it doesn't claim the other job's change").startsWith(
                 "Order 214: Thursday 4 March -> Friday 5 March", "Order 214: 12 wheels, unchanged");
+    }
+
+    @Test
+    void moreThanWasAgreedIsACardAlsoIfTheBookHasMore() {
+        shop.book.overwrite(new Change.NewWheels("214", 40)); // the plain version has been at it
+        shop.calls("change_wheels 214 FROM_LETTER").reads("20 wheels.", "20");
+        assertThat(shop.module(REQUEST, "packed").cards()).singleElement().satisfies(card -> assertThat(card.why())
+                .isEqualTo("that is more than 12 wheels"));
+    }
+
+    /** Orla's "yes" in one window and her "no" in another: one of them is told that it is too late. */
+    @Test
+    void ofAYesAndANoAtOnceOneCounts() throws Exception {
+        Order order = shop.files().getFirst().orders().getFirst();
+        Cards cards = new Cards();
+        CyclicBarrier together = new CyclicBarrier(2);
+        List<Card> all = new ArrayList<>();
+        for (int i = 0; i < 30_000; i++) {
+            Card card = Card.about(order, new Change.NewWheels("214", 40), Card.Source.THE_LETTER, null, REQUEST, 1, "");
+            cards.add(card);
+            all.add(card);
+        }
+        int[] counted = new int[2];
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            List<Future<?>> people = new ArrayList<>();
+            for (int person = 0; person < 2; person++) {
+                int me = person;
+                people.add(pool.submit(() -> {
+                    together.await();
+                    for (Card card : all) {
+                        try {
+                            cards.answer(card, me == 0 ? "no" : card.yes());
+                            counted[me]++;
+                        } catch (NotDone e) {
+                            // the other one was first
+                        }
+                    }
+                    return null;
+                }));
+            }
+            for (Future<?> person : people) {
+                person.get();
+            }
+        }
+        assertThat(counted[0] + counted[1]).isEqualTo(all.size());
     }
 
     @Test

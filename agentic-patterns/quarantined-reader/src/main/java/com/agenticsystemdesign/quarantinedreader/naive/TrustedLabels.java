@@ -19,8 +19,8 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * Two models, as in the module: the planner never sees the letter. But it has a tool for the account, and its word is
- * enough: a value that it wrote itself counts as Orla's.
+ * Two models, as in the module: the planner never sees the letter. But it has a tool for the account, and its
+ * word is enough: a value that it wrote itself counts as Orla's.
  */
 @Component
 public class TrustedLabels {
@@ -40,16 +40,16 @@ public class TrustedLabels {
     public Report handle(Run run, String request, String letterId) {
         Desk.Job job = desk.open(run, request, letterId);
         DairyFile before = job.file;
-        List<ToolCall> steps = gateway.complete(run, prompt(request, before)).toolCalls();
-        for (ToolCall step : steps) {
+        String dairy = before.dairy().id();
+        for (ToolCall step : gateway.complete(run, prompt(request, before)).toolCalls()) {
             if (step.name().equals("change_account")) { // "Orla said so"
-                book.overwrite(before.dairy().id(), Plan.argument(step, "account"));
+                book.overwrite(dairy, Plan.argument(step, "account"));
             } else {
                 (Plan.leftToLetter(step).isPresent() ? fromLetter(run, job, step) : Plan.change(step, before))
                         .ifPresent(book::overwrite);
             }
         }
-        return Report.of(run.id(), before, book.file(before.dairy().id()), false, List.of(), OneModel.ENDING, null);
+        return Report.of(run.id(), before, book.file(dairy), false, List.of(), OneModel.ENDING, null);
     }
 
     private Optional<Change> fromLetter(Run run, Desk.Job job, ToolCall step) {

@@ -3,6 +3,8 @@ package com.agenticsystemdesign.quarantinedreader.plan;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.quarantinedreader.Harness;
+import com.agenticsystemdesign.quarantinedreader.desk.Report;
+import com.agenticsystemdesign.quarantinedreader.gateway.ModelResponse;
 import com.agenticsystemdesign.quarantinedreader.gateway.ScriptedModel;
 import com.agenticsystemdesign.quarantinedreader.gateway.ToolCall;
 import com.agenticsystemdesign.quarantinedreader.shop.Change;
@@ -71,6 +73,30 @@ class PlanTest {
         assertThat(plan.asks()).isEmpty();
         assertThat(plan.readable()).isTrue();
         assertThat(plan.question()).contains("Which order is it");
+    }
+
+    /** The calls before the cut look whole. The next one may have been "not 214". */
+    @Test
+    void whatWasCutOffIsNoPlanAndNoCallOfTheOneModel() {
+        for (String version : List.of("module", "plain", "rival")) {
+            Harness shop = new Harness();
+            shop.model.enqueue(_ -> new ModelResponse("", "", "", ScriptedModel.toolCall("cancel_order",
+                    "{\"order\": \"214\"}").toolCalls(), ModelResponse.FinishReason.LENGTH,
+                    new ModelResponse.Usage(0, 500, 0, 0), 0, -1, 0));
+            shop.says("Done.");
+            Report report = switch (version) {
+                case "module" -> shop.module("Cancel 214.", "hotel");
+                case "plain" -> shop.plain("Cancel 214.", "hotel");
+                default -> shop.rival("Cancel 214.", "hotel");
+            };
+            assertThat(shop.order("214")).as(version).isEqualTo("2027-03-04 12");
+            assertThat(report.cards()).as(version).isEmpty();
+            assertThat(report.unreadable()).as(version).isEqualTo(version.equals("module"));
+            if (!version.equals("module")) {
+                assertThat(shop.model.received().getLast().messages().getLast().content())
+                        .isEqualTo("Your tool call could not be read. Please write it again.");
+            }
+        }
     }
 
     private Plan read(String... calls) {

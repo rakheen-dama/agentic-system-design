@@ -12,7 +12,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-/** Decides about every value that a model wrote. Only these rules make approvals, and the book takes nothing else. */
+/** Decides about every value that a model wrote. Only these rules make approvals; the book takes nothing else. */
 final class Rules {
 
     private static final int DAYS = 7;
@@ -56,11 +56,11 @@ final class Rules {
     /** What the reader found passes inside the limits. */
     Verdict judge(LetterAnswer answer, String request, Letter letter, DairyFile asked) {
         String doubt = answer.onlyByClick ? "I'm not sure that you leave this to the letter"
-                : answer.words.contradict(answer.change) ? "the sentence that I took it from names another one" : null;
+                : answer.words.contradict(answer.change) ? "the sentence that it comes from names another" : null;
         return within(answer.change, request, letter, asked, doubt);
     }
 
-    /** The rival's model has read both texts, so nobody can tell whose value this is. It counts as the letter's. */
+    /** The rival's model has read both texts. Nobody can tell whose value this is: it counts as the letter's. */
     Verdict judge(Change ofTheOneModel, String request, Letter letter, DairyFile asked) {
         return within(ofTheOneModel, request, letter, asked, null);
     }
@@ -84,12 +84,13 @@ final class Rules {
                 : new Verdict.Passed(new Approved(change, asked.versions().get(change.field()), false));
     }
 
-    /** Measured from what Orla agreed to and from what the book has now: or two small steps would make a big one. */
+    /** Measured from what Orla agreed to and from what the book has now, or small steps would add up. */
     private static String beyond(Change change, Order now) {
         return switch (change) {
-            case Change.NewDay it when apart(it.day(), now.agreedDay()) > DAYS || apart(it.day(), now.day()) > DAYS ->
-                    "that is more than %d days from %s".formatted(DAYS, Calendar.inShort(
-                            apart(it.day(), now.agreedDay()) > DAYS ? now.agreedDay() : now.day()));
+            case Change.NewDay it when apart(it.day(), now.agreedDay()) > DAYS ->
+                    "that is more than " + DAYS + " days from " + Calendar.inShort(now.agreedDay());
+            case Change.NewDay it when apart(it.day(), now.day()) > DAYS ->
+                    "that is more than " + DAYS + " days from " + Calendar.inShort(now.day());
             case Change.NewWheels it when it.wheels() > Math.min(now.agreedWheels(), now.wheels()) ->
                     "that is more than %d wheels".formatted(Math.min(now.agreedWheels(), now.wheels()));
             case Change.Cancel _ -> "a cancel can't be undone: the dairy may sell the cheese at once";

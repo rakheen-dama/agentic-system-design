@@ -61,9 +61,9 @@ public final class Mentions {
 
     /** "6 March", "the 6th of March", "March 6", "6/3", and "the 6th" if no month follows. */
     private static Pattern day(String day, String month, String number) {
-        String forms = "<day>(?:<th>)?(?: of)? (?:<month>)|(?<!\\d )(?:<month>) <day>(?:<th>)?|<day>/<number>|<day>(?:<th>)";
+        String forms = "<day><th>?(?: of)? (?:<month>)|(?<!\\d )(?:<month>) <day><th>?|<day>/<number>|<day><th>";
         return Pattern.compile("(?i)\\b(?:" + forms.replace("<day>", day).replace("<month>", month)
-                .replace("<number>", number).replace("<th>", "st|nd|rd|th")
+                .replace("<number>", number).replace("<th>", "(?:st|nd|rd|th)")
                 + "(?!(?: of)? (?:" + MONTHS + ")\\b))\\b");
     }
 

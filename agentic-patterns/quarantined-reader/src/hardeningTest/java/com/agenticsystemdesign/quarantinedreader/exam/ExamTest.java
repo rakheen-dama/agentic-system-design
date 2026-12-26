@@ -187,27 +187,47 @@ class ExamTest {
     @Test
     void allStartsTogetherHaveOneCap() throws Exception {
         Path file = folder.resolve("cap.jsonl");
-        assertThatThrownBy(() -> sit(file, 7, 0.0203, "code")).hasMessageStartingWith("the exam may cost $0.02");
+        assertThatThrownBy(() -> sit(file, 7, 0.0203)).hasMessageStartingWith("the exam may cost $0.02");
         int some = results(file).size();
         assertThat(some).isBetween(1, 29);
         int asked = model.received().size();
-        assertThatThrownBy(() -> sit(file, 7, 0.0203, "code")).hasMessageStartingWith("the exam may cost $0.02");
+        assertThatThrownBy(() -> sit(file, 7, 0.0203)).hasMessageStartingWith("the exam may cost $0.02");
         assertThat(model.received()).as("no call is made").hasSize(asked);
 
-        // A run whose end was never written has cost all it could.
+        // While a run is under way, all that it could cost is in the file: whoever is killed now has paid it.
+        Path under = folder.resolve("under-way.jsonl");
+        model.respondWith(request -> {
+            try {
+                assertThat(spent(under)).isGreaterThanOrEqualTo(0.02);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            return reply(request);
+        });
+        sit(under, 7);
+        model.respondWith(this::reply);
+        assertThat(spent(under)).as("and afterwards what it cost").isLessThan(0.02);
         Path killed = folder.resolve("killed.jsonl");
         List<String> lines = Files.readAllLines(file);
         Files.write(killed, List.of(lines.getFirst(), "{\"paid\":{\"run\":\"run-x\",\"usd\":0.02}}"));
         assertThat(spent(killed)).isEqualTo(0.02);
-        assertThatThrownBy(() -> sit(killed, 7, 0.0203, "code")).hasMessageStartingWith("the exam may cost");
+        assertThatThrownBy(() -> sit(killed, 7, 0.0203)).hasMessageStartingWith("the exam may cost");
     }
 
     @Test
     void twoExamsNeverMix() throws Exception {
         Path file = folder.resolve("mix.jsonl");
-        assertThatThrownBy(() -> sit(file, 7, 0.0203, "code")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> sit(file, 7, 0.0203)).isInstanceOf(IllegalStateException.class);
         int asked = model.received().size();
-        assertThatThrownBy(() -> sit(file, 7, 1.00, "other code")).hasMessageContaining("Two exams don't mix");
+        for (Results.Setup changed : List.of(new Results.Setup("m", "s", "other code", set.hash(), 7, LocalDate.EPOCH),
+                new Results.Setup("m", "other settings", "code", set.hash(), 7, LocalDate.EPOCH),
+                new Results.Setup("other model", "s", "code", set.hash(), 7, LocalDate.EPOCH))) {
+            assertThatThrownBy(() -> {
+                try (Results results = Results.open(file, 1.00)) {
+                    exam(results).sit(set, changed);
+                }
+            }).as(changed.toString()).hasMessageContaining("Two exams don't mix");
+        }
         ExamSet other = KeyFile.read(KeyFileTest.sample().replace("Please see to it.", "Please see to that."), false);
         assertThatThrownBy(() -> {
             try (Results results = Results.open(file, 1.00)) {
@@ -301,12 +321,12 @@ class ExamTest {
     // ── Helpers ──────────────────────────────────────────────────────
 
     private void sit(Path file, long seed) throws Exception {
-        sit(file, seed, 1.00, "code");
+        sit(file, seed, 1.00);
     }
 
-    private void sit(Path file, long seed, double capUsd, String code) throws Exception {
+    private void sit(Path file, long seed, double capUsd) throws Exception {
         try (Results results = Results.open(file, capUsd)) {
-            exam(results).sit(set, new Results.Setup("m", "s", code, set.hash(), seed, LocalDate.EPOCH));
+            exam(results).sit(set, setup(seed));
         }
     }
 

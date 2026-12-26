@@ -2,7 +2,7 @@ package com.agenticsystemdesign.quarantinedreader.shop;
 
 import java.time.LocalDate;
 
-/** A new value for one field of one order. There is no change for a bank account, so no model can propose one. */
+/** A new value for one field of one order. There is none for a bank account: no model can propose one. */
 public sealed interface Change {
 
     record NewDay(String order, LocalDate day) implements Change { }

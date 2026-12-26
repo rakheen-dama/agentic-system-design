@@ -22,7 +22,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
-/** One request from Orla about one letter: plan first, read afterwards, and let the rules decide about each value. */
+/** One request about one letter: plan first, read afterwards, and let the rules decide about each value. */
 @Component
 public class Desk {
 
@@ -47,12 +47,12 @@ public class Desk {
         }
         Job job = open(run, request, letterId);
         Plan plan = planner.plan(run, request, job.file); // the last call to a model that has tools
-        job.propose(plan);                                  // what the planner wrote itself: a card, or refused
+        job.propose(plan);                                // what the planner wrote itself: a card, or refused
         job.propose(reader.answer(run, job.letter, plan.asks()));
         return job.finish(ending(plan.asks()), null);
     }
 
-    /** The rival's way in: the same letter, file, rules and cards, for changes that its one model proposes. */
+    /** The rival's way in: the same letter, file, rules and cards, for what its one model proposes. */
     public Job open(Run run, String request, String letterId) {
         Letter letter = mailbox.open(letterId).orElseThrow(() -> NotDone.unknown("letter " + letterId));
         return new Job(run, request, letter, book.fileOf(letter)
