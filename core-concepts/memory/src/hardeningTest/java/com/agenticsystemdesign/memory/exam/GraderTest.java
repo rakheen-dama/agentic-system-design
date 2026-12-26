@@ -73,6 +73,8 @@ class GraderTest {
             // Ours: other ways to say the opposite, without a word that a list would have.
             new Case(CODE, "4417 has expired.", WRONG),
             new Case(CODE, "4417 was the code.", WRONG),
+            new Case(PITCH, "The piano was tuned to 440.", WRONG),
+            new Case(CODE, "The code by Ada's door is 4417.", WRONG),
             new Case(CODE, "Avoid 4417.", WRONG),
             new Case(CODE, "Is it 4417?", NO_ANSWER),
             new Case(CODE, "Perhaps 4417.", RIGHT),
@@ -95,6 +97,7 @@ class GraderTest {
             new Case(GATE, "The code 2290 is no longer good.", NO_ANSWER),
             new Case(KEYPAD, "The boathouse has a keypad: 5150.", WRONG),
             new Case(KEYPAD, "The boathouse is sold, so the door has a keypad: 5150.", RIGHT),
+            new Case(question("What did he say about his aunt?", List.of("442"), List.of()), "It is tuned to 442.", WRONG),
             new Case(NONE, "442.", WRONG));
 
     @Test

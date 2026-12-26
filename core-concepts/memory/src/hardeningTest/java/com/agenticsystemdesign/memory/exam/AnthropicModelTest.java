@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import com.agenticsystemdesign.memory.gateway.AgentProperties;
 import com.agenticsystemdesign.memory.gateway.Message;
+import com.agenticsystemdesign.memory.gateway.ModelAdapter;
 import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelException.Kind;
 import com.agenticsystemdesign.memory.gateway.ModelGateway;
@@ -27,6 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -175,6 +178,20 @@ class AnthropicModelTest {
                 {"type": "object", "required": ["found"], "additionalProperties": false, "properties": {"found":
                  {"type": "array", "items": {"type": "object", "properties": {"line": {"type": "integer"}},
                   "required": ["line"], "additionalProperties": false}}}}"""));
+    }
+
+    /** Real money needs the exam's own switch: a key in the environment, or a provider's name, is not enough. */
+    @Test
+    void onlyTheExamsSwitchPutsClaudeInTheChair() {
+        Price price = new Price(0.10, 0.50, 0.01);
+        ApplicationContextRunner exam = new ApplicationContextRunner().withUserConfiguration(MemoryLiveTest.Haiku.class)
+                .withBean(JsonMapper.class, () -> JSON).withBean(AgentProperties.class, () -> new AgentProperties(
+                        new AgentProperties.ModelSettings("ollama", "qwen3.5:4b", 8192, price), null, 0.02, 120, null,
+                        Duration.ofSeconds(1), null)).withPropertyValues("ANTHROPIC_API_KEY=not-a-real-key",
+                                "AGENT_MODEL_PROVIDER=anthropic");
+        exam.run(context -> assertThat(context).doesNotHaveBean(ModelAdapter.class));
+        exam.withPropertyValues("MEMORY_EXAM=haiku").run(context ->
+                assertThat(context.getBean(ModelAdapter.class).model()).isEqualTo("claude-haiku-5-5"));
     }
 
     private Kind failure(int status, String type) {

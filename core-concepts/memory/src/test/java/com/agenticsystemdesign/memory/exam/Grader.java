@@ -21,10 +21,13 @@ final class Grader {
     enum Heard { ANSWER, NOT_KNOWN, UNREADABLE }
 
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{M}\\p{N}']+");
-    /** They add nothing, whatever stands beside them. A word like "not", "or" or "was" adds something. */
+    /**
+     * They add nothing, whatever stands beside them. "Not", "or" and "was" add something, and so does every word with a
+     * meaning of its own: with "tuned" among them, "It is tuned to 432" was a plain answer to a question about an aunt.
+     */
     private static final Set<String> SMALL_WORDS = Set.of("a", "an", "the", "is", "are", "it", "this", "that", "in", "on",
             "at", "of", "to", "for", "with", "and", "her", "his", "their", "your", "you", "she", "he", "they", "has",
-            "have", "can", "use", "please", "customer");
+            "have", "can", "use", "by", "there", "please", "customer");
     /** A sentence with one of them could mean the opposite once a word is left out, so it can't make an answer plain. */
     private static final Set<String> TURNING_WORDS = Set.of("no", "not", "never", "none", "nobody", "nothing", "neither",
             "nor", "without", "but", "except", "unless", "until", "till", "longer", "instead", "before", "used", "or", "if");
