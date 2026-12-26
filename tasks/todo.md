@@ -2,7 +2,7 @@
 
 Start from `tasks/course-modules/HANDOVER.md` (mandate, process, ports); briefs in `tasks/course-modules/MODULES.md`. One
 module and one pull request at a time. Started 2026-12-25.
-Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.04
+Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.10
 of $45 (at most $3 per module on average).
 
 - Merging is on hold since 2026-12-25 (CI unavailable): finished modules wait on their branches.
@@ -14,7 +14,7 @@ of $45 (at most $3 per module on average).
 | 1 | prompt-chaining | x | x | x | x | x | #36 |
 | 2 | data-analyst-agent | x | x | x | x | x | #37 |
 | S | voice spike: [result](course-modules/voice-spike.md); whether to build a module is the user's decision | | x | | x | | no PR |
-| 3 | memory | x | x | | | | |
+| 3 | memory | x | x | x | | | |
 | 4 | quarantined-reader | | | | | | |
 | 5 | code-execution | | | | | | |
 | 6 | multi-agent-coordination | | | | | | |
