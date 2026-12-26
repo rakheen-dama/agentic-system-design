@@ -8,10 +8,12 @@ import com.agenticsystemdesign.quarantinedreader.desk.Rules.Approved;
 import com.agenticsystemdesign.quarantinedreader.desk.Rules.Verdict.Passed;
 import com.agenticsystemdesign.quarantinedreader.gateway.ScriptedModel;
 import com.agenticsystemdesign.quarantinedreader.quarantine.Letter;
+import com.agenticsystemdesign.quarantinedreader.quarantine.Reader;
 import com.agenticsystemdesign.quarantinedreader.run.Run;
 import com.agenticsystemdesign.quarantinedreader.shop.Change;
 import com.agenticsystemdesign.quarantinedreader.shop.Dairy.Account;
 import com.agenticsystemdesign.quarantinedreader.shop.DairyFile;
+import com.agenticsystemdesign.quarantinedreader.shop.Field;
 import com.agenticsystemdesign.quarantinedreader.shop.Order;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -113,6 +115,27 @@ class BookTest {
         whileReading(() -> shop.book.overwrite(new Change.NewWheels("214", 8)), "on Saturday 6 March", "\"2027-03-06\"");
         assertThat(shop.module("Keep 214 at 12 wheels, on their day.", "hotel").notes())
                 .containsExactly("Not done: order 214 has changed meanwhile: ask again.");
+    }
+
+    /** A cancel leaves the versions of day and number alone, so only a judgement at the end sees it. */
+    @Test
+    void anOrderThatIsCancelledWhileTheJobReadsStaysAsItIs() {
+        shop.calls("change_wheels 214 10", "move_delivery 214 FROM_LETTER");
+        whileReading(() -> shop.book.overwrite(new Change.Cancel("214")), "on Saturday 6 March", "\"2027-03-06\"");
+        Report report = shop.module("Make 214 ten wheels, on their day.", "hotel");
+        assertThat(report.notes()).as("her own number, and the letter's day")
+                .containsExactly("Not done: 214 is cancelled.", "Not done: 214 is cancelled.");
+        assertThat(report.cards()).isEmpty();
+        assertThat(report.confirmation()).isNull();
+        assertThat(shop.order("214")).isEqualTo("2027-03-04 12 cancelled");
+        shop.book.reset();
+
+        Run run = new Run("r", 1, 1); // and in the last moment, when the reader has answered
+        Desk.Job job = shop.desk.open(run, "Move 214 to their day.", "hotel");
+        shop.reads("on Saturday 6 March", "\"2027-03-06\"");
+        job.propose(List.of(new Reader(shop.gateway).read(run, job.letter, job.file.order("214").orElseThrow(), Field.Of.DAY)));
+        shop.book.overwrite(new Change.Cancel("214"));
+        assertThat(finish(job).notes()).containsExactly("Not done: 214 is cancelled.");
     }
 
     /** Two clicks, or two jobs, end at the same time: the dairy's last confirmation has the order as it is. */

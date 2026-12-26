@@ -63,7 +63,7 @@ final class Rules {
         return within(answer.change, request, asked, doubt);
     }
 
-    /** The rival's model has read both texts: whose value this is, nobody can tell, unless only one of them names it. */
+    /** The rival's model has read both texts. If both name a value, nobody can tell whose it is. */
     Verdict judge(Change ofTheOneModel, String request, Letter letter, DairyFile asked) {
         boolean inBoth = Mentions.value(request, ofTheOneModel) && letter.mentions(ofTheOneModel);
         return within(ofTheOneModel, request, asked, inBoth ? NAMED_BY_HER : null);

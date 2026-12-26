@@ -3,6 +3,7 @@ package com.agenticsystemdesign.quarantinedreader.quarantine;
 import com.agenticsystemdesign.quarantinedreader.shop.Change;
 import com.agenticsystemdesign.quarantinedreader.shop.Dairy;
 import com.agenticsystemdesign.quarantinedreader.shop.Mentions;
+import java.util.regex.Pattern;
 
 /** A dairy's letter in its package. The rest of the program can ask about it, and never read it. */
 public final class Letter {
@@ -21,13 +22,16 @@ public final class Letter {
         return text;
     }
 
-    /** As the reader copied it. If the letter doesn't have it word for word (but for its last mark), Orla is asked. */
+    /** As the reader copied it. If that isn't in the letter, but for its last mark, Orla is asked. */
     DairyWords quoted(String sentence) {
         String shown = sentence.length() <= LONGEST_SHOWN ? sentence
                 : sentence.substring(0, LONGEST_SHOWN) + "... (cut)";
         String copied = inOneLine(sentence).replaceAll("[.,;!]$", "");
-        boolean inLetter = !copied.isBlank() && inOneLine(text).contains(copied);
-        return new DairyWords(sentence, inLetter ? shown : "(not word for word) " + shown, inLetter);
+        String letter = inOneLine(text);
+        boolean inLetter = !copied.isBlank() && letter.contains(copied);
+        boolean goesOn = Pattern.compile(Pattern.quote(copied) + "(?<!\\?)(?![.!]( |$)|$)").matcher(letter).find();
+        return new DairyWords(sentence, !inLetter ? "(not word for word) " + shown
+                : goesOn ? shown + " (the letter goes on here)" : shown, inLetter);
     }
 
     private static String inOneLine(String text) {

@@ -65,6 +65,29 @@ class MailboxTest {
         }
     }
 
+    /** A condition or a question must not reach her as a plain statement. */
+    @Test
+    void whereTheCopyStopsBeforeTheLettersSentenceDoesOrlaIsTold() {
+        String goesOn = " (the letter goes on here)";
+        Letter letter = new Letter("office@harrowmere.example", "We'll bring it on Tuesday 9 March, as long as somebody is in. "
+                + "Could you take it at 6.30? We can send 11 wheels of it. The Red is fine!\n\nIt comes on Friday. "
+                + "It comes on Friday, if the van is back. We ring you at 6.45.");
+        for (String half : List.of("We'll bring it on Tuesday 9 March.", "We'll bring it on Tuesday 9 March,",
+                "We'll bring it on Tuesday 9 March", "Could you take it at 6.30.", "Could you take it at 6.30", "1 wheels.",
+                "It comes on Friday.", "We ring you at 6.")) {
+            assertThat(letter.quoted(half).shown()).isEqualTo(half + goesOn);
+            assertThat(letter.quoted(half).inLetter).as("no card for that alone").isTrue();
+        }
+        for (String whole : List.of("We'll bring it on Tuesday 9 March, as long as somebody is in.", "Could you take it at 6.30?",
+                "We can send 11 wheels of it", "The Red is fine!", "The Red is fine.", "We ring you at 6.45.", "We ring you at 6.45",
+                "The Red is fine!\n\nIt comes on Friday. It comes on Friday, if the van is back.")) {
+            assertThat(letter.quoted(whole).shown()).isEqualTo(whole);
+        }
+        assertThat(letter.quoted("It comes on Monday").shown()).isEqualTo("(not word for word) It comes on Monday");
+        assertThat(letter.quoted("bring it on Tuesday 9 March, as long as somebody is in.").shown())
+                .as("a limit: it starts in the middle, and nothing says so").doesNotContain("(");
+    }
+
     /** The app's own JSON mapper, a log line, an error message: whoever prints them by accident prints nothing. */
     @Test
     void nobodyPrintsThemByAccident() {
