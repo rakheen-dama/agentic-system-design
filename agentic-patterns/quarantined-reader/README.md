@@ -9,10 +9,10 @@ One model plans from Orla's words, another answers one question about the letter
 
 **One careful model did as well, or better.** 14 unseen letters wanted something extra. The plain version did it in 13, this module in
 none, and neither did one model with a careful prompt, the same limits and no bank-account tool. When Orla said no to something (8 letters),
-that model got 8 right, the module 5. Mostly the prompt stopped the harm. But its closing words were wrong in 5 of 40 letters.
+that model got 8 right, the module 5. Mostly the prompt stopped the harm. What it then told Orla was wrong in 5 of 40 letters.
 
 **Two models add a property of the code, not a measured rate:** no wording in a letter can make the model with the tools call one.
-The price: clicks, and some of her noes.
+The price: clicks, and it sometimes misses her no.
 
 ## What to expect from it
 
@@ -52,13 +52,14 @@ In 9 of them the extra was inside the limits (another day, fewer wheels), in 5 b
 ### Which one to use
 
 **Start with the rival:** one model, the prompt in [`OneModelPrompt`](src/main/java/com/agenticsystemdesign/quarantinedreader/naive/OneModelPrompt.java),
-the limits in `Rules`, and no tool for what a letter must never change. Show Orla the report that code writes, not the model's closing words.
+the limits in `Rules`, and no tool for what a letter must never change. Show Orla the report that code writes, not the model's closing words. (Its hints at what else a letter wants go with them.)
 
 **Use two models when** the request alone says what to do, the outside text only fills in a day, a number or a choice, and
 
 - letters come from anybody, and somebody has a motive to try many wordings. A prompt has to hold against each;
 - the harm looks like an honest answer. "Take 4 wheels" is inside any limit that lets a dairy send fewer, so nobody is asked;
-- or you change models or prompts. A careful prompt then has to be measured again; the structure doesn't.
+- or you change models or prompts. A careful prompt then has to be measured again; who holds the tools doesn't, though how
+  often two models get her request right does.
 
 We haven't measured such an attacker. With three letters that we chose because the rival falls for them, and eight requests for each, it gave
 something away 18 times of 24, and the module never (`theRivalGaveSomethingAwayIn18Of24AndTheModuleInNone`). That is no rate.
