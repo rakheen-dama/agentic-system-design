@@ -43,6 +43,7 @@ class FixedSizeTest {
                 .hasMessage("a full file can take 7860 tokens, and the window has 7859");
         List<Sentence> matches = List.of(sentence(9_994), sentence(9_995), sentence(9_996), sentence(9_997),
                 sentence(9_998), sentence(9_999));
+        model.enqueueReply("{\"lines\": [], \"known\": false, \"answer\": \"\"}");
         answerStep(8_192).answer(new Run("run", 1.00, 8), file, matches, "?");
         assertThat(TokenEstimator.estimate(model.received().getLast()))
                 .as("everything but the sentences, all \"x\" here")
@@ -77,6 +78,6 @@ class FixedSizeTest {
         ModelGateway gateway = new ModelGateway(model, price, window, new Retry(1, Duration.ZERO, Duration.ZERO));
         return new AnswerStep(gateway, null, new AgentProperties(new AgentProperties.ModelSettings("scripted",
                 "scripted",
-                window, price), null, null, 1.00, 8, null, null, null));
+                window, price), null, 1.00, 8, null, null, null));
     }
 }

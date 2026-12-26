@@ -30,6 +30,7 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 /** The lesson, step by step, from plain notes to a file that can forget. The model is scripted with what it says. */
 class MemoryTest extends WithDatabase {
@@ -40,8 +41,8 @@ class MemoryTest extends WithDatabase {
     @Autowired private Forgetting forgetting;
     @Autowired private AnswerStep answers;
     @Autowired private PlainNotes plainNotes;
-    @Autowired private Tx writer;
-    @Autowired private Tx tidyUpLogin;
+    @Autowired @Qualifier("writer") private Tx writer;
+    @Autowired @Qualifier("tidyUpLogin") private Tx tidyUpLogin;
 
     /** C1, without the fix. Pins the failure: two keys side by side, and nothing says which one is out of date. */
     @Test
@@ -326,6 +327,9 @@ class MemoryTest extends WithDatabase {
         model.enqueueReply("{\"lines\": [" + code.id() + "], \"known\": false, \"answer\": \"Perhaps the baker?\"}");
         assertThat(answers.answer(runs.start(), files.today(vera), "Who has the key?").text())
                 .isEqualTo("The file doesn't say.");
+        model.enqueueReply("{\"lines\": [" + code.id());
+        assertThatThrownBy(() -> answers.answer(runs.start(), files.today(vera), "Who has the key?"))
+                .as("half a reply isn't \"the file doesn't say\"").hasMessageContaining("can't be read");
     }
 
     private static String reply(String answer, long... lines) {

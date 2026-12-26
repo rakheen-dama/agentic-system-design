@@ -30,6 +30,9 @@ class CustomerFileTest {
         assertThat(file("2026-07-01", List.of(ROW, LANE)).print(false)).as("the move was announced on 30 August")
                 .doesNotContain("from 1 October 2026 on");
         assertThat(file("2026-08-30", List.of(ROW, LANE)).print(false)).contains("from 1 October 2026 on: ");
+        Fact later2 = new Fact(3, Subject.ADDRESS, 3, LANE.sentence(), LocalDate.parse("2026-12-01"), null, null, false);
+        assertThat(file("2026-08-30", List.of(ROW, later2, LANE)).print(false)).as("of two, the one that is next")
+                .contains("from 1 October 2026 on: ").doesNotContain("from 1 December 2026 on: ");
     }
 
     @Test

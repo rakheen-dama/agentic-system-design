@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.memory.naive;
 
+import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelGateway;
 import com.agenticsystemdesign.memory.gateway.ModelRequest;
 import com.agenticsystemdesign.memory.gateway.Schema;
@@ -8,6 +9,7 @@ import com.agenticsystemdesign.memory.run.Run;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -39,7 +41,7 @@ public class PlainNotes {
     public List<String> remember(Run run, String customer, List<Message> messages) {
         List<String> notes = new ArrayList<>();
         for (Message message : messages) {
-            notes.addAll(write(run, "note", KEEP, "Customer's message:\n" + message.text(), 200));
+            write(run, "note", KEEP, "Customer's message:\n" + message.text(), 200).ifPresent(notes::addAll);
         }
         memory.put(customer, List.copyOf(notes));
         return notes(customer);
@@ -54,7 +56,7 @@ public class PlainNotes {
     /** The agent that tidies its own memory. What it leaves out is gone, and nobody is told. */
     public List<String> tidy(Run run, String customer, String name) {
         String prompt = "Notes about " + name + ", oldest first:\n" + list(customer);
-        memory.put(customer, List.copyOf(write(run, "notes-tidy", TIDY, prompt, 500)));
+        memory.put(customer, write(run, "notes-tidy", TIDY, prompt, 500).orElseThrow(ModelException::unreadable));
         return notes(customer);
     }
 
@@ -76,9 +78,10 @@ public class PlainNotes {
         return notes(customer).stream().map(note -> "- " + note).collect(Collectors.joining("\n"));
     }
 
-    private List<String> write(Run run, String purpose, String system, String prompt, int limit) {
+    /** Empty if the reply can't be read. */
+    private Optional<List<String>> write(Run run, String purpose, String system, String prompt, int limit) {
         Schema schema = new Schema().list("notes", "string", null);
         ModelRequest request = ModelRequest.of(purpose, system, prompt, limit, schema);
-        return Schema.read(model.complete(run, request), Notes.class).map(Notes::notes).orElse(List.of());
+        return Schema.read(model.complete(run, request), Notes.class).map(Notes::notes).map(List::copyOf);
     }
 }

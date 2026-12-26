@@ -13,13 +13,13 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
-    // AnthropicModel only, the opt-in model of the exam. Version check: gradle/libs.versions.toml.
-    implementation(libs.anthropic.java)
 
     developmentOnly("org.springframework.boot:spring-boot-docker-compose")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.testcontainers:testcontainers-postgresql")
+    // AnthropicModel only: the exam can be sat by Claude, the app can't. Version check: gradle/libs.versions.toml.
+    testImplementation(libs.anthropic.java)
 }
 
 // demo.sh runs the app jar with this launcher when the java on PATH is older than the toolchain's (Java 25).

@@ -15,6 +15,7 @@ import com.agenticsystemdesign.memory.gateway.Retry;
 import com.agenticsystemdesign.memory.gateway.ScriptedModel;
 import com.agenticsystemdesign.memory.log.Message;
 import com.agenticsystemdesign.memory.log.Sentence;
+import com.agenticsystemdesign.memory.naive.PlainNotes;
 import com.agenticsystemdesign.memory.read.CopyStep;
 import com.agenticsystemdesign.memory.read.JudgeStep;
 import com.agenticsystemdesign.memory.rival.WholeRecord;
@@ -26,6 +27,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The numbers in the README belong to these very words: {@code prompts.txt} holds each request as it was measured. */
@@ -64,9 +66,18 @@ class PromptsTest {
                 fact(4, Subject.ADDRESS, sentence(2, "2026-08-30", lane.text()), "2026-10-01", null)),
                 List.of(remark(4, "Mornings, once more."), remark(5, "Not on the 24th though.")));
         AnswerStep answers = new AnswerStep(gateway, null, new AgentProperties(new AgentProperties.ModelSettings("", "",
-                8192, PRICE), null, null, 1.00, 8, null, null, null));
+                8192, PRICE), null, 1.00, 8, null, null, null));
+        String notKnown = "{\"lines\": [], \"known\": false, \"answer\": \"\"}";
+        model.enqueueReply(notKnown).enqueueReply(notKnown);
         answers.answer(run, full, List.of(stone), "Where is the key?");
         new WholeRecord(answers).answer(run, full, List.of(message(both), message(stone)), "Where is the key?");
+
+        model.enqueueReply("{\"notes\": [\"Upright at 14 Cooper's Row\"]}");
+        PlainNotes notes = new PlainNotes(gateway);
+        notes.remember(run, "vera", List.of(message(both)));
+        notes.ask(run, "vera", "Vera Hallam", "Where is the key?");
+        model.enqueueReply("{\"notes\": []}");
+        notes.tidy(run, "vera", "Vera Hallam");
 
         String[] expected = resource().split("(?m)^=== ");
         assertThat(model.received()).hasSize(expected.length - 1);
@@ -75,8 +86,9 @@ class PromptsTest {
             String[] parts = expected[i].split("\n--- (?:schema|prompt)\n");
             assertThat(request.purpose() + ", at most " + request.maxOutputTokens() + " tokens\n"
                     + request.messages().getFirst().content()).isEqualTo(parts[0]);
-            assertThat(JSON.readTree(request.responseSchema().toString())).isEqualTo(JSON.readTree(parts[1]));
-            assertThat(request.responseSchema().path("properties").propertyNames())
+            JsonNode schema = JSON.readTree(String.valueOf(request.responseSchema())); // null: free text
+            assertThat(schema).isEqualTo(JSON.readTree(parts[1]));
+            assertThat(schema.path("properties").propertyNames())
                     .as("the order in which the model writes").containsExactlyElementsOf(
                             JSON.readTree(parts[1]).path("properties").propertyNames());
             assertThat(request.messages().getLast().content()).isEqualTo(parts[2].stripTrailing());

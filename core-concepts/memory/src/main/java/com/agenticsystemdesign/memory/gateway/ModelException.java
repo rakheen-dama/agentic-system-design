@@ -8,6 +8,8 @@ public class ModelException extends RuntimeException {
         RETRYABLE,
         /** The provider refused the request itself. Sending it again won't help. */
         REJECTED,
+        /** It answered, but the reply is cut off or isn't what was asked for. That is no "I don't know". */
+        UNREADABLE,
         /** The calling thread was interrupted: somebody no longer wants the answer. */
         CANCELLED
     }
@@ -18,6 +20,10 @@ public class ModelException extends RuntimeException {
     public ModelException(Kind kind, String message, Throwable cause) {
         super(message, cause);
         this.kind = kind;
+    }
+
+    public static ModelException unreadable() {
+        return new ModelException(Kind.UNREADABLE, "no answer: the model's reply can't be read. Ask again", null);
     }
 
     public Kind kind() {

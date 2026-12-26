@@ -108,10 +108,8 @@ class GatewayEdgesTest {
         app.run(context -> assertThat(context).hasSingleBean(ModelGateway.class));
         app.withPropertyValues("agent.model.price.output=0").run(context -> assertThat(context).getFailure()
                 .rootCause().hasMessageContaining("every price must be a finite number above 0"));
-        app.withPropertyValues("agent.model.provider=openai").run(context -> assertThat(context).getFailure()
-                .rootCause().hasMessageContaining("adapters for scripted, ollama and anthropic only"));
-        app.withPropertyValues("agent.model.provider=anthropic", "agent.anthropic.api-key=").run(context ->
-                assertThat(context).getFailure().rootCause().hasMessageContaining("needs a key in ANTHROPIC_API_KEY"));
+        app.withPropertyValues("agent.model.provider=anthropic").run(context -> assertThat(context).getFailure()
+                .rootCause().hasMessageContaining("adapters for scripted and ollama only"));
     }
 
     /** Found while retrying, a bad setting would hide the outage that the retry was for. */

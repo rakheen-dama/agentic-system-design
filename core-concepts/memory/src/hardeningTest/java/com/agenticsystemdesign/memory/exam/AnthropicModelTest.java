@@ -1,12 +1,20 @@
-package com.agenticsystemdesign.memory.gateway;
+package com.agenticsystemdesign.memory.exam;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import com.agenticsystemdesign.memory.gateway.Message;
+import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelException.Kind;
+import com.agenticsystemdesign.memory.gateway.ModelGateway;
+import com.agenticsystemdesign.memory.gateway.ModelRequest;
+import com.agenticsystemdesign.memory.gateway.ModelResponse;
 import com.agenticsystemdesign.memory.gateway.ModelResponse.FinishReason;
 import com.agenticsystemdesign.memory.gateway.ModelResponse.Usage;
+import com.agenticsystemdesign.memory.gateway.Price;
+import com.agenticsystemdesign.memory.gateway.Retry;
+import com.agenticsystemdesign.memory.gateway.TokenEstimator;
 import com.agenticsystemdesign.memory.run.LimitException;
 import com.agenticsystemdesign.memory.run.Run;
 import com.sun.net.httpserver.HttpServer;
@@ -82,6 +90,8 @@ class AnthropicModelTest {
 
         answer = REPLY.formatted("max_tokens");
         assertThat(model.complete(request()).finishReason()).isEqualTo(FinishReason.LENGTH);
+        answer = REPLY.formatted("refusal");
+        assertThat(model.complete(request()).finishReason()).as("no whole reply either").isEqualTo(FinishReason.OTHER);
     }
 
     @Test

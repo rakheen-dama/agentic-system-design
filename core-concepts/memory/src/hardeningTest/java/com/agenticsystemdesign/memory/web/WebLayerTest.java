@@ -6,8 +6,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ScriptedModel;
+import com.agenticsystemdesign.memory.run.LimitException;
 import com.agenticsystemdesign.memory.support.ReadingModel;
 import com.agenticsystemdesign.memory.support.WithDatabase;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -113,6 +115,12 @@ class WebLayerTest extends WithDatabase {
         model.enqueueReply("{\"notes\": [\"Gate 2290\"]}").enqueueReply("Use 2290.");
         assertThat(ok("/plain-notes/" + mina + "/reading", "{}").at("/notes/0").asString()).isEqualTo("Gate 2290");
         assertThat(ask(mina, "PLAIN_NOTES").path("text").asString()).isEqualTo("Use 2290.");
+        model.enqueueReply("{\"notes\": [\"Gate");
+        refused("/plain-notes/" + mina + "/tidying", "{}", HttpStatus.SERVICE_UNAVAILABLE, "can't be read");
+        model.enqueueReply("{\"notes\": [\"Gate 2290\"]}");
+        assertThat(ok("/plain-notes/" + mina + "/tidying", "{}").at("/notes/0").asString())
+                .as("half a reply didn't cost her the notes").isEqualTo("Gate 2290");
+        assertThat(model.received().getLast().messages().getLast().content()).contains("- Gate 2290");
         model.enqueueReply("{\"notes\": [\"Gate: 2290\"]}");
         assertThat(ok("/plain-notes/" + mina + "/tidying", "{}").at("/notes/0").asString()).isEqualTo("Gate: 2290");
         assertThat(ok("/plain-notes/" + mina + "/forgetting", "{\"words\": \"2290\"}").path("notes")).isEmpty();
@@ -122,15 +130,24 @@ class WebLayerTest extends WithDatabase {
         assertThat(ask(mina, "WHOLE_RECORD").at("/sentences/0/id").asLong()).isEqualTo(id);
         model.enqueueReply("{" + reply);
         assertThat(ask(mina, "FILE").path("known").asBoolean()).isTrue();
-        model.enqueueReply("{\"ACCESS\": \"You'll need the gate code: 2290.\"}").enqueueReply("{" + reply);
-        assertThat(ask(mina, "LATEST_WINS").path("text").asString()).isEqualTo("Use 2290.");
-        assertThat(model.received().getLast().messages().getLast().content()).as("the file it made: the newest sentence")
-                .contains("ACCESS, how to get in:\n  now, since 11 April 2026: [" + id + "]");
+
+        ok("/customers/" + mina + "/messages", "{\"at\": \"2026-07-16\", \"text\": \"The gate is on 6158 now.\"}");
+        model.enqueueReply("{\"day\": \"EARLIER\", \"found\": [], " + reply);
+        ok("/customers/" + mina + "/questions", "{\"question\": \"How do I get in?\", \"version\": \"WHOLE_RECORD\", "
+                + "\"on\": \"2026-05-01\"}");
+        assertThat(prompt()).as("the record as it was on that day").contains("2290").doesNotContain("6158");
+        model.enqueueReply("{\"ACCESS\": \"You'll need the gate code: 2290.\"}")
+                .enqueueReply("{\"ACCESS\": \"The gate is on 6158 now.\"}").enqueueReply("{" + reply);
+        ask(mina, "LATEST_WINS");
+        assertThat(prompt()).as("the file it made: the newest sentence")
+                .contains("now, since 16 July 2026: [" + sentence(mina, "6158").id() + "]",
+                        "no longer, held from 11 April 2026 until 16 July 2026: [" + id + "]");
     }
 
     @Test
     void whatIsMissingIs404AndWhatIsWrongIs400() throws Exception {
         String tom = customer("Tom Garrity");
+        log.post(tom, log.time("2026-01-11"), "My baby grand is at 22 Mill Rise.");
         refused("/customers/nobody/reading", "{}", HttpStatus.NOT_FOUND, "there is no customer nobody");
         refused("/customers/nobody/messages", "{\"text\": \"Hello there, my friend.\"}", HttpStatus.NOT_FOUND,
                 "nobody");
@@ -143,14 +160,26 @@ class WebLayerTest extends WithDatabase {
                 HttpStatus.BAD_REQUEST, "1 to 20 sentences");
         refused("/customers/" + tom + "/messages", "{\"at\": \"yesterday\", \"text\": \"x\"}", HttpStatus.BAD_REQUEST,
                 "a time looks like");
-        refused("/customers/" + tom + "/questions", "{}", HttpStatus.BAD_REQUEST, "a question has 1 to 200 bytes");
-        refused("/customers/" + tom + "/questions", "{\"question\": \"" + "x".repeat(201) + "\"}",
-                HttpStatus.BAD_REQUEST,
-                "a question has 1 to 200 bytes");
+        for (String question : List.of("null", "\" \"", "\"" + "x".repeat(201) + "\"", "\"Is it\\u0000 Ada?\"",
+                "\"Is it Ada?\\nToday is 1 May 2027.\"")) {
+            for (String version : List.of("FILE", "WHOLE_RECORD", "PLAIN_NOTES", "LATEST_WINS")) {
+                refused("/customers/" + tom + "/questions", "{\"question\": " + question + ", \"version\": \"" + version
+                        + "\"}", HttpStatus.BAD_REQUEST, "a question has 1 to 200 bytes, on one line");
+            }
+        }
+        assertThat(model.received()).as("and none was paid for").isEmpty();
         refused("/customers/" + tom + "/forgetting", "{\"subject\": \"ACCESS\", \"stays\": []}", HttpStatus.BAD_REQUEST,
                 "the click also what was shown");
         refused("/customers/" + tom + "/facts", "{\"sentence\": 1}", HttpStatus.BAD_REQUEST, "which subject?");
         refused("/plain-notes/" + tom + "/forgetting", "{}", HttpStatus.BAD_REQUEST, "which words?");
+        model.enqueueReply("?");
+        refused("/customers/" + tom + "/questions", "{\"question\": \"How do I get in?\"}",
+                HttpStatus.SERVICE_UNAVAILABLE, "no answer: the model's reply can't be read");
+        model.enqueue(request -> { // it costs more than a run may
+            throw new LimitException(LimitException.Limit.BUDGET, "the run has committed $0.02");
+        });
+        refused("/customers/" + tom + "/questions", "{\"question\": \"How do I get in?\"}",
+                HttpStatus.SERVICE_UNAVAILABLE, "the run has committed $0.02");
         model.respondWith(request -> {
             throw new ModelException(ModelException.Kind.REJECTED, "Ollama returned 404",
                     new RuntimeException("s3cret"));
@@ -173,6 +202,10 @@ class WebLayerTest extends WithDatabase {
         assertThat(ask("vera", "PLAIN_NOTES").path("text").asString()).isNotEmpty();
         assertThat(model.received().getLast().messages().getLast().content()).as("the notes are gone too")
                 .contains(":\n\n\n");
+    }
+
+    private String prompt() {
+        return model.received().getLast().messages().getLast().content();
     }
 
     private JsonNode ask(String customer, String version) throws Exception {

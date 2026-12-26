@@ -1,8 +1,14 @@
-package com.agenticsystemdesign.memory.gateway;
+package com.agenticsystemdesign.memory.exam;
 
+import com.agenticsystemdesign.memory.gateway.Message;
+import com.agenticsystemdesign.memory.gateway.ModelAdapter;
+import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelException.Kind;
+import com.agenticsystemdesign.memory.gateway.ModelRequest;
+import com.agenticsystemdesign.memory.gateway.ModelResponse;
 import com.agenticsystemdesign.memory.gateway.ModelResponse.FinishReason;
 import com.agenticsystemdesign.memory.gateway.ModelResponse.Usage;
+import com.agenticsystemdesign.memory.gateway.TokenEstimator;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
@@ -24,11 +30,11 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Claude through the official Java SDK: opt-in, and real money. Text or JSON of a given schema, without
+ * Claude through the official Java SDK, for the exam only, and for real money. Text or JSON of a given schema, without
  * thinking, so that it compares like for like with the local model. The SDK's own retries are off: {@link ModelGateway}
  * retries, and pays for every try. It sets no cache breakpoints, so there are no cache writes to price.
  */
-public class AnthropicModel implements ModelAdapter {
+final class AnthropicModel implements ModelAdapter {
 
     private static final Set<ErrorType> TRANSIENT = Set.of(ErrorType.RATE_LIMIT_ERROR, ErrorType.OVERLOADED_ERROR,
             ErrorType.API_ERROR, ErrorType.TIMEOUT_ERROR);
@@ -40,7 +46,7 @@ public class AnthropicModel implements ModelAdapter {
     private final String model;
     private final JsonMapper json;
 
-    public AnthropicModel(String apiKey, String baseUrl, String model, Duration timeout,
+    AnthropicModel(String apiKey, String baseUrl, String model, Duration timeout,
                           JsonMapper json) {
         this.client = AnthropicOkHttpClient.builder().apiKey(apiKey).baseUrl(baseUrl).timeout(timeout).maxRetries(0)
                 .build();
@@ -113,8 +119,9 @@ public class AnthropicModel implements ModelAdapter {
         var used = message.usage();
         long cached = used.cacheReadInputTokens().orElse(0L);
         long input = used.inputTokens() + cached + used.cacheCreationInputTokens().orElse(0L);
-        FinishReason finish = message.stopReason().filter(BetaStopReason.MAX_TOKENS::equals).isPresent()
-                ? FinishReason.LENGTH : FinishReason.STOP;
+        BetaStopReason stopped = message.stopReason().orElse(null);
+        FinishReason finish = BetaStopReason.END_TURN.equals(stopped) ? FinishReason.STOP
+                : BetaStopReason.MAX_TOKENS.equals(stopped) ? FinishReason.LENGTH : FinishReason.OTHER;
         return new ModelResponse(model, content.toString(), finish,
                 new Usage((int) input, (int) used.outputTokens(), (int) cached), 0, 0);
     }

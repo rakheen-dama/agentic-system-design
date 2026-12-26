@@ -19,19 +19,10 @@ class GatewayConfig {
             case "scripted" -> new ScriptedModel();
             case "ollama" -> new OllamaModel(restClient, json, agent.ollama().baseUrl(), model.name(),
                     model.contextWindow(), agent.connectTimeout(), agent.responseTimeout());
-            case "anthropic" -> claude(agent, json);
             // Never a silent fallback: whoever asked for another provider should learn that it isn't there.
             default -> throw new IllegalStateException("agent.model.provider is '" + model.provider()
-                    + "', but this module has adapters for scripted, ollama and anthropic only");
+                    + "', but this module has adapters for scripted and ollama only");
         };
-    }
-
-    private static ModelAdapter claude(AgentProperties agent, JsonMapper json) {
-        AgentProperties.Anthropic claude = agent.anthropic();
-        if (claude.apiKey().isBlank()) {
-            throw new IllegalStateException("AGENT_MODEL_PROVIDER=anthropic needs a key in ANTHROPIC_API_KEY");
-        }
-        return new AnthropicModel(claude.apiKey(), claude.baseUrl(), claude.name(), agent.responseTimeout(), json);
     }
 
     @Bean

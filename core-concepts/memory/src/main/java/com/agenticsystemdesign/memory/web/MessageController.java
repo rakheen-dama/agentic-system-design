@@ -56,14 +56,15 @@ record MessageController(MessageLog log, FileQueries files, Reader reader, Answe
     @PostMapping("/questions")
     Answer ask(@PathVariable String customer, @RequestBody Question asked) {
         CustomerFile file = asked.on() == null ? files.today(customer) : files.file(customer, asked.on());
+        String question = AnswerStep.checked(asked.question());
         Run run = runs.start();
         return switch (asked.version() == null ? Version.FILE : asked.version()) {
-            case FILE -> answers.answer(run, file, asked.question());
-            case WHOLE_RECORD -> wholeRecord.answer(run, file, log.all(customer, file.day()), asked.question());
-            case PLAIN_NOTES -> new Answer(true, plainNotes.ask(run, customer, file.name(), asked.question()),
+            case FILE -> answers.answer(run, file, question);
+            case WHOLE_RECORD -> wholeRecord.answer(run, file, log.all(customer, file.day()), question);
+            case PLAIN_NOTES -> new Answer(true, plainNotes.ask(run, customer, file.name(), question),
                     List.of(), List.of(), run.id());
             case LATEST_WINS -> answers.answer(run, latestWins.write(run, file, log.all(customer, file.day())),
-                    List.of(), asked.question());
+                    List.of(), question);
         };
     }
 }

@@ -60,10 +60,10 @@ public final class Schema {
         return schema.withObject("properties").putObject(name).put("type", type);
     }
 
-    /** Empty if the reply was cut off or isn't what the schema asked for. */
+    /** Empty if the reply isn't whole, or isn't what the schema asked for. */
     public static <T> Optional<T> read(ModelResponse reply, Class<T> type) {
         try {
-            return reply.finishReason() == ModelResponse.FinishReason.LENGTH ? Optional.empty()
+            return reply.finishReason() != ModelResponse.FinishReason.STOP ? Optional.empty()
                     : Optional.ofNullable(JSON.readValue(reply.content(), type));
         } catch (JacksonException e) {
             return Optional.empty();

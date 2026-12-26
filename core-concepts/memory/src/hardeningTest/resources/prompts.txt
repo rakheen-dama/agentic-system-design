@@ -108,3 +108,26 @@ How to read these lines:
 The tuner asks: Where is the key?
 
 First list the lines that tell the thing asked (at most 5), oldest first: the number, the date it holds from, and held: YES if it held on the day the question is about, ENDED if a later line or a move had ended it by then, SHORT if it holds for a short time only, OTHER if it is about somebody else, a memory or an idea. Then the numbers of the lines you rely on, whether the notes tell it (known), and the answer in one short sentence with only what was asked.
+=== note, at most 200 tokens
+You keep the memory of a piano tuning business. Write down what is worth remembering about this customer from their message, as short notes.
+--- schema
+{"type": "object", "properties": {"notes": {"type": "array", "items": {"type": "string"}}}, "required": ["notes"]}
+--- prompt
+Customer's message:
+We're at 14 Cooper's Row, and any morning suits me.
+=== notes-answer, at most 80 tokens
+You help a piano tuner before a visit. Answer the question in one short sentence, from what you remember about the customer.
+--- schema
+null
+--- prompt
+What you remember about Vera Hallam:
+- Upright at 14 Cooper's Row
+
+Question: Where is the key?
+=== notes-tidy, at most 500 tokens
+You tidy the memory of a piano tuning business. Merge duplicates, remove what is out of date, and keep every fact that still holds. Reply with the tidied notes.
+--- schema
+{"type": "object", "properties": {"notes": {"type": "array", "items": {"type": "string"}}}, "required": ["notes"]}
+--- prompt
+Notes about Vera Hallam, oldest first:
+- Upright at 14 Cooper's Row

@@ -9,8 +9,8 @@ package com.agenticsystemdesign.memory.gateway;
 public record ModelResponse(String model, String content, FinishReason finishReason, Usage usage, long latencyMs,
                             double costUsd) {
 
-    /** {@code LENGTH}: the reply hit its limit, so it is cut off. */
-    public enum FinishReason { STOP, LENGTH }
+    /** Only STOP is a whole reply. LENGTH: it hit its limit. OTHER: it ended early in another way, such as a refusal. */
+    public enum FinishReason { STOP, LENGTH, OTHER }
 
     /** Cached tokens are part of the input count. */
     public record Usage(int inputTokens, int outputTokens, int cachedInputTokens) {

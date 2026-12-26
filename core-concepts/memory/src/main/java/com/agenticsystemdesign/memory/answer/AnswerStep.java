@@ -3,6 +3,7 @@ package com.agenticsystemdesign.memory.answer;
 import com.agenticsystemdesign.memory.file.CustomerFile;
 import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.gateway.AgentProperties;
+import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelGateway;
 import com.agenticsystemdesign.memory.gateway.ModelRequest;
 import com.agenticsystemdesign.memory.gateway.Schema;
@@ -31,7 +32,13 @@ public class AnswerStep {
     /** Labels, dates and instructions of a file whose lines are all taken. A test measures it. */
     static final int AROUND_THE_SENTENCES = 1_420;
 
-    private record Reply(List<Long> lines, boolean known, String answer) { }
+    private record Reply(List<Long> lines, Boolean known, String answer) {
+
+        /** Half a reply is not a "no": with a field missing we don't know what the model wanted to say. */
+        boolean isWhole() {
+            return lines != null && known != null && (!known || answer != null && !answer.isBlank());
+        }
+    }
 
     private final ModelGateway model;
     private final Lookup lookup;
@@ -70,11 +77,17 @@ public class AnswerStep {
                 REPLY_TOKENS, schema), read, file.notes());
     }
 
+    /** Every version asks here before its first model call. */
+    public static String checked(String question) {
+        if (question == null || question.isBlank() || Sentences.bytes(question) > QUESTION_BYTES
+                || question.chars().anyMatch(Character::isISOControl)) {
+            throw Refused.badRequest("a question has 1 to %d bytes, on one line".formatted(QUESTION_BYTES));
+        }
+        return question;
+    }
+
     /** @param ask how the last instruction starts: a prompt may ask for something else first */
     public static String prompt(CustomerFile file, String notes, String question, String ask) {
-        if (question == null || question.isBlank() || Sentences.bytes(question) > QUESTION_BYTES) {
-            throw Refused.badRequest("a question has 1 to %d bytes".formatted(QUESTION_BYTES));
-        }
         return """
                 Today is %s. The customer is %s.
 
@@ -84,7 +97,7 @@ public class AnswerStep {
 
                 %s of the lines you rely on, whether the notes tell it (known), and the answer in one short \
                 sentence with only what was asked.""".formatted(Sentence.day(file.day()), file.name(), notes,
-                question.strip(), ask);
+                checked(question).strip(), ask);
     }
 
     /** One line for each sentence, as the model reads them. */
@@ -96,15 +109,14 @@ public class AnswerStep {
     /**
      * @param inPrompt the sentences that the model has read: a number that isn't one of theirs is dropped, and an
      *                 answer without any left isn't shown
+     * @throws ModelException if the reply can't be read: a failure, and never "the file doesn't say"
      */
     public Answer ask(Run run, ModelRequest request, List<Sentence> inPrompt, List<String> notes) {
-        Reply reply = Schema.read(model.complete(run, request), Reply.class).orElse(null);
-        if (reply == null) {
-            return new Answer(false, "No answer: the reply can't be read. Ask again.", List.of(), notes, run.id());
-        }
+        Reply reply = Schema.read(model.complete(run, request), Reply.class).filter(Reply::isWhole)
+                .orElseThrow(ModelException::unreadable);
         List<Sentence> cited = inPrompt.stream().distinct()
-                .filter(sentence -> reply.lines() != null && reply.lines().contains(sentence.id())).toList();
-        if (!reply.known() || cited.isEmpty() || reply.answer() == null) {
+                .filter(sentence -> reply.lines().contains(sentence.id())).toList();
+        if (!reply.known() || cited.isEmpty()) {
             return new Answer(false, "The file doesn't say.", List.of(), notes, run.id());
         }
         return new Answer(true, reply.answer().strip(), cited, notes, run.id());
