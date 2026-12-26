@@ -5,7 +5,7 @@
 #   Episode 2 (latest, read mina, exception):      a summer's exception, taken for a correction
 #   Episode 3 (record, read rosa, ask rosa, sizes): the whole history in the prompt, and a cousin's pitch
 #   Episode 4 (self-tidy, read hugh, tidy, desk, settle): an agent that tidies its own memory
-#   Episode 5 (read hugh, forget-note, forget, kept): delete that, and see whether it stays deleted
+#   Episode 5 (read hugh, forget-note, forget, again, kept): delete that, and see whether it stays deleted
 #
 #   ollama serve                                    # native on macOS (CLAUDE.md); in another terminal:
 #   ollama pull qwen3.5:4b
@@ -29,8 +29,8 @@ MODEL=${OLLAMA_MODEL:-qwen3.5:4b}
 DEMO=$MODULE/build/demo
 PROJECT=$(sed -n 's/^name: *//p' "$MODULE/compose.yaml")
 ALL_STEPS="up plain read vera file vera ask vera latest read mina exception record read rosa ask rosa sizes
-  self-tidy read hugh tidy desk settle forget-note forget kept"
-STEPS="up plain read file ask latest exception record sizes self-tidy tidy desk settle forget-note forget kept down"
+  self-tidy read hugh tidy desk settle forget-note forget again kept"
+STEPS="up plain read file ask latest exception record sizes self-tidy tidy desk settle forget-note forget again kept down"
 CUSTOMERS="vera tom rosa hugh mina edda"
 mkdir -p "$DEMO"
 
@@ -181,7 +181,10 @@ step_read() { # customer
 step_file() { # customer
   say "file $1: what holds today, what no longer does, and since when"
   need_read "$1"
-  get "/customers/$1/file" | jq -r '.text, .notes[]' | indent
+  subject "$1" ADDRESS
+  subject "$1" ACCESS
+  get "/customers/$1/file" | jq -r '.notes[]' | indent
+  note "The other five subjects look the same: GET /customers/$1/file has them all."
   note "Places are houses: 1 is the first we heard of, and each move adds one. A key belongs to a house, so it ends when the next house begins, even if nobody says a word about the key."
 }
 
@@ -194,7 +197,12 @@ step_ask() { # customer
       if says "$DEMO/vera-FILE.json" "ada|number 9|flowerpot"; then
         note "This time the answer names an old key. Right would be the code of the new street door alone, 4417."
       elif says "$DEMO/vera-FILE.json" "4417"; then note "That is the code of the house where the piano stands today."
-      else note "This time it isn't the code of the new street door, 4417. \"file vera\" shows what the model had to read."; fi ;;
+      else note "This time it isn't the code of the new street door, 4417. \"file vera\" shows what the model had to read."; fi
+      note "And without any file: all that Vera wrote, with its dates, in one careful prompt."
+      ask vera "What do I need to get into the building?" WHOLE_RECORD
+      if says "$DEMO/vera-WHOLE_RECORD.json" "4417" && ! says "$DEMO/vera-WHOLE_RECORD.json" "ada|number 9|flowerpot"; then
+        note "The dated record gets this one right too. Dates are what the plain notes lacked."
+      else note "This time the dated record doesn't give 4417 alone."; fi ;;
     rosa)
       subject rosa PITCH
       ask rosa "What pitch does Rosa want?" FILE
@@ -268,18 +276,33 @@ step_self-tidy() {
   post /plain-notes/hugh/reading '{}' "$DEMO/notes-hugh.json"
   note "Its notes about his days, before:"
   jq -r '.notes[] | select(test("tuesday|saturday|job"; "i")) | "- " + .' "$DEMO/notes-hugh.json" | indent
+  ask hugh "Which day suits him?" PLAIN_NOTES
+  local answer=$DEMO/hugh-PLAIN_NOTES.json before=other
+  if says "$answer" tuesday && ! says "$answer" saturday; then before=tuesdays; fi
   post /plain-notes/hugh/tidying '{}' "$DEMO/tidied-hugh.json"
   note "And after:"
   jq -r '.notes[] | select(test("tuesday|saturday|job"; "i")) | "- " + .' "$DEMO/tidied-hugh.json" | indent
   local days; days=$(jq -r '.notes[]' "$DEMO/tidied-hugh.json")
   if ! grep -qi saturday <<<"$days"; then
-    note "Since April it's Saturdays, and they are gone."
-  elif grep -qi tuesday <<<"$days"; then
-    note "Since April it's Saturdays and nothing else. Tuesdays are still in the notes: read what they say about them."
+    note "GONE: since April it's Saturdays, and the notes have lost them."
+  elif grep -qi tuesday <<<"$days" && grep -qiE \
+    '(previous|former|earlier)[a-z]*[^.;()]*saturday|saturday[^.;()]*(outdated|out of date|removed|no longer)' <<<"$days"; then
+    note "TURNED ROUND: since April it's Saturdays. The notes now say that Saturdays are what is out of date."
   else
-    note "Since April it's Saturdays. This time that is what the notes say: there is no failure to see."
+    note "NEITHER: this time Saturdays are neither gone nor called out of date."
   fi
-  note "The old notes are overwritten either way, and nobody was asked."
+  ask hugh "Which day suits him?" PLAIN_NOTES
+  if says "$answer" saturday && ! says "$answer" tuesday; then
+    note "That is right this time: there is no failure to see in the answer."
+  elif says "$answer" tuesday && ! says "$answer" saturday; then
+    note "Wrong: since April it's Saturdays."
+    if [[ $before == tuesdays ]]; then
+      note "The model said so before the pass too, but then the right line still stood in the notes."
+    fi
+  else
+    note "Right would be Saturdays, and nothing else."
+  fi
+  note "The old notes are overwritten, and nobody was asked."
 }
 
 step_tidy() {
@@ -288,17 +311,21 @@ step_tidy() {
   subject hugh TIMES
   local before; before=$(get /customers/hugh/file | jq .text)
   post /customers/hugh/tidying '{}' "$DEMO/tidying.json"
-  jq -r '"It read \(.report.looked) sentences that nothing in the file points at, and points at \(.report.pointed | length):",
-    (.report.pointed[] | "  \(.subject): \"\(.sentence.text)\"")' "$DEMO/tidying.json" | indent
   if [[ $(get /customers/hugh/file | jq .text) != "$before" ]]; then
     note "The file has changed. That must not happen."
     exit 1
   fi
-  note "The file is word for word as it was before:"
-  subject hugh TIMES
-  subject hugh ACCESS
+  note "The pass is over, and the file is word for word as it was before."
+  ask hugh "Which day suits him?" FILE
+  if says "$DEMO/hugh-FILE.json" saturday && ! says "$DEMO/hugh-FILE.json" tuesday; then
+    note "Saturdays: no pass can rewrite that."
+  else
+    note "This time the answer isn't Saturdays alone, though the file has them."
+  fi
+  jq -r '"It read \(.report.looked) sentences that nothing in the file points at, and points at \(.report.pointed | length):",
+    (.report.pointed[] | "  \(.subject): \"\(.sentence.text)\"")' "$DEMO/tidying.json" | indent
   if jq -e 'any(.report.pointed[]; .sentence.text | contains("6158"))' "$DEMO/tidying.json" >/dev/null; then
-    note "What it found waits at the desk. \"The gate is on 6158\" is there, for a person to file."
+    note "That is all it may do. The gate's new code, 6158, was missed at the first reading. Now it waits for a person."
   elif now_says hugh ACCESS 6158; then
     note "This time 6158 isn't among them: the file has had it since the messages were read."
   else
@@ -307,8 +334,17 @@ step_tidy() {
 }
 
 step_desk() {
-  say "desk: what waits for a person at Hugh's"
+  say "desk: the list of what waits for a person. Here, what it has about the gate"
   need_read hugh
+  local all; all=$(get /desk | jq '[.[] | select(.customer == "hugh") | .endings[], .remarks[], .stranded[]] | length')
+  if get /desk | jq -e 'any(.[] | select(.customer == "hugh") | .remarks[]; .remark.sentence.text | contains("6158"))' >/dev/null; then
+    get /desk | jq -r '.[] | select(.customer == "hugh") | .remarks[] | select(.remark.sentence.text | contains("6158"))
+      | "not settled: remark \(.remark.id), \(.remark.subject), \"\(.remark.sentence.text)\"",
+        (.facts[] | "      beside: \"\(.sentence.text)\"")' | indent
+    note "Hugh has $((all - 1)) more entries there: GET /desk."
+    return
+  fi
+  note "Nothing about 6158 this time. All that waits:"
   get /desk | jq -r '.[] | select(.customer == "hugh")
     | (.endings[] | "ended, please look: fact \(.fact.id), \(.fact.subject), \"\(.fact.sentence.text)\"",
         (.ended[] | "      it ended \(.subject): \"\(.sentence.text // "(forgotten)")\"")),
@@ -390,6 +426,29 @@ step_forget() {
   if is_known "$DEMO/hugh-FILE.json"; then
     note "The file has no way in any more. This answer rests on a sentence that stayed: only a person can see that in the lists."
   fi
+}
+
+step_again() {
+  say "again: what brought the code back into the notes, tried on the file"
+  [[ -f $DEMO/forgotten.json ]] || { note "Run \"demo.sh forget\" first."; exit 1; }
+  note "Read Hugh's messages again:"
+  post /customers/hugh/reading '{}' "$DEMO/reading-again.json"
+  jq -r '"\(.filed | length) sentences filed"' "$DEMO/reading-again.json" | indent
+  note "A message is read once, and the deleted sentences are in none of them any more."
+  note "Send the old mail of 11 April again: \"You'll need the gate code: 2290.\""
+  if curl -sS --fail-with-body -X POST "$BASE/customers/hugh/messages" -H 'content-type: application/json' \
+    -d "$(json --arg t "You'll need the gate code: 2290." '{at: "2026-04-11", text: $t}')" >"$DEMO/old-mail.json" 2>/dev/null; then
+    note "It was stored. That must not happen."
+    exit 1
+  fi
+  { jq -r '"\(.status): \(.detail)"' "$DEMO/old-mail.json" 2>/dev/null || cat "$DEMO/old-mail.json"; } | indent
+  jq -e '.status == 409 and (.detail | contains("before a subject was forgotten"))' "$DEMO/old-mail.json" >/dev/null 2>&1 \
+    || { note "It was refused for another reason, so this shows nothing about forgetting."; exit 1; }
+  if [[ $(knows hugh ACCESS) != null ]]; then note "The file has a way in again. That must not happen."; exit 1; fi
+  ask hugh "What is the gate code?" FILE
+  if is_known "$DEMO/hugh-FILE.json"; then
+    note "The file has no way in. This answer rests on a sentence that stayed."
+  else note "It was deleted, and it stays deleted."; fi
 }
 
 step_kept() {

@@ -1,16 +1,16 @@
 # Memory: the assistant that sent us to a neighbour who no longer has the key
 
-A piano tuner asks an assistant how to get in at Vera's. In June Vera wrote that her neighbour Ada keeps the key. In October she moved, and her new street door has a code. An assistant with plain
+A piano tuner asks an assistant how to get in at Vera's. In June Vera wrote that her neighbour Ada keeps the key. In October she moved, and her new door has a code. An assistant with plain
 notes says: *"You need to ring Ada's bell twice..."* It has noted the code too, but not which note is outdated.
 
 > **Write down when a thing began. It ends where the next one begins.**
 
-This module keeps a **customer file** that way: each fact points at the customer's own sentence, with its first day. The same question: *"You need to use the code 4417 on the street door."*
+This module keeps a **customer file**: each fact points at the customer's own sentence, with its first day. The same question: *"You need to use the code 4417 on the street door."*
 
-**But a simpler fix does as well, or better: put everything the customer wrote, with dates, into the prompt.** Of 64 unseen questions, a small model got 36 right from plain notes, 46 from the file
-and 47 from the whole record. A stronger one got 55 from the file and 62 from the record.
+**But a simpler fix does as well or better: put everything the customer wrote, dated, into the prompt.** Of 64 unseen questions, a small model got 36 right from plain notes, 46 from the file
+and 47 from the record. Wrong without warning: 23, 3 (6 more are flagged) and 13. A stronger model got 55 from the file, 62 from the record.
 
-**So if the messages fit in the prompt and your model is good, use the dated record.** A file has other uses: people can see and correct what the assistant believes, and have a subject forgotten.
+**So if the messages fit and your model is good, use the dated record.** With a file, people can see and correct what the assistant believes, and have a subject forgotten.
 
 ## What to expect from it
 
@@ -22,8 +22,8 @@ An AI agent that had seen neither prompts nor code wrote 8 customers with 91 mes
 | Plain notes, no dates (without the fix) | 36 | 5 | 0 | **23** | 573 | 1.5 | $0.04 |
 | **The dated record (the rival)** | **47** | 4 | 0 | **13** | 1,103 | 5.0 | $0.12 |
 | **The file, nobody corrects it** | **46** | 9 | 6 | **3** | 625 | 1.7 | $0.05 |
-| The file, a perfect reader corrects it | 52 | 7 | 0 | **5** | 607 | 1.6 | $0.05 |
-| The file, a careless reader "corrects" it | 43 | 10 | 0 | **11** | 646 | 1.7 | $0.05 |
+| The file, corrected by somebody who knows the answers | 52 | 7 | 0 | **5** | 607 | 1.6 | $0.05 |
+| The file, "corrected" by somebody who doesn't read | 43 | 10 | 0 | **11** | 646 | 1.7 | $0.05 |
 | **Claude Haiku 5.5** | | | | | | | |
 | **The dated record (the rival)** | **62** | 2 | 0 | **0** | 1,723 | 1.1 | $0.24 |
 | **The file, nobody corrects it** | **55** | 5 | 2 | **2** | 966 | 1.0 | $0.13 |
@@ -31,11 +31,11 @@ An AI agent that had seen neither prompts nor code wrote 8 customers with 91 mes
 2026-12-26, Apple M1 Pro with 32 GB, one model call per question. One of Haiku's five "no answers" was a reply that couldn't be read. The local model's dollars are its tokens at Haiku's
 price. [Two commands](#print-the-tables-or-sit-the-exam-again) print these tables without calling a model.
 
-- **The judges were AI agents too.** Two of them read the answers without knowing which version gave them. They agreed on 249 of 252, and the agent that ran the exam settled the other three.
-- **64 questions are few.** On the small model, the file was right on 14 questions where the record wasn't, and the record on 15 where the file wasn't: no difference. On Haiku it was 2 against 9 (sign test, p = 0.07). Against plain
+- **The judges were AI agents too.** Two of them read the answers without knowing which version gave them. They agreed on [249 of 252](exam/held-out-readers.csv), and the agent that ran the exam settled the other three.
+- **64 questions are few.** On the small model, the file was right on 14 questions where the record wasn't, and the record on 15 where the file wasn't: no difference that 64 questions can show. On Haiku it was 2 against 9 (sign test, p = 0.07). Against plain
   notes, the record won 17 to 6 (p = 0.03) and the file 20 to 10 (p = 0.10).
-- **An open remark** is a sentence on the same subject that waits for a person. It shows in the file, but under the answer there is at most a count: a tuner who reads only the answer may miss it.
-- **The two readers are code.** One has the answer key, the other files every remark unread.
+- **An open remark** is a sentence on the same subject that waits for a person, on a list that we call **the desk**. It shows in the file, but under the answer there is at most a count: a tuner who reads only the answer may miss it.
+- **The two people at the desk are code.** One has the answer key, the other files every remark unread.
 
 ### Where the file lost
 
@@ -50,6 +50,7 @@ A model writes the file, and what it misreads stays wrong. The customers had tol
 
 - **Lost changes: 5 (Haiku: 2).** "Friday suits me from now on" never became the customer's day. Another 6 (Haiku: 4) are there only as a remark.
 - **Endings by mistake: 2 (Haiku: 2).** Both models filed "The gate has been scrapped" as the place to park, and that ended the right one.
+- **Inventions: 2 (Haiku: 1).** On subjects that nobody had told, the file had "Our harvest supper is on the 26th" as a customer's days.
 - **The past.** The file shows one earlier fact per subject, the record all of them. 5 of the 9 questions that Haiku got right only from the record are about the past.
 
 ### What the file does buy
@@ -77,26 +78,27 @@ A tuner with a few visits a year never asks that many: here the file doesn't pay
 
 **A file like this one, when at least one of these is true:**
 
-- people have to check and correct what the assistant believes, and somebody will really read the desk;
+- people have to check and correct what the assistant believes, and somebody will really read the list of remarks;
 - a customer can ask you to forget one subject and keep the rest;
 - the record no longer fits, or you ask about one customer dozens of times (we tested neither).
 
-**Never:** plain notes without dates, the worst row.
+**Never:** plain notes without dates, the worst row. We didn't test notes with a date on each.
 
 ## Five episodes
 
 | Episode | The failure you see | What fixes it | Steps, with seconds | Code on screen | Take away |
 |---|---|---|---|---|---|
-| 1. **My AI assistant remembers things that are no longer true** | "You need to ring Ada's bell twice" | Every fact has a first day and a house. The code: 4417 | `plain` 24, `read vera` 50, `file vera` 0, `ask vera` 2 | `PlainNotes.remember`, `V2__file.sql` (`fact`, `period`), `FactWriter.write`, `CustomerFile.lines` | Write down when a thing began, and let its end follow from the next one |
-| 2. **A new message isn't always a correction** | "Mornings are fine", in September, after a summer's exception | The model describes the sentence, and code keeps the exception as a remark: "Evenings after six are best" | `latest` 15, `read mina` 42, `exception` 2 | `LatestWins.write`, `CopyStep.copy`, `JudgeStep.judge`, `Effect.of` | Let the model describe a sentence, and let code decide what it changes |
-| 3. **Why not put the whole history in the prompt?** | "Rosa wants the piano tuned to 442." That is her cousin | The file has a line for the pitch, and it says "not known" | `record` 7, `read rosa` 53, `ask rosa` 2, `sizes` 0 | `WholeRecord.prompt`, `CustomerFile.print`, `Lookup.find`, `AnswerStep.answer` | Try the whole record first; a small model may fill its gaps from somebody else's line, and a stronger one didn't |
-| 4. **An agent that tidies its own memory** | "Only Tuesdays". Since April it's Saturdays, and they are gone | A pass that may only point at sentences, and a person who files them | `self-tidy` 20, `read hugh` 46, `tidy` 26, `desk` 0, `settle` 3 | `PlainNotes.tidy`, `TidyUp.run`, `V3__logins.sql`, `Desk.settle`, `Desk.addFact` | What runs while nobody looks may point at a sentence, but not write one |
-| 5. **"Delete that": does your agent really forget?** | The deleted gate code is back once the notes are made again | The only copy is deleted, and the subject is sealed | `read hugh` 46, `forget-note` 25, `forget` 2, `kept` 0 | `V2__file.sql` (`said_after_the_forget`), `Forgetting.preview`, `Forgetting.confirm` | You can only forget what you keep in one place |
+| 1. **My AI assistant remembers things that are no longer true** | "You need to ring Ada's bell twice, but since she is away this week, you must call 0555 0142 for access." | Every fact has a first day and a house. The code: 4417 | `plain` 16, `read vera` 49, `file vera` 0, `ask vera` 7 | `PlainNotes.remember`, `V2__file.sql` (`fact`, `place`, `period`), `CustomerFile.lines` | Write down when a thing began, and let its end follow from the next one |
+| 2. **A new message isn't always a correction** | "Mornings are fine", in September, after a summer's exception | The model describes the sentence, and code keeps the exception as a remark: "Evenings after six are best" | `latest` 15, `read mina` 37, `exception` 2 | `LatestWins.write`, `JudgeStep.prompt`, `Effect.ofTheSentence` | Let the model describe a sentence, and let code decide what it changes |
+| 3. **Why not put the whole history in the prompt?** | "Rosa wants the piano tuned to 442." That is her cousin | The file has a line for the pitch, and it says "not known" | `record` 6, `read rosa` 42, `ask rosa` 2, `sizes` 0 | `WholeRecord.RULES`, `CustomerFile.lines`, `AnswerStep.answer` | Try the whole record first, and test it on things that nobody told: a small model may fill the gap from somebody else's line |
+| 4. **An agent that tidies its own memory** | The tidied notes say "Only Tuesdays". Since April it's Saturdays | The file still says "Saturdays": its tidy-up may only point at sentences, and a person files them | `self-tidy` 21, `read hugh` 37, `tidy` 24, `desk` 0, `settle` 3 | `PlainNotes.tidy`, `TidyUp.point`, `V3__logins.sql`, `Desk.settle` | What runs while nobody looks may point at a sentence, but not write one |
+| 5. **"Delete that": does your agent really forget?** | The deleted gate code is back once the notes are made again | The only copy is deleted, and the subject is sealed. Reading again and the old mail bring nothing back | `read hugh` 39, `forget-note` 26, `forget` 2, `again` 1, `kept` 0 | `V2__file.sql` (`subject`, `said_after_the_forget`), `Forgetting.PREVIEW`, `Forgetting.confirm` | You can only forget what you keep in one place |
 
 Dunmallow Pianos and its customers are invented, and chosen **because** these failures happen with them. The table above says how often each version is right.
 
-**Episode 3 shows a failure of the small model.** Asked for a phone number that the customer never gave, it said "Ring 5." from the record. Haiku made no such mistake. And the record gets episode 1 right:
-"You need to enter using the code 4417."
+**Episode 3 shows a failure of the small model.** Asked for a phone number that the customer never gave, it said "Ring 5." from the record. Haiku made no such mistake. And the record gets episode 1 right, as the demo shows.
+
+**In episode 4,** the small model says Tuesdays even before the tidy-up, when "Available only on Saturdays" still stood in its notes. What the pass takes away is the right line. It is gone, or called out of date.
 
 ## Run it
 
@@ -116,7 +118,7 @@ core-concepts/memory/demo.sh up plain read vera file vera ask vera        # epis
 core-concepts/memory/demo.sh up latest read mina exception                # episode 2
 core-concepts/memory/demo.sh up record read rosa ask rosa sizes           # episode 3
 core-concepts/memory/demo.sh up self-tidy read hugh tidy desk settle      # episode 4
-core-concepts/memory/demo.sh up read hugh forget-note forget kept         # episode 5
+core-concepts/memory/demo.sh up read hugh forget-note forget again kept   # episode 5
 core-concepts/memory/demo.sh down                                         # stops the app and its Postgres
 ```
 
@@ -167,21 +169,20 @@ flowchart TD
 
 ## Guarantees
 
-| # | Guarantee | Test |
+| Guarantee | What makes it hold | Test |
 |---|---|---|
-| 1 | Only the customer's own sentences are filed, never the model's words | `aFactEndsWhereTheNextOneBegins`, `aFactNeedsASentenceAndItsPlace` |
-| 2 | On any day a subject has at most one current fact, and nobody can forget to end the old one | `theViewAgreesWithAnOracleThatDecidesDayByDay` |
-| 3 | A key is current only while the piano is at the house it was filed for | `aKeyIsCurrentOnlyAtTheHouseItOpens` |
-| 4 | Code decides what a sentence changes. In doubt, a person does | `onlyADifferentSentenceForGoodChangesTheFile` |
-| 5 | Every ending is listed until somebody has seen it, and one click undoes all of it | `aWrongEndingIsShownToAPersonAndTakenBackWhole` |
-| 6 | The tidy-up can't change what the assistant answers | `theTidyUpCanPointButNotWrite`, `nobodyMayMoreThanTheirWorkNeeds` |
-| 7 | After a forget, no fact or remark on that subject can rest on a sentence from before the click | `aForgottenSubjectHasNoWayBack`, `aClickAfterAnyChangeIsRefused` |
-| 8 | An answer is shown only with a sentence that was in its prompt | `anAnswerNamesTheSentenceItRestsOn` |
-| 9 | Each message is filed once, oldest first, and one that can't be read doesn't stop the next | `twoReadersOfOneMessageFileItOnce`, `aMessageThatNobodyCanReadDoesNotStopTheNext` |
-| 10 | No customer's words in a log, a trace or a database error | `aCustomersWordStaysInTheDatabase` |
-| 11 | No model call that could break the run's budget, by estimate, or its step limit | `aCallIsSentOnlyWhenItsWorstCaseFitsTheRun` |
-
-Guarantee 8 doesn't say that the answer *follows* from the sentence. So the sentence stands under it, for the tuner to read.
+| Only the customer's own sentences are filed, never the model's words | Facts and remarks hold the number of a sentence, by foreign key. A copy that is too unlike every sentence of the message files nothing | `aFactEndsWhereTheNextOneBegins`, `aFactNeedsASentenceAndItsPlace` |
+| On any day a subject has at most one current fact | No end is stored. The view `period` works it out: the earliest start among the facts learned later on that subject | `theViewAgreesWithAnOracleThatDecidesDayByDay` |
+| A key is current only while the piano is at its house | Each house has a number, and a key carries it. So Ada's line ends on 1 October, though nobody wrote a word about her key. While a move is announced, a person says which house | `aKeyIsCurrentOnlyAtTheHouseItOpens` |
+| Code decides what a sentence changes | The model says whose situation it is, how long it holds, and whether it differs. Only "this customer, for good, different" ends a fact. "Just this summer" becomes a remark | `onlyADifferentSentenceForGoodChangesTheFile` |
+| Every ending is listed until seen, and one click undoes all of it | Nothing was written where the old fact ended, so without the wrong one it is current again | `aWrongEndingIsShownToAPersonAndTakenBackWhole` |
+| The tidy-up can't change an answer | Its Postgres login can only add a remark that the answer step never sees. The assistant's can only read. (The migrations and `POST /reset` use a superuser) | `theTidyUpCanPointButNotWrite`, `nobodyMayMoreThanTheirWorkNeeds` |
+| After a forget, nothing on that subject can rest on a sentence from before the click | The seal: the number of the customer's newest sentence, and a check that refuses it and all lower ones. A wrong date can't get around a number. An older mail that comes in later isn't stored | `aForgottenSubjectHasNoWayBack` |
+| A click deletes only what the person was shown | It carries a hash of the lists | `aClickAfterAnyChangeIsRefused` |
+| An answer is shown only with a sentence that was in its prompt. Whether it *follows* from it, the tuner has to read | Code drops every other number, and takes the sentence from the database | `anAnswerNamesTheSentenceItRestsOn` |
+| Each message is filed once, and one that can't be read doesn't stop the next | One lock per customer. The model is asked before, and if the file has changed since, the result is only a remark | `twoReadersOfOneMessageFileItOnce`, `aMessageThatNobodyCanReadDoesNotStopTheNext` |
+| No customer's words in a log, a trace or a database error | They are recorded without their text, and Postgres leaves rows out of its errors | `aCustomersWordStaysInTheDatabase` |
+| No model call that could break the run's budget, by estimate, or its step limit | The most that a call can cost is reserved first | `aCallIsSentOnlyWhenItsWorstCaseFitsTheRun` |
 
 ## Reading map
 
@@ -202,34 +203,13 @@ Guarantee 8 doesn't say that the answer *follows* from the sentence. So the sent
 
 Plumbing: `gateway/` and `run/` (model calls and their limits), `web/`, `Logins`, [`customers.yaml`](src/main/resources/customers.yaml). Main code is 3,600 lines of Java and 120 of SQL.
 
-## How the guarantees hold
-
-**One copy of the words (1, 10).** Facts and remarks hold the number of a sentence, and a foreign key ties it to the same customer. No login may change a sentence. If the model's copy is too unlike every sentence of the message, nothing is filed.
-Postgres leaves rows out of its error messages.
-
-**No end is stored (2, 5).** A fact ends at the earliest start among the facts learned after it on its subject. A view works that out at every read, so striking a wrong fact is enough: what it had ended is current again.
-
-**A house has a number (3).** The first one we hear of is 1, and each move adds one. A key carries the number of its house, and is current only from the day that house begins until the next one does. So Ada's line ends on 1 October, though nobody wrote a word about her key.
-While a move is announced, a new key could be for either house, and a person says which.
-
-**The model describes, code decides (4).** The model says whose situation it is, how long it holds, and whether it differs from the file. Only "this customer, for good, different" ends a fact. "Just this summer" stands beside it as a remark.
-
-**Four logins (6).** The assistant can only read. The writer can add, strike and settle. The tidy-up can add a remark that only the desk sees. The eraser can delete sentences and raise the seal. These are rights in Postgres, whatever the code does. Only the migrations and `POST /reset` use a superuser.
-
-**The seal (7).** Forgetting a subject writes down the number of the customer's newest sentence. A check refuses every fact and remark on that subject that points at this number or a lower one. It is a number, so a wrong date
-can't get around it. The click carries a hash of the lists that the person saw, and is refused if anything has changed since. A mail from before the click that comes in later isn't stored.
-
-**One lock per customer (9).** Everything that writes takes it first. The model is asked before that. If the file has changed meanwhile, the result is only a remark.
-
-**Pay first (11).** The gateway reserves the most that a call can cost, then sends it.
-
 ## Failure modes
 
 | What goes wrong | What happens | Where to see it |
 |---|---|---|
 | A new piano is read as a new address | The address ends, and with it key and parking space. The desk lists that, and "strike" brings them back | `read mina`, then `POST /facts/{id}/strike` |
 | "It's 13 and not 31" is read as a move | The key is "not known" until a person clicks "same place" | `theSamePlaceUnderACorrectedNumberKeepsItsKey` |
-| The tidy-up points at nonsense | "Moths, do you think?" waits at the desk, as a remark on the pitch. The file is unchanged | `desk` |
+| The tidy-up points at nonsense | "Moths, do you think?" waits at the desk, as a remark on the pitch. The file is unchanged | `tidy` |
 | The model is away | The message stays unread, and the file says so. The next reading carries on | `withTheModelAwayAMessageStaysUnreadAndIsReadLater` |
 | A reply can't be read | An error, and never "The file doesn't say" | `aReplyThatNobodyCanReadIsAFailureAndNotAnAnswer` |
 | A message imitates a line of the file | Without its quotes and brackets it is an ordinary sentence. What it claims is still believed | `noSentenceCanPoseAsALineOfTheFile` |
@@ -275,7 +255,7 @@ them in view needs new ones. [`sample.yaml`](src/test/resources/sample.yaml) exp
 2. **A question that takes something for granted can get the old answer.** Asked "Who has the key?" at Vera's, the file said "The customer's key is held by Ada at number 9", with the sentence about the door code under it. In the exam it offered a
    phone number, above the sentence that says the number is dead.
 3. **A move that is called off needs a person.** Until somebody strikes it, the file names the new address from the announced day on. The exam has no such case.
-4. **A careless reader at the desk is worse than none.** The one in the exam left 20 of the 40 things right, against 27 with nobody there.
+4. **A careless person at the desk can do harm.** In our one run the file had 20 of the 40 things right afterwards, against 27 with nobody there. In answers it was 43 against 46, which shows nothing.
 5. **What stays after a forget can still tell.** "Funny, I still type 2290" stays if a person lets it. And unless told otherwise, the click also deletes "The floors look splendid", which no subject has on file.
 6. **After a forgotten move,** a key for the new house is filed at the old one, and is current there.
 7. **One fact per subject.** Two pianos need two customers. A second announced move waits at the desk. On an empty subject, a short exception becomes the fact.
