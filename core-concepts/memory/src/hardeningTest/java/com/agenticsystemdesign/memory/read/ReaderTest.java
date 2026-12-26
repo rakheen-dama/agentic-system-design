@@ -111,6 +111,17 @@ class ReaderTest extends WithDatabase {
                 assertThat(remark.sentence().text()).contains("440"));
     }
 
+    /** Read as the year 4417, the code would wait for ever, and every later change on the subject with it. */
+    @Test
+    void aDoorCodeAfterADateIsNotAYear() {
+        String vera = customer("Vera Hallam");
+        ReadingModel code = new ReadingModel().changes(ACCESS, "4417 opens the street door");
+        tell(vera, "2026-02-03", "The key is under the flowerpot.", reads);
+        tell(vera, "2026-08-30", "All our locks are new. From 1 October 4417 opens the street door.", code);
+        assertThat(model.received().getLast().responseSchema().toString()).doesNotContain("FROM_DATE");
+        assertThat(now(vera, ACCESS, "2026-12-01")).contains("4417");
+    }
+
     @Test
     void aMailThatComesLateIsARemark() {
         String vera = customer("Vera Hallam");

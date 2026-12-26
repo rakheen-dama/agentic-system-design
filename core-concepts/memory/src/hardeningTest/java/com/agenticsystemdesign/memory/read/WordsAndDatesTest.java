@@ -21,7 +21,23 @@ class WordsAndDatesTest {
         assertThat(dates("On 31 February, or in March.", "2026-02-01")).isEmpty();
         assertThat(dates("From 29 February on.", "2027-10-01")).as("the only one that is near")
                 .containsExactly("2028-02-29");
-        assertThat(dates("Number 9 May Street", "2026-06-01")).as("a street can look like a date")
+    }
+
+    /** A code, a phone number and a flat have digits too. In doubt there is no date: then the model isn't offered one. */
+    @Test
+    void aNumberThatBelongsToSomethingElseIsNoDate() {
+        for (String text : List.of("From 1 October 4417 opens the street door.", "From 1 October, 4417 opens it.",
+                "From 1 June 0555 0142 is my number.", "From 1 September 441733 is the code.",
+                "From 1 October 20261 is the code.", "From 1 October 2026-7 it is.", "We bought it on 1 May 1987.",
+                "From 5 November; 1 October 4417 is the code.", "Flat 3 may be easier to find.", "Then 2 march in.", "Number 9 May Street", "No. 9 May Street",
+                "Ring 0555 01 October to May.", "Any day from 3-5 May.", "The code is 44.17 May I add.", "It's £3 May day.")) {
+            assertThat(dates(text, "2026-08-30")).as(text).isEmpty();
+        }
+        assertThat(dates("From 1 October 12 Weir Street is home.", "2026-08-30")).as("whichever it is, not a year")
+                .containsExactly("2026-10-01");
+        assertThat(dates("From 1 October, 2026, we're at 3 Tanyard Lane.", "2026-08-30")).containsExactly("2026-10-01");
+        assertThat(dates("From 1 October 2026.", "2026-08-30")).containsExactly("2026-10-01");
+        assertThat(dates("We're at 9 May Street", "2026-06-01")).as("known limit: this one still looks like a date")
                 .containsExactly("2026-05-09");
     }
 
