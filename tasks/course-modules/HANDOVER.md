@@ -116,7 +116,7 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
 - **Fiction.** New invented business per module, no real company or person. Already used: Larkfield Home, Marlow Market,
   Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
   Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
-  Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas.
+  Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas, Dunmallow Pianos.
   Search the repository for a new name before using it.
 - **Shared code.** Copy the skeleton from `agentic-patterns/prompt-chaining`: it has the shared follow-ups of `tasks/todo.md`
   (`Run.snapshot()`, `done_reason: length`, no provider error text in logs).

@@ -18,11 +18,16 @@ Plain notes keep the old key beside the new one, without dates: eight wordings o
 - The model describes a sentence in narrow questions; code decides whether it changes the file. In doubt it stands beside the fact as a **remark**, for a person.
 - **Forgetting deletes sentences,** and a seal keeps those that stay from speaking about the subject again.
 
+**What the exam said** (2026-12-26, one run, 64 unseen questions): the rival is as good on `qwen3.5:4b` (47 right, the file 46) and better on Claude Haiku 5.5 (62 against 55). So the README recommends the dated
+record for a year of messages, and names what the file is for: a shorter prompt, fewer silent wrong answers on the small model, a person who can correct it, forgetting by subject. The next paragraph is from before.
+
 **What it buys against the strongest rival,** the whole dated record in one careful prompt (section 11): nothing on what holds today (18 of 24 against 17) and nothing on the past (7 of 11 each). It is better at knowing that nobody told us (9 of 10
 against 4), so it hands the tuner 6 wrong answers instead of 15. It has a fixed size, its right answers cite the sentence that holds them, and it can forget. It costs about four model calls
 per message, and what the model misreads stays wrong until a person looks.
 
 ## 2. First screen (the README's first 200 words)
+
+Written before the exam. The rival came out level or ahead, so the README has the last variant below, without its counts.
 
 > # The assistant that sent us to a neighbour who no longer has the key
 >
@@ -406,41 +411,42 @@ The coordinator reads the keys; the set runs once.
 
 ## 15. Demo and episodes
 
-`demo.sh up | <step> | down`, as in `prompt-chaining`. `up` loads the logs of section 17 and reads nothing; each episode reads its own customer first (`read <name>`). Seconds are from the probes, to be
-measured again; a `read` over 60 s is split. A step whose file isn't as needed says so and stops. README: the customers were chosen because these failures happen.
+`demo.sh up | <step> | down`, as in `prompt-chaining`. `up` loads the logs of section 17 and reads nothing; each episode reads its own customer first (`read <name>`). Seconds and quotes are from the run of
+2026-12-26 on the final code (every step in one go: 330 s; `up` 10 s with a warm build). Each failure and each fix showed. No step took over 60 s. A step whose file isn't as needed says so and stops. README: the customers were chosen because these failures happen.
 
 **Episode 1. "My AI assistant remembers things that are no longer true"**
 
-- *Failure:* `plain` (20 s): "You need to ring Ada's bell twice ..."
-- *Put right:* `read vera` (50 s), `file`, `ask` (2 s): "Use code 4417", with the sentence and "12 October 2026".
+- *Failure:* `plain` (24 s): "You need to ring Ada's bell twice, but since she is away this week, you must call 0555 0142 for access."
+- *Put right:* `read vera` (50 s), `file vera` (0 s), `ask vera` (2 s): "You need to use the code 4417 on the street door.", with the sentence and its date. The rival gets this one right too.
 - *Code:* `PlainNotes.remember`, `V2__file.sql` (`fact`, `period`), `FactWriter.write`, `CustomerFile.lines`.
 - *Takeaway:* Write down when a thing began, and let its end follow from the next one.
 
 **Episode 2. "A new message isn't always a correction"**
 
-- *Failure:* `latest`: the newest sentence wins. On 5 September the answer about Mina is "Mornings are fine".
-- *Put right:* `read mina` (40 s), `exception` (10 s): "Evenings after six", with the summer sentence beside it.
+- *Failure:* `latest` (15 s): the newest sentence wins. On 5 September the answer about Mina is "Mornings are fine."
+- *Put right:* `read mina` (42 s), `exception` (2 s): "Evenings after six are best.", with the summer sentence as a remark in the file.
 - *Code:* `LatestWins.write`, `CopyStep.copy`, `JudgeStep.judge`, `Effect.of`.
 - *Takeaway:* Let the model describe the sentence, and let code decide what it changes.
 
 **Episode 3. "Why not put the whole history in the prompt?"** (the rival)
 
-- *Failure:* `record` (5 s): "What pitch does Rosa want?" "She wants the pitch to be 442." Her cousin's.
-- *Put right:* `read rosa` (44 s), `ask` (2 s) on the file: "The file doesn't say", with `PITCH: not known` on screen. `sizes` compares tokens and seconds. The episode says that on today's facts the prompt did as well.
+- *Failure,* of the small model's rival: `record` (7 s): "What pitch does Rosa want?" "Rosa wants the piano tuned to 442." Her cousin's.
+- *Put right:* `read rosa` (53 s), `ask rosa` (2 s) on the file: "The file doesn't say.", with `PITCH: not known` on screen. `sizes` (0 s): 885 tokens and 6.7 s against 461 and 2.2 s.
+- *The episode says aloud:* over the whole exam the prompt did as well on this model, and better on Haiku, which was right on all 16 questions about things that nobody had told. With a record this short and a good model, use the prompt.
 - *Code:* `WholeRecord.prompt`, `CustomerFile.print`, `Lookup.find`, `AnswerStep.answer`.
-- *Takeaway:* Keep a place for what you don't know, or the model fills it from somebody else's line.
+- *Takeaway:* Try the whole record first; a small model may fill its gaps from somebody else's line, and a stronger one didn't.
 
 **Episode 4. "An agent that tidies its own memory"**
 
-- *Failure:* `self-tidy` (25 s): "Only Tuesdays (Home all day); previously available only on Saturdays". Since April it's Saturdays.
-- *Put right:* `read hugh` (40 s), `tidy` (25 s): it prints TIMES first ("now: Saturdays") and writes no word. It points at "the gate is on 6158", missed before; `desk` shows it, `settle` files it under ACCESS.
-- *Code:* `PlainNotes.tidy`, `TidyUp.run`, `V3__logins.sql`, `Desk.settle` with `Desk.addFact` and `Desk.startOf`.
+- *Failure:* `self-tidy` (20 s): "Availability: Only Tuesdays (home all day)". Since April it's Saturdays, and they are gone. (In the probes they were often still there, turned round.)
+- *Put right:* `read hugh` (46 s), `tidy` (26 s): it prints TIMES first ("now: Saturdays") and writes no word. It points at "the gate is on 6158", missed before, and at one useless sentence ("Moths, do you think?"); `desk` (0 s) shows both, `settle` (3 s) files the code under ACCESS: "6158".
+- *Code:* `PlainNotes.tidy`, `TidyUp.run`, `V3__logins.sql`, `Desk.settle`, `Desk.addFact`.
 - *Takeaway:* A pass that runs while nobody looks may point at a sentence, but not write one.
 
 **Episode 5. "Delete that" - does your agent really forget?**
 
-- *Failure:* `forget-note` (20 s): Hugh's code is deleted from the plain notes. The notes are made again from the messages, and the code is back.
-- *Put right:* `read hugh` if episode 4 wasn't run, `forget` (the lists, then the click), `ask`: "The file doesn't say". `kept`: "Funny, I still type 2290" was let stay. Somebody files it under ACCESS, and the database refuses: `said_after_the_forget`.
+- *Failure:* `forget-note` (25 s): Hugh's code is deleted from the plain notes. The notes are made again from the messages, and the code is back.
+- *Put right:* `read hugh` (46 s) if episode 4 wasn't run, `forget` (2 s: the lists, the click, and "The file doesn't say."). `kept` (0 s): "Funny, I still type 2290" was let stay. Somebody files it under ACCESS, and the database refuses: `said_after_the_forget`.
 - *Code:* `V2__file.sql` (seal and check), `Forgetting.preview`, `Forgetting.confirm`.
 - *Takeaway:* You can only forget what you keep in one place. (The rival can forget as well.)
 

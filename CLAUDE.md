@@ -97,8 +97,8 @@ stop and re-plan the design.
 ## Repository layout
 
 ```
-core-concepts/<lesson>/        llm-fundamentals, context-engineering, agents-and-harnesses, rag, evals;
-                               planned: memory, model-serving, operating-agents, model-adaptation
+core-concepts/<lesson>/        llm-fundamentals, context-engineering, agents-and-harnesses, rag, evals, memory;
+                               planned: model-serving, operating-agents, model-adaptation
 problem-breakdowns/<problem>/  support-agent, incident-investigation-agent, code-review-bot, personal-assistant,
                                data-analyst-agent;
                                planned: deep-research-agent, invoice-processing-agent, agent-platform
@@ -288,6 +288,23 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     declined): the lesson's "one fix, other breakages", live.
   - `./gradlew build` rewrites the jar under a running app (it then fails on the next class load): run a copy.
     Editing V1 of an unreleased module needs the DB's Flyway checksum (CRC32 over lines) updated or a fresh volume.
+- `core-concepts/memory`: Dunmallow Pianos (fictional), a tuning workshop that keeps a file on each customer. The customer's sentences are
+  the only stored text; a fact points at one with a first day, and the view `period` computes its end; keys and parking belong to a
+  numbered house. The model copies and describes a sentence, `Effect` decides, doubt becomes a remark at the desk; the tidy-up may only
+  point (its own login); a forget deletes sentences and seals the subject by sentence number. No Temporal, no embeddings. App on
+  127.0.0.1:8122; compose project `asd-memory` (Postgres 18.7 on 127.0.0.1:25443). Claude only in the exam (`MEMORY_EXAM=haiku`).
+  Main code 3.6k lines; tests: 18 core, 155 hardening, 2 live. Findings worth reusing (2026-12-26, M1 Pro, 64 unseen questions, one run):
+  - The simple version won: the whole dated record in one careful prompt got 47 right on `qwen3.5:4b` and 62 on Haiku 5.5, the file 46 and
+    55, plain notes 36 (4B). With a year of messages and a good model, put the dated record in the prompt. Compare a memory with that first.
+  - The file bought prompts of 57 % of the tokens, 3 silent wrong answers against 13 on the 4B (6 more with an open remark; Haiku: 2
+    against 0), correction by a person, and forgetting by subject. Reading cost 66 calls per customer: paid back after 35 questions.
+  - What a model writes down wrongly stays wrong: of 40 things told, the 4B's file had 27 right, 6 only as a remark, 5 lost, 2 ended by
+    mistake. A careless person at the desk made it 20, a perfect one 38: grade both.
+  - Store no end: computed from the next start, a strike undoes everything that a wrong fact had ended. Facts also end with what they
+    belong to (a key with its house).
+  - A seal by sentence number, carried into each row by `on update cascade` and compared in a check, holds against wrong dates and races.
+  - The second question "which line is this about?" never says none (139 of 139 on the 4B): use it to choose, and let another step decide.
+  - Two blind AI judges agreed on 249 of 252 answers. Code grades only "not known" and unreadable replies; patterns gave wrong grades twice.
 - `problem-breakdowns/support-agent`: Larkfield Home's support chat, the first full assembly, through 14 components
   (identity + case access by JWT, a Temporal workflow per case with Update-with-start as the single writer, case event
   log with seq under the case row lock + SSE resume by Last-Event-ID, router whose cheap route has no write tools,

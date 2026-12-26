@@ -255,7 +255,7 @@ step_sizes() {
     get "/runs/$(jq -r .runId "$DEMO/rosa-$version.json")" | jq -r --arg v "$version" \
       '.trace[-1].data | "\($v): \(.inputTokens) tokens read, \(.outputTokens) written, \(.latencyMs / 100 | round / 10) s"' | indent
   done
-  note "The record grows with every message; the file doesn't. Reading Rosa's messages into it took $(get \
+  note "The record grows with every message; the file has an upper limit. Reading Rosa's messages into it took $(get \
     "/runs/$(jq -r .runId "$DEMO/reading-rosa.json")" | jq -r .totals.calls) calls, once."
   note "This is what they cost. How often each of them is right is measured, in the README."
 }
