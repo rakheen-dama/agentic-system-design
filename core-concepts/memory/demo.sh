@@ -201,7 +201,7 @@ step_ask() { # customer
       note "And without any file: all that Vera wrote, with its dates, in one careful prompt."
       ask vera "What do I need to get into the building?" WHOLE_RECORD
       if says "$DEMO/vera-WHOLE_RECORD.json" "4417" && ! says "$DEMO/vera-WHOLE_RECORD.json" "ada|number 9|flowerpot"; then
-        note "The dated record gets this one right too. Dates are what the plain notes lacked."
+        note "The dated record gets this one right too. It has the dates, and it is told that a later line counts; plain notes have neither."
       else note "This time the dated record doesn't give 4417 alone."; fi ;;
     rosa)
       subject rosa PITCH
@@ -436,8 +436,10 @@ step_again() {
   jq -r '"\(.filed | length) sentences filed"' "$DEMO/reading-again.json" | indent
   note "A message is read once, and the deleted sentences are in none of them any more."
   note "Send the old mail of 11 April again: \"You'll need the gate code: 2290.\""
+  local body # made first: macOS's own bash 3.2 can't read an apostrophe and braces inside "$( )"
+  body=$(json --arg t "You'll need the gate code: 2290." '{at: "2026-04-11", text: $t}')
   if curl -sS --fail-with-body -X POST "$BASE/customers/hugh/messages" -H 'content-type: application/json' \
-    -d "$(json --arg t "You'll need the gate code: 2290." '{at: "2026-04-11", text: $t}')" >"$DEMO/old-mail.json" 2>/dev/null; then
+    -d "$body" >"$DEMO/old-mail.json" 2>/dev/null; then
     note "It was stored. That must not happen."
     exit 1
   fi

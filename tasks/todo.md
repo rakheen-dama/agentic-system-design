@@ -14,7 +14,7 @@ of $45 (at most $3 per module on average).
 | 1 | prompt-chaining | x | x | x | x | x | #36 |
 | 2 | data-analyst-agent | x | x | x | x | x | #37 |
 | S | voice spike: [result](course-modules/voice-spike.md); whether to build a module is the user's decision | | x | | x | | no PR |
-| 3 | memory | x | x | x | x | | |
+| 3 | memory | x | x | x | x | x | ready, waits for CI and the merge |
 | 4 | quarantined-reader | | | | | | |
 | 5 | code-execution | | | | | | |
 | 6 | multi-agent-coordination | | | | | | |
@@ -30,6 +30,8 @@ of $45 (at most $3 per module on average).
 Follow-ups (from reviews; none blocks a module's guarantee):
 - data-analyst-agent: `V3__access_and_gate.sql` has lines of up to 144 characters, too wide to film; three hung planning calls block
   one-off questions for all regions; if Postgres dies between a click and its answer, the choice stays taken (all stated limits).
+- memory (stated limits): a key for the new house, told after an announced move was forgotten, is filed at the old one; the tidy-up looks at
+  the newest 40 loose sentences only; `Forgetting.PREVIEW` has a line of 113 columns.
 - prompt-chaining: "Edith Varrick-Smith" counts as Edith Varrick; combining marks at a word's edge are untested.
 
 ---
