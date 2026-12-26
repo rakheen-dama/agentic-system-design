@@ -42,10 +42,11 @@ core-concepts/memory/demo.sh down                                 # stops the ap
 ./gradlew :core-concepts:memory:liveTest --tests '*heldOut*' -i | grep LIVE   # the exam
 ```
 
-`liveTest` asks every version the same questions, and saves each answer and its cost as it comes, so a later start goes on with what is left of the same money. The questions and their keys are in
-`src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the format with one customer.
+`liveTest` asks every version the same questions, and saves each answer and its cost as it comes. A later start goes on with the first customer who isn't done, from their first message, and with what is left of the same money.
+The questions and their keys are in `src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the format with one customer.
 
-**Code grades only what is plain.** Every other answer waits in `exam/held-out-verdicts.yaml` in this folder, without the version that gave it, until a reader puts RIGHT, WRONG or NO_ANSWER there. Then the same command asks no model,
-and prints the tables. The answers stay in the repository beside the verdicts, so anybody can print them again. A reply that nobody could read has a column of its own.
+**A person reads every answer that says something.** Code grades only "not known" and a reply that nobody could read. The rest waits in `exam/held-out-verdicts.yaml` in this folder, without the version that gave it, until a reader
+puts RIGHT, WRONG or NO_ANSWER there. Then the same command asks no model, and prints first what code graded and which verdicts don't go with the key, and then the tables. The answers stay in the repository beside the verdicts, so
+anybody can print them again.
 
 With `MEMORY_EXAM=haiku` and a key in `ANTHROPIC_API_KEY`, the record and the file sit the exam on Claude Haiku 5.5, for at most $0.50 in all. The app itself has no adapter for Claude.

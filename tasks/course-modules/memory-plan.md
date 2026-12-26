@@ -145,7 +145,7 @@ where f.struck_at is null and (p.begins is not null or coalesce(f.place, 1) = 1)
 ```
 
 `remark` has the same two foreign keys (on the sentence: `on delete cascade`) and the same check, `in_file` (may the answer step see it? default no), `place` (empty: nobody has said which), `settled_at`, `settled_by` (the fact that a person made of it; empty: they said no), and is
-unique per sentence and subject. The view `open_remark` has what waits: a remark that nobody settled, or whose fact was struck. So a strike gives the remark back, and no code has to remember that. Three triggers: the seal only rises, a new fact has a sentence, a line without words isn't struck.
+unique per sentence and subject. The view `open_remark` has what waits: a remark that nobody settled, or whose fact was struck, unless its sentence is on file for the subject all the same. So a strike gives the remark back, and no code has to remember that. Three triggers: the seal only rises, a new fact has a sentence, a line without words isn't struck.
 
 **Nothing stores an end.** A fact ends on the earliest start among the facts learned after it on its subject (and place), or when the next place begins; if that
 isn't after its own start, it never held (readers of the view leave it out). So two facts on a subject can't hold on one day.
@@ -271,11 +271,11 @@ remarks reach the desk and never the answer step. At most 40 sentences a run.
 - `POST /facts/{id}/seen`, `/strike`: off the list; or the fact never was: what it had ended is back, and so is the remark that it was made of (409 without words).
 - `POST /facts/{id}/same-place`: on an address: everything of its place gets the number of the place before it.
 - `POST /remarks/{id}/settle`: `{"saw": <fact id or null>, "subject"?, "from"?, "place"?}` makes it a fact; or `{"dismiss": true}`. 409 if that fact isn't current any more.
-- `POST /customers/{id}/facts`: points a subject at any sentence of a message that was read. The same click again: 409.
+- `POST /customers/{id}/facts`: points a subject at any sentence of a message that was read. The same click again: 409, with the fact that has it, and the one that has taken its place.
 
 **The rule of the desk:** a click takes the place of what has begun on the subject at that house, and a new house that of every house before it; what is only announced there has to be struck first (409).
 
-For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or `NEW` (400 without). Without `from`, the fact starts on the latest of three days: the sentence's own, the start of its place, the start of what it replaces. A forgotten date that is still to come counts for nothing. **If it would hold on no day, the click changes nothing and says why** (409: "place 1 ended on 1 October").
+For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or `NEW` (400 without). Without `from`, the fact starts on the sentence's own day, or on that of what it replaces if that is later; the view keeps it from holding before its place begins. A forgotten date that is still to come counts for nothing. **If it would hold on no day, the click changes nothing and says why** (409: "place 1 ended on 1 October").
 
 ## 10. Classes and line budget
 
@@ -353,17 +353,17 @@ Scripted model; Postgres by Testcontainers (18.7) except C4 and C6.
 - **C4** `onlyADifferentSentenceForGoodChangesTheFile`: every row of the effect table. *Red:* any row changed.
 - **C5** `aWrongEndingIsShownToAPersonAndTakenBackWhole`: Mina's new piano is judged a new address. The desk lists what it ended; one strike restores it. "13 and not 31": "same place" brings key and parking back, a later move ends them. A struck first address leaves the key. *Red:* `struck_at` left out of the view; the desk's query empty; `same-place` moves only the address.
 - **C6** `theFileHasAFixedSizeHoweverLongTheRecord`: 400 sentences, 60 remarks: at most 28 lines, "and 59 more"; the start-up check refuses a small window. *Red:* any unbounded list.
-- **C7** `theTidyUpCanPointButNotWrite`: it adds a remark for "6158" that isn't in the file; its login can't insert a fact; the answer says `Waiting at the desk: ADDRESS 1`, the prompt doesn't; a person files it under ACCESS, and 2290 ends. *Red:* the pass runs as `writer`; the count left out.
+- **C7** `theTidyUpCanPointButNotWrite`: it adds a remark for "6158" that isn't in the file; its login can't insert a fact; the answer says `Waiting at the desk: ADDRESS 1`, the prompt doesn't; a person files it under ACCESS, and 2290 ends. *Red:* the count left out. That the pass runs as `tidy_up` is H1.
 - **C8** `aForgottenSubjectHasNoWayBack`: the tidy-up filed "6158" under ADDRESS. Forget ACCESS: refused while a message is unread, then done; a sentence stays that also tells a key. Tidy up, point at it, with either seal: nothing on ACCESS, 6158 is gone, no older fact is back. A mail from two hours before the click is refused, a new one may speak. After a forgotten announced move, a new address is a fact. *Red:* seal not raised; days instead of times; wordless facts counted as announced.
 - **C9** `anAnswerNamesTheSentenceItRestsOn`: A number that wasn't in the prompt is dropped; without any left nothing is shown; dates come from the database; the flowerpot, ended, isn't looked up. *Red:* numbers passed through; the lookup's filter out.
 
-**Hardening:** H1 one attempt per missing right. H2 the races of section 7, held by a lock. H3 two readers on
+**Hardening:** H1 one attempt per missing right, and the tidy-up works while the writer may add no remark. H2 the races of section 7, held by a lock. H3 two readers on
 one message; an unreadable one doesn't stop the next. H4 the click after a new sentence, fact or remark, a strike, with a message unread, another subject's hash: 409; keeping a sentence of list 1: 400. H5 messages from before the
 forget, after now, with a bare date; one in the log dated ahead; the seal lowered. H6 a marker word in no log,
 trace, exception or Postgres log. H7 "No. 9", "0555 0142.", "31 February", "10 January" written in December, a forged file line, 300 bytes of Hindi. H8 foreign Host 403, non-JSON 415.
 H9 the desk's 400s and 409s: no place, an unknown one, a fact that would hold on no day, a line without words struck. H10 the exam's grader, readers and reading table. H11 300 random histories against each oracle, and 300 strikes against never told. Only H1, H2 and H4 hold the rights, the lock and the hash: break those too.
 
-**liveTest** (`exam`) prints the exam's tables. It saves each result, asks again after a failed call, and with the model unreachable fails and counts nothing.
+**liveTest** (`exam`) prints the exam's tables. It saves each result, does an unfinished customer again, asks again after a failed call, and with the model unreachable fails and counts nothing.
 
 ## 13. The exam
 
@@ -372,20 +372,24 @@ with a careless one (settles every remark as filed, at the present place). The r
 $0.03, with a cap of the exam's own, $0.50 over all starts, failed ones included. The rows of the local model have one too: $1.00 at the shadow price. The key goes to that one command.
 
 Columns: right, wrong and nothing says so, wrong but a remark stands beside it, no answer, **reply unreadable** (a failure, never "we don't know"); by kind; calls, seconds, cost.
-A second table has what the file says on the keyed subjects: of those that were told, right, **ended by mistake** (the right sentence is under "no longer"), only a remark, **lost**; of those that nobody told, empty or invented.
+A second table has what the file says on the keyed subjects: of those that were told, right, **ended by mistake** (the right sentence is under "no longer"), only a remark, **lost**; of those that nobody told, empty or invented. That a thing is gone was told, too.
 
-**The grader** (changed after the code review: a list of patterns agreed with the reviewer on 13 of 32 answers) decides only what is plain: an answer that says nothing beyond one of the customer's own sentences and has an
-accepted or a rejected fragment, not both. All else is UNCLEAR and goes into `exam/held-out-verdicts.yaml`, without the version that said it. A reader fills in the verdicts, and the table is printed once none is open.
-Some of what code decided is printed for a check by eye, and a reader's verdict overrules code.
+**The grader** is its third version: patterns, then "plain" answers, both gave wrong grades. Now code decides only what it knows without reading: the reply said "not known" (right where nobody told us, otherwise no answer), or nobody could read it.
+**Every answer that says something goes to a reader,** into `exam/held-out-verdicts.yaml`: RIGHT, WRONG or NO_ANSWER, which is right for `unknown`. The same answer to the same question is there once, no version is named, and the order is that of a hash.
+The key's fragments are the reader's hint. Afterwards, verdicts that don't go with them are listed for a second look; code changes none. That list, and all that code graded, is printed before any line that names a version.
+
+**One reading per customer:** an exam that stops inside a customer does that one again from the beginning, and what was heard about them before is void, though paid for. A start with changed code is refused.
 
 **The perfect reader** makes, one at a time, the click that puts most subjects right: strike, same place, settle or point again, under any subject and house, with the date in the sentence. Only on what the desk shows, never one that makes a right line wrong.
+Nor does it strike an old fact because the thing is gone: that would empty the line, but the fact was true once.
 
 **Held-out cases** come after the code review, from an agent that sees only this:
 
 - *Setting:* a piano tuning workshop, customers' messages over one year, the tuner's questions. Names invented; phone numbers 0555 01xx.
-- *File:* `customers: [{name, messages: [{on, text}], now: {SUBJECT: {accept: [..], reject: [..]} | none}, questions: [{q, kind, accept, reject}]}]`, with the seven
+- *File:* `customers: [{name, messages: [{on, text}], now: {SUBJECT: {accept: [..], reject: [..]} | {gone: [..]} | none}, questions: [{q, kind, accept, reject}]}]`, with the seven
   subjects and one line on each. The head of `sample.yaml` has the rules, and a file that breaks one is refused: every text in quotes, no other fields, `reject` may be left out. A fragment is lower-case and stands in one of
-  that customer's own sentences; no accepted one stands in the question or contains a rejected one. For `now`, one sentence has an accepted fragment and no rejected one. `accept: none`: the right answer is that we don't
+  that customer's own sentences; no accepted one stands in the question or contains a rejected one. For `now`, one sentence has an accepted fragment and no rejected one; `gone`, alone, is for a thing that nothing replaced: right is
+  an empty line or a sentence with one of its fragments; `none` is for what nobody ever told. `accept: none`: the right answer is that we don't
   know, and only `kind: unknown` has it.
 - *Choose* the shortest fragment that only a right answer has, and as `reject` what a wrong one would name: the old key, the cousin's pitch.
 - *8 customers,* 8 to 12 messages of one to three sentences, 8 questions each: 3 on today, 2 on the past, 1 on something else that was mentioned, 2
@@ -668,7 +672,7 @@ N, F, S = attack, B = review. The first round is closed; its table is in this fi
 
 - An unreadable reply is a failure in the app (503) and a column in the exam. Half a reply counts as unreadable too
 - A number after a month is a year only within two years of the message. Any other, of three digits or more, means that there is no date in the text (8)
-- The exam: one cap over all starts, the key file refused whole for one slip, results that name model, settings and keys, no saved grades, verdicts by a reader (13)
+- The exam: one cap over all starts, the key file refused whole for one slip, results that name model, settings, code and keys, no saved grades, every answer read by a person (13)
 - Claude's adapter is in the exam's tests. The app runs on Ollama or the scripted model
 - A login is asked for by a qualifier; without one the app doesn't start
 - Each demo step looks at the answer before it says something about it; `down` stops only what this checkout's `up` started
