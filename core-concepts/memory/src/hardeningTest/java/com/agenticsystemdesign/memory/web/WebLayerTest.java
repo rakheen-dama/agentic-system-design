@@ -5,11 +5,21 @@ import static com.agenticsystemdesign.memory.file.Subject.ADDRESS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.memory.gateway.ModelException;
+import com.agenticsystemdesign.memory.gateway.ModelRequest;
+import com.agenticsystemdesign.memory.gateway.ModelResponse;
 import com.agenticsystemdesign.memory.gateway.ScriptedModel;
 import com.agenticsystemdesign.memory.run.LimitException;
 import com.agenticsystemdesign.memory.support.ReadingModel;
 import com.agenticsystemdesign.memory.support.WithDatabase;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -151,8 +161,8 @@ class WebLayerTest extends WithDatabase {
         ok("/customers/" + mina + "/questions", "{\"question\": \"How do I get in?\", \"version\": \"WHOLE_RECORD\", "
                 + "\"on\": \"2026-05-01\"}");
         assertThat(prompt()).as("the record as it was on that day").contains("2290").doesNotContain("6158");
-        model.enqueueReply("{\"ACCESS\": \"You'll need the gate code: 2290.\"}")
-                .enqueueReply("{\"ACCESS\": \"The gate is on 6158 now.\"}").enqueueReply("{" + reply);
+        model.enqueueReply(ReadingModel.copied(ACCESS, "You'll need the gate code: 2290."))
+                .enqueueReply(ReadingModel.copied(ACCESS, "The gate is on 6158 now.")).enqueueReply("{" + reply);
         ask(mina, "LATEST_WINS");
         assertThat(prompt()).as("the file it made: the newest sentence")
                 .contains("now, since 16 July 2026: [" + sentence(mina, "6158").id() + "]",
@@ -217,6 +227,45 @@ class WebLayerTest extends WithDatabase {
         assertThat(ask("vera", "PLAIN_NOTES").path("text").asString()).isNotEmpty();
         assertThat(model.received().getLast().messages().getLast().content()).as("the notes are gone too")
                 .contains(":\n\n\n");
+    }
+
+    /** Filed after the reset, what a model says about the old messages would stand in files that nobody has read yet. */
+    @Test
+    void aResetWaitsForTheWorkThatBeganBeforeIt() throws Exception {
+        ReadingModel finds = new ReadingModel().changes(ACCESS, "under the blue flowerpot");
+        for (String path : List.of("/customers/vera/reading", "/customers/vera/tidying", "/plain-notes/vera/reading",
+                "/plain-notes/vera/tidying")) {
+            ok("/reset", "{}");
+            model.respondWith(new ReadingModel());
+            if (path.equals("/customers/vera/tidying")) {
+                ok("/customers/vera/reading", "{}"); // it finds nothing: the sentences are loose
+            }
+            Function<ModelRequest, ModelResponse> says = path.startsWith("/plain")
+                    ? request -> ScriptedModel.reply("{\"notes\": [\"x\"]}") : finds;
+            model.respondWith(says);
+            try (ExecutorService another = Executors.newSingleThreadExecutor()) {
+                List<Future<JsonNode>> reset = new CopyOnWriteArrayList<>();
+                model.enqueue(request -> {
+                    reset.add(another.submit(() -> ok("/reset", "{}")));
+                    try {
+                        reset.getFirst().get(500, TimeUnit.MILLISECONDS); // it needs less, unless it waits
+                    } catch (TimeoutException e) {
+                        // it waits
+                    } catch (InterruptedException | ExecutionException e) {
+                        throw new IllegalStateException(e);
+                    }
+                    return says.apply(request);
+                });
+                ok(path, "{}");
+                reset.getFirst().get();
+            }
+            assertThat(files.today("vera").notes()).as(path).containsExactly("10 messages not read yet");
+            assertThat(files.today("vera").facts()).as(path).isEmpty();
+            assertThat(files.today("vera").remarks()).as(path).isEmpty();
+            model.respondWith(request -> ScriptedModel.reply("I don't know."));
+            ask("vera", "PLAIN_NOTES");
+            assertThat(prompt()).as(path + " left no note").contains(":\n\n\n");
+        }
     }
 
     private String prompt() {

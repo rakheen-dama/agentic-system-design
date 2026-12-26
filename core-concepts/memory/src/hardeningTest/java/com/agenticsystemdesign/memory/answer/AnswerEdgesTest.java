@@ -1,11 +1,16 @@
 package com.agenticsystemdesign.memory.answer;
 
 import static com.agenticsystemdesign.memory.file.Subject.ACCESS;
+import static com.agenticsystemdesign.memory.file.Subject.CONTACT;
+import static com.agenticsystemdesign.memory.file.Subject.PARKING;
+import static com.agenticsystemdesign.memory.file.Subject.PIANO;
 import static com.agenticsystemdesign.memory.file.Subject.PITCH;
+import static com.agenticsystemdesign.memory.file.Subject.TIMES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agenticsystemdesign.memory.file.CustomerFile;
+import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelResponse;
 import com.agenticsystemdesign.memory.gateway.ScriptedModel;
@@ -38,6 +43,30 @@ class AnswerEdgesTest extends WithDatabase {
         assertThat(texts(file(vera, "2026-03-01"), "Is the pedal silent?")).noneMatch(text -> text.contains("silent"));
         assertThat(texts(file(vera, "2026-06-01"), "Is the pedal silent?")).anyMatch(text -> text.contains("silent"));
         assertThat(texts(file(vera, "2026-02-05"), "Which pedal?")).as("435 stands in the file already").isEmpty();
+    }
+
+    /** What the file shows is in the prompt already. It takes no place from a sentence that isn't. */
+    @Test
+    void whatTheFileShowsTakesNoPlaceInTheLookup() {
+        String vera = customer("Vera Hallam");
+        tell(vera, "2026-02-01", "The pedal, the middle one of three, squeaks when it rains.", reads);
+        ReadingModel all = new ReadingModel();
+        Subject[] subjects = {ACCESS, PARKING, CONTACT, TIMES, PIANO, PITCH};
+        for (Subject subject : subjects) {
+            all.changes(subject, "The pedal, " + subject);
+            tell(vera, "2026-03-01", "The pedal, " + subject + ", the pedal.", all);
+        }
+        assertThat(files.today(vera).sentences()).hasSize(6);
+        assertThat(texts(files.today(vera), "Which pedal?")).singleElement().asString().contains("squeaks");
+    }
+
+    @Test
+    void theOldestStandsFirstAlsoWhenItCameInLast() {
+        String vera = customer("Vera Hallam");
+        tell(vera, "2026-03-01", "The pedal squeaks again.", reads);
+        tell(vera, "2026-02-01", "The pedal is silent at last.", reads);
+        assertThat(texts(files.today(vera), "Which pedal?"))
+                .containsExactly("The pedal is silent at last.", "The pedal squeaks again.");
     }
 
     @Test

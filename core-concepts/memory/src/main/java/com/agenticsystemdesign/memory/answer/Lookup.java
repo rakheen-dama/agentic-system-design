@@ -24,6 +24,7 @@ public class Lookup {
               where not to_tsvector('english', :name) @@ quote_literal(word)::tsquery)
             select s.sentence_id, said_on, text from wanted, sentence s join message m using (message_id)
             where s.customer_id = :customer and said_on <= :day and search @@ words
+              and s.sentence_id <> all(:shown)
               and not coalesce((select bool_and(p.ends is not null and p.ends <= :day)
                                 from period p where p.sentence_id = s.sentence_id), false)
             order by ts_rank(search, words) desc, s.sentence_id desc limit :most""";
@@ -38,8 +39,8 @@ public class Lookup {
     public List<Sentence> find(CustomerFile file, String question) {
         return assistant.sql(SQL).param("question", question).param("name", file.name())
                 .param("customer", file.customerId()).param("day", file.day()).param("most", MOST)
+                .param("shown", file.sentences().stream().mapToLong(Sentence::id).toArray())
                 .query(FileQueries::sentence).list().stream()
-                .filter(sentence -> !file.sentences().contains(sentence))
-                .sorted(Comparator.comparing(Sentence::id)).toList();
+                .sorted(Comparator.comparing(Sentence::on).thenComparing(Sentence::id)).toList();
     }
 }

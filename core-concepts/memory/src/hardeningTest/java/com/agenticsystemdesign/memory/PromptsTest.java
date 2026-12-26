@@ -20,6 +20,7 @@ import com.agenticsystemdesign.memory.read.CopyStep;
 import com.agenticsystemdesign.memory.read.JudgeStep;
 import com.agenticsystemdesign.memory.rival.WholeRecord;
 import com.agenticsystemdesign.memory.run.Run;
+import com.agenticsystemdesign.memory.support.ReadingModel;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -51,7 +52,7 @@ class PromptsTest {
         CustomerFile known = file(List.of(fact(1, Subject.ADDRESS, row, "2026-02-03", null),
                 fact(2, Subject.PITCH, pitch, "2026-02-03", null)), List.of());
 
-        model.enqueueReply("{\"PARKING\": \"We're moving house!\"}").enqueueReply("{\"subject\": \"ADDRESS\"}");
+        model.enqueueReply(ReadingModel.copied(Subject.PARKING, "We're moving house!")).enqueueReply("{\"subject\": \"ADDRESS\"}");
         new CopyStep(gateway).copy(run, message(moving, lane), known);
         JudgeStep judge = new JudgeStep(gateway);
         judge.judge(run, Subject.ADDRESS, row, message(moving, lane), lane);

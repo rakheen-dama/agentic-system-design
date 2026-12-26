@@ -72,6 +72,15 @@ public final class ReadingModel implements Function<ModelRequest, ModelResponse>
         return ScriptedModel.reply(reply.toString());
     }
 
+    /** A whole reply of the copy step that has found one thing. */
+    public static String copied(Subject told, String sentence) {
+        ObjectNode reply = JSON.createObjectNode();
+        for (Subject subject : Subject.values()) {
+            reply.put(subject.name(), subject == told ? sentence : "");
+        }
+        return reply.toString();
+    }
+
     private static String line(String prompt) {
         Matcher line = LINE.matcher(prompt);
         return line.find() ? line.group(1) : "";
