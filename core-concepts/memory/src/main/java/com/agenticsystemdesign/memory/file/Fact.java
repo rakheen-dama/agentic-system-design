@@ -4,10 +4,10 @@ import com.agenticsystemdesign.memory.log.Sentence;
 import java.time.LocalDate;
 
 /**
- * A subject, the sentence that tells it, and when that holds: from {@code begins} until the day before {@code ends}. The
- * end is worked out by the view {@code period}; nobody writes it.
+ * A subject, the sentence that tells it, and when that holds: from {@code begins} until the day before
+ * {@code ends}. The end is worked out by the view {@code period}; nobody writes it.
  *
- * @param place    which house a key or a parking space belongs to: 1 is the first we heard of. Null for other subjects
+ * @param place    the house that a key or a parking space belongs to: 1 is the first we heard of
  * @param sentence null once it was forgotten: then only the dates are left
  * @param ends     null while nothing has ended it
  * @param endedBy  the fact that begins on that day

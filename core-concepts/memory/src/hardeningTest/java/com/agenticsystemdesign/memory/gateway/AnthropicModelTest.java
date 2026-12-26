@@ -91,7 +91,6 @@ class AnthropicModelTest {
                 new Retry(1, Duration.ZERO, Duration.ZERO));
         Run run = new Run("run", 1.00, 8);
         assertThatThrownBy(() -> gateway.complete(run, request())).isInstanceOf(LimitException.class);
-        assertThat(run.trace().getFirst().data()).as("real money says so").containsEntry("dollars", "billed");
         assertThat(calls).hasValue(0);
         assertThat(model.estimateInput(request())).as("Claude's tokens are shorter")
                 .isGreaterThan((int) (1.5 * TokenEstimator.estimate(request())));

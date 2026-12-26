@@ -11,10 +11,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * What we know about a customer on one day. It has the same size however much they wrote: for each of seven subjects at
- * most {@value #LINES_PER_SUBJECT} sentences.
+ * What we know about a customer on one day. It has the same size however much they wrote: for each of seven
+ * subjects at most {@value #LINES_PER_SUBJECT} sentences.
  *
- * @param facts   everything that wasn't taken back, with the ends worked out, in the order in which we learned it
+ * @param facts   all that weren't taken back, with their ends, in the order in which we learned them
  * @param remarks those that nobody has settled, oldest first
  */
 public record CustomerFile(String customerId, String name, LocalDate day, List<Fact> facts, List<Remark> remarks,
@@ -22,8 +22,8 @@ public record CustomerFile(String customerId, String name, LocalDate day, List<F
 
     public static final int LINES_PER_SUBJECT = 4;
 
-    /** A label and a sentence; a null sentence is "not known". Current: it holds, or will. */
-    private record Line(String label, Sentence sentence, boolean current) { }
+    /** @param sentence null for "not known"; aside: what has to be said about it */
+    private record Line(String label, Sentence sentence, String aside) { }
 
     /** What holds on the day. A forgotten fact counts too: it has no words, and still nothing older holds. */
     public Optional<Fact> now(Subject subject) {
@@ -65,51 +65,58 @@ public record CustomerFile(String customerId, String name, LocalDate day, List<F
         return new CustomerFile(customerId, name, day, after, remarks, unread, unreadable);
     }
 
-    // ── What the answer step reads ───────────────────────────────────
+    // ── What the answer step reads ─────────────────────────────
 
+    /** @param withPlaces for a person: the number of the house after each fact that has one */
     public String print(boolean withPlaces) {
         StringBuilder file = new StringBuilder();
         for (Subject subject : Subject.values()) {
             file.append(subject).append(", ").append(subject.what()).append(":\n");
-            lines(subject, withPlaces).forEach(line -> file.append("  ").append(line.label()).append(": ")
-                    .append(line.sentence() == null ? "not known" : line.sentence().quoted())
-                    .append(line.sentence() != null && line.current() ? endedElsewhere(subject, line.sentence()) : "")
-                    .append("\n"));
+            for (Line line : lines(subject, withPlaces)) {
+                file.append("  ").append(line.label()).append(": ")
+                        .append(line.sentence() == null ? "not known" : line.sentence().quoted())
+                        .append(line.aside()).append("\n");
+            }
         }
         return file.toString().stripTrailing();
     }
 
     /** Every sentence in {@link #print}. */
     public List<Sentence> sentences() {
-        return Stream.of(Subject.values()).flatMap(subject -> lines(subject, false).stream()).map(Line::sentence)
-                .filter(Objects::nonNull).distinct().toList();
+        return Stream.of(Subject.values()).flatMap(subject -> lines(subject, false).stream())
+                .map(Line::sentence).filter(Objects::nonNull).distinct().toList();
     }
 
     private List<Line> lines(Subject subject, boolean withPlaces) {
         List<Line> lines = new ArrayList<>();
-        lines.add(known(subject).map(fact -> new Line("now, since " + Sentence.day(fact.begins())
-                + at(fact, withPlaces), fact.sentence(), true)).orElse(new Line("now", null, true)));
-        announced(subject).filter(fact -> saidBy(fact.sentence())).ifPresent(fact -> lines.add(new Line(
-                "from " + Sentence.day(fact.begins()) + " on" + at(fact, withPlaces), fact.sentence(), true)));
-        noLonger(subject).ifPresent(fact -> lines.add(new Line("no longer, held from " + Sentence.day(fact.begins())
-                + " until " + Sentence.day(fact.ends()) + at(fact, withPlaces), fact.sentence(), false)));
-        List<Remark> beside = remarks.stream().filter(remark -> remark.subject() == subject && isPrinted(remark)).toList();
+        lines.add(known(subject).map(fact -> line("now, since {from}", fact, withPlaces))
+                .orElse(new Line("now", null, "")));
+        announced(subject).filter(fact -> saidBy(fact.sentence()))
+                .map(fact -> line("from {from} on", fact, withPlaces)).ifPresent(lines::add);
+        noLonger(subject).map(fact -> line("no longer, held from {from} until {until}", fact, withPlaces))
+                .ifPresent(lines::add);
+        List<Remark> beside = remarks.stream()
+                .filter(remark -> remark.subject() == subject && isPrinted(remark)).toList();
         if (!beside.isEmpty()) {
             Sentence newest = beside.getLast().sentence();
-            lines.add(new Line("also said on " + Sentence.day(newest.on()) + ", not settled"
-                    + (beside.size() > 1 ? " (and %d more)".formatted(beside.size() - 1) : ""), newest, false));
+            String more = beside.size() > 1 ? " (and %d more)".formatted(beside.size() - 1) : "";
+            String when = "also said on " + Sentence.day(newest.on()) + ", not settled" + more;
+            lines.add(new Line(when, newest, ""));
         }
         return lines;
     }
 
-    private static String at(Fact fact, boolean withPlaces) {
-        return withPlaces && fact.place() != null ? ", at place " + fact.place() : "";
+    private Line line(String label, Fact fact, boolean withPlaces) {
+        String when = label.replace("{from}", Sentence.day(fact.begins()))
+                .replace("{until}", fact.ends() == null ? "" : Sentence.day(fact.ends()));
+        String place = withPlaces && fact.place() != null ? ", at place " + fact.place() : "";
+        return new Line(when + place, fact.sentence(), fact.hasEndedBy(day) ? "" : endedElsewhere(fact));
     }
 
     /** "Only Tuesdays, at 40 Long Acre" still tells the address, and no longer the day. */
-    private String endedElsewhere(Subject subject, Sentence sentence) {
-        String ended = facts.stream().filter(fact -> fact.subject() != subject && sentence.equals(fact.sentence())
-                        && fact.everHolds() && fact.hasEndedBy(day))
+    private String endedElsewhere(Fact current) {
+        String ended = facts.stream().filter(fact -> fact.everHolds() && fact.hasEndedBy(day)
+                        && fact.subject() != current.subject() && current.sentence().equals(fact.sentence()))
                 .map(fact -> fact.subject().name()).distinct().collect(Collectors.joining(" and "));
         return ended.isEmpty() ? "" : " (what it says about " + ended + " no longer holds)";
     }
@@ -123,9 +130,7 @@ public record CustomerFile(String customerId, String name, LocalDate day, List<F
         return !sentence.on().isAfter(day);
     }
 
-    // ── What the tuner is told beside it, and the model isn't ────────
-
-    /** How many remarks wait for a person without being in the file, never what they say; and what wasn't read. */
+    /** For the tuner, never for the model: how many remarks only the desk has, and what wasn't read. */
     public List<String> notes() {
         List<String> notes = new ArrayList<>();
         String waiting = Stream.of(Subject.values()).map(subject -> subject + " " + remarks.stream()
@@ -135,10 +140,10 @@ public record CustomerFile(String customerId, String name, LocalDate day, List<F
             notes.add("Waiting at the desk: " + waiting);
         }
         if (unread > 0) {
-            notes.add(unread == 1 ? "1 message not read yet" : unread + " messages not read yet");
+            notes.add(unread + (unread == 1 ? " message" : " messages") + " not read yet");
         }
         if (unreadable > 0) {
-            notes.add(unreadable == 1 ? "1 message could not be read" : unreadable + " messages could not be read");
+            notes.add(unreadable + (unreadable == 1 ? " message" : " messages") + " could not be read");
         }
         return notes;
     }

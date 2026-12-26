@@ -143,11 +143,6 @@ public class AnthropicModel implements ModelAdapter {
     }
 
     @Override
-    public String dollars() {
-        return "billed";
-    }
-
-    @Override
     public String model() {
         return model;
     }

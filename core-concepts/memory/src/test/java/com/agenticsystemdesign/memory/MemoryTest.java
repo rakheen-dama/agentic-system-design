@@ -226,7 +226,7 @@ class MemoryTest extends WithDatabase {
         log.post(hugh, log.time("2026-11-30"), "Is it true that you mend harmoniums too?");
         ForgetPreview tooEarly = forgetting.preview(hugh, ACCESS);
         assertThatThrownBy(() -> forgetting.confirm(hugh, ACCESS, tooEarly.hash(), List.of()))
-                .isInstanceOf(Refused.class).hasMessage("1 message isn't read yet");
+                .isInstanceOf(Refused.class).hasMessage("1 not read yet: read the messages first");
         model.respondWith(reads);
         reader.readAll(runs.start(), hugh);
 

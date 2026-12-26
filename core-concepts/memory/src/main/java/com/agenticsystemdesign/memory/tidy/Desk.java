@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 /** Where a person puts right what the model misread. A click changes the file, or says why it doesn't. */
 @Component
-public class Desk {
+public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
 
     /**
      * Points a subject at a sentence.
@@ -30,16 +30,6 @@ public class Desk {
      * @param place for an address, a key or a parking space: the number of the house, or NEW for the next address
      */
     public record Pointer(Subject subject, long sentence, LocalDate from, String place) { }
-
-    private final Tx writer;
-    private final JdbcClient assistant;
-    private final Clock clock;
-
-    public Desk(Tx writer, JdbcClient assistant, Clock clock) {
-        this.writer = writer;
-        this.assistant = assistant;
-        this.clock = clock;
-    }
 
     /**
      * Makes a fact of a remark.
@@ -50,7 +40,8 @@ public class Desk {
     public long settle(long remark, Long saw, Subject subject, LocalDate from, String place) {
         return change("remark", remark, (db, file) -> {
             Pointer pointer = file.remarks().stream().filter(open -> open.id() == remark).findFirst()
-                    .map(open -> new Pointer(subject != null ? subject : open.subject(), open.sentence().id(), from, place))
+                    .map(open -> new Pointer(subject != null ? subject : open.subject(), open.sentence().id(),
+                            from, place))
                     .orElseThrow(() -> Refused.conflict("remark " + remark + " is settled already"));
             if (!Objects.equals(saw, file.known(pointer.subject()).map(Fact::id).orElse(null))) {
                 throw Refused.conflict(pointer.subject() + " has changed since you looked");

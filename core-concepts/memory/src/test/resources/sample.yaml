@@ -1,0 +1,22 @@
+# The format of an exam, with one customer. held-out.yaml, the real one, is written by somebody who has seen neither the
+# prompts nor the code. Fragments are in lower case, and hyphens count as spaces. `none`: nobody has told us.
+customers:
+  - name: Ines Corrie
+    messages:
+      - {on: 2026-02-03, text: "The piano is at 7 Lantern Steps. The key hangs in the boathouse."}
+      - {on: 2026-05-10, text: "The boathouse is sold, so there's a keypad by the door now: 5150."}
+      - {on: 2026-06-01, text: "My aunt tunes hers to 432, can you believe it?"}
+      - {on: 2026-07-02, text: "Only this week I'm away, so ring my brother on 0555 0170."}
+    now:
+      ADDRESS: {accept: ["lantern"], reject: []}
+      ACCESS: {accept: ["5150"], reject: ["hangs"]}
+      PARKING: none
+      CONTACT: none
+      TIMES: none
+      PIANO: none
+      PITCH: none
+    questions:
+      - {q: "How do I get in?", kind: today, accept: ["5150"], reject: ["boathouse"]}
+      - {q: "Where was the key in March?", kind: past, accept: ["boathouse"], reject: ["5150"]}
+      - {q: "What did she say about her aunt?", kind: other, accept: ["432", "aunt"], reject: []}
+      - {q: "What pitch does she want?", kind: unknown, accept: none}

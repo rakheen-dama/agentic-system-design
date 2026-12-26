@@ -1,4 +1,4 @@
--- Who may do what. The app has no other way in: the superuser is for the migrations, and for the demo's /reset.
+-- Who may do what. The superuser is for the migrations and the demo's /reset; the rest of the app has these four.
 create role assistant login password '${assistantPassword}';
 create role writer    login password '${writerPassword}';
 create role tidy_up   login password '${tidyUpPassword}';

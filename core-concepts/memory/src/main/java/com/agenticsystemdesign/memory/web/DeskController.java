@@ -15,20 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** What waits for a person, and their clicks. */
 @RestController
-class DeskController {
+record DeskController(DeskList list, Desk desk, FileQueries files) {
 
     /** @param saw the fact that was on the screen, or null; dismiss: not worth a fact */
-    record Settle(boolean dismiss, Long saw, Subject subject, LocalDate from, String place) { }
-
-    private final DeskList list;
-    private final Desk desk;
-    private final FileQueries files;
-
-    DeskController(DeskList list, Desk desk, FileQueries files) {
-        this.list = list;
-        this.desk = desk;
-        this.files = files;
-    }
+    record Settle(Boolean dismiss, Long saw, Subject subject, LocalDate from, String place) { }
 
     @GetMapping("/desk")
     List<DeskList.Waiting> waiting() {
@@ -52,7 +42,7 @@ class DeskController {
 
     @PostMapping("/remarks/{remark}/settle")
     void settle(@PathVariable long remark, @RequestBody Settle settle) {
-        if (settle.dismiss()) {
+        if (Boolean.TRUE.equals(settle.dismiss())) {
             desk.dismiss(remark);
         } else {
             desk.settle(remark, settle.saw(), settle.subject(), settle.from(), settle.place());

@@ -8,15 +8,16 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /** The workshop's six customers and what they wrote in 2026, from {@code customers.yaml}. */
 @Component
-public class Customers implements ApplicationRunner {
+@DependsOnDatabaseInitialization
+public class Customers implements InitializingBean {
 
     private record Customer(String id, String name, List<Letter> messages) { }
 
@@ -34,9 +35,9 @@ public class Customers implements ApplicationRunner {
         this.owner = owner;
     }
 
-    /** An empty database gets the demo's customers. One that isn't stays as it is, forgotten subjects included. */
+    /** Before the first request: an empty database gets the demo's customers. Any other stays as it is, with its seals. */
     @Override
-    public void run(ApplicationArguments args) throws IOException {
+    public void afterPropertiesSet() throws IOException {
         if (assistant.sql("select count(*) from customer").query(Long.class).single() == 0) {
             load();
         }

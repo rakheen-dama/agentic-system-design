@@ -25,23 +25,14 @@ public final class Schema {
         this.schema = schema;
     }
 
-    public Schema text(String name) {
-        field(name, "string");
-        return this;
-    }
-
-    public Schema flag(String name) {
-        field(name, "boolean");
-        return this;
-    }
-
-    public Schema number(String name) {
-        field(name, "integer");
+    /** @param type "string", "boolean" or "integer" */
+    public Schema field(String name, String type) {
+        add(name, type);
         return this;
     }
 
     public Schema oneOf(String name, Collection<?> values) {
-        var allowed = field(name, "string").putArray("enum");
+        var allowed = add(name, "string").putArray("enum");
         values.forEach(value -> allowed.add(value.toString()));
         return this;
     }
@@ -52,7 +43,7 @@ public final class Schema {
     }
 
     public Schema list(String name, Schema items, Integer most) {
-        ObjectNode list = field(name, "array");
+        ObjectNode list = add(name, "array");
         if (most != null) {
             list.put("maxItems", most);
         }
@@ -64,7 +55,7 @@ public final class Schema {
         return schema;
     }
 
-    private ObjectNode field(String name, String type) {
+    private ObjectNode add(String name, String type) {
         schema.withArray("required").add(name);
         return schema.withObject("properties").putObject(name).put("type", type);
     }

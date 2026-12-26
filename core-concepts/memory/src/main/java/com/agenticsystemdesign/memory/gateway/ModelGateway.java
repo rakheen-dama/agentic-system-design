@@ -132,7 +132,6 @@ public class ModelGateway {
         event.put("model", adapter.model());
         event.put("attempt", attempt);
         event.put("outcome", outcome);
-        event.put("dollars", adapter.dollars());
         event.putAll(details);
         run.record("MODEL_CALL", event);
         CALLS.info("run={} {}", run.id(), event.entrySet().stream()

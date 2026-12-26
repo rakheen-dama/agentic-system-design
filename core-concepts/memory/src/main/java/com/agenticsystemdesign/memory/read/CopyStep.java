@@ -17,12 +17,13 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
-/** Finds the sentences that tell something for the file. Whatever the model writes, only the customer's own leave here. */
+/** Finds the sentences that tell something. Whatever the model writes, only the customer's own leave here. */
 @Component
-public class CopyStep {
+public record CopyStep(ModelGateway model) {
 
     static final String SYSTEM =
             "You keep the customer file of a piano tuning workshop. The file has seven subjects.";
@@ -41,22 +42,17 @@ public class CopyStep {
 
     private record About(Subject subject) { }
 
-    private final ModelGateway model;
-
-    public CopyStep(ModelGateway model) {
-        this.model = model;
-    }
-
     /**
      * @param file what the customer's file says on the day of the message
      * @throws Unreadable if the model can't be understood
      */
     public List<Copied> copy(Run run, Message message, CustomerFile file) {
         List<Copied> copied = new ArrayList<>(copies(run, message));
+        List<Subject> onFile = Stream.of(Subject.values()).filter(subject -> file.known(subject).isPresent())
+                .toList();
         for (Sentence sentence : message.sentences()) {
             Set<Subject> taken = copied.stream().map(Copied::subject).collect(Collectors.toSet());
             boolean leftover = copied.stream().noneMatch(copy -> copy.sentence().equals(sentence));
-            List<Subject> onFile = Arrays.stream(Subject.values()).filter(s -> file.known(s).isPresent()).toList();
             if (leftover && !taken.containsAll(onFile)) {
                 Subject about = about(run, message, sentence, file, onFile);
                 if (!taken.contains(about)) {
@@ -75,17 +71,17 @@ public class CopyStep {
 
                 For each subject, copy the one sentence of the message that tells it, word for word. \
                 Most messages tell one or two subjects, many tell none: leave the others empty ("").
-                %s""".formatted(message.text(), Arrays.stream(Subject.values())
+                %s""".formatted(message.text(), Stream.of(Subject.values())
                 .map(subject -> "- " + subject + ": " + subject.help()).collect(Collectors.joining("\n")));
         Schema schema = new Schema();
-        Arrays.stream(Subject.values()).forEach(subject -> schema.text(subject.name()));
+        Stream.of(Subject.values()).forEach(subject -> schema.field(subject.name(), "string"));
         JsonNode copies = ask(run, ModelRequest.of("copy", SYSTEM, prompt, 260, schema), JsonNode.class);
-        return Arrays.stream(Subject.values()).flatMap(subject ->
+        return Stream.of(Subject.values()).flatMap(subject ->
                 nearest(message, copies.path(subject.name()).asString("")).stream()
                         .map(sentence -> new Copied(subject, sentence, false))).toList();
     }
 
-    /** The second question, for a sentence that was left over: it finds "I don't have that number any longer". */
+    /** The second question, for a sentence left over: it finds "I don't have that number any longer". */
     private Subject about(Run run, Message message, Sentence sentence, CustomerFile file, List<Subject> onFile) {
         String prompt = """
                 The customer's file says:
@@ -95,10 +91,10 @@ public class CopyStep {
                 One line of it: "%s"
 
                 Which line of the file is that line about? Give its subject.""".formatted(onFile.stream()
-                .map(subject -> "- %s: \"%s\"".formatted(subject, file.known(subject).orElseThrow().sentence().text()))
+                .map(one -> "- %s: \"%s\"".formatted(one, file.known(one).orElseThrow().sentence().text()))
                 .collect(Collectors.joining("\n")), message.text(), sentence.text());
-        return ask(run, ModelRequest.of("leftover", SYSTEM, prompt, 30, new Schema().oneOf("subject", onFile)),
-                About.class).subject();
+        Schema schema = new Schema().oneOf("subject", onFile);
+        return ask(run, ModelRequest.of("leftover", SYSTEM, prompt, 30, schema), About.class).subject();
     }
 
     private <T> T ask(Run run, ModelRequest request, Class<T> type) {
@@ -113,7 +109,7 @@ public class CopyStep {
         double most = 0;
         for (Sentence sentence : message.sentences()) {
             Set<String> has = new HashSet<>(words(sentence.text()));
-            double shared = words.isEmpty() ? 0 : (double) words.stream().filter(has::contains).count() / words.size();
+            double shared = words.stream().mapToInt(word -> has.contains(word) ? 1 : 0).average().orElse(0);
             if (shared > most) {
                 nearest = sentence;
                 most = shared;

@@ -18,19 +18,18 @@ import org.springframework.stereotype.Component;
 
 /** Has the model describe one sentence: whose situation, when it holds, and how it compares with the file. */
 @Component
-public class JudgeStep {
+public record JudgeStep(ModelGateway model) {
 
-    static final String SYSTEM = "You keep the customer file of a piano tuning workshop. A customer has written. "
-            + "You compare one line of the message with what the file says, and say what the line does to the file.";
+    static final String SYSTEM = "You keep the customer file of a piano tuning workshop. A customer has "
+            + "written. You compare one line of the message with what the file says, and say what the line does "
+            + "to the file.";
 
-    private final ModelGateway model;
-
-    public JudgeStep(ModelGateway model) {
-        this.model = model;
-    }
-
-    /** @param known what the file says about the subject, or null; the verdict is empty if the reply can't be read */
-    public Optional<Verdict> judge(Run run, Subject subject, Sentence known, Message message, Sentence sentence) {
+    /**
+     * @param known what the file says about the subject, or null
+     * @return empty if the reply can't be read
+     */
+    public Optional<Verdict> judge(Run run, Subject subject, Sentence known, Message message,
+                                   Sentence sentence) {
         List<DatesInText.Found> dates = DatesInText.in(sentence.text(), sentence.on());
         // Only a sentence with exactly one date can say from which day it holds.
         String from = dates.size() == 1 ? dates.getFirst().words() : null;
@@ -42,8 +41,9 @@ public class JudgeStep {
         if (known != null) {
             schema.oneOf("file", List.of(File.values()));
         }
-        String prompt = prompt(subject, known, message, sentence, times, from);
-        return Schema.read(model.complete(run, ModelRequest.of("judge", SYSTEM, prompt, 60, schema)), Verdict.class)
+        ModelRequest request = ModelRequest.of("judge", SYSTEM,
+                prompt(subject, known, message, sentence, times, from), 60, schema);
+        return Schema.read(model.complete(run, request), Verdict.class)
                 .filter(says -> says.about() != null && times.contains(says.time())
                         && (says.file() == null) == (known == null));
     }
@@ -57,17 +57,18 @@ public class JudgeStep {
                 The line to judge: "%s"
 
                 Answer %s questions about the line:
-                1. about: whose situation does the line describe? THIS_CUSTOMER, or OTHER (a relative, a neighbour, \
-                a former teacher, a school, anybody or anything else).
+                1. about: whose situation does the line describe? THIS_CUSTOMER, or OTHER (a relative, \
+                a neighbour, a former teacher, a school, anybody or anything else).
                 2. time: when does it hold? %s.""".formatted(subject, subject.what(),
                 known == null ? "nothing yet" : "\"" + known.text() + "\"", message.text(), sentence.text(),
                 known == null ? "two" : "three",
-                times.stream().map(time -> time + " (" + meaning(time, from) + ")").collect(Collectors.joining(", ")));
+                times.stream().map(time -> time + " (" + meaning(time, from) + ")")
+                        .collect(Collectors.joining(", ")));
         return known == null ? two : two + """
 
-                3. file: compared with what the file says about %1$s, the line says: SAME (the same in other words, \
-                or nothing about %1$s), DIFFERENT (the file is wrong or out of date if the line is right), \
-                EXTRA (one more detail; the file stays right).""".formatted(subject.what());
+                3. file: compared with what the file says about %1$s, the line says: SAME (the same in \
+                other words, or nothing about %1$s), DIFFERENT (the file is wrong or out of date if the line \
+                is right), EXTRA (one more detail; the file stays right).""".formatted(subject.what());
     }
 
     private static String meaning(Time time, String from) {

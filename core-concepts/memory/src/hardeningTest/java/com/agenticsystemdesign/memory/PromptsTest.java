@@ -14,7 +14,6 @@ import com.agenticsystemdesign.memory.gateway.Price;
 import com.agenticsystemdesign.memory.gateway.Retry;
 import com.agenticsystemdesign.memory.gateway.ScriptedModel;
 import com.agenticsystemdesign.memory.log.Message;
-import com.agenticsystemdesign.memory.log.MessageLog;
 import com.agenticsystemdesign.memory.log.Sentence;
 import com.agenticsystemdesign.memory.read.CopyStep;
 import com.agenticsystemdesign.memory.read.JudgeStep;
@@ -65,13 +64,7 @@ class PromptsTest {
         AnswerStep answers = new AnswerStep(gateway, null, new AgentProperties(new AgentProperties.ModelSettings("", "",
                 8192, PRICE), null, null, 1.00, 8, null, null, null));
         answers.answer(run, full, List.of(stone), "Where is the key?");
-        MessageLog record = new MessageLog(null, null, null) {
-            @Override
-            public List<Message> all(String customer, LocalDate through) {
-                return List.of(message(both), message(stone));
-            }
-        };
-        new WholeRecord(record, answers).answer(run, full, "Where is the key?");
+        new WholeRecord(answers).answer(run, full, List.of(message(both), message(stone)), "Where is the key?");
 
         String[] expected = resource().split("(?m)^=== ");
         assertThat(model.received()).hasSize(expected.length - 1);

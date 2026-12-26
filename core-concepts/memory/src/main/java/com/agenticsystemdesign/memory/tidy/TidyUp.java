@@ -2,6 +2,7 @@ package com.agenticsystemdesign.memory.tidy;
 
 import com.agenticsystemdesign.memory.file.CustomerFile;
 import com.agenticsystemdesign.memory.file.Fact;
+import com.agenticsystemdesign.memory.file.FileQueries;
 import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.log.Message;
 import com.agenticsystemdesign.memory.log.Sentence;
@@ -12,7 +13,6 @@ import com.agenticsystemdesign.memory.read.JudgeStep;
 import com.agenticsystemdesign.memory.read.Verdict;
 import com.agenticsystemdesign.memory.read.Verdict.About;
 import com.agenticsystemdesign.memory.run.Run;
-import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,43 +20,29 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads once more what nothing in the file points at, each sentence by itself. It can point, for a person at the desk: its
- * login can't write a fact, and the answer step never sees what it adds.
+ * Reads once more what nothing in the file points at, each sentence by itself. It can only point, for a person at
+ * the desk: its login can't write a fact, and the answer step never sees what it adds.
  */
 @Component
-public class TidyUp {
+public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeStep, Tx tidyUpLogin) {
 
     private static final int MOST = 40;
 
-    /** What it adds to the desk. */
-    public record Pointed(Subject subject, Sentence sentence) { }
-
-    /** @param looked how many sentences it has read */
-    public record Report(int looked, List<Pointed> pointed) { }
-
-    private final JdbcClient assistant;
-    private final CopyStep copyStep;
-    private final JudgeStep judgeStep;
-    private final Tx tidyUp;
-
-    public TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeStep, Tx tidyUpLogin) {
-        this.assistant = assistant;
-        this.copyStep = copyStep;
-        this.judgeStep = judgeStep;
-        this.tidyUp = tidyUpLogin;
-    }
+    /** @param looked how many sentences it has read; pointed: what it adds to the desk */
+    public record Report(int looked, List<Copied> pointed) { }
 
     public Report run(Run run, CustomerFile file) {
         String customer = file.customerId();
         List<Sentence> loose = loose(customer);
-        List<Pointed> pointed = new ArrayList<>();
+        List<Copied> pointed = new ArrayList<>();
         for (Sentence sentence : loose) {
             Message alone = new Message(0, customer, sentence.on().atStartOfDay().toInstant(ZoneOffset.UTC),
                     sentence.on(), List.of(sentence));
             try {
                 for (Copied copied : copyStep.copy(run, alone, file)) {
-                    if (isWorthALook(run, copied, alone, file) && point(customer, copied.subject(), sentence)) {
-                        pointed.add(new Pointed(copied.subject(), sentence));
+                    if (isWorthALook(run, copied, alone, file)
+                            && point(customer, copied.subject(), sentence)) {
+                        pointed.add(copied);
                     }
                 }
             } catch (CopyStep.Unreadable e) {
@@ -74,8 +60,7 @@ public class TidyUp {
                   and not exists (select from fact f where f.sentence_id = s.sentence_id)
                   and not exists (select from remark r where r.sentence_id = s.sentence_id)
                 order by s.sentence_id desc limit :most""").param("customer", customer).param("most", MOST)
-                .query((row, n) -> new Sentence(row.getLong("sentence_id"), row.getObject("said_on", LocalDate.class),
-                        row.getString("text"))).list();
+                .query(FileQueries::sentence).list();
     }
 
     private boolean isWorthALook(Run run, Copied copied, Message alone, CustomerFile file) {
@@ -91,12 +76,13 @@ public class TidyUp {
             return false;
         }
         // Somebody else's number may be the one to ring, "just this week".
-        return says.about() == About.THIS_CUSTOMER || copied.sentence().text().chars().anyMatch(Character::isDigit);
+        return says.about() == About.THIS_CUSTOMER
+                || copied.sentence().text().chars().anyMatch(Character::isDigit);
     }
 
     /** False if the subject was forgotten after this was said, or the sentence is gone meanwhile. */
     private boolean point(String customer, Subject subject, Sentence sentence) {
-        return tidyUp.of(customer, db -> db.sql("""
+        return tidyUpLogin.of(customer, db -> db.sql("""
                 insert into remark (customer_id, subject, forgotten_through, sentence_id)
                 select u.customer_id, name, forgotten_through, sentence_id
                 from subject u join sentence s on s.customer_id = u.customer_id and s.sentence_id = :sentence

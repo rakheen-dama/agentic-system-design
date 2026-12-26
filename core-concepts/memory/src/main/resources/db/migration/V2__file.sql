@@ -11,7 +11,7 @@ create table fact (
   customer_id text not null, subject text not null, forgotten_through bigint not null,
   sentence_id bigint,                                       -- empty once the sentence is forgotten
   starts_on date not null,
-  place int check (place > 0),                              -- 1 is where we first heard of it; each move adds one
+  place int check (place > 0),                              -- 1 is the first we heard of; each move adds one
   seen_at timestamptz, struck_at timestamptz,               -- a person saw it, or took it back
   foreign key (customer_id, subject, forgotten_through)
     references subject (customer_id, name, forgotten_through) on update cascade,
@@ -21,7 +21,7 @@ create table fact (
   constraint a_key_belongs_to_a_place
     check ((place is not null) = (subject in ('ADDRESS', 'ACCESS', 'PARKING'))));
 
-create view place as                                        -- a later place begins with the first address told for it
+create view place as                                        -- a later place begins with its first address
 select customer_id, place, min(starts_on) as begins from fact
 where subject = 'ADDRESS' and place > 1 and struck_at is null group by customer_id, place;
 
@@ -31,8 +31,9 @@ select f.fact_id, f.customer_id, f.subject, f.sentence_id, f.place, f.seen_at,
 from fact f left join place p using (customer_id, place) left join lateral (
   select n.fact_id, n.starts_on from fact n
   where n.customer_id = f.customer_id and n.struck_at is null
-    and (n.subject = f.subject and n.place is not distinct from f.place and n.fact_id > f.fact_id  -- the next one, same place
-      or n.subject = 'ADDRESS' and n.place > f.place)                                              -- the next place
+    and (n.subject = f.subject and n.place is not distinct from f.place         -- the next one, same place
+           and n.fact_id > f.fact_id
+      or n.subject = 'ADDRESS' and n.place > f.place)                           -- or the next place
   order by n.starts_on, n.fact_id limit 1) e on true
 where f.struck_at is null and (p.begins is not null or coalesce(f.place, 1) = 1);
 
@@ -41,7 +42,7 @@ create table remark (                                       -- said, and not set
   customer_id text not null, subject text not null, forgotten_through bigint not null,
   sentence_id bigint not null,
   in_file boolean not null default false,                   -- may the answer step see it?
-  place int check (place > 0),                              -- of a key or a parking space; empty: nobody has said which
+  place int check (place > 0),                              -- of a key or a parking space; empty: which one?
   settled_at timestamptz,
   foreign key (customer_id, subject, forgotten_through)
     references subject (customer_id, name, forgotten_through) on update cascade,

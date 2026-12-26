@@ -15,8 +15,8 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 /**
- * What a sentence does to the file. The model has described it; these rules decide, and the first that fits counts. In
- * doubt the sentence stands beside the fact as a remark, and a person settles it.
+ * What a sentence does to the file. The model has described it; these rules decide, and the first that fits counts.
+ * In doubt the sentence stands beside the fact as a remark, and a person settles it.
  */
 public enum Effect {
 
@@ -37,7 +37,8 @@ public enum Effect {
     public static Effect of(Finding found, CustomerFile file, boolean late) {
         Effect effect = ofTheSentence(found, file, late);
         // Is the key for the old house or for the new one? Only a person can say.
-        boolean whichPlace = found.subject().goesWithTheHouse() && file.announced(Subject.ADDRESS).isPresent();
+        boolean whichPlace = found.subject().goesWithTheHouse()
+                && file.announced(Subject.ADDRESS).isPresent();
         return whichPlace && effect != NOTHING ? DESK_REMARK : effect;
     }
 

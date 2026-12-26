@@ -191,7 +191,7 @@ class ForgettingEdgesTest extends WithDatabase {
                 () -> log.post(hugh, at("2026-12-01T09:59:00Z"), "Please ring my daughter on 0555 0143 from now on."),
                 () -> forgetting.confirm(hugh, ACCESS, seen.hash(), List.of()));
         assertThat(waiting.get(0)).isCompleted();
-        assertThatThrownBy(() -> waiting.get(1).join()).hasMessageContaining("1 message isn't read yet");
+        assertThatThrownBy(() -> waiting.get(1).join()).hasMessageContaining("1 not read yet: read the messages first");
         assertThat(sentence(hugh, "0143")).isNotNull();
     }
 
@@ -201,7 +201,7 @@ class ForgettingEdgesTest extends WithDatabase {
         ForgetPreview seen = forgetting.preview(hugh, ACCESS);
         model.enqueue(request -> {
             assertThatThrownBy(() -> forgetting.confirm(hugh, ACCESS, seen.hash(), List.of()))
-                    .hasMessage("1 message isn't read yet");
+                    .hasMessage("1 not read yet: read the messages first");
             return reads.apply(request);
         });
         model.respondWith(reads);

@@ -14,21 +14,11 @@ import org.springframework.stereotype.Component;
 
 /** Takes in what customers write, sentence by sentence. The only place with their words, and nobody edits them. */
 @Component
-public class MessageLog {
+public record MessageLog(JdbcClient assistant, Tx writer, Clock clock) {
 
     private static final String MESSAGES = """
             select message_id, said_at, said_on, sentence_id, text
             from message m join sentence s using (message_id) where m.customer_id = :customer and\s""";
-
-    private final JdbcClient assistant;
-    private final Tx writer;
-    private final Clock clock;
-
-    public MessageLog(JdbcClient assistant, Tx writer, Clock clock) {
-        this.assistant = assistant;
-        this.writer = writer;
-        this.clock = clock;
-    }
 
     /**
      * Stores a message, unread.

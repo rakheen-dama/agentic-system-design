@@ -11,18 +11,12 @@ import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Files what a message tells. It only ever adds: a fact, or a remark. What a fact ends is worked out by the view. */
+/** Files what a message tells. It only adds, a fact or a remark: what a fact ends is worked out by the view. */
 @Component
-public class FactWriter {
+public record FactWriter(Tx writer) {
 
     /** What became of one finding. */
     public record Filed(Finding finding, Effect effect) { }
-
-    private final Tx writer;
-
-    public FactWriter(Tx writer) {
-        this.writer = writer;
-    }
 
     /**
      * Everything that one message tells, and that it has been read: both or neither.
@@ -38,8 +32,8 @@ public class FactWriter {
             boolean late = db.sql("""
                     select exists (select from message
                                    where customer_id = :customer and state = 'READ' and said_at > :at)""")
-                    .param("customer", message.customerId()).param("at", message.saidAt().atOffset(ZoneOffset.UTC))
-                    .query(Boolean.class).single();
+                    .param("customer", message.customerId())
+                    .param("at", message.saidAt().atOffset(ZoneOffset.UTC)).query(Boolean.class).single();
             for (Finding found : findings) {
                 CustomerFile file = FileQueries.file(db, message.customerId(), message.on());
                 Effect effect = Effect.of(found, file, late);
@@ -54,7 +48,7 @@ public class FactWriter {
         });
     }
 
-    /** The copy step has failed twice. The file says that a message couldn't be read, and the next one gets its turn. */
+    /** The copy step has failed twice. The file says so, and the next message gets its turn. */
     public void unreadable(Message message) {
         writer.of(message.customerId(), db -> mark(db, message, "UNREADABLE"));
     }

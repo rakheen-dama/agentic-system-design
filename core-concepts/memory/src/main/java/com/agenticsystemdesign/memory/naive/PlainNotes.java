@@ -13,8 +13,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * Without the fix: the model writes down what it finds worth remembering, and the notes go into the prompt. Nothing says
- * when a note began, whether it still holds, or which message it came from. In memory, for the demo only.
+ * Without the fix: the model writes down what it finds worth remembering, and the notes go into the prompt. Nothing
+ * says when a note began, whether it still holds, or which message it came from. In memory, for the demo only.
  */
 @Component
 public class PlainNotes {
@@ -46,8 +46,9 @@ public class PlainNotes {
     }
 
     public String ask(Run run, String customer, String name, String question) {
-        String prompt = "What you remember about " + name + ":\n" + list(customer) + "\n\nQuestion: " + question;
-        return model.complete(run, ModelRequest.of("notes-answer", ANSWER, prompt, 80, null)).content().strip();
+        String prompt = "What you remember about " + name + ":\n" + list(customer) + "\n\nQuestion: "
+                + question;
+        return model.complete(run, ModelRequest.of("notes-answer", ANSWER, prompt, 80, null)).content();
     }
 
     /** The agent that tidies its own memory. What it leaves out is gone, and nobody is told. */
@@ -77,7 +78,7 @@ public class PlainNotes {
 
     private List<String> write(Run run, String purpose, String system, String prompt, int limit) {
         Schema schema = new Schema().list("notes", "string", null);
-        return Schema.read(model.complete(run, ModelRequest.of(purpose, system, prompt, limit, schema)), Notes.class)
-                .map(Notes::notes).orElse(List.of());
+        ModelRequest request = ModelRequest.of(purpose, system, prompt, limit, schema);
+        return Schema.read(model.complete(run, request), Notes.class).map(Notes::notes).orElse(List.of());
     }
 }

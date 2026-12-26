@@ -18,21 +18,8 @@ import org.springframework.stereotype.Component;
 
 /** Reads the messages that nobody has read, oldest first. The model is asked before the transaction, not inside it. */
 @Component
-public class Reader {
-
-    private final MessageLog log;
-    private final FileQueries files;
-    private final CopyStep copyStep;
-    private final JudgeStep judgeStep;
-    private final FactWriter facts;
-
-    public Reader(MessageLog log, FileQueries files, CopyStep copyStep, JudgeStep judgeStep, FactWriter facts) {
-        this.log = log;
-        this.files = files;
-        this.copyStep = copyStep;
-        this.judgeStep = judgeStep;
-        this.facts = facts;
-    }
+public record Reader(MessageLog log, FileQueries files, CopyStep copyStep, JudgeStep judgeStep,
+                     FactWriter facts) {
 
     /** If the model stays away, what was read is filed, and the rest stays unread for the next call. */
     public List<Filed> readAll(Run run, String customer) {

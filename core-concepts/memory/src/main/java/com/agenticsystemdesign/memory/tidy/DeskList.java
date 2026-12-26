@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /** What waits for a person: every fact that ended something, until somebody has seen it, and every open remark. */
 @Component
-public class DeskList {
+public record DeskList(JdbcClient assistant, FileQueries files) {
 
     /** @param ended what it ended, on its own subject and, for an address, the keys and parking spaces of the old one */
     public record Ending(Fact fact, List<Fact> ended) { }
@@ -25,14 +25,6 @@ public class DeskList {
     public record Place(int number, LocalDate startsOn, String address, boolean struck) { }
 
     public record Waiting(String customer, List<Ending> endings, List<Open> remarks, List<Place> places) { }
-
-    private final JdbcClient assistant;
-    private final FileQueries files;
-
-    public DeskList(JdbcClient assistant, FileQueries files) {
-        this.assistant = assistant;
-        this.files = files;
-    }
 
     public List<Waiting> waiting() {
         return assistant.sql("select customer_id from customer order by customer_id").query(String.class).list().stream()

@@ -3,10 +3,8 @@ package com.agenticsystemdesign.memory.forget;
 import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.log.Sentence;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
+import java.util.UUID;
 
 /** What a person sees before a subject is forgotten: every sentence of the customer, in one of three lists. */
 public record ForgetPreview(String customer, Subject subject, List<Line> lines) {
@@ -25,13 +23,7 @@ public record ForgetPreview(String customer, Subject subject, List<Line> lines) 
 
     /** Names exactly what was shown. A click that sends it confirms that and nothing else. */
     public String hash() {
-        try {
-            String shown = customer + "\n" + subject + "\n" + lines;
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(shown.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("every Java has SHA-256", e);
-        }
+        return UUID.nameUUIDFromBytes(toString().getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     public List<Long> ids(Fate fate) {

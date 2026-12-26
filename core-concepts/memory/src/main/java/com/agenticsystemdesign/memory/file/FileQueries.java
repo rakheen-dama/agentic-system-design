@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /** Loads a customer's file. The view {@code period} has worked out the ends. */
 @Component
-public class FileQueries {
+public record FileQueries(JdbcClient assistant, Clock clock) {
 
     private static final String FACTS = """
             select fact_id, subject, place, begins, ends, ended_by, seen_at is not null as seen, sentence_id, said_on, text
@@ -27,14 +27,6 @@ public class FileQueries {
                    (select count(*) from message m where m.customer_id = c.customer_id and state = 'UNREADABLE') as unreadable
             from customer c where customer_id = :customer""";
 
-    private final JdbcClient assistant;
-    private final Clock clock;
-
-    public FileQueries(JdbcClient assistant, Clock clock) {
-        this.assistant = assistant;
-        this.clock = clock;
-    }
-
     /** @throws Refused if there is no such customer */
     public CustomerFile today(String customer) {
         return file(customer, LocalDate.now(clock));
@@ -47,18 +39,19 @@ public class FileQueries {
     /** The same inside a transaction, which has the customer's lock: nobody changes it meanwhile. */
     public static CustomerFile file(JdbcClient db, String customer, LocalDate day) {
         List<Fact> facts = db.sql(FACTS).param("customer", customer).query((row, n) -> new Fact(row.getLong("fact_id"),
-                Subject.valueOf(row.getString("subject")), row.getObject("place", Integer.class), sentence(row),
+                Subject.valueOf(row.getString("subject")), row.getObject("place", Integer.class), sentence(row, n),
                 row.getObject("begins", LocalDate.class), row.getObject("ends", LocalDate.class),
                 row.getObject("ended_by", Long.class), row.getBoolean("seen"))).list();
         List<Remark> remarks = db.sql(REMARKS).param("customer", customer).query((row, n) -> new Remark(
                 row.getLong("remark_id"), Subject.valueOf(row.getString("subject")),
-                row.getObject("place", Integer.class), sentence(row), row.getBoolean("in_file"))).list();
+                row.getObject("place", Integer.class), sentence(row, n), row.getBoolean("in_file"))).list();
         return db.sql(CUSTOMER).param("customer", customer).query((row, n) -> new CustomerFile(customer,
                 row.getString("name"), day, facts, remarks, row.getInt("unread"), row.getInt("unreadable"))).optional()
                 .orElseThrow(() -> Refused.notFound("there is no customer " + customer));
     }
 
-    private static Sentence sentence(ResultSet row) throws SQLException {
+    /** From a row with sentence_id, said_on and text; null if it has none. */
+    public static Sentence sentence(ResultSet row, int number) throws SQLException {
         return row.getObject("sentence_id") == null ? null : new Sentence(row.getLong("sentence_id"),
                 row.getObject("said_on", LocalDate.class), row.getString("text"));
     }

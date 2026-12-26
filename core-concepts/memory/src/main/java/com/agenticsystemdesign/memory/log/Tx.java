@@ -7,8 +7,8 @@ import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The only way to write, one for each login that may. Every transaction starts by taking the customer's lock, so two of
- * them can't change one customer at once, and none can end in a deadlock. Ask the model before, never inside.
+ * The only way to write, one for each login that may. Every transaction starts by taking the customer's lock, so
+ * two of them can't change one customer at once, and none ends in a deadlock. Ask the model before, never inside.
  */
 public final class Tx {
 

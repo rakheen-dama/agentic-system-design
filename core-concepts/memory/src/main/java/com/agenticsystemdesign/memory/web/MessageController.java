@@ -24,7 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 /** What customers write, having it read, and what the tuner asks. */
 @RestController
 @RequestMapping("/customers/{customer}")
-class MessageController {
+record MessageController(MessageLog log, FileQueries files, Reader reader, AnswerStep answers,
+                         WholeRecord wholeRecord, PlainNotes plainNotes, LatestWins latestWins, Runs runs) {
 
     /** @param at a time or a day; without it, now */
     record Letter(String at, String text) { }
@@ -35,27 +36,6 @@ class MessageController {
 
     /** @param on the day to ask about; without it, today */
     record Question(String question, Version version, LocalDate on) { }
-
-    private final MessageLog log;
-    private final FileQueries files;
-    private final Reader reader;
-    private final AnswerStep answers;
-    private final WholeRecord wholeRecord;
-    private final PlainNotes plainNotes;
-    private final LatestWins latestWins;
-    private final Runs runs;
-
-    MessageController(MessageLog log, FileQueries files, Reader reader, AnswerStep answers, WholeRecord wholeRecord,
-                      PlainNotes plainNotes, LatestWins latestWins, Runs runs) {
-        this.log = log;
-        this.files = files;
-        this.reader = reader;
-        this.answers = answers;
-        this.wholeRecord = wholeRecord;
-        this.plainNotes = plainNotes;
-        this.latestWins = latestWins;
-        this.runs = runs;
-    }
 
     @PostMapping("/messages")
     long post(@PathVariable String customer, @RequestBody Letter letter) {
@@ -79,7 +59,7 @@ class MessageController {
         Run run = runs.start();
         return switch (asked.version() == null ? Version.FILE : asked.version()) {
             case FILE -> answers.answer(run, file, asked.question());
-            case WHOLE_RECORD -> wholeRecord.answer(run, file, asked.question());
+            case WHOLE_RECORD -> wholeRecord.answer(run, file, log.all(customer, file.day()), asked.question());
             case PLAIN_NOTES -> new Answer(true, plainNotes.ask(run, customer, file.name(), asked.question()), List.of(),
                     List.of(), run.id());
             case LATEST_WINS -> answers.answer(run, latestWins.write(run, file, log.all(customer, file.day())), List.of(),

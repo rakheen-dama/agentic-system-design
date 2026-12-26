@@ -16,18 +16,19 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /**
- * Has the model answer, and shows the answer only with a sentence that was in its prompt. That the answer follows from
- * the sentence is not guaranteed: that is why the sentence and its date stand under it.
+ * Has the model answer, and shows the answer only with a sentence that was in its prompt. That the answer follows
+ * from the sentence is not guaranteed: that is why the sentence and its date stand under it.
  */
 @Component
 public class AnswerStep {
 
-    public static final String SYSTEM = "You help a piano tuner who is about to visit a customer. Answer the question only from "
-            + "the notes you are given. Things change: what holds today may differ from what was said earlier. If the "
-            + "notes don't tell, say that you don't know; don't guess.";
+    public static final String SYSTEM = """
+            You help a piano tuner who is about to visit a customer. Answer the question only from the notes you \
+            are given. Things change: what holds today may differ from what was said earlier. If the notes don't \
+            tell, say that you don't know; don't guess.""";
     private static final int QUESTION_BYTES = 200;
     private static final int REPLY_TOKENS = 120;
-    /** Labels, dates and instructions of a file whose lines are all taken: measured, and checked by a test. */
+    /** Labels, dates and instructions of a file whose lines are all taken. A test measures it. */
     static final int AROUND_THE_SENTENCES = 1_420;
 
     private record Reply(List<Long> lines, boolean known, String answer) { }
@@ -62,9 +63,11 @@ public class AnswerStep {
 
                 Lines outside the file that match the question. They may be about somebody else, or no longer hold:
                 %s""".formatted(file.print(false), matches.isEmpty() ? "(none)" : dated(matches));
-        ModelRequest request = ModelRequest.of("answer", SYSTEM, prompt(file, notes, question, "Give the numbers"),
-                REPLY_TOKENS, new Schema().list("lines", "integer", 4).flag("known").text("answer"));
-        return ask(run, request, Stream.concat(file.sentences().stream(), matches.stream()).toList(), file.notes());
+        Schema schema = new Schema().list("lines", "integer", 4).field("known", "boolean")
+                .field("answer", "string");
+        List<Sentence> read = Stream.concat(file.sentences().stream(), matches.stream()).toList();
+        return ask(run, ModelRequest.of("answer", SYSTEM, prompt(file, notes, question, "Give the numbers"),
+                REPLY_TOKENS, schema), read, file.notes());
     }
 
     /** @param ask how the last instruction starts: a prompt may ask for something else first */
@@ -79,8 +82,9 @@ public class AnswerStep {
 
                 The tuner asks: %s
 
-                %s of the lines you rely on, whether the notes tell it (known), and the answer in one short sentence \
-                with only what was asked.""".formatted(Sentence.day(file.day()), file.name(), notes, question.strip(), ask);
+                %s of the lines you rely on, whether the notes tell it (known), and the answer in one short \
+                sentence with only what was asked.""".formatted(Sentence.day(file.day()), file.name(), notes,
+                question.strip(), ask);
     }
 
     /** One line for each sentence, as the model reads them. */
@@ -90,13 +94,13 @@ public class AnswerStep {
     }
 
     /**
-     * @param inPrompt the sentences that the model has read: a number that isn't one of theirs is dropped, and an answer
-     *                 without any left isn't shown
+     * @param inPrompt the sentences that the model has read: a number that isn't one of theirs is dropped, and an
+     *                 answer without any left isn't shown
      */
     public Answer ask(Run run, ModelRequest request, List<Sentence> inPrompt, List<String> notes) {
         Reply reply = Schema.read(model.complete(run, request), Reply.class).orElse(null);
         if (reply == null) {
-            return new Answer(false, "No answer this time: the model's reply can't be read.", List.of(), notes, run.id());
+            return new Answer(false, "No answer: the reply can't be read. Ask again.", List.of(), notes, run.id());
         }
         List<Sentence> cited = inPrompt.stream().distinct()
                 .filter(sentence -> reply.lines() != null && reply.lines().contains(sentence.id())).toList();
