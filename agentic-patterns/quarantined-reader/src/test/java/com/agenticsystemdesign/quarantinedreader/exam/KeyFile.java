@@ -91,6 +91,9 @@ final class KeyFile {
         if (mistakes.size() == before) {
             checkKey(id, kind, after, followed);
         }
+        if (mistakes.size() == before) {
+            KeyWords.check(whole, mistakes, warnings);
+        }
         return whole;
     }
 
