@@ -41,6 +41,17 @@ val hardeningTestTask = tasks.register<Test>("hardeningTest") {
 }
 tasks.check { dependsOn(hardeningTestTask) }
 
+// The exam's tables from its saved results; no model is asked. -Pexam=sample prints the small sample's.
+tasks.register<JavaExec>("examTable") {
+    description = "Prints the exam's tables from its saved results."
+    group = "verification"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.agenticsystemdesign.quarantinedreader.exam.ExamTable"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    val exam = providers.gradleProperty("exam").getOrElse("held-out")
+    args(exam, if (exam == "held-out") "exam/held-out.jsonl" else "build/exam/$exam.jsonl")
+}
+
 // Whatever the shell exports, a test reaches no model: the choice and the keys are taken out of its environment.
 tasks.withType<Test>().matching { it.name != "liveTest" }.configureEach {
     listOf("AGENT_MODEL_PROVIDER", "ANTHROPIC_API_KEY", "ANT_API_KEY", "OLLAMA_BASE_URL", "OLLAMA_MODEL",

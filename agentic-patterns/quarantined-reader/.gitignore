@@ -1,0 +1,2 @@
+# One exam at a time writes to a results file
+exam/*.lock
