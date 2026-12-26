@@ -6,7 +6,10 @@ import com.agenticsystemdesign.supportagent.gateway.ModelResponse.Usage;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
+import com.anthropic.core.LogLevel;
 import com.anthropic.core.ObjectMappers;
+import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.helpers.BetaMessageAccumulator;
@@ -62,7 +65,8 @@ public class AnthropicModel implements ModelAdapter {
     }
 
     public static AnthropicModel fromEnv(String model, int contextWindow, Duration timeout, JsonMapper json) {
-        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout).build();
+        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
+                .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
         return new AnthropicModel(client, json, model, contextWindow);
     }
 
@@ -72,10 +76,10 @@ public class AnthropicModel implements ModelAdapter {
     }
 
     private ModelResponse send(ModelRequest request, DeltaSink sink, boolean streamText) {
+        MessageCreateParams params = params(request).build();
         long start = System.nanoTime();
         long[] ttft = {-1};
-        BetaMessage message;
-        try (var stream = client.beta().messages().createStreaming(params(request).build())) {
+        try (var stream = client.beta().messages().createStreaming(params)) {
             BetaMessageAccumulator accumulator = BetaMessageAccumulator.create();
             stream.stream().forEach(event -> {
                 accumulator.accumulate(event);
@@ -88,16 +92,11 @@ public class AnthropicModel implements ModelAdapter {
                     }
                 });
             });
-            message = accumulator.message();
-        } catch (AnthropicServiceException e) {
-            boolean transientType = e.type().map(TRANSIENT::contains).orElse(false);
-            boolean retryable = transientType || e.statusCode() == 429 || e.statusCode() >= 500;
-            throw new ModelException(e.statusCode(), retryable, retryAfter(e), "Anthropic returned " + e.statusCode()
-                    + e.type().map(t -> " (" + t + ")").orElse("") + ": " + e.getMessage(), e);
-        } catch (AnthropicIoException e) {
-            throw ModelException.network("Anthropic API not reachable: " + e.getMessage(), e);
+            return parse(request, accumulator.message(), ttft[0],
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+        } catch (AnthropicException | IllegalArgumentException e) { // the last: a key that can't be a header
+            throw failure(e);
         }
-        return parse(request, message, ttft[0], TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
     }
 
     MessageCreateParams.Builder params(ModelRequest request) {
@@ -272,6 +271,27 @@ public class AnthropicModel implements ModelAdapter {
     @SuppressWarnings("unchecked")
     private Map<String, Object> map(JsonNode node) {
         return node == null ? new LinkedHashMap<>() : json.convertValue(node, Map.class);
+    }
+
+    /**
+     * Every failure of the SDK becomes ours, with its status, type and class name only: no cause and none of its text.
+     * Messages and causes end up in logs and traces, the HTTP library can quote a header that it refuses, and an answer
+     * can repeat the key.
+     */
+    private static ModelException failure(RuntimeException e) {
+        if (e instanceof AnthropicServiceException answered) {
+            int status = answered.statusCode();
+            boolean transientType = answered.type().map(TRANSIENT::contains).orElse(false);
+            return new ModelException(status, transientType || status == 429 || status >= 500, retryAfter(answered),
+                    "Anthropic returned " + status + answered.type().map(t -> " " + t.value()).orElse(""), null);
+        }
+        if (e instanceof AnthropicIoException || e instanceof AnthropicInvalidDataException) {
+            Throwable reason = e.getCause() != null ? e.getCause() : e;
+            return ModelException.noAnswer("no answer from Anthropic: " + reason.getClass().getSimpleName(), e);
+        }
+        return new ModelException(-1, false, null, "the request to Anthropic can't be sent ("
+                + e.getClass().getSimpleName() + "): is there a key, and does it hold a character that a header can't, "
+                + "such as a line break?", null);
     }
 
     private static Duration retryAfter(AnthropicServiceException e) {
