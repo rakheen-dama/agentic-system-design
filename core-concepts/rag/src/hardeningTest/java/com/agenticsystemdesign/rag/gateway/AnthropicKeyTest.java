@@ -44,8 +44,7 @@ class AnthropicKeyTest {
         server.createContext("/", exchange -> {
             byte[] body = answer.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Retry-After", "3");
-            exchange.getResponseHeaders().add("Content-Type",
-                    status == 200 ? "application/json" : "application/json");
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, body.length);
             exchange.getResponseBody().write(body);
             exchange.close();

@@ -13,6 +13,13 @@ import org.junit.jupiter.api.Test;
 
 class PeopleTest {
 
+    @Test
+    void nobodysTokenIsPrinted() {
+        Desk desk = new Desk(Duration.ofHours(8), List.of(new Colleague("ana", Role.MANAGER, "made-up")));
+
+        assertThat(desk.toString()).contains("ana").doesNotContain("made-up");
+    }
+
     /** The app starts without tokens. Then nobody can decide, rather than everybody who sends nothing. */
     @Test
     void aTokenThatWasNeverSetBelongsToNobody() {

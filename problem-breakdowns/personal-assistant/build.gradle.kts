@@ -16,7 +16,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
-    runtimeOnly("org.postgresql:postgresql")
+    implementation("org.postgresql:postgresql") // CellProvisioner sets a password through the driver, which sends its hash
     // A conversation, each task and each user's memory are Temporal workflows. The plain SDK, wired by hand (TemporalConfig): no starter, so every worker
     // and retry option is on screen. Version check: gradle/libs.versions.toml.
     implementation(libs.temporal.sdk)
