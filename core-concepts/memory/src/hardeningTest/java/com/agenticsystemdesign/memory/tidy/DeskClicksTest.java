@@ -156,7 +156,7 @@ class DeskClicksTest extends WithDatabase {
         twice(new Pointer(ADDRESS, sentence(vera, "Thursdays").id(), null, "NEW"));
         desk.strike(fact(vera, ADDRESS, "Thursdays"));
         assertThat(now(vera, ACCESS, "2026-12-01")).as("one strike is enough").contains("Ada");
-        twice(new Pointer(ADDRESS, sentence(vera, "Thursdays").id(), null, "NEW")); // after a strike it may be said again
+        twice(new Pointer(ADDRESS, sentence(vera, "Thursdays").id(), null, "NEW")); // struck, so it may come back
     }
 
     private void twice(Pointer click) {

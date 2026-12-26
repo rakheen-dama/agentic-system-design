@@ -61,10 +61,13 @@ class RightsTest extends WithDatabase {
 
     @Test
     void eachPartOfTheAppHasTheLoginItIsNamedFor() {
-        String who = "select current_user";
-        assertThat(assistant.sql(who).query(String.class).single()).isEqualTo("assistant");
-        assertThat(writer.<String>of("x", db -> db.sql(who).query(String.class).single())).isEqualTo("writer");
-        assertThat(tidyUpLogin.<String>of("x", db -> db.sql(who).query(String.class).single())).isEqualTo("tidy_up");
-        assertThat(eraser.<String>of("x", db -> db.sql(who).query(String.class).single())).isEqualTo("eraser");
+        assertThat(who(assistant)).isEqualTo("assistant");
+        assertThat(writer.inTransaction("x", RightsTest::who)).isEqualTo("writer");
+        assertThat(tidyUpLogin.inTransaction("x", RightsTest::who)).isEqualTo("tidy_up");
+        assertThat(eraser.inTransaction("x", RightsTest::who)).isEqualTo("eraser");
+    }
+
+    private static String who(JdbcClient login) {
+        return login.sql("select current_user").query(String.class).single();
     }
 }

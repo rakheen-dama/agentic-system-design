@@ -56,13 +56,13 @@ class PrivacyTest extends WithDatabase {
             assertThat(answers.answer(run, files.today(vera), "Is the key with " + MARKER + "?").text())
                     .contains(MARKER);
 
-            Throwable tooLong = catchThrowable(() -> writer.of(vera, db -> db.sql("""
+            Throwable tooLong = catchThrowable(() -> writer.inTransaction(vera, db -> db.sql("""
                     insert into sentence (message_id, customer_id, text) select max(message_id), ?, ? from message""")
                     .params(vera, (MARKER + " ").repeat(30)).update()));
             ForgetPreview preview = forgetting.preview(vera, ACCESS);
             forgetting.confirm(vera, ACCESS, preview.hash(), List.of());
-            Throwable gone = catchThrowable(() -> writer.of(vera, db -> FactWriter.addFact(db, vera, ACCESS, id,
-                    LocalDate.parse("2026-02-03"), 1)));
+            Throwable gone = catchThrowable(() -> writer.inTransaction(vera, db -> FactWriter.addFact(db, vera, ACCESS,
+                    id, LocalDate.parse("2026-02-03"), 1)));
             assertThat(text(tooLong)).contains("violates check constraint").doesNotContain(MARKER);
             assertThat(text(gone)).contains("violates").doesNotContain(MARKER);
         } finally {

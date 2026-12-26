@@ -33,8 +33,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * The lesson, step by step, from plain notes to a file that can forget. The model is scripted with what it says. Two
- * steps need no database and stand beside their classes: C4, what a sentence may change, in {@code read.EffectTest}, and
- * C6, a file of fixed size, in {@code answer.FixedSizeTest}.
+ * steps need no database and stand beside their classes: C4, what a sentence may change, in {@code read.EffectTest},
+ * and C6, a file of fixed size, in {@code answer.FixedSizeTest}.
  */
 class MemoryTest extends WithDatabase {
 
@@ -214,7 +214,7 @@ class MemoryTest extends WithDatabase {
                 assertThat(pointed.sentence().text()).contains("6158"));
         assertThat(now(hugh, ADDRESS, "2026-12-01")).as("the file is as it was").contains("Long Acre");
         assertThat(files.today(hugh).print(false)).doesNotContain("6158");
-        assertThatThrownBy(() -> tidyUpLogin.of(hugh, db -> FactWriter.addFact(db, hugh, ACCESS,
+        assertThatThrownBy(() -> tidyUpLogin.inTransaction(hugh, db -> FactWriter.addFact(db, hugh, ACCESS,
                 sentence(hugh, "6158").id(), LocalDate.parse("2026-07-16"), 1))).rootCause()
                         .hasMessageContaining("permission denied for table fact");
 
@@ -224,7 +224,7 @@ class MemoryTest extends WithDatabase {
         assertThat(answer.notes()).containsExactly("Waiting at the desk: ADDRESS 1");
         assertThat(prompt()).contains("What is the gate code?").doesNotContain("Waiting");
 
-        // Judith settles it too fast, as a new address. One click takes that back, and the sentence waits for her again.
+        // Judith settles it too fast, as a new address. One click takes that back, and the sentence waits again.
         desk.settle(remark(hugh, ADDRESS, "6158"), fact(hugh, ADDRESS, "Long Acre"), null, null, "NEW");
         desk.strike(fact(hugh, ADDRESS, "6158"));
         desk.settle(remark(hugh, ADDRESS, "6158"), fact(hugh, ACCESS, "2290"), ACCESS, null, "1");
@@ -368,7 +368,7 @@ class MemoryTest extends WithDatabase {
     }
 
     private void insertWithSeal(String customer, long sentence, long seal) {
-        writer.of(customer, db -> db.sql("""
+        writer.inTransaction(customer, db -> db.sql("""
                 insert into fact (customer_id, subject, forgotten_through, sentence_id, starts_on, place)
                 values (?, 'ACCESS', ?, ?, '2026-04-11', 1)""").params(customer, seal, sentence).update());
     }

@@ -24,7 +24,7 @@ public record FactWriter(Tx writer) {
      * @return empty if somebody else has read it meanwhile
      */
     public List<Filed> write(Message message, List<Finding> findings) {
-        return writer.of(message.customerId(), db -> {
+        return writer.inTransaction(message.customerId(), db -> {
             List<Filed> filed = new ArrayList<>();
             if (!mark(db, message, "READ")) {
                 return filed;
@@ -50,7 +50,7 @@ public record FactWriter(Tx writer) {
 
     /** The copy step has failed twice. The file says so, and the next message gets its turn. */
     public void unreadable(Message message) {
-        writer.of(message.customerId(), db -> mark(db, message, "UNREADABLE"));
+        writer.inTransaction(message.customerId(), db -> mark(db, message, "UNREADABLE"));
     }
 
     private static boolean mark(JdbcClient db, Message message, String state) {

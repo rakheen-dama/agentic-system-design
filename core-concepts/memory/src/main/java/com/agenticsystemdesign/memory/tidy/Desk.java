@@ -57,7 +57,7 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
     }
 
     public long point(String customer, Pointer pointer) {
-        return writer.of(customer, db -> addFact(db, file(db, customer), pointer));
+        return writer.inTransaction(customer, db -> addFact(db, file(db, customer), pointer));
     }
 
     /** What every click that files something goes through. */
@@ -179,7 +179,7 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
         String customer = assistant.sql("select customer_id from %s where %s_id = ?".formatted(table, table))
                 .param(id).query(String.class).optional()
                 .orElseThrow(() -> Refused.notFound("there is no " + table + " " + id));
-        return writer.of(customer, db -> work.apply(db, file(db, customer)));
+        return writer.inTransaction(customer, db -> work.apply(db, file(db, customer)));
     }
 
     private CustomerFile file(JdbcClient db, String customer) {

@@ -138,14 +138,14 @@ class ForgettingEdgesTest extends WithDatabase {
         assertThatThrownBy(() -> desk.point(hugh, new Pointer(ACCESS, ahead, null, "1"))).as("dated tomorrow")
                 .hasMessageContaining("said_after_the_forget");
 
-        assertThatThrownBy(() -> eraser.of(hugh, db -> db.sql("""
+        assertThatThrownBy(() -> eraser.inTransaction(hugh, db -> db.sql("""
                 update subject set forgotten_through = 0 where customer_id = ? and name = 'ACCESS'""").param(hugh).update()))
                 .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("the_seal_only_rises");
     }
 
     @Test
     void theSealCannotRiseOverASentenceThatStillSpeaks() {
-        assertThatThrownBy(() -> eraser.of(hugh, db -> db.sql("""
+        assertThatThrownBy(() -> eraser.inTransaction(hugh, db -> db.sql("""
                 update subject set forgotten_through = 999999999 where customer_id = ? and name = 'ACCESS'""").param(hugh)
                 .update())).isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("said_after_the_forget");
@@ -189,7 +189,7 @@ class ForgettingEdgesTest extends WithDatabase {
         List<CompletableFuture<?>> waiting = eachAtOnce(
                 () -> forgetting.confirm(hugh, ACCESS, seen.hash(), List.of()),
                 () -> log.post(hugh, at("2026-12-01T09:00:00Z"), "An old mail: the gate code is 2290."),
-                () -> tidyUpLogin.of(hugh, db -> 0));
+                () -> tidyUpLogin.inTransaction(hugh, db -> 0));
         assertThat(waiting.get(0)).isCompleted();
         assertThatThrownBy(() -> waiting.get(1).join()).isInstanceOf(CompletionException.class)
                 .hasMessageContaining("before a subject was forgotten");
@@ -245,7 +245,7 @@ class ForgettingEdgesTest extends WithDatabase {
         });
         assertThat(tidyUp.run(runs.start(), files.today(hugh)).pointed()).isEmpty();
         assertThat(files.today(hugh).remarks()).isEmpty();
-        assertThatThrownBy(() -> tidyUpLogin.of(hugh, db -> db.sql("""
+        assertThatThrownBy(() -> tidyUpLogin.inTransaction(hugh, db -> db.sql("""
                 insert into remark (customer_id, subject, forgotten_through, sentence_id)
                 select customer_id, 'ACCESS', forgotten_through, ? from subject
                 where customer_id = ? and name = 'ACCESS'""").params(kept, hugh).update()))
@@ -255,7 +255,7 @@ class ForgettingEdgesTest extends WithDatabase {
     /** Holds the customer's lock until everyone waits for it, in this order, and then lets go. */
     private List<CompletableFuture<?>> eachAtOnce(Callable<?>... work) {
         List<CompletableFuture<?>> all = new ArrayList<>();
-        writer.of(hugh, db -> {
+        writer.inTransaction(hugh, db -> {
             for (var one : work) {
                 all.add(CompletableFuture.supplyAsync(() -> {
                     try {

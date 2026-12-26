@@ -76,7 +76,8 @@ class RandomHistoriesTest extends WithDatabase {
             }
         }
         assertThat(events).as("every kind of event came up often").allSatisfy((kind, count) ->
-                assertThat(count).as(kind).isGreaterThan(100)).containsKeys("tell", "strike", "forget", "same place", "point", "point: refused");
+                assertThat(count).as(kind).isGreaterThan(100))
+                .containsKeys("tell", "strike", "forget", "same place", "point", "point: refused");
         assertThat(looked).as("facts with a first day, a last one, and what ended them").isGreaterThan(5_000);
     }
 
@@ -166,7 +167,7 @@ class RandomHistoriesTest extends WithDatabase {
             one.start = start;
             one.place = !subject.hasPlace() ? null : subject == Subject.ADDRESS && random.nextDouble() < .7 ? places + 1
                     : (Integer) (1 + random.nextInt(places));
-            one.fact = writer.of(customer, db -> FactWriter.addFact(db, customer, subject, sentence,
+            one.fact = writer.inTransaction(customer, db -> FactWriter.addFact(db, customer, subject, sentence,
                     FIRST.plusDays(start), one.place));
             said.add(one);
         }
@@ -185,8 +186,9 @@ class RandomHistoriesTest extends WithDatabase {
         List<Run> replaced = runs().stream().filter(run -> run.said().subject == one.subject && (one.place == null
                 || run.said().place.equals(one.place)
                 || one.subject == Subject.ADDRESS && run.said().place < one.place)).toList();
-        int house = one.place == null || one.place == 1 ? 0 : live().filter(address -> address.subject == Subject.ADDRESS
-                && address.place.equals(one.place)).mapToInt(address -> address.start).min().orElse(-1);
+        int house = one.place == null || one.place == 1 ? 0 : live()
+                .filter(address -> address.subject == Subject.ADDRESS && address.place.equals(one.place))
+                .mapToInt(address -> address.start).min().orElse(-1);
         int begun = replaced.stream().mapToInt(Run::from).filter(day -> day <= today).max().orElse(0);
         one.start = from != null ? from : Math.max(saidOn.get(one.sentence), Math.max(house, begun));
         String no = null;
@@ -197,7 +199,8 @@ class RandomHistoriesTest extends WithDatabase {
         } else if (one.sentence <= seals.getOrDefault(one.subject, 0L)) {
             no = "said_after_the_forget";
         } else if (live().anyMatch(other -> other.sentence == one.sentence && other.subject == one.subject
-                && other.start == one.start && (one.subject == Subject.ADDRESS || Objects.equals(other.place, one.place)))) {
+                && other.start == one.start
+                && (one.subject == Subject.ADDRESS || Objects.equals(other.place, one.place)))) {
             no = "already_on_file";
         } else {
             said.add(one);

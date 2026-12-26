@@ -3,20 +3,20 @@ package com.agenticsystemdesign.memory.file;
 /** The seven things a tuner has to know. A subject nobody has told us about still has its line: "not known". */
 public enum Subject {
 
-    ADDRESS("where the piano stands", "where the piano stands (street, house, floor)"),
-    ACCESS("how to get in", "how to get in (key, code, bell, who opens)"),
-    PARKING("where to leave the van", "where to leave the van (a drive, a yard, a car park, outside)"),
-    CONTACT("how to reach the customer", "how to reach the customer (phone number, email address)"),
-    TIMES("which days or hours suit the customer", "which days or hours suit the customer for a visit"),
-    PIANO("which piano it is", "which piano it is (make, kind)"),
-    PITCH("which pitch to tune it to", "which pitch to tune it to (440, 435)");
+    ADDRESS("where the piano stands", "(street, house, floor)"),
+    ACCESS("how to get in", "(key, code, bell, who opens)"),
+    PARKING("where to leave the van", "(a drive, a yard, a car park, outside)"),
+    CONTACT("how to reach the customer", "(phone number, email address)"),
+    TIMES("which days or hours suit the customer", "for a visit"),
+    PIANO("which piano it is", "(make, kind)"),
+    PITCH("which pitch to tune it to", "(440, 435)");
 
     private final String what;
-    private final String help;
+    private final String examples;
 
-    Subject(String what, String help) {
+    Subject(String what, String examples) {
         this.what = what;
-        this.help = help;
+        this.examples = examples;
     }
 
     public String what() {
@@ -25,7 +25,7 @@ public enum Subject {
 
     /** The same with examples, for the model that looks for it. */
     public String help() {
-        return help;
+        return what + " " + examples;
     }
 
     /** A key opens one house, and a parking space is beside one: they are of no use at the next address. */

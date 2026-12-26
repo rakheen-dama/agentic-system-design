@@ -54,7 +54,7 @@ public class Customers implements InitializingBean {
     private void load() throws IOException {
         try (InputStream file = Customers.class.getResourceAsStream("/customers.yaml")) {
             Customer[] all = YAMLMapper.builder().build().readValue(file, Customer[].class);
-            writer.of("everybody", db -> {
+            writer.inTransaction("everybody", db -> {
                 for (Customer customer : all) {
                     add(customer.id(), customer.name());
                     customer.messages().forEach(letter ->
@@ -66,7 +66,7 @@ public class Customers implements InitializingBean {
     }
 
     public void add(String id, String name) {
-        writer.of(id, db -> {
+        writer.inTransaction(id, db -> {
             db.sql("insert into customer values (:id, :name)").param("id", id).param("name", name).update();
             return Stream.of(Subject.values()).mapToInt(subject -> db.sql("insert into subject values (:id, :subject)")
                     .param("id", id).param("subject", subject.name()).update()).sum();
