@@ -72,6 +72,7 @@ class PeopleAtTheDeskTest extends WithDatabase {
         people.perfect(edda, now);
         assertThat(PeopleAtTheDesk.right(files.today(edda), now)).isEqualTo(3);
         assertThat(now(edda, ADDRESS, "2026-12-01")).contains("13 and not 31");
+        assertThat(files.today(edda).place()).as("one click, and there never was another house").isEqualTo(1);
 
         String tom = customer("Tom Garrity");
         tell(tom, "2026-02-03", "We're at 31 Quay Street. Knock at the yard door, please.", reads);
@@ -79,6 +80,7 @@ class PeopleAtTheDeskTest extends WithDatabase {
         Map<Subject, Key> two = Map.of(ADDRESS, now.get(ADDRESS), ACCESS, now.get(ACCESS));
         people.perfect(tom, two);
         assertThat(PeopleAtTheDesk.right(files.today(tom), two)).as("the key alone is worth the click too").isEqualTo(2);
+        assertThat(files.today(tom).place()).isEqualTo(1);
     }
 
     /** Struck as an address, the sentence still tells the piano, and it stands on the desk. */
@@ -93,6 +95,8 @@ class PeopleAtTheDeskTest extends WithDatabase {
         assertThat(PeopleAtTheDesk.right(files.today(mina), now)).isZero();
         people.perfect(mina, now);
         assertThat(PeopleAtTheDesk.right(files.today(mina), now)).isEqualTo(3);
+        assertThat(files.today(mina).facts()).filteredOn(fact -> fact.subject() == ADDRESS).as("the false one is struck")
+                .singleElement().satisfies(fact -> assertThat(fact.ends()).isNull());
     }
 
     /** She reads "from 1 October", so the old house holds until then, and the key named with it opens the new one. */
@@ -121,6 +125,23 @@ class PeopleAtTheDeskTest extends WithDatabase {
         Map<Subject, Key> now = Map.of(PITCH, key("440"));
         people.perfect(edda, now);
         assertThat(now(edda, PITCH, "2026-12-01")).contains("440");
+    }
+
+    /**
+     * Struck and filed again, the address would lose the key and the parking space that were invented with it. But they
+     * ended nothing, so the desk never showed them: no reader would think of that click, and the file isn't given it.
+     */
+    @Test
+    void aRightAddressIsNotStruckToBeRidOfWhatWasFiledWithIt() {
+        String tom = customer("Tom Garrity");
+        tell(tom, "2026-02-03", "We're at 31 Quay Street.", reads);
+        tell(tom, "2026-05-06", "We're at 8 Weir Street now. My aunt has a key under her mat. She lets me park in her lane.",
+                new ReadingModel().changes(ADDRESS, "8 Weir Street").changes(ACCESS, "under her mat")
+                        .changes(PARKING, "park in her lane"));
+        Key none = new Key(List.of(), List.of());
+        people.perfect(tom, Map.of(ADDRESS, key("weir"), ACCESS, none, PARKING, none));
+        assertThat(now(tom, ADDRESS, "2026-12-01")).contains("8 Weir Street");
+        assertThat(now(tom, ACCESS, "2026-12-01")).contains("under her mat");
     }
 
     @Test

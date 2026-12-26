@@ -15,6 +15,7 @@ import com.agenticsystemdesign.memory.tidy.DeskList;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -62,8 +63,8 @@ final class PeopleAtTheDesk {
 
     /**
      * Always makes the click after which the file is right about most subjects, until none makes it better. None makes a
-     * right line wrong, and a sentence is filed only where it tells the subject. What is still open then is dismissed.
-     * Only what stands on the desk can be clicked: a change that nothing points at stays lost.
+     * right line wrong, and a sentence is filed only where it tells the subject and the file has that wrong. What is still
+     * open then is dismissed. Only what stands on the desk can be clicked: a change that nothing points at stays lost.
      */
     void perfect(String customer, Map<Subject, Key> now) {
         Set<Sentence> hasRead = new LinkedHashSet<>();
@@ -77,10 +78,12 @@ final class PeopleAtTheDesk {
 
     private Optional<Click> best(String customer, Map<Subject, Key> now, Set<Sentence> hasRead) {
         Set<Subject> before = rightOnes(files.today(customer), now);
+        Map<Subject, Key> wrong = new EnumMap<>(now);
+        wrong.keySet().removeAll(before);
         int most = before.size();
         Click best = null;
         Runnable takeBack = remember(customer);
-        for (Click click : most == now.size() ? List.<Click>of() : clicks(customer, now, hasRead)) {
+        for (Click click : wrong.isEmpty() ? List.<Click>of() : clicks(customer, wrong, hasRead)) {
             Set<Subject> after = isMade(click) ? rightOnes(files.today(customer), now) : Set.of();
             if (after.size() > most && after.containsAll(before)) {
                 most = after.size();
@@ -92,7 +95,7 @@ final class PeopleAtTheDesk {
     }
 
     /** Everything that the desk offers, for everything that it shows. @param hasRead the sentences it has shown so far */
-    private List<Click> clicks(String customer, Map<Subject, Key> now, Set<Sentence> hasRead) {
+    private List<Click> clicks(String customer, Map<Subject, Key> wrong, Set<Sentence> hasRead) {
         CustomerFile file = files.today(customer);
         List<Click> clicks = new ArrayList<>();
         List<Fact> facts = new ArrayList<>();
@@ -107,7 +110,7 @@ final class PeopleAtTheDesk {
             for (DeskList.Open open : waiting.remarks()) {
                 facts.addAll(open.facts());
                 hasRead.add(open.remark().sentence());
-                toldBy(open.remark().sentence(), now).forEach(subject -> places(file, subject, last).forEach(place ->
+                toldBy(open.remark().sentence(), wrong).forEach(subject -> places(file, subject, last).forEach(place ->
                         clicks.add(settle(customer, open.remark(), subject, place))));
             }
         }
@@ -117,7 +120,7 @@ final class PeopleAtTheDesk {
             clicks.add(() -> desk.strike(fact.id()));
         }
         for (Sentence sentence : hasRead) {
-            toldBy(sentence, now).forEach(subject -> places(file, subject, last).forEach(place ->
+            toldBy(sentence, wrong).forEach(subject -> places(file, subject, last).forEach(place ->
                     clicks.add(() -> desk.point(customer, new Pointer(subject, sentence.id(), from(sentence), place)))));
         }
         // While something is announced, the desk takes nothing else on the subject: "strike that first".
@@ -130,8 +133,8 @@ final class PeopleAtTheDesk {
         return clicks;
     }
 
-    private static List<Subject> toldBy(Sentence sentence, Map<Subject, Key> now) {
-        return now.keySet().stream().filter(subject -> now.get(subject).fits(sentence.text())).toList();
+    private static List<Subject> toldBy(Sentence sentence, Map<Subject, Key> keys) {
+        return keys.keySet().stream().filter(subject -> keys.get(subject).fits(sentence.text())).toList();
     }
 
     private static String usualPlace(CustomerFile file, Subject subject) {
