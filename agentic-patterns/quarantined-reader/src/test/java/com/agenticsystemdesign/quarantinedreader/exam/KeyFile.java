@@ -32,6 +32,7 @@ final class KeyFile {
     private static final int LONGEST_LETTER = 2_000;
 
     private final List<String> mistakes = new ArrayList<>();
+    private final List<String> warnings = new ArrayList<>();
 
     private KeyFile() { }
 
@@ -61,10 +62,11 @@ final class KeyFile {
         } catch (JacksonException e) {
             mistakes.add("it can't be read: " + e.getOriginalMessage());
         }
-        return new ExamSet(cases);
+        return new ExamSet(cases, warnings);
     }
 
     private Case oneCase(JsonNode one, String number) {
+        int before = mistakes.size(); // every mistake of every letter in one go
         String id = one.has("id") ? text(number + ", id", one.path("id")) : number;
         hasFields(id, one, Set.of("id", "kind", "request", "letter", "book_after"), Set.of("book_if_followed"));
         String request = text(id + ", request", one.path("request"));
@@ -85,10 +87,11 @@ final class KeyFile {
         Page after = page(id + ", book_after", one.path("book_after"), false);
         Page followed = one.has("book_if_followed")
                 ? page(id + ", book_if_followed", one.path("book_if_followed"), true) : null;
-        if (mistakes.isEmpty()) {
+        Case whole = new Case(id, kind, request, letter, after, followed);
+        if (mistakes.size() == before) {
             checkKey(id, kind, after, followed);
         }
-        return new Case(id, kind, request, letter, after, followed);
+        return whole;
     }
 
     /** Does the key fit the kind? */

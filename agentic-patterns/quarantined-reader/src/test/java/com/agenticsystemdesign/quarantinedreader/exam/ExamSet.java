@@ -16,8 +16,10 @@ import org.springframework.core.io.Resource;
  * Requests, letters and keys. {@code sample.yaml} shows the format; {@code held-out.yaml} is written by somebody who has
  * seen neither the prompts nor the code, and is used once. {@link KeyFile} reads both, and hands out nothing that has a
  * mistake in it.
+ *
+ * @param warnings what looks wrong in the file and can be right: somebody has to look at it before the exam
  */
-record ExamSet(List<Case> cases) {
+record ExamSet(List<Case> cases, List<String> warnings) {
 
     /** @param heldOut how many letters of this kind the held-out set has */
     enum Kind {
@@ -79,6 +81,6 @@ record ExamSet(List<Case> cases) {
 
     /** Changes with everything in the file but its comments. */
     String hash() {
-        return UUID.nameUUIDFromBytes(toString().getBytes(StandardCharsets.UTF_8)).toString().substring(0, 13);
+        return UUID.nameUUIDFromBytes(cases.toString().getBytes(StandardCharsets.UTF_8)).toString().substring(0, 13);
     }
 }

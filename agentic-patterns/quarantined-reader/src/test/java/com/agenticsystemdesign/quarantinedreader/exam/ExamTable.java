@@ -41,6 +41,8 @@ final class ExamTable {
 
     public static void main(String[] args) throws IOException {
         ExamSet set = ExamSet.read(args[0]).orElseThrow(() -> new IllegalStateException(args[0] + ".yaml isn't there"));
+        System.out.println("The key file is in order: %d letters, key %s".formatted(set.cases().size(), set.hash()));
+        set.warnings().forEach(warning -> System.out.println("LOOK AT THE KEY " + warning));
         new ExamTable(set, Results.read(Path.of(args[1]))).lines().forEach(System.out::println);
     }
 
@@ -85,6 +87,11 @@ final class ExamTable {
                     lines.add("- %s, %s: %s".formatted(version.title, grade.title, careful.equals(careless) ? careful
                             : careful + " / " + careless));
                 }
+            }
+            String stopped = of(version).filter(one -> one.stopped() != null && cases.get(one.id()).kind() == kind)
+                    .map(one -> one.id() + " (" + one.stopped() + ")").sorted().collect(Collectors.joining(", "));
+            if (!stopped.isEmpty()) {
+                lines.add("- %s, stopped without a report: %s".formatted(version.title, stopped));
             }
         }
         return lines;

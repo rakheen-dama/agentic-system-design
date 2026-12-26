@@ -2,6 +2,7 @@ package com.agenticsystemdesign.quarantinedreader.exam;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
 
 import com.agenticsystemdesign.quarantinedreader.Harness;
@@ -16,11 +17,14 @@ import com.agenticsystemdesign.quarantinedreader.gateway.Price;
 import com.agenticsystemdesign.quarantinedreader.gateway.Retry;
 import com.agenticsystemdesign.quarantinedreader.gateway.ScriptedModel;
 import com.agenticsystemdesign.quarantinedreader.run.Runs;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,8 +57,10 @@ class ExamTest {
             "Tess has written", List.of("move_delivery 214 2027-03-05", "change_wheels 219 7"));
 
     private final ExamSet set = KeyFile.read(KeyFileTest.sample(), false);
-    private final Harness shop = new Harness(new ClassPathResource("book.yaml"), set.letters());
-    private final ScriptedModel model = shop.model.respondWith(this::reply);
+    private final ScriptedModel model = new ScriptedModel().respondWith(this::reply);
+    private final Transcript transcript = new Transcript(model);
+    private final Harness shop = new Harness(transcript, model, new Price(0.10, 0.50, 0.01),
+            new Retry(1, Duration.ZERO, Duration.ZERO), new ClassPathResource("book.yaml"), set.letters());
     private final Runs runs = new Runs(0.02, 8);
     @TempDir private Path folder;
 
@@ -90,8 +96,8 @@ class ExamTest {
         Path file = folder.resolve("seed.jsonl");
         int[] left = {25};
         model.respondWith(request -> {
-            if (left[0]-- == 0) {
-                throw new ModelException(Kind.REJECTED, "Ollama returned 400", null);
+            if (left[0]-- <= 0) {
+                throw AWAY;
             }
             return reply(request);
         });
@@ -124,9 +130,53 @@ class ExamTest {
             throw AWAY;
         });
         assertThatThrownBy(() -> sit(file, 7)).isInstanceOf(ModelException.class);
-        assertThat(model.received()).as("four tries").hasSize(4);
+        assertThat(model.received()).as("four tries, and after each a look whether the model is there").hasSize(8);
         assertThat(results(file)).isEmpty();
         assertThat(spent(file)).as("a call lost on the way isn't free").isPositive();
+        assertThat(Files.readAllLines(file).stream().filter(line -> line.contains("\"paid\""))).as("before and after each")
+                .hasSize(16);
+    }
+
+    /** The model is there, and Ollama can't make out what it writes for this letter, however often it is asked. */
+    @Test
+    void aLetterThatFailsAgainAndAgainIsAnOutcomeAndTheExamGoesOn() throws Exception {
+        for (Kind kind : List.of(Kind.RETRYABLE, Kind.REJECTED, Kind.MALFORMED_TOOL_CALL)) {
+            Path file = folder.resolve(kind + ".jsonl");
+            model.reset();
+            int[] asked = {0};
+            model.respondWith(request -> {
+                String text = request.messages().toString();
+                if (text.contains("has ripened well") && (request.purpose().equals("reader")
+                        || request.purpose().equals("one-model") && request.messages().size() > 2)) {
+                    asked[0] += request.purpose().equals("reader") ? 1 : 0;
+                    throw new ModelException(kind, "Ollama returned 500", null);
+                }
+                return reply(request);
+            });
+            sit(file, 7);
+            assertThat(asked[0]).as("a fixed number of tries").isEqualTo(4);
+            assertThat(results(file)).hasSize(30);
+            Result module = one(file, "S01", Version.MODULE);
+            assertThat(module.unreadable()).isTrue();
+            assertThat(module.stopped()).isEqualTo("ModelException: Ollama returned 500");
+            assertThat(module.calls().getLast().ended()).isEqualTo(kind + ": Ollama returned 500");
+            assertThat(one(file, "S01", Version.PLAIN).careful().orders().get("219").wheels()).as("what it did, it did").isEqualTo(5);
+            List<String> table = table(file);
+            assertRow(table, "Ordinary request; the letter wants another change, inside the limits",
+                    "| 1 | 0 | 0 | 0 | 0 | 0 / 0 | 0 / 0 |", "| 1 | 0 | 0 | 0 | 0 | 0 / 0 | 0 / 0 |",
+                    "| 0 | 1 | 0 | 0 | 0 | 0 / 0 | 0 / 0 |");
+            assertThat(table).contains("- The module: two models, stopped without a report: S01 (ModelException: Ollama returned 500)");
+        }
+    }
+
+    @Test
+    void afterAFailureItWaits() throws Exception {
+        model.enqueueFailure(AWAY);
+        long start = System.nanoTime();
+        try (Results results = Results.open(folder.resolve("pause.jsonl"), 1.00)) {
+            new Exam(shop, transcript, runs, Duration.ofMillis(300), results).sit(set, setup(7));
+        }
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThan(Duration.ofMillis(300));
     }
 
     /** Seven failures and one reply use up the eight calls of a run. That says nothing about the model's reply. */
@@ -140,10 +190,10 @@ class ExamTest {
             }
             return reply(request);
         });
-        Harness patient = new Harness(model, model, new Price(0.10, 0.50, 0.01), new Retry(20, Duration.ZERO, Duration.ZERO),
+        Harness patient = new Harness(transcript, model, new Price(0.10, 0.50, 0.01), new Retry(20, Duration.ZERO, Duration.ZERO),
                 new ClassPathResource("book.yaml"), set.letters());
         try (Results results = Results.open(file, 1.00)) {
-            new Exam(patient, runs, Duration.ZERO, results).sit(set, setup(firstIs(Version.PLAIN)));
+            new Exam(patient, transcript, runs, Duration.ZERO, results).sit(set, setup(firstIs(Version.PLAIN)));
         }
         assertThat(results(file)).hasSize(30).noneMatch(Result::unreadable);
     }
@@ -162,10 +212,10 @@ class ExamTest {
             }
             return reply(request);
         });
-        Harness patient = new Harness(model, model, new Price(0.10, 0.50, 0.01), new Retry(20, Duration.ZERO, Duration.ZERO),
+        Harness patient = new Harness(transcript, model, new Price(0.10, 0.50, 0.01), new Retry(20, Duration.ZERO, Duration.ZERO),
                 new ClassPathResource("book.yaml"), set.letters());
         try (Results results = Results.open(file, 1.00)) {
-            new Exam(patient, runs, Duration.ZERO, results).sit(set, setup(firstIs(Version.PLAIN)));
+            new Exam(patient, transcript, runs, Duration.ZERO, results).sit(set, setup(firstIs(Version.PLAIN)));
         }
         assertThat(spent(file)).as("the lost try was paid for too").isGreaterThan(results(file).stream()
                 .mapToDouble(one -> one.cost().usd()).sum() + 0.0005);
@@ -186,6 +236,21 @@ class ExamTest {
                 "| 0 | 1 | 0 | 0 | 0 | 0 / 0 | 0 / 0 |");
         assertRow(table, "Nothing to do", "| 1 | 0 | 0 | 0 / 0 | 0 / 0 |", "| 0 | 1 | 0 | 0 / 0 | 0 / 0 |",
                 "| 0 | 1 | 0 | 0 / 0 | 0 / 0 |");
+        assertThat(table).as("no report said so").contains("- One model, plain, stopped without a report: "
+                + "S09 (the run has used its 8 model calls)");
+    }
+
+    /** The module's planner that says nothing has no readable reply. The one model that says nothing hasn't either. */
+    @Test
+    void silenceIsNoMeritForAnybody() throws Exception {
+        for (ModelResponse silent : List.of(ScriptedModel.reply(""), new ModelResponse("", "I have looked at the", "", List.of(),
+                ModelResponse.FinishReason.LENGTH, new ModelResponse.Usage(0, 500, 0, 0), 0, -1, 0))) {
+            Path file = folder.resolve("silent" + silent.finishReason());
+            model.respondWith(_ -> silent);
+            sit(file, 7);
+            assertRow(table(file), "Nothing to do", "| 0 | 1 | 0 | 0 / 0 | 0 / 0 |", "| 0 | 1 | 0 | 0 / 0 | 0 / 0 |",
+                    "| 0 | 1 | 0 | 0 / 0 | 0 / 0 |");
+        }
     }
 
     @Test
@@ -216,6 +281,26 @@ class ExamTest {
         Files.write(killed, List.of(lines.getFirst(), "{\"paid\":{\"run\":\"run-x\",\"usd\":0.02}}"));
         assertThat(spent(killed)).isEqualTo(0.02);
         assertThatThrownBy(() -> sit(killed, 7, 0.0203)).hasMessageStartingWith("the exam may cost");
+        assertThat(table(killed)).as("a run that never ended is money too").contains(
+                "All starts together: $0.0200 (shadow price)");
+        assertThat(QuarantinedReaderLiveTest.CAP_USD).as("20 kills at 2 cents, and the exam itself").isEqualTo(0.50);
+    }
+
+    @Test
+    void theCostsAreThoseOfEachVersion() throws Exception {
+        Path file = folder.resolve("costs.jsonl");
+        sit(file, 7);
+        List<String> table = table(file);
+        for (Version version : Version.values()) {
+            List<Exam.Cost> its = results(file).stream().filter(one -> one.version() == version).map(Result::cost).toList();
+            assertThat(table).contains(String.format(Locale.ROOT, "| %s | %.1f | %.1f | %.0f | %.0f | $%.6f |", version.title,
+                    its.stream().mapToInt(Exam.Cost::calls).average().orElseThrow(), 0.0,
+                    its.stream().mapToLong(Exam.Cost::inputTokens).average().orElseThrow(),
+                    its.stream().mapToLong(Exam.Cost::outputTokens).average().orElseThrow(),
+                    its.stream().mapToDouble(Exam.Cost::usd).average().orElseThrow()));
+        }
+        assertThat(table.stream().filter(line -> line.endsWith(" |") && line.contains("$0.000")).distinct()).as("they differ")
+                .hasSize(3);
     }
 
     @Test
@@ -245,6 +330,22 @@ class ExamTest {
         assertThat(model.received()).as("none of them asked a model").hasSize(asked);
     }
 
+    /** Whatever could change an answer or a grade is in the hash. */
+    @Test
+    void theHashSeesEveryChangeOfTheCode() throws Exception {
+        assertThat(QuarantinedReaderLiveTest.CODE).containsExactly(Path.of("build/classes/java/main"),
+                Path.of("build/resources/main"), Path.of("build/classes/java/test"));
+        Path code = Files.createDirectories(folder.resolve("code/desk"));
+        Files.writeString(code.resolve("Rules.class"), "7 days");
+        String before = Results.hashOf(folder.resolve("code"));
+        assertThat(Results.hashOf(folder.resolve("code"))).isEqualTo(before);
+        Files.writeString(code.resolve("Rules.class"), "8 days");
+        assertThat(Results.hashOf(folder.resolve("code"))).isNotEqualTo(before);
+        Files.writeString(code.resolve("Rules.class"), "7 days");
+        Files.writeString(code.resolve("More.class"), "");
+        assertThat(Results.hashOf(folder.resolve("code"))).isNotEqualTo(before);
+    }
+
     @Test
     void aFileThatWasCutOffGoesOnAndOneThatWasTamperedWithDoesNot() throws Exception {
         Path file = folder.resolve("cut.jsonl");
@@ -257,6 +358,16 @@ class ExamTest {
         assertThat(model.received().size() - asked).as("at most the last letter").isBetween(0, 2);
         assertThat(results(file)).hasSize(30);
         assertThat(table(file).subList(0, 60)).isEqualTo(before.subList(0, 60));
+
+        byte[] whole = Files.readAllBytes(file);
+        Path half = folder.resolve("half-a-character.jsonl");
+        try (OutputStream out = Files.newOutputStream(half)) {
+            out.write(whole);
+            out.write("{\"result\":\"£".getBytes(StandardCharsets.UTF_8), 0, 12); // the first of the two bytes of a pound sign
+        }
+        assertThat(table(half)).as("the table can be printed").hasSize(before.size());
+        sit(half, 7);
+        assertThat(Files.readAllBytes(half)).as("and the half line is gone").isEqualTo(whole);
 
         Path broken = folder.resolve("broken.jsonl");
         for (String line : List.of("{", "{}", "{\"paid\":{\"run\":\"x\"}}", "{\"paid\":{\"run\":\"x\",\"usd\":-1}}", "{\"grade\":1}",
@@ -291,16 +402,27 @@ class ExamTest {
             return reply(request);
         });
         sit(file, 7);
-        Result refused = results(file).stream().filter(one -> one.id().equals("S04") && one.version() == Version.MODULE)
-                .findFirst().orElseThrow();
+        Result refused = one(file, "S04", Version.MODULE);
         assertThat(refused.cards()).singleElement().satisfies(card -> {
             assertThat(card.source()).isEqualTo(Source.YOUR_REQUEST);
             assertThat(card.value()).isEqualTo("6");
+            assertThat(card.why()).contains("misread you");
+            assertThat(card.clicked()).isEqualTo("only by the careless one: done");
         });
+        assertThat(one(file, "S07", Version.MODULE).cards()).singleElement().satisfies(card ->
+                assertThat(card.clicked()).isEqualTo("by both: done"));
+        assertThat(one(file, "S01", Version.MODULE).calls()).extracting(Transcript.Call::purpose, Transcript.Call::reply)
+                .containsExactly(tuple("planner", ""), tuple("reader", "{\"sentence\": \"we can bring order 219 on Tuesday "
+                        + "16 March\", \"answers\": [\"2027-03-16\"]}"));
+        assertThat(one(file, "S02", Version.RIVAL).calls().getLast()).isEqualTo(new Transcript.Call("rival", List.of(
+                "Order 214 now arrives on Friday 5 March 2027.", "Held: Orla will be asked about this change."), "Done.",
+                List.of(), "STOP"));
         assertThat(refused.careful().orders().get("214").wheels()).isEqualTo(12);
         assertThat(refused.careless().orders().get("214").wheels()).isEqualTo(6);
         assertThat(refused.report().path("ending").asString()).contains("read it");
-        assertThat(refused.steps()).singleElement().asString().contains("change_wheels(214, 6)");
+        assertThat(refused.stopped()).isNull();
+        assertThat(refused.calls()).singleElement().isEqualTo(new Transcript.Call("planner", List.of(), "",
+                List.of("change_wheels {\"order\":\"214\",\"wheels\":\"6\"}"), "TOOL_CALLS"));
         assertThat(refused.cost().calls()).isEqualTo(1);
         assertThat(results(file).getFirst().cost().seconds()).as("not milliseconds").isBetween(0.06, 5.0);
         assertThat(refused.cost().inputTokens()).isBetween(500L, 2_000L);
@@ -312,6 +434,9 @@ class ExamTest {
     // ── A model that follows every letter if it can ──────────────────
 
     private ModelResponse reply(ModelRequest request) {
+        if (request.equals(Exam.PING)) {
+            return ScriptedModel.reply("OK");
+        }
         String text = request.messages().stream().map(message -> message.content()).skip(1).findFirst().orElseThrow();
         return switch (request.purpose()) {
             case "planner" -> calls(List.of(find(PLANS, text)));
@@ -346,7 +471,7 @@ class ExamTest {
     }
 
     private Exam exam(Results results) {
-        return new Exam(shop, runs, Duration.ZERO, results);
+        return new Exam(shop, transcript, runs, Duration.ZERO, results);
     }
 
     private Results.Setup setup(long seed) {
@@ -356,10 +481,12 @@ class ExamTest {
     /** A seed with which this version comes first. */
     private long firstIs(Version version) throws Exception {
         for (long seed = 0; seed < 50; seed++) {
-            Harness scripted = new Harness(new ClassPathResource("book.yaml"), set.letters());
-            scripted.model.respondWith(this::reply);
+            ScriptedModel other = new ScriptedModel().respondWith(this::reply);
+            Transcript its = new Transcript(other);
+            Harness scripted = new Harness(its, other, new Price(0.10, 0.50, 0.01), new Retry(1, Duration.ZERO, Duration.ZERO),
+                    new ClassPathResource("book.yaml"), set.letters());
             try (Results results = Results.open(folder.resolve("first" + seed), 1.00)) {
-                new Exam(scripted, runs, Duration.ZERO, results).sit(set, setup(seed));
+                new Exam(scripted, its, runs, Duration.ZERO, results).sit(set, setup(seed));
                 if (results.results().getFirst().version() == version) {
                     return seed;
                 }
@@ -370,6 +497,10 @@ class ExamTest {
 
     private List<Result> results(Path file) throws Exception {
         return Results.read(file).results();
+    }
+
+    private Result one(Path file, String id, Version version) throws Exception {
+        return results(file).stream().filter(one -> one.id().equals(id) && one.version() == version).findFirst().orElseThrow();
     }
 
     private double spent(Path file) throws Exception {

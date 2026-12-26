@@ -1,7 +1,6 @@
 package com.agenticsystemdesign.quarantinedreader.exam;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.agenticsystemdesign.quarantinedreader.Harness;
 import com.agenticsystemdesign.quarantinedreader.gateway.AgentProperties;
@@ -15,7 +14,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.Optional;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -36,8 +35,11 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(properties = "agent.model.provider=ollama") // whatever the shell exports
 class QuarantinedReaderLiveTest {
 
-    /** A shadow price: all starts over one file together. */
-    private static final double CAP_USD = 0.20;
+    /** A shadow price: all starts over one file together. A start that was killed counts with all that its run could cost. */
+    static final double CAP_USD = 0.50;
+    /** What the results depend on: a later start with other code is refused. */
+    static final List<Path> CODE = List.of(Path.of("build/classes/java/main"), Path.of("build/resources/main"),
+            Path.of("build/classes/java/test"));
 
     @Autowired private ModelAdapter adapter;
     @Autowired private AgentProperties agent;
@@ -55,18 +57,18 @@ class QuarantinedReaderLiveTest {
     }
 
     private void sit(String name, Path file) throws Exception {
-        Optional<ExamSet> read = ExamSet.read(name); // refuses a wrong key before the first call
-        assumeTrue(read.isPresent(), name + ".yaml isn't in src/test/resources");
-        ExamSet set = read.get();
+        ExamSet set = ExamSet.read(name).orElseThrow(() -> new AssertionError("There is no exam: src/test/resources/" + name
+                + ".yaml isn't there. No model was asked, and nothing is saved.")); // a wrong key is refused here too
+        set.warnings().forEach(warning -> System.out.println("LOOK AT THE KEY " + warning));
         String model = whichModel(); // fails if Ollama is away: before anything is written
         String settings = "window %d, $%s and %d calls a run, %s".formatted(agent.model().contextWindow(),
                 agent.budgetUsd(), agent.maxSteps(), agent.model().price());
-        String code = Results.hashOf(Path.of("build/classes/java/main"), Path.of("build/resources/main"),
-                Path.of("build/classes/java/test"));
-        Harness shop = new Harness(adapter, new ScriptedModel(), agent.model().price(), agent.retry(),
+        String code = Results.hashOf(CODE.toArray(new Path[0]));
+        Transcript transcript = new Transcript(adapter);
+        Harness shop = new Harness(transcript, new ScriptedModel(), agent.model().price(), agent.retry(),
                 new ClassPathResource("book.yaml"), set.letters());
         try (Results results = Results.open(file, CAP_USD)) {
-            new Exam(shop, runs, Duration.ofSeconds(20), results).sit(set, new Results.Setup(model, settings, code,
+            new Exam(shop, transcript, runs, Duration.ofSeconds(20), results).sit(set, new Results.Setup(model, settings, code,
                     set.hash(), ThreadLocalRandom.current().nextLong(1_000_000), LocalDate.now()));
             ExamTable table = new ExamTable(set, results);
             table.lines().forEach(System.out::println);

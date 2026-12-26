@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.OverlappingFileLockException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -70,8 +71,12 @@ final class Results implements AutoCloseable {
         if (!Files.exists(file)) {
             return;
         }
-        String text = Files.readString(file);
-        String whole = text.substring(0, text.lastIndexOf('\n') + 1);
+        byte[] bytes = Files.readAllBytes(file); // a crash can cut the last line off, also inside a character
+        int end = bytes.length;
+        while (end > 0 && bytes[end - 1] != '\n') {
+            end--;
+        }
+        String whole = new String(bytes, 0, end, StandardCharsets.UTF_8);
         int number = 0;
         for (String line : whole.isEmpty() ? new String[0] : whole.split("\n")) {
             lines.add(parse(++number, line));
@@ -79,9 +84,10 @@ final class Results implements AutoCloseable {
         if (!lines.isEmpty() && lines.getFirst().setup() == null || all(Line::setup).count() > 1) {
             throw new IllegalStateException(file + " doesn't start with who sat the exam: no call is made");
         }
-        // A crash cut the last line off. If it was a run's end, that run counts in full.
-        if (lock != null && !whole.equals(text)) {
-            Files.writeString(file, whole);
+        if (lock != null && end < bytes.length) { // if it was a run's end, that run counts in full
+            try (FileChannel it = FileChannel.open(file, StandardOpenOption.WRITE)) {
+                it.truncate(end);
+            }
         }
     }
 
@@ -145,8 +151,9 @@ final class Results implements AutoCloseable {
             save(new Line(now, null, null));
         }
         if (!setup().isTheSameAs(now)) {
-            throw new IllegalStateException("%s has the results of %s, and this would be %s. Two exams don't mix"
-                    .formatted(file, setup(), now));
+            throw new IllegalStateException(("%s has the results of %s, and this would be %s. Two exams don't mix. If these "
+                    + "are the sample's results, delete the file. Letters that were held out can be asked only once: go on "
+                    + "with the code that began").formatted(file, setup(), now));
         }
         return setup();
     }
