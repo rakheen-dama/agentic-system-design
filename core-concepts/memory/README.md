@@ -31,7 +31,8 @@ An AI agent that had seen neither prompts nor code wrote 8 customers with 91 mes
 2026-12-26, Apple M1 Pro with 32 GB, one model call per question. One of Haiku's five "no answers" was a reply that couldn't be read. The local model's dollars are its tokens at Haiku's
 price. [Two commands](#print-the-tables-or-sit-the-exam-again) print these tables without calling a model.
 
-- **The judges were AI agents too.** Two of them read the answers without knowing which version gave them. They agreed on [249 of 252](exam/held-out-readers.csv), and the agent that ran the exam settled the other three.
+- **The judges were AI agents too.** Two of them read the answers without knowing which version gave them. They agreed on [249 of 252](exam/held-out-readers.csv), and the agent that ran the exam settled the other three,
+  also without knowing the version: each such call can move a row by one.
 - **64 questions are few.** On the small model, the file was right on 14 questions where the record wasn't, and the record on 15 where the file wasn't: no difference that 64 questions can show. On Haiku it was 2 against 9 (sign test, p = 0.07). Against plain
   notes, the record won 17 to 6 (p = 0.03) and the file 20 to 10 (p = 0.10).
 - **An open remark** is a sentence on the same subject that waits for a person, on a list that we call **the desk**. It shows in the file, but under the answer there is at most a count: a tuner who reads only the answer may miss it.
@@ -182,7 +183,7 @@ flowchart TD
 | An answer is shown only with a sentence that was in its prompt. Whether it *follows* from it, the tuner has to read | Code drops every other number, and takes the sentence from the database | `anAnswerNamesTheSentenceItRestsOn` |
 | Each message is filed once, and one that can't be read doesn't stop the next | One lock per customer. The model is asked before, and if the file has changed since, the result is only a remark | `twoReadersOfOneMessageFileItOnce`, `aMessageThatNobodyCanReadDoesNotStopTheNext` |
 | No customer's words in a log, a trace or a database error | They are recorded without their text, and Postgres leaves rows out of its errors | `aCustomersWordStaysInTheDatabase` |
-| No model call that could break the run's budget, by estimate, or its step limit | The most that a call can cost is reserved first | `aCallIsSentOnlyWhenItsWorstCaseFitsTheRun` |
+| No model call that could break the run's budget, by estimate, or its step limit | The most that a call can cost is reserved first. If the estimate was too low, the run ends over its budget by the difference, and nothing more is sent | `aCallIsSentOnlyWhenItsWorstCaseFitsTheRun` |
 
 ## Reading map
 
@@ -201,7 +202,7 @@ flowchart TD
 | [`Desk`](src/main/java/com/agenticsystemdesign/memory/tidy/Desk.java) | Settle, strike, "same place" |
 | [`Forgetting`](src/main/java/com/agenticsystemdesign/memory/forget/Forgetting.java) | Three lists before the click, one transaction after it |
 
-Plumbing: `gateway/` and `run/` (model calls and their limits), `web/`, `Logins`, [`customers.yaml`](src/main/resources/customers.yaml). Main code is 3,600 lines of Java and 120 of SQL.
+Plumbing: `gateway/` and `run/` (model calls and their limits), `web/`, `Logins`, [`customers.yaml`](src/main/resources/customers.yaml). Main code is 3,700 lines of Java and 120 of SQL.
 
 ## Failure modes
 
@@ -229,7 +230,7 @@ Plumbing: `gateway/` and `run/` (model calls and their limits), `web/`, `Logins`
 ./gradlew :core-concepts:memory:hardeningTest   # races, rights, refusals, random histories, the exam's grader
 ```
 
-18 tests are the lesson: start with [`MemoryTest`](src/test/java/com/agenticsystemdesign/memory/MemoryTest.java) and [`EffectTest`](src/test/java/com/agenticsystemdesign/memory/read/EffectTest.java). 155 more cover the edges. Two of
+18 tests are the lesson: start with [`MemoryTest`](src/test/java/com/agenticsystemdesign/memory/MemoryTest.java) and [`EffectTest`](src/test/java/com/agenticsystemdesign/memory/read/EffectTest.java). 164 more cover the edges. Two of
 them play 300 random histories each: `theViewAgreesWithAnOracleThatDecidesDayByDay` and `withNobodyAtTheDeskAWrongKeyNeedsAMoveThatWasCalledOffOrPutOff`.
 
 ### Print the tables, or sit the exam again
@@ -260,8 +261,9 @@ them in view needs new ones. [`sample.yaml`](src/test/resources/sample.yaml) exp
 6. **After a forgotten move,** a key for the new house is filed at the old one, and is current there.
 7. **One fact per subject.** Two pianos need two customers. A second announced move waits at the desk. On an empty subject, a short exception becomes the fact.
 8. **Dates** like "October the 1st" aren't recognised; "1 October", "October 1st" and "the 1st of October" are.
-9. **The tidy-up** looks at the newest 40 loose sentences. If they yield nothing, it never gets to older ones.
-10. **The exam is small:** eight invented customers, a year of messages each, one run, no human judge. We haven't measured a record of several years.
+9. **The tidy-up** looks at the newest 40 loose sentences. If they yield nothing, it never gets to older ones. And it skips a sentence from the same day as the current fact, even if it was said later.
+10. **Two sentences on one subject in one message:** only one is filed under it. The other leaves no remark on it, and the tidy-up may skip it (9). We found this, and the same-day rule in 9, after the exam, and left the code alone, so that the numbers above are its own.
+11. **The exam is small:** eight invented customers, a year of messages each, one run, no human judge. We haven't measured a record of several years.
 
 ## Built in more depth elsewhere
 

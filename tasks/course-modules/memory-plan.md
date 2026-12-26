@@ -267,7 +267,7 @@ sentences outside the file that match the question's words, **but none whose fac
 **What waits at the desk** is printed by code under every answer and file, as a number per subject: `Waiting at the desk: ACCESS 1`. Never its content, and never in the prompt, where such lines misled the model: the answers can't change by it.
 Of the attacker's 6 changes 3 had shown the tuner nothing; now 3 end the old fact and 3 show here. After a tidy-up 4 of the 6 demo customers have it: 13 lines, 4 of them wanted.
 
-**Tidy-up.** SQL finds sentences that no fact or remark points at. Each is read again **by itself**, against today's file; one that is older than the current fact is
+**Tidy-up.** SQL finds sentences that no fact or remark points at. Each is read again **by itself**, against today's file; one that is older than the current fact, or from the same day, is
 skipped. What is about this customer and not SAME becomes a remark, and so does somebody else's number. Sealed subjects are left out. Its login can't write a fact or set `in_file`, so its
 remarks reach the desk and never the answer step. At most 40 sentences a run.
 
@@ -296,7 +296,7 @@ For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or 
 | `naive`, `rival` | **`PlainNotes`** 90, **`LatestWins`** 25, **`WholeRecord`** 70 | 185 |
 | `web`, root | `MessageController` 45, `FileController` 60, `DeskController` 70, `Problems` 30, `Customers` (fixture loader) 50, `Logins` (four data sources) 60, application 12 | 327 |
 | SQL | `V1__log.sql` 40, **`V2__file.sql`** 90, **`V3__logins.sql`** 35 | 165 |
-| | | **~3,330; stop and ask at 3,600**. Built: 3,730. 164 of them are the constructors and fields of ordinary classes |
+| | | **~3,330; stop and ask at 3,600**. Built: 3,780. 164 of them are the constructors and fields of ordinary classes |
 
 Bold: on screen. The rules (`Effect`, `CustomerFile`, `DatesInText`, `Sentences`) are free of Spring and JDBC.
 
@@ -692,3 +692,13 @@ N, F, S = attack, B = review. The first round is closed; its table is in this fi
 - The logins' rights are compared with the whole list; the random histories also compare the ends, and click at the desk
 - Components are ordinary classes with constructor injection
 - "the 1st of October", "October 1st" and "1st October" are dates (8)
+
+## 24. The first review on the pull request: what was done
+
+The exam had run, so nothing may change how a message is read or answered in it. Checked without a model:
+
+- The lookup leaves out what the file shows before it counts to six, and sorts by date. No held-out question matches more than five sentences, and the messages were posted in the order of their dates: every prompt stays the same
+- Half a reply of the copy step is asked for again, like one that can't be read (a missing subject used to stop the reading for good). All 654 saved replies of the probes were whole
+- The tidy-up judges all of a sentence's subjects before it writes a remark. No run of the exam came near a limit
+- `POST /reset` runs alone; a login's password may have an apostrophe; no exception of Claude's client is kept, since its text can hold the key
+- **Left as it was, a limit:** the tidy-up skips a sentence from the same day as the current fact, and a second sentence on a subject leaves no remark (README, 9 and 10). In the exam 12 loose sentences (Haiku: 11) stand in a message after its current fact, among them "Friday suits me from now on"
