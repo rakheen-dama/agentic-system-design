@@ -49,9 +49,9 @@ public class OllamaModel implements ModelAdapter {
                        Duration connectTimeout, Duration responseTimeout) {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         // No read timeout on the factory: Spring's JDK client makes it a deadline for the whole reply.
-        this.http = builder.baseUrl(baseUrl).requestFactory(new JdkClientHttpRequestFactory(client)).build();
+        this.baseUrl = baseUrl.replaceFirst("//.*@", "//"); // no password: it is never sent, and errors quote the URL
+        this.http = builder.baseUrl(this.baseUrl).requestFactory(new JdkClientHttpRequestFactory(client)).build();
         this.json = json;
-        this.baseUrl = baseUrl;
         this.model = model;
         this.idleLimit = responseTimeout;
     }

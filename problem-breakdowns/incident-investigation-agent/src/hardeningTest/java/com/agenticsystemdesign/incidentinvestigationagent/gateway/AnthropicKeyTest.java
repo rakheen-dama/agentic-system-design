@@ -37,6 +37,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The key is never printed, whatever goes wrong: not by our exceptions, our log or the SDK. The keys are made up. */
@@ -164,6 +165,18 @@ class AnthropicKeyTest {
     @Test
     void settingsDoNotShowTheirSecret() {
         assertNoPieceOfTheKey(new AgentProperties.Intake(KEY, null).toString());
+    }
+
+    /** Ollama has no key, but its URL may hold a password: one that the client never sends, and that errors quote. */
+    @Test
+    void aPasswordInOllamasUrlIsNotPrinted() {
+        for (String host : List.of("127.0.0.1:1", "no_such_host")) {
+            String url = "http://maya:s3cret@" + host;
+            var ollama = new OllamaModel(RestClient.builder(), JsonMapper.shared(), url,
+                    "m", Duration.ofSeconds(1), Duration.ofSeconds(1));
+            assertThat(printed(catchThrowable(() -> ollama.complete(REQUEST,
+                    new CallOptions(Role.LEAD, "test", false, null, 8192))))).doesNotContain("maya", "s3cret");
+        }
     }
 
     /** The SDK can fail before there is a request: here a token stands where the name of its active profile belongs. */

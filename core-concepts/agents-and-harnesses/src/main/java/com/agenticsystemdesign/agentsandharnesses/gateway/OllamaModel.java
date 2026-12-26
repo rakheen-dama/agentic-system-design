@@ -67,8 +67,8 @@ public class OllamaModel implements ModelAdapter {
                        Duration responseTimeout) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(connectTimeout).build());
         factory.setReadTimeout(responseTimeout);
-        this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
-        this.baseUrl = baseUrl;
+        this.baseUrl = baseUrl.replaceFirst("//.*@", "//"); // no password: it is never sent, and errors quote the URL
+        this.http = RestClient.builder().baseUrl(this.baseUrl).requestFactory(factory).build();
         this.model = model;
         this.contextWindow = contextWindow;
         this.think = think;

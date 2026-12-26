@@ -47,9 +47,9 @@ public class OllamaModel implements ModelAdapter {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
         factory.setReadTimeout(responseTimeout);
-        this.http = builder.baseUrl(baseUrl).requestFactory(factory).build();
+        this.baseUrl = baseUrl.replaceFirst("//.*@", "//"); // no password: it is never sent, and errors quote the URL
+        this.http = builder.baseUrl(this.baseUrl).requestFactory(factory).build();
         this.json = json;
-        this.baseUrl = baseUrl;
         this.model = model;
         this.numCtx = numCtx;
     }

@@ -126,6 +126,16 @@ class AnthropicKeyTest {
         assertNoPieceOfTheKey(output.getAll());
     }
 
+    /** Ollama has no key, but its URL may hold a password: one that the client never sends, and that errors quote. */
+    @Test
+    void aPasswordInOllamasUrlIsNotPrinted() {
+        for (String host : List.of("127.0.0.1:1", "no_such_host")) {
+            String url = "http://maya:s3cret@" + host;
+            var ollama = new OllamaModel(url, "m", 8192, false, Duration.ofSeconds(1), Duration.ofSeconds(1));
+            assertThat(printed(catchThrowable(() -> ollama.complete(REQUEST)))).doesNotContain("maya", "s3cret");
+        }
+    }
+
     /** The SDK can fail before there is a request: here a token stands where the name of its active profile belongs. */
     @Test
     void aClientThatCannotBeMadeDoesNotQuoteItsSettings(@TempDir Path home) throws IOException {
