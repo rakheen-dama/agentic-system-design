@@ -28,13 +28,14 @@ final class PeopleAtTheDesk {
         this.superuser = superuser;
     }
 
-    /** Settles every remark as it was filed, at the present house. Returns how to take it all back. */
-    Runnable careless(String customer) {
+    /** Settles every remark as it was filed, at the present house. After the questions, all of it is taken back. */
+    void careless(String customer, Runnable questions) {
         List<Runnable> undo = new ArrayList<>();
         for (Remark remark : files.today(customer).remarks()) {
             settle(customer, remark, remark.subject()).ifPresent(fact -> undo.add(() -> takeBack(fact, remark)));
         }
-        return () -> undo.reversed().forEach(Runnable::run);
+        questions.run();
+        undo.reversed().forEach(Runnable::run);
     }
 
     /** Clicks only if the key says that the file gets better by it. */

@@ -122,9 +122,7 @@ final class Exam {
             askTheFile(Version.FILE, customer, id);
         }
         if (left.contains(Version.FILE_CARELESS)) {
-            Runnable undo = tools.people().careless(id);
-            askTheFile(Version.FILE_CARELESS, customer, id);
-            undo.run();
+            tools.people().careless(id, () -> askTheFile(Version.FILE_CARELESS, customer, id));
         }
         if (left.contains(Version.FILE_PERFECT)) {
             tools.people().perfect(id, customer.now());

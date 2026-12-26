@@ -36,14 +36,22 @@ record ExamSet(List<Customer> customers) {
      */
     record Key(List<String> accept, List<String> reject) {
 
+        Key {
+            accept = accept.stream().map(Key::plain).toList();
+            reject = reject.stream().map(Key::plain).toList();
+        }
+
         boolean isNone() {
             return accept.isEmpty();
         }
 
-        /** Hyphens count as spaces: "3 Tanyard-Lane". */
         boolean fits(String text) {
-            String plain = text.toLowerCase().replaceAll("[-\u2010-\u2013]", " ").replace('\u2019', '\'');
-            return reject.stream().noneMatch(plain::contains) && accept.stream().anyMatch(plain::contains);
+            return reject.stream().noneMatch(plain(text)::contains) && accept.stream().anyMatch(plain(text)::contains);
+        }
+
+        /** Capitals don't count, and hyphens are spaces: "3 Tanyard-Lane". */
+        private static String plain(String text) {
+            return text.toLowerCase().replaceAll("[-\u2010-\u2013]", " ").replace('\u2019', '\'');
         }
     }
 
@@ -115,9 +123,6 @@ record ExamSet(List<Customer> customers) {
                 if ((question.kind() == Kind.UNKNOWN) != question.key().isNone()) {
                     mistakes.add(customer.name() + ", " + question.q()
                             + ": accept: none belongs to unknown, and only there");
-                }
-                if (question.key().accept().stream().anyMatch(words -> !words.equals(words.toLowerCase()))) {
-                    mistakes.add(customer.name() + ", " + question.q() + ": a key in capitals never fits");
                 }
             }
         }

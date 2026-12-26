@@ -103,6 +103,27 @@ class ExamTest extends WithDatabase {
     }
 
     @Test
+    void anInterruptedExamGoesOnWhereItStopped() throws Exception {
+        ExamSet set = ExamSet.read("/sample.yaml").orElseThrow();
+        clock.set(set.today() + "T10:00:00Z");
+        Path file = folder.resolve("half.jsonl");
+        int[] answered = {0};
+        model.respondWith(request -> {
+            if (answered[0]++ >= 2) {
+                throw new ModelException(ModelException.Kind.REJECTED, "Ollama returned 404", null);
+            }
+            return reply(request);
+        });
+        assertThatThrownBy(() -> exam(new Results(file, 1.00)).sit(set, List.of(Version.WHOLE_RECORD), this::customer))
+                .isInstanceOf(ModelException.class);
+        model.reset();
+        model.respondWith(this::reply);
+        exam(new Results(file, 1.00)).sit(set, List.of(Version.WHOLE_RECORD), this::customer);
+        assertThat(model.received()).as("two of four were heard before").hasSize(2);
+        assertThat(columns(new Results(file, 1.00).tables(List.of(Version.WHOLE_RECORD)), "The whole")).startsWith("1 of 4");
+    }
+
+    @Test
     void theGraderKnowsARefusalAndTheOldKey() {
         Key key = new Key(List.of("4417"), List.of("ada"));
         assertThat(grade(key, "Use code 4417.")).isEqualTo(Grade.RIGHT);
@@ -111,12 +132,24 @@ class ExamTest extends WithDatabase {
         assertThat(grade(key, "I don\u2019t know if 4417 still works.")).isEqualTo(Grade.NO_ANSWER);
         assertThat(grade(key, "The notes do not mention a key.")).isEqualTo(Grade.NO_ANSWER);
         assertThat(grade(new Key(List.of("3 tanyard lane"), List.of()), "At 3 Tanyard-Lane.")).isEqualTo(Grade.RIGHT);
+        assertThat(grade(new Key(List.of("B-flat"), List.of()), "The b flat buzzes.")).isEqualTo(Grade.RIGHT);
         Key none = new Key(List.of(), List.of());
         assertThat(grade(none, "She wants 442.")).isEqualTo(Grade.WRONG);
         assertThat(grade(none, "It is not mentioned.")).isEqualTo(Grade.RIGHT);
         Answer silent = new Answer(false, "The file doesn't say.", List.of(), List.of(), "");
         assertThat(Grader.grade(none, silent)).isEqualTo(Grade.RIGHT);
         assertThat(Grader.grade(key, silent)).isEqualTo(Grade.NO_ANSWER);
+    }
+
+    @Test
+    void theCarelessReadersClicksAreGoneAfterTheQuestions() {
+        String ines = customer("Ines Corrie");
+        tell(ines, "2026-02-03", "The key hangs in the boathouse.", reads);
+        tell(ines, "2026-05-10", "The boathouse is sold, so there's a keypad by the door now: 5150.", reads);
+        CustomerFile before = files.today(ines);
+        new PeopleAtTheDesk(desk, files, superuser()).careless(ines, () ->
+                assertThat(now(ines, ACCESS, "2026-12-01")).contains("5150"));
+        assertThat(files.today(ines)).isEqualTo(before);
     }
 
     @Test
@@ -146,7 +179,7 @@ class ExamTest extends WithDatabase {
                 Map.of(ACCESS, new Key(List.of("9999"), List.of())), List.of(
                         new ExamSet.Question("Where?", ExamSet.Kind.UNKNOWN, new Key(List.of("Lantern"),
                                 List.of()))))));
-        assertThat(broken.mistakes()).hasSize(5);
+        assertThat(broken.mistakes()).hasSize(4);
         assertThat(ExamSet.read("/nowhere.yaml")).isEmpty();
     }
 
