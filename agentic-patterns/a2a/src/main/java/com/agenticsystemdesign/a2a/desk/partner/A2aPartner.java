@@ -54,6 +54,7 @@ final class A2aPartner implements Partner {
     private final String name;
     private final AgentCard card;
     private final A2AHttpClient http;
+    private final String token;
     private final ClientCallContext credentials;
     private final Duration callLimit;
     private final Run run;
@@ -70,6 +71,7 @@ final class A2aPartner implements Partner {
         this.name = name;
         this.card = card;
         this.http = http;
+        this.token = token;
         this.credentials = new ClientCallContext(Map.of(),
                 Map.of("Authorization", "Bearer " + token, "A2A-Extensions", MESSAGE_ID_ONCE));
         this.callLimit = callLimit;
@@ -217,7 +219,7 @@ final class A2aPartner implements Partner {
      *
      * @param taskIsKnown whether the call was about a task, so that "unsupported" means "it is over"
      */
-    private static Reply reply(Throwable error, boolean taskIsKnown) {
+    private Reply reply(Throwable error, boolean taskIsKnown) {
         for (Throwable e = error; e != null; e = e.getCause()) {
             Reply reply = switch (e) {
                 case ConnectException _ -> new Reply.NoConnection();
@@ -237,11 +239,12 @@ final class A2aPartner implements Partner {
         return new Reply.Lost(shortly(error), null);
     }
 
-    private static String shortly(Throwable e) {
+    /** Never with our token in it: a partner can repeat what we sent. */
+    private String shortly(Throwable e) {
         if (e instanceof IllegalArgumentException) { // the HTTP client quotes the header it refuses, our token in it
             return "the request can't be sent: does our token hold a character that a header can't?";
         }
-        return PartnerText.shown(e.getClass().getSimpleName() + ": " + e.getMessage());
+        return PartnerText.shown((e.getClass().getSimpleName() + ": " + e.getMessage()).replace(token, "[token]"));
     }
 
     /** The text of a partner's message, fit to show. */

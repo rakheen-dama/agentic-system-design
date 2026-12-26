@@ -321,7 +321,7 @@ class PartnerTest {
 
     /** The HTTP client's error quotes the header it refuses, and a reply's words are shown and kept in the trace. */
     @Test
-    void aTokenThatCannotBeAHeaderIsNotQuoted() {
+    void ourTokenIsNeverQuoted() {
         token = "FAKE-token-for-a-test\r";
         for (Reply reply : List.of(partner().send(ORDER), partner().get("t"), partner().cancel("t"))) {
             assertThat(reply).isInstanceOf(Lost.class);
@@ -330,6 +330,12 @@ class PartnerTest {
             }
             assertThat(((Lost) reply).why()).contains("a character that a header can't");
         }
+
+        token = "FAKE-token-for-a-test";
+        http(200, "application/json", "{\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32603, "
+                + "\"message\": \"bad token " + token + "\"}}");
+        assertThat(((Lost) partner().get("t")).why()).as("a partner that repeats it").contains("bad token [token]");
+
         assertThat(new DeskHouse.PartnerSettings("Stub", "url", token).toString()).doesNotContain("FAKE");
         assertThat(new CatererHouse.Settings("url", null, null, Map.of("hall", token), token).toString())
                 .doesNotContain("FAKE");
