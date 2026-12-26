@@ -7,7 +7,10 @@ import com.agenticsystemdesign.llmfundamentals.tokens.TokenEstimator;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
+import com.anthropic.core.LogLevel;
 import com.anthropic.core.http.StreamResponse;
+import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.helpers.MessageAccumulator;
@@ -63,13 +66,22 @@ public class AnthropicModel implements ModelAdapter {
 
     /** Reads ANTHROPIC_API_KEY (or other SDK credentials) from the environment. */
     public static AnthropicModel fromEnv(String model, int contextWindow, Duration timeout, JsonMapper json) {
-        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout).build();
+        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
+                .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
         return new AnthropicModel(client, json, model, contextWindow);
     }
 
     @Override
     public ModelResponse complete(ModelRequest request, StreamListener listener) {
         MessageCreateParams params = params(request);
+        try {
+            return stream(request, params, listener);
+        } catch (AnthropicException | IllegalArgumentException e) { // the last: a key that can't be a header
+            throw failure(e);
+        }
+    }
+
+    private ModelResponse stream(ModelRequest request, MessageCreateParams params, StreamListener listener) {
         long start = System.nanoTime();
         long firstToken = -1;
         long firstContent = -1;
@@ -98,15 +110,6 @@ public class AnthropicModel implements ModelAdapter {
                     listener.onDelta(DeltaKind.CONTENT, text.get().text());
                 }
             }
-        } catch (AnthropicServiceException e) {
-            // An error event in the middle of a stream arrives as SseException with the stream's status, 200:
-            // classify by the error's type, so "overloaded" is retried wherever it shows up.
-            boolean transientType = e.type().map(TRANSIENT::contains).orElse(false);
-            boolean retryable = transientType || e.statusCode() == 429 || e.statusCode() >= 500;
-            throw new ModelException(e.statusCode(), retryable, retryAfter(e), "Anthropic returned " + e.statusCode()
-                    + e.type().map(t -> " (" + t + ")").orElse("") + ": " + e.getMessage(), e);
-        } catch (AnthropicIoException e) {
-            throw ModelException.network("Anthropic API not reachable: " + e.getMessage(), e);
         }
 
         var message = accumulator.message();
@@ -165,9 +168,32 @@ public class AnthropicModel implements ModelAdapter {
         try {
             return (int) client.messages().countTokens(MessageCountTokensParams.builder()
                     .model(model).addUserMessage(text).build()).inputTokens();
-        } catch (AnthropicServiceException e) {
-            throw ModelException.forStatus(e.statusCode(), null, "count_tokens failed: " + e.getMessage());
+        } catch (AnthropicException | IllegalArgumentException e) {
+            throw failure(e);
         }
+    }
+
+    /**
+     * Every failure of the SDK becomes ours, with its status, type and class name only: no cause and none of its text.
+     * Messages and causes end up in logs and traces, the HTTP library can quote a header that it refuses, and an answer
+     * can repeat the key.
+     */
+    private static ModelException failure(RuntimeException e) {
+        if (e instanceof AnthropicServiceException answered) {
+            int status = answered.statusCode();
+            // An error event in the middle of a stream arrives as SseException with the stream's status, 200:
+            // classify by the error's type, so "overloaded" is retried wherever it shows up.
+            boolean transientType = answered.type().map(TRANSIENT::contains).orElse(false);
+            return new ModelException(status, transientType || status == 429 || status >= 500, retryAfter(answered),
+                    "Anthropic returned " + status + answered.type().map(t -> " " + t.value()).orElse(""), null);
+        }
+        if (e instanceof AnthropicIoException || e instanceof AnthropicInvalidDataException) {
+            Throwable reason = e.getCause() != null ? e.getCause() : e;
+            return ModelException.network("no answer from Anthropic: " + reason.getClass().getSimpleName(), null);
+        }
+        return new ModelException(-1, false, null, "the request to Anthropic can't be sent ("
+                + e.getClass().getSimpleName() + "): is there a key, and does it hold a character that a header can't, "
+                + "such as a line break?", null);
     }
 
     /** The provider's Retry-After header in seconds, if it sent one. */
