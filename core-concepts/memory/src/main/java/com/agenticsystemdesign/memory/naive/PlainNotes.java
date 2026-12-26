@@ -56,7 +56,8 @@ public class PlainNotes {
     /** The agent that tidies its own memory. What it leaves out is gone, and nobody is told. */
     public List<String> tidy(Run run, String customer, String name) {
         String prompt = "Notes about " + name + ", oldest first:\n" + list(customer);
-        memory.put(customer, write(run, "notes-tidy", TIDY, prompt, 500).orElseThrow(ModelException::unreadable));
+        memory.put(customer, List.copyOf(write(run, "notes-tidy", TIDY, prompt, 500)
+                .orElseThrow(ModelException::unreadable)));
         return notes(customer);
     }
 
@@ -82,6 +83,10 @@ public class PlainNotes {
     private Optional<List<String>> write(Run run, String purpose, String system, String prompt, int limit) {
         Schema schema = new Schema().list("notes", "string", null);
         ModelRequest request = ModelRequest.of(purpose, system, prompt, limit, schema);
-        return Schema.read(model.complete(run, request), Notes.class).map(Notes::notes).map(List::copyOf);
+        Optional<List<String>> written = Schema.read(model.complete(run, request), Notes.class).map(Notes::notes);
+        if (written.isEmpty()) {
+            run.record("UNREADABLE", Map.of("purpose", purpose)); // nobody is told, but the trace has it
+        }
+        return written;
     }
 }

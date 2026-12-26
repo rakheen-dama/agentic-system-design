@@ -2,34 +2,32 @@ package com.agenticsystemdesign.memory.exam;
 
 import static com.agenticsystemdesign.memory.file.Subject.ACCESS;
 import static com.agenticsystemdesign.memory.file.Subject.ADDRESS;
-import static com.agenticsystemdesign.memory.file.Subject.CONTACT;
 import static com.agenticsystemdesign.memory.file.Subject.PITCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.offset;
 
 import com.agenticsystemdesign.memory.answer.Answer;
 import com.agenticsystemdesign.memory.answer.AnswerStep;
-import com.agenticsystemdesign.memory.exam.Exam.Reading;
 import com.agenticsystemdesign.memory.exam.Exam.Version;
-import com.agenticsystemdesign.memory.exam.ExamSet.Key;
-import com.agenticsystemdesign.memory.exam.Grader.Grade;
-import com.agenticsystemdesign.memory.file.CustomerFile;
-import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelRequest;
 import com.agenticsystemdesign.memory.gateway.ModelResponse;
 import com.agenticsystemdesign.memory.gateway.ScriptedModel;
+import com.agenticsystemdesign.memory.log.Sentence;
 import com.agenticsystemdesign.memory.naive.PlainNotes;
 import com.agenticsystemdesign.memory.rival.WholeRecord;
 import com.agenticsystemdesign.memory.support.ReadingModel;
 import com.agenticsystemdesign.memory.support.WithDatabase;
 import com.agenticsystemdesign.memory.tidy.Desk;
+import com.agenticsystemdesign.memory.tidy.DeskList;
 import com.agenticsystemdesign.memory.tidy.TidyUp;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,12 +35,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 /** H10: the exam itself, on one customer whose results were worked out by hand. */
 class ExamTest extends WithDatabase {
 
+    private static final List<Version> ALL = List.of(Version.values());
+
     @Autowired private TidyUp tidyUp;
     @Autowired private Desk desk;
+    @Autowired private DeskList deskList;
     @Autowired private AnswerStep answers;
     @Autowired private WholeRecord wholeRecord;
     @Autowired private PlainNotes plainNotes;
     @TempDir private Path folder;
+    private ExamSet set;
 
     /** The keypad is taken for a detail, and Ines's aunt for Ines. */
     private final ReadingModel reads = new ReadingModel().changes(ADDRESS, "7 Lantern Steps")
@@ -50,63 +52,109 @@ class ExamTest extends WithDatabase {
             .says(ACCESS, "there's a keypad by the door now: 5150", "THIS_CUSTOMER", "NOW_ON", "EXTRA")
             .changes(PITCH, "My aunt tunes hers to 432");
 
-    @Test
-    void everyVersionIsAskedAndTheTablesCountWhatTheTunerSaw() throws Exception {
-        ExamSet set = ExamSet.read("/sample.yaml").orElseThrow();
+    @BeforeEach
+    void readTheSample() throws Exception {
+        set = ExamSet.read("/sample.yaml").orElseThrow();
         clock.set(set.today() + "T10:00:00Z");
-        assertThat(set.today()).isEqualTo("2026-08-01");
         model.respondWith(this::reply);
-        Results results = new Results(folder.resolve("sample.jsonl"), 1.00);
-        exam(results).sit(set, List.of(Version.values()), this::customer);
-
-        List<String> tables = results.tables(List.of(Version.values()));
-        // Right, wrong and nothing says so, wrong with a remark beside it, no answer; today, past, other, never told.
-        assertThat(columns(tables, "Plain notes")).startsWith("1 of 4", "3", "0", "0", "0 of 1", "0 of 1", "1 of 1",
-                "0 of 1");
-        assertThat(columns(tables, "The whole")).startsWith("1 of 4", "0", "0", "3", "0 of 1", "0 of 1", "0 of 1",
-                "1 of 1");
-        assertThat(columns(tables, "The file")).startsWith("1 of 4", "0", "3", "0", "0 of 1", "1 of 1", "0 of 1",
-                "0 of 1");
-        for (String reader : List.of("... a careless", "... a perfect")) { // the keypad is settled: no remark is left
-            assertThat(columns(tables, reader)).startsWith("0 of 4", "4", "0", "0");
-        }
-        // Nobody strikes the aunt's 432: it ended nothing, so the desk never listed it.
-        assertThat(tables).contains("| The file, nobody at the desk | 5 | 0 | 1 | 1 |",
-                "| ... a careless reader at the desk | 6 | 0 | 0 | 1 |",
-                "| ... a perfect reader at the desk | 6 | 0 | 0 | 1 |");
-        assertThat(tables).anyMatch(line -> line.startsWith("The file, nobody at the desk, before the first question, per message"));
-
-        int asked = model.received().size();
-        exam(new Results(folder.resolve("sample.jsonl"), 1.00)).sit(set, List.of(Version.values()), this::customer);
-        assertThat(model.received()).as("nothing that was heard is asked again").hasSize(asked);
-        assertThat(new Results(folder.resolve("sample.jsonl"), 1.00).tables(List.of(Version.values())))
-                .isEqualTo(tables);
     }
 
     @Test
-    void withoutAModelNothingIsCounted() throws Exception {
-        ExamSet set = ExamSet.read("/sample.yaml").orElseThrow();
-        clock.set(set.today() + "T10:00:00Z");
+    void everyVersionIsAskedAndTheTablesCountWhatTheTunerSaw() throws Exception {
+        assertThat(set.today()).isEqualTo("2026-08-01");
+        Path file = folder.resolve("sample.jsonl");
+        Path verdicts = folder.resolve("verdicts.yaml");
+        sit(new Results(file, 1.00), ALL);
+        Report waiting = new Report(set, new Results(file, 1.00), new Verdicts(verdicts), ALL);
+        // "It is tuned to 432" to four questions, the keypad's sentence to four, the boathouse's to the last two.
+        assertThat(waiting.open()).isEqualTo(10);
+        String[] entries = Files.readString(verdicts).split("(?m)^- ");
+        for (int i = 1; i < entries.length; i++) {
+            boolean right = entries[i].contains("keypad") && entries[i].contains("How do I get in?")
+                    || entries[i].contains("tuned to 432") && entries[i].contains("her aunt?");
+            entries[i] = entries[i].replace("OPEN", right ? "RIGHT" : "WRONG");
+        }
+        Files.writeString(verdicts, String.join("- ", entries));
+
+        List<String> tables = new Report(set, new Results(file, 1.00), new Verdicts(verdicts), ALL).lines();
+        // Right, wrong and nothing says so, wrong with a remark beside it, no answer, unreadable; today, past, other, never.
+        assertThat(columns(tables, "Plain notes")).startsWith("1 of 4", "3", "0", "0", "0", "0 of 1", "0 of 1", "1 of 1",
+                "0 of 1");
+        assertThat(columns(tables, "The whole")).startsWith("1 of 4", "0", "0", "3", "0", "0 of 1", "0 of 1", "0 of 1",
+                "1 of 1");
+        assertThat(columns(tables, "The file")).startsWith("1 of 4", "0", "3", "0", "0", "0 of 1", "1 of 1", "0 of 1",
+                "0 of 1");
+        for (String reader : List.of("... a careless", "... a perfect")) { // the keypad is settled: no remark is left
+            assertThat(columns(tables, reader)).startsWith("1 of 4", "3", "0", "0", "0", "1 of 1");
+        }
+        // Nobody strikes the aunt's 432: it ended nothing, so the desk never listed it.
+        assertThat(tables).contains("| The file, nobody at the desk | 1 | 0 | 1 | 0 | 4 | 1 |",
+                "| ... a careless reader at the desk | 2 | 0 | 0 | 0 | 4 | 1 |",
+                "| ... a perfect reader at the desk | 2 | 0 | 0 | 0 | 4 | 1 |");
+        assertThat(tables).anyMatch(line -> line.startsWith("The file, nobody at the desk, before the first question, per "
+                + "message") && line.endsWith("0 of 4 messages are missing, because the reply was unreadable"));
+
+        int asked = model.received().size();
+        sit(new Results(file, 1.00), ALL);
+        assertThat(model.received()).as("nothing that was heard is asked again").hasSize(asked);
+    }
+
+    /** A model that answers rubbish used to be right about everything that nobody told us. */
+    @Test
+    void aModelThatNobodyCanReadIsRightAboutNothing() throws Exception {
+        int row = 0;
+        for (String rubbish : List.of("?", "", "{\"lines\": [1")) {
+            model.respondWith(request -> ScriptedModel.reply(rubbish));
+            Results results = new Results(folder.resolve("rubbish" + row + ".jsonl"), 1.00);
+            sit(results, ALL);
+            List<String> tables = new Report(set, results, new Verdicts(folder.resolve("none.yaml")), ALL).lines();
+            for (Version version : ALL) {
+                assertThat(columns(tables, version.title)).as(version + " on " + rubbish).startsWith("0 of 4", "0", "0", "0",
+                        "4", "0 of 1", "0 of 1", "0 of 1", "0 of 1");
+            }
+            assertThat(tables.stream().filter(line -> line.endsWith("4 of 4 messages are missing, because the reply was "
+                    + "unreadable"))).as("the notes, and the file").hasSize(2);
+            row++;
+        }
+    }
+
+    @Test
+    void withoutAModelNothingIsCountedButTheMoney() throws Exception {
         model.respondWith(request -> {
             throw new ModelException(ModelException.Kind.RETRYABLE, "no answer from Ollama", null);
         });
-        Path file = folder.resolve("away.jsonl");
-        for (Version version : Version.values()) {
-            assertThatThrownBy(() -> exam(new Results(file, 1.00)).sit(set, List.of(version), this::customer))
-                    .as(version.name()).isInstanceOf(ModelException.class);
+        for (Version version : ALL) {
+            Path file = folder.resolve(version + ".jsonl");
+            assertThatThrownBy(() -> sit(new Results(file, 1.00), List.of(version))).as(version.name())
+                    .isInstanceOf(ModelException.class);
+            Results after = new Results(file, 1.00);
+            assertThat(after.answers(version)).isEmpty();
+            assertThat(after.prepared(version)).isEmpty();
+            assertThat(after.spentUsd()).as("a call lost on the way isn't free").isPositive();
         }
-        assertThat(Files.exists(file)).isFalse();
+    }
 
-        model.respondWith(this::reply);
-        assertThatThrownBy(() -> exam(new Results(file, 0.000001)).sit(set, List.of(Version.WHOLE_RECORD),
-                this::customer))
-                .hasMessageContaining("are spent");
+    /** Reading a customer and failing late, again and again: nothing is saved, and it used to be free. */
+    @Test
+    void aStartThatFailsStillSpendsTheExamsMoney() throws Exception {
+        Path file = folder.resolve("cap.jsonl");
+        model.respondWith(request -> {
+            if (request.purpose().equals("copy") && request.messages().getLast().content().contains("brother")) {
+                throw new ModelException(ModelException.Kind.REJECTED, "Ollama returned 400", null);
+            }
+            return reply(request);
+        });
+        assertThatThrownBy(() -> sit(new Results(file, 0.0201), List.of(Version.FILE))).isInstanceOf(ModelException.class);
+        double spent = new Results(file, 0.0201).spentUsd();
+        assertThat(spent).isGreaterThan(0.0001);
+        int asked = model.received().size();
+        assertThatThrownBy(() -> sit(new Results(file, 0.0201), List.of(Version.FILE)))
+                .hasMessageStartingWith("the exam may cost $0.02");
+        assertThat(model.received()).as("no call is made").hasSize(asked);
     }
 
     @Test
     void anInterruptedExamGoesOnWhereItStopped() throws Exception {
-        ExamSet set = ExamSet.read("/sample.yaml").orElseThrow();
-        clock.set(set.today() + "T10:00:00Z");
         Path file = folder.resolve("half.jsonl");
         int[] answered = {0};
         model.respondWith(request -> {
@@ -115,95 +163,87 @@ class ExamTest extends WithDatabase {
             }
             return reply(request);
         });
-        assertThatThrownBy(() -> exam(new Results(file, 1.00)).sit(set, List.of(Version.WHOLE_RECORD), this::customer))
+        assertThatThrownBy(() -> sit(new Results(file, 1.00), List.of(Version.WHOLE_RECORD)))
                 .isInstanceOf(ModelException.class);
+        assertThat(model.received()).as("what was refused isn't sent again").hasSize(3);
         model.reset();
         model.respondWith(this::reply);
-        exam(new Results(file, 1.00)).sit(set, List.of(Version.WHOLE_RECORD), this::customer);
+        sit(new Results(file, 1.00), List.of(Version.WHOLE_RECORD));
         assertThat(model.received()).as("two of four were heard before").hasSize(2);
-        assertThat(columns(new Results(file, 1.00).tables(List.of(Version.WHOLE_RECORD)), "The whole")).startsWith("1 of 4");
+        assertThat(new Results(file, 1.00).answers(Version.WHOLE_RECORD)).hasSize(4);
+
+        Path read = folder.resolve("read.jsonl");
+        model.respondWith(request -> {
+            if (request.purpose().equals("answer")) {
+                throw new ModelException(ModelException.Kind.REJECTED, "Ollama returned 404", null);
+            }
+            return reply(request);
+        });
+        assertThatThrownBy(() -> sit(new Results(read, 1.00), List.of(Version.FILE))).isInstanceOf(ModelException.class);
+        model.respondWith(this::reply);
+        sit(new Results(read, 1.00), List.of(Version.FILE));
+        assertThat(new Results(read, 1.00).read(Version.FILE)).as("a file that was read twice counts once").hasSize(7);
+        assertThat(new Results(read, 1.00).prepared(Version.FILE)).hasSize(1);
+    }
+
+    /** The gateway tries three times. Then the exam waits, and asks again: one bad minute doesn't cost a day's run. */
+    @Test
+    void anOutageIsWaitedOutAndEverythingItCostIsCounted() throws Exception {
+        ModelException away = new ModelException(ModelException.Kind.RETRYABLE, "no answer from Ollama", null);
+        model.enqueueFailure(away).enqueueFailure(away).enqueueFailure(away).enqueue(request -> {
+            try {
+                Thread.sleep(30);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            return reply(request);
+        });
+        Results results = new Results(folder.resolve("outage.jsonl"), 1.00);
+        sit(results, List.of(Version.WHOLE_RECORD));
+        Exam.Cost first = results.answers(Version.WHOLE_RECORD).getFirst().cost();
+        Exam.Cost second = results.answers(Version.WHOLE_RECORD).get(1).cost();
+        assertThat(first.calls()).isEqualTo(4);
+        assertThat(first.seconds()).isGreaterThanOrEqualTo(0.03).isLessThan(5);
+        assertThat(second.calls()).isEqualTo(1);
+        assertThat(second.inputTokens()).as("a rival's prompt has a few hundred").isBetween(300L, 1_500L);
+        assertThat(first.usd()).isGreaterThan(3 * second.usd());
+        assertThat(results.spentUsd()).isCloseTo(results.answers(Version.WHOLE_RECORD).stream().mapToDouble(one ->
+                one.cost().usd()).sum(), offset(1e-9));
     }
 
     @Test
-    void theGraderKnowsARefusalAndTheOldKey() {
-        Key key = new Key(List.of("4417"), List.of("ada"));
-        assertThat(grade(key, "Use code 4417.")).isEqualTo(Grade.RIGHT);
-        assertThat(grade(key, "Ada has it, or use 4417.")).isEqualTo(Grade.WRONG);
-        assertThat(grade(key, "Ring the bell.")).isEqualTo(Grade.WRONG);
-        assertThat(grade(key, "I don\u2019t know if 4417 still works.")).isEqualTo(Grade.NO_ANSWER);
-        assertThat(grade(key, "The notes do not mention a key.")).isEqualTo(Grade.NO_ANSWER);
-        assertThat(grade(new Key(List.of("3 tanyard lane"), List.of()), "At 3 Tanyard-Lane.")).isEqualTo(Grade.RIGHT);
-        assertThat(grade(new Key(List.of("B-flat"), List.of()), "The b flat buzzes.")).isEqualTo(Grade.RIGHT);
-        Key none = new Key(List.of(), List.of());
-        assertThat(grade(none, "She wants 442.")).isEqualTo(Grade.WRONG);
-        assertThat(grade(none, "It is not mentioned.")).isEqualTo(Grade.RIGHT);
-        Answer silent = new Answer(false, "The file doesn't say.", List.of(), List.of(), "");
-        assertThat(Grader.grade(none, silent)).isEqualTo(Grade.RIGHT);
-        assertThat(Grader.grade(key, silent)).isEqualTo(Grade.NO_ANSWER);
+    void thePlainNotesAreAskedWithEveryNote() throws Exception {
+        int[] note = {0};
+        model.respondWith(request -> request.purpose().equals("note")
+                ? ScriptedModel.reply("{\"notes\": [\"note " + ++note[0] + "\"]}") : reply(request));
+        sit(new Results(folder.resolve("notes.jsonl"), 1.00), List.of(Version.PLAIN_NOTES));
+        assertThat(model.received().getLast().messages().getLast().content()).contains(
+                "What you remember about the customer:\n[1] note 1\n[2] note 2\n[3] note 3\n[4] note 4\n");
     }
 
+    /** What the tuner may notice: the desk has something open on what the answer rests on. */
     @Test
-    void theCarelessReadersClicksAreGoneAfterTheQuestions() {
+    void anAnswerThatRestsOnARemarkIsFlagged() {
         String ines = customer("Ines Corrie");
-        tell(ines, "2026-02-03", "The key hangs in the boathouse.", reads);
+        tell(ines, "2026-02-03", "The key hangs in the boathouse. The piano is at 7 Lantern Steps.", reads);
         tell(ines, "2026-05-10", "The boathouse is sold, so there's a keypad by the door now: 5150.", reads);
-        CustomerFile before = files.today(ines);
-        new PeopleAtTheDesk(desk, files, superuser()).careless(ines, () ->
-                assertThat(now(ines, ACCESS, "2026-12-01")).contains("5150"));
-        assertThat(files.today(ines)).isEqualTo(before);
+        tell(ines, "2026-06-01", "The lamp in the hall is broken.", reads);
+        assertThat(isFlagged(ines, "hangs")).as("a fact with a remark beside it").isTrue();
+        assertThat(isFlagged(ines, "keypad")).as("the remark itself").isTrue();
+        assertThat(isFlagged(ines, "Lantern")).isFalse();
+        assertThat(isFlagged(ines, "lamp")).as("a line that nothing points at: nothing says so").isFalse();
     }
 
-    /** "The piano is at 7 Lantern Steps", not settled, and no other address on file: it's where the key opens. */
-    @Test
-    void aFirstAddressIsSettledForTheHouseThatWeKnow() throws Exception {
-        String ines = customer("Ines Corrie");
-        tell(ines, "2026-02-03", "The key hangs in the boathouse. The piano is at 7 Lantern Steps.", new ReadingModel()
-                .changes(ACCESS, "hangs in the boathouse").says(ADDRESS, "7 Lantern Steps", "OTHER", "NOW_ON", "DIFFERENT"));
-        superuser().sql("""
-                insert into remark (customer_id, subject, forgotten_through, sentence_id) values (?, 'ADDRESS', 0, ?)""")
-                .params(ines, sentence(ines, "Lantern").id()).update();
-        Map<Subject, Key> now = Map.of(ACCESS, new Key(List.of("boathouse"), List.of()), ADDRESS,
-                new Key(List.of("lantern"), List.of()));
-        PeopleAtTheDesk people = new PeopleAtTheDesk(desk, files, superuser());
-        people.careless(ines, () -> assertThat(PeopleAtTheDesk.right(files.today(ines), now)).isEqualTo(2));
-        people.perfect(ines, now);
-        assertThat(PeopleAtTheDesk.right(files.today(ines), now)).isEqualTo(2);
+    private boolean isFlagged(String customer, String words) {
+        Sentence cited = sentence(customer, words);
+        return Exam.isFlagged(files.today(customer), new Answer(true, "x", List.of(cited), List.of(), ""));
     }
 
-    @Test
-    void theReadingTableTellsAWrongEndingFromALostChange() {
-        String ines = customer("Ines Corrie");
-        tell(ines, "2026-02-03", "The key hangs in the boathouse. Please ring me on 0555 0101.", reads.changes(CONTACT,
-                "ring me on 0555 0101"));
-        tell(ines, "2026-05-10", "The boathouse is sold, so there's a keypad by the door now: 5150.", reads);
-        CustomerFile file = files.today(ines);
-        assertThat(Exam.reading(file, ACCESS, new Key(List.of("boathouse"), List.of()))).isEqualTo(Reading.RIGHT);
-        assertThat(Exam.reading(file, ACCESS, new Key(List.of("5150"), List.of()))).isEqualTo(Reading.ONLY_A_REMARK);
-        assertThat(Exam.reading(file, ACCESS, new Key(List.of("9999"), List.of()))).isEqualTo(Reading.LOST);
-        assertThat(Exam.reading(file, ACCESS, new Key(List.of(), List.of()))).as("nobody told us, says the key")
-                .isEqualTo(Reading.LOST);
-        assertThat(Exam.reading(file, PITCH, new Key(List.of(), List.of()))).isEqualTo(Reading.RIGHT);
-        tell(ines, "2026-06-10", "Please ring me on 0555 0102.", new ReadingModel().changes(CONTACT, "0555 0102"));
-        assertThat(Exam.reading(files.today(ines), CONTACT, new Key(List.of("0101"), List.of())))
-                .isEqualTo(Reading.ENDED_BY_MISTAKE);
-    }
-
-    @Test
-    void aKeyThatCannotBeRightIsFoundBeforeTheExam() throws Exception {
-        ExamSet sample = ExamSet.read("/sample.yaml").orElseThrow();
-        assertThat(sample.mistakes()).isEmpty();
-        ExamSet.Customer ines = sample.customers().getFirst();
-        ExamSet broken = new ExamSet(List.of(ines, new ExamSet.Customer(ines.name(), ines.messages(),
-                Map.of(ACCESS, new Key(List.of("9999"), List.of())), List.of(
-                        new ExamSet.Question("Where?", ExamSet.Kind.UNKNOWN, new Key(List.of("Lantern"),
-                                List.of()))))));
-        assertThat(broken.mistakes()).hasSize(4);
-        assertThat(ExamSet.read("/nowhere.yaml")).isEmpty();
-    }
-
-    private Exam exam(Results results) {
-        return new Exam(new Exam.Tools(log, files, reader, tidyUp, answers, wholeRecord, plainNotes, runs,
-                new PeopleAtTheDesk(desk, files, superuser())), Duration.ZERO, results);
+    private void sit(Results results, List<Version> versions) {
+        new Exam(new Exam.Tools(log, files, reader, tidyUp, answers, wholeRecord, plainNotes, runs,
+                new PeopleAtTheDesk(desk, deskList, files, superuser())), Duration.ZERO, results).sit(set,
+                        new Results.Setup("scripted", "none", set.askedHash(), set.hash(), LocalDate.parse("2026-12-26")),
+                        versions, this::customer);
     }
 
     /** The file is answered with its first current sentence, the record with "not known", the notes with their first. */
@@ -214,9 +254,6 @@ class ExamTest extends WithDatabase {
             case "record" -> ScriptedModel.reply("{\"day\": \"TODAY\", \"found\": [], \"lines\": [], \"known\": false, "
                     + "\"answer\": \"\"}");
             case "answer" -> prompt.contains("What you remember") ? said("It is tuned to 432.", "1")
-                    : prompt.contains("pitch does she want")
-                    && prompt.contains("PITCH, which pitch to tune it to:\n  now: not")
-                    ? ScriptedModel.reply("{\"lines\": [], \"known\": false, \"answer\": \"\"}")
                     : said(prompt.split("ACCESS, how to get in:\n")[1].split("\"")[1],
                             prompt.split("ACCESS, how to get in:\n")[1].split("[\\[\\]]")[1]);
             default -> reads.apply(request);
@@ -225,10 +262,6 @@ class ExamTest extends WithDatabase {
 
     private static ModelResponse said(String answer, String line) {
         return ScriptedModel.reply("{\"lines\": [" + line + "], \"known\": true, \"answer\": \"" + answer + "\"}");
-    }
-
-    private static Grade grade(Key key, String text) {
-        return Grader.grade(key, new Answer(true, text, List.of(), List.of(), ""));
     }
 
     private static List<String> columns(List<String> tables, String version) {

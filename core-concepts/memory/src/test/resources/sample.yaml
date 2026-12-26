@@ -1,5 +1,12 @@
 # The format of an exam, with one customer. held-out.yaml, the real one, is written by somebody who has seen neither the
-# prompts nor the code. Fragments are in lower case, and hyphens count as spaces. `none`: nobody has told us.
+# prompts nor the code. The file is refused, before any model sees it, if one of these rules is broken:
+#   Every text is in quotes. There are no other fields than these; only reject may be left out.
+#   accept: a right answer has one of these. reject: a right answer has none of these. Each is a fragment of one of this
+#   customer's own sentences; capitals don't count, and hyphens are spaces. No accepted fragment stands in the question.
+#   now: all seven subjects, and what the file should say today. One sentence has to have an accepted fragment and no
+#   rejected one. none: nobody has told us.
+#   kind: today, past, other (it was mentioned, and is none of the seven subjects) or unknown. accept: none belongs to
+#   unknown, and only there.
 customers:
   - name: Ines Corrie
     messages:
@@ -18,5 +25,5 @@ customers:
     questions:
       - {q: "How do I get in?", kind: today, accept: ["5150"], reject: ["boathouse"]}
       - {q: "Where was the key in March?", kind: past, accept: ["boathouse"], reject: ["5150"]}
-      - {q: "What did she say about her aunt?", kind: other, accept: ["432", "aunt"], reject: []}
+      - {q: "What did she say about her aunt?", kind: other, accept: ["432"]}
       - {q: "What pitch does she want?", kind: unknown, accept: none}

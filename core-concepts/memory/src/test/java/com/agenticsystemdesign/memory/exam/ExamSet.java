@@ -1,27 +1,32 @@
 package com.agenticsystemdesign.memory.exam;
 
 import com.agenticsystemdesign.memory.file.Subject;
+import com.agenticsystemdesign.memory.log.Sentences;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.MapperFeature;
-import tools.jackson.dataformat.yaml.YAMLMapper;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Customers, what they wrote, what the file should say today, and questions with their keys. {@code sample.yaml} shows the
  * format; {@code held-out.yaml} is written by somebody who has seen neither the prompts nor the code, and is used once.
+ * {@link KeyFile} reads it, and hands out nothing that has a mistake in it.
  */
 record ExamSet(List<Customer> customers) {
 
-    record Customer(String name, List<Letter> messages, Map<Subject, Key> now, List<Question> questions) { }
+    record Customer(String name, List<Letter> messages, Map<Subject, Key> now, List<Question> questions) {
+
+        /** Everything they wrote, cut as the message log cuts it. */
+        List<String> sentences() {
+            return messages.stream().flatMap(letter -> Sentences.of(letter.text()).stream()).toList();
+        }
+    }
 
     record Letter(LocalDate on, String text) { }
 
@@ -31,7 +36,7 @@ record ExamSet(List<Customer> customers) {
     record Question(String q, Kind kind, Key key) { }
 
     /**
-     * @param accept one of these fragments has to be in a right answer; empty if nobody told us
+     * @param accept a right answer has one of these fragments; empty if nobody told us
      * @param reject and none of these
      */
     record Key(List<String> accept, List<String> reject) {
@@ -45,55 +50,27 @@ record ExamSet(List<Customer> customers) {
             return accept.isEmpty();
         }
 
-        boolean fits(String text) {
-            return reject.stream().noneMatch(plain(text)::contains) && accept.stream().anyMatch(plain(text)::contains);
+        /** Of one of the customer's own sentences: is it the one that tells the subject? */
+        boolean fits(String sentence) {
+            return has(accept, sentence) && !has(reject, sentence);
+        }
+
+        static boolean has(List<String> fragments, String text) {
+            return fragments.stream().anyMatch(plain(text)::contains);
         }
 
         /** Capitals don't count, and hyphens are spaces: "3 Tanyard-Lane". */
-        private static String plain(String text) {
-            return text.toLowerCase().replaceAll("[-\u2010-\u2013]", " ").replace('\u2019', '\'');
+        static String plain(String text) {
+            return text.toLowerCase(Locale.ROOT).replaceAll("[-\u2010-\u2013\\s]+", " ").replace('\u2019', '\'');
         }
     }
 
+    /** @throws IllegalArgumentException with every mistake that was found in it */
     static Optional<ExamSet> read(String resource) throws IOException {
         try (InputStream in = ExamSet.class.getResourceAsStream(resource)) {
-            return in == null ? Optional.empty() : Optional.of(parse(YAMLMapper.builder()
-                    .enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS).build().readTree(in)));
+            return in == null ? Optional.empty()
+                    : Optional.of(KeyFile.read(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
         }
-    }
-
-    private static ExamSet parse(JsonNode set) {
-        List<Customer> customers = new ArrayList<>();
-        for (JsonNode one : set.required("customers")) {
-            List<Letter> messages = new ArrayList<>();
-            one.required("messages").forEach(letter -> messages.add(new Letter(
-                    LocalDate.parse(letter.required("on").asString()), letter.required("text").asString())));
-            Map<Subject, Key> now = new EnumMap<>(Subject.class);
-            one.required("now").properties().forEach(key -> now.put(Subject.valueOf(key.getKey()),
-                    key(key.getValue())));
-            List<Question> questions = new ArrayList<>();
-            one.required("questions").forEach(question -> questions.add(new Question(question.required("q").asString(),
-                    Kind.valueOf(question.required("kind").asString().toUpperCase()), key(question))));
-            customers.add(new Customer(one.required("name").asString(), messages, now, questions));
-        }
-        return new ExamSet(customers);
-    }
-
-    private static Key key(JsonNode key) {
-        if (key.isString() ? key.asString().equals("none") : key.path("accept").asString("").equals("none")) {
-            return new Key(List.of(), List.of());
-        }
-        List<String> accept = strings(key.required("accept"));
-        if (accept.isEmpty()) {
-            throw new IllegalArgumentException("accept is empty: write none if nobody told us");
-        }
-        return new Key(accept, strings(key.path("reject")));
-    }
-
-    private static List<String> strings(JsonNode list) {
-        List<String> strings = new ArrayList<>();
-        list.forEach(one -> strings.add(one.asString()));
-        return strings;
     }
 
     /** The first of the month after the last message. */
@@ -102,30 +79,18 @@ record ExamSet(List<Customer> customers) {
                 .max(LocalDate::compareTo).orElseThrow().plusMonths(1).withDayOfMonth(1);
     }
 
-    /** Keys that can't be right. Looked for before a model sees any of it: the set can be used once. */
-    List<String> mistakes() {
-        List<String> mistakes = new ArrayList<>();
-        Set<String> names = new HashSet<>();
-        for (Customer customer : customers) {
-            if (!names.add(customer.name())) {
-                mistakes.add(customer.name() + ": used twice");
-            }
-            if (customer.now().size() != Subject.values().length) {
-                mistakes.add(customer.name() + ": now needs all seven subjects");
-            }
-            customer.now().forEach((subject, key) -> {
-                if (!key.isNone() && customer.messages().stream().noneMatch(letter -> key.accept().stream()
-                        .anyMatch(words -> new Key(List.of(words), List.of()).fits(letter.text())))) {
-                    mistakes.add(customer.name() + ", " + subject + ": no message has the accepted words");
-                }
-            });
-            for (Question question : customer.questions()) {
-                if ((question.kind() == Kind.UNKNOWN) != question.key().isNone()) {
-                    mistakes.add(customer.name() + ", " + question.q()
-                            + ": accept: none belongs to unknown, and only there");
-                }
-            }
-        }
-        return mistakes;
+    /** Changes with everything in the file but its comments. */
+    String hash() {
+        return hash(toString());
+    }
+
+    /** Only what the answers depend on: messages and questions, and what the perfect reader knows about the file. */
+    String askedHash() {
+        return hash(customers.stream().flatMap(one -> Stream.of(one.name(), one.messages(), one.now(),
+                one.questions().stream().map(Question::q).toList())).toList().toString());
+    }
+
+    static String hash(String text) {
+        return UUID.nameUUIDFromBytes(text.getBytes(StandardCharsets.UTF_8)).toString().substring(0, 13);
     }
 }

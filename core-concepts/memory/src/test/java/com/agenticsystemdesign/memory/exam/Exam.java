@@ -3,12 +3,12 @@ package com.agenticsystemdesign.memory.exam;
 import com.agenticsystemdesign.memory.answer.Answer;
 import com.agenticsystemdesign.memory.answer.AnswerStep;
 import com.agenticsystemdesign.memory.exam.ExamSet.Customer;
-import com.agenticsystemdesign.memory.exam.ExamSet.Kind;
 import com.agenticsystemdesign.memory.exam.ExamSet.Question;
-import com.agenticsystemdesign.memory.exam.Grader.Grade;
+import com.agenticsystemdesign.memory.exam.Grader.Heard;
 import com.agenticsystemdesign.memory.file.CustomerFile;
 import com.agenticsystemdesign.memory.file.Fact;
 import com.agenticsystemdesign.memory.file.FileQueries;
+import com.agenticsystemdesign.memory.file.Remark;
 import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelRequest;
@@ -25,13 +25,14 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-/** Asks every version the same questions about the same customers. */
+/** Asks every version the same questions about the same customers, and saves what the tuner would see. */
 final class Exam {
 
     enum Version {
@@ -50,9 +51,6 @@ final class Exam {
         }
     }
 
-    /** What the file says about a subject with a key: LOST means that nothing says so. */
-    enum Reading { RIGHT, ENDED_BY_MISTAKE, ONLY_A_REMARK, LOST }
-
     record Cost(int calls, double seconds, double usd, long inputTokens) {
 
         static Cost of(Run... runs) {
@@ -69,13 +67,19 @@ final class Exam {
     }
 
     /** @param flagged an open remark on the subject of a cited sentence: somebody might notice */
-    record Answered(Version version, String customer, String question, Kind kind, Grade grade, boolean flagged,
-                    String shown, List<String> cited, Cost cost) { }
+    record Answered(Version version, String customer, String question, Heard heard, boolean flagged, String shown,
+                    List<String> cited, Cost cost) { }
 
-    record Read(Version version, String customer, Subject subject, Reading reading, String says) { }
+    /** What the file says about a subject: now, no longer, and in remarks that nobody has settled. */
+    record Read(Version version, String customer, Subject subject, String now, List<String> ended,
+                List<String> remarks) { }
 
-    /** What was paid before the first question: notes, or reading and the tidy-up. */
-    record Prepared(Version version, String customer, int messages, Cost cost) { }
+    /**
+     * What was paid before the first question: notes, or reading and the tidy-up.
+     *
+     * @param unreadable of the messages, those that are missing from the notes or the file: nobody could read the reply
+     */
+    record Prepared(Version version, String customer, int messages, int unreadable, Cost cost) { }
 
     record Tools(MessageLog log, FileQueries files, Reader reader, TidyUp tidyUp, AnswerStep answers,
                  WholeRecord wholeRecord, PlainNotes plainNotes, Runs runs, PeopleAtTheDesk people) { }
@@ -92,18 +96,21 @@ final class Exam {
     }
 
     /** @param register makes a customer without messages, and returns their id */
-    void sit(ExamSet set, List<Version> versions, Function<String, String> register) {
+    void sit(ExamSet set, Results.Setup setup, List<Version> versions, Function<String, String> register) {
         for (Customer customer : set.customers()) {
             List<Version> left = versions.stream().filter(version -> !results.isDone(version, customer)).toList();
             if (left.isEmpty()) {
                 continue;
             }
+            results.begin(setup);
             String id = register.apply(customer.name());
             customer.messages().forEach(letter -> tools.log().post(id, tools.log().time(letter.on().toString()),
                     letter.text()));
             if (left.contains(Version.PLAIN_NOTES)) {
-                prepare(Version.PLAIN_NOTES, customer, run -> tools.plainNotes().remember(run, id,
-                        tools.log().all(id, set.today())));
+                Run notes = pay(run -> tools.plainNotes().remember(run, id, tools.log().all(id, set.today())));
+                int unreadable = (int) notes.trace().stream().filter(event -> event.kind().equals("UNREADABLE")).count();
+                results.save(new Prepared(Version.PLAIN_NOTES, customer.name(), customer.messages().size(), unreadable,
+                        Cost.of(notes)));
                 askAll(Version.PLAIN_NOTES, customer, id);
             }
             if (left.contains(Version.WHOLE_RECORD)) {
@@ -116,8 +123,10 @@ final class Exam {
     }
 
     private void sitWithTheFile(Customer customer, String id, List<Version> left) {
-        prepare(Version.FILE, customer, run -> tools.reader().readAll(run, id),
-                run -> tools.tidyUp().run(run, tools.files().today(id)));
+        Run reading = pay(run -> tools.reader().readAll(run, id));
+        Run tidying = pay(run -> tools.tidyUp().run(run, tools.files().today(id)));
+        results.save(new Prepared(Version.FILE, customer.name(), customer.messages().size(),
+                tools.files().today(id).unreadable(), Cost.of(reading, tidying)));
         if (left.contains(Version.FILE)) {
             askTheFile(Version.FILE, customer, id);
         }
@@ -132,34 +141,47 @@ final class Exam {
 
     private void askTheFile(Version version, Customer customer, String id) {
         CustomerFile file = tools.files().today(id);
-        customer.now().forEach((subject, key) -> results.save(new Read(version, customer.name(), subject,
-                reading(file, subject, key), file.known(subject).map(fact -> fact.sentence().text()).orElse(null))));
+        customer.now().keySet().forEach(subject -> results.save(read(version, customer.name(), file, subject)));
         askAll(version, customer, id);
     }
 
-    static Reading reading(CustomerFile file, Subject subject, ExamSet.Key key) {
-        if (PeopleAtTheDesk.isRight(file, subject, key)) {
-            return Reading.RIGHT;
-        }
-        if (file.facts().stream().anyMatch(fact -> fact.subject() == subject && fact.hasWords()
-                && fact.hasEndedBy(file.day()) && key.fits(fact.sentence().text()))) {
-            return Reading.ENDED_BY_MISTAKE;
-        }
-        return file.remarks().stream().anyMatch(remark -> remark.subject() == subject
-                && key.fits(remark.sentence().text())) ? Reading.ONLY_A_REMARK : Reading.LOST;
+    static Read read(Version version, String customer, CustomerFile file, Subject subject) {
+        return new Read(version, customer, subject, file.known(subject).map(fact -> fact.sentence().text()).orElse(null),
+                file.facts().stream().filter(fact -> fact.subject() == subject && fact.hasWords()
+                        && fact.hasEndedBy(file.day())).map(fact -> fact.sentence().text()).toList(),
+                file.remarks().stream().filter(remark -> remark.subject() == subject)
+                        .map(remark -> remark.sentence().text()).toList());
     }
 
     private void askAll(Version version, Customer customer, String id) {
         for (Question question : customer.questions()) {
             if (!results.isAnswered(version, customer, question)) {
-                Run run = tools.runs().start();
                 CustomerFile file = tools.files().today(id);
-                Answer answer = patiently(() -> ask(version, run, file, question.q()));
-                results.save(new Answered(version, customer.name(), question.q(), question.kind(),
-                        Grader.grade(question.key(), answer), version.isFile() && isFlagged(file, answer),
-                                answer.text(),
-                        answer.sentences().stream().map(Sentence::text).toList(), Cost.of(run)));
+                Answer[] answer = {null}; // stays so if nobody can read the reply
+                Run paid = pay(run -> answer[0] = readable(() -> ask(version, run, file, question.q())));
+                results.save(answered(version, customer.name(), question.q(), file, answer[0], Cost.of(paid)));
             }
+        }
+    }
+
+    private static Answered answered(Version version, String customer, String question, CustomerFile file, Answer answer,
+                                     Cost cost) {
+        return answer == null
+                ? new Answered(version, customer, question, Heard.UNREADABLE, false, "", List.of(), cost)
+                : new Answered(version, customer, question, answer.known() ? Heard.ANSWER : Heard.NOT_KNOWN,
+                        version.isFile() && isFlagged(file, answer), answer.text(),
+                        answer.sentences().stream().map(Sentence::text).toList(), cost);
+    }
+
+    /** A reply that can't be read is a result: null. No reply at all isn't, and is asked for again. */
+    private static Answer readable(Supplier<Answer> call) {
+        try {
+            return call.get();
+        } catch (ModelException e) {
+            if (e.kind() != ModelException.Kind.UNREADABLE) {
+                throw e;
+            }
+            return null;
         }
     }
 
@@ -185,30 +207,35 @@ final class Exam {
                         numbered, List.of());
     }
 
+    /** Does the desk have an open question about what the answer rests on? A cited remark is one itself. */
     static boolean isFlagged(CustomerFile file, Answer answer) {
-        Set<Subject> subjects = file.facts().stream().filter(fact -> answer.sentences().contains(fact.sentence()))
-                .map(Fact::subject).collect(Collectors.toSet());
+        Set<Subject> subjects = Stream.concat(
+                file.facts().stream().filter(fact -> answer.sentences().contains(fact.sentence())).map(Fact::subject),
+                file.remarks().stream().filter(remark -> answer.sentences().contains(remark.sentence()))
+                        .map(Remark::subject)).collect(Collectors.toSet());
         return file.remarks().stream().anyMatch(remark -> subjects.contains(remark.subject()));
     }
 
-    @SafeVarargs
-    private void prepare(Version version, Customer customer, Function<Run, Object>... work) {
-        Run[] runs = Stream.of(work).map(one -> {
-            Run run = tools.runs().start();
-            patiently(() -> one.apply(run));
-            return run;
-        }).toArray(Run[]::new);
-        results.save(new Prepared(version, customer.name(), customer.messages().size(), Cost.of(runs)));
+    /** One run, paid for whether it succeeds or not. */
+    private Run pay(Consumer<Run> work) {
+        Run run = tools.runs().start();
+        results.starts(run);
+        try {
+            patiently(() -> work.accept(run));
+        } finally {
+            results.ends(run);
+        }
+        return run;
     }
 
     /** Four tries. Then it gives up, and nothing is counted: the results so far are saved for the next time. */
-    private <T> T patiently(Supplier<T> call) {
+    private void patiently(Runnable calls) {
         for (int attempt = 1; ; attempt++) {
             try {
-                results.refuseOverTheCap();
-                return call.get();
+                calls.run();
+                return;
             } catch (ModelException e) {
-                if (attempt == 4 || e.kind() == ModelException.Kind.REJECTED) {
+                if (attempt == 4 || e.kind() != ModelException.Kind.RETRYABLE) {
                     throw e;
                 }
                 sleep();

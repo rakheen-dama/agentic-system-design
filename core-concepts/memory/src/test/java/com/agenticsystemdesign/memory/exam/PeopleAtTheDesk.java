@@ -7,23 +7,42 @@ import com.agenticsystemdesign.memory.file.FileQueries;
 import com.agenticsystemdesign.memory.file.Remark;
 import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.log.Refused;
+import com.agenticsystemdesign.memory.log.Sentence;
+import com.agenticsystemdesign.memory.read.DatesInText;
 import com.agenticsystemdesign.memory.tidy.Desk;
+import com.agenticsystemdesign.memory.tidy.Desk.Pointer;
+import com.agenticsystemdesign.memory.tidy.DeskList;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Two readers of the desk, played by code: one who doesn't read, and one who always knows the answer. */
 final class PeopleAtTheDesk {
 
+    /** A click that the desk offers. It throws {@link Refused} if the file says no. */
+    private interface Click {
+
+        void make();
+    }
+
     private final Desk desk;
+    private final DeskList list;
     private final FileQueries files;
     private final JdbcClient superuser;
 
-    PeopleAtTheDesk(Desk desk, FileQueries files, JdbcClient superuser) {
+    PeopleAtTheDesk(Desk desk, DeskList list, FileQueries files, JdbcClient superuser) {
         this.desk = desk;
+        this.list = list;
         this.files = files;
         this.superuser = superuser;
     }
@@ -33,76 +52,154 @@ final class PeopleAtTheDesk {
      * After the questions, all of it is taken back.
      */
     void careless(String customer, Runnable questions) {
-        List<Runnable> undo = new ArrayList<>();
+        Runnable takeBack = remember(customer);
         for (Remark remark : files.today(customer).remarks()) {
-            settle(customer, remark, remark.subject(), usualPlace(customer, remark.subject())).ifPresent(fact -> undo.add(() -> takeBack(fact, remark)));
+            isMade(settle(customer, remark, remark.subject(), usualPlace(files.today(customer), remark.subject())));
         }
         questions.run();
-        undo.reversed().forEach(Runnable::run);
+        takeBack.run();
     }
 
-    /** Clicks only if the key says that the file gets better by it. */
+    /**
+     * Always makes the click after which the file is right about most subjects, until none makes it better. None makes a
+     * right line wrong, and a sentence is filed only where it tells the subject. What is still open then is dismissed.
+     * Only what stands on the desk can be clicked: a change that nothing points at stays lost.
+     */
     void perfect(String customer, Map<Subject, Key> now) {
-        for (Fact fact : files.today(customer).facts()) {
-            boolean endedSomething = files.today(customer).facts().stream()
-                    .anyMatch(other -> other.endedBy() != null && other.endedBy() == fact.id());
-            int before = right(files.today(customer), now);
-            if (endedSomething && fact.hasWords()) {
-                desk.strike(fact.id());
-                if (right(files.today(customer), now) <= before) {
-                    superuser.sql("update fact set struck_at = null where fact_id = ?").param(fact.id()).update();
-                }
-            }
+        Set<Sentence> hasRead = new LinkedHashSet<>();
+        Optional<Click> best = best(customer, now, hasRead);
+        while (best.isPresent()) {
+            best.get().make();
+            best = best(customer, now, hasRead);
         }
-        for (Remark remark : files.today(customer).remarks()) {
-            boolean better = Stream.concat(Stream.of(remark.subject()), Stream.of(Subject.values())).distinct()
-                    .anyMatch(subject -> isBetter(customer, remark, subject, usualPlace(customer, subject), now)
-                            || subject == Subject.ADDRESS && isBetter(customer, remark, subject, presentPlace(customer), now));
-            if (!better) {
-                desk.dismiss(remark.id());
-            }
-        }
+        files.today(customer).remarks().forEach(remark -> desk.dismiss(remark.id()));
     }
 
-    private boolean isBetter(String customer, Remark remark, Subject subject, String place, Map<Subject, Key> now) {
-        int before = right(files.today(customer), now);
-        Optional<Long> fact = settle(customer, remark, subject, place);
-        if (fact.isPresent() && right(files.today(customer), now) <= before) {
-            takeBack(fact.get(), remark);
+    private Optional<Click> best(String customer, Map<Subject, Key> now, Set<Sentence> hasRead) {
+        Set<Subject> before = rightOnes(files.today(customer), now);
+        int most = before.size();
+        Click best = null;
+        Runnable takeBack = remember(customer);
+        for (Click click : most == now.size() ? List.<Click>of() : clicks(customer, now, hasRead)) {
+            Set<Subject> after = isMade(click) ? rightOnes(files.today(customer), now) : Set.of();
+            if (after.size() > most && after.containsAll(before)) {
+                most = after.size();
+                best = click;
+            }
+            takeBack.run();
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /** Everything that the desk offers, for everything that it shows. @param hasRead the sentences it has shown so far */
+    private List<Click> clicks(String customer, Map<Subject, Key> now, Set<Sentence> hasRead) {
+        CustomerFile file = files.today(customer);
+        List<Click> clicks = new ArrayList<>();
+        List<Fact> facts = new ArrayList<>();
+        List<DeskList.Waiting> onTheDesk = list.waiting().stream().filter(one -> one.customer().equals(customer)).toList();
+        int last = Stream.concat(onTheDesk.stream().flatMap(one -> one.places().stream()).map(DeskList.Place::number),
+                file.facts().stream().map(Fact::place).filter(Objects::nonNull)).max(Integer::compare).orElse(1);
+        for (DeskList.Waiting waiting : onTheDesk) {
+            waiting.endings().forEach(ending -> {
+                facts.add(ending.fact());
+                ending.ended().stream().filter(Fact::hasWords).forEach(ended -> hasRead.add(ended.sentence()));
+            });
+            for (DeskList.Open open : waiting.remarks()) {
+                facts.addAll(open.facts());
+                hasRead.add(open.remark().sentence());
+                toldBy(open.remark().sentence(), now).forEach(subject -> places(file, subject, last).forEach(place ->
+                        clicks.add(settle(customer, open.remark(), subject, place))));
+            }
+        }
+        for (Fact fact : facts) {
+            hasRead.add(fact.sentence());
+            clicks.add(() -> desk.samePlace(fact.id()));
+            clicks.add(() -> desk.strike(fact.id()));
+        }
+        for (Sentence sentence : hasRead) {
+            toldBy(sentence, now).forEach(subject -> places(file, subject, last).forEach(place ->
+                    clicks.add(() -> desk.point(customer, new Pointer(subject, sentence.id(), from(sentence), place)))));
+        }
+        // While something is announced, the desk takes nothing else on the subject: "strike that first".
+        List<Click> second = List.copyOf(clicks);
+        facts.stream().distinct().filter(fact -> fact.begins().isAfter(file.day())).forEach(announced ->
+                second.forEach(click -> clicks.add(() -> {
+                    desk.strike(announced.id());
+                    click.make();
+                })));
+        return clicks;
+    }
+
+    private static List<Subject> toldBy(Sentence sentence, Map<Subject, Key> now) {
+        return now.keySet().stream().filter(subject -> now.get(subject).fits(sentence.text())).toList();
+    }
+
+    private static String usualPlace(CustomerFile file, Subject subject) {
+        boolean another = subject == Subject.ADDRESS && file.now(subject).isPresent();
+        return !subject.hasPlace() ? null : another ? "NEW" : String.valueOf(file.place());
+    }
+
+    /** The usual one, all that the desk names, and for an address the next one. */
+    private static List<String> places(CustomerFile file, Subject subject, int last) {
+        return !subject.hasPlace() ? Collections.singletonList(null) : Stream.concat(Stream.of(usualPlace(file, subject)),
+                Stream.concat(IntStream.rangeClosed(1, last).mapToObj(String::valueOf),
+                        subject == Subject.ADDRESS ? Stream.of("NEW") : Stream.empty())).distinct().toList();
+    }
+
+    private Click settle(String customer, Remark remark, Subject subject, String place) {
+        return () -> desk.settle(remark.id(), files.today(customer).known(subject).map(Fact::id).orElse(null), subject,
+                from(remark.sentence()), place);
+    }
+
+    /** "From 1 October": a person who reads it gives the day. */
+    private static LocalDate from(Sentence sentence) {
+        List<DatesInText.Found> dates = DatesInText.in(sentence.text(), sentence.on());
+        return dates.size() == 1 && dates.getFirst().date().isAfter(sentence.on()) ? dates.getFirst().date() : null;
+    }
+
+    private static boolean isMade(Click click) {
+        try {
+            click.make();
+            return true;
+        } catch (Refused e) {
             return false;
         }
-        return fact.isPresent();
     }
 
-    private String usualPlace(String customer, Subject subject) {
-        boolean another = subject == Subject.ADDRESS && files.today(customer).now(subject).isPresent();
-        return !subject.hasPlace() ? null : another ? "NEW" : presentPlace(customer);
+    /** What to run to have the customer's file as it is now. No login of the app can do that. */
+    private Runnable remember(String customer) {
+        String facts = rows("fact", customer);
+        String remarks = rows("remark", customer);
+        return () -> {
+            superuser.sql("delete from fact where customer_id = ? and fact_id not in (select fact_id "
+                    + "from json_populate_recordset(null::fact, ?::json))").params(customer, facts).update();
+            superuser.sql("""
+                    update fact f set place = o.place, seen_at = o.seen_at, struck_at = o.struck_at
+                    from json_populate_recordset(null::fact, ?::json) o where o.fact_id = f.fact_id""").param(facts)
+                    .update();
+            superuser.sql("""
+                    update remark r set place = o.place, settled_at = o.settled_at
+                    from json_populate_recordset(null::remark, ?::json) o where o.remark_id = r.remark_id""")
+                    .param(remarks).update();
+        };
     }
 
-    private String presentPlace(String customer) {
-        return String.valueOf(files.today(customer).place());
-    }
-
-    private Optional<Long> settle(String customer, Remark remark, Subject subject, String place) {
-        CustomerFile file = files.today(customer);
-        try {
-            return Optional.of(desk.settle(remark.id(), file.known(subject).map(Fact::id).orElse(null), subject, null,
-                    place));
-        } catch (Refused e) {
-            return Optional.empty();
-        }
-    }
-
-    private void takeBack(long fact, Remark remark) {
-        desk.strike(fact);
-        superuser.sql("update remark set settled_at = null where remark_id = ?").param(remark.id()).update();
+    private String rows(String table, String customer) {
+        return superuser.sql("select coalesce(json_agg(t), '[]')::text from " + table + " t where customer_id = ?")
+                .param(customer).query(String.class).single();
     }
 
     static int right(CustomerFile file, Map<Subject, Key> now) {
-        return (int) now.entrySet().stream().filter(key -> isRight(file, key.getKey(), key.getValue())).count();
+        return rightOnes(file, now).size();
     }
 
-    static boolean isRight(CustomerFile file, Subject subject, Key key) {
-        return file.known(subject).map(fact -> !key.isNone() && key.fits(fact.sentence().text())).orElse(key.isNone());
+    private static Set<Subject> rightOnes(CustomerFile file, Map<Subject, Key> now) {
+        return now.keySet().stream().filter(subject -> isRight(now.get(subject), file.known(subject)
+                .map(fact -> fact.sentence().text()).orElse(null))).collect(Collectors.toSet());
+    }
+
+    /** @param says null for "not known" */
+    static boolean isRight(Key key, String says) {
+        return says == null ? key.isNone() : key.fits(says);
     }
 }
