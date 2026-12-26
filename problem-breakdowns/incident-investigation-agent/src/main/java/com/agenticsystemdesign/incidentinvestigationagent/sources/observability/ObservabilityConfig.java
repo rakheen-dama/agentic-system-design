@@ -55,6 +55,7 @@ class ObservabilityConfig {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(props.timeout()).build());
         factory.setReadTimeout(props.timeout());
-        return builder.clone().baseUrl(baseUrl).requestFactory(factory).build();
+        String url = baseUrl.replaceFirst("//.*@", "//"); // no password: it is never sent, and errors quote the URL
+        return builder.clone().baseUrl(url).requestFactory(factory).build();
     }
 }
