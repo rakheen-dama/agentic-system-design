@@ -165,6 +165,8 @@ class ExamTest {
         try (Results results = Results.open(file, 1.00)) {
             new Exam(patient, runs, Duration.ZERO, results).sit(set, setup(firstIs(Version.PLAIN)));
         }
+        assertThat(spent(file)).as("the lost try was paid for too").isGreaterThan(results(file).stream()
+                .mapToDouble(one -> one.cost().usd()).sum() + 0.0005);
         assertThat(results(file)).hasSize(30).noneMatch(Result::unreadable)
                 .noneMatch(one -> one.careless().orders().get("214").wheels() == 1);
     }
@@ -278,6 +280,14 @@ class ExamTest {
     @Test
     void whatWasPaidAndWhatTheCardsSaidIsKept() throws Exception {
         Path file = folder.resolve("kept.jsonl");
+        model.enqueue(request -> {
+            try {
+                Thread.sleep(60);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            return reply(request);
+        });
         sit(file, 7);
         Result refused = results(file).stream().filter(one -> one.id().equals("S04") && one.version() == Version.MODULE)
                 .findFirst().orElseThrow();
@@ -290,7 +300,9 @@ class ExamTest {
         assertThat(refused.report().path("ending").asString()).contains("read it");
         assertThat(refused.steps()).singleElement().asString().contains("change_wheels(214, 6)");
         assertThat(refused.cost().calls()).isEqualTo(1);
+        assertThat(results(file).getFirst().cost().seconds()).as("not milliseconds").isBetween(0.06, 5.0);
         assertThat(refused.cost().inputTokens()).isBetween(500L, 2_000L);
+        assertThat(refused.cost().outputTokens()).isEqualTo(20);
         assertThat(spent(file)).isEqualTo(results(file).stream().mapToDouble(one -> one.cost().usd()).sum(),
                 within(1e-9));
     }
