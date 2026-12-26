@@ -165,8 +165,8 @@ hardware and the date), never used as pass/fail gates.
   - write or irreversible tools need an approval step or a system-side policy
     check (never the model's word);
   - sandboxed execution has no network and a time limit;
-  - secrets never go into prompts, logs, errors (no cause or text kept from an SDK
-    or HTTP library) or the repo.
+  - secrets never go into prompts, logs, errors or the repo. Where a credential is
+    used, an error keeps no cause and no text from an SDK or HTTP library.
 - **Cost defaults:**
   - every live run has a budget cap and a step limit;
   - token usage and cost are logged per call and totalled per run.

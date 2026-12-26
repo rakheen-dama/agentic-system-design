@@ -185,20 +185,26 @@ passed; CodeRabbit found it.
 - Before committing notes, read them as a stranger would: no quotes, absences, account or key details. Those go in a
   git-ignored file under `.claude/`.
 
-## Never print a key, not even in an error (2026-12-27)
+## Never print a key, not even in an error (2026-12-26)
 
 **What happened:** a review of `memory` found that a request that can't be sent kept the HTTP library's exception as
 its cause. I fixed it there and wrote it down for two other modules as a small follow-up, without looking at the rest.
 Twelve modules had a way to print a credential. Ten put the provider's own text into their exceptions, an eleventh
 kept it in the cause, and a proxy's answer can repeat the key it was sent. OkHttp quotes a header that it refuses,
 whole, unless the header is `Authorization`; the JDK's client, which `a2a` uses, quotes that one too. The Claude SDK
-prints such an error itself when `ANTHROPIC_LOG` is set.
+prints such an error itself when `ANTHROPIC_LOG` is `error` or `debug`.
+
+A second review then found passwords in the SQL of two merged migrations. Postgres quotes a failed statement in its
+error and its log, and an apostrophe in a password was enough to make it fail.
 
 **Rule:**
 - Where a credential is used, every failure becomes our own exception: kind, status, type and class name. No cause and no
   text from an SDK, an HTTP library or the provider.
 - A request that can't be sent is never retried, and its message says what to check without showing the value.
 - A record that holds a credential hides it in `toString`.
+- SQL text is a place too: a password goes to Postgres as a hash (`PasswordUtil.encodeScramSha256`, or
+  `PGConnection.alterUserPassword`). So is a URL: a password in one is dropped or masked before anything can quote it.
+- What another side sends is masked in one place that every reply passes, whole and before it is cut to length.
 - Each module has a test with a made-up key that reads the printed stack trace, causes included, and the captured output.
 - Don't call a risk small before every module was looked at, and try the real path: a probe of OkHttp alone showed the key
   in a header that the SDK doesn't use for it.
