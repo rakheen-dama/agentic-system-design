@@ -50,8 +50,10 @@ tasks.register<Test>("liveTest") {
 }
 
 // ANTHROPIC_LOG makes the Claude SDK print the text of a failed request, and that can hold the key. The tests ask for it,
-// and check that our adapters keep the SDK quiet all the same.
+// and check that our adapters keep the SDK quiet all the same. They use made-up keys, never the shell's.
 tasks.withType<Test>().matching { it.name != "liveTest" }.configureEach {
+    listOf("ANTHROPIC_API_KEY", "ANT_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_CUSTOM_HEADERS")
+        .forEach { environment.remove(it) }
     environment("ANTHROPIC_LOG", "error")
 }
 
