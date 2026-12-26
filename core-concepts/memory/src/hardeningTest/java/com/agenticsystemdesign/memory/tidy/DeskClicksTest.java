@@ -20,7 +20,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 
 /** What a click takes the place of, what it never does, and that taking it back leaves nothing of it. */
 class DeskClicksTest extends WithDatabase {
@@ -154,6 +153,9 @@ class DeskClicksTest extends WithDatabase {
         twice(new Pointer(TIMES, sentence(vera, "Thursdays").id(), null, null));
         twice(new Pointer(TIMES, sentence(vera, "Thursdays").id(), LocalDate.parse("2026-11-01"), null));
         twice(new Pointer(ADDRESS, sentence(vera, "Thursdays").id(), null, "NEW"));
+        long second = fact(vera, ADDRESS, "Sluice");
+        assertThatThrownBy(() -> desk.samePlace(second)).as("Ada from 20 March, twice at one house")
+                .isInstanceOf(Refused.class).hasMessageContaining("on file for both places");
         desk.strike(fact(vera, ADDRESS, "Thursdays"));
         assertThat(now(vera, ACCESS, "2026-12-01")).as("one strike is enough").contains("Ada");
         twice(new Pointer(ADDRESS, sentence(vera, "Thursdays").id(), null, "NEW")); // struck, so it may come back
@@ -163,7 +165,7 @@ class DeskClicksTest extends WithDatabase {
         desk.point(vera, click);
         CustomerFile once = files.today(vera);
         assertThatThrownBy(() -> desk.point(vera, click)).as(click.toString())
-                .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("already_on_file");
+                .isInstanceOf(Refused.class).hasMessageContaining("that is on file already");
         assertThat(files.today(vera)).isEqualTo(once);
     }
 

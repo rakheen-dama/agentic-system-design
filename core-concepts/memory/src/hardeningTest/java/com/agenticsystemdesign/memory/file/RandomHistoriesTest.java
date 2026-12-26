@@ -201,7 +201,7 @@ class RandomHistoriesTest extends WithDatabase {
         } else if (live().anyMatch(other -> other.sentence == one.sentence && other.subject == one.subject
                 && other.start == one.start
                 && (one.subject == Subject.ADDRESS || Objects.equals(other.place, one.place)))) {
-            no = "already_on_file";
+            no = "on file already";
         } else {
             said.add(one);
             if (runs().stream().noneMatch(run -> run.said() == one)) {
@@ -234,7 +234,7 @@ class RandomHistoriesTest extends WithDatabase {
         if (live().anyMatch(one -> one.subject.goesWithTheHouse() && one.place == place && words.contains(one.sentence)
                 && live().anyMatch(other -> other.subject == one.subject && other.place == before
                         && other.sentence == one.sentence && other.start == one.start))) {
-            assertThatThrownBy(() -> desk.samePlace(address.fact)).hasMessageContaining("already_on_file");
+            assertThatThrownBy(() -> desk.samePlace(address.fact)).hasMessageContaining("on file for both places");
             return;
         }
         desk.samePlace(address.fact);

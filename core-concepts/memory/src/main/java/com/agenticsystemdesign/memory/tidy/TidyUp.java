@@ -21,8 +21,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads once more what nothing in the file points at, each sentence by itself. It can only point, for a person
- * at the desk: its login can't write a fact, and the answer step never sees what it adds.
+ * Reads once more what nothing in the file points at, each sentence by itself. It can only point, for a
+ * person at the desk: its login can't write a fact, and the answer step never sees what it adds.
  */
 @Component
 public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeStep, Tx tidyUpLogin) {
@@ -47,11 +47,12 @@ public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeSte
 
     /** Reads one sentence as if it were a message, and points at it if a person should see it. */
     private void look(Run run, Sentence sentence, CustomerFile file, List<Copied> pointed) {
-        Message alone = new Message(0, file.customerId(), sentence.on().atStartOfDay().toInstant(ZoneOffset.UTC),
+        String customer = file.customerId();
+        Message alone = new Message(0, customer, sentence.on().atStartOfDay().toInstant(ZoneOffset.UTC),
                 sentence.on(), List.of(sentence));
         try {
             for (Copied copied : copyStep.copy(run, alone, file)) {
-                if (isWorthALook(run, copied, alone, file) && point(file.customerId(), copied.subject(), sentence)) {
+                if (isWorthALook(run, copied, alone, file) && point(customer, copied.subject(), sentence)) {
                     pointed.add(copied);
                 }
             }

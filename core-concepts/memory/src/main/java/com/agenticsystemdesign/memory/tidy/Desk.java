@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -32,7 +33,7 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
     public record Pointer(Subject subject, long sentence, LocalDate from, String place) { }
 
     /**
-     * Makes a fact of a remark. If the fact is struck, the remark is open again: the view {@code open_remark}.
+     * Makes a fact of a remark. Once the fact is struck, the remark is open again: see the view open_remark.
      *
      * @param saw     the fact that the person saw on this subject, or null if they saw none
      * @param subject where it belongs, if not where the reader put it; from and place as in {@link Pointer}
@@ -68,8 +69,8 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
         long added = FactWriter.addFact(db, file.customerId(), subject, pointer.sentence(),
                 pointer.from() != null ? pointer.from() : begins, place);
         settled(db, added, "sentence_id = ? and subject = ?", pointer.sentence(), subject.name());
-        file(db, file.customerId()).facts().stream().filter(fact -> fact.id() == added && !fact.everHolds())
-                .findFirst().ifPresent(fact -> {
+        file(db, file.customerId()).facts().stream()
+                .filter(fact -> fact.id() == added && !fact.everHolds()).findFirst().ifPresent(fact -> {
                     throw Refused.conflict("nothing has changed: it would hold on no day, "
                             + "because place %d ended on %s".formatted(place, Sentence.day(fact.ends())));
                 });
@@ -77,9 +78,9 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
     }
 
     /**
-     * The rule: a click takes the place of what has begun on the subject, at that house or, for a new house, at every
-     * one before it; what is only announced there has to be struck first. So the new fact doesn't begin before its
-     * house, nor before what it replaces. A forgotten date that is still to come counts for nothing.
+     * The rule: a click takes the place of what has begun on the subject at that house, and a new house that of
+     * every house before it. What is only announced there has to be struck first. So the new fact begins neither
+     * before its house nor before what it replaces. A forgotten date that is still to come counts for nothing.
      */
     private static LocalDate startOf(CustomerFile file, Subject subject, Integer place, LocalDate saidOn) {
         List<Fact> replaced = file.replacedBy(subject, place);
@@ -130,7 +131,7 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
 
     // ── Taking back, and joining two places ──────────────────────────
 
-    /** The fact never was. What it had ended is back, and the remark that it was made of: nothing else to undo. */
+    /** The fact never was. What it had ended is back, and the remark that it was made of: no more to undo. */
     public void strike(long fact) {
         update(fact, "struck_at = now() where fact_id = ? and struck_at is null and sentence_id is not null",
                 "it is struck already, or its sentence was forgotten");
@@ -153,15 +154,21 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
     /** "It's 13 and not 31": no new house. All that is filed under its number gets the number before it. */
     public void samePlace(long address) {
         change("fact", address, (db, file) -> {
-            List<Fact> houses = file.facts().stream().filter(fact -> fact.subject() == Subject.ADDRESS).toList();
-            int place = houses.stream().filter(fact -> fact.id() == address).findFirst().map(Fact::place).orElse(1);
+            List<Fact> houses = file.facts().stream()
+                    .filter(fact -> fact.subject() == Subject.ADDRESS).toList();
+            int place = houses.stream().filter(fact -> fact.id() == address).findFirst()
+                    .map(Fact::place).orElse(1);
             if (place == 1) {
                 throw Refused.conflict("it isn't an address with a place before it");
             }
             int before = houses.stream().mapToInt(Fact::place).filter(one -> one < place).max().orElse(1);
-            for (String table : List.of("fact", "remark")) {
-                db.sql("update " + table + " set place = ? where customer_id = ? and place = ?")
-                        .params(before, file.customerId(), place).update();
+            try {
+                for (String table : List.of("fact", "remark")) {
+                    db.sql("update " + table + " set place = ? where customer_id = ? and place = ?")
+                            .params(before, file.customerId(), place).update();
+                }
+            } catch (DuplicateKeyException e) {
+                throw Refused.conflict("a sentence is on file for both places: strike one of the two first");
             }
             return before;
         });
