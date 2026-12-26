@@ -291,7 +291,7 @@ For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or 
 | `naive`, `rival` | **`PlainNotes`** 90, **`LatestWins`** 25, **`WholeRecord`** 70 | 185 |
 | `web`, root | `MessageController` 45, `FileController` 60, `DeskController` 70, `Problems` 30, `Customers` (fixture loader) 50, `Logins` (four data sources) 60, application 12 | 327 |
 | SQL | `V1__log.sql` 40, **`V2__file.sql`** 90, **`V3__logins.sql`** 35 | 165 |
-| | | **~3,330; stop and ask at 3,600**. Built: 3,730, accepted: the desk's list of stranded keys, and constructors in ordinary classes |
+| | | **~3,330; stop and ask at 3,600**. Built: 3,730. 164 of them are the constructors and fields of ordinary classes |
 
 Bold: on screen. The rules (`Effect`, `CustomerFile`, `DatesInText`, `Sentences`) are free of Spring and JDBC.
 
