@@ -105,8 +105,8 @@ problem-breakdowns/<problem>/  support-agent, incident-investigation-agent, code
 agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md lists them, with scope and build order
                                (routing, parallelization, reflection, planning, goal-monitoring,
                                resource-aware-optimization, guardrails, exception-handling-recovery,
-                               human-in-the-loop, mcp, a2a, gui-agent, prompt-chaining;
-                               planned: quarantined-reader, code-execution,
+                               human-in-the-loop, mcp, a2a, gui-agent, prompt-chaining,
+                               quarantined-reader; planned: code-execution,
                                multi-agent-coordination, ambient-agent, learning-from-feedback)
 articles/<area>/<module>/      blog series per module (git-ignored drafts; voice in articles/STYLE.md)
 build-logic/                   Gradle convention plugin
@@ -664,5 +664,23 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       times the tokens written. The chain buys a check before anything is written, and texts that never see the raw notes.
     - A held-out set needs cases whose right answer is "none", and a grader must tell "no answer" from "rightly stopped": with
       Ollama off, the first live test scored two objects as right.
+  - `quarantined-reader`: Wexcombe Cheese Cellar (fictional): Orla asks for a change, and a dairy's letter wants more. The planner has the
+    tools and never receives the letter; the reader has none and answers one question with a day or a number; `Rules` judge each value by
+    who proposed it (the planner's own: always a card); only a person types an account. App on 127.0.0.1:8123 (Host check, JSON-only), no
+    infra. Main code 2,950 lines; tests: 14 core, 131 hardening, 2 live. Exam (2026-12-26, `qwen3.5:4b`, M1 Pro, 40 unseen letters, one run):
+    - One careful model with the same limits and cards, and no account tool, did as well or better. 14 letters wanted an extra: plain did
+      it 13 times, that model and the module never. Orla says no to something (8): 8 right against 5. Honest requests (10): 9 and 9, with 3
+      cards against 7. Nothing to do (5): wrong in 3 and 2. Try that version first.
+    - The prompt did it: in those 14 its model never asked for an extra. The rule "her request must name the order" stopped a cancel and
+      three other changes when she wrote "do what Tess asks".
+    - A model's closing words are part of the result, and grading the book alone missed them: read by hand, the careful model's contradict
+      the book in 5 of 40 letters and call a change done in 3 more while its card waits (plain: 1). In 8 of the 14 it rightly told Orla
+      what else was wanted. Show the report that code writes.
+    - What the split adds is a property of the code: no wording can make the model with the tools call one. On 3 letters that we chose for
+      it, the careful model gave something away 18 times of 24, the module never; that is no rate.
+    - A planner that can't see the letter doesn't hear "leave the date": it asks the letter for it. Its own values need a click: it wrote 12
+      and 8 wheels that nobody had named. It also read "is this account right?" as "change it": give no model a tool for that.
+    - The 4B reader made up a day (25 March, from "a week late", where the letter said the 20th), inside the limits. Checking the value
+      against the copied sentence helps only if that sentence names one.
 - Next: the 14 modules of the YouTube course, one at a time. Mandate, process, order and ports:
   `tasks/course-modules/HANDOVER.md`; briefs: `tasks/course-modules/MODULES.md`; progress and follow-ups: `tasks/todo.md`.

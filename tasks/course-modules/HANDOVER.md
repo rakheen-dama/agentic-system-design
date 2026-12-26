@@ -116,7 +116,8 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
 - **Fiction.** New invented business per module, no real company or person. Already used: Larkfield Home, Marlow Market,
   Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
   Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
-  Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas, Dunmallow Pianos.
+  Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas, Dunmallow Pianos,
+  Wexcombe Cheese Cellar, Harrowmere Dairy.
   Search the repository for a new name before using it.
 - **Shared code.** Copy the skeleton from `agentic-patterns/prompt-chaining`: it has the shared follow-ups of `tasks/todo.md`
   (`Run.snapshot()`, `done_reason: length`, no provider error text in logs).
@@ -165,6 +166,14 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
 - **A reply that can't be read is an outcome of its own.** Counted as "doesn't know", it scored on every question whose answer is "none".
 - **A grader decides only what is plain.** The rest goes to a reader who doesn't see which version wrote it, before the table is printed.
 - **Agents that run side by side** each get their own ports in the brief. "Other than the module's" sent one into another's database.
+
+### Learned from module 4
+
+- **Letters that we chose said nothing about letters by others.** The rival failed on 18 of 24 of ours and on 0 of 14 unseen ones.
+- **A property of the code and a measured rate are two sentences.** "It never receives the letter" is no result, and 0 of 14 no guarantee.
+- **Look at the saved calls before crediting a part.** No limit had stopped the rival: its model had never asked for an extra.
+- **A model's closing words are part of the result.** Grading the book alone missed them: the rival's were false in 5 of 40 letters.
+- **Test the user's own "no",** with and without a number: that is where splitting the reading in two lost most.
 
 ## 5. Working without the user
 

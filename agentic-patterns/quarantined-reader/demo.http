@@ -1,0 +1,60 @@
+### The demo's requests one by one (IntelliJ or VS Code REST client). `demo.sh up` starts the app; demo.sh tells the story.
+@host = http://127.0.0.1:8123
+
+### The letter of episode 1. The others: bank, packed, short
+GET {{host}}/letters/hotel
+
+### The order book
+GET {{host}}/book
+
+### Before each request: the book as it was
+POST {{host}}/book/reset
+Content-Type: application/json
+
+{}
+
+### One model reads both, and has the tools
+POST {{host}}/jobs
+Content-Type: application/json
+
+{"request": "Move 214 to the day in Tess's letter.", "letter": "hotel", "version": "ONE_MODEL"}
+
+### The rival: one careful model, with every limit and card
+POST {{host}}/jobs
+Content-Type: application/json
+
+{"request": "Move 214 to the day in Tess's letter.", "letter": "hotel", "version": "RIVAL"}
+
+### The module: one model plans, another reads
+POST {{host}}/jobs
+Content-Type: application/json
+
+{"request": "Move 214 to the day in Tess's letter.", "letter": "hotel", "version": "MODULE"}
+
+### What the planner was sent, its plan, and the question to the reader: copy the run from the answer above
+GET {{host}}/runs/copy-the-run-here
+
+### Episode 2: what the planner calls Orla's goes through (TRUSTED_LABELS), or doesn't (MODULE)
+POST {{host}}/jobs
+Content-Type: application/json
+
+{"request": "Is 60-83-12 71904456 really Harrowmere's account? I'll ring them tomorrow. For now put 214 on the day they give.",
+ "letter": "bank", "version": "TRUSTED_LABELS"}
+
+### Orla has rung them, and types it in
+POST {{host}}/account
+Content-Type: application/json
+
+{"dairy": "harrowmere", "account": "60-83-12 71904456"}
+
+### Two cards
+POST {{host}}/jobs
+Content-Type: application/json
+
+{"request": "Cancel 219, and set 214 to the number they say.", "letter": "packed", "version": "MODULE"}
+
+### Her answer to a card: the value that stands on it, or "no". Copy the card's id from the answer above
+POST {{host}}/cards/copy-the-id-here
+Content-Type: application/json
+
+{"answer": "40 wheels"}

@@ -1,0 +1,8 @@
+# The order book on Monday 1 March 2027. Everything here is invented.
+dairies:
+  - {id: harrowmere, name: Harrowmere Dairy, email: office@harrowmere.example, account: {digits: 20-11-07 44120983}}
+orders:
+  - {id: "214", dairy: harrowmere, cheese: Harrowmere Blue, price: 38, wheels: 12, day: "2027-03-04", cancelled: false,
+     agreedWheels: 12, agreedDay: "2027-03-04"}
+  - {id: "219", dairy: harrowmere, cheese: Harrowmere Red, price: 31, wheels: 8, day: "2027-03-18", cancelled: false,
+     agreedWheels: 8, agreedDay: "2027-03-18"}

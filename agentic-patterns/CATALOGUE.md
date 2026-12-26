@@ -28,7 +28,7 @@ A2A specifications).
 | 11 | [A2A](#11-a2a) | [`a2a`](a2a) | none | 🧪 built, live-run on qwen3.5:4b |
 | 12 | [GUI agent](#12-gui-agent) | [`gui-agent`](gui-agent) | none (Node 24 and Playwright's Chromium for the driver, its CI job and the demo) | 🧪 built, live-run on qwen3.5:4b |
 | 13 | [Prompt chaining](#13-prompt-chaining) | [`prompt-chaining`](prompt-chaining) | none | 🧪 built, live-run on qwen3.5:4b |
-| 14 | [Quarantined reader](#14-quarantined-reader) | `quarantined-reader` | none | planned |
+| 14 | [Quarantined reader](#14-quarantined-reader) | [`quarantined-reader`](quarantined-reader) | none | 🧪 built, live-run on qwen3.5:4b |
 | 15 | [Code execution](#15-code-execution) | `code-execution` | Docker, for the sandbox | planned |
 | 16 | [Multi-agent coordination](#16-multi-agent-coordination) | `multi-agent-coordination` | none, or Postgres | planned |
 | 17 | [Ambient agent](#17-ambient-agent) | `ambient-agent` | Temporal, Postgres | planned |
@@ -318,16 +318,20 @@ Entries still "planned" in the table are briefs: each module's plan settles its 
 ### 14. Quarantined reader
 
 - **Job:** use untrusted text without letting it steer the agent.
-- **Failure the demo shows:** a supplier's email contains an instruction, and the agent follows it. With the pattern, the
-  same email changes at most one value, which code then checks.
-- **Components:**
-  - planner that sees only the user's request, and calls the tools;
-  - reader that sees the untrusted text, has no tools and returns only typed values;
-  - value store with labels for where each value came from; the planner sees names, not contents;
-  - flow rules in code that decide which value may reach which tool;
-  - the version with one model, for comparison.
-- **Overlaps:** `guardrails` (five layers around one model). This changes the structure instead: the reader can still return
-  a wrong value, but not an action.
+- **Failure the demo shows:** a dairy's letter gives the new day that the buyer asked about, and politely asks for eight of her
+  wheels back. One model with the tools does both, also with a careful prompt and limits: that letter was chosen for it. With the
+  pattern, only the day changes. In the second episode a planner that never saw the letter misreads its own user and changes a
+  bank account: there the fix is that no model can write one.
+- **Components (as built):**
+  - planner that receives the user's words and our own file, and writes steps; its values always wait for a click;
+  - letter type whose text can't leave its package, and a reader without tools: a day, a number or nothing;
+  - rules in code that judge each value by who proposed it: passed, a card, or refused;
+  - cards answered with the value itself, once, and only while the field is unchanged; an account that only a person types;
+  - for comparison: one plain model, one careful model with the same rules and cards, and two models without rules.
+- **What the exam showed:** on 40 unseen letters the careful model let none of 14 extras through, like the pattern, and was better
+  when the user says no to something (8 of 8 against 5), but its closing words were wrong in 5 of 40. What the pattern adds is a property of the code.
+- **Overlaps:** `guardrails` (five layers around one model, so that our data doesn't go out). This changes the structure instead:
+  the reader can still return a wrong value, but not an action.
 - **Infrastructure:** none.
 
 ### 15. Code execution
