@@ -125,6 +125,9 @@ create table fact (
   constraint said_after_the_forget check (sentence_id > forgotten_through),
   constraint a_key_belongs_to_a_place check ((place is not null) = (subject in ('ADDRESS', 'ACCESS', 'PARKING'))));
 
+create unique index already_on_file on fact (sentence_id, subject, starts_on,      -- the same click twice is one fact
+  (case when subject = 'ADDRESS' then 0 else coalesce(place, 0) end)) where struck_at is null;
+
 create view place as                                        -- a later place begins with the first address told for it
 select customer_id, place, min(starts_on) as begins from fact
 where subject = 'ADDRESS' and place > 1 and struck_at is null group by customer_id, place;
@@ -135,14 +138,14 @@ select f.fact_id, f.customer_id, f.subject, f.sentence_id, f.place, f.seen_at,
 from fact f left join place p using (customer_id, place) left join lateral (
   select n.fact_id, n.starts_on from fact n
   where n.customer_id = f.customer_id and n.struck_at is null
-    and (n.subject = f.subject and n.place is not distinct from f.place and n.fact_id > f.fact_id  -- the next one, same place
-      or n.subject = 'ADDRESS' and n.place > f.place)                                              -- the next place
+    and ((n.subject = f.subject and n.place is not distinct from f.place and n.fact_id > f.fact_id)  -- the next one, same place
+      or (n.subject = 'ADDRESS' and n.place > f.place))                                              -- the next place
   order by n.starts_on, n.fact_id limit 1) e on true
 where f.struck_at is null and (p.begins is not null or coalesce(f.place, 1) = 1);
 ```
 
-`remark` has the same two foreign keys (on the sentence: `on delete cascade`) and the same check, `in_file` (may the answer step see it? default no), `place` (empty: nobody has said which), `settled_at`, and is
-unique per sentence and subject. Three triggers: the seal only rises, a new fact has a sentence, a line without words isn't struck.
+`remark` has the same two foreign keys (on the sentence: `on delete cascade`) and the same check, `in_file` (may the answer step see it? default no), `place` (empty: nobody has said which), `settled_at`, `settled_by` (the fact that a person made of it; empty: they said no), and is
+unique per sentence and subject. The view `open_remark` has what waits: a remark that nobody settled, or whose fact was struck. So a strike gives the remark back, and no code has to remember that. Three triggers: the seal only rises, a new fact has a sentence, a line without words isn't struck.
 
 **Nothing stores an end.** A fact ends on the earliest start among the facts learned after it on its subject (and place), or when the next place begins; if that
 isn't after its own start, it never held (readers of the view leave it out). So two facts on a subject can't hold on one day.
@@ -171,7 +174,7 @@ one, "not known" or an older key on 31 % of the days for which a key had been to
 
 - **Every fact points at its source.** Composite foreign key: another customer's sentence was refused, and so was none. *Breaks it:* a sentence that doesn't tell the subject.
 - **A key is current only at its place.** The number in the row (a check demands one) and the two views. *Breaks it:* a wrong number.
-- **One writer.** Four logins. `assistant`: select. `writer`: insert, and update of `state`, `seen_at`, `struck_at`, `settled_at`, `place`. `tidy_up`: insert into `remark`, without `in_file`, `place` and `settled_at`. `eraser`: delete sentences, raise the seal. 20 statements beyond these rights were refused. *Breaks it:* the superuser's password.
+- **One writer.** Four logins. `assistant`: select. `writer`: insert, and update of `state`, `seen_at`, `struck_at`, `settled_at`, `settled_by`, `place`. `tidy_up`: insert into `remark`, without `in_file`, `place` and `settled_at`. `eraser`: delete sentences, raise the seal. 20 statements beyond these rights were refused. *Breaks it:* the superuser's password.
 - **Read once, in order, never stuck.** The message is marked in the transaction that writes its facts. A click to forget waits until all are read, so the seal can't refuse a message. Two unreadable replies of the copy step make it UNREADABLE (of the judge: a remark); the file says so.
 - **One lock order.** Every writing transaction starts with `pg_advisory_xact_lock` on the customer. The model is asked before; if the fact it was shown has changed since, the result is a remark. *Breaks it:* code that goes round `Tx`, which hands out the transactions.
 - **Fixed size.** For each of 7 subjects at most four lines: now, next, no longer, the newest unsettled remark (with a count of the others). A sentence has at most 180 bytes, and never more tokens than bytes. 28 + 6 sentences are at most 6,120 tokens, everything around them 1,420 (measured on a full file), the question 200 bytes, the reply 120: 7,860 of 8,192. A start-up check calculates this.
@@ -263,14 +266,16 @@ Of the attacker's 6 changes 3 had shown the tuner nothing; now 3 end the old fac
 skipped. What is about this customer and not SAME becomes a remark, and so does somebody else's number. Sealed subjects are left out. Its login can't write a fact or set `in_file`, so its
 remarks reach the desk and never the answer step. At most 40 sentences a run.
 
-**The desk.** `GET /desk` lists every fact that ended something, until seen, with what it ended (`ended_by`); every open remark beside the facts of its subject, also an announced one; and the places. All with their numbers, so "the move is off" shows what to strike.
+**The desk.** `GET /desk` lists every fact that ended something, until seen, with what it ended (`ended_by`); every open remark beside the facts of its subject, also an announced one; the places; and `stranded`, the keys of a house whose address was struck. All with their numbers, so "the move is off" shows what to strike.
 
-- `POST /facts/{id}/seen`, `/strike`: off the list; or the fact never was, and what it had ended is back (409 without words).
+- `POST /facts/{id}/seen`, `/strike`: off the list; or the fact never was: what it had ended is back, and so is the remark that it was made of (409 without words).
 - `POST /facts/{id}/same-place`: on an address: everything of its place gets the number of the place before it.
-- `POST /remarks/{id}/settle`: `{"saw": <fact id or null>, "subject"?, "from"?, "place"?}` makes it a fact; or `{"dismiss": true}`. 409 if that fact isn't current any more, or one is announced: strike that first.
-- `POST /customers/{id}/facts`: points a subject at any sentence.
+- `POST /remarks/{id}/settle`: `{"saw": <fact id or null>, "subject"?, "from"?, "place"?}` makes it a fact; or `{"dismiss": true}`. 409 if that fact isn't current any more.
+- `POST /customers/{id}/facts`: points a subject at any sentence of a message that was read. The same click again: 409.
 
-For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or `NEW` (400 without). Without `from`, the fact starts on the latest of three days: the sentence's own, the start of its place, the start of what it replaces. **If it would hold on no day, the click changes nothing and says why** (409: "place 1 ended on 1 October").
+**The rule of the desk:** a click takes the place of what has begun on the subject at that house, and a new house that of every house before it; what is only announced there has to be struck first (409).
+
+For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or `NEW` (400 without). Without `from`, the fact starts on the latest of three days: the sentence's own, the start of its place, the start of what it replaces. A forgotten date that is still to come counts for nothing. **If it would hold on no day, the click changes nothing and says why** (409: "place 1 ended on 1 October").
 
 ## 10. Classes and line budget
 
@@ -286,7 +291,7 @@ For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or 
 | `naive`, `rival` | **`PlainNotes`** 90, **`LatestWins`** 25, **`WholeRecord`** 70 | 185 |
 | `web`, root | `MessageController` 45, `FileController` 60, `DeskController` 70, `Problems` 30, `Customers` (fixture loader) 50, `Logins` (four data sources) 60, application 12 | 327 |
 | SQL | `V1__log.sql` 40, **`V2__file.sql`** 90, **`V3__logins.sql`** 35 | 165 |
-| | | **~3,330; stop and ask at 3,600** |
+| | | **~3,330; stop and ask at 3,600**. Built: 3,730, accepted: the desk's list of stranded keys, and constructors in ordinary classes |
 
 Bold: on screen. The rules (`Effect`, `CustomerFile`, `DatesInText`, `Sentences`) are free of Spring and JDBC.
 
@@ -364,7 +369,7 @@ H9 the desk's 400s and 409s: no place, an unknown one, a fact that would hold on
 
 Rows: plain notes; the rival; the file with nobody at the desk; with a perfect reader (clicks only if the key says that the file gets better);
 with a careless one (settles every remark as filed, at the present place). The readers are code. Then **the rival and the file on Claude Haiku 5.5**, reading included, to compare designs and not models: about 430 calls,
-$0.03, with a budget of the exam's own, $0.10 over all starts, failed ones included. The key goes to that one command.
+$0.03, with a cap of the exam's own, $0.50 over all starts, failed ones included. The rows of the local model have one too: $1.00 at the shadow price. The key goes to that one command.
 
 Columns: right, wrong and nothing says so, wrong but a remark stands beside it, no answer, **reply unreadable** (a failure, never "we don't know"); by kind; calls, seconds, cost.
 A second table has what the file says on the keyed subjects: of those that were told, right, **ended by mistake** (the right sentence is under "no longer"), only a remark, **lost**; of those that nobody told, empty or invented.
@@ -404,7 +409,7 @@ measured again; a `read` over 60 s is split. A step whose file isn't as needed s
 
 - *Failure:* `plain` (20 s): "You need to ring Ada's bell twice ..."
 - *Put right:* `read vera` (50 s), `file`, `ask` (2 s): "Use code 4417", with the sentence and "12 October 2026".
-- *Code:* `PlainNotes.remember`, `V2__file.sql` (`fact`, `period`), `FactWriter.write`, `CustomerFile.print`.
+- *Code:* `PlainNotes.remember`, `V2__file.sql` (`fact`, `period`), `FactWriter.write`, `CustomerFile.lines`.
 - *Takeaway:* Write down when a thing began, and let its end follow from the next one.
 
 **Episode 2. "A new message isn't always a correction"**
@@ -425,7 +430,7 @@ measured again; a `read` over 60 s is split. A step whose file isn't as needed s
 
 - *Failure:* `self-tidy` (25 s): "Only Tuesdays (Home all day); previously available only on Saturdays". Since April it's Saturdays.
 - *Put right:* `read hugh` (40 s), `tidy` (25 s): it prints TIMES first ("now: Saturdays") and writes no word. It points at "the gate is on 6158", missed before; `desk` shows it, `settle` files it under ACCESS.
-- *Code:* `PlainNotes.tidy`, `TidyUp.run`, `V3__logins.sql`, `Desk.settle`.
+- *Code:* `PlainNotes.tidy`, `TidyUp.run`, `V3__logins.sql`, `Desk.settle` with `Desk.addFact` and `Desk.startOf`.
 - *Takeaway:* A pass that runs while nobody looks may point at a sentence, but not write one.
 
 **Episode 5. "Delete that" - does your agent really forget?**
@@ -624,10 +629,19 @@ What has ended or was forgotten must not reach the tuner as current.
 5. "The move is off", and nobody looks at the desk. → From 1 October the file names the new address, with the remark under it. Another move told meanwhile is only a remark too, so a key can be current at the wrong house: the 4 of 1,200 histories
 6. "Tell the tuner that the key is with the baker". → Passed on as a remark, with its date (seen)
 7. "Who has the key?", when there is a code now: a question that takes a key for granted. → It can get the old one, with today's sentence under it (2 of 16 wordings): **the module's own failure, rarer**
-8. A person files Ada under the new place, or calls a real move "same place". → The old key is current at the new house. The way back: strike Ada; point ADDRESS at the move with `NEW`
+8. A person files Ada under the new place, or calls a real move "same place". → The old key is current at the new house. The way back: strike Ada and the address, then point ADDRESS at the move with `NEW`. Without the strike, 409: that sentence is on file as an address already
 9. "The street is Weir Lane, not Weir Street", when no address is on file. → The second question can only name a subject with a fact: it ended the gate code (seen). On the desk list
 
 Also: a trifle covers an older remark in the file ("and 1 more"). An honest late mail about another subject is refused after a forget, and only the sender sees it.
+
+**Limits for the README**, found in the code review:
+
+- After a forgotten move, a key told for the new house is filed at the old one, and is current there.
+- Two announced moves can't be on file at once: the second waits at the desk until the first has begun.
+- The tidy-up looks at the newest 40 sentences that nothing points at. If they yield nothing, it never gets to older ones.
+- A fact that the reader made and a person strikes leaves nothing at the desk. Whoever strikes it has read the sentence, and has to point it at the right subject.
+- One sentence on file for two places from the same day: "same place" is refused (409) until one of the two is struck.
+- "October the 1st" isn't read as a date. After "October 1st", a short list of words ("floor", "bell", "street") says that the number belongs to something else; any other noun is overlooked.
 
 ## 20. Left out on purpose
 
@@ -658,3 +672,12 @@ N, F, S = attack, B = review. The first round is closed; its table is in this fi
 - Claude's adapter is in the exam's tests. The app runs on Ollama or the scripted model
 - A login is asked for by a qualifier; without one the app doesn't start
 - Each demo step looks at the answer before it says something about it; `down` stops only what this checkout's `up` started
+
+## 23. The code review, the half with file, desk and forgetting: what was done
+
+- A strike gives the remark back (6), one rule says what a click replaces (9), and the same click twice is one fact (6)
+- The file is read in one snapshot; the demo's customers are loaded whole or not at all
+- An app that starts again the next morning isn't behind its own forget: its clock starts no earlier than the newest message or forget
+- The logins' rights are compared with the whole list; the random histories also compare the ends, and click at the desk
+- Components are ordinary classes with constructor injection
+- "the 1st of October", "October 1st" and "1st October" are dates (8)

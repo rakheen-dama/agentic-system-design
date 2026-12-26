@@ -48,4 +48,4 @@ core-concepts/memory/demo.sh down                                 # stops the ap
 **Code grades only what is plain.** Every other answer waits in `exam/held-out-verdicts.yaml` in this folder, without the version that gave it, until a reader puts RIGHT, WRONG or NO_ANSWER there. Then the same command asks no model,
 and prints the tables. The answers stay in the repository beside the verdicts, so anybody can print them again. A reply that nobody could read has a column of its own.
 
-With `MEMORY_EXAM=haiku` and a key in `ANTHROPIC_API_KEY`, the record and the file sit the exam on Claude Haiku 5.5, for at most $0.10 in all. The app itself has no adapter for Claude.
+With `MEMORY_EXAM=haiku` and a key in `ANTHROPIC_API_KEY`, the record and the file sit the exam on Claude Haiku 5.5, for at most $0.50 in all. The app itself has no adapter for Claude.

@@ -40,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
  * the same command again: it asks no model, and prints the table.
  *
  * <p>With {@code MEMORY_EXAM=haiku} and a key in {@code ANTHROPIC_API_KEY}, the record and the file sit the same exam on
- * Claude Haiku 5.5, for at most $0.10 of real money, all starts together.
+ * Claude Haiku 5.5, for at most $0.50 of real money, all starts together.
  */
 @Tag("live")
 @SpringBootTest(properties = "agent.model.provider=ollama") // whatever the shell exports
@@ -86,7 +86,7 @@ class MemoryLiveTest extends WithDatabase {
         boolean haiku = adapter instanceof AnthropicModel;
         List<Version> versions = haiku ? List.of(Version.WHOLE_RECORD, Version.FILE) : List.of(Version.values());
         Results results = new Results(folder.resolve(name + (haiku ? "-haiku" : "-local") + ".jsonl"),
-                haiku ? 0.10 : 1.00); // for the local model a shadow price, and only a stop for a run gone wild
+                haiku ? 0.50 : 1.00); // real money, and a shadow price: each is one cap over all starts
         Verdicts verdicts = new Verdicts(folder.resolve(name + "-verdicts.yaml"));
 
         clock.set(set.today() + "T10:00:00Z");
