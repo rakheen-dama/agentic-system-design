@@ -16,9 +16,9 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * Finds dates such as "1 October" or "October 1st". Code reads them: the day on which a fact begins is never the
- * model's word. A number counts only if nothing else may own it. In "From 1 October 4417 opens the door", 4417 could be a
- * year or a code, so there is no date in it.
+ * Finds dates such as "1 October" or "October 1st". Code reads them: the day on which a fact begins is never
+ * the model's word. A number counts only if nothing else may own it. In "From 1 October 4417 opens the
+ * door", 4417 could be a year or a code, so there is no date in it.
  */
 public final class DatesInText {
 

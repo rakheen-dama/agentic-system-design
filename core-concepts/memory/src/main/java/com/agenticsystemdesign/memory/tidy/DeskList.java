@@ -14,8 +14,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * What waits for a person: every fact that ended something, until somebody has seen it, every open remark, and every
- * key of a house whose address was struck.
+ * What waits for a person: every fact that ended something, until somebody has seen it, every open remark,
+ * and every key of a house whose address was struck.
  */
 @Component
 public class DeskList {
@@ -26,7 +26,7 @@ public class DeskList {
     /** @param facts what the subject says now, and what is announced for it */
     public record Open(Remark remark, List<Fact> facts) { }
 
-    /** A house. One whose address was struck keeps its number, and its keys come back with a new address for it. */
+    /** A house. One whose address was struck keeps its number: a new address brings its keys back. */
     public record Place(int number, LocalDate startsOn, String address, boolean struck) { }
 
     /** A key or a parking space that is of no use, because no address tells its house. */

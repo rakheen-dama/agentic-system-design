@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** One sentence as the customer wrote it, and the day they did. Everything else in this module points at one. */
+/** One sentence as the customer wrote it, and the day they did. Everything else here points at one. */
 public record Sentence(long id, LocalDate on, String text) {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);

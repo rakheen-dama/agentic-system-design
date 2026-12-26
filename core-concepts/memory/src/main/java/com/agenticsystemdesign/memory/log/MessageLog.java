@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Takes in what customers write, sentence by sentence. The only place with their words, and nobody edits them. */
+/** Takes in what customers write, sentence by sentence: the only place with their words. */
 @Component
 public class MessageLog {
 
@@ -37,8 +37,8 @@ public class MessageLog {
     /**
      * Stores a message, unread.
      *
-     * @throws Refused if it was sent before the customer's latest forget: a mail that comes late must not bring back
-     *                 what somebody asked us to forget
+     * @throws Refused if it was sent before the customer's latest forget: a mail that comes late must
+     *                 not bring back what somebody asked us to forget
      */
     public long post(String customer, Instant at, String text) {
         List<String> sentences = Sentences.of(text);
@@ -62,7 +62,7 @@ public class MessageLog {
         });
     }
 
-    /** @param at a time such as {@code 2026-12-01T15:00:00Z}, or a day, which means its first moment; null means now */
+    /** @param at a time such as {@code 2026-12-01T15:00:00Z}, or a day: its first moment. Null means now */
     public Instant time(String at) {
         if (at == null) {
             return clock.instant();

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
-/** Reads the messages that nobody has read, oldest first. The model is asked before the transaction, not inside it. */
+/** Reads the messages that nobody has read, oldest first. The model is asked outside the transaction. */
 @Component
 public class Reader {
 

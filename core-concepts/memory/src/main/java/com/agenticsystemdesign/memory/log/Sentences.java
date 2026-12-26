@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Splits a message into sentences that are safe to quote: on one line, without quotation marks and square brackets, so
- * that no sentence can pose as a line of the file, and at most {@value #MAX_BYTES} bytes long.
+ * Splits a message into sentences that are safe to quote: on one line, without quotation marks and square
+ * brackets, so that no sentence can pose as a line of the file, and at most {@value #MAX_BYTES} bytes long.
  */
 public final class Sentences {
 

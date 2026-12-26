@@ -1,6 +1,6 @@
 package com.agenticsystemdesign.memory.file;
 
-/** The seven things a tuner has to know. A subject nobody has told us about still has its line: "not known". */
+/** The seven things a tuner has to know. One that nobody told us still has its line: "not known". */
 public enum Subject {
 
     ADDRESS("where the piano stands", "(street, house, floor)"),

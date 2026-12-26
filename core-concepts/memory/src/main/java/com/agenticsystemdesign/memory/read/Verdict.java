@@ -1,7 +1,7 @@
 package com.agenticsystemdesign.memory.read;
 
 /**
- * How the model describes one sentence. It says nothing about what should happen: {@link Effect} works that out.
+ * How the model describes one sentence. What should happen is not in it: {@link Effect} works that out.
  *
  * @param file null when the file had nothing to compare the sentence with
  */

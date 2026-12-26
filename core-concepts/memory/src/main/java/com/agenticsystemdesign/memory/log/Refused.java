@@ -1,6 +1,6 @@
 package com.agenticsystemdesign.memory.log;
 
-/** Somebody asked for what can't be done. The reason is for them, and quotes no customer. Nothing has changed. */
+/** Somebody asked for what can't be done. The reason is for them, and quotes no customer. */
 public class Refused extends RuntimeException {
 
     /** CONFLICT: it was fine once, but something has changed, or has to change first. */

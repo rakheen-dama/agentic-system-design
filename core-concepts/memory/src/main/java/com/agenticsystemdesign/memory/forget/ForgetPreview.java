@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
-/** What a person sees before a subject is forgotten: every sentence of the customer, in one of three lists. */
+/** What a person sees before a subject is forgotten: every sentence, in one of three lists. */
 public record ForgetPreview(String customer, Subject subject, List<Line> lines) {
 
     public enum Fate {
