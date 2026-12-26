@@ -32,10 +32,22 @@ public class CellRegistry implements DisposableBean {
     public record ConnectionAttempt(String asRole, String database, boolean connected, String sqlState,
                                     String message) { }
 
-    private record Credentials(String dbName, String role, String password) { }
+    private record Credentials(String dbName, String role, String password) {
+
+        @Override
+        public String toString() {
+            return "Credentials[" + role + "]"; // the password stays out of every log
+        }
+    }
 
     /** The server's superuser login (the control pool's): only the provisioner uses it. */
-    record Superuser(String user, String password) { }
+    record Superuser(String user, String password) {
+
+        @Override
+        public String toString() {
+            return "Superuser[" + user + "]"; // the password stays out of every log
+        }
+    }
 
     private final JdbcClient control;
     private final String serverUrl;
