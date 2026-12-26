@@ -12,6 +12,9 @@ import com.agenticsystemdesign.agentsandharnesses.contracts.Usage;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
+import com.anthropic.core.LogLevel;
+import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.messages.CacheControlEphemeral;
@@ -67,8 +70,9 @@ public class AnthropicModel implements ModelAdapter {
 
     /** Reads {@code ANTHROPIC_API_KEY} from the environment; never from config or a prompt. */
     public static AnthropicModel fromEnv(String model, int contextWindow, Duration timeout) {
-        return new AnthropicModel(AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout).build(),
-                model, contextWindow);
+        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
+                .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
+        return new AnthropicModel(client, model, contextWindow);
     }
 
     @Override
@@ -82,6 +86,8 @@ public class AnthropicModel implements ModelAdapter {
             throw new ModelCallException(Kind.SERVER_ERROR, "the call was interrupted (run cancelled)", 0, e);
         } catch (ExecutionException e) {
             throw failure(e.getCause());
+        } catch (AnthropicException unreadable) {
+            throw failure(unreadable);
         }
     }
 
@@ -229,6 +235,11 @@ public class AnthropicModel implements ModelAdapter {
         return new ModelReply(text.toString(), calls, usage, message.stopReason().map(Object::toString).orElse(""));
     }
 
+    /**
+     * Every failure of the SDK becomes ours, with its status, type and class name only: no cause and none of its text.
+     * Messages and causes end up in Temporal's history and the trace, the HTTP library can quote a header that it
+     * refuses, and an answer can repeat the key.
+     */
     private static ModelCallException failure(Throwable e) {
         if (e instanceof AnthropicServiceException service) {
             int status = service.statusCode();
@@ -236,12 +247,18 @@ public class AnthropicModel implements ModelAdapter {
                     : status == 529 || status == 503 ? Kind.OVERLOADED
                     : status >= 500 || status == 408 ? Kind.SERVER_ERROR
                     : Kind.BAD_REQUEST;
-            return new ModelCallException(kind, "Anthropic returned " + status + ": " + service.getMessage(),
-                    retryAfterMillis(service), service);
+            return new ModelCallException(kind, "Anthropic returned " + status
+                    + service.type().map(t -> " " + t.value()).orElse(""), retryAfterMillis(service), null);
         }
-        boolean neverArrived = e instanceof AnthropicIoException && e.getCause() instanceof ConnectException;
-        return new ModelCallException(neverArrived ? Kind.UNREACHABLE : Kind.SERVER_ERROR,
-                "Anthropic call failed: " + e.getMessage(), 0, e);
+        boolean noAnswer = e instanceof AnthropicIoException || e instanceof AnthropicInvalidDataException;
+        if (!noAnswer && (e instanceof AnthropicException || e instanceof IllegalArgumentException)) {
+            return new ModelCallException(Kind.BAD_REQUEST, "the request to Anthropic can't be sent ("
+                    + e.getClass().getSimpleName() + "): is there a key, and does it hold a character that a header "
+                    + "can't, such as a line break?");
+        }
+        Throwable reason = e.getCause() != null ? e.getCause() : e;
+        return new ModelCallException(reason instanceof ConnectException ? Kind.UNREACHABLE : Kind.SERVER_ERROR,
+                "no answer from Anthropic: " + reason.getClass().getSimpleName());
     }
 
     private static long retryAfterMillis(AnthropicServiceException e) {
