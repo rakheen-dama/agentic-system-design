@@ -275,7 +275,7 @@ remarks reach the desk and never the answer step. At most 40 sentences a run.
 
 **The rule of the desk:** a click takes the place of what has begun on the subject at that house, and a new house that of every house before it; what is only announced there has to be struck first (409).
 
-For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or `NEW` (400 without). Without `from`, the fact starts on the sentence's own day, or on that of what it replaces if that is later; the view keeps it from holding before its place begins. A forgotten date that is still to come counts for nothing. **If it would hold on no day, the click changes nothing and says why** (409: "place 1 ended on 1 October").
+For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or `NEW` (400 without). Without `from`, the fact starts on the latest of three days: the sentence's own, the start of its place, the start of what it replaces. So the same click again finds the same day. A forgotten date that is still to come counts for nothing. **If it would hold on no day, the click changes nothing and says why** (409: "place 1 ended on 1 October").
 
 ## 10. Classes and line budget
 

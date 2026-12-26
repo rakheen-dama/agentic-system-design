@@ -161,6 +161,14 @@ class DeskClicksTest extends WithDatabase {
         twice(new Pointer(ADDRESS, sentence(vera, "Thursdays").id(), null, "NEW")); // struck, so it may come back
     }
 
+    /** Said in March, and of use from April: with March as its first day, the second click would find a fact from April. */
+    @Test
+    void theFirstKeyOfALaterHouseIsOneFactToo() {
+        tell(vera, "2026-03-01", "Ada at number 9 has a spare one.", new ReadingModel());
+        tell(vera, "2026-04-01", "We have moved to 2 Sluice Lane.", reads);
+        twice(new Pointer(ACCESS, sentence(vera, "Ada").id(), null, "2"));
+    }
+
     private void twice(Pointer click) {
         desk.point(vera, click);
         CustomerFile once = files.today(vera);

@@ -60,9 +60,10 @@ public record CustomerFile(String customerId, String name, LocalDate day, List<F
                 .mapToInt(Fact::place).max().orElse(1);
     }
 
-    /** Does an address tell it? */
-    public boolean hasHouse(int place) {
-        return facts.stream().anyMatch(fact -> fact.subject() == Subject.ADDRESS && fact.place() == place);
+    /** The first day at a later house. Empty for the first house, and for one that no address tells. */
+    public Optional<LocalDate> houseBegins(Integer place) {
+        return facts.stream().filter(fact -> fact.subject() == Subject.ADDRESS && fact.place() > 1
+                && fact.place().equals(place)).map(Fact::begins).min(Comparator.naturalOrder());
     }
 
     /** What a new fact takes the place of: the subject at that house; an address also at all before it. */
