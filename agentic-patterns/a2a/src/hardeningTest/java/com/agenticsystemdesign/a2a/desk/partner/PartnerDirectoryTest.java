@@ -85,11 +85,23 @@ class PartnerDirectoryTest {
         }
     }
 
+    /** The card is read without our token, but the partner knows it from the orders before. */
+    @Test
+    void aCardThatRepeatsOurTokenDoesNotGetItIntoTheTrace() {
+        card = card(true, "event-menu").replace("$URL/a2a", "http://no address, but secret");
+        Run run = new Run("test", 1, 1);
+        assertThat(findWith(run)).isEmpty();
+        assertThat(run.trace().toString()).contains("CARD_REFUSED", "[token]").doesNotContain("secret");
+    }
+
     private Optional<Partner> find() {
+        return findWith(new Run("test", 1, 1));
+    }
+
+    private Optional<Partner> findWith(Run run) {
         DeskHouse.Settings settings = new DeskHouse.Settings(LocalDate.parse("2027-01-04"), LIMIT,
                 List.of(new DeskHouse.PartnerSettings("Stub", url(), "secret")));
-        return new PartnerDirectory(settings).find("event-menu", new Run("test", 1, 1), Duration.ofMinutes(1),
-                Drop.NEVER);
+        return new PartnerDirectory(settings).find("event-menu", run, Duration.ofMinutes(1), Drop.NEVER);
     }
 
     private String url() {

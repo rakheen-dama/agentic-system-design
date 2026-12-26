@@ -138,7 +138,8 @@ nuts", it is a word we don't know. Numbers arrive as doubles, because the SDK ca
 
 **The partner's words steer nothing.** The hall has no model that could read them. Every string from the kitchen that is
 shown goes through [`PartnerText`](src/main/java/com/agenticsystemdesign/a2a/desk/partner/PartnerText.java): no control
-characters, 80 characters at most. The answer itself is written by code.
+characters, 80 characters at most, and `[token]` where a partner repeats the hall's token. The answer itself is written
+by code.
 
 **Send once.** The first send of a message id puts an opening into the book before the SDK makes a task. Whoever comes later
 waits for that task and is subscribed to it. Another message under the same id is refused, and an id whose first send was

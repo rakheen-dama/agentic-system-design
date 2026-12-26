@@ -25,6 +25,7 @@ import com.agenticsystemdesign.a2a.desk.partner.Reply.NoConnection;
 import com.agenticsystemdesign.a2a.desk.partner.Reply.Refused;
 import com.agenticsystemdesign.a2a.desk.partner.Reply.Seen;
 import com.agenticsystemdesign.a2a.run.Run;
+import com.agenticsystemdesign.a2a.run.TraceEvent;
 import com.sun.net.httpserver.HttpServer;
 import org.a2aproject.sdk.client.http.A2AHttpClient;
 import org.a2aproject.sdk.client.http.A2AHttpResponse;
@@ -325,9 +326,7 @@ class PartnerTest {
         token = "FAKE-token-for-a-test\r";
         for (Reply reply : List.of(partner().send(ORDER), partner().get("t"), partner().cancel("t"))) {
             assertThat(reply).isInstanceOf(Lost.class);
-            for (int i = 0; i + 8 < token.length(); i++) {
-                assertThat(reply.toString()).doesNotContain(token.substring(i, i + 8));
-            }
+            assertNoPieceOfTheToken(reply);
             assertThat(((Lost) reply).why()).contains("a character that a header can't");
         }
 
@@ -339,6 +338,47 @@ class PartnerTest {
         assertThat(new DeskHouse.PartnerSettings("Stub", "url", token).toString()).doesNotContain("FAKE");
         assertThat(new CatererHouse.Settings("url", null, null, Map.of("hall", token), token).toString())
                 .doesNotContain("FAKE");
+    }
+
+    /** In a message, a question, an id, an offer or an error, whole or cut off at the 80th character: never. */
+    @Test
+    void aPartnerThatRepeatsOurTokenDoesNotGetItIntoAReplyOrTheTrace() {
+        token = "FAKE-token/\"for\"=a-test"; // JSON writes some of these characters in another way
+        String repeated = token.replace("\"", "\\\"");
+        for (String text : List.of("bad token " + repeated, "x".repeat(30) + repeated, "x".repeat(70) + repeated)) {
+            events("{\"message\": {\"messageId\": \"m\", \"role\": \"ROLE_AGENT\", \"parts\": [{\"text\": \"" + text + "\"}]}}");
+            Reply reply = partner().send(ORDER);
+            assertThat(reply).isInstanceOf(Failed.class);
+            assertNoPieceOfTheToken(reply);
+        }
+
+        String asks = "{\"task\": {\"id\": \"t-" + repeated + "\", \"contextId\": \"c\", \"status\": {\"state\": "
+                + "\"TASK_STATE_INPUT_REQUIRED\", \"message\": {\"messageId\": \"m\", \"role\": \"ROLE_AGENT\", \"parts\": "
+                + "[{\"text\": \"bad token " + repeated + "\"}]}}}}";
+        events(asks);
+        Run run = new Run("test", 1, 1);
+        Outcome asked = new TaskFollower(partner(new JdkA2AHttpClient(), run, Duration.ofSeconds(60)), ORDER, run).follow();
+        assertThat(asked).isEqualTo(new Outcome.Unknown("t-[token]", "it asked: bad token [token]"));
+        assertThat(run.trace()).extracting(TraceEvent::kind).contains("SEND", "EVENT", "CANCEL");
+        assertNoPieceOfTheToken(run.trace());
+
+        events(task("t1", "TASK_STATE_COMPLETED").replace("\"contextId\"", "\"artifacts\": [{\"artifactId\": \"a\", \"parts\": "
+                + "[{\"data\": {\"guests\": 40, \"" + repeated + "\": [\"" + repeated + "\"]}}]}], \"contextId\""));
+        assertThat(partner().send(ORDER)).isInstanceOfSatisfying(Seen.class, seen -> {
+            assertThat(((DataPart) seen.task().artifacts().getFirst().parts().getFirst()).data())
+                    .isEqualTo(Map.of("guests", 40.0, "[token]", List.of("[token]")));
+            assertNoPieceOfTheToken(seen);
+        });
+        events(task("t-" + repeated, "TASK_STATE_WORKING"));
+        answer += "data: {\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32001, \"message\": \"" + repeated
+                + "\"}}\n\n";
+        assertNoPieceOfTheToken(partner().send(ORDER)); // lost, with the task as last seen
+    }
+
+    private void assertNoPieceOfTheToken(Object shown) {
+        for (int i = 0; i + 8 < token.length(); i++) {
+            assertThat(shown.toString()).doesNotContain(token.substring(i, i + 8));
+        }
     }
 
     @Test

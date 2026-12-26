@@ -42,7 +42,7 @@ public class PartnerDirectory {
                         run, limit, drop));
             } catch (TimeoutException | ExecutionException e) {
                 run.record("CARD_REFUSED", Map.of("partner", partner.name(), "why", PartnerText.shown(
-                        e.getCause() == null ? "no answer in time" : e.getCause().getMessage())));
+                        e.getCause() == null ? "no answer in time" : e.getCause().getMessage(), partner.token())));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return Optional.empty();
