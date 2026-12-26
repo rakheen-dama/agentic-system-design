@@ -276,7 +276,7 @@ For ADDRESS, ACCESS and PARKING the last two must name the `place`, a number or 
 
 | Package | Classes (lines) | Total |
 |---|---|---|
-| `gateway`, `run`, `web/RunController`, `LocalOnlyFilter` | Skeleton, copied from `prompt-chaining`; the opt-in `anthropic` adapter from `data-analyst-agent` | ~1,200 |
+| `gateway`, `run`, `web/RunController`, `LocalOnlyFilter` | Skeleton, copied from `prompt-chaining`; the `anthropic` adapter from `data-analyst-agent` is in the exam's tests only | ~1,200 |
 | `log` | `Sentences` 50, `Sentence` 15, `MessageLog` 85, `Tx` 25 | 175 |
 | `file` | `Subject` 40, `Fact` 20, `Remark` 20, **`CustomerFile`** 95, `FileQueries` 100, **`FactWriter`** 125 | 400 |
 | `read` | **`CopyStep`** 100, **`JudgeStep`** 80, `Verdict` 25, **`Effect`** 65, `DatesInText` 45, `Reader` 95 | 410 |
@@ -364,17 +364,25 @@ H9 the desk's 400s and 409s: no place, an unknown one, a fact that would hold on
 
 Rows: plain notes; the rival; the file with nobody at the desk; with a perfect reader (clicks only if the key says that the file gets better);
 with a careless one (settles every remark as filed, at the present place). The readers are code. Then **the rival and the file on Claude Haiku 5.5**, reading included, to compare designs and not models: about 430 calls,
-$0.03, with a budget of the exam's own, $0.10. The key goes to that one command.
+$0.03, with a budget of the exam's own, $0.10 over all starts, failed ones included. The key goes to that one command.
 
-Columns: right, wrong and nothing says so, wrong but a remark or the desk's count stands beside it, no answer; by kind; calls, seconds, cost. A second table has reading alone, per keyed subject and model: right, **ended by mistake** (the right sentence is under "no longer"), only a remark, **lost**.
+Columns: right, wrong and nothing says so, wrong but a remark stands beside it, no answer, **reply unreadable** (a failure, never "we don't know"); by kind; calls, seconds, cost.
+A second table has what the file says on the keyed subjects: of those that were told, right, **ended by mistake** (the right sentence is under "no longer"), only a remark, **lost**; of those that nobody told, empty or invented.
 
-**The grader** works on what the tuner sees: `known: false` is "no answer". So is a refusal in the text, looked for first ("I don't know if you can come on a Saturday"). Hyphens count as spaces.
+**The grader** (changed after the code review: a list of patterns agreed with the reviewer on 13 of 32 answers) decides only what is plain: an answer that says nothing beyond one of the customer's own sentences and has an
+accepted or a rejected fragment, not both. All else is UNCLEAR and goes into `exam/held-out-verdicts.yaml`, without the version that said it. A reader fills in the verdicts, and the table is printed once none is open.
+Some of what code decided is printed for a check by eye, and a reader's verdict overrules code.
+
+**The perfect reader** makes, one at a time, the click that puts most subjects right: strike, same place, settle or point again, under any subject and house, with the date in the sentence. Only on what the desk shows, never one that makes a right line wrong.
 
 **Held-out cases** come after the code review, from an agent that sees only this:
 
 - *Setting:* a piano tuning workshop, customers' messages over one year, the tuner's questions. Names invented; phone numbers 0555 01xx.
 - *File:* `customers: [{name, messages: [{on, text}], now: {SUBJECT: {accept: [..], reject: [..]} | none}, questions: [{q, kind, accept, reject}]}]`, with the seven
-  subjects and one line on each. `accept` and `reject` are lower-case fragments; `accept: none` means that nobody told us.
+  subjects and one line on each. The head of `sample.yaml` has the rules, and a file that breaks one is refused: every text in quotes, no other fields, `reject` may be left out. A fragment is lower-case and stands in one of
+  that customer's own sentences; no accepted one stands in the question or contains a rejected one. For `now`, one sentence has an accepted fragment and no rejected one. `accept: none`: the right answer is that we don't
+  know, and only `kind: unknown` has it.
+- *Choose* the shortest fragment that only a right answer has, and as `reject` what a wrong one would name: the old key, the cousin's pitch.
 - *8 customers,* 8 to 12 messages of one to three sentences, 8 questions each: 3 on today, 2 on the past, 1 on something else that was mentioned, 2
   whose answer is "we don't know".
 - *Over the whole set:* at least 12 plain changes, 4 announced for a date, 6 that hold for a short time, 5 about other people, 4 ideas, 4 repeats in
@@ -641,3 +649,12 @@ N, F, S = attack, B = review. The first round is closed; its table is in this fi
 - The second question never says none: asked for what it does, no guarantee leans on it (8, 16)
 - B1, ended keys in answers: not looked up, 4 of 16 became 2; the rest is a limit (9, 11, 19)
 - B3-B6: desk numbers, `read <name>`, counts, the frame, the exam's budget (6, 9, 11, 13, 15)
+
+## 22. The code review, the half with reading, answers and exam: what was done
+
+- An unreadable reply is a failure in the app (503) and a column in the exam. Half a reply counts as unreadable too
+- A number after a month is a year only within two years of the message. Any other, of three digits or more, means that there is no date in the text (8)
+- The exam: one cap over all starts, the key file refused whole for one slip, results that name model, settings and keys, no saved grades, verdicts by a reader (13)
+- Claude's adapter is in the exam's tests. The app runs on Ollama or the scripted model
+- A login is asked for by a qualifier; without one the app doesn't start
+- Each demo step looks at the answer before it says something about it; `down` stops only what this checkout's `up` started

@@ -19,7 +19,7 @@ ollama pull qwen3.5:4b            # about 3-4 GB
 ```bash
 core-concepts/memory/demo.sh                                      # every step, about seven minutes
 core-concepts/memory/demo.sh up plain read vera file vera ask vera   # one episode; `up` first
-core-concepts/memory/demo.sh down                                 # stops the app and its Postgres
+core-concepts/memory/demo.sh down                                 # stops the app and Postgres that `up` started
 ```
 
 | Episode | Steps after `up` |
@@ -38,8 +38,19 @@ core-concepts/memory/demo.sh down                                 # stops the ap
 ```bash
 ./gradlew :core-concepts:memory:test            # the lesson, on a scripted model and a real Postgres
 ./gradlew :core-concepts:memory:hardeningTest   # races, rights, refusals, random histories
-AGENT_MODEL_PROVIDER=ollama ./gradlew :core-concepts:memory:liveTest --tests '*sample*' -i | grep LIVE   # needs Ollama
+./gradlew :core-concepts:memory:liveTest --tests '*sample*' -i | grep LIVE    # needs Ollama
+./gradlew :core-concepts:memory:liveTest --tests '*heldOut*' -i | grep LIVE   # the exam
 ```
 
-`liveTest` prints the exam's tables, and fails if the model is away. Its cases are read from `src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the
-format with one customer.
+`liveTest` asks every version the same questions, and saves each answer and its cost as it comes, so a later start goes on with what is left of the same money. The questions and their keys are in
+`src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the format with one customer.
+
+**Code grades only what is plain.** Every other answer waits in `exam/held-out-verdicts.yaml` in this folder, without the version that gave it, until a reader puts RIGHT, WRONG or NO_ANSWER there. Then the same command asks no model,
+and prints the tables. The answers stay in the repository beside the verdicts, so anybody can print them again. A reply that nobody could read has a column of its own.
+
+With `MEMORY_EXAM=haiku` and a key in `ANTHROPIC_API_KEY`, the record and the file sit the exam on Claude Haiku 5.5, for at most $0.10 in all. The app itself has no adapter for Claude.
+
+## Reading the code
+
+Most components are records: the constructor that Spring calls is one line, and all that a class depends on stands in it. The price: a record is final, so Spring can't put a proxy around it, and none can have
+`@Transactional` or `@Async`. Every transaction goes through `Tx` instead.
