@@ -187,11 +187,12 @@ passed; CodeRabbit found it.
 
 ## Never print a key, not even in an error (2026-12-27)
 
-**What happened:** a review of `memory` found that a request that can't be sent kept the HTTP library's exception as its
-cause. I fixed it there and wrote it down for two other modules as a small follow-up, without looking at the rest. Twelve
-modules had a way to print a credential. Ten put the provider's own text into their exceptions, an eleventh kept it in the
-cause, and a proxy's answer can repeat the key it was sent. OkHttp quotes a header that it refuses, whole, unless the header is `Authorization`; the
-JDK's client, which `a2a` uses, quotes that one too. The Claude SDK prints such an error itself when `ANTHROPIC_LOG` is set.
+**What happened:** a review of `memory` found that a request that can't be sent kept the HTTP library's exception as
+its cause. I fixed it there and wrote it down for two other modules as a small follow-up, without looking at the rest.
+Twelve modules had a way to print a credential. Ten put the provider's own text into their exceptions, an eleventh
+kept it in the cause, and a proxy's answer can repeat the key it was sent. OkHttp quotes a header that it refuses,
+whole, unless the header is `Authorization`; the JDK's client, which `a2a` uses, quotes that one too. The Claude SDK
+prints such an error itself when `ANTHROPIC_LOG` is set.
 
 **Rule:**
 - Where a credential is used, every failure becomes our own exception: kind, status, type and class name. No cause and no
