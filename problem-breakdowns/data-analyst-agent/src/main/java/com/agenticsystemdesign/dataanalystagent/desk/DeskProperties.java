@@ -11,4 +11,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param passwords one for each login, by its name without {@code desk_}
  */
 @ConfigurationProperties("desk")
-public record DeskProperties(LocalDate today, String databaseUrl, Map<String, String> passwords) { }
+public record DeskProperties(LocalDate today, String databaseUrl, Map<String, String> passwords) {
+
+    @Override
+    public String toString() {
+        return "DeskProperties[" + today + "]"; // the passwords stay out of every log
+    }
+}

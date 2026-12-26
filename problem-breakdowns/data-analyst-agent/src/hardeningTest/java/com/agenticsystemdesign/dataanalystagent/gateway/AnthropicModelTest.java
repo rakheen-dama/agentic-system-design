@@ -12,6 +12,8 @@ import com.agenticsystemdesign.dataanalystagent.run.LimitException;
 import com.agenticsystemdesign.dataanalystagent.run.Run;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -20,12 +22,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Claude's wire format, through the real SDK, against a stub on this machine: no key and no network. */
+@ExtendWith(OutputCaptureExtension.class)
 class AnthropicModelTest {
 
+    private static final String KEY = "FAKE-key-for-a-test";
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String REPLY = """
             {"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
@@ -54,7 +61,7 @@ class AnthropicModelTest {
             exchange.close();
         });
         server.start();
-        model = new AnthropicModel("not-a-real-key", "http://127.0.0.1:" + server.getAddress().getPort(),
+        model = new AnthropicModel(KEY, "http://127.0.0.1:" + server.getAddress().getPort(),
                 "claude-haiku-5-5", Duration.ofSeconds(10));
     }
 
@@ -120,29 +127,33 @@ class AnthropicModelTest {
         assertThat(interrupted).isEqualTo(Kind.CANCELLED);
     }
 
-    /** An answer can repeat the prompt, or, from a proxy, the key it was sent. */
+    /** An answer can repeat the prompt, or, from a proxy, the key it was sent. A stack trace has the causes too. */
     @Test
     void aFailureQuotesNothingAndNamesNoUrl() {
         status = 400;
         answer = """
-                {"type": "error", "error": {"type": "invalid_request_error", "message": "sk-ant-MADE_UP: Takings?"}}""";
+                {"type": "error", "error": {"type": "invalid_request_error", "message": "%s: Takings?"}}"""
+                .formatted(KEY);
         assertThat(message()).isEqualTo("Claude returned 400 INVALID_REQUEST_ERROR");
-        answer = "not-a-real-key is wrong";
+        answer = KEY + " is wrong";
         assertThat(message()).isEqualTo("Claude returned 400");
+        status = 200;
+        answer = "{\"content\": \"" + KEY + "\"}";
+        assertThat(message()).startsWith("no answer from Claude: ");
 
         server.stop(0);
-        assertThat(message()).startsWith("no answer from Claude: ").doesNotContain("127.0.0.1", "not-a-real-key")
-                .hasSizeLessThan(80);
+        assertThat(message()).startsWith("no answer from Claude: ").doesNotContain("127.0.0.1").hasSizeLessThan(80);
     }
 
     /** The SDK refuses to put it in a header, and that is a failed call like any other. */
     @Test
-    void aKeyWithAStrayLineBreakIsAFailedCall() {
-        model = new AnthropicModel("made-up\r", "http://127.0.0.1:" + server.getAddress().getPort(), "claude-haiku-5-5",
+    void aKeyWithAStrayLineBreakIsAFailedCallAndIsNotPrinted(CapturedOutput output) {
+        model = new AnthropicModel(KEY + "\r", "http://127.0.0.1:" + server.getAddress().getPort(), "claude-haiku-5-5",
                 Duration.ofSeconds(10));
         ModelException failure = catchThrowableOfType(ModelException.class, () -> model.complete(request()));
         assertThat(failure.kind()).as("sending it again can't help").isEqualTo(Kind.REJECTED);
-        assertThat(failure.getMessage()).startsWith("Claude: the request can't be sent: ").doesNotContain("made-up");
+        assertThat(failure).hasMessageStartingWith("Claude: the request can't be sent: ").hasNoCause();
+        assertNoPieceOfTheKey(printed(failure));
 
         Run run = new Run("run", 1.00, 8);
         ModelGateway gateway = new ModelGateway(model, new Price(0.10, 0.50, 0.01), 8192,
@@ -150,10 +161,27 @@ class AnthropicModelTest {
         assertThatThrownBy(() -> gateway.complete(run, request())).isInstanceOf(ModelException.class);
         assertThat(run.totals().calls()).as("one try, paid for once, not three").isEqualTo(1);
         assertThat(calls).hasValue(0);
+        assertNoPieceOfTheKey(run.trace() + output.getAll());
+        assertThat(output.getAll()).as("the SDK's own log, which our build asks for").doesNotContain("Unexpected char");
     }
 
     private String message() {
-        return catchThrowableOfType(ModelException.class, () -> model.complete(request())).getMessage();
+        ModelException failure = catchThrowableOfType(ModelException.class, () -> model.complete(request()));
+        assertNoPieceOfTheKey(printed(failure));
+        return failure.getMessage();
+    }
+
+    /** Causes and suppressed exceptions included. */
+    private static String printed(Throwable failure) {
+        StringWriter text = new StringWriter();
+        failure.printStackTrace(new PrintWriter(text));
+        return text.toString();
+    }
+
+    private static void assertNoPieceOfTheKey(String text) {
+        for (int i = 0; i + 8 <= KEY.length(); i++) {
+            assertThat(text).doesNotContain(KEY.substring(i, i + 8));
+        }
     }
 
     @Test
