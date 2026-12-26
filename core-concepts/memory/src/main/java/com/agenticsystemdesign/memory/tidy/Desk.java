@@ -4,6 +4,7 @@ import com.agenticsystemdesign.memory.file.CustomerFile;
 import com.agenticsystemdesign.memory.file.Fact;
 import com.agenticsystemdesign.memory.file.FactWriter;
 import com.agenticsystemdesign.memory.file.FileQueries;
+import com.agenticsystemdesign.memory.file.Remark;
 import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.log.Refused;
 import com.agenticsystemdesign.memory.log.Sentence;
@@ -13,7 +14,6 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,103 +27,110 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
      * Points a subject at a sentence.
      *
      * @param from  the first day it holds; null to have it worked out
-     * @param place for an address, a key or a parking space: the number of the house, or NEW for the next address
+     * @param place for an address, a key or a parking space: the number of the house, or NEW for the next one
      */
     public record Pointer(Subject subject, long sentence, LocalDate from, String place) { }
 
     /**
-     * Makes a fact of a remark.
+     * Makes a fact of a remark. If the fact is struck, the remark is open again: the view {@code open_remark}.
      *
      * @param saw     the fact that the person saw on this subject, or null if they saw none
      * @param subject where it belongs, if not where the reader put it; from and place as in {@link Pointer}
      */
     public long settle(long remark, Long saw, Subject subject, LocalDate from, String place) {
         return change("remark", remark, (db, file) -> {
-            Pointer pointer = file.remarks().stream().filter(open -> open.id() == remark).findFirst()
-                    .map(open -> new Pointer(subject != null ? subject : open.subject(), open.sentence().id(),
-                            from, place))
+            Remark open = file.remarks().stream().filter(one -> one.id() == remark).findFirst()
                     .orElseThrow(() -> Refused.conflict("remark " + remark + " is settled already"));
-            if (!Objects.equals(saw, file.known(pointer.subject()).map(Fact::id).orElse(null))) {
-                throw Refused.conflict(pointer.subject() + " has changed since you looked");
+            Subject about = subject != null ? subject : open.subject();
+            if (!Objects.equals(saw, file.known(about).map(Fact::id).orElse(null))) {
+                throw Refused.conflict(about + " has changed since you looked");
             }
-            settled(db, "remark_id = ?", remark);
-            return point(db, file, pointer);
+            long fact = addFact(db, file, new Pointer(about, open.sentence().id(), from, place));
+            settled(db, fact, "remark_id = ?", remark);
+            return fact;
         });
     }
 
     /** Not worth a fact: it leaves the file and the desk. */
     public void dismiss(long remark) {
-        change("remark", remark, (db, file) -> settled(db, "remark_id = ?", remark));
+        change("remark", remark, (db, file) -> settled(db, null, "remark_id = ?", remark));
     }
 
     public long point(String customer, Pointer pointer) {
-        return writer.of(customer, db -> point(db, file(db, customer), pointer));
+        return writer.of(customer, db -> addFact(db, file(db, customer), pointer));
     }
 
-    private long point(JdbcClient db, CustomerFile file, Pointer pointer) {
+    /** What every click that files something goes through. */
+    private long addFact(JdbcClient db, CustomerFile file, Pointer pointer) {
         Subject subject = pointer.subject();
         Integer place = place(db, file, pointer);
-        List<Fact> before = file.facts().stream().filter(fact -> fact.subject() == subject
-                && Objects.equals(fact.place(), place)).toList();
-        // The new one would silently replace it. At another place it doesn't: a key for each house may wait.
-        before.stream().filter(fact -> fact.hasWords() && fact.everHolds() && fact.begins().isAfter(file.day()))
-                .findFirst().ifPresent(fact -> {
-                    throw Refused.conflict("fact %d begins on %s: strike that first".formatted(fact.id(),
-                            Sentence.day(fact.begins())));
-                });
-        // The latest of three days: the sentence's own, the first of its place, and that of what it replaces.
-        LocalDate begins = Stream.of(Optional.of(saidOn(db, file, pointer.sentence())), placeBegins(db, file, place),
-                before.stream().max(Comparator.comparing(Fact::id)).map(Fact::begins))
-                .flatMap(Optional::stream).max(Comparator.naturalOrder()).orElseThrow();
+        LocalDate begins = startOf(file, subject, place, saidOn(db, file, pointer.sentence()));
         long added = FactWriter.addFact(db, file.customerId(), subject, pointer.sentence(),
                 pointer.from() != null ? pointer.from() : begins, place);
-        settled(db, "sentence_id = ? and subject = ?", pointer.sentence(), subject.name());
+        settled(db, added, "sentence_id = ? and subject = ?", pointer.sentence(), subject.name());
         file(db, file.customerId()).facts().stream().filter(fact -> fact.id() == added && !fact.everHolds())
                 .findFirst().ifPresent(fact -> {
-                    throw Refused.conflict("nothing has changed: it would hold on no day, because place %d ended on %s"
-                            .formatted(place, Sentence.day(fact.ends())));
+                    throw Refused.conflict("nothing has changed: it would hold on no day, "
+                            + "because place %d ended on %s".formatted(place, Sentence.day(fact.ends())));
                 });
         return added;
     }
 
+    /**
+     * The rule: a click takes the place of what has begun on the subject, at that house or, for a new house, at every
+     * one before it; what is only announced there has to be struck first. So the new fact doesn't begin before its
+     * house, nor before what it replaces. A forgotten date that is still to come counts for nothing.
+     */
+    private static LocalDate startOf(CustomerFile file, Subject subject, Integer place, LocalDate saidOn) {
+        List<Fact> replaced = file.replacedBy(subject, place);
+        replaced.stream().filter(file::isAnnounced).findFirst().ifPresent(fact -> {
+            throw Refused.conflict("fact %d begins on %s: strike that first".formatted(fact.id(),
+                    Sentence.day(fact.begins())));
+        });
+        Stream<LocalDate> begun = replaced.stream().map(Fact::begins).filter(day -> !day.isAfter(file.day()));
+        return Stream.concat(begun, Stream.concat(Stream.of(saidOn), file.houseBegins(place).stream()))
+                .max(Comparator.naturalOrder()).orElseThrow();
+    }
+
     /** Only the person can say which house a key opens, so they have to. */
     private static Integer place(JdbcClient db, CustomerFile file, Pointer pointer) {
-        boolean address = pointer.subject() == Subject.ADDRESS;
+        Subject subject = pointer.subject();
         String named = pointer.place();
-        if (!pointer.subject().hasPlace() && named == null) {
+        if (!subject.hasPlace()) {
+            if (named != null) {
+                throw Refused.badRequest(subject + " doesn't belong to a place");
+            }
             return null;
         }
-        if (!pointer.subject().hasPlace() || named == null
-                || !named.matches("[1-9]\\d{0,3}") && !(address && named.equals("NEW"))) {
-            throw Refused.badRequest(pointer.subject() + (pointer.subject().hasPlace()
-                    ? " needs a place: its number" + (address ? ", or NEW" : "") : " doesn't belong to a place"));
-        }
+        boolean address = subject == Subject.ADDRESS;
         int next = FactWriter.nextPlace(db, file.customerId());
-        int place = named.equals("NEW") ? next : Integer.parseInt(named);
+        if (address && "NEW".equals(named)) {
+            return next;
+        }
+        if (named == null || !named.matches("[1-9]\\d{0,3}")) {
+            throw Refused.badRequest(subject + " needs a place: its number" + (address ? ", or NEW" : ""));
+        }
+        int place = Integer.parseInt(named);
         // An address may be filed again for a house whose address was struck: its keys come back with it.
-        if (address ? place > next || place == next && !named.equals("NEW")
-                : place > 1 && placeBegins(db, file, place).isEmpty()) {
+        if (address ? place >= next : place > 1 && file.houseBegins(place).isEmpty()) {
             throw Refused.conflict("there is no place " + place);
         }
         return place;
     }
 
-    private static Optional<LocalDate> placeBegins(JdbcClient db, CustomerFile file, Integer place) {
-        return db.sql("select begins from place where customer_id = ? and place = ?").params(file.customerId(), place)
-                .query(LocalDate.class).optional();
-    }
-
+    /** One that waits for the reader isn't on offer: a fact on it would be in the reader's way. */
     private static LocalDate saidOn(JdbcClient db, CustomerFile file, long sentence) {
         return db.sql("""
                 select said_on from sentence s join message m using (message_id)
-                where sentence_id = ? and s.customer_id = ?""").params(sentence, file.customerId())
-                .query(LocalDate.class).optional()
-                .orElseThrow(() -> Refused.notFound("there is no sentence " + sentence));
+                where sentence_id = ? and s.customer_id = ? and state <> 'UNREAD'""")
+                .params(sentence, file.customerId()).query(LocalDate.class).optional()
+                .orElseThrow(() -> Refused.notFound("there is no sentence %d, or nobody has read it yet"
+                        .formatted(sentence)));
     }
 
     // ── Taking back, and joining two places ──────────────────────────
 
-    /** The fact never was, and what it had ended is back: nothing else has to be undone. */
+    /** The fact never was. What it had ended is back, and the remark that it was made of: nothing else to undo. */
     public void strike(long fact) {
         update(fact, "struck_at = now() where fact_id = ? and struck_at is null and sentence_id is not null",
                 "it is struck already, or its sentence was forgotten");
@@ -146,13 +153,12 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
     /** "It's 13 and not 31": no new house. All that is filed under its number gets the number before it. */
     public void samePlace(long address) {
         change("fact", address, (db, file) -> {
-            Integer place = file.facts().stream().filter(fact -> fact.id() == address
-                    && fact.subject() == Subject.ADDRESS).findFirst().map(Fact::place).orElse(1);
+            List<Fact> houses = file.facts().stream().filter(fact -> fact.subject() == Subject.ADDRESS).toList();
+            int place = houses.stream().filter(fact -> fact.id() == address).findFirst().map(Fact::place).orElse(1);
             if (place == 1) {
                 throw Refused.conflict("it isn't an address with a place before it");
             }
-            int before = db.sql("select coalesce(max(place), 1) from place where customer_id = ? and place < ?")
-                    .params(file.customerId(), place).query(Integer.class).single();
+            int before = houses.stream().mapToInt(Fact::place).filter(one -> one < place).max().orElse(1);
             for (String table : List.of("fact", "remark")) {
                 db.sql("update " + table + " set place = ? where customer_id = ? and place = ?")
                         .params(before, file.customerId(), place).update();
@@ -161,15 +167,18 @@ public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
         });
     }
 
-    private static int settled(JdbcClient db, String which, Object... params) {
-        return db.sql("update remark set settled_at = now() where settled_at is null and " + which).params(params)
-                .update();
+    /** @param fact what became of an open remark; null if somebody said no */
+    private static int settled(JdbcClient db, Long fact, String which, Object... params) {
+        return db.sql("update remark set settled_at = now(), settled_by = ? "
+                + "where remark_id in (select remark_id from open_remark where " + which + ")")
+                .param(fact).params(params).update();
     }
 
     /** In one transaction, with the file as it is now. */
     private <T> T change(String table, long id, BiFunction<JdbcClient, CustomerFile, T> work) {
-        String customer = assistant.sql("select customer_id from %s where %s_id = ?".formatted(table, table)).param(id)
-                .query(String.class).optional().orElseThrow(() -> Refused.notFound("there is no " + table + " " + id));
+        String customer = assistant.sql("select customer_id from %s where %s_id = ?".formatted(table, table))
+                .param(id).query(String.class).optional()
+                .orElseThrow(() -> Refused.notFound("there is no " + table + " " + id));
         return writer.of(customer, db -> work.apply(db, file(db, customer)));
     }
 

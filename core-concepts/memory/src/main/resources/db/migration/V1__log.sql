@@ -1,4 +1,4 @@
--- The message log: the only place with the customer's words. Nobody edits a sentence; the eraser can delete one.
+-- The message log: the only place with the customer's words. Nobody edits one; the eraser can delete it.
 create table customer (customer_id text primary key, name text not null);
 
 create table message (                                      -- its words are its sentences, and nowhere else

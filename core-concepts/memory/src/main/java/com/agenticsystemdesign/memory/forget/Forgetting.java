@@ -27,8 +27,9 @@ public record Forgetting(JdbcClient assistant, Tx eraser, Clock clock) {
               select sentence_id, subject, true as is_fact from fact
               where customer_id = :customer and (struck_at is null or subject = :subject)
               union
-              select sentence_id, subject, false from remark
-              where customer_id = :customer and (settled_at is null or subject = :subject))
+              select sentence_id, subject, false from remark where customer_id = :customer and subject = :subject
+              union
+              select sentence_id, subject, false from open_remark where customer_id = :customer)
             select s.sentence_id, said_on, text,
                    case when bool_or(p.subject = :subject) then 'GOES'
                         when bool_or(p.is_fact) then 'STAYS_UNLESS_YOU_REMOVE_IT'

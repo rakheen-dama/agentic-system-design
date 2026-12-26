@@ -11,7 +11,7 @@ import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Files what a message tells. It only adds, a fact or a remark: what a fact ends is worked out by the view. */
+/** Files what a message tells. It only adds, a fact or a remark: what a fact ends, the view works out. */
 @Component
 public record FactWriter(Tx writer) {
 
@@ -73,8 +73,8 @@ public record FactWriter(Tx writer) {
     }
 
     /** The database refuses a sentence from before the subject's forget, and another customer's. */
-    public static long addFact(JdbcClient db, String customer, Subject subject, long sentence, LocalDate begins,
-                               Integer place) {
+    public static long addFact(JdbcClient db, String customer, Subject subject, long sentence,
+                               LocalDate begins, Integer place) {
         return db.sql("""
                 insert into fact (customer_id, subject, forgotten_through, sentence_id, starts_on, place)
                 select customer_id, name, forgotten_through, :sentence, :begins, :place

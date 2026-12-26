@@ -21,8 +21,8 @@ public record FileQueries(JdbcClient assistant, Clock clock) {
             where p.customer_id = :customer order by fact_id""";
     private static final String REMARKS = """
             select remark_id, subject, place, in_file, sentence_id, said_on, text
-            from remark r join sentence s using (sentence_id, customer_id) join message m using (message_id)
-            where r.customer_id = :customer and settled_at is null order by said_at, remark_id""";
+            from open_remark r join sentence s using (sentence_id, customer_id) join message m using (message_id)
+            where r.customer_id = :customer order by said_at, remark_id""";
     private static final String CUSTOMER = """
             select name, count(*) filter (where state = 'UNREAD') as unread,
                    count(*) filter (where state = 'UNREADABLE') as unreadable

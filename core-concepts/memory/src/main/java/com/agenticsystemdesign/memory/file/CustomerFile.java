@@ -17,8 +17,8 @@ import java.util.stream.Stream;
  * @param facts   all that weren't taken back, with their ends, in the order in which we learned them
  * @param remarks those that nobody has settled, oldest first
  */
-public record CustomerFile(String customerId, String name, LocalDate day, List<Fact> facts, List<Remark> remarks,
-                           int unread, int unreadable) {
+public record CustomerFile(String customerId, String name, LocalDate day, List<Fact> facts,
+                           List<Remark> remarks, int unread, int unreadable) {
 
     public static final int LINES_PER_SUBJECT = 4;
 
@@ -37,8 +37,12 @@ public record CustomerFile(String customerId, String name, LocalDate day, List<F
 
     /** Told already, and still to begin. */
     public Optional<Fact> announced(Subject subject) {
-        return of(subject).filter(fact -> fact.hasWords() && fact.begins().isAfter(day))
-                .min(Comparator.comparing(Fact::begins));
+        return of(subject).filter(this::isAnnounced).min(Comparator.comparing(Fact::begins));
+    }
+
+    /** Of a forgotten fact only the date is left, and nobody waits for that. */
+    public boolean isAnnounced(Fact fact) {
+        return fact.hasWords() && fact.begins().isAfter(day);
     }
 
     public Optional<Fact> noLonger(Subject subject) {
@@ -54,6 +58,18 @@ public record CustomerFile(String customerId, String name, LocalDate day, List<F
     public int place() {
         return facts.stream().filter(fact -> fact.subject() == Subject.ADDRESS && !fact.begins().isAfter(day))
                 .mapToInt(Fact::place).max().orElse(1);
+    }
+
+    /** The first day at a later house; empty if no address tells that house, and for the first one, which has none. */
+    public Optional<LocalDate> houseBegins(Integer place) {
+        return facts.stream().filter(fact -> fact.subject() == Subject.ADDRESS && fact.place() > 1
+                && fact.place().equals(place)).map(Fact::begins).min(Comparator.naturalOrder());
+    }
+
+    /** What a new fact would take the place of: the same subject at the same house. A new house ends those before it. */
+    public List<Fact> replacedBy(Subject subject, Integer place) {
+        return of(subject).filter(fact -> subject == Subject.ADDRESS ? fact.place() <= place
+                : Objects.equals(fact.place(), place)).toList();
     }
 
     /** The file once this move is written too: the rest of the same message is held against that. */
