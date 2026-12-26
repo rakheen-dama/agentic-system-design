@@ -15,6 +15,7 @@ import com.agenticsystemdesign.memory.support.ReadingModel;
 import com.agenticsystemdesign.memory.support.WithDatabase;
 import com.agenticsystemdesign.memory.tidy.Desk;
 import com.agenticsystemdesign.memory.tidy.Desk.Pointer;
+import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,39 @@ class ReaderTest extends WithDatabase {
         tell(tom, "2026-11-03", "Please make it 440 from now on.", reads);
         assertThat(now(tom, PITCH, "2026-12-01")).contains("435");
         assertThat(files.today(tom).print(false)).contains("also said on 3 November 2026, not settled: ");
+    }
+
+    /** Without this, "{}" would be a message that tells nothing, and nobody would hear of it. */
+    @Test
+    void halfAReplyOfTheCopyStepIsNoReply() {
+        String whole = ReadingModel.copied(PITCH, "435");
+        for (String half : List.of("{}", "[]", whole.replace("\"PIANO\":\"\",", ""), whole.replace("\"435\"", "435"))) {
+            assertThat(half).isNotEqualTo(whole);
+            String vera = customer("Vera Hallam");
+            log.post(vera, log.time("2026-02-20"), "Please tune it to 435 again.");
+            model.respondWith(reads);
+            model.enqueueReply(half);
+            reader.readAll(runs.start(), vera);
+            assertThat(now(vera, PITCH, "2026-12-01")).as("asked again after " + half).contains("435");
+
+            log.post(vera, log.time("2026-11-03"), "Please make it 440 from now on.");
+            model.enqueueReply(half).enqueueReply(half);
+            reader.readAll(runs.start(), vera);
+            assertThat(files.today(vera).notes()).as(half).containsExactly("1 message could not be read");
+        }
+    }
+
+    /** The second question has the subjects on file on offer, and no other. */
+    @Test
+    void aSubjectThatWasNotOnOfferIsNoReplyEither() {
+        for (String subject : List.of("{}", "{\"subject\": null}", "{\"subject\": \"ACCESS\"}")) {
+            String vera = customer("Vera Hallam");
+            tell(vera, "2026-02-20", "Please tune it to 435 again.", reads);
+            log.post(vera, log.time("2026-11-03"), "The flute is sold, by the way.");
+            model.enqueue(reads).enqueueReply(subject).enqueueReply(subject);
+            reader.readAll(runs.start(), vera);
+            assertThat(files.today(vera).notes()).as(subject).containsExactly("1 message could not be read");
+        }
     }
 
     /** The longest message, with the fullest file, and a model whose every reply has to be asked for twice. */

@@ -129,24 +129,26 @@ final class AnthropicModel implements ModelAdapter {
     /**
      * Anything that isn't Claude's answer is an outage, unless the caller gave up or Claude refused the request. The
      * message goes into the log and the trace, so it says what kind of failure it was and quotes nothing: an answer may
-     * repeat the prompt, or the key.
+     * repeat the prompt, or the key. Nor is the exception kept as the cause: Gradle prints its text, and OkHttp puts a key
+     * that can't be a header into it.
      */
     private static ModelException failure(RuntimeException e) {
         if (Thread.currentThread().isInterrupted()) {
-            return new ModelException(Kind.CANCELLED, "interrupted while waiting for Claude", e);
+            return new ModelException(Kind.CANCELLED, "interrupted while waiting for Claude", null);
         }
         if (e instanceof IllegalArgumentException) { // a key that can't be a header, say: no try will get further
             return new ModelException(Kind.REJECTED, "Claude: the request can't be sent: "
-                    + e.getClass().getSimpleName(), e);
+                    + e.getClass().getSimpleName(), null);
         }
         if (!(e instanceof AnthropicServiceException answered)) {
             Throwable reason = e.getCause() != null ? e.getCause() : e;
-            return new ModelException(Kind.RETRYABLE, "no answer from Claude: " + reason.getClass().getSimpleName(), e);
+            return new ModelException(Kind.RETRYABLE, "no answer from Claude: " + reason.getClass().getSimpleName(), null);
         }
-        boolean refused = answered.statusCode() < 500 && answered.statusCode() != 429
+        // 408, 409 and 429 are what the SDK would try again, too.
+        boolean refused = answered.statusCode() < 500 && !Set.of(408, 409, 429).contains(answered.statusCode())
                 && answered.type().filter(TRANSIENT::contains).isEmpty();
         return new ModelException(refused ? Kind.REJECTED : Kind.RETRYABLE, "Claude returned " + answered.statusCode()
-                + answered.type().map(type -> " " + type.value()).orElse(""), e);
+                + answered.type().map(type -> " " + type.value()).orElse(""), null);
     }
 
     @Override

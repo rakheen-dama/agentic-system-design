@@ -62,20 +62,25 @@ class RunTest {
     /** Without one lock around both, a snapshot could show a call's cost and not yet its event, or the other way round. */
     @Test
     void aSnapshotShowsTotalsAndTraceOfOneMoment() throws Exception {
-        for (int round = 0; round < 200; round++) {
-            Run run = new Run("busy", 1_000, 1_000);
-            Thread caller = Thread.ofPlatform().start(() -> {
-                for (int i = 0; i < 300; i++) {
-                    synchronized (run) { // a call that ends: its charge and its event belong together
-                        run.reserve(1);
-                        run.settle(1, 1);
-                        run.record("CALL", Map.of());
+        try (ExecutorService threads = Executors.newSingleThreadExecutor()) {
+            for (int round = 0; round < 200; round++) {
+                Run run = new Run("busy", 1_000, 1_000);
+                Future<?> caller = threads.submit(() -> {
+                    for (int i = 0; i < 300; i++) {
+                        synchronized (run) { // a call that ends: its charge and its event belong together
+                            run.reserve(1);
+                            run.settle(1, 1);
+                            run.record("CALL", Map.of());
+                        }
                     }
+                });
+                while (!caller.isDone()) {
+                    Run.Snapshot now = run.snapshot();
+                    assertThat(now.trace()).hasSize(now.totals().calls());
                 }
-            });
-            while (caller.isAlive()) {
-                Run.Snapshot now = run.snapshot();
-                assertThat(now.trace()).hasSize(now.totals().calls());
+                caller.get(); // had a call failed, nothing above would have said so
+                assertThat(run.snapshot().totals().calls()).isEqualTo(300);
+                assertThat(run.snapshot().trace()).hasSize(300);
             }
         }
     }

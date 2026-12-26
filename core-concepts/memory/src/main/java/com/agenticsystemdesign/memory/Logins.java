@@ -4,9 +4,12 @@ import com.agenticsystemdesign.memory.log.Tx;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.time.LocalDate;
+import java.util.Map;
+import java.util.stream.Collectors;
 import javax.sql.DataSource;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.flyway.autoconfigure.FlywayConfigurationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -71,6 +74,13 @@ class Logins {
     @Bean(defaultCandidate = false)
     Tx eraser(Workshop workshop) {
         return new Tx(login(workshop, "eraser", workshop.passwords().eraser()));
+    }
+
+    /** V3 has the passwords between apostrophes, and SQL writes one inside them twice. */
+    @Bean
+    FlywayConfigurationCustomizer apostrophes() {
+        return flyway -> flyway.placeholders(flyway.getPlaceholders().entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, one -> one.getValue().replace("'", "''"))));
     }
 
     private static DataSource login(Workshop workshop, String name, String password) {

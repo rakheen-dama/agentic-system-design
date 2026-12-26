@@ -49,6 +49,9 @@ In the plan, and again with measured times before the viewer review. An episode 
 | Code on screen, as `Class.method` | at most 5 pieces, 40 lines and 110 columns each, 150 lines together |
 | The takeaway | one sentence |
 
+Each episode's commands show the failure and the fix when they run **alone after a fresh `up`**: a small model answers differently after other
+steps. Ask the same question before the step that gets the blame, or the step may be blamed for an answer that was already wrong.
+
 The pieces of code also stand in the README's episode table. A method that needs another class explained first is rewritten or not
 shown. Measuring is an episode only if it has a failure too, such as a grade that knows only the perfect reader.
 **V:** read each piece aloud.

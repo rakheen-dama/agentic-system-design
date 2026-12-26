@@ -65,11 +65,10 @@ public class TidyUp {
         Message alone = new Message(0, customer, sentence.on().atStartOfDay().toInstant(ZoneOffset.UTC),
                 sentence.on(), List.of(sentence));
         try {
-            for (Copied copied : copyStep.copy(run, alone, file)) {
-                if (isWorthALook(run, copied, alone, file) && point(customer, copied.subject(), sentence)) {
-                    pointed.add(copied);
-                }
-            }
+            // First every verdict, then the remarks: the next pass skips a sentence that has one.
+            List<Copied> worthALook = copyStep.copy(run, alone, file).stream()
+                    .filter(copied -> isWorthALook(run, copied, alone, file)).toList();
+            worthALook.stream().filter(copied -> point(customer, copied.subject(), sentence)).forEach(pointed::add);
         } catch (CopyStep.Unreadable e) {
             // it stays loose, and the next run tries again
         }
@@ -89,7 +88,7 @@ public class TidyUp {
     private boolean isWorthALook(Run run, Copied copied, Message alone, CustomerFile file) {
         Sentence known = file.known(copied.subject()).map(Fact::sentence).orElse(null);
         if (known != null && !known.on().isBefore(copied.sentence().on())) {
-            return false; // the file has something newer
+            return false; // the file has something newer, or from the same day: a limit
         }
         Verdict says = judgeStep.judge(run, copied.subject(), known, alone, copied.sentence()).orElse(null);
         if (says == null) {

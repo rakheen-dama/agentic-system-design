@@ -304,6 +304,8 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     belong to (a key with its house).
   - A seal by sentence number, carried into each row by `on update cascade` and compared in a check, holds against wrong dates and races.
   - The second question "which line is this about?" never says none (139 of 139 on the 4B): use it to choose, and let another step decide.
+  - Before crediting a wrong answer to a step, ask the same question before that step: the 4B said "Tuesdays" with both days in its notes, so
+    the tidy-up's harm is the lost line. Run each demo episode alone after a fresh start: the notes came out differently there.
   - Two blind AI judges agreed on 249 of 252 answers. Code grades only "not known" and unreadable replies; patterns gave wrong grades twice.
 - `problem-breakdowns/support-agent`: Larkfield Home's support chat, the first full assembly, through 14 components
   (identity + case access by JWT, a Temporal workflow per case with Update-with-start as the single writer, case event

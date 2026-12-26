@@ -58,6 +58,7 @@ class KeyFileTest {
         refused("name: Ines Corrie", "name: 7", "a customer's name: 7 is no text");
         refused("    messages:", "    letters:", "messages is missing");
         refused("My aunt tunes hers to 432, can you believe it?", "This is one of many. ".repeat(21), "more than 20");
+        refused("My aunt tunes hers to 432, can you believe it?", "[]", "Ines Corrie: a message has no sentence: []");
         refused("My aunt tunes hers to 432, can you believe it?", "The piano is at 7 Lantern Steps. The key hangs in the "
                 + "boathouse.", "Ines Corrie, messages: twice:");
         assertThatThrownBy(() -> KeyFile.read("customers: []")).hasMessageContaining("a list with something in it");

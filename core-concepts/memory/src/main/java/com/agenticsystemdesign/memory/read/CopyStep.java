@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
@@ -81,7 +83,8 @@ public class CopyStep {
                 .map(subject -> "- " + subject + ": " + subject.help()).collect(Collectors.joining("\n")));
         Schema schema = new Schema();
         Stream.of(Subject.values()).forEach(subject -> schema.field(subject.name(), "string"));
-        JsonNode copies = ask(run, ModelRequest.of("copy", SYSTEM, prompt, 260, schema), JsonNode.class);
+        JsonNode copies = ask(run, ModelRequest.of("copy", SYSTEM, prompt, 260, schema), JsonNode.class,
+                reply -> Stream.of(Subject.values()).allMatch(subject -> reply.path(subject.name()).isString()));
         return Stream.of(Subject.values()).flatMap(subject ->
                 nearest(message, copies.path(subject.name()).asString("")).stream()
                         .map(sentence -> new Copied(subject, sentence, false))).toList();
@@ -101,12 +104,14 @@ public class CopyStep {
                 .map(one -> "- %s: \"%s\"".formatted(one, file.known(one).orElseThrow().sentence().text()))
                 .collect(Collectors.joining("\n")), message.text(), sentence.text());
         Schema schema = new Schema().oneOf("subject", onFile);
-        return ask(run, ModelRequest.of("leftover", SYSTEM, prompt, 30, schema), About.class).subject();
+        return ask(run, ModelRequest.of("leftover", SYSTEM, prompt, 30, schema), About.class,
+                reply -> reply.subject() != null && onFile.contains(reply.subject())).subject();
     }
 
-    private <T> T ask(Run run, ModelRequest request, Class<T> type) {
-        return Schema.read(model.complete(run, request), type)
-                .or(() -> Schema.read(model.complete(run, request), type)).orElseThrow(Unreadable::new);
+    /** Asks twice at most. Half a reply is none: a field that is missing doesn't say "nothing told". */
+    private <T> T ask(Run run, ModelRequest request, Class<T> type, Predicate<T> isWhole) {
+        Supplier<Optional<T>> reply = () -> Schema.read(model.complete(run, request), type).filter(isWhole);
+        return reply.get().or(reply).orElseThrow(Unreadable::new);
     }
 
     /** The sentence of the message that has most of the copy's words, or none if it has too few of them. */

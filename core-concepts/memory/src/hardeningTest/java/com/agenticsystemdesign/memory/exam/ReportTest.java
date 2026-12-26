@@ -56,6 +56,16 @@ class ReportTest {
         assertThat(written).startsWith("# What the tuner was told.").contains("\"answer\": \"Use 5150.\"",
                 "\"verdict\": \"OPEN\"").matches(text -> text.lines().noneMatch(ReportTest::namesAVersion));
 
+        // A second name for the file as it is: had it been written over in place, a crash could have cost the verdicts.
+        Path before = Files.createLink(folder.resolve("before.yaml"), file);
+        Verdicts more = new Verdicts(file);
+        Question first = set.customers().getFirst().questions().getFirst();
+        more.ask(List.of(Entry.open(results.answers(Version.PLAIN_NOTES).getFirst(),
+                new Question("Another?", first.kind(), first.key()))), set.today());
+        assertThat(Files.readString(before)).isEqualTo(written);
+        assertThat(Files.readString(file)).contains("Another?");
+        assertThat(folder.resolve("verdicts.yaml.new")).doesNotExist();
+
         Files.writeString(file, written.replaceFirst("OPEN\"", "MAYBE\""));
         assertThatThrownBy(() -> new Verdicts(file)).hasMessageContaining("needs one of [NO_ANSWER, OPEN, RIGHT, WRONG]");
         Files.writeString(file, written.replace("isn't 5150", "is 5150"));

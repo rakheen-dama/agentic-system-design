@@ -53,11 +53,23 @@ class TidyUpTest extends WithDatabase {
 
     @Test
     void oneReplyThatCannotBeReadDoesNotEndThePass() {
-        model.reset();
-        model.enqueueReply("?").enqueueReply("?");
-        assertThat(looked(new ReadingModel().changes(PITCH, "It was once at 435").changes(PITCH, "her grand at 442")))
-                .isEmpty();
-        assertThat(looked(new ReadingModel().changes(PITCH, "her grand at 442"))).hasSize(1);
+        tell(rosa, "2026-10-01", "The choir sings at 443.", new ReadingModel());
+        ReadingModel finds = new ReadingModel().changes(PITCH, "sings at 443").changes(PITCH, "her grand at 442");
+        model.enqueueReply("?").enqueueReply("?"); // the newest comes first
+        assertThat(looked(finds)).singleElement().satisfies(copied ->
+                assertThat(copied.sentence().text()).contains("442"));
+        assertThat(looked(finds)).as("it stays loose for the next pass").singleElement().satisfies(copied ->
+                assertThat(copied.sentence().text()).contains("443"));
+    }
+
+    /** A remark on the first subject would hide the sentence from every later pass, and the second with it. */
+    @Test
+    void aPassThatStopsBetweenTwoSubjectsOfASentenceLeavesItToTheNext() {
+        ReadingModel both = new ReadingModel().changes(CONTACT, "her grand at 442").changes(PITCH, "her grand at 442");
+        model.respondWith(both);
+        assertThat(tidyUp.run(new Run("short", 1.00, 2), files.today(rosa))).as("one copy and one verdict")
+                .isEqualTo(new TidyUp.Report(0, List.of()));
+        assertThat(looked(both)).extracting(Copied::subject).containsExactly(CONTACT, PITCH);
     }
 
     @Test
