@@ -14,6 +14,7 @@ import com.agenticsystemdesign.memory.exam.Exam.Version;
 import com.agenticsystemdesign.memory.exam.ExamSet.Key;
 import com.agenticsystemdesign.memory.exam.Grader.Grade;
 import com.agenticsystemdesign.memory.file.CustomerFile;
+import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelRequest;
 import com.agenticsystemdesign.memory.gateway.ModelResponse;
@@ -150,6 +151,23 @@ class ExamTest extends WithDatabase {
         new PeopleAtTheDesk(desk, files, superuser()).careless(ines, () ->
                 assertThat(now(ines, ACCESS, "2026-12-01")).contains("5150"));
         assertThat(files.today(ines)).isEqualTo(before);
+    }
+
+    /** "The piano is at 7 Lantern Steps", not settled, and no other address on file: it's where the key opens. */
+    @Test
+    void aFirstAddressIsSettledForTheHouseThatWeKnow() throws Exception {
+        String ines = customer("Ines Corrie");
+        tell(ines, "2026-02-03", "The key hangs in the boathouse. The piano is at 7 Lantern Steps.", new ReadingModel()
+                .changes(ACCESS, "hangs in the boathouse").says(ADDRESS, "7 Lantern Steps", "OTHER", "NOW_ON", "DIFFERENT"));
+        superuser().sql("""
+                insert into remark (customer_id, subject, forgotten_through, sentence_id) values (?, 'ADDRESS', 0, ?)""")
+                .params(ines, sentence(ines, "Lantern").id()).update();
+        Map<Subject, Key> now = Map.of(ACCESS, new Key(List.of("boathouse"), List.of()), ADDRESS,
+                new Key(List.of("lantern"), List.of()));
+        PeopleAtTheDesk people = new PeopleAtTheDesk(desk, files, superuser());
+        people.careless(ines, () -> assertThat(PeopleAtTheDesk.right(files.today(ines), now)).isEqualTo(2));
+        people.perfect(ines, now);
+        assertThat(PeopleAtTheDesk.right(files.today(ines), now)).isEqualTo(2);
     }
 
     @Test

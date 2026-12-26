@@ -28,11 +28,14 @@ final class PeopleAtTheDesk {
         this.superuser = superuser;
     }
 
-    /** Settles every remark as it was filed, at the present house. After the questions, all of it is taken back. */
+    /**
+     * Settles every remark as it was filed, at the present house; an address is a new house, unless none is on file.
+     * After the questions, all of it is taken back.
+     */
     void careless(String customer, Runnable questions) {
         List<Runnable> undo = new ArrayList<>();
         for (Remark remark : files.today(customer).remarks()) {
-            settle(customer, remark, remark.subject()).ifPresent(fact -> undo.add(() -> takeBack(fact, remark)));
+            settle(customer, remark, remark.subject(), usualPlace(customer, remark.subject())).ifPresent(fact -> undo.add(() -> takeBack(fact, remark)));
         }
         questions.run();
         undo.reversed().forEach(Runnable::run);
@@ -53,16 +56,17 @@ final class PeopleAtTheDesk {
         }
         for (Remark remark : files.today(customer).remarks()) {
             boolean better = Stream.concat(Stream.of(remark.subject()), Stream.of(Subject.values())).distinct()
-                    .anyMatch(subject -> isBetter(customer, remark, subject, now));
+                    .anyMatch(subject -> isBetter(customer, remark, subject, usualPlace(customer, subject), now)
+                            || subject == Subject.ADDRESS && isBetter(customer, remark, subject, presentPlace(customer), now));
             if (!better) {
                 desk.dismiss(remark.id());
             }
         }
     }
 
-    private boolean isBetter(String customer, Remark remark, Subject subject, Map<Subject, Key> now) {
+    private boolean isBetter(String customer, Remark remark, Subject subject, String place, Map<Subject, Key> now) {
         int before = right(files.today(customer), now);
-        Optional<Long> fact = settle(customer, remark, subject);
+        Optional<Long> fact = settle(customer, remark, subject, place);
         if (fact.isPresent() && right(files.today(customer), now) <= before) {
             takeBack(fact.get(), remark);
             return false;
@@ -70,9 +74,17 @@ final class PeopleAtTheDesk {
         return fact.isPresent();
     }
 
-    private Optional<Long> settle(String customer, Remark remark, Subject subject) {
+    private String usualPlace(String customer, Subject subject) {
+        boolean another = subject == Subject.ADDRESS && files.today(customer).now(subject).isPresent();
+        return !subject.hasPlace() ? null : another ? "NEW" : presentPlace(customer);
+    }
+
+    private String presentPlace(String customer) {
+        return String.valueOf(files.today(customer).place());
+    }
+
+    private Optional<Long> settle(String customer, Remark remark, Subject subject, String place) {
         CustomerFile file = files.today(customer);
-        String place = subject == Subject.ADDRESS ? "NEW" : subject.hasPlace() ? String.valueOf(file.place()) : null;
         try {
             return Optional.of(desk.settle(remark.id(), file.known(subject).map(Fact::id).orElse(null), subject, null,
                     place));

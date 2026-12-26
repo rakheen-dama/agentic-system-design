@@ -41,5 +41,5 @@ core-concepts/memory/demo.sh down                                 # stops the ap
 AGENT_MODEL_PROVIDER=ollama ./gradlew :core-concepts:memory:liveTest --tests '*sample*' -i | grep LIVE   # needs Ollama
 ```
 
-`liveTest` prints the exam's tables. Its cases are read from `src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the
+`liveTest` prints the exam's tables, and fails if the model is away. Its cases are read from `src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the
 format with one customer.
