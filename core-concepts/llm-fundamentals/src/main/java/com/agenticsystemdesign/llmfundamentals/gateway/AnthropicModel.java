@@ -66,9 +66,14 @@ public class AnthropicModel implements ModelAdapter {
 
     /** Reads ANTHROPIC_API_KEY (or other SDK credentials) from the environment. */
     public static AnthropicModel fromEnv(String model, int contextWindow, Duration timeout, JsonMapper json) {
-        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
-                .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
-        return new AnthropicModel(client, json, model, contextWindow);
+        try {
+            AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
+                    .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
+            return new AnthropicModel(client, json, model, contextWindow);
+        } catch (RuntimeException e) { // its text can quote what it couldn't read in the credential's settings
+            throw new ModelException(-1, false, null, "the Claude client can't be made (" + e.getClass().getSimpleName()
+                    + "): check the ANTHROPIC_ settings and the credential profile", null);
+        }
     }
 
     @Override
@@ -112,7 +117,7 @@ public class AnthropicModel implements ModelAdapter {
             }
         }
 
-        var message = accumulator.message();
+        var message = whole(accumulator);
         var u = message.usage();
         int cacheRead = u.cacheReadInputTokens().map(Long::intValue).orElse(0);
         int cacheWrite = u.cacheCreationInputTokens().map(Long::intValue).orElse(0);
@@ -170,6 +175,15 @@ public class AnthropicModel implements ModelAdapter {
                     .model(model).addUserMessage(text).build()).inputTokens();
         } catch (AnthropicException | IllegalArgumentException e) {
             throw failure(e);
+        }
+    }
+
+    /** A stream without {@code message_stop} is no answer, though its status was 200. */
+    private static com.anthropic.models.messages.Message whole(MessageAccumulator accumulator) {
+        try {
+            return accumulator.message();
+        } catch (IllegalStateException e) {
+            throw ModelException.network("no answer from Anthropic: its stream ended too early", null);
         }
     }
 

@@ -63,9 +63,14 @@ public class AnthropicModel implements ModelAdapter {
     }
 
     public static AnthropicModel fromEnv(String model, int contextWindow, Duration timeout, JsonMapper json) {
-        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
-                .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
-        return new AnthropicModel(client, json, model, contextWindow);
+        try {
+            AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
+                    .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
+            return new AnthropicModel(client, json, model, contextWindow);
+        } catch (RuntimeException e) { // its text can quote what it couldn't read in the credential's settings
+            throw new ModelException(-1, false, null, "the Claude client can't be made (" + e.getClass().getSimpleName()
+                    + "): check the ANTHROPIC_ settings and the credential profile", null);
+        }
     }
 
     @Override

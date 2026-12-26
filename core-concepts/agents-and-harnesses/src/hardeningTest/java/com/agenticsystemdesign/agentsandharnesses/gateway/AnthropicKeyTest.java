@@ -19,6 +19,8 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -121,6 +124,22 @@ class AnthropicKeyTest {
         ModelCallException nobodyThere = failure(modelWith("anthropic.apiKey", KEY)); // on a new connection
         assertThat(nobodyThere.kind()).isEqualTo(Kind.UNREACHABLE);
         assertNoPieceOfTheKey(output.getAll());
+    }
+
+    /** The SDK can fail before there is a request: here a token stands where the name of its active profile belongs. */
+    @Test
+    void aClientThatCannotBeMadeDoesNotQuoteItsSettings(@TempDir Path home) throws IOException {
+        Path settings = Files.createDirectories(home.resolve(".config/anthropic"));
+        Files.writeString(settings.resolve("active_config"), KEY + "\0x"); // a path with a NUL is refused, and quoted
+        String before = System.setProperty("user.home", home.toString());
+        try {
+            Throwable failure = catchThrowable(
+                    () -> AnthropicModel.fromEnv("claude-haiku-5-5", 32768, Duration.ofSeconds(5)));
+            assertThat(failure).isInstanceOf(ModelCallException.class).hasMessageContaining("client can't be made");
+            assertNoPieceOfTheKey(printed(failure));
+        } finally {
+            System.setProperty("user.home", before);
+        }
     }
 
     private static AnthropicModel modelWith(String credential, String value) {

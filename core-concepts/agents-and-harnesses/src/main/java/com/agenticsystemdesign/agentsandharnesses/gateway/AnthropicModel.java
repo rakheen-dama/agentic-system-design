@@ -70,9 +70,14 @@ public class AnthropicModel implements ModelAdapter {
 
     /** Reads {@code ANTHROPIC_API_KEY} from the environment; never from config or a prompt. */
     public static AnthropicModel fromEnv(String model, int contextWindow, Duration timeout) {
-        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
-                .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
-        return new AnthropicModel(client, model, contextWindow);
+        try {
+            AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
+                    .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
+            return new AnthropicModel(client, model, contextWindow);
+        } catch (RuntimeException e) { // its text can quote what it couldn't read in the credential's settings
+            throw new ModelCallException(Kind.BAD_REQUEST, "the Claude client can't be made ("
+                    + e.getClass().getSimpleName() + "): check the ANTHROPIC_ settings and the credential profile");
+        }
     }
 
     @Override

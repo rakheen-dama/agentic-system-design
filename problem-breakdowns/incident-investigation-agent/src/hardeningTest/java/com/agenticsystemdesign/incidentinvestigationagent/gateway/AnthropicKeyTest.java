@@ -2,9 +2,13 @@ package com.agenticsystemdesign.incidentinvestigationagent.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.AdditionalMatchers.gt;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.agenticsystemdesign.incidentinvestigationagent.AgentProperties;
@@ -17,6 +21,8 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -26,6 +32,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -38,6 +45,27 @@ class AnthropicKeyTest {
 
     private static final String KEY = "FAKE-key-for-a-test";
     private static final ModelRequest REQUEST = ModelRequest.of("call-1", List.of(Message.user("hi")), List.of(), 100);
+
+    /** Claude's stream, cut off after some text. */
+    private static final String CUT_OFF = """
+            event: message_start
+            data: {"type": "message_start", "message": {"id": "m", "type": "message", "role": "assistant", \
+            "model": "claude-haiku-5-5", "content": [], "usage": {"input_tokens": 5, "output_tokens": 1}}}
+
+            event: content_block_start
+            data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}
+
+            event: content_block_delta
+            data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Hel"}}
+
+            """;
+
+    /** What it sends when it runs out of room in the middle of an answer. */
+    private static final String OVERLOADED = """
+            event: error
+            data: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}
+
+            """;
 
     private volatile int status;
     private volatile String answer;
@@ -73,14 +101,8 @@ class AnthropicKeyTest {
     @ValueSource(strings = {"anthropic.apiKey", "anthropic.authToken", "x-api-key"})
     void aKeyThatCannotBeAHeaderIsNeverPrintedAndNeverRetried(String credential, CapturedOutput output) {
         AnthropicModel model = modelWith(credential, KEY + "\r");
-        var claude = new AgentProperties.RoleModel("anthropic", "claude-haiku-5-5", false, null,
-                null, null, null, null);
-        var everyRole = Arrays.stream(Role.values()).collect(Collectors.toMap(Role::key, role -> claude));
         BudgetLedger budgets = mock(BudgetLedger.class);
-        var gateway = new ModelGateway(ModelRoutes.build("claude", Map.of("claude", everyRole), role -> model, true,
-                new AgentProperties.Context(8192, 6000, 4000, 500, 500)), budgets,
-                new PriceTable(Map.of("claude-haiku-5-5", new AgentProperties.Price(0.1, 0.5, 0.01, 0.125, ""))),
-                new AgentProperties.Retry(3, Duration.ZERO, Duration.ZERO), id -> "claude");
+        var gateway = gateway(model, budgets);
 
         Throwable failure = catchThrowable(() -> gateway.call(Role.LEAD, "r1", "test", REQUEST));
 
@@ -92,6 +114,20 @@ class AnthropicKeyTest {
         verify(budgets).reserve(any(), anyDouble()); // tried once
         assertNoPieceOfTheKey(output.getAll());
         assertThat(output.getAll()).as("the SDK's own log").doesNotContain("Unexpected char");
+    }
+
+    /** Tokens may have been billed for it, so each try costs its worst case. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "<html>busy</html>", CUT_OFF, CUT_OFF + OVERLOADED})
+    void aStreamThatEndsTooEarlyIsNoAnswer(String stream) {
+        status = 200;
+        answer = stream;
+        BudgetLedger budgets = mock(BudgetLedger.class);
+        var gateway = gateway(modelWith("anthropic.apiKey", KEY), budgets);
+
+        assertThat(catchThrowable(() -> gateway.call(Role.LEAD, "r1", "test", REQUEST)))
+                .isInstanceOf(ModelUnavailableException.class).hasMessageContaining("gave up after 3 attempt(s)");
+        verify(budgets, times(3)).settle(anyLong(), eq("FAILED"), any(), gt(0.0), anyLong());
     }
 
     /** A proxy can repeat the key it was sent, in an error or in a 200 that is no answer. */
@@ -128,6 +164,32 @@ class AnthropicKeyTest {
     @Test
     void settingsDoNotShowTheirSecret() {
         assertNoPieceOfTheKey(new AgentProperties.Intake(KEY, null).toString());
+    }
+
+    /** The SDK can fail before there is a request: here a token stands where the name of its active profile belongs. */
+    @Test
+    void aClientThatCannotBeMadeDoesNotQuoteItsSettings(@TempDir Path home) throws IOException {
+        Path settings = Files.createDirectories(home.resolve(".config/anthropic"));
+        Files.writeString(settings.resolve("active_config"), KEY + "\0x"); // a path with a NUL is refused, and quoted
+        String before = System.setProperty("user.home", home.toString());
+        try {
+            Throwable failure = catchThrowable(
+                    () -> AnthropicModel.fromEnv("claude-haiku-5-5", Duration.ofSeconds(5), JsonMapper.shared()));
+            assertThat(failure).isInstanceOf(ModelException.class).hasMessageContaining("client can't be made");
+            assertNoPieceOfTheKey(printed(failure));
+        } finally {
+            System.setProperty("user.home", before);
+        }
+    }
+
+    private static ModelGateway gateway(AnthropicModel model, BudgetLedger budgets) {
+        var claude = new AgentProperties.RoleModel("anthropic", "claude-haiku-5-5", false, null,
+                null, null, null, null);
+        var everyRole = Arrays.stream(Role.values()).collect(Collectors.toMap(Role::key, role -> claude));
+        return new ModelGateway(ModelRoutes.build("claude", Map.of("claude", everyRole), role -> model, true,
+                new AgentProperties.Context(8192, 6000, 4000, 500, 500)), budgets,
+                new PriceTable(Map.of("claude-haiku-5-5", new AgentProperties.Price(0.1, 0.5, 0.01, 0.125, ""))),
+                new AgentProperties.Retry(3, Duration.ZERO, Duration.ZERO), id -> "claude");
     }
 
     private static AnthropicModel modelWith(String credential, String value) {

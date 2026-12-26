@@ -65,9 +65,14 @@ public class AnthropicModel implements ModelAdapter {
 
     /** The SDK finds the credential (API key, auth token, profile); {@link ModelRoutes} checked one exists. */
     public static AnthropicModel fromEnv(String model, Duration timeout, JsonMapper json) {
-        AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
-                .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
-        return new AnthropicModel(client, json, model);
+        try {
+            AnthropicClient client = AnthropicOkHttpClient.builder().fromEnv().maxRetries(0).timeout(timeout)
+                    .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
+            return new AnthropicModel(client, json, model);
+        } catch (RuntimeException e) { // its text can quote what it couldn't read in the credential's settings
+            throw new ModelException(-1, false, null, "the Claude client can't be made (" + e.getClass().getSimpleName()
+                    + "): check the ANTHROPIC_ settings and the credential profile", null);
+        }
     }
 
     @Override
@@ -81,7 +86,7 @@ public class AnthropicModel implements ModelAdapter {
                 received[0] = true;
                 accumulator.accumulate(event);
             });
-            return parse(accumulator.message(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+            return parse(whole(accumulator), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
         } catch (AnthropicException | IllegalArgumentException e) { // the last: a key that can't be a header
             ModelException failure = failure(e);
             throw received[0] ? failure.possiblyBilled() : failure;
@@ -266,6 +271,15 @@ public class AnthropicModel implements ModelAdapter {
     @SuppressWarnings("unchecked")
     private Map<String, Object> map(JsonNode node) {
         return node == null ? new LinkedHashMap<>() : json.convertValue(node, Map.class);
+    }
+
+    /** A stream without {@code message_stop} is no answer, though its status was 200. */
+    private static BetaMessage whole(BetaMessageAccumulator accumulator) {
+        try {
+            return accumulator.message();
+        } catch (IllegalStateException e) {
+            throw ModelException.noAnswer("no answer from Anthropic: its stream ended too early", null);
+        }
     }
 
     /**
