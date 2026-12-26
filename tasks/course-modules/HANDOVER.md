@@ -158,6 +158,14 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
 screen. A plan is checked against it, and so is the viewer review, whose reviewer also reads the previous module's README. Said here
 before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), and 2,500 words for a pattern's README (module 1: 2,900).
 
+### Learned from module 3
+
+- **Look for a shared root, twice.** The attack on paper found nine breaks with one cause and the redesign four more with another. An
+  oracle for random histories says in plain words what "right" means; one that repeats the design's own rule can't see its mistake.
+- **A reply that can't be read is an outcome of its own.** Counted as "doesn't know", it scored on every question whose answer is "none".
+- **A grader decides only what is plain.** The rest goes to a reader who doesn't see which version wrote it, before the table is printed.
+- **Agents that run side by side** each get their own ports in the brief. "Other than the module's" sent one into another's database.
+
 ## 5. Working without the user
 
 - **Decide and write it down.** Take the plan's recommended answer to a question and record it in the plan. Wait for the user
