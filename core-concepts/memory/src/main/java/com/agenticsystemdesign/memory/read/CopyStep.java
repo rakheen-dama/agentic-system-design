@@ -82,7 +82,8 @@ public record CopyStep(ModelGateway model) {
     }
 
     /** The second question, for a sentence left over: it finds "I don't have that number any longer". */
-    private Subject about(Run run, Message message, Sentence sentence, CustomerFile file, List<Subject> onFile) {
+    private Subject about(Run run, Message message, Sentence sentence, CustomerFile file,
+                          List<Subject> onFile) {
         String prompt = """
                 The customer's file says:
                 %s

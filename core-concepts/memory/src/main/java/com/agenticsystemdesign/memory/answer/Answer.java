@@ -10,4 +10,5 @@ import java.util.List;
  * @param sentences what the answer rests on, from the database
  * @param notes     what waits at the desk, and what wasn't read. The model never sees these
  */
-public record Answer(boolean known, String text, List<Sentence> sentences, List<String> notes, String runId) { }
+public record Answer(boolean known, String text, List<Sentence> sentences, List<String> notes,
+                     String runId) { }

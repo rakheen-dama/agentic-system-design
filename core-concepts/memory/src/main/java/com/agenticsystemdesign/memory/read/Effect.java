@@ -15,8 +15,8 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 /**
- * What a sentence does to the file. The model has described it; these rules decide, and the first that fits counts.
- * In doubt the sentence stands beside the fact as a remark, and a person settles it.
+ * What a sentence does to the file. The model has described it; these rules decide, and the first that fits
+ * counts. In doubt the sentence stands beside the fact as a remark, and a person settles it.
  */
 public enum Effect {
 

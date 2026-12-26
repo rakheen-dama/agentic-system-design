@@ -20,22 +20,22 @@ public record WholeRecord(AnswerStep answers) {
 
     private static final String RULES = """
             How to read these lines:
-            - First decide which day the question is about: today, or an earlier time. Then use the line that \
-            held on that day.
-            - A later line ends an earlier one if it says for good that something is different for this customer. \
-            A line with a date ("from 1 October") counts from that date.
-            - A line that holds only for one visit, a week, a season or while something lasts ends nothing: when \
-            it is over, the earlier line holds again.
+            - First decide which day the question is about: today, or an earlier time. Then use the line \
+            that held on that day.
+            - A later line ends an earlier one if it says for good that something is different for this \
+            customer. A line with a date ("from 1 October") counts from that date.
+            - A line that holds only for one visit, a week, a season or while something lasts ends nothing: \
+            when it is over, the earlier line holds again.
             - A line about somebody else (a relative, a neighbour, a school), a memory of how it once was, a \
             question, a wish or an idea without a decision ends nothing and tells nothing about this customer.
-            - When the piano moves to another address, the old way in (key, code, bell, who opens) and the old \
-            place for the van end on that day too. Only lines about the new address tell them.
+            - When the piano moves to another address, the old way in (key, code, bell, who opens) and the \
+            old place for the van end on that day too. Only lines about the new address tell them.
             - If no line that held on that day tells what was asked, it is not known.""";
     private static final String FIRST = """
-            First list the lines that tell the thing asked (at most 5), oldest first: the number, the date it \
-            holds from, and held: YES if it held on the day the question is about, ENDED if a later line or a \
-            move had ended it by then, SHORT if it holds for a short time only, OTHER if it is about somebody \
-            else, a memory or an idea. Then the numbers""";
+            First list the lines that tell the thing asked (at most 5), oldest first: the number, the date \
+            it holds from, and held: YES if it held on the day the question is about, ENDED if a later line \
+            or a move had ended it by then, SHORT if it holds for a short time only, OTHER if it is about \
+            somebody else, a memory or an idea. Then the numbers""";
 
     /** @param file only for the name and the day */
     public Answer answer(Run run, CustomerFile file, List<Message> messages, String question) {
@@ -44,9 +44,9 @@ public record WholeRecord(AnswerStep answers) {
                 .oneOf("held", List.of("YES", "ENDED", "SHORT", "OTHER"));
         Schema schema = new Schema().oneOf("day", List.of("TODAY", "EARLIER")).list("found", line, 5)
                 .list("lines", "integer", 4).field("known", "boolean").field("answer", "string");
-        ModelRequest request = ModelRequest.of("record", AnswerStep.SYSTEM, prompt(file, record, question), 350,
-                schema);
-        return answers.ask(run, request, record, List.of());
+        String prompt = prompt(file, record, question);
+        return answers.ask(run, ModelRequest.of("record", AnswerStep.SYSTEM, prompt, 350, schema), record,
+                List.of());
     }
 
     static String prompt(CustomerFile file, List<Sentence> record, String question) {

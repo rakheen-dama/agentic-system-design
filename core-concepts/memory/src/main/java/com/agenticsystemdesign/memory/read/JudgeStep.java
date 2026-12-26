@@ -21,8 +21,8 @@ import org.springframework.stereotype.Component;
 public record JudgeStep(ModelGateway model) {
 
     static final String SYSTEM = "You keep the customer file of a piano tuning workshop. A customer has "
-            + "written. You compare one line of the message with what the file says, and say what the line does "
-            + "to the file.";
+            + "written. You compare one line of the message with what the file says, and say what the line "
+            + "does to the file.";
 
     /**
      * @param known what the file says about the subject, or null

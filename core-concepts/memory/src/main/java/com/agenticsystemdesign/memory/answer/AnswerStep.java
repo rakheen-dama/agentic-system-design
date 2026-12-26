@@ -17,16 +17,16 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /**
- * Has the model answer, and shows the answer only with a sentence that was in its prompt. That the answer follows
- * from the sentence is not guaranteed: that is why the sentence and its date stand under it.
+ * Has the model answer, and shows the answer only with a sentence that was in its prompt. That the answer
+ * follows from the sentence is not guaranteed: that is why the sentence and its date stand under it.
  */
 @Component
 public class AnswerStep {
 
     public static final String SYSTEM = """
-            You help a piano tuner who is about to visit a customer. Answer the question only from the notes you \
-            are given. Things change: what holds today may differ from what was said earlier. If the notes don't \
-            tell, say that you don't know; don't guess.""";
+            You help a piano tuner who is about to visit a customer. Answer the question only from the notes \
+            you are given. Things change: what holds today may differ from what was said earlier. If the \
+            notes don't tell, say that you don't know; don't guess.""";
     private static final int QUESTION_BYTES = 200;
     private static final int REPLY_TOKENS = 120;
     /** Labels, dates and instructions of a file whose lines are all taken. A test measures it. */
@@ -68,7 +68,8 @@ public class AnswerStep {
                 The customer's file:
                 %s
 
-                Lines outside the file that match the question. They may be about somebody else, or no longer hold:
+                Lines outside the file that match the question. They may be about somebody else, or no \
+                longer hold:
                 %s""".formatted(file.print(false), matches.isEmpty() ? "(none)" : dated(matches));
         Schema schema = new Schema().list("lines", "integer", 4).field("known", "boolean")
                 .field("answer", "string");
@@ -107,8 +108,8 @@ public class AnswerStep {
     }
 
     /**
-     * @param inPrompt the sentences that the model has read: a number that isn't one of theirs is dropped, and an
-     *                 answer without any left isn't shown
+     * @param inPrompt the sentences that the model has read: a number that isn't one of theirs is dropped,
+     *                 and an answer without any left isn't shown
      * @throws ModelException if the reply can't be read: a failure, and never "the file doesn't say"
      */
     public Answer ask(Run run, ModelRequest request, List<Sentence> inPrompt, List<String> notes) {

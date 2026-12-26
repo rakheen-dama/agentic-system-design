@@ -23,8 +23,9 @@ public record LatestWins(CopyStep copyStep) {
         Map<Subject, Fact> current = new EnumMap<>(Subject.class);
         for (Message message : messages) {
             for (Copied copied : copyStep.copies(run, message)) {
-                Fact newest = new Fact(copied.sentence().id(), copied.subject(),
-                        copied.subject().hasPlace() ? 1 : null, copied.sentence(), message.on(), null, null, false);
+                Integer place = copied.subject().hasPlace() ? 1 : null;
+                Fact newest = new Fact(copied.sentence().id(), copied.subject(), place, copied.sentence(),
+                        message.on(), null, null, false);
                 Fact before = current.put(copied.subject(), newest);
                 if (before != null) {
                     ended.add(before.endedBy(newest));

@@ -16,14 +16,16 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * Finds dates such as "1 October". Code reads them: the day on which a fact begins is never the model's word. A number
- * counts only if nothing else may own it: "From 1 October 4417 opens the door" could mean a year, so it has no date.
+ * Finds dates such as "1 October". Code reads them: the day on which a fact begins is never the model's word.
+ * A number counts only if nothing else may own it. In "From 1 October 4417 opens the door", 4417 could be a
+ * year or a code, so there is no date in it.
  */
 public final class DatesInText {
 
-    /** The day stands alone, not as in "0555 01", "3-5" or "Flat 3". The last group: a longer number after the month. */
-    private static final Pattern DATE = Pattern.compile("(?<![\\p{L}\\p{Sc}\\d]|\\d[ .,/-]|\\b(?i:flat|number|no|no\\.) )"
-            + "(\\d{1,2})(?:st|nd|rd|th)? (?!may\\b|march\\b)((?i:"
+    /** The day stands alone, not as in "0555 01", "3-5" or "Flat 3". */
+    private static final String DAY = "(?<![\\p{L}\\p{Sc}\\d]|\\d[ .,/-]|\\b(?i:flat|number|no|no\\.) )(\\d{1,2})";
+    /** Last, a longer number after the month. "may" and "march" are other words. */
+    private static final Pattern DATE = Pattern.compile(DAY + "(?:st|nd|rd|th)? (?!may\\b|march\\b)((?i:"
             + Arrays.stream(Month.values()).map(Month::name).collect(Collectors.joining("|"))
             + "))\\b(?:,? (\\d{3}[\\d-]*))?");
 
@@ -35,10 +37,11 @@ public final class DatesInText {
     /**
      * Without a year, it is the one that puts the date nearest to the day on which it was written.
      *
-     * @return empty also if a number after a month can't be a year near that day: then nobody knows what it is
+     * @return empty also if a number after a month can't be a year near that day: who knows what it is?
      */
     public static List<Found> in(String text, LocalDate written) {
-        List<Integer> years = IntStream.rangeClosed(written.getYear() - 2, written.getYear() + 2).boxed().toList();
+        List<Integer> years = IntStream.rangeClosed(written.getYear() - 2, written.getYear() + 2).boxed()
+                .toList();
         List<Found> dates = new ArrayList<>();
         for (MatchResult match : DATE.matcher(text).results().toList()) {
             String number = match.group(3);

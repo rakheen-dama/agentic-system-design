@@ -15,18 +15,18 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * Without the fix: the model writes down what it finds worth remembering, and the notes go into the prompt. Nothing
- * says when a note began, whether it still holds, or which message it came from. In memory, for the demo only.
+ * Without the fix: the model writes down what it finds worth remembering, and the notes go into the prompt.
+ * Nothing says when a note began, whether it still holds, or which message it came from. In memory only.
  */
 @Component
 public class PlainNotes {
 
-    private static final String KEEP = "You keep the memory of a piano tuning business. Write down what is worth "
-            + "remembering about this customer from their message, as short notes.";
-    private static final String ANSWER = "You help a piano tuner before a visit. Answer the question in one short "
-            + "sentence, from what you remember about the customer.";
-    private static final String TIDY = "You tidy the memory of a piano tuning business. Merge duplicates, remove what "
-            + "is out of date, and keep every fact that still holds. Reply with the tidied notes.";
+    private static final String KEEP = "You keep the memory of a piano tuning business. Write down what is "
+            + "worth remembering about this customer from their message, as short notes.";
+    private static final String ANSWER = "You help a piano tuner before a visit. Answer the question in one "
+            + "short sentence, from what you remember about the customer.";
+    private static final String TIDY = "You tidy the memory of a piano tuning business. Merge duplicates, "
+            + "remove what is out of date, and keep every fact that still holds. Reply with the tidied notes.";
 
     private record Notes(List<String> notes) { }
 
@@ -83,7 +83,8 @@ public class PlainNotes {
     private Optional<List<String>> write(Run run, String purpose, String system, String prompt, int limit) {
         Schema schema = new Schema().list("notes", "string", null);
         ModelRequest request = ModelRequest.of(purpose, system, prompt, limit, schema);
-        Optional<List<String>> written = Schema.read(model.complete(run, request), Notes.class).map(Notes::notes);
+        Optional<List<String>> written = Schema.read(model.complete(run, request), Notes.class)
+                .map(Notes::notes);
         if (written.isEmpty()) {
             run.record("UNREADABLE", Map.of("purpose", purpose)); // nobody is told, but the trace has it
         }

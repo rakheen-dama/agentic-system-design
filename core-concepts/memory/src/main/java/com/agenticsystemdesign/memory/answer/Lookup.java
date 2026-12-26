@@ -9,8 +9,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Finds sentences with the question's words, for what has no place in the file. One whose facts have all ended
- * stays out: without its dates it would look as good as new.
+ * Finds sentences with the question's words, for what has no place in the file. One whose facts have all
+ * ended stays out: without its dates it would look as good as new.
  */
 @Component
 public record Lookup(JdbcClient assistant) {
