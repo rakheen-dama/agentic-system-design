@@ -89,9 +89,9 @@ public class Desk {
     }
 
     /**
-     * The rule: a click takes the place of what has begun on the subject at that house, and a new house that of
-     * every house before it. What is only announced there has to be struck first. So the new fact begins neither
-     * before its house nor before what it replaces. A forgotten date that is still to come counts for nothing.
+     * The rule: a click takes the place of what has begun on the subject at that house, and a new house
+     * that of every house before it. What is only announced there has to be struck first. So the new fact
+     * doesn't begin before what it replaces. A forgotten date that is still to come counts for nothing.
      */
     private static LocalDate startOf(CustomerFile file, Subject subject, Integer place, LocalDate saidOn) {
         List<Fact> replaced = file.replacedBy(subject, place);
@@ -100,8 +100,7 @@ public class Desk {
                     Sentence.day(fact.begins())));
         });
         Stream<LocalDate> begun = replaced.stream().map(Fact::begins).filter(day -> !day.isAfter(file.day()));
-        return Stream.concat(begun, Stream.concat(Stream.of(saidOn), file.houseBegins(place).stream()))
-                .max(Comparator.naturalOrder()).orElseThrow();
+        return Stream.concat(begun, Stream.of(saidOn)).max(Comparator.naturalOrder()).orElseThrow();
     }
 
     /** Only the person can say which house a key opens, so they have to. */
@@ -124,7 +123,7 @@ public class Desk {
         }
         int place = Integer.parseInt(named);
         // An address may be filed again for a house whose address was struck: its keys come back with it.
-        if (address ? place >= next : place > 1 && file.houseBegins(place).isEmpty()) {
+        if (address ? place >= next : place > 1 && !file.hasHouse(place)) {
             throw Refused.conflict("there is no place " + place);
         }
         return place;

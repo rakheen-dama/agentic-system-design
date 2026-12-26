@@ -5,6 +5,7 @@ import com.agenticsystemdesign.memory.log.Refused;
 import com.agenticsystemdesign.memory.log.Tx;
 import com.agenticsystemdesign.memory.read.Effect;
 import com.agenticsystemdesign.memory.read.Finding;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -80,7 +81,7 @@ public class FactWriter {
                 .param("customer", customer).query(Integer.class).single();
     }
 
-    /** The database refuses a sentence from before the subject's forget, another customer's, and the same click twice. */
+    /** The database refuses what was said before the forget, another customer's words, and a click twice. */
     public static long addFact(JdbcClient db, String customer, Subject subject, long sentence,
                                LocalDate begins, Integer place) {
         return db.sql("""
@@ -90,7 +91,20 @@ public class FactWriter {
                 on conflict do nothing returning fact_id""")
                 .param("sentence", sentence).param("begins", begins).param("place", place)
                 .param("customer", customer).param("subject", subject.name()).query(Long.class)
-                .optional().orElseThrow(() -> Refused.conflict("nothing has changed: that is on file already"));
+                .optional().orElseThrow(() -> onFile(db, subject, sentence, begins, place));
+    }
+
+    /** On file, and still not what the file says? Then something else has begun since, or on the same day. */
+    private static Refused onFile(JdbcClient db, Subject subject, long sentence, LocalDate begins, Integer place) {
+        return Refused.conflict("nothing has changed: that is on file already, as fact " + db.sql("""
+                select f.fact_id || coalesce('. Fact ' || n.fact_id
+                                             || ' has taken its place: strike that first, if it is wrong', '')
+                from fact f left join period p using (fact_id)
+                  left join fact n on n.fact_id = p.ended_by and n.sentence_id is not null
+                where f.sentence_id = :sentence and f.subject = :subject and f.starts_on = :begins
+                  and (f.subject = 'ADDRESS' or f.place is not distinct from :place) and f.struck_at is null""")
+                .param("sentence", sentence).param("subject", subject.name()).param("begins", begins)
+                .param("place", place, Types.INTEGER).query(String.class).single());
     }
 
     private static void addRemark(JdbcClient db, CustomerFile file, Finding found, boolean inFile) {

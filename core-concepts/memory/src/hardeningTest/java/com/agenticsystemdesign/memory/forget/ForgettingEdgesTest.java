@@ -112,6 +112,16 @@ class ForgettingEdgesTest extends WithDatabase {
         assertThat(log.all(hugh, LocalDate.parse("2026-12-31"))).isEmpty();
     }
 
+    @Test
+    void aRemarkThatAStrikeGaveBackIsNamedAgain() {
+        tell(hugh, "2026-05-02", "Could you make it, for the wedding only, 435?", reads);
+        desk.settle(remark(hugh, PITCH, "wedding"), fact(hugh, PITCH, "440"), null, null, null);
+        desk.strike(fact(hugh, PITCH, "wedding"));
+        assertThat(forgetting.preview(hugh, ACCESS).lines())
+                .filteredOn(line -> line.sentence().text().contains("wedding")).singleElement()
+                .satisfies(line -> assertThat(line.takesWithIt()).isEqualTo("an open remark on PITCH"));
+    }
+
     /** Her house is still the second one, though nobody knows its address any more. */
     @Test
     void aKeyToldAfterTheAddressWasForgottenIsForTheHouseSheLivesIn() {

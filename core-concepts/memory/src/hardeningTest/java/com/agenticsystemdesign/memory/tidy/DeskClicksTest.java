@@ -169,6 +169,25 @@ class DeskClicksTest extends WithDatabase {
         assertThat(files.today(vera)).isEqualTo(once);
     }
 
+    /** Mondays again: they are on file, and yet the file says Fridays. Whoever reads the refusal has to know why. */
+    @Test
+    void whatIsOnFileAlreadyNamesTheFactInItsWay() {
+        tell(vera, "2026-06-01", "Fridays would do as well.", new ReadingModel());
+        tell(vera, "2026-06-14", "Only Mondays from now on.", new ReadingModel().changes(TIMES, "Only Mondays"));
+        long mondays = fact(vera, TIMES, "Mondays");
+        Pointer again = new Pointer(TIMES, sentence(vera, "Mondays").id(), null, null);
+        assertThatThrownBy(() -> desk.point(vera, again)).isInstanceOf(Refused.class)
+                .hasMessage("nothing has changed: that is on file already, as fact " + mondays);
+
+        long fridays = desk.point(vera, new Pointer(TIMES, sentence(vera, "Fridays").id(), null, null));
+        assertThat(now(vera, TIMES, "2026-12-01")).contains("Fridays");
+        assertThatThrownBy(() -> desk.point(vera, again)).isInstanceOf(Refused.class).hasMessage("nothing has changed: "
+                + "that is on file already, as fact " + mondays + ". Fact " + fridays
+                + " has taken its place: strike that first, if it is wrong");
+        desk.strike(fridays);
+        assertThat(now(vera, TIMES, "2026-12-01")).contains("Mondays");
+    }
+
     @Test
     void aSentenceIsReadBeforeAnybodyPointsAtIt() {
         log.post(vera, log.time("2026-06-03"), "Ada has the key now.");
@@ -195,6 +214,21 @@ class DeskClicksTest extends WithDatabase {
                     desk.strike(key.fact());
                 }));
         assertThat(waiting()).as("one who isn't moving at all needs no key for it").isEmpty();
+    }
+
+    /** Filed for the wrong house, then for the right one. Struck off the first, it doesn't wait: it is the current key. */
+    @Test
+    void aKeyThatIsOnFileDoesNotWaitAtTheDeskAsWell() {
+        tell(vera, "2026-06-03", "By the way, the baker has a key too.", reads);
+        tell(vera, "2026-11-20", "From 10 January the piano is at 3 Tanyard Lane.", reads);
+        desk.settle(remark(vera, ACCESS, "baker"), fact(vera, ACCESS, "flowerpot"), null, null, "2");
+        desk.strike(fact(vera, ADDRESS, "Tanyard"));
+        long current = desk.point(vera, new Pointer(ACCESS, sentence(vera, "baker").id(), null, "1"));
+        desk.strike(waiting().orElseThrow().stranded().getFirst().fact());
+        assertThat(now(vera, ACCESS, "2026-12-01")).contains("baker");
+        assertThat(files.today(vera).remarks()).as("said, and not settled?").isEmpty();
+        desk.strike(current);
+        assertThat(files.today(vera).remarks()).as("now it is open again").hasSize(1);
     }
 
     private Optional<DeskList.Waiting> waiting() {

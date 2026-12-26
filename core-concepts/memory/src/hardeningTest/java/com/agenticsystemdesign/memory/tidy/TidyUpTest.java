@@ -89,6 +89,17 @@ class TidyUpTest extends WithDatabase {
         assertThat(files.today(rosa).remarks()).isEmpty();
     }
 
+    /** What its login may not do is in RightsTest. This is that the pass has no other: the writer's right is taken away. */
+    @Test
+    void thePassUsesItsOwnLogin() {
+        superuser().sql("revoke insert on remark from writer").update();
+        try {
+            assertThat(looked(new ReadingModel().changes(PITCH, "her grand at 442"))).hasSize(1);
+        } finally {
+            superuser().sql("grant insert on remark to writer").update();
+        }
+    }
+
     private List<Copied> looked(ReadingModel reads) {
         model.respondWith(reads);
         return tidyUp.run(runs.start(), files.today(rosa)).pointed();

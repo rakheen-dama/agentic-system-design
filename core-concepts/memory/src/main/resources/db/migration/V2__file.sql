@@ -55,9 +55,11 @@ create table remark (                                       -- said, and not set
   constraint remark_said_after_the_forget check (sentence_id > forgotten_through),
   unique (sentence_id, subject));
 
-create view open_remark as                                  -- a remark whose fact was struck is open again
+create view open_remark as                                  -- a remark whose fact was struck is open again,
 select r.* from remark r left join fact f on f.fact_id = r.settled_by
-where r.settled_at is null or f.struck_at is not null;
+where (r.settled_at is null or f.struck_at is not null)     -- unless the sentence is on file all the same
+  and not exists (select from fact n where n.sentence_id = r.sentence_id and n.subject = r.subject
+                                       and n.struck_at is null);
 
 create index on fact (customer_id, subject);
 create index on fact (sentence_id);

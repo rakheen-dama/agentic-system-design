@@ -191,7 +191,7 @@ class RandomHistoriesTest extends WithDatabase {
                 .filter(address -> address.subject == Subject.ADDRESS && address.place.equals(one.place))
                 .mapToInt(address -> address.start).min().orElse(-1);
         int begun = replaced.stream().mapToInt(Run::from).filter(day -> day <= today).max().orElse(0);
-        one.start = from != null ? from : Math.max(saidOn.get(one.sentence), Math.max(house, begun));
+        one.start = from != null ? from : Math.max(saidOn.get(one.sentence), begun);
         String no = null;
         if (house < 0 && one.subject != Subject.ADDRESS) {
             no = "there is no place";
