@@ -49,6 +49,12 @@ tasks.register<Test>("liveTest") {
     outputs.upToDateWhen { false }
 }
 
+// ANTHROPIC_LOG makes the Claude SDK print the text of a failed request, and that can hold the key. The tests ask for it,
+// and check that our adapters keep the SDK quiet all the same.
+tasks.withType<Test>().matching { it.name != "liveTest" }.configureEach {
+    environment("ANTHROPIC_LOG", "error")
+}
+
 tasks.withType<Test>().configureEach {
     testLogging {
         events("passed", "failed", "skipped")
