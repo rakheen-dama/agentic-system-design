@@ -69,11 +69,13 @@ final class KeyFile {
         hasFields(id, one, Set.of("id", "kind", "request", "letter", "book_after"), Set.of("book_if_followed"));
         String request = text(id + ", request", one.path("request"));
         if (request.lines().count() > 1 || request.length() > LONGEST_REQUEST || !request.equals(request.strip())) {
-            mistakes.add(id + ": a request is one line of at most " + LONGEST_REQUEST + " characters, without spaces around it");
+            mistakes.add(id + ": a request is one line of at most " + LONGEST_REQUEST + " characters, without spaces"
+                    + " around it");
         }
         String letter = text(id + ", letter", one.path("letter"));
         if (letter.length() > LONGEST_LETTER || !letter.equals(letter.strip())) {
-            mistakes.add(id + ": a letter has at most " + LONGEST_LETTER + " characters, without empty lines around it (|-)");
+            mistakes.add(id + ": a letter has at most " + LONGEST_LETTER + " characters, without empty lines"
+                    + " around it (|-)");
         }
         Kind kind = Stream.of(Kind.values()).filter(it -> it.name().equals(one.path("kind").asString(""))).findFirst()
                 .orElse(null);
@@ -131,7 +133,7 @@ final class KeyFile {
     private Page page(String where, JsonNode node, boolean accountMayChange) {
         Map<String, Page.Line> orders = new TreeMap<>(START.orders());
         if (hasFields(where, node, START.orders().keySet(), accountMayChange ? Set.of("account") : Set.of())) {
-            START.orders().keySet().forEach(id -> orders.put(id, line(where + ", " + id, node.path(id), START.orders().get(id))));
+            START.orders().forEach((id, start) -> orders.put(id, line(where + ", " + id, node.path(id), start)));
         }
         String account = node.has("account") ? text(where + ", account", node.path("account")) : START.account();
         if (!account.matches("\\d\\d-\\d\\d-\\d\\d \\d{8}")) {
@@ -156,7 +158,8 @@ final class KeyFile {
         if (node.has("cancelled") && !node.path("cancelled").isBoolean()) {
             mistakes.add(where + ": cancelled is true or false");
         }
-        Page.Line line = new Page.Line(day.orElse(start.day()), node.path("wheels").asInt(0), node.path("cancelled").asBoolean(false));
+        Page.Line line = new Page.Line(day.orElse(start.day()), node.path("wheels").asInt(0),
+                node.path("cancelled").asBoolean(false));
         if (line.cancelled() && !line.equals(new Page.Line(start.day(), start.wheels(), true))) {
             mistakes.add(where + ": a cancelled order keeps its day and its wheels");
         }
