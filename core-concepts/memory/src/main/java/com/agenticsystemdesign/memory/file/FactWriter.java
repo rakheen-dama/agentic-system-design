@@ -8,12 +8,13 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /** Files what a message tells. It only adds, a fact or a remark: what a fact ends is worked out by the view. */
 @Component
-public record FactWriter(Tx writer) {
+public record FactWriter(@Qualifier("writer") Tx writer) {
 
     /** What became of one finding. */
     public record Filed(Finding finding, Effect effect) { }

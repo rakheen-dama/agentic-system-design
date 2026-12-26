@@ -17,13 +17,14 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 /** H9: a click that can't be right says why, and changes nothing. */
 class DeskRefusalsTest extends WithDatabase {
 
     @Autowired private Desk desk;
     @Autowired private DeskList deskList;
-    @Autowired private Tx writer;
+    @Autowired @Qualifier("writer") private Tx writer;
 
     private final ReadingModel reads = new ReadingModel().changes(ADDRESS, "at 31 Quay Street").changes(ACCESS,
             "yard door")

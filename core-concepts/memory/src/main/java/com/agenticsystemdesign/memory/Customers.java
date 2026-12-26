@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -28,7 +29,7 @@ public class Customers implements InitializingBean {
     private final MessageLog log;
     private final Flyway owner;
 
-    Customers(Tx writer, JdbcClient assistant, MessageLog log, Flyway owner) {
+    Customers(@Qualifier("writer") Tx writer, JdbcClient assistant, MessageLog log, Flyway owner) {
         this.writer = writer;
         this.assistant = assistant;
         this.log = log;

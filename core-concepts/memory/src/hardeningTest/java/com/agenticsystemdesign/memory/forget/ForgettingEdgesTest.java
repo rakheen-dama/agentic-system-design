@@ -29,6 +29,7 @@ import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /** H2, H4 and H5: whatever happens between the look and the click, beside the click, or with a wrong clock. */
@@ -37,9 +38,9 @@ class ForgettingEdgesTest extends WithDatabase {
     @Autowired private Forgetting forgetting;
     @Autowired private Desk desk;
     @Autowired private TidyUp tidyUp;
-    @Autowired private Tx writer;
-    @Autowired private Tx tidyUpLogin;
-    @Autowired private Tx eraser;
+    @Autowired @Qualifier("writer") private Tx writer;
+    @Autowired @Qualifier("tidyUpLogin") private Tx tidyUpLogin;
+    @Autowired @Qualifier("eraser") private Tx eraser;
 
     private final ReadingModel reads = new ReadingModel().changes(ACCESS, "the gate code: 2290")
             .changes(ADDRESS, "at 40 Long Acre").changes(CONTACT, "0555 0142").says(PITCH, "for the wedding only, 435",

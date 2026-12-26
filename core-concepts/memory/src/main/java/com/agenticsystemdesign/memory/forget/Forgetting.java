@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Component;
  * on a sentence that was in the log at that moment, whichever code or model tries: {@code said_after_the_forget}.
  */
 @Component
-public record Forgetting(JdbcClient assistant, Tx eraser, Clock clock) {
+public record Forgetting(JdbcClient assistant, @Qualifier("eraser") Tx eraser, Clock clock) {
 
     /** Every sentence, with what points at it. A fact that was taken back counts for its own subject only. */
     private static final String PREVIEW = """

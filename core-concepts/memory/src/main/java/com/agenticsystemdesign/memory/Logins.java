@@ -15,7 +15,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Four ways into the database, one for each kind of work, and what each may do stands in {@code V3__logins.sql}. */
+/**
+ * Four ways into the database, one for each kind of work, and what each may do stands in {@code V3__logins.sql}. A class
+ * that writes has to name its login with {@code @Qualifier}: without one there is no candidate, and the app doesn't start.
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(Logins.Workshop.class)
 class Logins {
@@ -40,19 +43,19 @@ class Logins {
     }
 
     /** Stores messages, files facts and remarks, and marks what a person has seen, struck or settled. */
-    @Bean
+    @Bean(defaultCandidate = false)
     Tx writer(Workshop workshop) {
         return new Tx(login(workshop, "writer", workshop.passwords().writer()));
     }
 
     /** May only add remarks for the desk. */
-    @Bean
+    @Bean(defaultCandidate = false)
     Tx tidyUpLogin(Workshop workshop) {
         return new Tx(login(workshop, "tidy_up", workshop.passwords().tidyUp()));
     }
 
     /** Deletes sentences and seals subjects. */
-    @Bean
+    @Bean(defaultCandidate = false)
     Tx eraser(Workshop workshop) {
         return new Tx(login(workshop, "eraser", workshop.passwords().eraser()));
     }

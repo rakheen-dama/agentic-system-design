@@ -21,6 +21,7 @@ import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 /**
  * Any order of clicks and messages, also silly ones, against an oracle without periods and ends. Decided for each day
@@ -33,7 +34,7 @@ class RandomHistoriesTest extends WithDatabase {
     private static final List<Subject> SUBJECTS =
             List.of(Subject.ADDRESS, Subject.ACCESS, Subject.PARKING, Subject.TIMES);
 
-    @Autowired private Tx writer;
+    @Autowired @Qualifier("writer") private Tx writer;
     @Autowired private Desk desk;
     @Autowired private Forgetting forgetting;
 

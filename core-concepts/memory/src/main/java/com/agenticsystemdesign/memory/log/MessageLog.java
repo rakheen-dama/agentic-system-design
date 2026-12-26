@@ -9,12 +9,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /** Takes in what customers write, sentence by sentence. The only place with their words, and nobody edits them. */
 @Component
-public record MessageLog(JdbcClient assistant, Tx writer, Clock clock) {
+public record MessageLog(JdbcClient assistant, @Qualifier("writer") Tx writer, Clock clock) {
 
     /** One that is too long for a run to read would stay unread, and stop all that come after it. */
     static final int MOST_SENTENCES = 20;

@@ -17,6 +17,7 @@ import com.agenticsystemdesign.memory.run.Run;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +26,8 @@ import org.springframework.stereotype.Component;
  * the desk: its login can't write a fact, and the answer step never sees what it adds.
  */
 @Component
-public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeStep, Tx tidyUpLogin) {
+public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeStep,
+                     @Qualifier("tidyUpLogin") Tx tidyUpLogin) {
 
     private static final int MOST = 40;
 

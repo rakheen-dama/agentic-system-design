@@ -16,12 +16,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /** Where a person puts right what the model misread. A click changes the file, or says why it doesn't. */
 @Component
-public record Desk(Tx writer, JdbcClient assistant, Clock clock) {
+public record Desk(@Qualifier("writer") Tx writer, JdbcClient assistant, Clock clock) {
 
     /**
      * Points a subject at a sentence.

@@ -6,6 +6,7 @@ import com.agenticsystemdesign.memory.support.WithDatabase;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** H1: one attempt for each right that a login doesn't have. The statements would change nothing even if they ran. */
@@ -14,9 +15,9 @@ class RightsTest extends WithDatabase {
     private static final String REMARK = "insert into remark (customer_id, subject, forgotten_through, sentence_id";
 
     @Autowired private JdbcClient assistant;
-    @Autowired private Tx writer;
-    @Autowired private Tx tidyUpLogin;
-    @Autowired private Tx eraser;
+    @Autowired @Qualifier("writer") private Tx writer;
+    @Autowired @Qualifier("tidyUpLogin") private Tx tidyUpLogin;
+    @Autowired @Qualifier("eraser") private Tx eraser;
 
     @Test
     void whoAnswersCanOnlyRead() {
