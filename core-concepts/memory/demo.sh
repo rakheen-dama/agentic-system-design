@@ -5,16 +5,17 @@
 #   Episode 2 (latest, read mina, exception):      a summer's exception, taken for a correction
 #   Episode 3 (record, read rosa, ask rosa, sizes): the whole history in the prompt, and a cousin's pitch
 #   Episode 4 (self-tidy, read hugh, tidy, desk, settle): an agent that tidies its own memory
-#   Episode 5 (forget-note, forget, kept):         delete that, and see whether it stays deleted
+#   Episode 5 (read hugh, forget-note, forget, kept): delete that, and see whether it stays deleted
 #
 #   ollama serve                                    # native on macOS (CLAUDE.md); in another terminal:
 #   ollama pull qwen3.5:4b
 #   core-concepts/memory/demo.sh                    # every step, in order
 #   core-concepts/memory/demo.sh up plain read vera file ask    # or name the steps
-#   core-concepts/memory/demo.sh down               # stops the app and Postgres; never run by default
+#   core-concepts/memory/demo.sh down               # stops what this checkout's `up` started; never run by default
 #
 # `up` always builds this worktree's code, starts it from a copy of its jar, and begins with nothing read; the log is in
-# build/demo/app.log. A 4B model is not deterministic: each step prints what happened, and stops if it lacks what it needs.
+# build/demo/app.log. A 4B model is not deterministic: each step looks at what came back before it says something about it,
+# says so if it came out differently, and stops if it lacks what it needs.
 set -euo pipefail
 export LC_ALL=C.UTF-8
 
@@ -26,6 +27,7 @@ BASE=http://127.0.0.1:8122
 OLLAMA=${OLLAMA_BASE_URL:-http://localhost:11434}
 MODEL=${OLLAMA_MODEL:-qwen3.5:4b}
 DEMO=$MODULE/build/demo
+PROJECT=$(sed -n 's/^name: *//p' "$MODULE/compose.yaml")
 ALL_STEPS="up plain read vera file vera ask vera latest read mina exception record read rosa ask rosa sizes
   self-tidy read hugh tidy desk settle forget-note forget kept"
 STEPS="up plain read file ask latest exception record sizes self-tidy tidy desk settle forget-note forget kept down"
@@ -53,6 +55,12 @@ ask() { # customer question version [day]: asks, and prints what the tuner sees
   jq -r '.text, (.sentences[] | "    [\(.id)] \(.on): \"\(.text)\""), (.notes[] | "    " + .)' "$file" | indent
 }
 
+says() { # file words: does the answer in the file have one of them?
+  jq -e --arg w "$2" '.text | test($w; "i")' "$1" >/dev/null
+}
+
+is_known() { jq -e .known "$1" >/dev/null; } # file
+
 subject() { # customer subject [day]: its lines in the file
   get "/customers/$1/file${3:+?on=$3}" | jq -r --arg s "$2" \
     '.text | split("\n") | (index(map(select(startswith($s + ",")))[0])) as $i | .[$i], (.[$i+1:] | .[:([.[] | startswith("  ")] | index(false)) // length] | .[])' | indent
@@ -61,6 +69,11 @@ subject() { # customer subject [day]: its lines in the file
 knows() { # customer subject: the number of its current fact, or "null"
   get "/customers/$1/file" | jq -r --arg s "$2" '(.file.day) as $d
     | [.file.facts[] | select(.subject == $s and .sentence != null and .begins <= $d and (.ends == null or .ends > $d))][0].id // null'
+}
+
+now_says() { # customer subject words: does its current fact have one of them?
+  get "/customers/$1/file" | jq -e --arg s "$2" --arg w "$3" '(.file.day) as $d | any(.file.facts[]; .subject == $s
+    and .sentence != null and .begins <= $d and (.ends == null or .ends > $d) and (.sentence.text | test($w; "i")))' >/dev/null
 }
 
 need_read() { # customer: the file has to be there
@@ -84,6 +97,8 @@ stop_app() { # the app an earlier `up` of this worktree started, and no other
   rm -f "$DEMO/app.pid"
 }
 
+postgres() { docker compose -f "$MODULE/compose.yaml" ps -aq postgres 2>/dev/null; } # whoever started it
+
 step_up() { # always builds and starts the code in this worktree: what an older jar shows would be wrong
   say "up: build and start the app, with six customers and nothing read"
   stop_app
@@ -95,10 +110,17 @@ step_up() { # always builds and starts the code in this worktree: what an older 
     note "Something else already answers on $BASE: stop it first."
     exit 1
   fi
+  docker version >/dev/null 2>&1 || { note "Docker doesn't answer. Start it first."; exit 1; }
+  local other; other=$(docker ps -q --no-trunc --filter label=com.docker.compose.project="$PROJECT")
+  if [[ -n $other && $other != "$(cat "$DEMO/postgres.id" 2>/dev/null)" ]]; then
+    note "A Postgres of $PROJECT runs already, and no \"up\" of this checkout started it: another checkout's, or bootRun's. Stop it there first."
+    exit 1
+  fi
   docker compose -f "$MODULE/compose.yaml" up -d --wait >"$DEMO/compose.log" 2>&1 \
     || { note "Postgres didn't start:"; tail -5 "$DEMO/compose.log" | indent; exit 1; }
+  postgres >"$DEMO/postgres.id" # for "down"
   (cd "$ROOT" && ./gradlew -q :core-concepts:memory:bootJar)
-  rm -f "$DEMO"/*.json
+  rm -f "$DEMO"/*.json "$DEMO"/*.txt # answers and choices of an earlier demo
   cp "$MODULE/build/libs/memory.jar" "$DEMO/app.jar" # a running jar must not be rewritten by a build
   local java; java=$(cd "$ROOT" && ./gradlew -q :core-concepts:memory:printJavaLauncher)
   (cd "$DEMO"
@@ -127,7 +149,14 @@ step_plain() {
   note "What it wrote down about getting in, from ten messages of a year:"
   jq -r '.notes[] | select(test("key|code|ada|flowerpot"; "i")) | "- " + .' "$DEMO/notes-vera.json" | indent
   ask vera "What do I need to get into the building?" PLAIN_NOTES
-  note "Ada lives in the street that Vera left on 1 October. The new street door has a code, 4417."
+  local answer=$DEMO/vera-PLAIN_NOTES.json
+  if says "$answer" "4417"; then
+    note "This time it has the code of the new street door, 4417: there is no failure to see."
+  elif says "$answer" "ada|number 9"; then
+    note "Ada lives in the street that Vera left on 1 October. The new street door has a code, 4417."
+  else
+    note "This time it doesn't name Ada. It doesn't give the code of the new street door either: that is 4417."
+  fi
 }
 
 step_read() { # customer
@@ -137,6 +166,12 @@ step_read() { # customer
     "$DEMO/reading-$1.json" | indent
   note "$(jq '.filed | length' "$DEMO/reading-$1.json") sentences looked at, $(get "/runs/$(jq -r .runId "$DEMO/reading-$1.json")" \
     | jq -r '"\(.totals.calls) model calls, $\(.totals.costUsd * 1000000 | round / 1000000) (a shadow price)"')"
+  local ended; ended=$(get /desk | jq --arg c "$1" '[.[] | select(.customer == $c) | .endings[]] | length')
+  if ((ended > 0)); then note "Facts that ended an older one: $ended. They stay on the desk's list (GET /desk) until a person has looked."; fi
+  if jq -e 'any(.filed[]; .effect == "NEW_FACT" and .finding.subject == "ADDRESS" and (.finding.sentence.text | contains("went to the school")))' \
+    "$DEMO/reading-$1.json" >/dev/null; then
+    note "One is misread: Mina's new piano is taken for a new address. One click on that list, \"strike\", takes it back, with all that it ended."
+  fi
 }
 
 step_file() { # customer
@@ -150,8 +185,15 @@ step_ask() { # customer
   say "ask $1: the same question to the file"
   need_read "$1"
   case $1 in
-    vera) ask vera "What do I need to get into the building?" FILE ;;
-    rosa) subject rosa PITCH; ask rosa "What pitch does Rosa want?" FILE ;;
+    vera)
+      ask vera "What do I need to get into the building?" FILE
+      if says "$DEMO/vera-FILE.json" "4417"; then note "That is the code of the house where the piano stands today."
+      else note "This time it isn't the code of the new street door, 4417. \"file vera\" shows what the model had to read."; fi ;;
+    rosa)
+      subject rosa PITCH
+      ask rosa "What pitch does Rosa want?" FILE
+      if is_known "$DEMO/rosa-FILE.json"; then note "This time that is wrong: Rosa has never said."
+      else note "Rosa has never said, and that is the answer."; fi ;;
     hugh) ask hugh "What is the gate code?" FILE ;;
     *)    ask "$1" "How do I get in?" FILE ;;
   esac
@@ -164,7 +206,13 @@ step_latest() {
   note "7 February: \"Evenings after six are best, I teach all day.\""
   note "3 July: \"I'm on leave until the end of August, so mornings are fine this summer.\""
   ask mina "What time of day suits her?" LATEST_WINS 2026-09-05
-  note "The summer is over. Nobody has corrected anything, and the evenings are gone."
+  if says "$DEMO/mina-LATEST_WINS.json" "evening"; then
+    note "This time the evenings are in the answer: there is no failure to see."
+  elif says "$DEMO/mina-LATEST_WINS.json" "morning"; then
+    note "The summer is over. Nobody has corrected anything, and the evenings are gone."
+  else
+    note "Right would be: evenings after six. The summer is over."
+  fi
 }
 
 step_exception() {
@@ -172,6 +220,11 @@ step_exception() {
   need_read mina
   subject mina TIMES 2026-09-05
   ask mina "What time of day suits her?" FILE 2026-09-05
+  if says "$DEMO/mina-FILE.json" "evening" && ! says "$DEMO/mina-FILE.json" "morning"; then
+    note "Evenings after six: the summer's exception has ended nothing."
+  else
+    note "This time that isn't right: it should be evenings after six, and no mornings."
+  fi
 }
 
 # ── Episode 3 ─────────────────────────────────────────────────────────
@@ -179,7 +232,13 @@ step_exception() {
 step_record() {
   say "record: no memory at all. Everything Rosa wrote goes into one careful prompt"
   ask rosa "What pitch does Rosa want?" WHOLE_RECORD
-  note "Rosa has never said. It is her cousin who plays at 442, and Rosa finds it too bright."
+  if ! is_known "$DEMO/rosa-WHOLE_RECORD.json"; then
+    note "Rosa has never said, and this time the prompt says so: there is no failure to see."
+  elif says "$DEMO/rosa-WHOLE_RECORD.json" "442"; then
+    note "Rosa has never said. It is her cousin who plays at 442, and Rosa finds it too bright."
+  else
+    note "Rosa has never said. This time it isn't her cousin's 442, but it isn't \"not known\" either."
+  fi
 }
 
 step_sizes() {
@@ -192,7 +251,7 @@ step_sizes() {
   done
   note "The record grows with every message; the file doesn't. Reading Rosa's messages into it took $(get \
     "/runs/$(jq -r .runId "$DEMO/reading-rosa.json")" | jq -r .totals.calls) calls, once."
-  note "On what holds today, the careful prompt did as well as the file in our tests."
+  note "This is what they cost. How often each of them is right is measured, in the README."
 }
 
 # ── Episode 4 ─────────────────────────────────────────────────────────
@@ -206,19 +265,39 @@ step_self-tidy() {
   post /plain-notes/hugh/tidying '{}' "$DEMO/tidied-hugh.json"
   note "And after:"
   jq -r '.notes[] | select(test("tuesday|saturday|job"; "i")) | "- " + .' "$DEMO/tidied-hugh.json" | indent
-  note "Since April it's Saturdays. The old notes are overwritten, and nobody was asked."
+  local days; days=$(jq -r '.notes[]' "$DEMO/tidied-hugh.json")
+  if ! grep -qi saturday <<<"$days"; then
+    note "Since April it's Saturdays, and they are gone."
+  elif grep -qi tuesday <<<"$days"; then
+    note "Since April it's Saturdays and nothing else. Tuesdays are still in the notes: read what they say about them."
+  else
+    note "Since April it's Saturdays. This time that is what the notes say: there is no failure to see."
+  fi
+  note "The old notes are overwritten either way, and nobody was asked."
 }
 
 step_tidy() {
   say "tidy: a pass over the file. It may point at a sentence, and can't write one"
   need_read hugh
   subject hugh TIMES
+  local before; before=$(get /customers/hugh/file | jq .text)
   post /customers/hugh/tidying '{}' "$DEMO/tidying.json"
   jq -r '"It read \(.report.looked) sentences that nothing in the file points at, and points at \(.report.pointed | length):",
     (.report.pointed[] | "  \(.subject): \"\(.sentence.text)\"")' "$DEMO/tidying.json" | indent
-  note "The file after it:"
+  if [[ $(get /customers/hugh/file | jq .text) != "$before" ]]; then
+    note "The file has changed. That must not happen."
+    exit 1
+  fi
+  note "The file is word for word as it was before:"
   subject hugh TIMES
   subject hugh ACCESS
+  if jq -e 'any(.report.pointed[]; .sentence.text | contains("6158"))' "$DEMO/tidying.json" >/dev/null; then
+    note "What it found waits at the desk. \"The gate is on 6158\" is there, for a person to file."
+  elif now_says hugh ACCESS 6158; then
+    note "This time 6158 isn't among them: the file has had it since the messages were read."
+  else
+    note "This time 6158, the gate's new code, isn't among what it found."
+  fi
 }
 
 step_desk() {
@@ -237,11 +316,16 @@ step_settle() {
   need_read hugh
   local remark; remark=$(get "/customers/hugh/file" \
     | jq -r '[.file.remarks[] | select(.sentence.text | contains("6158"))][0].id // empty')
-  [[ -n $remark ]] || { note "Nothing points at 6158 as a remark this time: there is nothing to settle."; exit 1; }
+  if [[ -z $remark ]]; then # the next episode doesn't need it
+    note "Nothing points at 6158 as a remark this time, so there is nothing to settle. The file as it is:"
+    subject hugh ACCESS
+    return
+  fi
   post "/remarks/$remark/settle" "$(json --argjson saw "$(knows hugh ACCESS)" '{saw: $saw, subject: "ACCESS", place: 1}')" \
     "$DEMO/settled.txt"
   subject hugh ACCESS
   ask hugh "What is the gate code?" FILE
+  if ! says "$DEMO/hugh-FILE.json" 6158; then note "This time the answer isn't 6158, though the file has it."; fi
 }
 
 # ── Episode 5 ─────────────────────────────────────────────────────────
@@ -259,6 +343,10 @@ step_forget-note() {
   post /plain-notes/hugh/reading '{}' "$DEMO/notes-hugh.json"
   jq -r '.notes[] | select(test("2290|6158")) | "- " + .' "$DEMO/notes-hugh.json" | indent
   ask hugh "What is the gate code?" PLAIN_NOTES
+  if says "$DEMO/hugh-PLAIN_NOTES.json" "2290|6158"; then note "It was deleted, and it is back."
+  elif jq -e 'any(.notes[]; test("2290|6158"))' "$DEMO/notes-hugh.json" >/dev/null; then
+    note "It was deleted, and it is back in the notes, though not in this answer."
+  else note "This time the new notes have no code either: there is no failure to see. The messages still have it."; fi
 }
 
 step_forget() {
@@ -273,39 +361,62 @@ step_forget() {
       | "[\(.sentence.id)] \"\(.sentence.text)\"\(if .takesWithIt == "" then "" else "  (" + .takesWithIt + ")" end)"' \
       "$DEMO/preview.json" | indent
   done
-  jq '[.lists[] | select(.sentence.text | contains("I still type 2290"))][0].sentence.id' "$DEMO/preview.json" >"$DEMO/kept.txt"
-  if [[ $(jq -r '[.lists[] | select(.sentence.text | contains("I still type 2290")) | .fate][0]' "$DEMO/preview.json") != GOES ]]; then
-    note "Somebody finds \"Funny, I still type 2290\" harmless, and lets it stay. The click:"
-  else
-    note "\"Funny, I still type 2290\" is on the first list this time, so it can't stay. The click:"
-    echo null >"$DEMO/kept.txt"
-  fi
-  post /customers/hugh/forgetting "$(jq --argjson kept "$(cat "$DEMO/kept.txt")" \
+  rm -f "$DEMO/kept.txt"
+  local line='[.lists[] | select(.sentence.text | contains("I still type 2290"))][0]' kept=null
+  case $(jq -r "$line.fate" "$DEMO/preview.json") in
+    null) note "\"Funny, I still type 2290\" is on none of the lists. The click:" ;;
+    GOES) note "\"Funny, I still type 2290\" is on the first list this time, so it can't stay. The click:" ;;
+    *)
+      kept=$(jq "$line.sentence.id" "$DEMO/preview.json")
+      note "Somebody finds \"Funny, I still type 2290\" harmless, and lets it stay. The click:" ;;
+  esac
+  post /customers/hugh/forgetting "$(jq --argjson kept "$kept" \
     '{subject: "ACCESS", shown, stays: (.proposed + (if $kept then [$kept] else [] end) | unique)}' "$DEMO/preview.json")" \
     "$DEMO/forgotten.json"
   note "$(jq -r '"\(.stayed | length) sentences stayed, all others are deleted."' "$DEMO/forgotten.json")"
+  if jq -e --argjson kept "$kept" 'any(.stayed[]; .id == $kept)' "$DEMO/forgotten.json" >/dev/null; then
+    echo "$kept" >"$DEMO/kept.txt"
+  fi
   subject hugh ACCESS
   ask hugh "What is the gate code?" FILE
+  if [[ $(knows hugh ACCESS) != null ]]; then note "The file still has a way in. That must not happen."; exit 1; fi
+  if is_known "$DEMO/hugh-FILE.json"; then
+    note "The file has no way in any more. This answer rests on a sentence that stayed: only a person can see that in the lists."
+  fi
 }
 
 step_kept() {
   say "kept: the sentence that was let stay has a code in it. Somebody files it as the way in"
-  local kept; kept=$(cat "$DEMO/kept.txt" 2>/dev/null || echo null)
-  [[ $kept != null ]] || { note "No such sentence was let stay: run \"demo.sh forget\" first, on a fresh \"up\"."; exit 1; }
+  [[ -f $DEMO/forgotten.json ]] || { note "Run \"demo.sh forget\" first."; exit 1; }
+  [[ -f $DEMO/kept.txt ]] || { note "This time \"I still type 2290\" didn't stay, so there is nothing to file."; return; }
+  local kept; kept=$(cat "$DEMO/kept.txt")
   note "POST /customers/hugh/facts: point ACCESS at sentence $kept"
   if curl -sS --fail-with-body -X POST "$BASE/customers/hugh/facts" -H 'content-type: application/json' \
     -d "$(json --argjson s "$kept" '{subject: "ACCESS", sentence: $s, place: 1}')" >"$DEMO/refused.json" 2>/dev/null; then
     note "It was filed. That must not happen."
     exit 1
   fi
-  jq -r '"\(.status): \(.detail)"' "$DEMO/refused.json" | indent
-  note "Whichever code or model tries: on this subject, nothing from before the click can speak again."
+  jq -r '"\(.status): \(.detail)"' "$DEMO/refused.json" 2>/dev/null | indent
+  if jq -e '.status == 409 and (.detail | endswith("said_after_the_forget"))' "$DEMO/refused.json" >/dev/null 2>&1; then
+    note "That is the seal, in the database: on this subject, no fact can rest on a sentence from before the click."
+  else
+    note "It was refused for another reason, so this shows nothing about the seal."
+    exit 1
+  fi
 }
 
 step_down() {
-  say "down: stop the app and its Postgres"
+  say "down: stop the app and the Postgres that this checkout's \"up\" started"
   stop_app
-  docker compose -f "$MODULE/compose.yaml" down >"$DEMO/compose.log" 2>&1
+  [[ -s $DEMO/postgres.id ]] || { note "No \"up\" of this checkout has started a Postgres: nothing else to stop."; return; }
+  docker version >/dev/null 2>&1 || { note "Docker doesn't answer, so its Postgres is left as it is."; exit 1; }
+  if [[ $(postgres) == "$(cat "$DEMO/postgres.id")" ]]; then
+    docker compose -f "$MODULE/compose.yaml" down >"$DEMO/compose.log" 2>&1 \
+      || { note "Postgres didn't stop:"; tail -5 "$DEMO/compose.log" | indent; exit 1; }
+  else
+    note "The Postgres that it started is gone already. One that somebody else started is left alone."
+  fi
+  rm -f "$DEMO/postgres.id"
 }
 
 is_in() { [[ " $2 " == *" $1 "* ]]; }
