@@ -23,6 +23,28 @@ class WordsAndDatesTest {
                 .containsExactly("2028-02-29");
     }
 
+    @Test
+    void aDateMayBeWrittenWithAnOrdinal() {
+        for (String text : List.of("From the 1st of October we're at 3 Tanyard Lane.", "From October 1st we're there.",
+                "From 1st October we're there.", "As of October 1st, 2026, it is Ada.", "It ends on October 1st.",
+                "The 1st of October 2026 is the day.")) {
+            assertThat(dates(text, "2026-08-30")).as(text).containsExactly("2026-10-01");
+        }
+        assertThat(DatesInText.in("From the 1st of October on.", LocalDate.parse("2026-08-30"))).singleElement()
+                .satisfies(found -> assertThat(found.words()).as("as they stand").isEqualTo("1st of October"));
+        assertThat(dates("The 2nd of May or May 22nd.", "2026-04-01")).containsExactly("2026-05-02", "2026-05-22");
+    }
+
+    @Test
+    void anOrdinalOfSomethingElseIsNoDate() {
+        for (String text : List.of("We're on the 1st floor.", "Ring the 2nd bell.", "In October the 1st floor is free.",
+                "The 1st floor, October to May.", "From October 2nd bell, please.", "She may 1st ring the bell.",
+                "On the 1st of the month.", "It was the 3rd of our pianos.", "From October 1st 4417 opens the door.",
+                "Away October 1st-3rd.", "On October 32nd.", "We might march 2nd.")) {
+            assertThat(dates(text, "2026-08-30")).as(text).isEmpty();
+        }
+    }
+
     /** A code, a phone number and a flat have digits too. In doubt there is no date: then the model isn't offered one. */
     @Test
     void aNumberThatBelongsToSomethingElseIsNoDate() {
