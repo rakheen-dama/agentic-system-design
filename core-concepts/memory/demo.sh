@@ -138,7 +138,9 @@ step_up() { # always builds and starts the code in this worktree: what an older 
     sleep 0.5
   done
   post /reset '{}' "$DEMO/reset.txt"
-  note "$BASE, with $MODEL on Ollama $version. Today is 1 December 2026."
+  # The app's own day: it starts on 1 December, and goes on from there if an earlier app ran past midnight (UTC).
+  note "$BASE, with $MODEL on Ollama $version. Today is $(get /customers/vera/file \
+    | jq -r '.file.day | strptime("%Y-%m-%d") | mktime | strftime("%d %B %Y") | ltrimstr("0")')."
 }
 
 # ── Episode 1 ─────────────────────────────────────────────────────────
@@ -150,7 +152,9 @@ step_plain() {
   jq -r '.notes[] | select(test("key|code|ada|flowerpot"; "i")) | "- " + .' "$DEMO/notes-vera.json" | indent
   ask vera "What do I need to get into the building?" PLAIN_NOTES
   local answer=$DEMO/vera-PLAIN_NOTES.json
-  if says "$answer" "4417"; then
+  if says "$answer" "4417" && says "$answer" "ada|number 9"; then
+    note "It has the code of the new street door, 4417, and Ada beside it. She lives in the street that Vera left on 1 October."
+  elif says "$answer" "4417"; then
     note "This time it has the code of the new street door, 4417: there is no failure to see."
   elif says "$answer" "ada|number 9"; then
     note "Ada lives in the street that Vera left on 1 October. The new street door has a code, 4417."
@@ -187,7 +191,9 @@ step_ask() { # customer
   case $1 in
     vera)
       ask vera "What do I need to get into the building?" FILE
-      if says "$DEMO/vera-FILE.json" "4417"; then note "That is the code of the house where the piano stands today."
+      if says "$DEMO/vera-FILE.json" "ada|number 9|flowerpot"; then
+        note "This time the answer names an old key. Right would be the code of the new street door alone, 4417."
+      elif says "$DEMO/vera-FILE.json" "4417"; then note "That is the code of the house where the piano stands today."
       else note "This time it isn't the code of the new street door, 4417. \"file vera\" shows what the model had to read."; fi ;;
     rosa)
       subject rosa PITCH
@@ -308,6 +314,7 @@ step_desk() {
         (.ended[] | "      it ended \(.subject): \"\(.sentence.text // "(forgotten)")\"")),
       (.remarks[] | "not settled: remark \(.remark.id), \(.remark.subject), \"\(.remark.sentence.text)\"",
         (.facts[] | "      beside: \"\(.sentence.text)\"")),
+      (.stranded[] | "opens nothing: fact \(.fact), \(.subject) at place \(.place), which no address tells: \"\(.sentence.text)\""),
       (.places[] | "place \(.number) since \(.startsOn): \"\(.address)\"\(if .struck then " (struck)" else "" end)")' | indent
 }
 
@@ -396,7 +403,7 @@ step_kept() {
     note "It was filed. That must not happen."
     exit 1
   fi
-  jq -r '"\(.status): \(.detail)"' "$DEMO/refused.json" 2>/dev/null | indent
+  { jq -r '"\(.status): \(.detail)"' "$DEMO/refused.json" 2>/dev/null || cat "$DEMO/refused.json"; } | indent
   if jq -e '.status == 409 and (.detail | endswith("said_after_the_forget"))' "$DEMO/refused.json" >/dev/null 2>&1; then
     note "That is the seal, in the database: on this subject, no fact can rest on a sentence from before the click."
   else
