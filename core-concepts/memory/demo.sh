@@ -257,7 +257,7 @@ step_sizes() {
   done
   note "The record grows with every message; the file has an upper limit. Reading Rosa's messages into it took $(get \
     "/runs/$(jq -r .runId "$DEMO/reading-rosa.json")" | jq -r .totals.calls) calls, once."
-  note "This is what they cost. How often each of them is right is measured, in the README."
+  note "Rosa is one question. On the 64 unseen ones in the README, the record did as well as the file with this model, and better with a stronger one."
 }
 
 # ── Episode 4 ─────────────────────────────────────────────────────────
