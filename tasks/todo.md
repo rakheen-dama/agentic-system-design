@@ -15,7 +15,7 @@ of $45 (at most $3 per module on average).
 | 2 | data-analyst-agent | x | x | x | x | x | #37 |
 | S | voice spike: [result](course-modules/voice-spike.md); whether to build a module is the user's decision | | x | | x | | no PR |
 | 3 | memory | x | x | x | x | x | ready, waits for CI and the merge |
-| 4 | quarantined-reader | x | x | x | | | |
+| 4 | quarantined-reader | x | x | x | x | | |
 | 5 | code-execution | | | | | | |
 | 6 | multi-agent-coordination | | | | | | |
 | 7 | deep-research-agent | | | | | | |
