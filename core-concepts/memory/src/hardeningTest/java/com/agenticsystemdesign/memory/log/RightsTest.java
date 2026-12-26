@@ -1,18 +1,36 @@
 package com.agenticsystemdesign.memory.log;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.memory.support.WithDatabase;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** H1: one attempt for each right that a login doesn't have. The statements would change nothing even if they ran. */
+/** H1: everything that the four logins may do beside reading, from the database's own books. Nothing else is there. */
 class RightsTest extends WithDatabase {
 
-    private static final String REMARK = "insert into remark (customer_id, subject, forgotten_through, sentence_id";
+    /** One line for each login, right and table; the columns if it isn't all of them. Counts what PUBLIC may, too. */
+    private static final String RIGHTS = """
+            with can as (
+              select login, privilege, c.relname, c.relnatts, a.attname
+              from unnest(array['assistant', 'writer', 'tidy_up', 'eraser']) login
+              cross join unnest(array['INSERT', 'UPDATE', 'REFERENCES']) privilege
+              cross join pg_class c join pg_attribute a on a.attrelid = c.oid and attnum > 0 and not attisdropped
+              where relnamespace = 'public'::regnamespace and relkind in ('r', 'v', 'm', 'p', 'f')
+                and has_column_privilege(login, c.oid, attnum, privilege)
+              union all
+              select login, privilege, c.relname, 1, 'all of it'
+              from unnest(array['assistant', 'writer', 'tidy_up', 'eraser']) login
+              cross join unnest(array['DELETE', 'TRUNCATE', 'TRIGGER', 'MAINTAIN']) privilege
+              cross join pg_class c
+              where relnamespace = 'public'::regnamespace and relkind in ('r', 'v', 'm', 'p', 'f')
+                and has_table_privilege(login, c.oid, privilege))
+            select login || ' ' || lower(privilege) || ' ' || relname
+                   || case when count(*) < relnatts then ' (' || string_agg(attname, ', ' order by attname) || ')'
+                           else '' end
+            from can group by login, privilege, relname, relnatts order by 1""";
 
     @Autowired private JdbcClient assistant;
     @Autowired @Qualifier("writer") private Tx writer;
@@ -20,57 +38,37 @@ class RightsTest extends WithDatabase {
     @Autowired @Qualifier("eraser") private Tx eraser;
 
     @Test
-    void whoAnswersCanOnlyRead() {
-        refuse(sql -> assistant.sql(sql).update(), "insert into message (customer_id, said_at) values ('x', now())",
-                "insert into sentence (message_id, customer_id, text) values (0, 'x', 'x')",
-                "insert into fact (customer_id, subject, forgotten_through, starts_on) values ('x', 'PITCH', 0, now())",
-                REMARK + ") values ('x', 'PITCH', 0, 0)", "update fact set struck_at = now() where false",
-                "update remark set settled_at = now() where false", "update message set state = 'READ' where false",
-                "update subject set forgotten_through = 1 where false", "delete from sentence where false");
+    void nobodyMayMoreThanTheirWorkNeeds() {
+        assertThat(superuser().sql(RIGHTS).query(String.class).list()).containsExactly(
+                "eraser delete sentence",
+                "eraser update subject (forgotten_at, forgotten_through)",
+                "tidy_up insert remark (customer_id, forgotten_through, sentence_id, subject)",
+                "writer insert customer",
+                "writer insert fact",
+                "writer insert message",
+                "writer insert remark",
+                "writer insert sentence",
+                "writer insert subject",
+                "writer update fact (place, seen_at, struck_at)",
+                "writer update message (state)",
+                "writer update remark (place, settled_at, settled_by)");
+        assertThat(superuser().sql("""
+                select rolname from pg_roles r where rolname in ('assistant', 'writer', 'tidy_up', 'eraser')
+                  and (rolsuper or rolcreaterole or rolcreatedb or rolbypassrls
+                       or exists (select from pg_auth_members where member = r.oid)
+                       or has_schema_privilege(rolname, 'public', 'CREATE'))""").query(String.class).list())
+                .as("nor a way to get more").isEmpty();
     }
 
     @Test
-    void whoWritesCannotEditDeleteOrMoveADate() {
-        refuse(as(writer), "update sentence set text = 'x' where false", "delete from sentence where false",
-                "delete from message where false", "update message set said_at = now() where false",
-                "delete from fact where false", "update fact set starts_on = now() where false",
-                "update fact set sentence_id = 0 where false", "update fact set subject = 'PITCH' where false",
-                "update remark set in_file = true where false", "delete from remark where false",
-                "update subject set forgotten_through = 0 where false", "delete from subject where false",
-                "truncate sentence cascade");
+    void eachPartOfTheAppHasTheLoginItIsNamedFor() {
+        assertThat(who(assistant)).isEqualTo("assistant");
+        assertThat(writer.inTransaction("x", RightsTest::who)).isEqualTo("writer");
+        assertThat(tidyUpLogin.inTransaction("x", RightsTest::who)).isEqualTo("tidy_up");
+        assertThat(eraser.inTransaction("x", RightsTest::who)).isEqualTo("eraser");
     }
 
-    @Test
-    void theTidyUpCanOnlyPointAndNotSayMore() {
-        refuse(as(tidyUpLogin), "insert into fact (customer_id, subject, forgotten_through, starts_on) "
-                        + "values ('x', 'PITCH', 0, now())",
-                REMARK + ", in_file) values ('x', 'PITCH', 0, 0, true)",
-                REMARK + ", place) values ('x', 'ACCESS', 0, 0, 1)",
-                REMARK + ", settled_at) values ('x', 'PITCH', 0, 0, now())",
-                "update remark set in_file = true where false", "update remark set settled_at = now() where false",
-                "update fact set struck_at = now() where false", "update message set state = 'READ' where false",
-                "insert into sentence (message_id, customer_id, text) values (0, 'x', 'x')",
-                "delete from sentence where false", "delete from remark where false",
-                "update subject set forgotten_through = 0 where false");
-    }
-
-    @Test
-    void whoForgetsCannotWriteAnythingNew() {
-        refuse(as(eraser), "insert into sentence (message_id, customer_id, text) values (0, 'x', 'x')",
-                "update sentence set text = 'x' where false",
-                "insert into fact (customer_id, subject, forgotten_through, starts_on) values ('x', 'PITCH', 0, now())",
-                REMARK + ") values ('x', 'PITCH', 0, 0)", "update fact set struck_at = null where false",
-                "delete from fact where false", "delete from remark where false", "delete from message where false",
-                "update subject set name = 'PITCH' where false", "delete from subject where false");
-    }
-
-    private static Consumer<String> as(Tx login) {
-        return sql -> login.of("x", db -> db.sql(sql).update());
-    }
-
-    private static void refuse(Consumer<String> login, String... statements) {
-        for (String sql : statements) {
-            assertThatThrownBy(() -> login.accept(sql)).as(sql).rootCause().hasMessageContaining("permission denied");
-        }
+    private static String who(JdbcClient login) {
+        return login.sql("select current_user").query(String.class).single();
     }
 }

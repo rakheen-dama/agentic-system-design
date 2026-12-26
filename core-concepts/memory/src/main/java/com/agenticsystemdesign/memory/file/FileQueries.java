@@ -9,10 +9,11 @@ import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Loads a customer's file. The view {@code period} has worked out the ends. */
 @Component
-public record FileQueries(JdbcClient assistant, Clock clock) {
+public record FileQueries(JdbcClient assistant, TransactionTemplate oneMoment, Clock clock) {
 
     private static final String FACTS = """
             select fact_id, subject, place, begins, ends, ended_by, seen_at is not null as seen,
@@ -21,8 +22,8 @@ public record FileQueries(JdbcClient assistant, Clock clock) {
             where p.customer_id = :customer order by fact_id""";
     private static final String REMARKS = """
             select remark_id, subject, place, in_file, sentence_id, said_on, text
-            from remark r join sentence s using (sentence_id, customer_id) join message m using (message_id)
-            where r.customer_id = :customer and settled_at is null order by said_at, remark_id""";
+            from open_remark r join sentence s using (sentence_id, customer_id) join message m using (message_id)
+            where r.customer_id = :customer order by said_at, remark_id""";
     private static final String CUSTOMER = """
             select name, count(*) filter (where state = 'UNREAD') as unread,
                    count(*) filter (where state = 'UNREADABLE') as unreadable
@@ -34,7 +35,7 @@ public record FileQueries(JdbcClient assistant, Clock clock) {
     }
 
     public CustomerFile file(String customer, LocalDate day) {
-        return file(assistant, customer, day);
+        return oneMoment.execute(status -> file(assistant, customer, day));
     }
 
     /** The same inside a transaction, which has the customer's lock: nobody changes it meanwhile. */

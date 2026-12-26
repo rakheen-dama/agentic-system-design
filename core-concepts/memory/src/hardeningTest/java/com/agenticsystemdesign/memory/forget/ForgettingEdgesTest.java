@@ -98,15 +98,30 @@ class ForgettingEdgesTest extends WithDatabase {
 
     @Test
     void whatWasTakenBackOrSettledStillGoes() {
+        tell(hugh, "2026-04-21", "There is a spare one in the shed.", new ReadingModel().says(ACCESS, "in the shed",
+                "THIS_CUSTOMER", "NOW_ON", "EXTRA"));
+        desk.dismiss(remark(hugh, ACCESS, "shed"));
         desk.strike(fact(hugh, ACCESS, "2290"));
         desk.point(hugh, new Pointer(ADDRESS, sentence(hugh, "6158").id(), null, "NEW"));
         desk.strike(fact(hugh, ADDRESS, "6158"));
         ForgetPreview seen = forgetting.preview(hugh, ACCESS);
-        assertThat(seen.ids(Fate.GOES)).containsExactly(sentence(hugh, "2290").id());
+        assertThat(seen.ids(Fate.GOES)).containsExactly(sentence(hugh, "2290").id(), sentence(hugh, "shed").id());
         assertThat(seen.ids(Fate.GOES_UNLESS_YOU_LET_IT_STAY)).as("a struck fact elsewhere protects nothing")
                 .containsExactly(sentence(hugh, "6158").id());
         forgetting.confirm(hugh, ACCESS, seen.hash(), List.of());
         assertThat(log.all(hugh, LocalDate.parse("2026-12-31"))).isEmpty();
+    }
+
+    /** Her house is still the second one, though nobody knows its address any more. */
+    @Test
+    void aKeyToldAfterTheAddressWasForgottenIsForTheHouseSheLivesIn() {
+        ReadingModel later = new ReadingModel().changes(ADDRESS, "moved to 2 Sluice Lane").changes(ACCESS, "yard door");
+        tell(hugh, "2026-05-01", "We have moved to 2 Sluice Lane.", later);
+        ForgetPreview seen = forgetting.preview(hugh, ADDRESS);
+        forgetting.confirm(hugh, ADDRESS, seen.hash(), seen.ids(Fate.STAYS_UNLESS_YOU_REMOVE_IT));
+        clock.set("2026-12-02T10:00:00Z");
+        tell(hugh, "2026-12-02T09:00:00Z", "Knock at the yard door.", later);
+        assertThat(now(hugh, ACCESS, "2026-12-02")).contains("yard door");
     }
 
     // ── H5: clocks ───────────────────────────────────────────────────
@@ -124,14 +139,14 @@ class ForgettingEdgesTest extends WithDatabase {
         assertThatThrownBy(() -> desk.point(hugh, new Pointer(ACCESS, ahead, null, "1"))).as("dated tomorrow")
                 .hasMessageContaining("said_after_the_forget");
 
-        assertThatThrownBy(() -> eraser.of(hugh, db -> db.sql("""
+        assertThatThrownBy(() -> eraser.inTransaction(hugh, db -> db.sql("""
                 update subject set forgotten_through = 0 where customer_id = ? and name = 'ACCESS'""").param(hugh).update()))
                 .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("the_seal_only_rises");
     }
 
     @Test
     void theSealCannotRiseOverASentenceThatStillSpeaks() {
-        assertThatThrownBy(() -> eraser.of(hugh, db -> db.sql("""
+        assertThatThrownBy(() -> eraser.inTransaction(hugh, db -> db.sql("""
                 update subject set forgotten_through = 999999999 where customer_id = ? and name = 'ACCESS'""").param(hugh)
                 .update())).isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("said_after_the_forget");
@@ -175,7 +190,7 @@ class ForgettingEdgesTest extends WithDatabase {
         List<CompletableFuture<?>> waiting = eachAtOnce(
                 () -> forgetting.confirm(hugh, ACCESS, seen.hash(), List.of()),
                 () -> log.post(hugh, at("2026-12-01T09:00:00Z"), "An old mail: the gate code is 2290."),
-                () -> tidyUpLogin.of(hugh, db -> 0));
+                () -> tidyUpLogin.inTransaction(hugh, db -> 0));
         assertThat(waiting.get(0)).isCompleted();
         assertThatThrownBy(() -> waiting.get(1).join()).isInstanceOf(CompletionException.class)
                 .hasMessageContaining("before a subject was forgotten");
@@ -231,7 +246,7 @@ class ForgettingEdgesTest extends WithDatabase {
         });
         assertThat(tidyUp.run(runs.start(), files.today(hugh)).pointed()).isEmpty();
         assertThat(files.today(hugh).remarks()).isEmpty();
-        assertThatThrownBy(() -> tidyUpLogin.of(hugh, db -> db.sql("""
+        assertThatThrownBy(() -> tidyUpLogin.inTransaction(hugh, db -> db.sql("""
                 insert into remark (customer_id, subject, forgotten_through, sentence_id)
                 select customer_id, 'ACCESS', forgotten_through, ? from subject
                 where customer_id = ? and name = 'ACCESS'""").params(kept, hugh).update()))
@@ -241,7 +256,7 @@ class ForgettingEdgesTest extends WithDatabase {
     /** Holds the customer's lock until everyone waits for it, in this order, and then lets go. */
     private List<CompletableFuture<?>> eachAtOnce(Callable<?>... work) {
         List<CompletableFuture<?>> all = new ArrayList<>();
-        writer.of(hugh, db -> {
+        writer.inTransaction(hugh, db -> {
             for (var one : work) {
                 all.add(CompletableFuture.supplyAsync(() -> {
                     try {

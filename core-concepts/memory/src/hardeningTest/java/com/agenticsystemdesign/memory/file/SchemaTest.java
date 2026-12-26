@@ -41,6 +41,20 @@ class SchemaTest extends WithDatabase {
                 .hasMessageContaining("sentence_message_id_customer_id_fkey");
     }
 
+    /** So that two clicks at once, or any other code, can't file a sentence twice. After a strike it may come back. */
+    @Test
+    void aSentenceIsOnFileOnceForEachSubjectHouseAndDay() {
+        String key = FACT + "('%s', 'ACCESS', 0, " + sentence + ", '2026-02-03', 1)";
+        superuser().sql(key.formatted(vera)).update();
+        refused(key, "already_on_file");
+        superuser().sql(key.formatted(vera).replace(", 1)", ", 2)")).update();
+        superuser().sql("update fact set struck_at = now() where sentence_id = ?").param(sentence).update();
+        superuser().sql(key.formatted(vera)).update();
+        String address = key.replace("ACCESS", "ADDRESS");
+        superuser().sql(address.formatted(vera)).update();
+        refused(address.replace(", 1)", ", 2)"), "already_on_file");
+    }
+
     @Test
     void aSentenceIsRemarkedOnceForEachSubject() {
         String sql = "insert into remark (customer_id, subject, forgotten_through, sentence_id) values ('%s', 'ACCESS', 0, "

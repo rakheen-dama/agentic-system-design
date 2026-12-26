@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.memory.file;
 
 import com.agenticsystemdesign.memory.log.Message;
+import com.agenticsystemdesign.memory.log.Refused;
 import com.agenticsystemdesign.memory.log.Tx;
 import com.agenticsystemdesign.memory.read.Effect;
 import com.agenticsystemdesign.memory.read.Finding;
@@ -12,7 +13,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Files what a message tells. It only adds, a fact or a remark: what a fact ends is worked out by the view. */
+/** Files what a message tells. It only adds, a fact or a remark: what a fact ends, the view works out. */
 @Component
 public record FactWriter(@Qualifier("writer") Tx writer) {
 
@@ -25,7 +26,7 @@ public record FactWriter(@Qualifier("writer") Tx writer) {
      * @return empty if somebody else has read it meanwhile
      */
     public List<Filed> write(Message message, List<Finding> findings) {
-        return writer.of(message.customerId(), db -> {
+        return writer.inTransaction(message.customerId(), db -> {
             List<Filed> filed = new ArrayList<>();
             if (!mark(db, message, "READ")) {
                 return filed;
@@ -51,7 +52,7 @@ public record FactWriter(@Qualifier("writer") Tx writer) {
 
     /** The copy step has failed twice. The file says so, and the next message gets its turn. */
     public void unreadable(Message message) {
-        writer.of(message.customerId(), db -> mark(db, message, "UNREADABLE"));
+        writer.inTransaction(message.customerId(), db -> mark(db, message, "UNREADABLE"));
     }
 
     private static boolean mark(JdbcClient db, Message message, String state) {
@@ -73,15 +74,17 @@ public record FactWriter(@Qualifier("writer") Tx writer) {
                 .param("customer", customer).query(Integer.class).single();
     }
 
-    /** The database refuses a sentence from before the subject's forget, and another customer's. */
-    public static long addFact(JdbcClient db, String customer, Subject subject, long sentence, LocalDate begins,
-                               Integer place) {
+    /** The database refuses a sentence from before the subject's forget, another customer's, and the same click twice. */
+    public static long addFact(JdbcClient db, String customer, Subject subject, long sentence,
+                               LocalDate begins, Integer place) {
         return db.sql("""
                 insert into fact (customer_id, subject, forgotten_through, sentence_id, starts_on, place)
                 select customer_id, name, forgotten_through, :sentence, :begins, :place
-                from subject where customer_id = :customer and name = :subject returning fact_id""")
+                from subject where customer_id = :customer and name = :subject
+                on conflict do nothing returning fact_id""")
                 .param("sentence", sentence).param("begins", begins).param("place", place)
-                .param("customer", customer).param("subject", subject.name()).query(Long.class).single();
+                .param("customer", customer).param("subject", subject.name()).query(Long.class)
+                .optional().orElseThrow(() -> Refused.conflict("nothing has changed: that is on file already"));
     }
 
     private static void addRemark(JdbcClient db, CustomerFile file, Finding found, boolean inFile) {

@@ -174,16 +174,16 @@ final class PeopleAtTheDesk {
         String facts = rows("fact", customer);
         String remarks = rows("remark", customer);
         return () -> {
+            superuser.sql("""
+                    update remark r set place = o.place, settled_at = o.settled_at, settled_by = o.settled_by
+                    from json_populate_recordset(null::remark, ?::json) o where o.remark_id = r.remark_id""")
+                    .param(remarks).update();
             superuser.sql("delete from fact where customer_id = ? and fact_id not in (select fact_id "
                     + "from json_populate_recordset(null::fact, ?::json))").params(customer, facts).update();
             superuser.sql("""
                     update fact f set place = o.place, seen_at = o.seen_at, struck_at = o.struck_at
                     from json_populate_recordset(null::fact, ?::json) o where o.fact_id = f.fact_id""").param(facts)
                     .update();
-            superuser.sql("""
-                    update remark r set place = o.place, settled_at = o.settled_at
-                    from json_populate_recordset(null::remark, ?::json) o where o.remark_id = r.remark_id""")
-                    .param(remarks).update();
         };
     }
 

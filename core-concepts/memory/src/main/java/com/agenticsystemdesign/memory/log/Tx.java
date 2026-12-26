@@ -20,7 +20,8 @@ public final class Tx {
         this.transactions = new TransactionTemplate(new JdbcTransactionManager(login));
     }
 
-    public <T> T of(String customer, Function<JdbcClient, T> work) {
+    /** Does the work in one transaction that has the customer's lock. Inside another one of this login it joins that. */
+    public <T> T inTransaction(String customer, Function<JdbcClient, T> work) {
         return transactions.execute(status -> {
             db.sql("select pg_advisory_xact_lock(hashtextextended(:customer, 0))").param("customer", customer)
                     .query().singleRow();

@@ -51,17 +51,23 @@ public class Customers implements InitializingBean {
         load();
     }
 
+    /** All of them or none, so that an app killed meanwhile finds an empty database: the calls join one transaction. */
     private void load() throws IOException {
         try (InputStream file = Customers.class.getResourceAsStream("/customers.yaml")) {
-            for (Customer customer : YAMLMapper.builder().build().readValue(file, Customer[].class)) {
-                add(customer.id(), customer.name());
-                customer.messages().forEach(letter -> log.post(customer.id(), log.time(letter.on()), letter.text()));
-            }
+            Customer[] all = YAMLMapper.builder().build().readValue(file, Customer[].class);
+            writer.inTransaction("everybody", db -> {
+                for (Customer customer : all) {
+                    add(customer.id(), customer.name());
+                    customer.messages().forEach(letter ->
+                            log.post(customer.id(), log.time(letter.on()), letter.text()));
+                }
+                return all.length;
+            });
         }
     }
 
     public void add(String id, String name) {
-        writer.of(id, db -> {
+        writer.inTransaction(id, db -> {
             db.sql("insert into customer values (:id, :name)").param("id", id).param("name", name).update();
             return Stream.of(Subject.values()).mapToInt(subject -> db.sql("insert into subject values (:id, :subject)")
                     .param("id", id).param("subject", subject.name()).update()).sum();

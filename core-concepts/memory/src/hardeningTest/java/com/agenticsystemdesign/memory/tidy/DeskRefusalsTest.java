@@ -113,7 +113,7 @@ class DeskRefusalsTest extends WithDatabase {
         String tom = customer("Tom Garrity");
         long theirs = sentence(edda, "Ada had").id();
         refuses(() -> desk.point(tom, new Pointer(PITCH, theirs, null, null)), "there is no sentence");
-        assertThatThrownBy(() -> writer.of(tom, db -> FactWriter.addFact(db, tom, PITCH, theirs,
+        assertThatThrownBy(() -> writer.inTransaction(tom, db -> FactWriter.addFact(db, tom, PITCH, theirs,
                 LocalDate.parse("2026-03-01"), null))).as("the database knows whose it is")
                 .hasMessageContaining("fact_sentence_id_customer_id_fkey");
     }

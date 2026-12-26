@@ -35,7 +35,7 @@ public record MessageLog(JdbcClient assistant, @Qualifier("writer") Tx writer, C
         if (sentences.isEmpty() || sentences.size() > MOST_SENTENCES) {
             throw Refused.badRequest("a message has 1 to %d sentences".formatted(MOST_SENTENCES));
         }
-        return writer.of(customer, db -> {
+        return writer.inTransaction(customer, db -> {
             if (at.isAfter(clock.instant())) {
                 throw Refused.badRequest("nobody can have written it yet: it is dated after now");
             }

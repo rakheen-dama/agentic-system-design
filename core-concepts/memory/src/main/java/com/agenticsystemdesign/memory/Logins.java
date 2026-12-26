@@ -3,17 +3,16 @@ package com.agenticsystemdesign.memory;
 import com.agenticsystemdesign.memory.log.Tx;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import java.time.Clock;
-import java.time.Duration;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import javax.sql.DataSource;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.JdbcTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Four ways into the database, one for each kind of work, and what each may do stands in {@code V3__logins.sql}. A class
@@ -38,8 +37,22 @@ class Logins {
 
     /** Reads everything, changes nothing. */
     @Bean
-    JdbcClient assistant(Workshop workshop) {
-        return JdbcClient.create(login(workshop, "assistant", workshop.passwords().assistant()));
+    JdbcClient assistant(JdbcTransactionManager assistantLogin) {
+        return JdbcClient.create(assistantLogin.getDataSource());
+    }
+
+    @Bean
+    JdbcTransactionManager assistantLogin(Workshop workshop) {
+        return new JdbcTransactionManager(login(workshop, "assistant", workshop.passwords().assistant()));
+    }
+
+    /** What the assistant reads in one of these is all of one moment. */
+    @Bean
+    TransactionTemplate oneMoment(JdbcTransactionManager assistantLogin) {
+        TransactionTemplate oneMoment = new TransactionTemplate(assistantLogin);
+        oneMoment.setReadOnly(true);
+        oneMoment.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        return oneMoment;
     }
 
     /** Stores messages, files facts and remarks, and marks what a person has seen, struck or settled. */
@@ -72,12 +85,5 @@ class Logins {
         pool.setInitializationFailTimeout(-1); // the logins are there once the migrations have run
         pool.addDataSourceProperty("logServerErrorDetail", "false"); // a refused row stays out of our exceptions
         return new HikariDataSource(pool);
-    }
-
-    /** The demo's day with the real time: a message written after a click is later than the click. */
-    @Bean
-    Clock clock(Workshop workshop) {
-        long days = ChronoUnit.DAYS.between(LocalDate.now(ZoneOffset.UTC), workshop.today());
-        return Clock.offset(Clock.systemUTC(), Duration.ofDays(days));
     }
 }

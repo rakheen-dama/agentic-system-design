@@ -59,11 +59,11 @@ class WebLayerTest extends WithDatabase {
         ok("/customers/" + hugh + "/messages", "{\"at\": \"2026-04-11\", \"text\": \"The house is 40 Long Acre. "
                 + "You'll need the gate code: 2290.\"}");
         ok("/customers/" + hugh + "/messages", "{\"at\": \"2026-07-16T09:30:00Z\", \"text\": "
-                + "\"There was a fuss, so the gate is on 6158 these days.\"}");
+                + "\"There was a fuss, so the gate is on 6158 these days. Thank you for the lovely work.\"}");
         JsonNode reading = ok("/customers/" + hugh + "/reading", "{}");
         assertThat(reading.at("/filed/1/effect").asString()).isEqualTo("NEW_FACT");
         assertThat(reading.at("/filed/2/finding/sentence/on").asString()).isEqualTo("2026-07-16");
-        assertThat(get("/runs/" + reading.path("runId").asString()).at("/totals/calls").asInt()).isEqualTo(5);
+        assertThat(get("/runs/" + reading.path("runId").asString()).at("/totals/calls").asInt()).isEqualTo(7);
 
         JsonNode view = get("/customers/" + hugh + "/file");
         assertThat(view.path("text").asString()).contains("now, since 11 April 2026, at place 1: ",
@@ -90,7 +90,8 @@ class WebLayerTest extends WithDatabase {
 
         JsonNode preview = ok("/customers/" + hugh + "/forgetting", "{\"subject\": \"ACCESS\"}");
         assertThat(preview.at("/lists/0/fate").asString()).isEqualTo("STAYS_UNLESS_YOU_REMOVE_IT");
-        assertThat(preview.path("proposed")).hasSize(1);
+        assertThat(preview.path("lists")).hasSize(4);
+        assertThat(preview.path("proposed")).as("the thanks go too, unless somebody lets them stay").hasSize(1);
         String click = "{\"subject\": \"ACCESS\", \"shown\": \"%s\", \"stays\": %s}";
         refused("/customers/" + hugh + "/forgetting", click.formatted("another", "[]"), HttpStatus.CONFLICT,
                 "the lists have changed since you looked");
@@ -102,6 +103,20 @@ class WebLayerTest extends WithDatabase {
                 + ", \"place\": 1}", HttpStatus.CONFLICT, "the database refuses it: said_after_the_forget");
         refused("/customers/" + hugh + "/messages", "{\"at\": \"2026-12-01\", \"text\": \"The gate code is 2290.\"}",
                 HttpStatus.CONFLICT, "written before a subject was forgotten");
+    }
+
+    @Test
+    void aClickSaysNoOrNamesTheDay() throws Exception {
+        String hugh = customer("Hugh Tasker");
+        tell(hugh, "2026-04-11", "You'll need the gate code: 2290.", reads);
+        tell(hugh, "2026-07-16", "There was a fuss, so the gate is on 6158 these days.", reads);
+        tell(hugh, "2026-07-20", "I hear the gate is on 6158 next door too.", reads);
+        ok("/remarks/" + remark(hugh, ACCESS, "next door") + "/settle", "{\"dismiss\": true}");
+        assertThat(files.today(hugh).remarks()).hasSize(1);
+        assertThat(now(hugh, ACCESS, "2026-12-01")).contains("2290");
+        ok("/remarks/" + remark(hugh, ACCESS, "a fuss") + "/settle", "{\"saw\": " + fact(hugh, ACCESS, "2290")
+                + ", \"from\": \"2026-07-10\", \"place\": 1}");
+        assertThat(now(hugh, ACCESS, "2026-07-10")).contains("6158");
     }
 
     @Test

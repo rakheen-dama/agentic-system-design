@@ -16,8 +16,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Forgets a subject: sentences are deleted, and the subject is sealed. After that no fact or remark on it can rest
- * on a sentence that was in the log at that moment, whichever code or model tries: {@code said_after_the_forget}.
+ * Forgets a subject: sentences are deleted, and the subject is sealed. After that no fact or remark on it can
+ * rest on a sentence that was in the log then, whichever code or model tries: {@code said_after_the_forget}.
  */
 @Component
 public record Forgetting(JdbcClient assistant, @Qualifier("eraser") Tx eraser, Clock clock) {
@@ -28,8 +28,9 @@ public record Forgetting(JdbcClient assistant, @Qualifier("eraser") Tx eraser, C
               select sentence_id, subject, true as is_fact from fact
               where customer_id = :customer and (struck_at is null or subject = :subject)
               union
-              select sentence_id, subject, false from remark
-              where customer_id = :customer and (settled_at is null or subject = :subject))
+              select sentence_id, subject, false from remark where customer_id = :customer and subject = :subject
+              union
+              select sentence_id, subject, false from open_remark where customer_id = :customer)
             select s.sentence_id, said_on, text,
                    case when bool_or(p.subject = :subject) then 'GOES'
                         when bool_or(p.is_fact) then 'STAYS_UNLESS_YOU_REMOVE_IT'
@@ -52,25 +53,25 @@ public record Forgetting(JdbcClient assistant, @Qualifier("eraser") Tx eraser, C
      * @return what stayed
      */
     public List<Sentence> confirm(String customer, Subject subject, String shown, List<Long> stays) {
-        return eraser.of(customer, db -> {
+        return eraser.inTransaction(customer, db -> {
             int unread = FileQueries.file(db, customer, LocalDate.now(clock)).unread();
             if (unread > 0) { // deleting it now would lose news that nobody has filed
                 throw Refused.conflict(unread + " not read yet: read the messages first");
             }
-            ForgetPreview now = preview(db, customer, subject);
-            if (!now.hash().equals(shown)) {
+            ForgetPreview current = preview(db, customer, subject);
+            if (!current.hash().equals(shown)) {
                 throw Refused.conflict("the lists have changed since you looked. Look again");
             }
-            if (now.ids(Fate.GOES).stream().anyMatch(stays::contains)) {
+            if (current.ids(Fate.GOES).stream().anyMatch(stays::contains)) {
                 throw Refused.badRequest("a sentence that the subject rests on can't stay");
             }
-            List<Sentence> stayed = now.lines().stream().map(Line::sentence)
+            List<Sentence> stayed = current.lines().stream().map(Line::sentence)
                     .filter(sentence -> stays.contains(sentence.id())).toList();
             if (stayed.size() != stays.stream().distinct().count()) {
                 throw Refused.badRequest("the lists don't have every sentence that should stay");
             }
-            long newest = now.lines().stream().mapToLong(line -> line.sentence().id()).max().orElse(0);
-            now.lines().stream().map(line -> line.sentence().id()).filter(id -> !stays.contains(id))
+            long newest = current.lines().stream().mapToLong(line -> line.sentence().id()).max().orElse(0);
+            current.lines().stream().map(line -> line.sentence().id()).filter(id -> !stays.contains(id))
                     .forEach(id -> db.sql("delete from sentence where sentence_id = ?").param(id).update());
             seal(db, customer, subject, newest);
             return stayed;

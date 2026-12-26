@@ -21,6 +21,10 @@ create table fact (
   constraint a_key_belongs_to_a_place
     check ((place is not null) = (subject in ('ADDRESS', 'ACCESS', 'PARKING'))));
 
+-- The same click twice is one fact. A sentence may tell the key of two houses, but one address for one day.
+create unique index already_on_file on fact (sentence_id, subject, starts_on,
+  (case when subject = 'ADDRESS' then 0 else coalesce(place, 0) end)) where struck_at is null;
+
 create view place as                                        -- a later place begins with its first address
 select customer_id, place, min(starts_on) as begins from fact
 where subject = 'ADDRESS' and place > 1 and struck_at is null group by customer_id, place;
@@ -31,9 +35,9 @@ select f.fact_id, f.customer_id, f.subject, f.sentence_id, f.place, f.seen_at,
 from fact f left join place p using (customer_id, place) left join lateral (
   select n.fact_id, n.starts_on from fact n
   where n.customer_id = f.customer_id and n.struck_at is null
-    and (n.subject = f.subject and n.place is not distinct from f.place         -- the next one, same place
-           and n.fact_id > f.fact_id
-      or n.subject = 'ADDRESS' and n.place > f.place)                           -- or the next place
+    and ((n.subject = f.subject and n.place is not distinct from f.place        -- the next one, same place
+            and n.fact_id > f.fact_id)
+      or (n.subject = 'ADDRESS' and n.place > f.place))                         -- or the next place
   order by n.starts_on, n.fact_id limit 1) e on true
 where f.struck_at is null and (p.begins is not null or coalesce(f.place, 1) = 1);
 
@@ -43,12 +47,17 @@ create table remark (                                       -- said, and not set
   sentence_id bigint not null,
   in_file boolean not null default false,                   -- may the answer step see it?
   place int check (place > 0),                              -- of a key or a parking space; empty: which one?
-  settled_at timestamptz,
+  settled_at timestamptz,                                   -- a person said no,
+  settled_by bigint references fact,                        -- or made this fact of it
   foreign key (customer_id, subject, forgotten_through)
     references subject (customer_id, name, forgotten_through) on update cascade,
   foreign key (sentence_id, customer_id) references sentence (sentence_id, customer_id) on delete cascade,
   constraint remark_said_after_the_forget check (sentence_id > forgotten_through),
   unique (sentence_id, subject));
+
+create view open_remark as                                  -- a remark whose fact was struck is open again
+select r.* from remark r left join fact f on f.fact_id = r.settled_by
+where r.settled_at is null or f.struck_at is not null;
 
 create index on fact (customer_id, subject);
 create index on fact (sentence_id);

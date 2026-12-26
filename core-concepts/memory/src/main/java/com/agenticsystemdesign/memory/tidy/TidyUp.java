@@ -22,8 +22,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads once more what nothing in the file points at, each sentence by itself. It can only point, for a person at
- * the desk: its login can't write a fact, and the answer step never sees what it adds.
+ * Reads once more what nothing in the file points at, each sentence by itself. It can only point, for a
+ * person at the desk: its login can't write a fact, and the answer step never sees what it adds.
  */
 @Component
 public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeStep,
@@ -35,26 +35,32 @@ public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeSte
     public record Report(int looked, List<Copied> pointed) { }
 
     public Report run(Run run, CustomerFile file) {
-        String customer = file.customerId();
-        List<Sentence> loose = loose(customer);
+        List<Sentence> loose = loose(file.customerId());
         List<Copied> pointed = new ArrayList<>();
         for (Sentence sentence : loose) {
-            Message alone = new Message(0, customer, sentence.on().atStartOfDay().toInstant(ZoneOffset.UTC),
-                    sentence.on(), List.of(sentence));
             try {
-                for (Copied copied : copyStep.copy(run, alone, file)) {
-                    if (isWorthALook(run, copied, alone, file)
-                            && point(customer, copied.subject(), sentence)) {
-                        pointed.add(copied);
-                    }
-                }
-            } catch (CopyStep.Unreadable e) {
-                continue; // it stays loose, and the next run tries again
+                look(run, sentence, file, pointed);
             } catch (LimitException e) {
                 return new Report(loose.indexOf(sentence), pointed); // what it has pointed at is on the desk
             }
         }
         return new Report(loose.size(), pointed);
+    }
+
+    /** Reads one sentence as if it were a message, and points at it if a person should see it. */
+    private void look(Run run, Sentence sentence, CustomerFile file, List<Copied> pointed) {
+        String customer = file.customerId();
+        Message alone = new Message(0, customer, sentence.on().atStartOfDay().toInstant(ZoneOffset.UTC),
+                sentence.on(), List.of(sentence));
+        try {
+            for (Copied copied : copyStep.copy(run, alone, file)) {
+                if (isWorthALook(run, copied, alone, file) && point(customer, copied.subject(), sentence)) {
+                    pointed.add(copied);
+                }
+            }
+        } catch (CopyStep.Unreadable e) {
+            // it stays loose, and the next run tries again
+        }
     }
 
     /** What no fact and no remark points at, also of messages that couldn't be read. The newest first. */
@@ -87,7 +93,7 @@ public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeSte
 
     /** False if the subject was forgotten after this was said, or the sentence is gone meanwhile. */
     private boolean point(String customer, Subject subject, Sentence sentence) {
-        return tidyUpLogin.of(customer, db -> db.sql("""
+        return tidyUpLogin.inTransaction(customer, db -> db.sql("""
                 insert into remark (customer_id, subject, forgotten_through, sentence_id)
                 select u.customer_id, name, forgotten_through, sentence_id
                 from subject u join sentence s on s.customer_id = u.customer_id and s.sentence_id = :sentence
