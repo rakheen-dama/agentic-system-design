@@ -79,7 +79,8 @@ final class Results implements AutoCloseable {
         if (!lines.isEmpty() && lines.getFirst().setup() == null || all(Line::setup).count() > 1) {
             throw new IllegalStateException(file + " doesn't start with who sat the exam: no call is made");
         }
-        if (lock != null && !whole.equals(text)) { // a crash cut the last line off. If it was a run's end, that run counts in full
+        // A crash cut the last line off. If it was a run's end, that run counts in full.
+        if (lock != null && !whole.equals(text)) {
             Files.writeString(file, whole);
         }
     }

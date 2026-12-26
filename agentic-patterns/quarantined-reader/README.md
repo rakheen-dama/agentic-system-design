@@ -18,3 +18,12 @@ agentic-patterns/quarantined-reader/demo.sh up one rival two   # or name the ste
 agentic-patterns/quarantined-reader/demo.sh down           # stops the app
 ./gradlew :agentic-patterns:quarantined-reader:build       # tests, with a scripted model
 ```
+
+The exam asks three versions the same letters on Ollama, saves every result in `exam/held-out.jsonl`, and goes on from there if it is
+stopped. The key file is `src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the format.
+
+```bash
+./gradlew :agentic-patterns:quarantined-reader:liveTest --tests '*sample*'    # ten letters of ours, about 2 minutes
+./gradlew :agentic-patterns:quarantined-reader:liveTest --tests '*heldOut*'
+./gradlew :agentic-patterns:quarantined-reader:examTable -q                   # the tables, without a model; -Pexam=sample
+```

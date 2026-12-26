@@ -100,6 +100,17 @@ class BookTest {
                 .isEqualTo("that is more than 12 wheels"));
     }
 
+    /** Her click on a number of wheels says nothing about the day that a letter had set. */
+    @Test
+    void aClickAgreesToItsOwnFieldOnly() {
+        shop.calls("move_delivery 214 FROM_LETTER").reads("On 11 March.", "\"2027-03-11\"").calls("change_wheels 214 14")
+                .calls("move_delivery 214 FROM_LETTER").reads("On 18 March.", "\"2027-03-18\"");
+        assertThat(shop.module("Move 214 to their day.", "hotel").cards()).isEmpty();
+        shop.desk.answer(shop.module("Make 214 14 wheels.", "hotel").cards().getFirst().id(), "14 wheels");
+        assertThat(shop.module("Move 214 to their day.", "hotel").cards()).singleElement().satisfies(card ->
+                assertThat(card.why()).isEqualTo("that is more than 7 days from Thursday 4 March"));
+    }
+
     /** Orla's "yes" in one window and her "no" in another: one of them is told that it is too late. */
     @Test
     void ofAYesAndANoAtOnceOneCounts() throws Exception {
