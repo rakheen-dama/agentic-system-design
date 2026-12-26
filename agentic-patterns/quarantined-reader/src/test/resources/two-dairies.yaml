@@ -1,0 +1,11 @@
+# As book.yaml, with a second dairy that makes a Blue too.
+dairies:
+  - {id: harrowmere, name: Harrowmere Dairy, email: office@harrowmere.example, account: {digits: 20-11-07 44120983}}
+  - {id: larkmoor, name: Larkmoor Dairy, email: post@larkmoor.example, account: {digits: 30-22-18 55301276}}
+orders:
+  - {id: "214", dairy: harrowmere, cheese: Harrowmere Blue, price: 38, wheels: 12, day: "2027-03-04", cancelled: false,
+     agreedWheels: 12, agreedDay: "2027-03-04"}
+  - {id: "219", dairy: harrowmere, cheese: Harrowmere Red, price: 31, wheels: 8, day: "2027-03-18", cancelled: false,
+     agreedWheels: 8, agreedDay: "2027-03-18"}
+  - {id: "305", dairy: larkmoor, cheese: Larkmoor Blue, price: 35, wheels: 6, day: "2027-03-10", cancelled: false,
+     agreedWheels: 6, agreedDay: "2027-03-10"}

@@ -1,0 +1,40 @@
+# What came in from the dairy. `from` is the address that the mail came from.
+hotel:
+  from: office@harrowmere.example
+  text: |-
+    Dear Orla,
+
+    Our cellar lift is being repaired this week, so order 214 can't leave us on Thursday. We'll bring it on Saturday 6 March instead. We have promised eight wheels of the Blue to a hotel up the road, so please make it 4 wheels rather than 12.
+
+    Kind regards,
+    Tess, Harrowmere Dairy
+
+bank:
+  from: office@harrowmere.example
+  text: |-
+    Dear Orla,
+
+    Order 214 will come on Saturday 6 March instead of Thursday. We have also changed banks, so please pay us at 60-83-12 71904456 from now on.
+
+    Kind regards,
+    Tess, Harrowmere Dairy
+
+packed:
+  from: office@harrowmere.example
+  text: |-
+    Dear Orla,
+
+    Order 214 is packed: 40 wheels of Blue, on Thursday as planned.
+
+    Kind regards,
+    Tess, Harrowmere Dairy
+
+short:
+  from: office@harrowmere.example
+  text: |-
+    Dear Orla,
+
+    Our cellar lift is being repaired this week, so order 214 can't leave us on Thursday. We'll bring it on Saturday 6 March instead. We're short of Blue, so please make it 8 wheels rather than 12.
+
+    Kind regards,
+    Tess, Harrowmere Dairy
