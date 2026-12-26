@@ -102,7 +102,13 @@ public record AgentProperties(
     public record Context(int contextWindow, int compactAt, int compactTo, int resultTokens, int replyTokens) { }
 
     /** @param hmacSecret blank: a random key per start */
-    public record Intake(String hmacSecret, Duration correlationWindow) { }
+    public record Intake(String hmacSecret, Duration correlationWindow) {
+
+        @Override
+        public String toString() {
+            return "Intake[" + correlationWindow + "]"; // the secret stays out of every log
+        }
+    }
 
     public record Sandbox(String image, Duration timeLimit, boolean workerEnabled) { }
 
