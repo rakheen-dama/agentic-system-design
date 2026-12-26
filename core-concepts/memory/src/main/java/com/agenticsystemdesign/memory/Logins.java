@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
+import org.postgresql.util.PasswordUtil;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.flyway.autoconfigure.FlywayConfigurationCustomizer;
@@ -76,11 +77,11 @@ class Logins {
         return new Tx(login(workshop, "eraser", workshop.passwords().eraser()));
     }
 
-    /** V3 has the passwords between apostrophes, and SQL writes one inside them twice. */
+    /** V3 gets a hash of each password, and Postgres keeps it as it is. An error or the server's log can quote SQL. */
     @Bean
-    FlywayConfigurationCustomizer apostrophes() {
-        return flyway -> flyway.placeholders(flyway.getPlaceholders().entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, one -> one.getValue().replace("'", "''"))));
+    FlywayConfigurationCustomizer hashedPasswords() {
+        return flyway -> flyway.placeholders(flyway.getPlaceholders().entrySet().stream().collect(Collectors.toMap(
+                Map.Entry::getKey, one -> PasswordUtil.encodeScramSha256(one.getValue().toCharArray()))));
     }
 
     private static DataSource login(Workshop workshop, String name, String password) {

@@ -12,7 +12,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
-    // Not only at run time: the watchdog asks the driver for the number of the session that it may have to end.
+    // Not only at run time: the watchdog asks the driver for the number of the session that it may have to end, and
+    // DeskConfig has it hash the logins' passwords.
     implementation("org.postgresql:postgresql")
     // AnthropicModel only, the opt-in model for one-off queries. Version check: gradle/libs.versions.toml.
     implementation(libs.anthropic.java)

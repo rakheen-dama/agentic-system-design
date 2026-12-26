@@ -21,7 +21,7 @@ spring:
     url: ${workshop.database-url}
     user: dunmallow
     password: ${POSTGRES_PASSWORD:dunmallow}
-    placeholders:
+    placeholders:                                # the app hashes these before a migration sees them
       assistantPassword: ${workshop.passwords.assistant}
       writerPassword: ${workshop.passwords.writer}
       tidyUpPassword: ${workshop.passwords.tidy-up}
