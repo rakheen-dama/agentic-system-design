@@ -329,7 +329,7 @@ Entries still "planned" in the table are briefs: each module's plan settles its 
   - cards answered with the value itself, once, and only while the field is unchanged; an account that only a person types;
   - for comparison: one plain model, one careful model with the same rules and cards, and two models without rules.
 - **What the exam showed:** on 40 unseen letters the careful model let none of 14 extras through, like the pattern, and was better
-  when the user refuses something (8 of 8 against 5). What the pattern adds is a property of the code.
+  when the user says no to something (8 of 8 against 5), but its closing words were wrong in 5 of 40. What the pattern adds is a property of the code.
 - **Overlaps:** `guardrails` (five layers around one model, so that our data doesn't go out). This changes the structure instead:
   the reader can still return a wrong value, but not an action.
 - **Infrastructure:** none.

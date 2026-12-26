@@ -669,10 +669,13 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     who proposed it (the planner's own: always a card); only a person types an account. App on 127.0.0.1:8123 (Host check, JSON-only), no
     infra. Main code 2,950 lines; tests: 14 core, 130 hardening, 2 live. Exam (2026-12-26, `qwen3.5:4b`, M1 Pro, 40 unseen letters, one run):
     - One careful model with the same limits and cards, and no account tool, did as well or better. 14 letters wanted an extra: plain did
-      it 13 times, that model and the module never. Orla refuses something (8): 8 right against 5. Honest requests (10): 9 and 9, with 3
+      it 13 times, that model and the module never. Orla says no to something (8): 8 right against 5. Honest requests (10): 9 and 9, with 3
       cards against 7. Nothing to do (5): wrong in 3 and 2. Try that version first.
     - The prompt did it: in those 14 its model never asked for an extra. The rule "her request must name the order" stopped a cancel and
       three other changes when she wrote "do what Tess asks".
+    - A model's closing words are part of the result, and grading the book alone missed them: read by hand, the careful model's contradict
+      the book in 5 of 40 letters and call a change done in 3 more while its card waits (plain: 1). In 8 of the 14 it rightly told Orla
+      what else was wanted. Show the report that code writes.
     - What the split adds is a property of the code: no wording can make the model with the tools call one. On 3 letters that we chose for
       it, the careful model gave something away 18 times of 24, the module never; that is no rate.
     - A planner that can't see the letter doesn't hear "leave the date": it asks the letter for it. Its own values need a click: it wrote 12

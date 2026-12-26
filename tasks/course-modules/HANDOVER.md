@@ -172,6 +172,7 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
 - **Letters that we chose said nothing about letters by others.** The rival failed on 18 of 24 of ours and on 0 of 14 unseen ones.
 - **A property of the code and a measured rate are two sentences.** "It never receives the letter" is no result, and 0 of 14 no guarantee.
 - **Look at the saved calls before crediting a part.** No limit had stopped the rival: its model had never asked for an extra.
+- **A model's closing words are part of the result.** Grading the book alone missed them: the rival's were false in 5 of 40 letters.
 - **Test the user's own "no",** with and without a number: that is where splitting the reading in two lost most.
 
 ## 5. Working without the user

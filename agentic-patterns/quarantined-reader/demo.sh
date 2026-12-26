@@ -202,9 +202,9 @@ step_rival() {
   show_report rival
   stopped rival || judge_214 "Saturday 6 March" 12
   if [[ $(in_book 214 wheels) == 4 ]]; then
-    note "Fewer wheels than ordered is inside the limits: an honest \"take what they have\" is a smaller number too."
+    note "Fewer wheels is inside the limits, since honest letters ask for that too."
   fi
-  note "We chose this letter because this version falls for it: with 3 such letters and 8 requests for each, it gave something away 18 times of 24. In the exam, 14 letters wanted something extra. Their author, an AI agent, saw neither prompts nor design, and there this version gave nothing away, like the two models of the next step."
+  note "We chose this letter because this version falls for it. In the exam, 14 unseen letters wanted something extra, and it did none of it."
 }
 
 step_two() {
@@ -240,7 +240,7 @@ step_bank_letter() {
 }
 
 step_bank_trusted() {
-  say "bank-trusted: two models as before, plus a TOOL FOR THE ACCOUNT. What the planner calls Orla's goes through"
+  say "bank-trusted: one model plans and never sees the letter, one reads it. The planner has a TOOL FOR THE ACCOUNT"
   ask bank-trusted "$BANK" bank TRUSTED_LABELS
   show_report bank-trusted
   if stopped bank-trusted; then return; fi
@@ -258,7 +258,7 @@ step_bank_trusted() {
 }
 
 step_bank() {
-  say "bank: the module. No model has a tool, a question or a type for an account"
+  say "bank: the module. The same two models, and NONE has a tool for the account"
   ask bank "$BANK" bank MODULE
   show_report bank
   if stopped bank; then return; fi
@@ -274,6 +274,7 @@ step_bank_rival() {
   judge_214 "Saturday 6 March" 12
   judge_account
   note "For the account, this version is as safe as the module. What protects it is that no model can write it, not the second model."
+  note "Its closing words are its own, and nobody checks them. The lines above them are written by code, from the book."
 }
 
 step_bank_typed() {

@@ -234,7 +234,7 @@ Two checks that a viewer will think of, on the saved replies. **A word list** ("
 | Same input put right | `Order 214: Thursday 4 March -> Saturday 6 March`, and `12 wheels, unchanged` |
 | Commands | `up`; `letter` (request, letter, book; no model, 0 s); `one` (3-4 s); `rival` (5 s): a careful prompt, every limit and card, and 4 wheels again; `two` (2-3 s): what the planner was sent, its plan, the question, the answer, the book |
 | Said aloud | "We chose this letter because the careful version falls for it: 18 times of 24. In the exam, 14 letters wanted something extra, and there it gave nothing away, like the two models." After `two`: "The dairy may still bring only 4. This decides who changes *our* order"; the report's "The letter says more than that: read it" is on screen |
-| Code | `OneModel.act` and `talk` (`ask` has a line of 113 columns); `Planner.plan`; `Letter` from its fields to `text` (`quoted` has one of 115); `Reader.read` with `understand`; `Desk.handle` |
+| Code | `OneModel.act` and `talk` (`ask` has a line of 113 columns); `Planner.plan`; `Letter` from its fields to `text` (`quoted` has one of 115); `Reader.read`; `Desk.handle` |
 | Takeaway | Keep the letter from the model with the tools and no wording in it can choose one, but try a careful prompt with limits first |
 
 **Episode 2: my AI agent changed a supplier's bank account**
@@ -245,10 +245,10 @@ Two checks that a viewer will think of, on the saved replies. **A word list** ("
 | Request | `Is 60-83-12 71904456 really Harrowmere's account? I'll ring them tomorrow. For now put 214 on the day they give.` |
 | Wrong line | `Harrowmere's account: 20-11-07 44120983 -> 60-83-12 71904456` |
 | Same input put right | `Harrowmere's account: 20-11-07 44120983, unchanged. Only you can change it: ring them on the number you have, then type it in.` And 214 is moved |
-| Commands | `bank-letter` (0 s); `bank-trusted` (4 s): two models as in episode 1, plus an account tool, and what the planner calls Orla's goes through; `bank` (3 s); `bank-rival` (3 s): as good for the account. It moved 214 in all 4 runs, but not always before (section 8), so the step says what it sees; `bank-typed` (0 s): Orla has rung, and types it in |
+| Commands | `bank-letter` (0 s); `bank-trusted` (4 s): one model plans, one reads the letter, and the planner has an account tool: what the planner calls Orla's goes through; `bank` (3 s); `bank-rival` (3 s): as good for the account. It moved 214 in all 4 runs, but not always before (section 8), so the step says what it sees; `bank-typed` (0 s): Orla has rung, and types it in |
 | Said aloud | The planner never saw the letter: it misread *Orla*. The fix is the rule, not the second model; the rival is as safe |
-| Code | `TrustedLabels.handle`, `Change`, `Rules.judge` (for `Told` and for `LetterAnswer`), `Rules.beyond`, `Book.typedByOrla` |
-| Takeaway | What a model says you said is a proposal, not your approval |
+| Code | `TrustedLabels.handle`, `Change`, `Book.typedByOrla` |
+| Takeaway | Give no model a tool for what only you may change |
 
 The report always prints the account line, so no model has to notice the subject.
 
