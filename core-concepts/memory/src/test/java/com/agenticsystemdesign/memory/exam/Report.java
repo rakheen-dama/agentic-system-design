@@ -14,21 +14,29 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
-import java.util.function.Predicate;
+import java.util.Optional;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
 
-/** Grades what was heard, with the key as it is now, and prints it: only when no answer waits for a reader. */
+/**
+ * Grades what was heard, with the key as it is now, and prints it: first what a person should look at without knowing whose
+ * it is, and the tables only when no answer waits for a reader.
+ */
 final class Report {
 
-    /** For each side of a grade, how many answers a person should look at. */
-    private static final int SAMPLE = 10;
+    static final String BLIND_UNTIL_HERE = "Up to here nothing names a version: look at it before you read on";
 
     /** What the file has on a subject that was told; LOST: nothing says so. The last two: on one that nobody told. */
     enum Reading { RIGHT, ENDED_BY_MISTAKE, ONLY_A_REMARK, LOST, RIGHTLY_EMPTY, INVENTED }
 
-    /** @param byCode what code alone would say; grade: that, unless a reader said something else */
-    private record Graded(Answered answered, Kind kind, Entry entry, Grade byCode, Grade grade) { }
+    /** @param entry as the reader left it; null if there is nothing to read. grade: null while it waits for a reader */
+    private record Graded(Answered answered, Question question, Entry entry, Grade grade) {
+
+        boolean isAtOdds() {
+            return entry != null && grade != null
+                    && Grader.isAtOdds(question.key(), answered.shown(), Grade.valueOf(entry.verdict()));
+        }
+    }
 
     private final ExamSet set;
     private final Results results;
@@ -46,21 +54,65 @@ final class Report {
         this.versions = versions;
     }
 
-    /** Puts what code can't decide into the reader's file, and says how many answers there are still open. */
+    /** Puts what nobody has read into the reader's file, and says how many answers there are still open. */
     long open() {
-        List<Entry> unclear = versions.stream().flatMap(version -> graded(version).stream())
-                .filter(one -> one.grade() == Grade.UNCLEAR).map(Graded::entry).distinct().toList();
-        verdicts.ask(unclear);
-        return unclear.size();
+        List<Entry> open = all().filter(one -> one.grade() == null).map(Graded::entry).distinct().toList();
+        verdicts.ask(open);
+        return open.size();
     }
 
     List<String> lines() {
+        List<String> lines = new ArrayList<>(toLookAt());
+        lines.add(BLIND_UNTIL_HERE);
         if (open() > 0) {
-            throw new IllegalStateException("no table yet: " + open() + " answers wait for a reader in " + verdicts);
+            lines.add("No table yet: " + open() + " answers wait for a reader in " + verdicts);
+        } else {
+            lines.addAll(mistakes());
+            lines.addAll(tables());
         }
+        return lines;
+    }
+
+    // ── For a look by eye, without the version ───────────────────────
+
+    /** What code has graded, and the verdicts that the key's fragments don't go with. Each once, in the order of its words. */
+    private List<String> toLookAt() {
+        List<String> lines = new ArrayList<>();
+        lines.add("Graded by code. Not known is right where nobody told us, and no answer elsewhere:");
+        all().filter(one -> one.entry() == null).map(one -> "  %s: %s, \"%s\" (%s): %s".formatted(one.grade(),
+                one.answered().customer(), one.question().q(), one.question().key().inWords(), one.answered().heard()))
+                .distinct().sorted().forEach(lines::add);
+        lines.add("What stands in the file, held by code against the key:");
+        versions.stream().flatMap(version -> results.read(version).stream()).map(read -> {
+            Key key = key(read);
+            return "  %s: %s, %s (%s): %s".formatted(key.isRight(read.now()) ? "RIGHT" : "WRONG", read.customer(),
+                    read.subject(), key.inWords(), Optional.ofNullable(read.now()).orElse("not known"));
+        }).distinct().sorted().forEach(lines::add);
+        lines.add("Verdicts at odds with the key's fragments. Only a reader can change them, in " + verdicts + ":");
+        all().filter(Graded::isAtOdds).map(Graded::entry).distinct().map(Verdicts::line).sorted()
+                .flatMap(String::lines).forEach(lines::add);
+        return lines;
+    }
+
+    // ── The tables ───────────────────────────────────────────────────
+
+    /** Everything that isn't right, with the version that said it. */
+    private List<String> mistakes() {
+        List<String> mistakes = new ArrayList<>();
+        for (Version version : versions) {
+            graded(version).stream().filter(one -> one.grade() != Grade.RIGHT).forEach(one -> mistakes.add(
+                    "%s %s, %s: %s | %s | %s".formatted(version, one.grade(), one.answered().customer(),
+                            one.answered().question(), one.answered().shown(), one.answered().cited())));
+            results.read(version).stream().filter(one -> !key(one).isRight(one.now())).forEach(one -> mistakes.add(
+                    "%s %s, %s: %s | %s".formatted(version, reading(one), one.customer(), one.subject(), one.now())));
+        }
+        return mistakes;
+    }
+
+    private List<String> tables() {
         List<String> lines = new ArrayList<>();
         lines.add("| Version | Right | Wrong, nothing says so | Wrong, a remark beside it | No answer | Reply unreadable "
-                + "| Today | Past | Other | Never told | Calls | Seconds | Prompt tokens | $ per question |");
+                + "| Today | Past | Other | We don't know | Calls | Seconds | Prompt tokens | $ per question |");
         lines.add("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         versions.forEach(version -> lines.add(answers(version)));
         lines.add("| What the file says | Told: right | Ended by mistake | Only a remark | Lost | Never told: empty "
@@ -69,10 +121,9 @@ final class Report {
         versions.stream().filter(Version::isFile).forEach(version -> lines.add(reading(version)));
         versions.stream().filter(version -> !results.prepared(version).isEmpty())
                 .forEach(version -> lines.add(prepared(version)));
-        List<Graded> all = versions.stream().flatMap(version -> graded(version).stream()).toList();
-        lines.add("Graded by a reader: %d of %d answers, %d of them against what code said".formatted(
-                all.stream().filter(one -> verdicts.of(one.entry()).isPresent()).count(), all.size(),
-                all.stream().filter(one -> one.byCode() != Grade.UNCLEAR && one.byCode() != one.grade()).count()));
+        lines.add("Read by a person: %d of %d answers. Verdicts at odds with the key's fragments: %d".formatted(
+                all().filter(one -> one.entry() != null).count(), all().count(),
+                all().filter(Graded::isAtOdds).map(Graded::entry).distinct().count()));
         Results.Setup setup = results.setup();
         lines.add("Heard from %s since %s, %s. Questions %s, keys %s%s".formatted(setup.model(), setup.day(),
                 setup.settings(), setup.asked(), set.hash(), setup.keys().equals(set.hash()) ? ""
@@ -112,54 +163,35 @@ final class Report {
                 paid.stream().mapToInt(Prepared::unreadable).sum(), messages);
     }
 
+    /** That a thing is gone was told, too. */
     Reading reading(Read read) {
-        Key key = customer(read.customer()).now().get(read.subject());
-        if (PeopleAtTheDesk.isRight(key, read.now())) {
+        Key key = key(read);
+        if (key.isRight(read.now())) {
             return key.isNone() ? Reading.RIGHTLY_EMPTY : Reading.RIGHT;
         }
         return key.isNone() ? Reading.INVENTED : read.ended().stream().anyMatch(key::fits) ? Reading.ENDED_BY_MISTAKE
                 : read.remarks().stream().anyMatch(key::fits) ? Reading.ONLY_A_REMARK : Reading.LOST;
     }
 
-    /** Everything that isn't right, with the version that said it. */
-    List<String> mistakes() {
-        List<String> mistakes = new ArrayList<>();
-        for (Version version : versions) {
-            graded(version).stream().filter(one -> one.grade() != Grade.RIGHT).forEach(one -> mistakes.add(
-                    "%s %s, %s: %s | %s | %s".formatted(version, one.grade(), one.answered().customer(),
-                            one.answered().question(), one.answered().shown(), one.answered().cited())));
-            results.read(version).stream().filter(one -> reading(one) != Reading.RIGHT
-                    && reading(one) != Reading.RIGHTLY_EMPTY).forEach(one -> mistakes.add("%s %s, %s: %s | %s"
-                            .formatted(version, reading(one), one.customer(), one.subject(), one.now())));
-        }
-        return mistakes;
+    private Key key(Read read) {
+        return customer(read.customer()).now().get(read.subject());
     }
 
-    /** Some of what no reader has seen, without the version. A line put into the verdicts' file overrules code. */
-    List<String> sample(Random random) {
-        List<String> sample = new ArrayList<>();
-        for (Grade grade : List.of(Grade.RIGHT, Grade.WRONG)) {
-            Predicate<Graded> byCode = one -> one.byCode() == grade && verdicts.of(one.entry()).isEmpty()
-                    && one.answered().heard() == Grader.Heard.ANSWER;
-            List<Entry> all = new ArrayList<>(versions.stream().flatMap(version -> graded(version).stream()).filter(byCode)
-                    .map(Graded::entry).distinct().toList());
-            Collections.shuffle(all, random);
-            sample.add("%d of the %d answers that code called %s:".formatted(Math.min(SAMPLE, all.size()), all.size(),
-                    grade));
-            all.stream().limit(SAMPLE).map(Verdicts::line).flatMap(String::lines).forEach(sample::add);
-        }
-        return sample;
+    private Stream<Graded> all() {
+        return versions.stream().flatMap(version -> graded(version).stream());
     }
 
     private List<Graded> graded(Version version) {
         return results.answers(version).stream().map(one -> {
-            Customer customer = customer(one.customer());
-            Question question = customer.questions().stream().filter(asked -> asked.q().equals(one.question()))
-                    .findFirst().orElseThrow();
-            Grade byCode = Grader.grade(question, customer.sentences(), one.heard(), one.shown());
-            Entry entry = Entry.of(one, question, byCode == Grade.UNCLEAR ? Verdicts.OPEN : byCode.name());
-            boolean fixed = one.heard() != Grader.Heard.ANSWER; // there is nothing to read
-            return new Graded(one, question.kind(), entry, byCode, fixed ? byCode : verdicts.of(entry).orElse(byCode));
+            Question question = customer(one.customer()).questions().stream()
+                    .filter(asked -> asked.q().equals(one.question())).findFirst().orElseThrow();
+            Optional<Grade> byCode = Grader.grade(question.key(), one.heard());
+            if (byCode.isPresent()) {
+                return new Graded(one, question, null, byCode.get());
+            }
+            Entry entry = verdicts.read(Entry.open(one, question));
+            return new Graded(one, question, entry, entry.isOpen() ? null
+                    : Grader.counted(question.key(), Grade.valueOf(entry.verdict())));
         }).toList();
     }
 
@@ -176,7 +208,7 @@ final class Report {
     }
 
     private static String right(List<Graded> all, Kind kind) {
-        List<Graded> ofKind = all.stream().filter(one -> one.kind() == kind).toList();
+        List<Graded> ofKind = all.stream().filter(one -> one.question().kind() == kind).toList();
         return count(ofKind, Grade.RIGHT) + " of " + ofKind.size();
     }
 }

@@ -2,6 +2,7 @@ package com.agenticsystemdesign.memory.exam;
 
 import static com.agenticsystemdesign.memory.file.Subject.ACCESS;
 import static com.agenticsystemdesign.memory.file.Subject.ADDRESS;
+import static com.agenticsystemdesign.memory.file.Subject.PARKING;
 import static com.agenticsystemdesign.memory.file.Subject.PITCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,6 +23,8 @@ import com.agenticsystemdesign.memory.support.WithDatabase;
 import com.agenticsystemdesign.memory.tidy.Desk;
 import com.agenticsystemdesign.memory.tidy.DeskList;
 import com.agenticsystemdesign.memory.tidy.TidyUp;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -46,10 +49,12 @@ class ExamTest extends WithDatabase {
     @TempDir private Path folder;
     private ExamSet set;
 
-    /** The keypad is taken for a detail, and Ines's aunt for Ines. */
+    /** The keypad and the end of the yard are taken for details, and Ines's aunt for Ines. */
     private final ReadingModel reads = new ReadingModel().changes(ADDRESS, "7 Lantern Steps")
             .changes(ACCESS, "The key hangs in the boathouse")
             .says(ACCESS, "there's a keypad by the door now: 5150", "THIS_CUSTOMER", "NOW_ON", "EXTRA")
+            .changes(PARKING, "leave the van in the smithy's yard")
+            .says(PARKING, "yard has been built over", "THIS_CUSTOMER", "NOW_ON", "EXTRA")
             .changes(PITCH, "My aunt tunes hers to 432");
 
     @BeforeEach
@@ -66,33 +71,35 @@ class ExamTest extends WithDatabase {
         Path verdicts = folder.resolve("verdicts.yaml");
         sit(new Results(file, 1.00), ALL);
         Report waiting = new Report(set, new Results(file, 1.00), new Verdicts(verdicts), ALL);
-        // "It is tuned to 432" to four questions, the keypad's sentence to four, the boathouse's to the last two.
-        assertThat(waiting.open()).isEqualTo(10);
+        // To five questions each: "It is tuned to 432", the keypad's sentence, and the old key's.
+        assertThat(waiting.open()).isEqualTo(15);
         String[] entries = Files.readString(verdicts).split("(?m)^- ");
         for (int i = 1; i < entries.length; i++) {
             boolean right = entries[i].contains("keypad") && entries[i].contains("How do I get in?")
+                    || entries[i].contains("key hangs") && entries[i].contains("in March?")
                     || entries[i].contains("tuned to 432") && entries[i].contains("her aunt?");
             entries[i] = entries[i].replace("OPEN", right ? "RIGHT" : "WRONG");
         }
         Files.writeString(verdicts, String.join("- ", entries));
 
         List<String> tables = new Report(set, new Results(file, 1.00), new Verdicts(verdicts), ALL).lines();
-        // Right, wrong and nothing says so, wrong with a remark beside it, no answer, unreadable; today, past, other, never.
-        assertThat(columns(tables, "Plain notes")).startsWith("1 of 4", "3", "0", "0", "0", "0 of 1", "0 of 1", "1 of 1",
-                "0 of 1");
-        assertThat(columns(tables, "The whole")).startsWith("1 of 4", "0", "0", "3", "0", "0 of 1", "0 of 1", "0 of 1",
-                "1 of 1");
-        assertThat(columns(tables, "The file")).startsWith("1 of 4", "0", "3", "0", "0", "0 of 1", "1 of 1", "0 of 1",
-                "0 of 1");
+        // Right, wrong and nothing says so, wrong with a remark beside it, no answer, unreadable; today, past, other,
+        // we don't know.
+        assertThat(columns(tables, "Plain notes")).startsWith("1 of 5", "4", "0", "0", "0", "0 of 1", "0 of 1", "1 of 1",
+                "0 of 2");
+        assertThat(columns(tables, "The whole")).startsWith("2 of 5", "0", "0", "3", "0", "0 of 1", "0 of 1", "0 of 1",
+                "2 of 2");
+        assertThat(columns(tables, "The file")).startsWith("1 of 5", "0", "4", "0", "0", "0 of 1", "1 of 1", "0 of 1",
+                "0 of 2");
         for (String reader : List.of("... a careless", "... a perfect")) { // the keypad is settled: no remark is left
-            assertThat(columns(tables, reader)).startsWith("1 of 4", "3", "0", "0", "0", "1 of 1");
+            assertThat(columns(tables, reader)).startsWith("1 of 5", "4", "0", "0", "0", "1 of 1");
         }
         // Nobody strikes the aunt's 432: it ended nothing, so the desk never listed it.
-        assertThat(tables).contains("| The file, nobody at the desk | 1 | 0 | 1 | 0 | 4 | 1 |",
-                "| ... a careless reader at the desk | 2 | 0 | 0 | 0 | 4 | 1 |",
-                "| ... a perfect reader at the desk | 2 | 0 | 0 | 0 | 4 | 1 |");
+        assertThat(tables).contains("| The file, nobody at the desk | 1 | 0 | 2 | 0 | 3 | 1 |",
+                "| ... a careless reader at the desk | 3 | 0 | 0 | 0 | 3 | 1 |",
+                "| ... a perfect reader at the desk | 3 | 0 | 0 | 0 | 3 | 1 |");
         assertThat(tables).anyMatch(line -> line.startsWith("The file, nobody at the desk, before the first question, per "
-                + "message") && line.endsWith("0 of 4 messages are missing, because the reply was unreadable"));
+                + "message") && line.endsWith("0 of 6 messages are missing, because the reply was unreadable"));
 
         int asked = model.received().size();
         sit(new Results(file, 1.00), ALL);
@@ -109,10 +116,10 @@ class ExamTest extends WithDatabase {
             sit(results, ALL);
             List<String> tables = new Report(set, results, new Verdicts(folder.resolve("none.yaml")), ALL).lines();
             for (Version version : ALL) {
-                assertThat(columns(tables, version.title)).as(version + " on " + rubbish).startsWith("0 of 4", "0", "0", "0",
-                        "4", "0 of 1", "0 of 1", "0 of 1", "0 of 1");
+                assertThat(columns(tables, version.title)).as(version + " on " + rubbish).startsWith("0 of 5", "0", "0", "0",
+                        "5", "0 of 1", "0 of 1", "0 of 1", "0 of 2");
             }
-            assertThat(tables.stream().filter(line -> line.endsWith("4 of 4 messages are missing, because the reply was "
+            assertThat(tables.stream().filter(line -> line.endsWith("6 of 6 messages are missing, because the reply was "
                     + "unreadable"))).as("the notes, and the file").hasSize(2);
             row++;
         }
@@ -153,37 +160,42 @@ class ExamTest extends WithDatabase {
         assertThat(model.received()).as("no call is made").hasSize(asked);
     }
 
+    /** Read again, a file can say something else. So a customer who isn't done starts from their first message. */
     @Test
-    void anInterruptedExamGoesOnWhereItStopped() throws Exception {
-        Path file = folder.resolve("half.jsonl");
-        int[] answered = {0};
+    void aCustomersAnswersAllComeFromOneReading() throws Exception {
+        String ines = sample().substring(sample().indexOf("  - name"));
+        set = KeyFile.read("customers:\n" + ines.replace("Ines", "Ada") + ines);
+        Path file = folder.resolve("two.jsonl");
+        String[] sitting = {"first"};
+        int[] left = {28}; // Ada's twenty, and of Ines's the notes' five and three of the file's
         model.respondWith(request -> {
-            if (answered[0]++ >= 2) {
+            if (!request.purpose().equals("answer")) {
+                return reply(request);
+            }
+            if (left[0]-- == 0) {
                 throw new ModelException(ModelException.Kind.REJECTED, "Ollama returned 404", null);
             }
-            return reply(request);
+            return said("The " + sitting[0], line(request.messages().getLast().content()));
         });
-        assertThatThrownBy(() -> sit(new Results(file, 1.00), List.of(Version.WHOLE_RECORD)))
-                .isInstanceOf(ModelException.class);
-        assertThat(model.received()).as("what was refused isn't sent again").hasSize(3);
-        model.reset();
-        model.respondWith(this::reply);
-        sit(new Results(file, 1.00), List.of(Version.WHOLE_RECORD));
-        assertThat(model.received()).as("two of four were heard before").hasSize(2);
-        assertThat(new Results(file, 1.00).answers(Version.WHOLE_RECORD)).hasSize(4);
+        assertThatThrownBy(() -> sit(new Results(file, 1.00), ALL)).isInstanceOf(ModelException.class);
+        assertThat(new Results(file, 1.00).answers(Version.FILE)).as("three of Ines's").hasSize(8);
+        assertThat(left[0]).as("what was refused isn't sent again").isEqualTo(-1);
+        double spent = new Results(file, 1.00).spentUsd();
 
-        Path read = folder.resolve("read.jsonl");
-        model.respondWith(request -> {
-            if (request.purpose().equals("answer")) {
-                throw new ModelException(ModelException.Kind.REJECTED, "Ollama returned 404", null);
-            }
-            return reply(request);
-        });
-        assertThatThrownBy(() -> sit(new Results(read, 1.00), List.of(Version.FILE))).isInstanceOf(ModelException.class);
-        model.respondWith(this::reply);
-        sit(new Results(read, 1.00), List.of(Version.FILE));
-        assertThat(new Results(read, 1.00).read(Version.FILE)).as("a file that was read twice counts once").hasSize(7);
-        assertThat(new Results(read, 1.00).prepared(Version.FILE)).hasSize(1);
+        sitting[0] = "second";
+        int before = model.received().size();
+        sit(new Results(file, 1.00), ALL);
+        assertThat(model.received().subList(before, model.received().size())).as("Ada is done").noneMatch(request ->
+                request.messages().getLast().content().contains("Ada Corrie"));
+        Results results = new Results(file, 1.00);
+        for (Version version : List.of(Version.PLAIN_NOTES, Version.FILE, Version.FILE_CARELESS, Version.FILE_PERFECT)) {
+            assertThat(results.answers(version)).as(version.name()).hasSize(10).allSatisfy(one -> assertThat(one.shown())
+                    .isEqualTo(one.customer().equals("Ada Corrie") ? "The first" : "The second"));
+        }
+        assertThat(results.answers(Version.WHOLE_RECORD)).hasSize(10);
+        assertThat(results.read(Version.FILE)).hasSize(14);
+        assertThat(results.prepared(Version.FILE)).hasSize(2);
+        assertThat(results.spentUsd()).as("what is void was paid for all the same").isGreaterThan(1.4 * spent);
     }
 
     /** The gateway tries three times. Then the exam waits, and asks again: one bad minute doesn't cost a day's run. */
@@ -218,7 +230,8 @@ class ExamTest extends WithDatabase {
                 ? ScriptedModel.reply("{\"notes\": [\"note " + ++note[0] + "\"]}") : reply(request));
         sit(new Results(folder.resolve("notes.jsonl"), 1.00), List.of(Version.PLAIN_NOTES));
         assertThat(model.received().getLast().messages().getLast().content()).contains(
-                "What you remember about the customer:\n[1] note 1\n[2] note 2\n[3] note 3\n[4] note 4\n");
+                "What you remember about the customer:\n[1] note 1\n[2] note 2\n[3] note 3\n[4] note 4\n"
+                + "[5] note 5\n[6] note 6\n");
     }
 
     /** What the tuner may notice: the desk has something open on what the answer rests on. */
@@ -232,6 +245,12 @@ class ExamTest extends WithDatabase {
         assertThat(isFlagged(ines, "keypad")).as("the remark itself").isTrue();
         assertThat(isFlagged(ines, "Lantern")).isFalse();
         assertThat(isFlagged(ines, "lamp")).as("a line that nothing points at: nothing says so").isFalse();
+    }
+
+    private static String sample() throws Exception {
+        try (InputStream in = ExamTest.class.getResourceAsStream("/sample.yaml")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     private boolean isFlagged(String customer, String words) {
@@ -253,11 +272,16 @@ class ExamTest extends WithDatabase {
             case "note" -> ScriptedModel.reply("{\"notes\": [\"Piano tuned to 432\"]}");
             case "record" -> ScriptedModel.reply("{\"day\": \"TODAY\", \"found\": [], \"lines\": [], \"known\": false, "
                     + "\"answer\": \"\"}");
-            case "answer" -> prompt.contains("What you remember") ? said("It is tuned to 432.", "1")
-                    : said(prompt.split("ACCESS, how to get in:\n")[1].split("\"")[1],
-                            prompt.split("ACCESS, how to get in:\n")[1].split("[\\[\\]]")[1]);
+            case "answer" -> said(prompt.contains("What you remember") ? "It is tuned to 432."
+                    : prompt.split("ACCESS, how to get in:\n")[1].split("\"")[1], line(prompt));
             default -> reads.apply(request);
         };
+    }
+
+    /** The first note, or the first sentence under ACCESS. */
+    private static String line(String prompt) {
+        return prompt.contains("What you remember") ? "1"
+                : prompt.split("ACCESS, how to get in:\n")[1].split("[\\[\\]]")[1];
     }
 
     private static ModelResponse said(String answer, String line) {

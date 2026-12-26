@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +66,7 @@ final class PeopleAtTheDesk {
      * Always makes the click after which the file is right about most subjects, until none makes it better. None makes a
      * right line wrong, and a sentence is filed only where it tells the subject and the file has that wrong. What is still
      * open then is dismissed. Only what stands on the desk can be clicked: a change that nothing points at stays lost.
+     * So does the news that something is gone: to strike the old fact would empty the line, but it was true once.
      */
     void perfect(String customer, Map<Subject, Key> now) {
         Set<Sentence> hasRead = new LinkedHashSet<>();
@@ -84,7 +86,9 @@ final class PeopleAtTheDesk {
         Click best = null;
         Runnable takeBack = remember(customer);
         for (Click click : wrong.isEmpty() ? List.<Click>of() : clicks(customer, wrong, hasRead)) {
-            Set<Subject> after = isMade(click) ? rightOnes(files.today(customer), now) : Set.of();
+            Set<Subject> after = isMade(click) ? rightOnes(files.today(customer), now) : new HashSet<>();
+            after.removeIf(subject -> wrong.containsKey(subject) && now.get(subject).isGone()
+                    && files.today(customer).known(subject).isEmpty());
             if (after.size() > most && after.containsAll(before)) {
                 most = after.size();
                 best = click;
@@ -197,12 +201,7 @@ final class PeopleAtTheDesk {
     }
 
     private static Set<Subject> rightOnes(CustomerFile file, Map<Subject, Key> now) {
-        return now.keySet().stream().filter(subject -> isRight(now.get(subject), file.known(subject)
-                .map(fact -> fact.sentence().text()).orElse(null))).collect(Collectors.toSet());
-    }
-
-    /** @param says null for "not known" */
-    static boolean isRight(Key key, String says) {
-        return says == null ? key.isNone() : key.fits(says);
+        return now.keySet().stream().filter(subject -> now.get(subject).isRight(file.known(subject)
+                .map(fact -> fact.sentence().text()).orElse(null))).collect(Collectors.toCollection(HashSet::new));
     }
 }

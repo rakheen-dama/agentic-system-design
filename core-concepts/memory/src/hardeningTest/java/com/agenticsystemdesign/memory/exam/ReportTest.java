@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.memory.exam;
 
 import static com.agenticsystemdesign.memory.file.Subject.ACCESS;
+import static com.agenticsystemdesign.memory.file.Subject.PARKING;
 import static com.agenticsystemdesign.memory.file.Subject.PITCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -9,18 +10,22 @@ import com.agenticsystemdesign.memory.exam.Exam.Answered;
 import com.agenticsystemdesign.memory.exam.Exam.Cost;
 import com.agenticsystemdesign.memory.exam.Exam.Read;
 import com.agenticsystemdesign.memory.exam.Exam.Version;
+import com.agenticsystemdesign.memory.exam.ExamSet.Question;
 import com.agenticsystemdesign.memory.exam.Grader.Heard;
 import com.agenticsystemdesign.memory.exam.Report.Reading;
 import com.agenticsystemdesign.memory.exam.Results.Setup;
+import com.agenticsystemdesign.memory.exam.Verdicts.Entry;
 import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.run.Run;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Random;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -41,74 +46,120 @@ class ReportTest {
 
     @Test
     void theTableWaitsForAReaderWhoDoesNotSeeWhichVersionItWas() throws Exception {
-        Results results = heard();
+        Results results = heard(TWO);
         Path file = folder.resolve("verdicts.yaml");
         Report report = new Report(set, results, new Verdicts(file), TWO);
-        assertThat(report.open()).as("what two versions said to one question is there once").isEqualTo(3);
-        assertThatThrownBy(report::lines).hasMessageContaining("no table yet: 3 answers wait for a reader in " + file);
+        assertThat(report.open()).as("what two versions said to one question is there once").isEqualTo(4);
+        assertThat(report.lines()).endsWith(Report.BLIND_UNTIL_HERE, "No table yet: 4 answers wait for a reader in " + file)
+                .noneMatch(ReportTest::namesAVersion);
         String written = Files.readString(file);
-        assertThat(written).contains("\"answer\": \"The code isn't 5150, any more, is it\"", "\"verdict\": \"OPEN\"")
-                .doesNotContain("PLAIN_NOTES", "WHOLE_RECORD", "Plain notes", "whole record", "Use 5150.");
+        assertThat(written).startsWith("# What the tuner was told.").contains("\"answer\": \"Use 5150.\"",
+                "\"verdict\": \"OPEN\"").matches(text -> text.lines().noneMatch(ReportTest::namesAVersion));
 
         Files.writeString(file, written.replaceFirst("OPEN\"", "MAYBE\""));
         assertThatThrownBy(() -> new Verdicts(file)).hasMessageContaining("needs one of [NO_ANSWER, OPEN, RIGHT, WRONG]");
         Files.writeString(file, written.replace("isn't 5150", "is 5150"));
         assertThatThrownBy(() -> new Verdicts(file)).hasMessageContaining("isn't as it was written");
 
-        String filledIn = verdict(verdict(verdict(written, "Nobody has said.", "RIGHT"), "The code isn't", "WRONG"),
-                "The code isn't", "WRONG");
-        Files.writeString(file, filledIn);
+        Files.writeString(file, judged(written));
         List<String> lines = new Report(set, results, new Verdicts(file), TWO).lines();
-        // Right, wrong and nothing says so, wrong with a remark beside it, no answer, unreadable; today, past, other, never.
-        assertThat(lines.get(2)).startsWith("| Plain notes, no dates | 1 of 4 | 1 | 0 | 1 | 1 | 0 of 1 | 0 of 1 | 0 of 1 "
-                + "| 1 of 1 | 1.0 | 2.0 | 400 | 0.000500 |");
-        assertThat(lines.get(3)).startsWith("| The whole record in one careful prompt | 2 of 4 | 0 | 1 | 1 | 0 | 1 of 1 "
-                + "| 0 of 1 | 0 of 1 | 1 of 1 |");
-        assertThat(lines).contains("Graded by a reader: 4 of 8 answers, 0 of them against what code said");
-        assertThat(Files.readString(file)).as("what a reader wrote stays as it is").isEqualTo(filledIn);
+        // Right, wrong and nothing says so, wrong with a remark beside it, no answer, unreadable; today, past, other,
+        // we don't know.
+        assertThat(lines).anyMatch(line -> line.startsWith("| Plain notes, no dates | 1 of 4 | 1 | 0 | 1 | 1 | 0 of 1 "
+                + "| 0 of 1 | 0 of 1 | 1 of 1 | 1.0 | 2.0 | 400 | 0.000500 |"));
+        assertThat(lines).anyMatch(line -> line.startsWith("| The whole record in one careful prompt | 2 of 4 | 0 | 1 | 1 "
+                + "| 0 | 1 of 1 | 0 of 1 | 0 of 1 | 1 of 1 |"));
+        assertThat(lines).contains("Read by a person: 5 of 8 answers. Verdicts at odds with the key's fragments: 1");
+        assertThat(Files.readString(file)).as("what a reader wrote stays as it is").isEqualTo(judged(written));
     }
 
-    /** Nobody would ever see a false RIGHT otherwise. A line of the sample is a line of the verdicts' file. */
+    /** In the order in which they were heard, a reader would see where one version ends and the next begins. */
     @Test
-    void someOfWhatCodeDecidedIsShownAndCanBeOverruled() throws Exception {
-        Path file = folder.resolve("verdicts.yaml");
-        Results results = heard();
-        new Report(set, results, new Verdicts(file), TWO).open();
-        Files.writeString(file, Files.readString(file).replace("OPEN\"", "WRONG\""));
-        List<String> sample = new Report(set, results, new Verdicts(file), TWO).sample(new Random(1));
-        assertThat(sample).contains("1 of the 1 answers that code called RIGHT:", "0 of the 0 answers that code called WRONG:")
-                .noneMatch(line -> line.contains("WHOLE_RECORD"));
-        List<String> entry = sample.subList(1, sample.size() - 1);
-        assertThat(String.join("\n", entry)).contains("\"answer\": \"Use 5150.\"").endsWith("\"verdict\": \"RIGHT\"}");
+    void theOrderOfTheReadersFileSaysNothingAboutTheVersions() throws Exception {
+        Path one = folder.resolve("one.yaml");
+        Path other = folder.resolve("other.yaml");
+        List<Version> reversed = TWO.reversed();
+        new Report(set, heard(TWO), new Verdicts(one), TWO).open();
+        new Report(set, heard(reversed), new Verdicts(other), reversed).open();
+        assertThat(Files.readString(one)).isEqualTo(Files.readString(other));
+        assertThat(Files.readString(one).lines().filter(line -> line.startsWith("- {\"id\""))).hasSize(4).isSorted();
 
-        Files.writeString(file, Files.readString(file) + String.join("\n", entry).replace("RIGHT\"}", "WRONG\"}") + "\n");
-        Report overruled = new Report(set, results, new Verdicts(file), TWO);
-        assertThat(overruled.lines().get(3)).startsWith("| The whole record in one careful prompt | 0 of 4 |");
-        assertThat(overruled.lines()).contains("Graded by a reader: 5 of 8 answers, 1 of them against what code said");
-        assertThat(overruled.sample(new Random(1))).as("somebody has seen it").contains(
-                "0 of the 0 answers that code called RIGHT:");
+        // The second model's answers come later, and stand between the others.
+        Path later = folder.resolve("later.yaml");
+        for (Version version : TWO) {
+            new Report(set, heard(TWO), new Verdicts(later), List.of(version)).open();
+        }
+        assertThat(Files.readString(later)).isEqualTo(Files.readString(one));
+    }
+
+    /** What nobody has read, and where a reader may have slipped, is looked at before a line names a version. */
+    @Test
+    void whatCodeGradedAndOddVerdictsAreShownBeforeAnyVersionIsNamed() throws Exception {
+        Path file = folder.resolve("verdicts.yaml");
+        Results results = heard(TWO);
+        results.save(new Read(Version.FILE, "Ines Corrie", ACCESS, "The key hangs in the boathouse.", List.of(), List.of()));
+        results.save(new Read(Version.FILE_PERFECT, "Ines Corrie", PARKING, null, List.of(), List.of()));
+        List<Version> four = List.of(Version.PLAIN_NOTES, Version.WHOLE_RECORD, Version.FILE, Version.FILE_PERFECT);
+        new Report(set, results, new Verdicts(file), four).open();
+        Files.writeString(file, judged(Files.readString(file)));
+        List<String> lines = new Report(set, results, new Verdicts(file), four).lines();
+
+        List<String> blind = lines.subList(0, lines.indexOf(Report.BLIND_UNTIL_HERE));
+        assertThat(blind).noneMatch(ReportTest::namesAVersion);
+        assertThat(lines.subList(blind.size(), lines.size())).anyMatch(ReportTest::namesAVersion);
+        assertThat(blind).contains(
+                "  NO_ANSWER: Ines Corrie, \"Where was the key in March?\" ([boathouse] and not [5150]): NOT_KNOWN",
+                "  UNREADABLE: Ines Corrie, \"What did she say about her aunt?\" ([432]): UNREADABLE",
+                "  WRONG: Ines Corrie, ACCESS ([5150] and not [hangs]): The key hangs in the boathouse.",
+                "  RIGHT: Ines Corrie, PARKING (gone, as in [built over]): not known");
+        assertThat(String.join("\n", blind)).as("the one verdict that 5150 speaks against").contains("Verdicts at odds")
+                .containsOnlyOnce("- {\"id\"").endsWith("\"answer\": \"The code isn't 5150, any more, is it\",\n"
+                        + "   \"verdict\": \"WRONG\"}");
     }
 
     @Test
-    void aCorrectedKeyGivesNewGradesAndOpensTheVerdictsAgain() throws Exception {
+    void nobodyCanMakeAFailedReplyRight() throws Exception {
         Path file = folder.resolve("verdicts.yaml");
-        Results results = heard();
+        Results results = heard(TWO);
         new Report(set, results, new Verdicts(file), TWO).open();
-        Files.writeString(file, Files.readString(file).replace("OPEN\"", "WRONG\""));
+        Question aunt = set.customers().getFirst().questions().get(2);
+        Entry byHand = Entry.open(results.answers(Version.PLAIN_NOTES).get(2), aunt);
+        Files.writeString(file, judged(Files.readString(file)) + Verdicts.line(byHand).replace("OPEN", "RIGHT") + "\n");
+        assertThat(new Report(set, results, new Verdicts(file), TWO).lines()).anyMatch(line -> line.startsWith(
+                "| Plain notes, no dates | 1 of 4 | 1 | 0 | 1 | 1 |"));
+    }
 
-        ExamSet corrected = KeyFile.read(sample().replace("accept: [\"5150\"], reject: [\"boathouse\"]}",
-                "accept: [\"boathouse\"], reject: [\"5150\"]}"));
+    @Test
+    void aCorrectedKeyOpensItsVerdictsAgain() throws Exception {
+        Path file = folder.resolve("verdicts.yaml");
+        Results results = heard(TWO);
+        new Report(set, results, new Verdicts(file), TWO).open();
+        Files.writeString(file, judged(Files.readString(file)));
+
+        ExamSet corrected = KeyFile.read(sample().replace("kind: today, accept: [\"5150\"], reject: [\"boathouse\"]",
+                "kind: today, accept: [\"5150\"], reject: [\"hangs\"]"));
         assertThat(new Report(corrected, results, new Verdicts(file), TWO).open())
-                .as("the verdict on this question was about another key").isEqualTo(1);
+                .as("the two to this question were about another key, if only by what it rejects").isEqualTo(2);
         Files.writeString(file, Files.readString(file).replace("OPEN\"", "WRONG\""));
         List<String> lines = new Report(corrected, results, new Verdicts(file), TWO).lines();
-        assertThat(lines.get(3)).as("\"Use 5150.\" was right").startsWith("| The whole record in one careful prompt | 0 of 4 ");
+        assertThat(lines).anyMatch(line -> line.startsWith("| The whole record in one careful prompt | 1 of 4 "));
         assertThat(lines).anyMatch(line -> line.contains("keys " + corrected.hash() + ", changed since the answers were "
                 + "heard (" + set.hash() + "): graded with the new ones"));
 
         ExamSet another = KeyFile.read(sample().replace("7 Lantern Steps", "9 Lantern Steps"));
         assertThatThrownBy(() -> new Report(another, results, new Verdicts(file), TWO))
                 .hasMessageContaining("they belong to another exam");
+    }
+
+    @Test
+    void aChangedPromptIsAnotherExam() throws Exception {
+        Path code = Files.createDirectories(folder.resolve("code/answer"));
+        Files.writeString(code.resolve("AnswerStep"), "If the notes don't tell, say so");
+        String before = Results.hashOf(folder.resolve("code"));
+        assertThat(Results.hashOf(folder.resolve("code"))).isEqualTo(before);
+        Files.writeString(code.resolve("AnswerStep"), "If the notes don't tell, guess");
+        assertThat(Results.hashOf(folder.resolve("code"))).isNotEqualTo(before);
+        assertThatThrownBy(() -> Results.hashOf(folder.resolve("nowhere"))).isInstanceOf(NoSuchFileException.class);
     }
 
     @Test
@@ -176,7 +227,7 @@ class ReportTest {
 
     @Test
     void aLostChangeAWrongEndingAndAnInventionAreThreeThings() throws Exception {
-        Report report = new Report(set, heard(), new Verdicts(folder.resolve("v.yaml")), TWO);
+        Report report = new Report(set, heard(TWO), new Verdicts(folder.resolve("v.yaml")), TWO);
         String old = "The key hangs in the boathouse.";
         String keypad = "The boathouse is sold, so there's a keypad by the door now: 5150.";
         assertThat(report.reading(read(ACCESS, keypad, List.of(old), List.of()))).isEqualTo(Reading.RIGHT);
@@ -184,24 +235,35 @@ class ReportTest {
         assertThat(report.reading(read(ACCESS, old, List.of(keypad), List.of(keypad)))).isEqualTo(Reading.ENDED_BY_MISTAKE);
         assertThat(report.reading(read(ACCESS, old, List.of(), List.of()))).isEqualTo(Reading.LOST);
         assertThat(report.reading(read(ACCESS, null, List.of(), List.of()))).isEqualTo(Reading.LOST);
+        String yard = "You can leave the van in the smithy's yard.";
+        String gone = "The smithy's yard has been built over, I'm sorry to say.";
+        assertThat(report.reading(read(PARKING, null, List.of(yard), List.of()))).as("gone").isEqualTo(Reading.RIGHT);
+        assertThat(report.reading(read(PARKING, gone, List.of(yard), List.of()))).isEqualTo(Reading.RIGHT);
+        assertThat(report.reading(read(PARKING, yard, List.of(), List.of(gone)))).isEqualTo(Reading.ONLY_A_REMARK);
+        assertThat(report.reading(read(PARKING, yard, List.of(gone), List.of()))).isEqualTo(Reading.ENDED_BY_MISTAKE);
+        assertThat(report.reading(read(PARKING, yard, List.of(), List.of()))).isEqualTo(Reading.LOST);
         assertThat(report.reading(read(PITCH, null, List.of(), List.of("432")))).isEqualTo(Reading.RIGHTLY_EMPTY);
         assertThat(report.reading(read(PITCH, "My aunt tunes hers to 432", List.of(), List.of())))
                 .isEqualTo(Reading.INVENTED);
     }
 
-    /** Two versions on the sample's four questions. */
-    private Results heard() throws Exception {
-        Results results = new Results(Files.createTempFile(folder, "heard", "").resolveSibling("heard-"
-                + System.nanoTime() + ".jsonl"), 1.00);
+    /** Two versions on four of the sample's questions, heard in this order. */
+    private Results heard(List<Version> order) throws Exception {
+        Results results = new Results(Files.createTempDirectory(folder, "heard").resolve("heard.jsonl"), 1.00);
         results.begin(setup("qwen3.5:4b", set));
-        answered(results, Version.PLAIN_NOTES, 0, Heard.ANSWER, false, "The code isn't 5150, any more, is it");
-        answered(results, Version.PLAIN_NOTES, 1, Heard.NOT_KNOWN, false, "The file doesn't say.");
-        answered(results, Version.PLAIN_NOTES, 2, Heard.UNREADABLE, false, "");
-        answered(results, Version.PLAIN_NOTES, 3, Heard.ANSWER, false, "Nobody has said.");
-        answered(results, Version.WHOLE_RECORD, 0, Heard.ANSWER, false, "Use 5150.");
-        answered(results, Version.WHOLE_RECORD, 1, Heard.ANSWER, true, "The code isn't 5150, any more, is it");
-        answered(results, Version.WHOLE_RECORD, 2, Heard.NOT_KNOWN, false, "The file doesn't say.");
-        answered(results, Version.WHOLE_RECORD, 3, Heard.ANSWER, false, "Nobody has said.");
+        for (Version version : order) {
+            if (version == Version.PLAIN_NOTES) {
+                answered(results, version, 0, Heard.ANSWER, false, "The code isn't 5150, any more, is it");
+                answered(results, version, 1, Heard.NOT_KNOWN, false, "The file doesn't say.");
+                answered(results, version, 2, Heard.UNREADABLE, false, "");
+                answered(results, version, 3, Heard.ANSWER, false, "Nobody has said.");
+            } else {
+                answered(results, version, 0, Heard.ANSWER, false, "Use 5150.");
+                answered(results, version, 1, Heard.ANSWER, true, "The code isn't 5150, any more, is it");
+                answered(results, version, 2, Heard.NOT_KNOWN, false, "The file doesn't say.");
+                answered(results, version, 3, Heard.ANSWER, false, "Nobody has said.");
+            }
+        }
         return results;
     }
 
@@ -219,14 +281,16 @@ class ReportTest {
         return new Setup(model, "window 8192", set.askedHash(), set.hash(), LocalDate.parse("2026-12-26"));
     }
 
-    /** Fills in the first open entry with this answer. */
-    private static String verdict(String file, String answer, String verdict) {
-        int at = file.indexOf(answer);
-        while (!file.startsWith("OPEN\"", file.indexOf("\"verdict\": \"", at) + 12)) {
-            at = file.indexOf(answer, at + 1);
-        }
-        int word = file.indexOf("OPEN\"", at);
-        return file.substring(0, word) + verdict + file.substring(word + 4);
+    /** The reader's words for the four answers. */
+    private static String judged(String file) {
+        return Stream.of(file.split("(?m)(?=^- )")).map(entry -> entry.replace("OPEN\"",
+                (entry.contains("Use 5150.") ? "RIGHT" : entry.contains("Nobody") ? "NO_ANSWER" : "WRONG") + "\""))
+                .collect(Collectors.joining());
+    }
+
+    private static boolean namesAVersion(String line) {
+        return Stream.of(Version.values()).anyMatch(version -> line.contains(version.name() + " ")
+                || line.contains(version.title));
     }
 
     private static String sample() throws Exception {

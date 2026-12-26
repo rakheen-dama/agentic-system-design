@@ -42,6 +42,13 @@ class KeyFileTest {
         refused(now, now.replace("hangs", "boathouse"), "ACCESS: no sentence has accepted words and no rejected ones");
         refused(now, now.replace("5150", "9999"), "Ines Corrie, ACCESS: no message has \"9999\"");
         refused(now, "ACCESS: nobody", "Ines Corrie, ACCESS: it needs the fields [accept]");
+        String gone = "PARKING: {gone: [\"built over\"]}";
+        refused(gone, "PARKING: {gone: []}", "PARKING, gone: it has to be a list with something in it");
+        refused(gone, "PARKING: {gone: \"built over\"}", "PARKING, gone: it has to be a list");
+        refused(gone, "PARKING: {gone: [\"torn down\"]}", "PARKING, gone: no message has \"torn down\"");
+        refused(gone, "PARKING: {gone: [\"built over\"], accept: [\"smithy\"]}", "PARKING, gone: there is no field accept");
+        refused(gone, "PARKING: {gone: [\"built over\"], reject: []}", "PARKING, gone: there is no field reject");
+        refused(ask, ask.replace("reject: [", "gone: ["), "How do I get in?: there is no field gone");
         refused("PITCH: none", "PITSCH: none", "now: PITCH is missing");
         refused("PITCH: none", "PITSCH: none", "now: there is no field PITSCH");
         refused("PITCH: none", "PIANO: none", "it can't be read: Duplicate");
@@ -67,6 +74,8 @@ class KeyFileTest {
         ExamSet key = KeyFile.read(sample().replace("reject: [\"boathouse\"]", "reject: [\"hangs\"]"));
         assertThat(key.hash()).isNotEqualTo(before.hash());
         assertThat(key.askedHash()).isEqualTo(before.askedHash());
+        assertThat(KeyFile.read(sample().replace("gone: [\"built over\"]", "gone: [\"smithy's yard has\"]")).askedHash())
+                .as("the perfect reader goes by it").isNotEqualTo(before.askedHash());
         assertThat(KeyFile.read(sample().replace("in March?", "in April?")).askedHash()).isNotEqualTo(before.askedHash());
         assertThat(KeyFile.read(sample().replace("# The format", "# A format")).hash()).isEqualTo(before.hash());
     }

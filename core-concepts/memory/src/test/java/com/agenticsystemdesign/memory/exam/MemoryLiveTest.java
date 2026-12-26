@@ -18,7 +18,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,12 +31,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The exam with a real model. How good the answers are is reported, not demanded: the test fails when there is no table to
- * report. Every result is saved as it comes, and a later start goes on from there, with what is left of the same money.
+ * report. Every result is saved as it comes. A later start goes on with the first customer who isn't done, from their first
+ * message, and with what is left of the same money.
  *
  * <pre>./gradlew :core-concepts:memory:liveTest --tests '*heldOut*' -i | grep LIVE</pre>
  *
- * <p>Where code can't grade an answer, it waits for a reader in {@code exam/held-out-verdicts.yaml}. Fill that in and run
- * the same command again: it asks no model, and prints the table.
+ * <p>Every answer that says something waits for a reader in {@code exam/held-out-verdicts.yaml}. Let Haiku sit the exam
+ * before you read: then nothing in that file tells whose answers they are. Fill it in and run the same commands again: they
+ * ask no model, and print the tables.
  *
  * <p>With {@code MEMORY_EXAM=haiku} and a key in {@code ANTHROPIC_API_KEY}, the record and the file sit the same exam on
  * Claude Haiku 5.5, for at most $0.50 of real money, all starts together.
@@ -90,26 +91,16 @@ class MemoryLiveTest extends WithDatabase {
         Verdicts verdicts = new Verdicts(folder.resolve(name + "-verdicts.yaml"));
 
         clock.set(set.today() + "T10:00:00Z");
-        String settings = "window %d, $%s and %d calls a run, %s".formatted(agent.model().contextWindow(),
-                agent.budgetUsd(), agent.maxSteps(), agent.model().price());
+        String settings = "window %d, $%s and %d calls a run, %s, code %s".formatted(agent.model().contextWindow(),
+                agent.budgetUsd(), agent.maxSteps(), agent.model().price(), Results.hashOf(Path.of("build/classes/java/main"),
+                        Path.of("build/resources/main"), Path.of("build/classes/java/test")));
         new Exam(new Exam.Tools(log, files, reader, tidyUp, answers, wholeRecord, plainNotes, runs,
                 new PeopleAtTheDesk(desk, deskList, files, superuser())), Duration.ofSeconds(20), results)
                 .sit(set, new Results.Setup(adapter.model(), settings, set.askedHash(), set.hash(), LocalDate.now()),
                         versions, this::customer);
 
         Report report = new Report(set, results, verdicts, versions);
-        long open = report.open();
-        if (open > 0) {
-            say(List.of(open + " answers wait for a reader in " + verdicts + ". No table before that"));
-        }
-        assertThat(open).as("answers that code can't grade: fill in " + verdicts + " and run this again").isZero();
-        say(report.mistakes());
-        say(report.sample(new Random()));
-        say(List.of(name));
-        say(report.lines());
-    }
-
-    private static void say(List<String> lines) {
-        lines.forEach(line -> System.out.println("LIVE " + line));
+        report.lines().forEach(line -> System.out.println("LIVE " + line));
+        assertThat(report.open()).as("answers that nobody has read: fill in " + verdicts + " and run this again").isZero();
     }
 }

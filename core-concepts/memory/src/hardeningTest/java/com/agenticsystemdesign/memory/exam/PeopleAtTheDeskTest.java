@@ -25,6 +25,7 @@ class PeopleAtTheDeskTest extends WithDatabase {
 
     @Autowired private Desk desk;
     @Autowired private DeskList deskList;
+    private static final Map<Subject, Key> GONE = Map.of(PARKING, new Key(List.of(), List.of(), List.of("built over")));
     private PeopleAtTheDesk people;
 
     private final ReadingModel reads = new ReadingModel().changes(ADDRESS, "31 Quay Street")
@@ -142,6 +143,52 @@ class PeopleAtTheDeskTest extends WithDatabase {
         people.perfect(tom, Map.of(ADDRESS, key("weir"), ACCESS, none, PARKING, none));
         assertThat(now(tom, ADDRESS, "2026-12-01")).contains("8 Weir Street");
         assertThat(now(tom, ACCESS, "2026-12-01")).contains("under her mat");
+    }
+
+    /** "The yard has been built over", taken for a detail: she files it, and what held before is still on file. */
+    @Test
+    void whatIsGoneIsFiledAndWhatHeldBeforeIsNotStruck() {
+        String ines = parksInTheYard();
+        tell(ines, "2026-06-20", "The smithy's yard has been built over.", new ReadingModel().says(PARKING, "built over",
+                "THIS_CUSTOMER", "NOW_ON", "EXTRA"));
+        assertThat(PeopleAtTheDesk.right(files.today(ines), GONE)).isZero();
+        people.perfect(ines, GONE);
+        assertThat(now(ines, PARKING, "2026-12-01")).contains("built over");
+        assertThat(now(ines, PARKING, "2026-03-01")).contains("in the smithy's yard");
+        CustomerFile after = files.today(ines);
+        people.perfect(ines, GONE);
+        assertThat(files.today(ines)).as("the right sentence is not struck to empty the line").isEqualTo(after);
+    }
+
+    /** Struck, the yard would leave an empty line, and that is right today. But it was true until June. */
+    @Test
+    void whatWasTrueOnceIsNotStruckBecauseItIsGone() {
+        String ines = parksInTheYard();
+        tell(ines, "2026-06-20", "The smithy's yard has been built over.", new ReadingModel()); // missed
+        tell(ines, "2026-06-25", "The yard gate squeaks.", new ReadingModel().says(PARKING, "gate squeaks",
+                "THIS_CUSTOMER", "NOW_ON", "EXTRA"));
+        people.perfect(ines, GONE);
+        assertThat(now(ines, PARKING, "2026-03-01")).contains("in the smithy's yard");
+        assertThat(PeopleAtTheDesk.right(files.today(ines), GONE)).as("lost, and a reader can't help it").isZero();
+    }
+
+    /** Somebody else's yard has ended the news. One strike, and the sentence that says "gone" is back. */
+    @Test
+    void whatEndedTheNewsByMistakeIsStruck() {
+        String ines = parksInTheYard();
+        tell(ines, "2026-06-20", "The smithy's yard has been built over.", new ReadingModel().changes(PARKING, "built over"));
+        assertThat(PeopleAtTheDesk.right(files.today(ines), GONE)).isEqualTo(1);
+        tell(ines, "2026-07-01", "My aunt has a drive as wide as a street.", new ReadingModel().changes(PARKING, "a drive"));
+        assertThat(PeopleAtTheDesk.right(files.today(ines), GONE)).isZero();
+        people.perfect(ines, GONE);
+        assertThat(now(ines, PARKING, "2026-12-01")).contains("built over");
+    }
+
+    private String parksInTheYard() {
+        String ines = customer("Ines Corrie");
+        tell(ines, "2026-02-20", "You can leave the van in the smithy's yard.", new ReadingModel().changes(PARKING,
+                "in the smithy's yard"));
+        return ines;
     }
 
     @Test

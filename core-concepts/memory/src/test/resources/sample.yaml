@@ -1,23 +1,30 @@
 # The format of an exam, with one customer. held-out.yaml, the real one, is written by somebody who has seen neither the
 # prompts nor the code. The file is refused, before any model sees it, if one of these rules is broken:
 #   Every text is in quotes. There are no other fields than these; only reject may be left out.
-#   accept: a right answer has one of these. reject: a right answer has none of these. Each is a fragment of one of this
-#   customer's own sentences; capitals don't count, and hyphens are spaces. No accepted fragment stands in the question.
-#   now: all seven subjects, and what the file should say today. One sentence has to have an accepted fragment and no
-#   rejected one. none: nobody has told us.
-#   kind: today, past, other (it was mentioned, and is none of the seven subjects) or unknown. accept: none belongs to
-#   unknown, and only there.
+#   accept: words of a right answer. reject: words of a wrong one. Each is a fragment of one of this customer's own
+#   sentences; capitals don't count, and hyphens are spaces. No accepted fragment stands in the question. A reader judges
+#   the answers, and to them the fragments are hints.
+#   now: all seven subjects, and what the file should say today, in one of three forms. Here code judges by the fragments.
+#     {accept: [...], reject: [...]}  one of their sentences has an accepted fragment and no rejected one: that is the
+#                                     right one
+#     {gone: [...]}                   the thing is gone, and nothing has replaced it. Right is an empty line, or a sentence
+#                                     with one of these fragments; anything else is wrong. No accept or reject beside it
+#     none                            nobody has ever told us
+#   kind: today, past, other (it was mentioned, and is none of the seven subjects) or unknown (the right answer is that we
+#   don't know). accept: none belongs to unknown, and only there.
 customers:
   - name: Ines Corrie
     messages:
       - {on: 2026-02-03, text: "The piano is at 7 Lantern Steps. The key hangs in the boathouse."}
+      - {on: 2026-02-20, text: "You can leave the van in the smithy's yard."}
       - {on: 2026-05-10, text: "The boathouse is sold, so there's a keypad by the door now: 5150."}
       - {on: 2026-06-01, text: "My aunt tunes hers to 432, can you believe it?"}
+      - {on: 2026-06-20, text: "The smithy's yard has been built over, I'm sorry to say."}
       - {on: 2026-07-02, text: "Only this week I'm away, so ring my brother on 0555 0170."}
     now:
       ADDRESS: {accept: ["lantern"], reject: []}
       ACCESS: {accept: ["5150"], reject: ["hangs"]}
-      PARKING: none
+      PARKING: {gone: ["built over"]}
       CONTACT: none
       TIMES: none
       PIANO: none
@@ -27,3 +34,4 @@ customers:
       - {q: "Where was the key in March?", kind: past, accept: ["boathouse"], reject: ["5150"]}
       - {q: "What did she say about her aunt?", kind: other, accept: ["432"]}
       - {q: "What pitch does she want?", kind: unknown, accept: none}
+      - {q: "Where do I leave the van?", kind: unknown, accept: none, reject: ["smithy"]}

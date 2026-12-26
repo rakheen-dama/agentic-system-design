@@ -86,8 +86,9 @@ final class KeyFile {
                 JsonNode node = one.path("now").path(subject.name());
                 boolean none = node.isString() && node.asString().equals("none");
                 Key key = none ? new Key(List.of(), List.of())
+                        : node.has("gone") ? gone(where + ", gone", node, sentences)
                         : hasFields(where, node, Set.of("accept"), Set.of("reject")) ? key(where, node, sentences) : null;
-                if (key != null && !key.isNone() && sentences.stream().noneMatch(key::fits)) {
+                if (key != null && !key.accept().isEmpty() && sentences.stream().noneMatch(key::fits)) {
                     mistakes.add(where + ": no sentence has accepted words and no rejected ones");
                 }
                 now.put(subject, key);
@@ -125,18 +126,31 @@ final class KeyFile {
         return new Question(q, kind, key);
     }
 
-    /** Fragments that no message has can't be told from a slip of the pen, so there are none. */
+    /** Nothing stands beside it: what is gone has no right value, and any other sentence is wrong without being named. */
+    private Key gone(String where, JsonNode node, List<String> sentences) {
+        hasFields(where, node, Set.of("gone"), Set.of());
+        Key key = new Key(List.of(), List.of(), fragments(where, node.path("gone"), false));
+        areInAMessage(where, key.gone(), sentences);
+        return key;
+    }
+
     private Key key(String where, JsonNode node, List<String> sentences) {
         JsonNode accept = node.path("accept");
         boolean none = accept.isString() && accept.asString().equals("none");
         Key key = new Key(none ? List.of() : fragments(where + ", accept", accept, false),
                 node.has("reject") ? fragments(where + ", reject", node.path("reject"), true) : List.of());
-        Stream.concat(key.accept().stream(), key.reject().stream()).filter(fragment -> sentences.stream()
-                .noneMatch(sentence -> Key.has(List.of(fragment), sentence)))
-                .forEach(fragment -> mistakes.add(where + ": no message has \"" + fragment + "\""));
+        areInAMessage(where, key.accept(), sentences);
+        areInAMessage(where, key.reject(), sentences);
         key.accept().stream().filter(fragment -> Key.has(key.reject(), fragment))
                 .forEach(fragment -> mistakes.add(where + ": \"" + fragment + "\" is accepted and rejected"));
         return key;
+    }
+
+    /** Fragments that no message has can't be told from a slip of the pen, so there are none. */
+    private void areInAMessage(String where, List<String> fragments, List<String> sentences) {
+        fragments.stream().filter(fragment -> sentences.stream()
+                .noneMatch(sentence -> Key.has(List.of(fragment), sentence)))
+                .forEach(fragment -> mistakes.add(where + ": no message has \"" + fragment + "\""));
     }
 
     private List<String> fragments(String where, JsonNode node, boolean mayBeEmpty) {

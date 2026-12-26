@@ -95,45 +95,49 @@ final class Exam {
         this.results = results;
     }
 
-    /** @param register makes a customer without messages, and returns their id */
+    /**
+     * Customer by customer. One about whom not everything was heard is done again from the beginning.
+     *
+     * @param register makes a customer without messages, and returns their id
+     */
     void sit(ExamSet set, Results.Setup setup, List<Version> versions, Function<String, String> register) {
         for (Customer customer : set.customers()) {
-            List<Version> left = versions.stream().filter(version -> !results.isDone(version, customer)).toList();
-            if (left.isEmpty()) {
+            if (results.isDone(versions, customer)) {
                 continue;
             }
             results.begin(setup);
+            results.begins(customer);
             String id = register.apply(customer.name());
             customer.messages().forEach(letter -> tools.log().post(id, tools.log().time(letter.on().toString()),
                     letter.text()));
-            if (left.contains(Version.PLAIN_NOTES)) {
+            if (versions.contains(Version.PLAIN_NOTES)) {
                 Run notes = pay(run -> tools.plainNotes().remember(run, id, tools.log().all(id, set.today())));
                 int unreadable = (int) notes.trace().stream().filter(event -> event.kind().equals("UNREADABLE")).count();
                 results.save(new Prepared(Version.PLAIN_NOTES, customer.name(), customer.messages().size(), unreadable,
                         Cost.of(notes)));
                 askAll(Version.PLAIN_NOTES, customer, id);
             }
-            if (left.contains(Version.WHOLE_RECORD)) {
+            if (versions.contains(Version.WHOLE_RECORD)) {
                 askAll(Version.WHOLE_RECORD, customer, id);
             }
-            if (left.stream().anyMatch(Version::isFile)) {
-                sitWithTheFile(customer, id, left);
+            if (versions.stream().anyMatch(Version::isFile)) {
+                sitWithTheFile(customer, id, versions);
             }
         }
     }
 
-    private void sitWithTheFile(Customer customer, String id, List<Version> left) {
+    private void sitWithTheFile(Customer customer, String id, List<Version> versions) {
         Run reading = pay(run -> tools.reader().readAll(run, id));
         Run tidying = pay(run -> tools.tidyUp().run(run, tools.files().today(id)));
         results.save(new Prepared(Version.FILE, customer.name(), customer.messages().size(),
                 tools.files().today(id).unreadable(), Cost.of(reading, tidying)));
-        if (left.contains(Version.FILE)) {
+        if (versions.contains(Version.FILE)) {
             askTheFile(Version.FILE, customer, id);
         }
-        if (left.contains(Version.FILE_CARELESS)) {
+        if (versions.contains(Version.FILE_CARELESS)) {
             tools.people().careless(id, () -> askTheFile(Version.FILE_CARELESS, customer, id));
         }
-        if (left.contains(Version.FILE_PERFECT)) {
+        if (versions.contains(Version.FILE_PERFECT)) {
             tools.people().perfect(id, customer.now());
             askTheFile(Version.FILE_PERFECT, customer, id);
         }
@@ -155,12 +159,10 @@ final class Exam {
 
     private void askAll(Version version, Customer customer, String id) {
         for (Question question : customer.questions()) {
-            if (!results.isAnswered(version, customer, question)) {
-                CustomerFile file = tools.files().today(id);
-                Answer[] answer = {null}; // stays so if nobody can read the reply
-                Run paid = pay(run -> answer[0] = readable(() -> ask(version, run, file, question.q())));
-                results.save(answered(version, customer.name(), question.q(), file, answer[0], Cost.of(paid)));
-            }
+            CustomerFile file = tools.files().today(id);
+            Answer[] answer = {null}; // stays so if nobody can read the reply
+            Run paid = pay(run -> answer[0] = readable(() -> ask(version, run, file, question.q())));
+            results.save(answered(version, customer.name(), question.q(), file, answer[0], Cost.of(paid)));
         }
     }
 

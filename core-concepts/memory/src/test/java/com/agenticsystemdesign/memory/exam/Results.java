@@ -5,7 +5,6 @@ import com.agenticsystemdesign.memory.exam.Exam.Prepared;
 import com.agenticsystemdesign.memory.exam.Exam.Read;
 import com.agenticsystemdesign.memory.exam.Exam.Version;
 import com.agenticsystemdesign.memory.exam.ExamSet.Customer;
-import com.agenticsystemdesign.memory.exam.ExamSet.Question;
 import com.agenticsystemdesign.memory.run.Run;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.io.IOException;
@@ -15,6 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -27,8 +27,9 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Everything that was heard, and everything it cost, saved line by line as it comes. A later start goes on where this one
- * stopped, with what is left of the same money. No grade is saved: they are worked out from the key when it is printed.
+ * Everything that was heard, and everything it cost, saved line by line as it comes. A later start goes on with what is
+ * left of the same money. It does a customer again from the beginning unless everything about them was heard: read again,
+ * a file can say something else. No grade is saved: they are worked out from the key when it is printed.
  */
 final class Results {
 
@@ -41,12 +42,17 @@ final class Results {
     /** Before a run its whole budget, after it what it cost. A run that never ended has cost all of it. */
     record Paid(String run, Double usd) { }
 
-    /** One of the five is there. */
-    private record Line(Setup setup, Paid paid, Answered answered, Read read, Prepared prepared) {
+    /** One of the six is there. @param begins the customer who is read from here on: what was heard about them before is void */
+    private record Line(Setup setup, Paid paid, String begins, Answered answered, Read read, Prepared prepared) {
 
         boolean isWhole() {
-            return Stream.of(setup, paid, answered, read, prepared).filter(Objects::nonNull).count() == 1
+            return Stream.of(setup, paid, begins, answered, read, prepared).filter(Objects::nonNull).count() == 1
                     && (paid == null || paid.run() != null && paid.usd() != null && paid.usd() >= 0);
+        }
+
+        boolean isAbout(String customer) {
+            return customer.equals(answered != null ? answered.customer() : read != null ? read.customer()
+                    : prepared != null ? prepared.customer() : null);
         }
     }
 
@@ -66,8 +72,9 @@ final class Results {
         }
         String text = Files.readString(file);
         String whole = text.substring(0, text.lastIndexOf('\n') + 1);
+        int number = 0;
         for (String line : whole.split("\n")) {
-            lines.add(parse(line));
+            add(parse(++number, line));
         }
         if (lines.getFirst().setup() == null) {
             throw new IllegalStateException(file + " doesn't start with who sat the exam: no call is made");
@@ -77,7 +84,7 @@ final class Results {
         }
     }
 
-    private Line parse(String line) {
+    private Line parse(int number, String line) {
         try {
             Line parsed = JSON.readValue(line, Line.class);
             if (parsed != null && parsed.isWhole()) {
@@ -86,14 +93,14 @@ final class Results {
         } catch (JacksonException e) {
             // said below
         }
-        throw new IllegalStateException(file + ", line " + (lines.size() + 1)
+        throw new IllegalStateException(file + ", line " + number
                 + " can't be read: what was spent isn't known, so no call is made");
     }
 
     /** @throws IllegalStateException if the lines so far were heard from another model, or about something else */
     void begin(Setup now) {
         if (lines.isEmpty()) {
-            save(new Line(now, null, null, null, null));
+            save(new Line(now, null, null, null, null, null));
         }
         Setup before = setup();
         if (!List.of(before.model(), before.settings(), before.asked())
@@ -116,11 +123,11 @@ final class Results {
             throw new IllegalStateException(String.format(Locale.ROOT, "the exam may cost $%.2f: $%.6f are spent, and the "
                     + "next run could take $%.2f", capUsd, spentUsd(), budgetUsd));
         }
-        save(new Line(null, new Paid(run.id(), budgetUsd), null, null, null));
+        save(new Line(null, new Paid(run.id(), budgetUsd), null, null, null, null));
     }
 
     void ends(Run run) {
-        save(new Line(null, new Paid(run.id(), run.totals().costUsd()), null, null, null));
+        save(new Line(null, new Paid(run.id(), run.totals().costUsd()), null, null, null, null));
     }
 
     double spentUsd() {
@@ -135,16 +142,21 @@ final class Results {
 
     // ── What was heard ───────────────────────────────────────────────
 
+    /** Before a customer's first message. */
+    void begins(Customer customer) {
+        save(new Line(null, null, customer.name(), null, null, null));
+    }
+
     void save(Answered answered) {
-        save(new Line(null, null, answered, null, null));
+        save(new Line(null, null, null, answered, null, null));
     }
 
     void save(Read read) {
-        save(new Line(null, null, null, read, null));
+        save(new Line(null, null, null, null, read, null));
     }
 
     void save(Prepared prepared) {
-        save(new Line(null, null, null, null, prepared));
+        save(new Line(null, null, null, null, null, prepared));
     }
 
     private void save(Line line) {
@@ -155,16 +167,20 @@ final class Results {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        add(line);
+    }
+
+    /** What was paid for stays paid. */
+    private void add(Line line) {
+        if (line.begins() != null) {
+            lines.removeIf(before -> before.isAbout(line.begins()));
+        }
         lines.add(line);
     }
 
-    boolean isAnswered(Version version, Customer customer, Question question) {
-        return answers(version).stream().anyMatch(one -> one.customer().equals(customer.name())
-                && one.question().equals(question.q()));
-    }
-
-    boolean isDone(Version version, Customer customer) {
-        return customer.questions().stream().allMatch(question -> isAnswered(version, customer, question));
+    boolean isDone(List<Version> versions, Customer customer) {
+        return versions.stream().allMatch(version -> answers(version).stream()
+                .filter(one -> one.customer().equals(customer.name())).count() == customer.questions().size());
     }
 
     List<Answered> answers(Version version) {
@@ -172,21 +188,27 @@ final class Results {
     }
 
     List<Read> read(Version version) {
-        return last(all(Line::read).filter(one -> one.version() == version), one -> one.customer() + one.subject());
+        return all(Line::read).filter(one -> one.version() == version).toList();
     }
 
     List<Prepared> prepared(Version version) {
-        return last(all(Line::prepared).filter(one -> one.version() == version), Prepared::customer);
+        return all(Line::prepared).filter(one -> one.version() == version).toList();
     }
 
     private <T> Stream<T> all(Function<Line, T> which) {
         return lines.stream().map(which).filter(Objects::nonNull);
     }
 
-    /** What was read again, after a start that stopped halfway, counts once. */
-    private static <T> List<T> last(Stream<T> all, Function<T, String> what) {
-        Map<String, T> last = new LinkedHashMap<>();
-        all.forEach(one -> last.put(what.apply(one), one));
-        return List.copyOf(last.values());
+    /** Of every file in these folders: a prompt changed between two starts would mix two exams, and nobody would see it. */
+    static String hashOf(Path... folders) throws IOException {
+        List<String> all = new ArrayList<>();
+        for (Path folder : folders) {
+            try (Stream<Path> files = Files.walk(folder)) {
+                for (Path one : files.filter(Files::isRegularFile).sorted().toList()) {
+                    all.add(folder.relativize(one) + " " + Arrays.hashCode(Files.readAllBytes(one)));
+                }
+            }
+        }
+        return ExamSet.hash(all.toString());
     }
 }

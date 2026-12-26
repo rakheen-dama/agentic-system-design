@@ -30,29 +30,51 @@ record ExamSet(List<Customer> customers) {
 
     record Letter(LocalDate on, String text) { }
 
-    /** today and past are in the messages, other has no subject of its own, unknown was never told. */
+    /** today and past are in the messages, other has no subject of its own; unknown: it is right to say we don't know. */
     enum Kind { TODAY, PAST, OTHER, UNKNOWN }
 
     record Question(String q, Kind kind, Key key) { }
 
     /**
-     * @param accept a right answer has one of these fragments; empty if nobody told us
+     * What the file should say, or an answer. Without any fragment, nobody has told us.
+     *
+     * @param accept the right sentence has one of these fragments
      * @param reject and none of these
+     * @param gone   of the file only: the thing is gone and nothing has replaced it, and a sentence with one of these says so
      */
-    record Key(List<String> accept, List<String> reject) {
+    record Key(List<String> accept, List<String> reject, List<String> gone) {
 
         Key {
             accept = accept.stream().map(Key::plain).toList();
             reject = reject.stream().map(Key::plain).toList();
+            gone = gone.stream().map(Key::plain).toList();
+        }
+
+        Key(List<String> accept, List<String> reject) {
+            this(accept, reject, List.of());
         }
 
         boolean isNone() {
-            return accept.isEmpty();
+            return accept.isEmpty() && gone.isEmpty();
+        }
+
+        boolean isGone() {
+            return !gone.isEmpty();
         }
 
         /** Of one of the customer's own sentences: is it the one that tells the subject? */
         boolean fits(String sentence) {
-            return has(accept, sentence) && !has(reject, sentence);
+            return isGone() ? has(gone, sentence) : has(accept, sentence) && !has(reject, sentence);
+        }
+
+        /** @param says the subject's current sentence, or null for "not known", which is right too of what is gone */
+        boolean isRight(String says) {
+            return says == null ? accept.isEmpty() : fits(says);
+        }
+
+        String inWords() {
+            return isNone() ? "nobody told us" : isGone() ? "gone, as in " + gone
+                    : accept + (reject.isEmpty() ? "" : " and not " + reject);
         }
 
         static boolean has(List<String> fragments, String text) {
