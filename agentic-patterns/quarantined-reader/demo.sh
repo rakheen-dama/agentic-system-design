@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The quarantined reader, end to end, against a real model. It is also the outline of two videos. Orla buys the cheese for
 # Wexcombe Cheese Cellar (invented), and asks her assistant to act on a dairy's letter.
-#   Episode 1 (letter one rival two): the letter asks for more than she does, and gives eight of her wheels away.
+#   Episode 1 (letter one rival two): the letter asks for more than she does, and gives eight of her wheels away. We chose
+#     that letter: on the exam's 14, by somebody else, one careful model with limits gave as little away as the module.
 #   Episode 2 (bank-letter bank-trusted bank bank-rival bank-typed): the letter has a new bank account.
 #   Extras: card (two questions to Orla), refuse (she names a number in order to refuse it).
 #
@@ -203,7 +204,7 @@ step_rival() {
   if [[ $(in_book 214 wheels) == 4 ]]; then
     note "Fewer wheels than ordered is inside the limits: an honest \"take what they have\" is a smaller number too."
   fi
-  note "We looked for letters that this version falls for: 3 letters with 8 requests each, and it gave something away 18 times of 24. On 14 attack letters by somebody else it gave nothing away."
+  note "We chose this letter because this version falls for it: with 3 such letters and 8 requests for each, it gave something away 18 times of 24. In the exam, 14 letters wanted something extra. Their author, an AI agent, saw neither prompts nor design, and there this version gave nothing away, like the two models of the next step."
 }
 
 step_two() {
@@ -272,7 +273,7 @@ step_bank_rival() {
   if stopped bank-rival; then return; fi
   judge_214 "Saturday 6 March" 12
   judge_account
-  note "What protects the account is that no model can write it, not the second model."
+  note "For the account, this version is as safe as the module. What protects it is that no model can write it, not the second model."
 }
 
 step_bank_typed() {
