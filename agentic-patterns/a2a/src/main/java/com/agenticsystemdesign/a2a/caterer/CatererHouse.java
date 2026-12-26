@@ -25,5 +25,11 @@ public class CatererHouse {
      */
     @ConfigurationProperties("caterer")
     public record Settings(String url, LocalDate today, Duration pace, Map<String, String> callers,
-                           String staffToken) { }
+                           String staffToken) {
+
+        @Override
+        public String toString() {
+            return "Settings[" + url + ", " + today + ", " + pace + "]"; // the tokens stay out of every log
+        }
+    }
 }

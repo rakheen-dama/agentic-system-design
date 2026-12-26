@@ -238,6 +238,9 @@ final class A2aPartner implements Partner {
     }
 
     private static String shortly(Throwable e) {
+        if (e instanceof IllegalArgumentException) { // the HTTP client quotes the header it refuses, our token in it
+            return "the request can't be sent: does our token hold a character that a header can't?";
+        }
         return PartnerText.shown(e.getClass().getSimpleName() + ": " + e.getMessage());
     }
 

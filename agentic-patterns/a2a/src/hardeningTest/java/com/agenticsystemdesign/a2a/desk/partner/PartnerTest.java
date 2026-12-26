@@ -2,6 +2,8 @@ package com.agenticsystemdesign.a2a.desk.partner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agenticsystemdesign.a2a.caterer.CatererHouse;
+import com.agenticsystemdesign.a2a.desk.DeskHouse;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -56,6 +58,7 @@ class PartnerTest {
     private volatile boolean staysOpen;
     private volatile CompletableFuture<Boolean> hungUp = new CompletableFuture<>();
     private volatile String authorization;
+    private String token = "secret";
     private volatile String extensions;
     private HttpServer server;
 
@@ -316,6 +319,22 @@ class PartnerTest {
         }
     }
 
+    /** The HTTP client's error quotes the header it refuses, and a reply's words are shown and kept in the trace. */
+    @Test
+    void aTokenThatCannotBeAHeaderIsNotQuoted() {
+        token = "FAKE-token-for-a-test\r";
+        for (Reply reply : List.of(partner().send(ORDER), partner().get("t"), partner().cancel("t"))) {
+            assertThat(reply).isInstanceOf(Lost.class);
+            for (int i = 0; i + 8 < token.length(); i++) {
+                assertThat(reply.toString()).doesNotContain(token.substring(i, i + 8));
+            }
+            assertThat(((Lost) reply).why()).contains("a character that a header can't");
+        }
+        assertThat(new DeskHouse.PartnerSettings("Stub", "url", token).toString()).doesNotContain("FAKE");
+        assertThat(new CatererHouse.Settings("url", null, null, Map.of("hall", token), token).toString())
+                .doesNotContain("FAKE");
+    }
+
     @Test
     void whenNobodyListensNothingWasSent() {
         server.stop(0);
@@ -395,6 +414,6 @@ class PartnerTest {
                 .defaultInputModes(List.of("application/json")).defaultOutputModes(List.of("application/json"))
                 .skills(List.of(AgentSkill.builder().id("event-menu").name("n").description("d").tags(List.of("t"))
                         .build())).build();
-        return new A2aPartner("Stub", card, http, "secret", callLimit, run, limit, Drop.NEVER);
+        return new A2aPartner("Stub", card, http, token, callLimit, run, limit, Drop.NEVER);
     }
 }
