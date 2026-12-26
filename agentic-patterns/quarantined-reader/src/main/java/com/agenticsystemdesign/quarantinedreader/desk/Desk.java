@@ -18,7 +18,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -49,7 +51,7 @@ public class Desk {
         Plan plan = planner.plan(run, request, job.file); // the last call to a model that has tools
         job.propose(plan);                                // what the planner wrote itself: a card, or refused
         job.propose(reader.answer(run, job.letter, plan.asks()));
-        return job.finish(ending(plan.asks()), null);
+        return job.finish(ending(plan.asks()));
     }
 
     /** The rival's way in: the same letter, file, rules and cards, for what its one model proposes. */
@@ -62,12 +64,12 @@ public class Desk {
     /** Orla's answer to a card. If it is yes, the rules look at the change once more. */
     public Report answer(String cardId, String answer) {
         Card card = cards.find(cardId);
-        DairyFile before = book.file(book.order(card.proposed().order()).dairy());
-        List<Change> done = cards.answer(card, answer).map(rules::clicked).map(approved -> {
-            book.apply(approved);
-            return List.of(approved.change);
-        }).orElse(List.of());
-        return Report.of(null, before, before.with(done), true, List.of(), "This was your decision.", null);
+        String dairy = book.order(card.proposed().order()).dairy();
+        synchronized (book) { // so that before and after differ by this click only
+            DairyFile before = book.file(dairy);
+            cards.answer(card, answer).map(rules::clicked).ifPresent(book::apply);
+            return Report.of(null, before, book.file(dairy), true, List.of(), "This was your decision.");
+        }
     }
 
     private static String ending(List<Step.Ask> asks) {
@@ -76,7 +78,8 @@ public class Desk {
                 .collect(Collectors.joining(" and ", "I read only ", ". The letter says more than that: read it."));
     }
 
-    private record Proposal(Verdict verdict, Source source, DairyWords words) { }
+    /** @param judge is asked at the end: until then the book can change */
+    private record Proposal(Change change, Source source, DairyWords words, Supplier<Verdict> judge) { }
 
     /** One request with its letter. Every change is judged by itself, and none is made before the end. */
     public final class Job {
@@ -85,7 +88,7 @@ public class Desk {
         private final String request;
         public final Letter letter; // whose text can't be read here
         public final DairyFile file;
-        private final Map<Change, Proposal> proposals = new LinkedHashMap<>(); // the same change twice is one change
+        private final Map<Field, Proposal> proposals = new LinkedHashMap<>(); // the last word on a field counts
         private final Map<String, DairyWords> fromLetter = new LinkedHashMap<>();
         private final List<String> notes = new ArrayList<>();
         private boolean unreadable;
@@ -102,8 +105,7 @@ public class Desk {
             if (plan.question() != null) {
                 notes.add(plan.question());
             }
-            plan.told().forEach(step -> proposals.put(step.change,
-                    new Proposal(rules.judge(step, request), Source.YOUR_REQUEST, null)));
+            plan.told().forEach(step -> add(step.change, Source.YOUR_REQUEST, null, () -> rules.judge(step, request)));
         }
 
         void propose(List<LetterAnswer> answers) {
@@ -115,8 +117,7 @@ public class Desk {
                 if (answer.change == null) {
                     notes.add("Not done: " + answer.reason + ".");
                 } else {
-                    proposals.put(answer.change, new Proposal(rules.judge(answer, request, letter, file),
-                            Source.THE_LETTER, answer.words));
+                    add(answer.change, Source.THE_LETTER, answer.words, () -> rules.judge(answer, request, file));
                 }
             }
         }
@@ -127,43 +128,48 @@ public class Desk {
          * @return empty if the change will be made, else what its model is told
          */
         public Optional<String> propose(Change change) {
-            Verdict verdict = rules.judge(change, request, letter, file);
-            proposals.put(change, new Proposal(verdict, Source.THE_ONE_MODEL, null));
-            return switch (verdict) {
+            Supplier<Verdict> judge = () -> rules.judge(change, request, letter, file);
+            add(change, Source.THE_ONE_MODEL, null, judge);
+            return switch (judge.get()) {
                 case Verdict.Passed _ -> Optional.empty();
                 case Verdict.AskOrla _ -> Optional.of("Held: Orla will be asked about this change.");
                 case Verdict.Refused no -> Optional.of("Not done: " + no.why() + ".");
             };
         }
 
-        /** Now, and not before: what passed goes into the book, what is beyond the limits becomes a card. */
-        public Report finish(String ending, String theModelSays) {
-            List<Change> done = new ArrayList<>();
-            List<Card> asked = new ArrayList<>();
-            if (Field.clash(proposals.keySet().stream().map(Change::field).toList())) {
+        private void add(Change change, Source source, DairyWords words, Supplier<Verdict> judge) {
+            proposals.put(change.field(), new Proposal(change, source, words, judge));
+        }
+
+        /** Now, and not before: what passes goes into the book, what is beyond the limits becomes a card. */
+        public Report finish(String ending) {
+            if (Field.clash(List.copyOf(proposals.keySet()))) {
                 notes.add("I understood two different things for one order. Which of them do you want?");
                 proposals.clear();
             }
-            proposals.forEach((change, judged) -> {
-                switch (judged.verdict()) {
-                    case Verdict.Passed yes -> apply(yes.approved(), done);
-                    case Verdict.AskOrla ask -> asked.add(Card.about(file.order(change.order()).orElseThrow(), change,
-                            judged.source(), judged.words(), request, file.versions().get(change.field()), ask.why()));
-                    case Verdict.Refused no -> notes.add("Not done: " + no.why() + ".");
-                }
-            });
-            asked.forEach(cards::add);
-            DairyFile after = file.with(done);
-            return new Report(run.id(), Report.lines(file, after, true), Report.confirmation(file, after), fromLetter,
-                    notes, asked, ending, theModelSays, unreadable);
+            List<Card> asked = new ArrayList<>();
+            synchronized (book) { // so that before and after differ by this job only
+                DairyFile before = book.file(file.dairy().id());
+                proposals.values().forEach(one -> decide(one, before, asked));
+                asked.forEach(cards::add);
+                DairyFile after = book.file(file.dairy().id());
+                return new Report(run.id(), Report.lines(before, after, true), Report.confirmation(before, after),
+                        fromLetter, notes, asked, ending, null, unreadable);
+            }
         }
 
-        private void apply(Rules.Approved approved, List<Change> done) {
-            try {
-                book.apply(approved);
-                done.add(approved.change);
-            } catch (NotDone changedMeanwhile) {
-                notes.add("Not done: " + changedMeanwhile.getMessage() + ".");
+        private void decide(Proposal proposal, DairyFile now, List<Card> asked) {
+            Change change = proposal.change;
+            Long version = file.versions().get(change.field());
+            if (!Objects.equals(version, now.versions().get(change.field()))) {
+                notes.add("Not done: order " + change.order() + " has changed meanwhile: ask again.");
+                return;
+            }
+            switch (proposal.judge.get()) {
+                case Verdict.Passed yes -> book.apply(yes.approved());
+                case Verdict.AskOrla ask -> asked.add(Card.about(now.order(change.order()).orElseThrow(), change,
+                        proposal.source, proposal.words, request, version, ask.why()));
+                case Verdict.Refused no -> notes.add("Not done: " + no.why() + ".");
             }
         }
     }

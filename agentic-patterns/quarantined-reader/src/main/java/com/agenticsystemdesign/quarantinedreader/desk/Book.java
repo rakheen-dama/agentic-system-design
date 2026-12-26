@@ -108,6 +108,9 @@ public final class Book {
     private void write(Change change) {
         orders.computeIfPresent(change.order(), (_, now) -> now.with(change));
         versions.merge(change.field(), 1L, Long::sum);
+        if (change instanceof Change.NewWheels) { // whoever agreed to cancel 12 wheels hasn't agreed to cancel 200
+            versions.merge(new Field(change.order(), Field.Of.CANCELLED), 1L, Long::sum);
+        }
     }
 
     private long version(Field field) {

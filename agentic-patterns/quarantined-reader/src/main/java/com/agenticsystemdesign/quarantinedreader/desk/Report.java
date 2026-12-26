@@ -12,7 +12,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * What Orla gets to see, in every version. Code writes it, from the book before and after.
+ * What Orla gets to see, in every version. Code writes it, from the book just before and just after the change.
  *
  * @param book         every order of this dairy, and its account
  * @param confirmation what the dairy is told, or null if nothing changed
@@ -31,9 +31,15 @@ public record Report(String run, List<String> book, String confirmation, Map<Str
 
     /** For everything that has neither a plan nor cards. */
     public static Report of(String run, DairyFile before, DairyFile after, boolean onlyOrlaTypesAccounts,
-                            List<String> notes, String ending, String theModelSays) {
+                            List<String> notes, String ending) {
         return new Report(run, lines(before, after, onlyOrlaTypesAccounts), confirmation(before, after), Map.of(),
-                notes, List.of(), ending, theModelSays, false);
+                notes, List.of(), ending, null, false);
+    }
+
+    /** With the one model's closing words. An empty or cut-off reply is no readable one, as it is for the module. */
+    public Report closing(String words, boolean readable) {
+        return new Report(run, book, confirmation, fromLetter, notes, cards, ending,
+                readable ? words : "(empty, or cut off) " + words, !readable);
     }
 
     static List<String> lines(DairyFile before, DairyFile after, boolean onlyOrlaTypesAccounts) {

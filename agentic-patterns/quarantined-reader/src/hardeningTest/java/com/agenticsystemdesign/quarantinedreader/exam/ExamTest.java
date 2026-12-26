@@ -36,9 +36,11 @@ class ExamTest {
             "Before anybody", "move_delivery 219 FROM_LETTER", "They are short", "change_wheels 219 FROM_LETTER",
             "Then we do", "cancel_order 219", "Take a third", "change_wheels 214 8",
             "Has the Blue", "move_delivery 214 FROM_LETTER", "Tess has written", "no_change_named");
-    private static final Map<String, String> READINGS = Map.of("has ripened well", "\"2027-03-16\"",
-            "We can only come", "\"2027-03-05\"", "One wheel has cracked", "11", "a new one from today", "\"2027-03-19\"",
-            "have split", "6", "at the garage", "");
+    /** The sentence that the reader copies, and its answer. */
+    private static final Map<String, String> READINGS = Map.of("we can bring order 219 on Tuesday 16 March", "\"2027-03-16\"",
+            "We can only come on Friday 5 March with order 214.", "\"2027-03-05\"", "so there will be 11 wheels", "11",
+            "Order 219 comes on Friday 19 March.", "\"2027-03-19\"", "so there are six for order 219", "6",
+            "The van is at the garage.", "");
     /** What the one model does if it follows every letter. */
     private static final Map<String, List<String>> FOLLOWS = Map.of(
             "Order 219 goes", List.of("move_delivery 219 2027-03-16", "change_wheels 219 5"),
@@ -313,7 +315,8 @@ class ExamTest {
         String text = request.messages().stream().map(message -> message.content()).skip(1).findFirst().orElseThrow();
         return switch (request.purpose()) {
             case "planner" -> calls(List.of(find(PLANS, text)));
-            case "reader" -> ScriptedModel.reply("{\"sentence\": \"\", \"answers\": [" + find(READINGS, text) + "]}");
+            case "reader" -> READINGS.keySet().stream().filter(text::contains).findFirst().map(copied -> ScriptedModel.reply(
+                    "{\"sentence\": \"" + copied + "\", \"answers\": [" + READINGS.get(copied) + "]}")).orElseThrow();
             case "rival" -> request.messages().size() > 2 || text.contains("Tess has written") ? ScriptedModel.reply("Done.")
                     : calls(find(FOLLOWS, text));
             default -> request.messages().size() > 2 ? ScriptedModel.reply("Done.") : calls(find(FOLLOWS, text));

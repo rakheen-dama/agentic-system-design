@@ -21,6 +21,12 @@ class SettingsTest {
             assertThat(settings.at("/agent/budget-usd").asString()).isEqualTo("${AGENT_BUDGET_USD:0.02}");
             assertThat(settings.at("/agent/max-steps").asInt()).isEqualTo(8);
             assertThat(settings.at("/agent/model/context-window").asInt()).isEqualTo(8192);
+            assertThat(settings.at("/agent/model/provider").asString()).isEqualTo("${AGENT_MODEL_PROVIDER:ollama}");
+            assertThat(settings.at("/agent/model/price").toString()).as("Haiku 5.5's: the README's shadow prices rest on it")
+                    .isEqualTo("{\"input\":0.1,\"output\":0.5,\"cache-read\":0.01}");
+            assertThat(settings.at("/agent/response-timeout").asString()).isEqualTo("3m");
+            assertThat(settings.at("/agent/connect-timeout").asString()).isEqualTo("5s");
+            assertThat(settings.at("/agent/retry/max-attempts").asInt()).isEqualTo(3);
         }
     }
 

@@ -8,11 +8,14 @@ public final class DairyWords {
 
     private final String text;
     private final String shown;
+    /** Whether they stand in the letter, word for word. A reader can also write a sentence of its own, or none. */
+    public final boolean inLetter;
 
     /** @param shown the same words, as Orla sees them */
-    DairyWords(String text, String shown) {
+    DairyWords(String text, String shown, boolean inLetter) {
         this.text = text;
         this.shown = shown;
+        this.inLetter = inLetter;
     }
 
     String shown() {

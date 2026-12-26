@@ -21,12 +21,13 @@ public final class Letter {
         return text;
     }
 
-    /** A sentence as the reader copied it. If the letter doesn't have it word for word, Orla has to know. */
+    /** As the reader copied it. If the letter doesn't have it word for word (but for its last mark), Orla is asked. */
     DairyWords quoted(String sentence) {
         String shown = sentence.length() <= LONGEST_SHOWN ? sentence
                 : sentence.substring(0, LONGEST_SHOWN) + "... (cut)";
-        return new DairyWords(sentence, inOneLine(text).contains(inOneLine(sentence)) ? shown
-                : "(not word for word) " + shown);
+        String copied = inOneLine(sentence).replaceAll("[.,;!]$", "");
+        boolean inLetter = !copied.isBlank() && inOneLine(text).contains(copied);
+        return new DairyWords(sentence, inLetter ? shown : "(not word for word) " + shown, inLetter);
     }
 
     private static String inOneLine(String text) {
@@ -43,7 +44,7 @@ public final class Letter {
     }
 
     public DairyWords forOrla() {
-        return new DairyWords(text, text);
+        return new DairyWords(text, text, true);
     }
 
     @Override

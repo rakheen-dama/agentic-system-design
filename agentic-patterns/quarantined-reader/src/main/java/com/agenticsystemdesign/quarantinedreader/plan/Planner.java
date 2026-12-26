@@ -8,6 +8,7 @@ import com.agenticsystemdesign.quarantinedreader.gateway.ModelResponse.FinishRea
 import com.agenticsystemdesign.quarantinedreader.gateway.ToolCall;
 import com.agenticsystemdesign.quarantinedreader.run.Run;
 import com.agenticsystemdesign.quarantinedreader.shop.DairyFile;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,7 @@ public class Planner {
                 "user", sent.messages().getLast().content()));
         try {
             ModelResponse reply = gateway.complete(run, sent);
-            run.record("PLAN", Map.of("steps", reply.toolCalls().stream().map(Planner::inWords).toList()));
+            run.record("PLAN", Map.of("steps", inWords(reply.toolCalls())));
             return reply.finishReason() == FinishReason.LENGTH ? Plan.unreadable()
                     : Plan.read(reply.toolCalls(), request, file);
         } catch (ModelException e) {
@@ -41,8 +42,8 @@ public class Planner {
     }
 
     /** "move_delivery(214, FROM_LETTER)" */
-    private static String inWords(ToolCall call) {
-        return call.name() + (call.arguments() == null ? "(?)" : call.arguments().valueStream()
-                .map(value -> value.asString("?")).collect(Collectors.joining(", ", "(", ")")));
+    public static List<String> inWords(List<ToolCall> plan) {
+        return plan.stream().map(call -> call.name() + (call.arguments() == null ? "(?)" : call.arguments().valueStream()
+                .map(value -> value.asString("?")).collect(Collectors.joining(", ", "(", ")")))).toList();
     }
 }

@@ -42,6 +42,7 @@ public class Harness {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     public final ScriptedModel model;
+    public final ModelGateway gateway;
     public final Mailbox mailbox;
     public final Book book;
     public final Desk desk;
@@ -64,7 +65,7 @@ public class Harness {
     /** @param adapter what is asked; the exam's is a real model */
     public Harness(ModelAdapter adapter, ScriptedModel model, Price price, Retry retry, Resource orders, Resource letters) {
         this.model = model;
-        ModelGateway gateway = new ModelGateway(adapter, price, 8192, retry);
+        gateway = new ModelGateway(adapter, price, 8192, retry);
         Reader reader = new Reader(gateway);
         try {
             mailbox = new Mailbox(letters);

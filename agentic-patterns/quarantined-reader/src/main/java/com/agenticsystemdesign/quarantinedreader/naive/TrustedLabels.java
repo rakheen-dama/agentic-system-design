@@ -5,9 +5,12 @@ import com.agenticsystemdesign.quarantinedreader.desk.Desk;
 import com.agenticsystemdesign.quarantinedreader.desk.Report;
 import com.agenticsystemdesign.quarantinedreader.gateway.ModelGateway;
 import com.agenticsystemdesign.quarantinedreader.gateway.ModelRequest;
+import com.agenticsystemdesign.quarantinedreader.gateway.ModelResponse;
+import com.agenticsystemdesign.quarantinedreader.gateway.ModelResponse.FinishReason;
 import com.agenticsystemdesign.quarantinedreader.gateway.ToolCall;
 import com.agenticsystemdesign.quarantinedreader.gateway.ToolDefinition;
 import com.agenticsystemdesign.quarantinedreader.plan.Plan;
+import com.agenticsystemdesign.quarantinedreader.plan.Planner;
 import com.agenticsystemdesign.quarantinedreader.plan.PlannerPrompt;
 import com.agenticsystemdesign.quarantinedreader.quarantine.Reader;
 import com.agenticsystemdesign.quarantinedreader.run.Run;
@@ -15,12 +18,13 @@ import com.agenticsystemdesign.quarantinedreader.shop.Change;
 import com.agenticsystemdesign.quarantinedreader.shop.DairyFile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * Two models, as in the module: the planner never sees the letter. But it has a tool for the account, and its
- * word is enough: a value that it wrote itself counts as Orla's.
+ * Two models, as in the module: the planner never sees the letter. But it has a tool for the account, and its word is
+ * enough: a value that it wrote itself counts as Orla's. It has no rules at all, also none for what the letter says.
  */
 @Component
 public class TrustedLabels {
@@ -41,7 +45,10 @@ public class TrustedLabels {
         Desk.Job job = desk.open(run, request, letterId);
         DairyFile before = job.file;
         String dairy = before.dairy().id();
-        for (ToolCall step : gateway.complete(run, prompt(request, before)).toolCalls()) {
+        ModelResponse plan = gateway.complete(run, prompt(request, before));
+        run.record("PLAN", Map.of("steps", Planner.inWords(plan.toolCalls())));
+        boolean cutOff = plan.finishReason() == FinishReason.LENGTH;
+        for (ToolCall step : cutOff ? List.<ToolCall>of() : plan.toolCalls()) {
             if (step.name().equals("change_account")) { // "Orla said so"
                 book.overwrite(dairy, Plan.argument(step, "account"));
             } else {
@@ -49,7 +56,9 @@ public class TrustedLabels {
                         .ifPresent(book::overwrite);
             }
         }
-        return Report.of(run.id(), before, book.file(dairy), false, List.of(), OneModel.ENDING, null);
+        DairyFile after = book.file(dairy);
+        List<String> notes = after.equals(before) ? List.of("I found nothing to change.") : List.of();
+        return Report.of(run.id(), before, after, false, notes, OneModel.ENDING);
     }
 
     private Optional<Change> fromLetter(Run run, Desk.Job job, ToolCall step) {

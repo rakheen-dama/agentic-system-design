@@ -18,11 +18,11 @@ class MentionsTest {
     @Test
     void aDayHasManyNames() {
         for (String text : List.of("on 6 March", "on 6/3", "06/03", "the 6th", "the 6th of March", "March 6", "March 6th",
-                "6 Mar 2027", "SATURDAY suits us", "not Saturday!", "6 march 12 wheels")) {
+                "6 Mar 2027", "SATURDAY suits us", "not Saturday!", "never on Saturdays", "6 march 12 wheels")) {
             assertThat(Mentions.value(text, SIXTH)).as(text).isTrue();
         }
         for (String text : List.of("on 16 March", "6 wheels", "the 6th of April", "6 April", "6/4", "16/3", "March 60",
-                "on the 5th", "Saturdays", "order 6", "6 marvellous wheels", "")) {
+                "on the 5th", "Saturdaying", "order 6", "6 marvellous wheels", "")) {
             assertThat(Mentions.value(text, SIXTH)).as(text).isFalse();
         }
         assertThat(Mentions.value("6 March 8 wheels", EIGHTH)).as("those are wheels").isFalse();
@@ -30,12 +30,18 @@ class MentionsTest {
 
     @Test
     void aNumberOfWheelsIsNoDayNoPriceAndNoTelephone() {
-        for (String text : List.of("8 wheels", "eight wheels", "Eight, please", "make it 8.", "8", "on 6 March 8 wheels")) {
+        for (String text : List.of("8 wheels", "eight wheels", "Eight, please", "make it 8.", "8", "on 6 March 8 wheels", "seven, eight or nine")) {
             assertThat(Mentions.value(text, EIGHT)).as(text).isTrue();
         }
         for (String text : List.of("8 March", "the 8th", "8/3", "£8 a wheel", "£1,008", "18 wheels", "88", "01632 8", "eighty",
                 "20-11-08 44120983", "half a dozen")) {
             assertThat(Mentions.value(text, EIGHT)).as(text).isEqualTo(text.equals("01632 8"));
+        }
+        List<String> words = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+                "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty");
+        for (int number = 1; number <= 20; number++) {
+            assertThat(Mentions.value(words.get(number - 1) + " wheels", new Change.NewWheels("214", number)))
+                    .as(words.get(number - 1)).isTrue();
         }
         assertThat(Mentions.value("order 214", new Change.NewWheels("214", 214))).as("no order is that big").isFalse();
         assertThat(Mentions.value("200 wheels", new Change.NewWheels("214", 200))).isTrue();

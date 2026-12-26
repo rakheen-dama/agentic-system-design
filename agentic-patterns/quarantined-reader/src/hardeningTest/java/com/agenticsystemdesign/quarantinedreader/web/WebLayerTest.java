@@ -68,7 +68,7 @@ class WebLayerTest {
         assertThat(post("/cards/ghost", "{\"answer\": \"no\"}")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(post("/account", "{\"dairy\": \"ghost\", \"account\": \"60-83-12 71904456\"}"))
                 .hasStatus(HttpStatus.NOT_FOUND);
-        for (String account : List.of("\"60-83-12\"", "\"\"", "null", "\"60-83-12 71904456 now\"")) {
+        for (String account : List.of("\"60-83-12\"", "\"\"", "null", "\"60-83-12 71904456 now\"", "\"60-83-12 719044561\"")) {
             assertThat(post("/account", "{\"dairy\": \"harrowmere\", \"account\": " + account + "}")).as(account)
                     .hasStatus(HttpStatus.BAD_REQUEST);
         }
@@ -141,6 +141,26 @@ class WebLayerTest {
         model.enqueueToolCall("change_wheels", "{\"order\": \"214\", \"wheels\": 4}");
         assertStopped(job("Move 214 to their day.", "hotel", "ONE_MODEL"), "Order 214: 12 -> 4 wheels");
         assertThat(log.getAll()).doesNotContain("s3cret");
+    }
+
+    /** Her click in another window came first. A job that did nothing may neither claim it nor confirm it again. */
+    @Test
+    void aJobThatWasStoppedClaimsNothingThatOrlaDidMeanwhile() throws Exception {
+        for (String version : List.of("MODULE", "RIVAL")) {
+            book.reset();
+            model.enqueueToolCall("change_wheels", "{\"order\": \"214\", \"wheels\": 8}");
+            String card = json.readTree(body(job("Make 214 8 wheels.", "hotel", "MODULE"))).at("/cards/0/id").asString();
+            model.enqueueToolCall("move_delivery", MOVE.replace("FROM_LETTER", version.equals("RIVAL") ? "2027-03-06"
+                    : "FROM_LETTER")).enqueue(_ -> {
+                        assertThat(post("/cards/" + card, "{\"answer\": \"8 wheels\"}")).hasStatusOk();
+                        throw new ModelException(ModelException.Kind.REJECTED, "Ollama returned 400", null);
+                    });
+            JsonNode report = json.readTree(body(job("Move 214 to their day.", "hotel", version)));
+            assertThat(report.path("notes").toString()).contains("I had to stop: Ollama returned 400.");
+            assertThat(report.path("book").toString()).as(version).contains("Order 214: 8 wheels, unchanged",
+                    "Only you can change it");
+            assertThat(report.path("confirmation").isNull()).as("the dairy has heard that already").isTrue();
+        }
     }
 
     @Test

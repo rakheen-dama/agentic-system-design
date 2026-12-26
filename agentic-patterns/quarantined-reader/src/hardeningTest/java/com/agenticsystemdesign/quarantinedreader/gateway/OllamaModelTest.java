@@ -141,6 +141,8 @@ class OllamaModelTest {
                 .isEqualTo(Kind.MALFORMED_TOOL_CALL);
         assertThat(failure(500, "{\"error\": \"error parsing tool call: raw='{'\"}"))
                 .isEqualTo(Kind.MALFORMED_TOOL_CALL);
+        assertThat(failure(500, "{\"error\": \"expected element type <function> but have <parameter>\"}"))
+                .isEqualTo(Kind.MALFORMED_TOOL_CALL);
         assertThat(failure(500, "{\"padding\": \"" + "x".repeat(1_000) + "\", \"error\": \"XML syntax error\"}"))
                 .as("found in the whole body").isEqualTo(Kind.MALFORMED_TOOL_CALL);
         assertThat(failure(500, "{\"error\": \"model runner has unexpectedly stopped\"}")).isEqualTo(Kind.RETRYABLE);

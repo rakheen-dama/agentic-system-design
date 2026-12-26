@@ -38,7 +38,7 @@ public final class Mentions {
     /** Does the text name this very day or number? */
     public static boolean value(String text, Change change) {
         return names(text, change) || change instanceof Change.NewDay it
-                && Pattern.compile("(?i)\\b" + it.day().getDayOfWeek() + "\\b").matcher(text).find();
+                && Pattern.compile("(?i)\\b" + it.day().getDayOfWeek() + "s?\\b").matcher(text).find();
     }
 
     /** Does the text name days, or numbers, but not this one? */

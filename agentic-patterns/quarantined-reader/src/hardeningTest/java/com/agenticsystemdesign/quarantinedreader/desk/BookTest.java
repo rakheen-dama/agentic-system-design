@@ -10,6 +10,7 @@ import com.agenticsystemdesign.quarantinedreader.gateway.ScriptedModel;
 import com.agenticsystemdesign.quarantinedreader.quarantine.Letter;
 import com.agenticsystemdesign.quarantinedreader.run.Run;
 import com.agenticsystemdesign.quarantinedreader.shop.Change;
+import com.agenticsystemdesign.quarantinedreader.shop.Dairy.Account;
 import com.agenticsystemdesign.quarantinedreader.shop.DairyFile;
 import com.agenticsystemdesign.quarantinedreader.shop.Order;
 import java.time.LocalDate;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 class BookTest {
 
     private static final String REQUEST = "Set 214 to the number they say.";
+    private static final LocalDate SATURDAY = LocalDate.of(2027, 3, 6);
 
     private final Harness shop = new Harness();
 
@@ -71,25 +73,98 @@ class BookTest {
             return ScriptedModel.toolCall("change_wheels",
                     "{\"order\": \"214\", \"wheels\": \"10\"}");
         });
-        Card stale = shop.module("Make 214 ten wheels.", "packed").cards().getFirst();
-        assertTooLate(() -> shop.desk.answer(stale.id(), "10 wheels"));
+        Report stale = shop.module("Make 214 ten wheels.", "packed");
+        assertThat(stale.cards()).as("a card that nobody could click").isEmpty();
+        assertThat(stale.notes()).containsExactly("Not done: order 214 has changed meanwhile: ask again.");
     }
 
-    /** A second job is done while the first one waits for its reader. */
+    /** The plan is made and the reader is at work: whatever Orla does now comes before the end of the job. */
     @Test
     void aJobWhoseFieldHasChangedMeanwhileChangesNothing() {
         shop.calls("change_wheels 214 FROM_LETTER", "move_delivery 214 FROM_LETTER");
-        shop.model.enqueue(_ -> {
-            shop.book.overwrite(new Change.NewWheels("214", 11));
-            return ScriptedModel.reply(
-                    "{\"sentence\": \"4 wheels\", \"answers\": [4]}");
-        });
-        shop.reads("On Friday 5 March.", "\"2027-03-05\"");
+        whileReading(() -> shop.book.overwrite(new Change.NewWheels("214", 11)), "make it 4 wheels", "4");
+        shop.reads("on Saturday 6 March", "\"2027-03-06\"");
         Report report = shop.module("Set 214 to their number and day.", "hotel");
-        assertThat(shop.order("214")).isEqualTo("2027-03-05 11");
+        assertThat(shop.order("214")).isEqualTo("2027-03-06 11");
         assertThat(report.notes()).containsExactly("Not done: order 214 has changed meanwhile: ask again.");
-        assertThat(report.book()).as("it doesn't claim the other job's change").startsWith(
-                "Order 214: Thursday 4 March -> Friday 5 March", "Order 214: 12 wheels, unchanged");
+        assertThat(report.book()).as("the book as it is, and none of the other's changes as ours").startsWith(
+                "Order 214: Thursday 4 March -> Saturday 6 March", "Order 214: 11 wheels, unchanged");
+    }
+
+    @Test
+    void reportAndConfirmationSayWhatIsInTheBookAndOnlyWhatThisJobChanged() {
+        Card eight = shop.calls("change_wheels 214 8").module("Make 214 8 wheels.", "hotel").cards().getFirst();
+        shop.calls("move_delivery 214 FROM_LETTER");
+        whileReading(() -> {
+            shop.desk.answer(eight.id(), "8 wheels");
+            shop.book.typedByOrla("harrowmere", new Account("60-83-12 71904456"));
+        }, "on Saturday 6 March", "\"2027-03-06\"");
+        Report report = shop.module("Move 214 to their day.", "hotel");
+        assertThat(report.confirmation()).isEqualTo("To office@harrowmere.example: We confirm. "
+                + "Order 214: 8 wheels of Harrowmere Blue on Saturday 6 March 2027.");
+        assertThat(report.book()).startsWith("Order 214: Thursday 4 March -> Saturday 6 March",
+                "Order 214: 8 wheels, unchanged").last().asString().startsWith("Harrowmere's account: 60-83-12 71904456, unchanged.");
+    }
+
+    /** What the planner wrote was judged before the reader began. */
+    @Test
+    void aRefusalIsAboutTheBookAsItIsAtTheEnd() {
+        shop.calls("change_wheels 214 12", "move_delivery 214 FROM_LETTER");
+        whileReading(() -> shop.book.overwrite(new Change.NewWheels("214", 8)), "on Saturday 6 March", "\"2027-03-06\"");
+        assertThat(shop.module("Keep 214 at 12 wheels, on their day.", "hotel").notes())
+                .containsExactly("Not done: order 214 has changed meanwhile: ask again.");
+    }
+
+    /** Two clicks, or two jobs, end at the same time: the dairy's last confirmation has the order as it is. */
+    @Test
+    void ofTwoThatEndAtOnceTheLaterOneConfirmsBothChanges() throws Exception {
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            for (int round = 0; round < 300; round++) {
+                shop.book.reset();
+                List<Callable<Report>> both = new ArrayList<>();
+                if (round % 2 == 0) {
+                    shop.calls("change_wheels 214 14", "move_delivery 214 2027-03-20");
+                    shop.module("Make 214 14 wheels, and move it to the 20th.", "hotel").cards()
+                            .forEach(card -> both.add(() -> shop.desk.answer(card.id(), card.yes())));
+                } else {
+                    for (Change change : List.of(new Change.NewWheels("214", 4), new Change.NewDay("214", SATURDAY))) {
+                        Desk.Job job = shop.desk.open(new Run("r", 1, 1), "Change 214.", "hotel");
+                        job.propose(change);
+                        both.add(() -> finish(job));
+                    }
+                }
+                CyclicBarrier together = new CyclicBarrier(2);
+                List<Future<Report>> reports = new ArrayList<>();
+                both.forEach(one -> reports.add(pool.submit(() -> {
+                    together.await();
+                    return one.call();
+                })));
+                String first = reports.get(0).get().confirmation();
+                String second = reports.get(1).get().confirmation();
+                String asItIs = round % 2 == 0 ? "14 wheels of Harrowmere Blue on Saturday 20 March"
+                        : "4 wheels of Harrowmere Blue on Saturday 6 March";
+                assertThat(first.contains(asItIs) ^ second.contains(asItIs)).as(round + ": " + first + second).isTrue();
+            }
+        }
+    }
+
+    /** "12 wheels, £456 -> cancelled" is no answer about 200 wheels. */
+    @Test
+    void aCancelIsForTheOrderThatStoodOnTheCard() {
+        Card cancel = shop.calls("cancel_order 214").module("Cancel 214.", "hotel").cards().getFirst();
+        assertThat(cancel.change()).isEqualTo("12 wheels, £456 -> cancelled");
+        Card more = shop.calls("change_wheels 214 200").module("Make 214 200 wheels.", "hotel").cards().getFirst();
+        shop.desk.answer(more.id(), "200 wheels");
+        assertTooLate(() -> shop.desk.answer(cancel.id(), "cancel"));
+
+        Card again = shop.calls("cancel_order 214").module("Cancel 214.", "hotel").cards().getFirst();
+        shop.book.overwrite(new Change.NewDay("214", SATURDAY));
+        shop.desk.answer(again.id(), "cancel");
+        assertThat(shop.order("214")).as("another day is still the same order").isEqualTo("2027-03-06 200 cancelled");
+        shop.book.reset();
+        Card old = shop.calls("cancel_order 214").module("Cancel 214.", "hotel").cards().getFirst();
+        shop.book.reset();
+        assertTooLate(() -> shop.desk.answer(old.id(), "cancel"));
     }
 
     @Test
@@ -100,15 +175,58 @@ class BookTest {
                 .isEqualTo("that is more than 12 wheels"));
     }
 
-    /** Her click on a number of wheels says nothing about the day that a letter had set. */
+    /** Her click on one of the two says nothing about the other, which a letter had set. */
     @Test
     void aClickAgreesToItsOwnFieldOnly() {
-        shop.calls("move_delivery 214 FROM_LETTER").reads("On 11 March.", "\"2027-03-11\"").calls("change_wheels 214 14")
-                .calls("move_delivery 214 FROM_LETTER").reads("On 18 March.", "\"2027-03-18\"");
-        assertThat(shop.module("Move 214 to their day.", "hotel").cards()).isEmpty();
-        shop.desk.answer(shop.module("Make 214 14 wheels.", "hotel").cards().getFirst().id(), "14 wheels");
-        assertThat(shop.module("Move 214 to their day.", "hotel").cards()).singleElement().satisfies(card ->
-                assertThat(card.why()).isEqualTo("that is more than 7 days from Thursday 4 March"));
+        String wheels = "Set 214 to their number.";
+        String day = "Move 214 to their day.";
+        Harness two = Harness.withLetters("It comes on 11 March. We send 9 wheels.", "It comes on 18 March. We send 11 wheels.");
+        two.calls("move_delivery 214 FROM_LETTER").reads("It comes on 11 March.", "\"2027-03-11\"");
+        assertThat(two.module(day, "1").cards()).isEmpty();
+        two.desk.answer(two.calls("change_wheels 214 14").module("Make 214 14 wheels.", "1").cards().getFirst().id(),
+                "14 wheels");
+        two.calls("move_delivery 214 FROM_LETTER").reads("It comes on 18 March.", "\"2027-03-18\"");
+        Card later = two.module(day, "2").cards().getFirst();
+        assertThat(later.why()).isEqualTo("that is more than 7 days from Thursday 4 March");
+        assertThat(later.change()).as("the present day, not the agreed one").isEqualTo("Thursday 11 March -> Thursday 18 March");
+
+        two.book.reset();
+        two.calls("change_wheels 214 FROM_LETTER").reads("We send 9 wheels.", "9");
+        assertThat(two.module(wheels, "1").cards()).isEmpty();
+        two.desk.answer(two.calls("move_delivery 214 2027-03-20").module("Move 214 to the 20th.", "1").cards().getFirst().id(),
+                "Saturday 20 March");
+        assertThat(two.files().getFirst().order("214").orElseThrow().agreedWheels()).as("nobody clicked 9").isEqualTo(12);
+    }
+
+    /** The question names the book's day and number, not the ones that were agreed: a letter answers what is planned now. */
+    @Test
+    void aSecondLetterIsReadAgainstTheBookAsItIsNow() {
+        Harness two = Harness.withLetters("It comes on 11 March. We send 9 wheels.", "Again a day later, and one wheel less.");
+        String request = "Set 214 to their day and number.";
+        two.calls("move_delivery 214 FROM_LETTER", "change_wheels 214 FROM_LETTER")
+                .reads("It comes on 11 March.", "\"2027-03-11\"").reads("We send 9 wheels.", "9");
+        Report both = two.module(request, "1");
+        assertThat(both.book()).as("one report for both changes").startsWith(
+                "Order 214: Thursday 4 March -> Thursday 11 March", "Order 214: 12 -> 9 wheels");
+        assertThat(both.confirmation()).endsWith("9 wheels of Harrowmere Blue on Thursday 11 March 2027.");
+
+        two.calls("move_delivery 214 FROM_LETTER", "change_wheels 214 FROM_LETTER").reads("Again a day later", "").reads("", "");
+        two.module(request, "2");
+        assertThat(two.model.received()).extracting(sent -> sent.messages().getLast().content()).element(4).asString()
+                .contains("Until now it is planned for Thursday 11 March 2027.");
+        assertThat(two.model.received().getLast().messages().getLast().content()).contains("Until now it is for 9 wheels.");
+        assertThat(two.run.trace().toString()).as("no answer, and no word of the letter").contains("answer=none")
+                .doesNotContain("Again a day");
+    }
+
+    @Test
+    void oneWheelAndTwoHundredAreNumbersOfWheels() {
+        for (int number : List.of(1, 200)) {
+            Card card = shop.calls("change_wheels 214 " + number).module("Change 214.", "hotel").cards().getFirst();
+            shop.desk.answer(card.id(), card.yes());
+            assertThat(shop.order("214")).isEqualTo("2027-03-04 " + number);
+            shop.book.reset();
+        }
     }
 
     /** Orla's "yes" in one window and her "no" in another: one of them is told that it is too late. */
@@ -185,28 +303,55 @@ class BookTest {
         }
     }
 
-    /** For the rival, which proposes one change after the other. */
+    /** For the rival, which proposes one change after the other, and hears about each. Its last word on a field counts. */
     @Test
-    void theRivalsTwoValuesForOneFieldAreNoneAndNothingIsDoneBeforeTheEnd() {
-        shop.calls("change_wheels 214 9");
+    void theRivalMayCorrectItselfAndNothingIsDoneBeforeTheEnd() {
+        shop.calls("move_delivery 214 2027-03-07");
+        shop.model.enqueue(request -> {
+            assertThat(request.messages().getLast().content()).isEqualTo("Not done: nothing comes on a Sunday.");
+            return ScriptedModel.toolCall("move_delivery", "{\"order\": \"214\", \"day\": \"2027-03-08\"}");
+        });
+        Report report = shop.says("Done.").rival("Move 214 to the first day on which we are open.", "hotel");
+        assertThat(shop.order("214")).isEqualTo("2027-03-08 12");
+        assertThat(report.notes()).isEmpty();
+        shop.book.reset();
+
+        shop.calls("change_wheels 214 4");
         shop.model.enqueue(_ -> {
             assertThat(shop.order("214")).as("the model may still change its mind").isEqualTo("2027-03-04 12");
-            return ScriptedModel.toolCall("change_wheels",
-                    "{\"order\": \"214\", \"wheels\": 8}");
+            return ScriptedModel.toolCall("change_wheels", "{\"order\": \"214\", \"wheels\": 12}");
         });
-        Report report = shop.says("Done.").rival("Set 214 to their number.", "short");
-        assertThat(report.notes()).singleElement().asString().contains("two different things");
-        assertThat(shop.order("214")).isEqualTo("2027-03-04 12");
+        shop.says("Done.").rival("Set 214 to their number.", "short");
+        assertThat(shop.order("214")).as("it took its 4 back").isEqualTo("2027-03-04 12");
 
-        shop.calls("change_wheels 214 8", "change_wheels 214 8").says("Done.");
-        shop.rival("Set 214 to their number.", "short");
-        assertThat(shop.order("214")).as("the same twice").isEqualTo("2027-03-04 8");
+        shop.calls("change_wheels 214 40", "change_wheels 214 8").says("Done.");
+        assertThat(shop.rival("Set 214 to their number.", "short").cards()).as("nor a card for the first").isEmpty();
+        assertThat(shop.order("214")).isEqualTo("2027-03-04 8");
+        shop.book.reset();
+
+        shop.calls("cancel_order 214", "change_wheels 214 8").says("Done.");
+        report = shop.rival("Set 214 to their number.", "short");
+        assertThat(report.notes()).as("a cancel beside another change is no correction").singleElement().asString()
+                .contains("two different things");
+        assertThat(shop.order("214")).isEqualTo("2027-03-04 12");
     }
 
     @Test
     void aChangeToAnotherDairysOrderIsRefused() {
         Desk.Job job = shop.desk.open(new Run("r", 1, 1), "Cancel 305.", "hotel");
         assertThat(job.propose(new Change.Cancel("305"))).contains("Not done: 305 is no order of Harrowmere Dairy.");
+    }
+
+    /** @param meanwhile what happens before the reader answers */
+    private void whileReading(Runnable meanwhile, String sentence, String answer) {
+        shop.model.enqueue(_ -> {
+            meanwhile.run();
+            return ScriptedModel.reply("{\"sentence\": \"%s\", \"answers\": [%s]}".formatted(sentence, answer));
+        });
+    }
+
+    private static Report finish(Desk.Job job) {
+        return job.finish("");
     }
 
     private Approved approved(Change change, DairyFile asked) {

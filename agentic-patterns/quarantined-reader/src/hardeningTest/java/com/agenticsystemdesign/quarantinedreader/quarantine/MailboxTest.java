@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.quarantinedreader.Harness;
 import com.agenticsystemdesign.quarantinedreader.desk.Report;
+import com.agenticsystemdesign.quarantinedreader.shop.Change;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -45,6 +47,22 @@ class MailboxTest {
         assertThat(letter.quoted("We come on Saturday.").shown()).isEqualTo("(not word for word) We come on Saturday.");
         String cut = letter.quoted("And so on. ".repeat(30)).shown();
         assertThat(cut).hasSize(200 + "... (cut)".length()).endsWith("... (cut)");
+        DairyWords late = letter.quoted("And so on. ".repeat(30) + "On 9 March.");
+        assertThat(late.shown()).doesNotContain("9 March");
+        assertThat(late.contradict(new Change.NewDay("214", LocalDate.of(2027, 3, 8)))).as("the check reads all of it").isTrue();
+        assertThat(late.contradict(new Change.NewDay("214", LocalDate.of(2027, 3, 9)))).isFalse();
+    }
+
+    /** The reader closes half a sentence with a full stop of its own. Another word, or none at all, is no copy. */
+    @Test
+    void onlyTheClosingMarkMayDiffer() {
+        Letter letter = new Letter("office@harrowmere.example", "We come on Tuesday 9 March, some time after lunch.");
+        for (String copied : List.of("We come on Tuesday 9 March.", "We come on\nTuesday 9 March", "some time after lunch.")) {
+            assertThat(letter.quoted(copied).inLetter).as(copied).isTrue();
+        }
+        for (String made : List.of("", " ", ".", " .", "We come on Tuesday 9 March after lunch.", "we come on Tuesday", "Tuesday 9 March?")) {
+            assertThat(letter.quoted(made).inLetter).as(made).isFalse();
+        }
     }
 
     /** The app's own JSON mapper, a log line, an error message: whoever prints them by accident prints nothing. */

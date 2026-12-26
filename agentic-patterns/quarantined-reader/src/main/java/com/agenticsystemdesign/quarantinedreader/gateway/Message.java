@@ -25,10 +25,6 @@ public record Message(Role role, String content, List<ToolCall> toolCalls, Strin
         return new Message(Role.USER, content, null, null, null);
     }
 
-    public static Message assistant(String content) {
-        return new Message(Role.ASSISTANT, content, null, null, null);
-    }
-
     public static Message assistant(String content, List<ToolCall> calls) {
         return new Message(Role.ASSISTANT, content, calls, null, null);
     }

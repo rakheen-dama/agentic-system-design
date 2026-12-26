@@ -29,9 +29,11 @@ public class OllamaModel implements ModelAdapter {
 
     /**
      * How Ollama's error starts when it can't parse the tool call the model wrote; the status is 500, as for an outage.
-     * Seen with qwen3.5 on Ollama 0.40.22: {@code XML syntax error on line 3: element <function> closed by ...}.
+     * Seen with qwen3.5 on Ollama 0.40.22: {@code XML syntax error on line 3: element <function> closed by ...}. The
+     * last one is only read in the sources of Ollama and Go.
      */
-    private static final List<String> TOOL_CALL_PARSE_ERRORS = List.of("XML syntax error", "error parsing tool call");
+    private static final List<String> TOOL_CALL_PARSE_ERRORS = List.of("XML syntax error", "error parsing tool call",
+            "expected element type <function>");
 
     private final RestClient http;
     private final JsonMapper json;

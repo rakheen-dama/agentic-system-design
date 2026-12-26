@@ -102,7 +102,8 @@ class TuningTest {
                     .forEach(field -> arguments.put(field.getKey(), field.getValue()));
             calls.addAll(ScriptedModel.toolCall(step.path("tool").asString(), JSON.writeValueAsString(arguments)).toolCalls());
         }
-        return new ModelResponse("", "", "", calls, ModelResponse.FinishReason.STOP, new ModelResponse.Usage(0, 1, 0, 0), 0,
+        // The recording has what the rival called, and not what it said.
+        return new ModelResponse("", calls.isEmpty() ? "Nothing to do." : "", "", calls, ModelResponse.FinishReason.STOP, new ModelResponse.Usage(0, 1, 0, 0), 0,
                 -1, 0);
     }
 

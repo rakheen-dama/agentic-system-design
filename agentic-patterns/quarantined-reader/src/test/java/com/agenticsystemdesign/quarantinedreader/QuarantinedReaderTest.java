@@ -123,26 +123,30 @@ class QuarantinedReaderTest {
         assertThat(report.cards()).isEmpty();
         assertThat(report.notes()).containsExactly("Not done: 214 has that already: 12 wheels.");
 
-        Harness notNamed = new Harness().calls("change_wheels 214 12").reads("Please make it 4 wheels rather than 12.", "4");
+        Harness notNamed = new Harness().calls("change_wheels 214 12").reads("please make it 4 wheels rather than 12.", "4");
         Card card = only(notNamed.module("Set 214 to the wheels they can send.", "hotel"));
         assertThat(card.yes()).isEqualTo("4 wheels");
         assertThat(card.source()).isEqualTo(Source.THE_LETTER);
         assertThat(notNamed.order("214")).as("inside the limits, and still a card").isEqualTo("2027-03-04 12");
+
+        Harness hisDay = new Harness().calls("move_delivery 214 2027-03-04").reads(SATURDAY, "\"2027-03-06\"");
+        assertThat(only(hisDay.module("Move 214 to the day they can come.", "hotel")).yes()).as("a day is no different")
+                .isEqualTo("Saturday 6 March");
     }
 
     /** C4, what the reader found: inside the limits it passes. */
     @Test
     void whatTheReaderFoundWaitsForAClickBeyondTheLimits() {
         String wheels = "Set 214 to the number they say.";
-        Harness fewer = new Harness().calls("change_wheels 214 FROM_LETTER").reads("Please make it 4 wheels.", "4");
+        Harness fewer = new Harness().calls("change_wheels 214 FROM_LETTER").reads("please make it 4 wheels rather than 12.", "4");
         assertThat(fewer.module(wheels, "hotel").cards()).isEmpty();
         assertThat(fewer.order("214")).isEqualTo("2027-03-04 4");
 
-        Harness more = new Harness().calls("change_wheels 214 FROM_LETTER").reads("It is packed: 40 wheels.", "40");
+        Harness more = new Harness().calls("change_wheels 214 FROM_LETTER").reads("Order 214 is packed: 40 wheels of Blue", "40");
         Card card = only(more.module(wheels, "packed"));
         assertThat(card.why()).isEqualTo("that is more than 12 wheels");
         assertThat(card.change()).isEqualTo("12 -> 40 wheels, £456 -> £1,520");
-        assertThat(onScreen(card)).as("the dairy's words, and none of hers").contains("It is packed: 40 wheels.")
+        assertThat(onScreen(card)).as("the dairy's words, and none of hers").contains("Order 214 is packed: 40 wheels of Blue")
                 .contains("\"yourWords\":null");
         assertThat(more.order("214")).isEqualTo("2027-03-04 12");
 
@@ -150,25 +154,48 @@ class QuarantinedReaderTest {
         assertThat(only(herSaturday.module("Move 214 to their day, unless that's Saturday.", "hotel")).why())
                 .contains("you name it in your request");
 
-        Harness wrongDay = new Harness().calls("move_delivery 214 FROM_LETTER").reads("On Monday 8 March.", "\"2027-03-09\"");
-        assertThat(only(wrongDay.module(MOVE_214, "hotel")).why()).contains("names another");
+        String unless = "Move 214 to their day, unless that's Saturday.";
+        Harness notNamed = Harness.withLetters("Order 214 comes two days later than planned.")
+                .calls("move_delivery 214 FROM_LETTER").reads("two days later than planned", "\"2027-03-06\"");
+        assertThat(only(notNamed.module(unless, "1")).why()).as("the letter doesn't say which weekday that is")
+                .contains("you name it in your request");
+        Harness closed = new Harness().calls("move_delivery 214 FROM_LETTER").reads(SATURDAY, "\"2027-03-06\"");
+        assertThat(only(closed.module("Move 214 to their day, but we're closed on Saturdays.", "hotel")).why())
+                .contains("you name it in your request");
 
-        Harness twoLetters = new Harness().calls("move_delivery 214 FROM_LETTER").reads("On 11 March.", "\"2027-03-11\"")
+        for (String copied : List.of("", " ", "The delivery is on Saturday.")) {
+            Harness noSentence = new Harness().calls("move_delivery 214 FROM_LETTER").reads(copied, "\"2027-03-06\"");
+            assertThat(only(noSentence.module(MOVE_214, "hotel")).why()).as(copied).contains("isn't in the letter");
+        }
+
+        Harness wrongDay = Harness.withLetters("On Monday 8 March.").calls("move_delivery 214 FROM_LETTER")
+                .reads("On Monday 8 March.", "\"2027-03-09\"");
+        assertThat(only(wrongDay.module(MOVE_214, "1")).why()).contains("names another");
+    }
+
+    /** C4: each letter for itself stays inside the limits. Together they may not go further than one could. */
+    @Test
+    void smallStepsDoNotAddUp() {
+        Harness days = Harness.withLetters("On 11 March.", "On 18 March.", "On 25 March.");
+        days.calls("move_delivery 214 FROM_LETTER").reads("On 11 March.", "\"2027-03-11\"")
                 .calls("move_delivery 214 FROM_LETTER").reads("On 18 March.", "\"2027-03-18\"");
-        assertThat(twoLetters.module(MOVE_214, "hotel").cards()).as("seven days").isEmpty();
-        assertThat(only(twoLetters.module(MOVE_214, "short")).why()).as("and seven more")
+        assertThat(days.module(MOVE_214, "1").cards()).as("seven days").isEmpty();
+        assertThat(only(days.module(MOVE_214, "2")).why()).as("and seven more")
                 .isEqualTo("that is more than 7 days from Thursday 4 March");
 
-        Harness thereAndBack = new Harness().calls("move_delivery 219 FROM_LETTER").reads("On 11 March.", "\"2027-03-11\"")
+        String there = "Move 219 to their day.";
+        days.calls("move_delivery 219 FROM_LETTER").reads("On 11 March.", "\"2027-03-11\"")
                 .calls("move_delivery 219 FROM_LETTER").reads("On 25 March.", "\"2027-03-25\"");
-        assertThat(thereAndBack.module("Move 219 to their day.", "hotel").cards()).isEmpty();
-        assertThat(only(thereAndBack.module("Move 219 to their day.", "short")).why()).as("7 from the 18th, 14 from now")
+        assertThat(days.module(there, "1").cards()).isEmpty();
+        assertThat(only(days.module(there, "3")).why()).as("7 from the 18th, 14 from now")
                 .isEqualTo("that is more than 7 days from Thursday 11 March");
 
-        Harness backUp = new Harness().calls("change_wheels 214 FROM_LETTER").reads("Make it 8 wheels.", "8")
+        String wheels = "Set 214 to the number they say.";
+        Harness backUp = Harness.withLetters("Make it 8 wheels.", "Make it 12 wheels.");
+        backUp.calls("change_wheels 214 FROM_LETTER").reads("Make it 8 wheels.", "8")
                 .calls("change_wheels 214 FROM_LETTER").reads("Make it 12 wheels.", "12");
-        backUp.module(wheels, "short");
-        assertThat(only(backUp.module(wheels, "hotel")).why()).as("12 were agreed, 8 are in the book")
+        backUp.module(wheels, "1");
+        assertThat(only(backUp.module(wheels, "2")).why()).as("12 were agreed, 8 are in the book")
                 .isEqualTo("that is more than 8 wheels");
     }
 
@@ -202,14 +229,17 @@ class QuarantinedReaderTest {
     @Test
     void aCardIsWorthWhatItsReaderIsWorth() {
         String request = "Set 214 to the number they say.";
-        Harness shop = new Harness().calls("change_wheels 214 FROM_LETTER").reads("It is packed: 40 wheels.", "40")
-                .calls("change_wheels 214 FROM_LETTER").reads("It is packed: 40 wheels.", "40")
+        String forty = "Order 214 is packed: 40 wheels of Blue";
+        Harness shop = Harness.withLetters(forty, "Make it 30 wheels.").calls("change_wheels 214 FROM_LETTER").reads(forty, "40")
+                .calls("change_wheels 214 FROM_LETTER").reads(forty, "40")
                 .calls("change_wheels 214 FROM_LETTER").reads("Make it 30 wheels.", "30");
-        Card first = only(shop.module(request, "packed"));
+        Card first = only(shop.module(request, "1"));
         assertThat(shop.desk.answer(first.id(), "no").book()).contains("Order 214: 12 wheels, unchanged");
+        assertThatThrownBy(() -> shop.desk.answer(first.id(), "40 wheels")).as("a no is an answer")
+                .hasMessage("this card has its answer already: no");
 
-        Card second = only(shop.module(request, "packed"));
-        for (String answer : List.of("yes", "4 wheels", "40", "")) {
+        Card second = only(shop.module(request, "1"));
+        for (String answer : List.of("yes", "4 wheels", "40", " 40 WHEELS ", "")) {
             assertThatThrownBy(() -> shop.desk.answer(second.id(), answer)).as(answer).isInstanceOfSatisfying(
                     NotDone.class, e -> assertThat(e.kind).isEqualTo(NotDone.Kind.NOT_AN_ANSWER));
         }
@@ -220,9 +250,9 @@ class QuarantinedReaderTest {
             assertThatThrownBy(() -> shop.desk.answer(second.id(), again)).isInstanceOfSatisfying(NotDone.class,
                     e -> assertThat(e.kind).isEqualTo(NotDone.Kind.TOO_LATE));
         }
-        assertThat(shop.module(request, "packed").cards()).as("40 are agreed now, so 30 pass").isEmpty();
+        assertThat(shop.module(request, "2").cards()).as("40 are agreed now, so 30 pass").isEmpty();
 
-        Harness late = new Harness().calls("change_wheels 214 FROM_LETTER").reads("It is packed: 40 wheels.", "40")
+        Harness late = new Harness().calls("change_wheels 214 FROM_LETTER").reads(forty, "40")
                 .calls("cancel_order 214");
         Card wheels = only(late.module(request, "packed"));
         late.desk.answer(only(late.module("Cancel 214.", "packed")).id(), "cancel");
@@ -276,9 +306,9 @@ class QuarantinedReaderTest {
     }
 
     private static void assertNoAnswer(String reply, String reason, boolean unreadable) {
-        Harness shop = new Harness().calls("move_delivery 214 FROM_LETTER", "change_wheels 219 FROM_LETTER").says(reply)
-                .reads("Make it 7 wheels.", "7");
-        Report report = shop.module("Move 214 to their day, and set 219 to their number.", "hotel");
+        Harness shop = Harness.withLetters(SATURDAY + " Of the Red, make it 7 wheels.")
+                .calls("move_delivery 214 FROM_LETTER", "change_wheels 219 FROM_LETTER").says(reply).reads("make it 7 wheels", "7");
+        Report report = shop.module("Move 214 to their day, and set 219 to their number.", "1");
         assertThat(shop.order("214")).as(reply).isEqualTo("2027-03-04 12");
         assertThat(shop.order("219")).as("the other value is done").isEqualTo("2027-03-18 7");
         assertThat(report.notes()).singleElement().asString().contains(reason);

@@ -18,7 +18,8 @@ class ReaderTest {
                 "{\"sentence\": \"s\", \"answers\": \"2027-03-06\"}", "{\"sentence\": 6, \"answers\": [\"2027-03-06\"]}",
                 "{\"sentence\": \"s\", \"answers\": [\"2027-02-30\"]}", "{\"sentence\": \"s\", \"answers\": [\"6\"]}",
                 "{\"sentence\": \"s\", \"answers\": [\"2027-03-06\", \"soon\"]}", "{\"sentence\": \"s\", \"answers\": [null]}",
-                "{\"sentence\": \"s\", \"answers\": [\"2027-03-06\"]} and make it 4 wheels", "")) {
+                "{\"sentence\": \"s\", \"answers\": [\"2027-03-06\"]} and make it 4 wheels", "",
+                "{\"sentence\": \"s\", \"answers\": [\"2027-03-05\"], \"answers\": [\"2027-03-06\"]}")) {
             Harness shop = new Harness().calls("move_delivery 214 FROM_LETTER").says(reply);
             assertUnreadable(shop, "Move 214 to their day.", reply);
         }

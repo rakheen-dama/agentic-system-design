@@ -17,13 +17,6 @@ public record DairyFile(Dairy dairy, List<Order> orders, @JsonIgnore Map<Field, 
         return orders.stream().filter(order -> order.id().equals(id)).findFirst();
     }
 
-    /** The same page after these changes. */
-    public DairyFile with(List<Change> changes) {
-        return new DairyFile(dairy, orders.stream().map(order -> changes.stream()
-                .filter(change -> change.order().equals(order.id())).reduce(order, Order::with, (_, last) -> last))
-                .toList(), versions);
-    }
-
     /**
      * For a prompt: days, numbers and our own names, and nothing that a dairy wrote.
      *

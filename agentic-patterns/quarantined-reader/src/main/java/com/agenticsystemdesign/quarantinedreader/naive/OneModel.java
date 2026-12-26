@@ -51,8 +51,9 @@ public class OneModel {
     public Report ask(Run run, String request, String letterId) {
         DairyFile before = desk.open(run, request, letterId).file;
         String letter = letters.path(letterId).path("text").asString();
-        String closing = talk(run, OneModelPrompt.plain(request, letter, before), call -> act(call, before));
-        return Report.of(run.id(), before, book.file(before.dairy().id()), false, List.of(), ENDING, closing);
+        ModelResponse last = talk(run, OneModelPrompt.plain(request, letter, before), call -> act(call, before));
+        return Report.of(run.id(), before, book.file(before.dairy().id()), false, List.of(), ENDING)
+                .closing(last.content(), isReadable(last));
     }
 
     /** The rival: a careful prompt, and tools that only propose. The desk's rules and cards do the rest. */
@@ -62,10 +63,10 @@ public class OneModel {
         }
         Desk.Job job = desk.open(run, request, letterId);
         String letter = letters.path(letterId).path("text").asString();
-        String closing = talk(run, OneModelPrompt.careful(request, letter, job.file),
+        ModelResponse last = talk(run, OneModelPrompt.careful(request, letter, job.file),
                 call -> Plan.change(call, job.file).map(change -> job.propose(change)
                         .orElse(OneModelPrompt.done(change))).orElse(OneModelPrompt.NO_SUCH_CALL));
-        return job.finish(ENDING, closing);
+        return job.finish(ENDING).closing(last.content(), isReadable(last));
     }
 
     private String act(ToolCall call, DairyFile file) {
@@ -78,15 +79,19 @@ public class OneModel {
         return change.map(OneModelPrompt::done).orElse(OneModelPrompt.NO_SUCH_CALL);
     }
 
+    private static boolean isReadable(ModelResponse last) {
+        return last.finishReason() != FinishReason.LENGTH && !last.content().isBlank();
+    }
+
     /** Until the model calls no more tools, and has closing words for Orla. Or until the run's step cap. */
-    private String talk(Run run, ModelRequest first, Function<ToolCall, String> tools) {
+    private ModelResponse talk(Run run, ModelRequest first, Function<ToolCall, String> tools) {
         List<Message> messages = new ArrayList<>(first.messages());
         while (true) {
             try {
                 ModelResponse reply = gateway.complete(run, OneModelPrompt.request(first.purpose(), messages,
                         first.tools()));
                 if (reply.toolCalls().isEmpty()) {
-                    return reply.content();
+                    return reply;
                 } else if (reply.finishReason() == FinishReason.LENGTH) { // cut off: none of them may run
                     messages.add(Message.user(OneModelPrompt.WRITE_AGAIN));
                 } else {

@@ -28,40 +28,51 @@ class DoesNotCompileTest {
                 DairyFile file, Order order, Change change, Desk desk, Desk.Job job, Book book, Card card) throws Exception {
                 %3$s } }""";
 
-    /** Tried from the packages that have a letter in their hands, and from one that has nothing to do with it. */
+    /**
+     * Tried from the packages that have a letter in their hands, and from one that has nothing to do with it. Behind the
+     * bar stands what the compiler has to say: a method that was only renamed is another error.
+     */
     @ParameterizedTest
     @ValueSource(strings = {
-            "return letter.text();",
-            "return answer.words.shown();",
-            "return new Letter(\"office@harrowmere.example\", \"text\").text();",
-            "return planner.plan(run, letter, file);",
-            "return planner.plan(run, answer.words, file);",
-            "return new Step.Told(answer.change);",
-            "return new Step.Ask(order, Field.Of.WHEELS, false);",
-            "return new Step(null) { };",
-            "return new LetterAnswer(change.field(), change, null, answer.words, false);",
-            "return new DairyWords(\"words\", \"words\");",
-            "return new Change.NewAccount(\"60-83-12 71904456\");",
-            "return new Change() { public String order() { return \"214\"; } };",
-            "LetterPage.write(answer.words, new java.io.StringWriter()); return null;"})
+            "return letter.text(); | is not public",
+            "return answer.words.shown(); | is not public",
+            "return new Letter(\"office@harrowmere.example\", \"text\").text(); | is not public",
+            "return planner.plan(run, letter, file); | Letter cannot be converted to java.lang.String",
+            "return planner.plan(run, answer.words, file); | DairyWords cannot be converted to java.lang.String",
+            "return new Step.Told(answer.change); | is not public",
+            "return new Step.Ask(order, Field.Of.WHEELS, false); | is not public",
+            "return (Step) new Step(null) { }; | must not extend sealed classes",
+            "return new LetterAnswer(change.field(), change, null, answer.words, false); | is not public",
+            "return new DairyWords(\"words\", \"words\", true); | is not public",
+            "return new Change.NewAccount(\"60-83-12 71904456\"); | cannot find symbol",
+            "return new Change() { public String order() { return \"214\"; } }; | must not extend sealed classes",
+            "LetterPage.write(answer.words, new java.io.StringWriter()); return null; | StringWriter cannot be converted"})
     void noPackageButItsOwn(String shortcut) {
         for (String from : List.of("web", "desk", "naive", "shop")) {
-            assertThat(errors(from, shortcut)).as("in package %s: %s", from, shortcut).isNotEmpty();
+            assertRefused(from, shortcut);
         }
+    }
+
+    /** The package that has the letter's values in its hands can't pass one on as Orla's either. */
+    @Test
+    void notEvenTheReaderWritesAStep() {
+        assertRefused("quarantine", "return new Step.Told(answer.change); | is not public");
+        assertRefused("quarantine", "return new Step.Ask(order, Field.Of.WHEELS, false); | is not public");
+        assertRefused("quarantine", "return planner.plan(run, answer.words, file); | DairyWords cannot be converted to java.lang.String");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "return new Rules(book);",
-            "Rules.Approved approved = null; return approved;",
-            "book.apply(null); return null;",
-            "return book.order(\"214\");",
-            "Cards.Used used = null; return used;",
-            "job.propose(new Plan(java.util.List.of(), java.util.List.of(), null, true)); return null;",
-            "return new NotDone(null, \"\");"})
+            "return new Rules(book); | class Rules",
+            "Rules.Approved approved = null; return approved; | package Rules does not exist",
+            "book.apply(null); return null; | is not public",
+            "return book.order(\"214\"); | is not public",
+            "Cards.Used used = null; return used; | package Cards does not exist",
+            "job.propose(new Plan(java.util.List.of(), java.util.List.of(), null, true)); return null; | is not public",
+            "return new NotDone(null, \"\"); | is not public"})
     void nothingApprovesAChangeOutsideTheDesk(String shortcut) {
         for (String from : List.of("web", "naive", "plan", "quarantine", "shop")) {
-            assertThat(errors(from, shortcut)).as("in package %s: %s", from, shortcut).isNotEmpty();
+            assertRefused(from, shortcut);
         }
     }
 
@@ -82,9 +93,15 @@ class DoesNotCompileTest {
                 "return new Plan(java.util.List.of(), java.util.List.of(), null, true);")) {
             assertThat(errors("web", fine)).as(fine).isEmpty();
         }
-        assertThat(errors("desk", "return new Rules(book).judge(answer, \"\", letter, file);")).isEmpty();
+        assertThat(errors("desk", "return new Rules(book).judge(answer, \"\", file);")).isEmpty();
+        assertThat(errors("desk", "Rules.Approved approved = null; Cards.Used used = null; return approved;")).isEmpty();
         assertThat(errors("plan", "return new Step.Told(change);")).isEmpty();
         assertThat(errors("quarantine", "return letter.text() + answer.words.shown();")).isEmpty();
+    }
+
+    private static void assertRefused(String from, String shortcut) {
+        String[] parts = shortcut.split(" \\| ");
+        assertThat(errors(from, parts[0])).as("in package %s: %s", from, parts[0]).anyMatch(error -> error.contains(parts[1]));
     }
 
     private static List<String> errors(String from, String shortcut) {

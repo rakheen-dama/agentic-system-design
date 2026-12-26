@@ -32,7 +32,8 @@ class GatewayEdgesTest {
         assertThatIllegalStateException().isThrownBy(() -> gateway(broken).complete(run, REQUEST));
         assertThat(run.totals()).isEqualTo(new Run.Totals(1, WORST_CASE, 0, 1.00, 8));
         assertThat(run.trace()).singleElement()
-                .satisfies(event -> assertThat(event.data()).containsEntry("outcome", "ERROR"));
+                .satisfies(event -> assertThat(event.data()).containsEntry("outcome", "ERROR")
+                        .as("the exam adds up its seconds").containsKey("latencyMs"));
 
         ModelAdapter silent = new ScriptedModel() {
             @Override

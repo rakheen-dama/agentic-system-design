@@ -89,6 +89,15 @@ class RunTest {
     }
 
     @Test
+    void theLastTwoHundredRunsCanBeRead() {
+        Runs runs = new Runs(0.02, 8);
+        var ids = IntStream.range(0, 201).mapToObj(i -> runs.start().id()).toList();
+
+        assertThat(runs.find(ids.getFirst())).isEmpty();
+        assertThat(ids.subList(1, 201)).allSatisfy(id -> assertThat(runs.find(id)).isPresent());
+    }
+
+    @Test
     void aBadLimitIsRefused() {
         for (double bad : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
             assertThatIllegalArgumentException().isThrownBy(() -> new Run("bad", bad, 8));

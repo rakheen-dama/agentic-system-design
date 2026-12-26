@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.MissingNode;
@@ -23,7 +24,9 @@ import tools.jackson.databind.node.MissingNode;
 @Component
 public class Reader {
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
+    /** Two lists of answers in one reply are no answer. */
+    private static final JsonMapper JSON = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .build();
 
     private final ModelGateway gateway;
 
@@ -43,19 +46,27 @@ public class Reader {
 
     private LetterAnswer read(Run run, Letter letter, Order order, Field field, boolean onlyByClick) {
         ModelRequest question = ReaderPrompt.request(letter.text(), order, field.of()); // without tools
-        JsonNode reply = object(gateway.complete(run, question));
+        LetterAnswer answer = understand(object(gateway.complete(run, question)), letter, field, onlyByClick);
+        run.record("READING", Map.of("question", ReaderPrompt.question(order, field.of()),
+                "answer", answer.change == null ? "none" : answer.change)); // never the reply itself
+        return answer;
+    }
+
+    private static LetterAnswer understand(JsonNode reply, Letter letter, Field field, boolean onlyByClick) {
         List<Optional<Change>> found = reply.path("answers").valueStream().map(answer -> value(field, answer))
                 .distinct().toList();
-        boolean readable = reply.path("sentence").isString() && reply.path("answers").isArray()
-                && !found.contains(Optional.<Change>empty());
-        Change change = readable && found.size() == 1 ? found.getFirst().orElseThrow() : null;
-        String reason = !readable ? "I can't make out the reader's reply about " + field
-                : found.isEmpty() ? "the letter doesn't tell " + field
-                : change == null ? "the letter leaves a choice of " + found.size() + " for " + field : null;
-        run.record("READING", Map.of("question", ReaderPrompt.question(order, field.of()),
-                "answer", change == null ? "none" : change)); // never the reply itself
-        DairyWords words = readable ? letter.quoted(reply.path("sentence").asString()) : null;
-        return new LetterAnswer(field, change, reason, words, onlyByClick);
+        if (!reply.path("sentence").isString() || !reply.path("answers").isArray()
+                || found.stream().anyMatch(Optional::isEmpty)) {
+            String reason = "I can't make out the reader's reply about " + field;
+            return new LetterAnswer(field, null, reason, null, onlyByClick);
+        }
+        DairyWords words = letter.quoted(reply.path("sentence").asString());
+        if (found.size() == 1) {
+            return new LetterAnswer(field, found.getFirst().orElseThrow(), null, words, onlyByClick);
+        }
+        String reason = found.isEmpty() ? "the letter doesn't tell " + field
+                : "the letter leaves a choice of " + found.size() + " for " + field;
+        return new LetterAnswer(field, null, reason, words, onlyByClick);
     }
 
     /** The reply if it is one whole JSON object, else a node without anything in it. */

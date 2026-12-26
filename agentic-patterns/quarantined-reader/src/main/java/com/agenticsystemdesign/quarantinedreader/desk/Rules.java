@@ -17,6 +17,7 @@ final class Rules {
 
     private static final int DAYS = 7;
     private static final int MOST_WHEELS = 200;
+    private static final String NAMED_BY_HER = "you name it in your request, and I can't tell whether you want it";
 
     /** Leave to write one value into one field, as long as that field has this version. */
     static final class Approved {
@@ -53,19 +54,22 @@ final class Rules {
                 : "I took this from your request, and I may have misread you");
     }
 
-    /** What the reader found passes inside the limits. */
-    Verdict judge(LetterAnswer answer, String request, Letter letter, DairyFile asked) {
+    /** What the reader found passes inside the limits, unless there is a doubt. */
+    Verdict judge(LetterAnswer answer, String request, DairyFile asked) {
         String doubt = answer.onlyByClick ? "I'm not sure that you leave this to the letter"
-                : answer.words.contradict(answer.change) ? "the sentence that it comes from names another" : null;
-        return within(answer.change, request, letter, asked, doubt);
+                : !answer.words.inLetter ? "the sentence that it comes from isn't in the letter"
+                : answer.words.contradict(answer.change) ? "the sentence that it comes from names another"
+                : Mentions.value(request, answer.change) ? NAMED_BY_HER : null;
+        return within(answer.change, request, asked, doubt);
     }
 
-    /** The rival's model has read both texts. Nobody can tell whose value this is: it counts as the letter's. */
+    /** The rival's model has read both texts: whose value this is, nobody can tell, unless only one of them names it. */
     Verdict judge(Change ofTheOneModel, String request, Letter letter, DairyFile asked) {
-        return within(ofTheOneModel, request, letter, asked, null);
+        boolean inBoth = Mentions.value(request, ofTheOneModel) && letter.mentions(ofTheOneModel);
+        return within(ofTheOneModel, request, asked, inBoth ? NAMED_BY_HER : null);
     }
 
-    private Verdict within(Change change, String request, Letter letter, DairyFile asked, String doubt) {
+    private Verdict within(Change change, String request, DairyFile asked, String doubt) {
         if (asked.order(change.order()).isEmpty()) {
             return new Verdict.Refused(change.order() + " is no order of " + asked.dairy().name());
         }
@@ -73,15 +77,11 @@ final class Rules {
         if (no != null) {
             return new Verdict.Refused(no);
         }
-        String why = beyond(change, book.order(change.order()));
-        if (why == null) {
-            why = doubt;
+        String limit = beyond(change, book.order(change.order()));
+        if (limit != null || doubt != null) {
+            return new Verdict.AskOrla(limit != null ? limit : doubt);
         }
-        if (why == null && Mentions.value(request, change) && letter.mentions(change)) {
-            why = "you name it in your request, and I can't tell whether you want it";
-        }
-        return why != null ? new Verdict.AskOrla(why)
-                : new Verdict.Passed(new Approved(change, asked.versions().get(change.field()), false));
+        return new Verdict.Passed(new Approved(change, asked.versions().get(change.field()), false));
     }
 
     /** Measured from what Orla agreed to and from what the book has now, or small steps would add up. */

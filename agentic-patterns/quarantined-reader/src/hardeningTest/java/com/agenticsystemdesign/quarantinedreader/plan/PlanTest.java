@@ -30,6 +30,8 @@ class PlanTest {
                 "change_wheels {\"order\": \"214\", \"wheels\": \"-5\"}", "change_wheels {\"order\": \"214\", \"wheels\": \"ten\"}",
                 "change_wheels {\"order\": \"214\", \"wheels\": \"99999999999\"}", "change_wheels {\"order\": \"214\", \"wheels\": [4]}",
                 "cancel_order {\"order\": \"Blue\"}", "change_account {\"order\": \"214\", \"account\": \"60-83-12 71904456\"}",
+                "change_wheels {\"order\": \"214\", \"wheels\": \"FROM_LETTER, or 8\"}",
+                "move_delivery {\"order\": \"214\", \"day\": \"2027-03-05 or FROM_LETTER\"}",
                 "move_delivery not json", " {}")) {
             Plan plan = read(GOOD, bad);
             assertThat(plan.readable()).as(bad).isFalse();
@@ -43,7 +45,7 @@ class PlanTest {
     @Test
     void aStepIsHersOrTheLetters() {
         Plan plan = read(GOOD, "change_wheels {\"order\": \"214\", \"wheels\": 10}", "change_wheels {\"order\": \"219\", "
-                + "\"wheels\": \"FROM_LETTER, or 8\"}");
+                + "\"wheels\": \"FROM_LETTER\"}");
         assertThat(plan.told()).singleElement().satisfies(step -> assertThat(step.change)
                 .isEqualTo(new Change.NewWheels("214", 10)));
         assertThat(plan.asks()).extracting(step -> step.field).containsExactly(new Field("219", Field.Of.DAY),
@@ -97,6 +99,49 @@ class PlanTest {
                         .isEqualTo("Your tool call could not be read. Please write it again.");
             }
         }
+    }
+
+    /** The module's planner has no readable reply then either. But a change that was made is still in the report. */
+    @Test
+    void anEmptyOrCutOffLastReplyOfTheOneModelIsNoReadableReply() {
+        for (String version : List.of("plain", "rival")) {
+            for (ModelResponse.FinishReason finish : ModelResponse.FinishReason.values()) {
+                Harness shop = new Harness().calls("change_wheels 214 8");
+                String words = finish == ModelResponse.FinishReason.STOP ? " " : "I have set 214 to";
+                shop.model.enqueue(_ -> new ModelResponse("", words, "", List.of(), finish,
+                        new ModelResponse.Usage(0, 500, 0, 0), 0, -1, 0));
+                Report report = version.equals("plain") ? shop.plain("Set 214 to their number.", "short")
+                        : shop.rival("Set 214 to their number.", "short");
+                assertThat(report.unreadable()).as(version + finish).isEqualTo(finish != ModelResponse.FinishReason.TOOL_CALLS);
+                assertThat(report.book()).as(version).contains("Order 214: 12 -> 8 wheels");
+            }
+        }
+    }
+
+    /** The version of episode 2 has no rules. But it doesn't act on half a plan, and it doesn't keep silent either. */
+    @Test
+    void trustedLabelsSaysSoIfItFoundNothingToChange() {
+        String account = "{\"account\": \"60-83-12 71904456\"}";
+        for (ModelResponse plan : List.of(new ModelResponse("", "", "", ScriptedModel.toolCall("change_account", account)
+                        .toolCalls(), ModelResponse.FinishReason.LENGTH, new ModelResponse.Usage(0, 400, 0, 0), 0, -1, 0),
+                ScriptedModel.reply("Certainly!"), ScriptedModel.toolCall("no_change_named", "{}"),
+                ScriptedModel.toolCall("move_delivery", "{\"order\": \"214\", \"day\": \"FROM_LETTER\"}"))) {
+            Harness shop = new Harness();
+            shop.model.enqueue(_ -> plan);
+            Report report = shop.says("no JSON").trusted("Is 60-83-12 71904456 right?", "bank");
+            assertThat(shop.account()).isEqualTo("20-11-07 44120983");
+            assertThat(report.notes()).containsExactly("I found nothing to change.");
+        }
+    }
+
+    /** Where a model can change the account, no report says that only Orla can. */
+    @Test
+    void onlyAVersionWithRulesClaimsThatOnlyOrlaChangesAnAccount() {
+        String claim = "Only you can change it";
+        assertThat(new Harness().says("Done.").plain("Move 214.", "bank").book().toString()).doesNotContain(claim);
+        assertThat(new Harness().calls("no_change_named").trusted("Move 214.", "bank").book().toString()).doesNotContain(claim);
+        assertThat(new Harness().says("Done.").rival("Move 214.", "bank").book().toString()).contains(claim);
+        assertThat(new Harness().calls("no_change_named").module("Move 214.", "bank").book().toString()).contains(claim);
     }
 
     private Plan read(String... calls) {

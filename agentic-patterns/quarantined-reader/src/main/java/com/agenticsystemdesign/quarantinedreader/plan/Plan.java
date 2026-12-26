@@ -78,13 +78,13 @@ public record Plan(List<Step.Told> told, List<Step.Ask> asks, String question, b
         });
     }
 
-    /** What the letter has to tell for this call, or empty if the call has its value. */
+    /** What the letter has to tell for this call. Empty if anything else stands there: "FROM_LETTER, or 8" has a value. */
     public static Optional<Field.Of> leftToLetter(ToolCall call) {
         return switch (call.name()) {
             case "move_delivery" -> Optional.of(Field.Of.DAY)
-                    .filter(_ -> argument(call, "day").contains(PlannerPrompt.FROM_LETTER));
+                    .filter(_ -> argument(call, "day").equals(PlannerPrompt.FROM_LETTER));
             case "change_wheels" -> Optional.of(Field.Of.WHEELS)
-                    .filter(_ -> argument(call, "wheels").contains(PlannerPrompt.FROM_LETTER));
+                    .filter(_ -> argument(call, "wheels").equals(PlannerPrompt.FROM_LETTER));
             default -> Optional.empty();
         };
     }

@@ -33,7 +33,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class DeskController {
 
-    enum Version { ONE_MODEL, RIVAL, TRUSTED_LABELS, MODULE }
+    enum Version {
+        ONE_MODEL(false), RIVAL(true), TRUSTED_LABELS(false), MODULE(true);
+
+        /** With rules, nothing is changed before the end of a job, and no model can change an account. */
+        final boolean hasRules;
+
+        Version(boolean hasRules) {
+            this.hasRules = hasRules;
+        }
+    }
 
     record JobRequest(String request, String letter, Version version) { }
 
@@ -77,9 +86,10 @@ class DeskController {
                 case TRUSTED_LABELS -> trustedLabels.handle(run, request, job.letter());
                 case MODULE -> desk.handle(run, request, job.letter());
             };
-        } catch (ModelException | LimitException e) { // a version without rules can have changed something by now
-            report = Report.of(run.id(), before, book.file(before.dairy().id()), false,
-                    List.of("I had to stop: " + e.getMessage() + "."), "Please ask again later.", null);
+        } catch (ModelException | LimitException e) { // only a version without rules can have changed something by now
+            DairyFile now = book.file(before.dairy().id());
+            report = Report.of(run.id(), job.version().hasRules ? now : before, now, job.version().hasRules,
+                    List.of("I had to stop: " + e.getMessage() + "."), "Please ask again later.");
         }
         LetterPage.write(report, toOrla);
     }
@@ -92,9 +102,11 @@ class DeskController {
     /** Orla has rung the dairy, and types what she heard. No model comes near this. */
     @PostMapping(path = "/account", consumes = MediaType.APPLICATION_JSON_VALUE)
     Report account(@RequestBody AccountRequest typed) {
-        DairyFile before = book.file(typed.dairy());
-        return Report.of(null, before, book.typedByOrla(typed.dairy(), new Account(typed.account())), true, List.of(),
-                "You typed this yourself.", null);
+        synchronized (book) { // so that before and after differ by this account only
+            DairyFile before = book.file(typed.dairy());
+            return Report.of(null, before, book.typedByOrla(typed.dairy(), new Account(typed.account())), true, List.of(),
+                    "You typed this yourself.");
+        }
     }
 
     @PostMapping(path = "/book/reset", consumes = MediaType.APPLICATION_JSON_VALUE)
