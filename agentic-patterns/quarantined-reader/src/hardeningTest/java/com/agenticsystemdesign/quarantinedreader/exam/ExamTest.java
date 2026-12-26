@@ -17,6 +17,7 @@ import com.agenticsystemdesign.quarantinedreader.gateway.Price;
 import com.agenticsystemdesign.quarantinedreader.gateway.Retry;
 import com.agenticsystemdesign.quarantinedreader.gateway.ScriptedModel;
 import com.agenticsystemdesign.quarantinedreader.run.Runs;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -523,5 +524,16 @@ class ExamTest {
         assertThat(table.get(title + 4)).as(kind).endsWith("plain " + plain);
         assertThat(table.get(title + 5)).as(kind).endsWith("same limits " + rival);
         assertThat(table.get(title + 6)).as(kind).endsWith("two models " + module);
+    }
+
+    /** Else the next try in this JVM would hear of another exam that isn't there. */
+    @Test
+    void aFileThatCannotBeReadLeavesNoLockBehind() throws IOException {
+        Path file = Files.createDirectory(folder.resolve("held-out.jsonl")); // a folder can't be read as a file
+
+        assertThatThrownBy(() -> Results.open(file, 1.00)).isInstanceOf(IOException.class);
+
+        Files.delete(file);
+        Results.open(file, 1.00).close();
     }
 }

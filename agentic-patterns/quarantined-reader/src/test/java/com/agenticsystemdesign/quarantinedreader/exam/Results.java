@@ -106,9 +106,10 @@ final class Results implements AutoCloseable {
             }
         } catch (OverlappingFileLockException e) {
             // said below
-        } catch (RuntimeException e) {
-            lock.close();
-            throw e;
+        } catch (IOException | RuntimeException e) {
+            try (lock) {
+                throw e;
+            }
         }
         lock.close();
         throw new IllegalStateException("another exam is writing to " + file);

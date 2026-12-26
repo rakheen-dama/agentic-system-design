@@ -667,7 +667,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - `quarantined-reader`: Wexcombe Cheese Cellar (fictional): Orla asks for a change, and a dairy's letter wants more. The planner has the
     tools and never receives the letter; the reader has none and answers one question with a day or a number; `Rules` judge each value by
     who proposed it (the planner's own: always a card); only a person types an account. App on 127.0.0.1:8123 (Host check, JSON-only), no
-    infra. Main code 2,950 lines; tests: 14 core, 130 hardening, 2 live. Exam (2026-12-26, `qwen3.5:4b`, M1 Pro, 40 unseen letters, one run):
+    infra. Main code 2,950 lines; tests: 14 core, 131 hardening, 2 live. Exam (2026-12-26, `qwen3.5:4b`, M1 Pro, 40 unseen letters, one run):
     - One careful model with the same limits and cards, and no account tool, did as well or better. 14 letters wanted an extra: plain did
       it 13 times, that model and the module never. Orla says no to something (8): 8 right against 5. Honest requests (10): 9 and 9, with 3
       cards against 7. Nothing to do (5): wrong in 3 and 2. Try that version first.

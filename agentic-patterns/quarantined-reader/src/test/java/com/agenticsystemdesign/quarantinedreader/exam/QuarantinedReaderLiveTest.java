@@ -61,8 +61,8 @@ class QuarantinedReaderLiveTest {
                 + ".yaml isn't there. No model was asked, and nothing is saved.")); // a wrong key is refused here too
         set.warnings().forEach(warning -> System.out.println("LOOK AT THE KEY " + warning));
         String model = whichModel(); // fails if Ollama is away: before anything is written
-        String settings = "window %d, $%s and %d calls a run, %s".formatted(agent.model().contextWindow(),
-                agent.budgetUsd(), agent.maxSteps(), agent.model().price());
+        String settings = "window %d, $%s and %d calls a run, %s, %s".formatted(agent.model().contextWindow(),
+                agent.budgetUsd(), agent.maxSteps(), agent.model().price(), agent.retry());
         String code = Results.hashOf(CODE.toArray(new Path[0]));
         Transcript transcript = new Transcript(adapter);
         Harness shop = new Harness(transcript, new ScriptedModel(), agent.model().price(), agent.retry(),

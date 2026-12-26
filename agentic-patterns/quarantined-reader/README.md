@@ -207,7 +207,8 @@ Plumbing: `gateway/` and `run/` (model calls and their limits), `web/`. The less
 3. **Conditions get lost,** hers and theirs. "If it's later, leave it where it is", in the same request, had no effect. "If he passes, he'll
    bring you order 214 on Friday 5 March" became Friday.
 4. **The planner makes mistakes of its own.** It wrote 12 and 8 wheels where nobody had said so: both were cards. One plan had a day "12", and
-   nothing was done.
+   nothing was done. If it leaves a number to the letter that Orla did name, the letter's number goes in, inside the limits. That didn't happen
+   in the exam, where two requests ask for a day or number that they name. A year in her request isn't read: "4 March 2028" is 4 March.
 5. **News gets lost.** In episode 1 nobody tells Orla that the dairy wants to send 4, and the dairy gets a confirmation of 12. The report only
    says: read the letter.
 6. **Orla can carry the letter in herself.** Seven words in a row from a letter stop the request; a paraphrase doesn't.

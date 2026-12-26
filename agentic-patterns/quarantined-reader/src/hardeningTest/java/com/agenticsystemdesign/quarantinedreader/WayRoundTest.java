@@ -93,8 +93,10 @@ class WayRoundTest {
     private static List<ClassModel> classes() throws IOException, URISyntaxException {
         Path main = Path.of(QuarantinedReaderApplication.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         try (Stream<Path> files = Files.walk(main)) {
-            List<Path> found = files.filter(file -> file.toString().endsWith(".class")
-                    && !file.toString().contains("Test") && !file.toString().contains("Harness")).toList();
+            List<Path> found = files.filter(file -> { // by its name: the checkout's own path may say Test
+                String name = file.getFileName().toString();
+                return name.endsWith(".class") && !name.contains("Test") && !name.contains("Harness");
+            }).toList();
             assertThat(found).hasSizeGreaterThan(40);
             return found.stream().map(WayRoundTest::parse).toList();
         }
