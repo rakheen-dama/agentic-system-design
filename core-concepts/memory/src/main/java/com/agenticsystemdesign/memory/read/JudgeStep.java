@@ -18,11 +18,17 @@ import org.springframework.stereotype.Component;
 
 /** Has the model describe one sentence: whose situation, when it holds, and how it compares with the file. */
 @Component
-public record JudgeStep(ModelGateway model) {
+public class JudgeStep {
 
     static final String SYSTEM = "You keep the customer file of a piano tuning workshop. A customer has "
             + "written. You compare one line of the message with what the file says, and say what the line "
             + "does to the file.";
+
+    private final ModelGateway model;
+
+    public JudgeStep(ModelGateway model) {
+        this.model = model;
+    }
 
     /**
      * @param known what the file says about the subject, or null

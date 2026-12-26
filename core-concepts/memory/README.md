@@ -49,8 +49,3 @@ core-concepts/memory/demo.sh down                                 # stops the ap
 and prints the tables. The answers stay in the repository beside the verdicts, so anybody can print them again. A reply that nobody could read has a column of its own.
 
 With `MEMORY_EXAM=haiku` and a key in `ANTHROPIC_API_KEY`, the record and the file sit the exam on Claude Haiku 5.5, for at most $0.10 in all. The app itself has no adapter for Claude.
-
-## Reading the code
-
-Most components are records: the constructor that Spring calls is one line, and all that a class depends on stands in it. The price: a record is final, so Spring can't put a proxy around it, and none can have
-`@Transactional` or `@Async`. Every transaction goes through `Tx` instead.

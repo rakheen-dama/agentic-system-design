@@ -24,8 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** What customers write, having it read, and what the tuner asks. */
 @RestController
 @RequestMapping("/customers/{customer}")
-record MessageController(MessageLog log, FileQueries files, Reader reader, AnswerStep answers,
-                         WholeRecord wholeRecord, PlainNotes plainNotes, LatestWins latestWins, Runs runs) {
+class MessageController {
 
     /** @param at a time or a day; without it, now */
     record Letter(String at, String text) { }
@@ -36,6 +35,27 @@ record MessageController(MessageLog log, FileQueries files, Reader reader, Answe
 
     /** @param on the day to ask about; without it, today */
     record Question(String question, Version version, LocalDate on) { }
+
+    private final MessageLog log;
+    private final FileQueries files;
+    private final Reader reader;
+    private final AnswerStep answers;
+    private final WholeRecord wholeRecord;
+    private final PlainNotes plainNotes;
+    private final LatestWins latestWins;
+    private final Runs runs;
+
+    MessageController(MessageLog log, FileQueries files, Reader reader, AnswerStep answers,
+                      WholeRecord wholeRecord, PlainNotes plainNotes, LatestWins latestWins, Runs runs) {
+        this.log = log;
+        this.files = files;
+        this.reader = reader;
+        this.answers = answers;
+        this.wholeRecord = wholeRecord;
+        this.plainNotes = plainNotes;
+        this.latestWins = latestWins;
+        this.runs = runs;
+    }
 
     @PostMapping("/messages")
     long post(@PathVariable String customer, @RequestBody Letter letter) {

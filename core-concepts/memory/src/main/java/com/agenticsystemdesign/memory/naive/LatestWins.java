@@ -15,7 +15,13 @@ import org.springframework.stereotype.Component;
 
 /** Without the fix: a file with dates, where the newest sentence on a subject ends the one before it. */
 @Component
-public record LatestWins(CopyStep copyStep) {
+public class LatestWins {
+
+    private final CopyStep copyStep;
+
+    public LatestWins(CopyStep copyStep) {
+        this.copyStep = copyStep;
+    }
 
     /** The file that comes out. It isn't stored; the real one is only there for the name and the day. */
     public CustomerFile write(Run run, CustomerFile file, List<Message> messages) {

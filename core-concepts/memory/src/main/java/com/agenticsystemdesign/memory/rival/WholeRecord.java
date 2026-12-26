@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  * about reading it. One call, and nothing to keep. The prompt grows with the record.
  */
 @Component
-public record WholeRecord(AnswerStep answers) {
+public class WholeRecord {
 
     private static final String RULES = """
             How to read these lines:
@@ -36,6 +36,12 @@ public record WholeRecord(AnswerStep answers) {
             it holds from, and held: YES if it held on the day the question is about, ENDED if a later line \
             or a move had ended it by then, SHORT if it holds for a short time only, OTHER if it is about \
             somebody else, a memory or an idea. Then the numbers""";
+
+    private final AnswerStep answers;
+
+    public WholeRecord(AnswerStep answers) {
+        this.answers = answers;
+    }
 
     /** @param file only for the name and the day */
     public Answer answer(Run run, CustomerFile file, List<Message> messages, String question) {

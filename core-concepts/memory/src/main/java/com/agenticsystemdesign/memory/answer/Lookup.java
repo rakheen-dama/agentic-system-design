@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * ended stays out: without its dates it would look as good as new.
  */
 @Component
-public record Lookup(JdbcClient assistant) {
+public class Lookup {
 
     static final int MOST = 6;
 
@@ -27,6 +27,12 @@ public record Lookup(JdbcClient assistant) {
               and not coalesce((select bool_and(p.ends is not null and p.ends <= :day)
                                 from period p where p.sentence_id = s.sentence_id), false)
             order by ts_rank(search, words) desc, s.sentence_id desc limit :most""";
+
+    private final JdbcClient assistant;
+
+    public Lookup(JdbcClient assistant) {
+        this.assistant = assistant;
+    }
 
     /** The best matches, oldest first, without those that the file shows already. */
     public List<Sentence> find(CustomerFile file, String question) {

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * rest on a sentence that was in the log then, whichever code or model tries: {@code said_after_the_forget}.
  */
 @Component
-public record Forgetting(JdbcClient assistant, @Qualifier("eraser") Tx eraser, Clock clock) {
+public class Forgetting {
 
     /** Every sentence, with what points at it. A fact that was taken back counts for its own subject only. */
     private static final String PREVIEW = """
@@ -40,6 +40,16 @@ public record Forgetting(JdbcClient assistant, @Qualifier("eraser") Tx eraser, C
                             filter (where p.subject <> :subject), '') as takes
             from sentence s join message m using (message_id) left join pointer p using (sentence_id)
             where s.customer_id = :customer group by s.sentence_id, said_on, text order by s.sentence_id""";
+
+    private final JdbcClient assistant;
+    private final Tx eraser;
+    private final Clock clock;
+
+    public Forgetting(JdbcClient assistant, @Qualifier("eraser") Tx eraser, Clock clock) {
+        this.assistant = assistant;
+        this.eraser = eraser;
+        this.clock = clock;
+    }
 
     public ForgetPreview preview(String customer, Subject subject) {
         return preview(assistant, customer, subject);

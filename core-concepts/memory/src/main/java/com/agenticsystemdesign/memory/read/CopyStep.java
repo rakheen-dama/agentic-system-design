@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
 
 /** Finds the sentences that tell something. Whatever the model writes, only the customer's own leave here. */
 @Component
-public record CopyStep(ModelGateway model) {
+public class CopyStep {
 
     static final String SYSTEM =
             "You keep the customer file of a piano tuning workshop. The file has seven subjects.";
@@ -41,6 +41,12 @@ public record CopyStep(ModelGateway model) {
     }
 
     private record About(Subject subject) { }
+
+    private final ModelGateway model;
+
+    public CopyStep(ModelGateway model) {
+        this.model = model;
+    }
 
     /**
      * @param file what the customer's file says on the day of the message

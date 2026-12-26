@@ -10,7 +10,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** {@code GET /runs/{id}}: what a run used of its limits, and everything it did. */
 @RestController
-record RunController(Runs runs) {
+class RunController {
+
+    private final Runs runs;
+
+    RunController(Runs runs) {
+        this.runs = runs;
+    }
 
     @GetMapping("/runs/{id}")
     Run.Snapshot run(@PathVariable String id) {

@@ -26,13 +26,25 @@ import org.springframework.stereotype.Component;
  * person at the desk: its login can't write a fact, and the answer step never sees what it adds.
  */
 @Component
-public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeStep,
-                     @Qualifier("tidyUpLogin") Tx tidyUpLogin) {
+public class TidyUp {
 
     private static final int MOST = 40;
 
     /** @param looked how many sentences it has read; pointed: what it adds to the desk */
     public record Report(int looked, List<Copied> pointed) { }
+
+    private final JdbcClient assistant;
+    private final CopyStep copyStep;
+    private final JudgeStep judgeStep;
+    private final Tx tidyUpLogin;
+
+    public TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeStep,
+                  @Qualifier("tidyUpLogin") Tx tidyUpLogin) {
+        this.assistant = assistant;
+        this.copyStep = copyStep;
+        this.judgeStep = judgeStep;
+        this.tidyUpLogin = tidyUpLogin;
+    }
 
     public Report run(Run run, CustomerFile file) {
         List<Sentence> loose = loose(file.customerId());

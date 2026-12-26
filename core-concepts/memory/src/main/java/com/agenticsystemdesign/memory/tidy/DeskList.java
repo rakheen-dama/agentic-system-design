@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  * key of a house whose address was struck.
  */
 @Component
-public record DeskList(JdbcClient assistant, FileQueries files) {
+public class DeskList {
 
     /** @param ended what it ended, on its own subject and, for an address, at the old house */
     public record Ending(Fact fact, List<Fact> ended) { }
@@ -34,6 +34,14 @@ public record DeskList(JdbcClient assistant, FileQueries files) {
 
     public record Waiting(String customer, List<Ending> endings, List<Open> remarks, List<Place> places,
                           List<Stranded> stranded) { }
+
+    private final JdbcClient assistant;
+    private final FileQueries files;
+
+    public DeskList(JdbcClient assistant, FileQueries files) {
+        this.assistant = assistant;
+        this.files = files;
+    }
 
     public List<Waiting> waiting() {
         return assistant.sql("select customer_id from customer order by customer_id").query(String.class).list()

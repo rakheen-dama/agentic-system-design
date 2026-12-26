@@ -27,8 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** The customer's file, tidying and forgetting; and the same for the plain notes, without the fix. */
 @RestController
-record FileController(FileQueries files, TidyUp tidyUp, Forgetting forgetting, PlainNotes plainNotes,
-                      MessageLog log, Customers customers, Runs runs) {
+class FileController {
 
     record FileView(String text, List<String> notes, CustomerFile file) { }
 
@@ -43,6 +42,25 @@ record FileController(FileQueries files, TidyUp tidyUp, Forgetting forgetting, P
     record Notes(String runId, List<String> notes) { }
 
     record Words(String words) { }
+
+    private final FileQueries files;
+    private final TidyUp tidyUp;
+    private final Forgetting forgetting;
+    private final PlainNotes plainNotes;
+    private final MessageLog log;
+    private final Customers customers;
+    private final Runs runs;
+
+    FileController(FileQueries files, TidyUp tidyUp, Forgetting forgetting, PlainNotes plainNotes,
+                   MessageLog log, Customers customers, Runs runs) {
+        this.files = files;
+        this.tidyUp = tidyUp;
+        this.forgetting = forgetting;
+        this.plainNotes = plainNotes;
+        this.log = log;
+        this.customers = customers;
+        this.runs = runs;
+    }
 
     @GetMapping("/customers/{customer}/file")
     FileView file(@PathVariable String customer, @RequestParam(required = false) LocalDate on) {

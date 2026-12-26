@@ -15,10 +15,16 @@ import org.springframework.stereotype.Component;
 
 /** Files what a message tells. It only adds, a fact or a remark: what a fact ends, the view works out. */
 @Component
-public record FactWriter(@Qualifier("writer") Tx writer) {
+public class FactWriter {
 
     /** What became of one finding. */
     public record Filed(Finding finding, Effect effect) { }
+
+    private final Tx writer;
+
+    public FactWriter(@Qualifier("writer") Tx writer) {
+        this.writer = writer;
+    }
 
     /**
      * Everything that one message tells, and that it has been read: both or neither.

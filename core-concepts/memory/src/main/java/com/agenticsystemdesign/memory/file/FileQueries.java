@@ -13,7 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** Loads a customer's file. The view {@code period} has worked out the ends. */
 @Component
-public record FileQueries(JdbcClient assistant, TransactionTemplate oneMoment, Clock clock) {
+public class FileQueries {
 
     private static final String FACTS = """
             select fact_id, subject, place, begins, ends, ended_by, seen_at is not null as seen,
@@ -28,6 +28,16 @@ public record FileQueries(JdbcClient assistant, TransactionTemplate oneMoment, C
             select name, count(*) filter (where state = 'UNREAD') as unread,
                    count(*) filter (where state = 'UNREADABLE') as unreadable
             from customer left join message using (customer_id) where customer_id = :customer group by name""";
+
+    private final JdbcClient assistant;
+    private final TransactionTemplate oneMoment;
+    private final Clock clock;
+
+    public FileQueries(JdbcClient assistant, TransactionTemplate oneMoment, Clock clock) {
+        this.assistant = assistant;
+        this.oneMoment = oneMoment;
+        this.clock = clock;
+    }
 
     /** @throws Refused if there is no such customer */
     public CustomerFile today(String customer) {
