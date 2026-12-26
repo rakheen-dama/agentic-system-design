@@ -9,10 +9,11 @@ import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Loads a customer's file. The view {@code period} has worked out the ends. */
 @Component
-public record FileQueries(JdbcClient assistant, Clock clock) {
+public record FileQueries(JdbcClient assistant, TransactionTemplate oneMoment, Clock clock) {
 
     private static final String FACTS = """
             select fact_id, subject, place, begins, ends, ended_by, seen_at is not null as seen,
@@ -34,7 +35,7 @@ public record FileQueries(JdbcClient assistant, Clock clock) {
     }
 
     public CustomerFile file(String customer, LocalDate day) {
-        return file(assistant, customer, day);
+        return oneMoment.execute(status -> file(assistant, customer, day));
     }
 
     /** The same inside a transaction, which has the customer's lock: nobody changes it meanwhile. */
