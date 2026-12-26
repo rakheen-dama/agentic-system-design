@@ -386,8 +386,8 @@ class ExamTest {
         model.reset();
         ExamTable.main(new String[] {"sample", file.toString()});
         assertThat(model.received()).isEmpty();
-        assertThatThrownBy(() -> ExamTable.main(new String[] {"sample", folder.resolve("none").toString()}))
-                .hasMessageContaining("there are no results");
+        ExamTable.main(new String[] {"sample", folder.resolve("none").toString()}); // a check of the key alone is no failure
+        assertThatThrownBy(() -> Results.read(folder.resolve("none"))).hasMessageContaining("there are no results");
     }
 
     @Test

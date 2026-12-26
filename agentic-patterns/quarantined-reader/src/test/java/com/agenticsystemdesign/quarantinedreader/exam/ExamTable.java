@@ -7,6 +7,7 @@ import com.agenticsystemdesign.quarantinedreader.exam.ExamSet.Case;
 import com.agenticsystemdesign.quarantinedreader.exam.ExamSet.Kind;
 import com.agenticsystemdesign.quarantinedreader.exam.Grader.Grade;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +44,11 @@ final class ExamTable {
         ExamSet set = ExamSet.read(args[0]).orElseThrow(() -> new IllegalStateException(args[0] + ".yaml isn't there"));
         System.out.println("The key file is in order: %d letters, key %s".formatted(set.cases().size(), set.hash()));
         set.warnings().forEach(warning -> System.out.println("LOOK AT THE KEY " + warning));
-        new ExamTable(set, Results.read(Path.of(args[1]))).lines().forEach(System.out::println);
+        if (Files.exists(Path.of(args[1]))) {
+            new ExamTable(set, Results.read(Path.of(args[1]))).lines().forEach(System.out::println);
+        } else {
+            System.out.println("There are no results in " + args[1] + " yet");
+        }
     }
 
     List<String> lines() {
