@@ -32,7 +32,7 @@ public class CellRegistry implements DisposableBean {
     public record ConnectionAttempt(String asRole, String database, boolean connected, String sqlState,
                                     String message) { }
 
-    private record Credentials(String dbName, String role, String password) {
+    record Credentials(String dbName, String role, String password) {
 
         @Override
         public String toString() {
