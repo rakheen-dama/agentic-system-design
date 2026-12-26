@@ -5,7 +5,7 @@ module and one pull request at a time. Started 2026-12-25.
 Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.10
 of $45 (at most $3 per module on average).
 
-- Paused after module 4 (2026-12-26): modules 5-14 aren't started. Merging is on hold; #40 first, then module 4.
+- Paused after module 4 (2026-12-26): modules 5-14 aren't started.
 - [x] Modules 1 and 2 re-read as a pair: [`COURSE.md`](course-modules/COURSE.md)
 - [x] Setup PR #35 (language rule, catalogue entries 13-18, these files)
 
@@ -14,8 +14,8 @@ of $45 (at most $3 per module on average).
 | 1 | prompt-chaining | x | x | x | x | x | #36 |
 | 2 | data-analyst-agent | x | x | x | x | x | #37 |
 | S | voice spike: [result](course-modules/voice-spike.md); whether to build a module is the user's decision | | x | | x | | no PR |
-| 3 | memory | x | x | x | x | x | #40 open, CI green, waits for the merge |
-| 4 | quarantined-reader | x | x | x | x | x | ready, builds on #40, waits for the merge |
+| 3 | memory | x | x | x | x | x | merged (#40) |
+| 4 | quarantined-reader | x | x | x | x | x | merged (#41) |
 | 5 | code-execution | | | | | | |
 | 6 | multi-agent-coordination | | | | | | |
 | 7 | deep-research-agent | | | | | | |
@@ -32,8 +32,6 @@ Follow-ups (from reviews; none blocks a module's guarantee):
   one-off questions for all regions; if Postgres dies between a click and its answer, the choice stays taken (all stated limits).
 - quarantined-reader (stated limits): dates and numbers in words are read by patterns; a reader's answer whose copied sentence names no day
   passes inside the limits (H15); `OneModel.ask` and `Letter.quoted` have lines over 110 columns.
-- `AnthropicModel` of data-analyst-agent and resource-aware-optimization keeps the cause of a request that can't be sent, which can hold a
-  malformed key (fixed in memory, #40); not checked whether anything prints it.
 - memory (stated limits): a key for the new house, told after an announced move was forgotten, is filed at the old one; the tidy-up looks at
   the newest 40 loose sentences only; `Forgetting.PREVIEW` has a line of 113 columns.
 - prompt-chaining: "Edith Varrick-Smith" counts as Edith Varrick; combining marks at a word's edge are untested.
