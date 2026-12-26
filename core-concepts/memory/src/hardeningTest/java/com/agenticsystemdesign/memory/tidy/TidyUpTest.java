@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class TidyUpTest extends WithDatabase {
 
     @Autowired private TidyUp tidyUp;
+    @Autowired private Desk desk;
 
     private String rosa;
 
@@ -66,6 +67,26 @@ class TidyUpTest extends WithDatabase {
         assertThat(report.pointed()).hasSize(1);
         assertThat(report.looked()).isEqualTo(1);
         assertThat(files.today(rosa).remarks()).hasSize(1);
+    }
+
+    /** A remark on a message that nobody has read would be in the reader's way, and it would never be read. */
+    @Test
+    void whatNobodyHasReadIsLeftToTheReader() {
+        ReadingModel finds = new ReadingModel().changes(PITCH, "make it 443");
+        log.post(rosa, log.time("2026-10-01"), "Could you make it 443 from now on?");
+        assertThat(looked(finds)).isEmpty();
+        reader.readAll(runs.start(), rosa);
+        assertThat(now(rosa, PITCH, "2026-12-01")).contains("443");
+    }
+
+    @Test
+    void aNoIsANoForEveryNightToCome() {
+        ReadingModel finds = new ReadingModel().changes(PITCH, "her grand at 442");
+        assertThat(looked(finds)).hasSize(1);
+        desk.dismiss(remark(rosa, PITCH, "442"));
+        assertThat(tidyUp.run(runs.start(), files.today(rosa))).as("only the sentence about 435 is still loose")
+                .isEqualTo(new TidyUp.Report(1, List.of()));
+        assertThat(files.today(rosa).remarks()).isEmpty();
     }
 
     private List<Copied> looked(ReadingModel reads) {

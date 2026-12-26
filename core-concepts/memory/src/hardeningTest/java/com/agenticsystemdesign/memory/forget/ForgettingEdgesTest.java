@@ -97,15 +97,30 @@ class ForgettingEdgesTest extends WithDatabase {
 
     @Test
     void whatWasTakenBackOrSettledStillGoes() {
+        tell(hugh, "2026-04-21", "There is a spare one in the shed.", new ReadingModel().says(ACCESS, "in the shed",
+                "THIS_CUSTOMER", "NOW_ON", "EXTRA"));
+        desk.dismiss(remark(hugh, ACCESS, "shed"));
         desk.strike(fact(hugh, ACCESS, "2290"));
         desk.point(hugh, new Pointer(ADDRESS, sentence(hugh, "6158").id(), null, "NEW"));
         desk.strike(fact(hugh, ADDRESS, "6158"));
         ForgetPreview seen = forgetting.preview(hugh, ACCESS);
-        assertThat(seen.ids(Fate.GOES)).containsExactly(sentence(hugh, "2290").id());
+        assertThat(seen.ids(Fate.GOES)).containsExactly(sentence(hugh, "2290").id(), sentence(hugh, "shed").id());
         assertThat(seen.ids(Fate.GOES_UNLESS_YOU_LET_IT_STAY)).as("a struck fact elsewhere protects nothing")
                 .containsExactly(sentence(hugh, "6158").id());
         forgetting.confirm(hugh, ACCESS, seen.hash(), List.of());
         assertThat(log.all(hugh, LocalDate.parse("2026-12-31"))).isEmpty();
+    }
+
+    /** Her house is still the second one, though nobody knows its address any more. */
+    @Test
+    void aKeyToldAfterTheAddressWasForgottenIsForTheHouseSheLivesIn() {
+        ReadingModel later = new ReadingModel().changes(ADDRESS, "moved to 2 Sluice Lane").changes(ACCESS, "yard door");
+        tell(hugh, "2026-05-01", "We have moved to 2 Sluice Lane.", later);
+        ForgetPreview seen = forgetting.preview(hugh, ADDRESS);
+        forgetting.confirm(hugh, ADDRESS, seen.hash(), seen.ids(Fate.STAYS_UNLESS_YOU_REMOVE_IT));
+        clock.set("2026-12-02T10:00:00Z");
+        tell(hugh, "2026-12-02T09:00:00Z", "Knock at the yard door.", later);
+        assertThat(now(hugh, ACCESS, "2026-12-02")).contains("yard door");
     }
 
     // ── H5: clocks ───────────────────────────────────────────────────
