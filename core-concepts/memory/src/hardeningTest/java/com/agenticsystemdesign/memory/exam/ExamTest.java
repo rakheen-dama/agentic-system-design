@@ -95,9 +95,9 @@ class ExamTest extends WithDatabase {
             assertThat(columns(tables, reader)).startsWith("1 of 5", "4", "0", "0", "0", "1 of 1");
         }
         // Nobody strikes the aunt's 432: it ended nothing, so the desk never listed it.
-        assertThat(tables).contains("| The file, nobody at the desk | 1 | 0 | 2 | 0 | 3 | 1 |",
-                "| ... a careless reader at the desk | 3 | 0 | 0 | 0 | 3 | 1 |",
-                "| ... a perfect reader at the desk | 3 | 0 | 0 | 0 | 3 | 1 |");
+        assertThat(tables).contains("| The file, nobody at the desk | 1 | 0 | 0 | 2 | 0 | 3 | 1 |",
+                "| ... a careless reader at the desk | 3 | 0 | 0 | 0 | 0 | 3 | 1 |",
+                "| ... a perfect reader at the desk | 3 | 0 | 0 | 0 | 0 | 3 | 1 |");
         assertThat(tables).anyMatch(line -> line.startsWith("The file, nobody at the desk, before the first question, per "
                 + "message") && line.endsWith("0 of 6 messages are missing, because the reply was unreadable"));
 
@@ -119,6 +119,9 @@ class ExamTest extends WithDatabase {
                 assertThat(columns(tables, version.title)).as(version + " on " + rubbish).startsWith("0 of 5", "0", "0", "0",
                         "5", "0 of 1", "0 of 1", "0 of 1", "0 of 2");
             }
+            // Nothing was read, so that the line of what is gone is empty too is no merit.
+            assertThat(tables.stream().filter(line -> line.startsWith("| ") && line.contains("the desk | 0 | 1 | 0 |"))).as(rubbish)
+                    .hasSize(3);
             assertThat(tables.stream().filter(line -> line.endsWith("6 of 6 messages are missing, because the reply was "
                     + "unreadable"))).as("the notes, and the file").hasSize(2);
             row++;

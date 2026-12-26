@@ -45,7 +45,7 @@ core-concepts/memory/demo.sh down                                 # stops the ap
 `liveTest` asks every version the same questions, and saves each answer and its cost as it comes. A later start goes on with the first customer who isn't done, from their first message, and with what is left of the same money.
 The questions and their keys are in `src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the format with one customer.
 
-**A person reads every answer that says something.** Code grades only "not known" and a reply that nobody could read. The rest waits in `exam/held-out-verdicts.yaml` in this folder, without the version that gave it, until a reader
+**A reader judges every answer that says something.** Code grades only "not known" and a reply that nobody could read. The rest waits in `exam/held-out-verdicts.yaml` in this folder, without the version that gave it, until the reader
 puts RIGHT, WRONG or NO_ANSWER there. Then the same command asks no model, and prints first what code graded and which verdicts don't go with the key, and then the tables. To look at the first part without seeing whose answers
 they are, end the command with `| sed '/Up to here/q'`. The answers stay in the repository beside the verdicts, so anybody can print them again.
 

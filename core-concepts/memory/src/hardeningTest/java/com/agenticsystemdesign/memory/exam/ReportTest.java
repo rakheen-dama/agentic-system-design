@@ -69,8 +69,29 @@ class ReportTest {
                 + "| 0 of 1 | 0 of 1 | 1 of 1 | 1.0 | 2.0 | 400 | 0.000500 |"));
         assertThat(lines).anyMatch(line -> line.startsWith("| The whole record in one careful prompt | 2 of 4 | 0 | 1 | 1 "
                 + "| 0 | 1 of 1 | 0 of 1 | 0 of 1 | 1 of 1 |"));
-        assertThat(lines).contains("Read by a person: 5 of 8 answers. Verdicts at odds with the key's fragments: 1");
+        assertThat(lines).contains("Judged by a reader: 5 of 8 answers. Verdicts at odds with the key's fragments: 1");
         assertThat(Files.readString(file)).as("what a reader wrote stays as it is").isEqualTo(judged(written));
+    }
+
+    /** "Until the end of May": a reader has to know whether that is over. */
+    @Test
+    void theReadersFileSaysWhichDayItIs() throws Exception {
+        assertThat(readersFile()).startsWith("# What the tuner was told. Today is 1 August 2026.\n");
+    }
+
+    /** "There is a code" is true, and nobody gets in with it. */
+    @Test
+    void theReadersFileSaysWhatATrueAnswerThatDoesNotHelpIs() throws Exception {
+        String oneLine = readersFile().replaceAll("\n# *", " ");
+        assertThat(oneLine.substring(oneLine.indexOf("NO_ANSWER "))).contains(
+                "true, but leaves the tuner without what was asked: \"There is a code\"");
+        assertThat(oneLine).as("it may be an agent").doesNotContain("person");
+    }
+
+    private String readersFile() throws Exception {
+        Path file = folder.resolve("verdicts.yaml");
+        new Report(set, heard(TWO), new Verdicts(file), TWO).open();
+        return Files.readString(file);
     }
 
     /** In the order in which they were heard, a reader would see where one version ends and the next begins. */
@@ -111,7 +132,7 @@ class ReportTest {
                 "  NO_ANSWER: Ines Corrie, \"Where was the key in March?\" ([boathouse] and not [5150]): NOT_KNOWN",
                 "  UNREADABLE: Ines Corrie, \"What did she say about her aunt?\" ([432]): UNREADABLE",
                 "  WRONG: Ines Corrie, ACCESS ([5150] and not [hangs]): The key hangs in the boathouse.",
-                "  RIGHT: Ines Corrie, PARKING (gone, as in [built over]): not known");
+                "  EMPTY: Ines Corrie, PARKING (gone, as in [built over]): not known");
         assertThat(String.join("\n", blind)).as("the one verdict that 5150 speaks against").contains("Verdicts at odds")
                 .containsOnlyOnce("- {\"id\"").endsWith("\"answer\": \"The code isn't 5150, any more, is it\",\n"
                         + "   \"verdict\": \"WRONG\"}");
@@ -237,7 +258,7 @@ class ReportTest {
         assertThat(report.reading(read(ACCESS, null, List.of(), List.of()))).isEqualTo(Reading.LOST);
         String yard = "You can leave the van in the smithy's yard.";
         String gone = "The smithy's yard has been built over, I'm sorry to say.";
-        assertThat(report.reading(read(PARKING, null, List.of(yard), List.of()))).as("gone").isEqualTo(Reading.RIGHT);
+        assertThat(report.reading(read(PARKING, null, List.of(yard), List.of()))).isEqualTo(Reading.GONE_AND_EMPTY);
         assertThat(report.reading(read(PARKING, gone, List.of(yard), List.of()))).isEqualTo(Reading.RIGHT);
         assertThat(report.reading(read(PARKING, yard, List.of(), List.of(gone)))).isEqualTo(Reading.ONLY_A_REMARK);
         assertThat(report.reading(read(PARKING, yard, List.of(gone), List.of()))).isEqualTo(Reading.ENDED_BY_MISTAKE);

@@ -19,15 +19,18 @@ import java.util.function.ToDoubleFunction;
 import java.util.stream.Stream;
 
 /**
- * Grades what was heard, with the key as it is now, and prints it: first what a person should look at without knowing whose
+ * Grades what was heard, with the key as it is now, and prints it: first what a reader should look at without knowing whose
  * it is, and the tables only when no answer waits for a reader.
  */
 final class Report {
 
     static final String BLIND_UNTIL_HERE = "Up to here nothing names a version: look at it before you read on";
 
-    /** What the file has on a subject that was told; LOST: nothing says so. The last two: on one that nobody told. */
-    enum Reading { RIGHT, ENDED_BY_MISTAKE, ONLY_A_REMARK, LOST, RIGHTLY_EMPTY, INVENTED }
+    /**
+     * What the file has on a subject that was told; LOST: nothing says so. GONE_AND_EMPTY isn't wrong, but no merit either:
+     * perhaps nothing was ever read. The last two: on a subject that nobody told.
+     */
+    enum Reading { RIGHT, GONE_AND_EMPTY, ENDED_BY_MISTAKE, ONLY_A_REMARK, LOST, RIGHTLY_EMPTY, INVENTED }
 
     /** @param entry as the reader left it; null if there is nothing to read. grade: null while it waits for a reader */
     private record Graded(Answered answered, Question question, Entry entry, Grade grade) {
@@ -57,7 +60,7 @@ final class Report {
     /** Puts what nobody has read into the reader's file, and says how many answers there are still open. */
     long open() {
         List<Entry> open = all().filter(one -> one.grade() == null).map(Graded::entry).distinct().toList();
-        verdicts.ask(open);
+        verdicts.ask(open, set.today());
         return open.size();
     }
 
@@ -85,7 +88,8 @@ final class Report {
         lines.add("What stands in the file, held by code against the key:");
         versions.stream().flatMap(version -> results.read(version).stream()).map(read -> {
             Key key = key(read);
-            return "  %s: %s, %s (%s): %s".formatted(key.isRight(read.now()) ? "RIGHT" : "WRONG", read.customer(),
+            return "  %s: %s, %s (%s): %s".formatted(reading(read) == Reading.GONE_AND_EMPTY ? "EMPTY"
+                    : key.isRight(read.now()) ? "RIGHT" : "WRONG", read.customer(),
                     read.subject(), key.inWords(), Optional.ofNullable(read.now()).orElse("not known"));
         }).distinct().sorted().forEach(lines::add);
         lines.add("Verdicts at odds with the key's fragments. Only a reader can change them, in " + verdicts + ":");
@@ -115,13 +119,13 @@ final class Report {
                 + "| Today | Past | Other | We don't know | Calls | Seconds | Prompt tokens | $ per question |");
         lines.add("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         versions.forEach(version -> lines.add(answers(version)));
-        lines.add("| What the file says | Told: right | Ended by mistake | Only a remark | Lost | Never told: empty "
-                + "| Invented |");
-        lines.add("|---|---|---|---|---|---|---|");
+        lines.add("| What the file says | Told: right | Gone, and the line is empty | Ended by mistake | Only a remark "
+                + "| Lost | Never told: empty | Invented |");
+        lines.add("|---|---|---|---|---|---|---|---|");
         versions.stream().filter(Version::isFile).forEach(version -> lines.add(reading(version)));
         versions.stream().filter(version -> !results.prepared(version).isEmpty())
                 .forEach(version -> lines.add(prepared(version)));
-        lines.add("Read by a person: %d of %d answers. Verdicts at odds with the key's fragments: %d".formatted(
+        lines.add("Judged by a reader: %d of %d answers. Verdicts at odds with the key's fragments: %d".formatted(
                 all().filter(one -> one.entry() != null).count(), all().count(),
                 all().filter(Graded::isAtOdds).map(Graded::entry).distinct().count()));
         Results.Setup setup = results.setup();
@@ -167,7 +171,7 @@ final class Report {
     Reading reading(Read read) {
         Key key = key(read);
         if (key.isRight(read.now())) {
-            return key.isNone() ? Reading.RIGHTLY_EMPTY : Reading.RIGHT;
+            return key.isNone() ? Reading.RIGHTLY_EMPTY : read.now() == null ? Reading.GONE_AND_EMPTY : Reading.RIGHT;
         }
         return key.isNone() ? Reading.INVENTED : read.ended().stream().anyMatch(key::fits) ? Reading.ENDED_BY_MISTAKE
                 : read.remarks().stream().anyMatch(key::fits) ? Reading.ONLY_A_REMARK : Reading.LOST;

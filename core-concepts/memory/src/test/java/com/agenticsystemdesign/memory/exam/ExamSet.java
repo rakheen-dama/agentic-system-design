@@ -67,7 +67,7 @@ record ExamSet(List<Customer> customers) {
             return isGone() ? has(gone, sentence) : has(accept, sentence) && !has(reject, sentence);
         }
 
-        /** @param says the subject's current sentence, or null for "not known", which is right too of what is gone */
+        /** @param says the subject's current sentence, or null for "not known", which isn't wrong of what is gone */
         boolean isRight(String says) {
             return says == null ? accept.isEmpty() : fits(says);
         }

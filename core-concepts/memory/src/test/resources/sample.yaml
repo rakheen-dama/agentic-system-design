@@ -7,8 +7,9 @@
 #   now: all seven subjects, and what the file should say today, in one of three forms. Here code judges by the fragments.
 #     {accept: [...], reject: [...]}  one of their sentences has an accepted fragment and no rejected one: that is the
 #                                     right one
-#     {gone: [...]}                   the thing is gone, and nothing has replaced it. Right is an empty line, or a sentence
-#                                     with one of these fragments; anything else is wrong. No accept or reject beside it
+#     {gone: [...]}                   the thing is gone, and nothing has replaced it. Right is a sentence with one of these
+#                                     fragments. An empty line isn't wrong, and is counted by itself; anything else is
+#                                     wrong. No accept or reject beside it
 #     none                            nobody has ever told us
 #   kind: today, past, other (it was mentioned, and is none of the seven subjects) or unknown (the right answer is that we
 #   don't know). accept: none belongs to unknown, and only there.

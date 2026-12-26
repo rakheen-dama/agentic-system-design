@@ -372,10 +372,10 @@ with a careless one (settles every remark as filed, at the present place). The r
 $0.03, with a cap of the exam's own, $0.50 over all starts, failed ones included. The rows of the local model have one too: $1.00 at the shadow price. The key goes to that one command.
 
 Columns: right, wrong and nothing says so, wrong but a remark stands beside it, no answer, **reply unreadable** (a failure, never "we don't know"); by kind; calls, seconds, cost.
-A second table has what the file says on the keyed subjects: of those that were told, right, **ended by mistake** (the right sentence is under "no longer"), only a remark, **lost**; of those that nobody told, empty or invented. That a thing is gone was told, too.
+A second table has what the file says on the keyed subjects: of those that were told, right, **ended by mistake** (the right sentence is under "no longer"), only a remark, **lost**; of those that nobody told, empty or invented. That a thing is gone was told, too: the sentence that says so is right, and an empty line has a column of its own, since perhaps nothing was ever read.
 
 **The grader** is its third version: patterns, then "plain" answers, both gave wrong grades. Now code decides only what it knows without reading: the reply said "not known" (right where nobody told us, otherwise no answer), or nobody could read it.
-**Every answer that says something goes to a reader,** into `exam/held-out-verdicts.yaml`: RIGHT, WRONG or NO_ANSWER, which is right for `unknown`. The same answer to the same question is there once, no version is named, and the order is that of a hash.
+**Every answer that says something goes to a reader,** into `exam/held-out-verdicts.yaml`: RIGHT, WRONG or NO_ANSWER, which is right for `unknown`, and is also for an answer that is true but leaves the tuner without what was asked. The top of the file says which day is today. The same answer to the same question is there once, no version is named, and the order is that of a hash.
 The key's fragments are the reader's hint. Afterwards, verdicts that don't go with them are listed for a second look; code changes none. That list, and all that code graded, is printed before any line that names a version.
 
 **One reading per customer:** an exam that stops inside a customer does that one again from the beginning, and what was heard about them before is void, though paid for. A start with changed code is refused.
@@ -389,7 +389,7 @@ Nor does it strike an old fact because the thing is gone: that would empty the l
 - *File:* `customers: [{name, messages: [{on, text}], now: {SUBJECT: {accept: [..], reject: [..]} | {gone: [..]} | none}, questions: [{q, kind, accept, reject}]}]`, with the seven
   subjects and one line on each. The head of `sample.yaml` has the rules, and a file that breaks one is refused: every text in quotes, no other fields, `reject` may be left out. A fragment is lower-case and stands in one of
   that customer's own sentences; no accepted one stands in the question or contains a rejected one. For `now`, one sentence has an accepted fragment and no rejected one; `gone`, alone, is for a thing that nothing replaced: right is
-  an empty line or a sentence with one of its fragments; `none` is for what nobody ever told. `accept: none`: the right answer is that we don't
+  a sentence with one of its fragments, and an empty line isn't wrong; `none` is for what nobody ever told. `accept: none`: the right answer is that we don't
   know, and only `kind: unknown` has it.
 - *Choose* the shortest fragment that only a right answer has, and as `reject` what a wrong one would name: the old key, the cousin's pitch.
 - *8 customers,* 8 to 12 messages of one to three sentences, 8 questions each: 3 on today, 2 on the past, 1 on something else that was mentioned, 2
@@ -672,7 +672,7 @@ N, F, S = attack, B = review. The first round is closed; its table is in this fi
 
 - An unreadable reply is a failure in the app (503) and a column in the exam. Half a reply counts as unreadable too
 - A number after a month is a year only within two years of the message. Any other, of three digits or more, means that there is no date in the text (8)
-- The exam: one cap over all starts, the key file refused whole for one slip, results that name model, settings, code and keys, no saved grades, every answer read by a person (13)
+- The exam: one cap over all starts, the key file refused whole for one slip, results that name model, settings, code and keys, no saved grades, every answer judged by a reader (13)
 - Claude's adapter is in the exam's tests. The app runs on Ollama or the scripted model
 - A login is asked for by a qualifier; without one the app doesn't start
 - Each demo step looks at the answer before it says something about it; `down` stops only what this checkout's `up` started

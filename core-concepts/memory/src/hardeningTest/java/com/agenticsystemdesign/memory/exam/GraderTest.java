@@ -12,7 +12,7 @@ import com.agenticsystemdesign.memory.exam.Grader.Heard;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Code grades that there is no answer. What an answer says, a person reads; the fragments only ask for a second look. */
+/** Code grades that there is no answer. What an answer says, a reader judges; the fragments only ask for a second look. */
 class GraderTest {
 
     private static final Key CODE = new Key(List.of("4417"), List.of("ada", "flowerpot"));
