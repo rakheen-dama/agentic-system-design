@@ -3,11 +3,7 @@ package com.agenticsystemdesign.memory;
 import com.agenticsystemdesign.memory.log.Tx;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import java.time.Clock;
-import java.time.Duration;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import javax.sql.DataSource;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -86,12 +82,5 @@ class Logins {
         pool.setInitializationFailTimeout(-1); // the logins are there once the migrations have run
         pool.addDataSourceProperty("logServerErrorDetail", "false"); // a refused row stays out of our exceptions
         return new HikariDataSource(pool);
-    }
-
-    /** The demo's day with the real time: a message written after a click is later than the click. */
-    @Bean
-    Clock clock(Workshop workshop) {
-        long days = ChronoUnit.DAYS.between(LocalDate.now(ZoneOffset.UTC), workshop.today());
-        return Clock.offset(Clock.systemUTC(), Duration.ofDays(days));
     }
 }
