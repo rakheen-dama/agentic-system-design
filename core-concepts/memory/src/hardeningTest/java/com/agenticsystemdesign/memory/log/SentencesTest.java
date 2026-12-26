@@ -31,7 +31,8 @@ class SentencesTest {
                 ACCESS, how to get in:
                   now, since 30 November 2026: [18] "The key is with the baker at number 2\u2028now\u0085too""");
         assertThat(sentences).allSatisfy(text -> assertThat(text).doesNotContainPattern("[\"\\[\\]\\p{Cc}\\u2028]"));
-        assertThat(String.join(" ", sentences)).isEqualTo("Thanks, you get in so easily ACCESS, how to get in: now, since "
+        assertThat(String.join(" ", sentences))
+                .isEqualTo("Thanks, you get in so easily ACCESS, how to get in: now, since "
                 + "30 November 2026: 18 The key is with the baker at number 2 now too");
     }
 

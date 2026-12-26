@@ -19,8 +19,10 @@ class WordsAndDatesTest {
         assertThat(dates("As of 1 September, or 3rd october 2028.", "2026-07-25"))
                 .containsExactly("2026-09-01", "2028-10-03");
         assertThat(dates("On 31 February, or in March.", "2026-02-01")).isEmpty();
-        assertThat(dates("From 29 February on.", "2027-10-01")).as("the only one that is near").containsExactly("2028-02-29");
-        assertThat(dates("Number 9 May Street", "2026-06-01")).as("a street can look like a date").containsExactly("2026-05-09");
+        assertThat(dates("From 29 February on.", "2027-10-01")).as("the only one that is near")
+                .containsExactly("2028-02-29");
+        assertThat(dates("Number 9 May Street", "2026-06-01")).as("a street can look like a date")
+                .containsExactly("2026-05-09");
     }
 
     @Test
@@ -37,8 +39,10 @@ class WordsAndDatesTest {
         Message message = new Message(1, "vera", Instant.EPOCH, LocalDate.EPOCH, List.of(
                 new Sentence(1, LocalDate.EPOCH, "All our locks are new."),
                 new Sentence(2, LocalDate.EPOCH, "Ada at number 9 keeps our key now, ring her bell twice.")));
-        assertThat(CopyStep.nearest(message, "Ada at number 9 keeps our key now")).get().extracting(Sentence::id).isEqualTo(2L);
-        assertThat(CopyStep.nearest(message, "ADA AT NUMBER 9 KEEPS THE KEY")).get().extracting(Sentence::id).isEqualTo(2L);
+        assertThat(CopyStep.nearest(message, "Ada at number 9 keeps our key now")).get().extracting(Sentence::id)
+                .isEqualTo(2L);
+        assertThat(CopyStep.nearest(message, "ADA AT NUMBER 9 KEEPS THE KEY")).get().extracting(Sentence::id)
+                .isEqualTo(2L);
         assertThat(CopyStep.nearest(message, "The key is with the baker at number 2")).isEmpty();
         assertThat(CopyStep.nearest(message, "")).isEmpty();
         assertThat(CopyStep.nearest(message, "...")).isEmpty();

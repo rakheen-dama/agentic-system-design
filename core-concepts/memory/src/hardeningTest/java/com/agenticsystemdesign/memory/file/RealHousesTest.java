@@ -97,7 +97,8 @@ class RealHousesTest extends WithDatabase {
                     Optional<Said> offered = offered(file, letters, day);
                     Optional<Said> right = right(letters, upTo, day);
                     int house = standsAt(letters, upTo, day);
-                    String where = "day %d after letter %d: offered %s, right %s, of %s".formatted(day, upTo, offered, right,
+                    String where = "day %d after letter %d: offered %s, right %s, of %s".formatted(day, upTo, offered,
+                            right,
                             letters.subList(0, upTo + 1));
                     boolean wrongKey = offered.isPresent() && offered.get().house() != house
                             && isTold(letters, upTo, offered.get().house());
@@ -254,7 +255,8 @@ class RealHousesTest extends WithDatabase {
             try {
                 desk.point(customer, pointer);
             } catch (Refused refused) {
-                Matcher first = Pattern.compile("fact (\\d+) begins on .*: strike that first").matcher(refused.getMessage());
+                Matcher first = Pattern.compile("fact (\\d+) begins on .*: strike that first")
+                        .matcher(refused.getMessage());
                 assertThat(first.find()).as(refused.getMessage()).isTrue();
                 desk.strike(Long.parseLong(first.group(1)));
                 file(subject, said, from, place);

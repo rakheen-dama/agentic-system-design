@@ -57,7 +57,8 @@ final class Results {
     /** A file that was read again, after a run that stopped halfway, counts once. */
     private void add(Line line) {
         lines.removeIf(old -> line.read() != null && old.read() != null && old.read().version() == line.read().version()
-                && old.read().customer().equals(line.read().customer()) && old.read().subject() == line.read().subject());
+                && old.read().customer().equals(line.read().customer()) && old.read().subject() == line.read()
+                .subject());
         lines.add(line);
     }
 
@@ -102,7 +103,8 @@ final class Results {
         table.add("|---|---|---|---|---|---|---|---|---|---|---|---|");
         for (Version version : versions) {
             List<Answered> all = answers(one -> one.version() == version);
-            table.add(String.format(Locale.ROOT, "| %s | %d of %d | %d | %d | %d | %s | %s | %s | %s | %.1f | %.0f | %.6f |",
+            table.add(String.format(Locale.ROOT,
+                    "| %s | %d of %d | %d | %d | %d | %s | %s | %s | %s | %.1f | %.0f | %.6f |",
                     version.title, count(all, Grade.RIGHT), all.size(),
                     all.stream().filter(one -> one.grade() == Grade.WRONG && !one.flagged()).count(),
                     all.stream().filter(one -> one.grade() == Grade.WRONG && one.flagged()).count(),
@@ -121,7 +123,8 @@ final class Results {
                     .filter(one -> one != null && one.version() == version).toList();
             int messages = paid.stream().mapToInt(Prepared::messages).sum();
             if (messages > 0) {
-                table.add(String.format(Locale.ROOT, "%s, before the first question, per message: %.1f calls, %.1f s, $%.6f",
+                table.add(String.format(Locale.ROOT,
+                        "%s, before the first question, per message: %.1f calls, %.1f s, $%.6f",
                         version.title, paid.stream().mapToInt(one -> one.cost().calls()).sum() / (double) messages,
                         paid.stream().mapToDouble(one -> one.cost().seconds()).sum() / messages,
                         paid.stream().mapToDouble(one -> one.cost().usd()).sum() / messages));
@@ -137,7 +140,8 @@ final class Results {
                 .forEach(one -> mistakes.add("%s %s, %s: %s | %s | %s".formatted(one.version(), one.grade(),
                         one.customer(), one.question(), one.shown(), one.cited())));
         lines.stream().map(Line::read).filter(one -> one != null && one.reading() != Reading.RIGHT)
-                .forEach(one -> mistakes.add("%s %s, %s: %s | %s".formatted(one.version(), one.reading(), one.customer(),
+                .forEach(one -> mistakes.add("%s %s, %s: %s | %s".formatted(one.version(), one.reading(),
+                one.customer(),
                         one.subject(), one.says())));
         return mistakes;
     }

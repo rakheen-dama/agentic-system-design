@@ -16,6 +16,9 @@ import org.springframework.stereotype.Component;
 @Component
 public record MessageLog(JdbcClient assistant, Tx writer, Clock clock) {
 
+    /** One that is too long for a run to read would stay unread, and stop all that come after it. */
+    static final int MOST_SENTENCES = 20;
+
     private static final String MESSAGES = """
             select message_id, said_at, said_on, sentence_id, text
             from message m join sentence s using (message_id) where m.customer_id = :customer and\s""";
@@ -28,15 +31,16 @@ public record MessageLog(JdbcClient assistant, Tx writer, Clock clock) {
      */
     public long post(String customer, Instant at, String text) {
         List<String> sentences = Sentences.of(text);
-        if (sentences.isEmpty()) {
-            throw Refused.badRequest("the message is empty");
+        if (sentences.isEmpty() || sentences.size() > MOST_SENTENCES) {
+            throw Refused.badRequest("a message has 1 to %d sentences".formatted(MOST_SENTENCES));
         }
         return writer.of(customer, db -> {
             if (at.isAfter(clock.instant())) {
                 throw Refused.badRequest("nobody can have written it yet: it is dated after now");
             }
             if (db.sql("select exists (select from subject where customer_id = :customer and forgotten_at >= :at)")
-                    .param("customer", customer).param("at", at.atOffset(ZoneOffset.UTC)).query(Boolean.class).single()) {
+                    .param("customer", customer).param("at", at.atOffset(ZoneOffset.UTC)).query(Boolean.class)
+                    .single()) {
                 throw Refused.conflict("it was written before a subject was forgotten, so it isn't stored");
             }
             long id = db.sql("insert into message (customer_id, said_at) values (:customer, :at) returning message_id")

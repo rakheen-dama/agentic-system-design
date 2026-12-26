@@ -53,7 +53,8 @@ class MemoryTest extends WithDatabase {
                 .enqueueReply("{\"notes\": [\"Street door code: 4417\"]}").enqueueReply("Ring Ada's bell twice.");
         plainNotes.remember(runs.start(), vera, log.all(vera, LocalDate.parse("2026-12-01")));
 
-        assertThat(plainNotes.ask(runs.start(), vera, "Vera Hallam", "How do I get in?")).isEqualTo("Ring Ada's bell twice.");
+        assertThat(plainNotes.ask(runs.start(), vera, "Vera Hallam", "How do I get in?"))
+                .isEqualTo("Ring Ada's bell twice.");
         assertThat(model.received().getLast().messages().getLast().content()).isEqualTo("""
                 What you remember about Vera Hallam:
                 - Ada at number 9 keeps the key, ring twice
@@ -69,8 +70,10 @@ class MemoryTest extends WithDatabase {
         ReadingModel reads = new ReadingModel().changes(ACCESS, "the key is under the blue flowerpot")
                 .changes(ACCESS, "Ada at number 9 keeps our key now")
                 .changes(ADDRESS, "a sentence that isn't in the message at all, the model made it up");
-        tell(vera, "2026-02-03", "Could you tune my upright? If nobody answers, the key is under the blue flowerpot.", reads);
-        tell(vera, "2026-06-14", "All our locks are new. Ada at number 9 keeps our key now, ring her bell twice.", reads);
+        tell(vera, "2026-02-03", "Could you tune my upright? If nobody answers, the key is under the blue flowerpot.",
+                reads);
+        tell(vera, "2026-06-14", "All our locks are new. Ada at number 9 keeps our key now, ring her bell twice.",
+                reads);
 
         assertThat(now(vera, ACCESS, "2026-06-13")).contains("flowerpot");
         assertThat(now(vera, ACCESS, "2026-06-14")).contains("Ada");
@@ -101,11 +104,13 @@ class MemoryTest extends WithDatabase {
     @Test
     void aKeyIsCurrentOnlyAtTheHouseItOpens() {
         String vera = customer("Vera Hallam");
-        ReadingModel reads = new ReadingModel().changes(ADDRESS, "14 Cooper's Row").changes(ACCESS, "under the flowerpot")
+        ReadingModel reads = new ReadingModel().changes(ADDRESS, "14 Cooper's Row").changes(ACCESS,
+                "under the flowerpot")
                 .announces(ADDRESS, "the piano is at 3 Tanyard Lane").changes(ACCESS, "Ada at number 9 has our key now")
                 .changes(ACCESS, "the street door has a code, 4417");
         tell(vera, "2026-02-03", "We're at 14 Cooper's Row. The key is under the flowerpot.", reads);
-        tell(vera, "2026-08-30", "From 1 October the piano is at 3 Tanyard Lane. Ada at number 9 has our key now.", reads);
+        tell(vera, "2026-08-30", "From 1 October the piano is at 3 Tanyard Lane. Ada at number 9 has our key now.",
+                reads);
         tell(vera, "2026-09-05", "Over there the street door has a code, 4417.", reads);
 
         CustomerFile september = file(vera, "2026-09-10");
@@ -124,7 +129,8 @@ class MemoryTest extends WithDatabase {
                 "no longer, held from 30 August 2026 until 1 October 2026, at place 1: ");
 
         desk.strike(fact(vera, ADDRESS, "Tanyard"));
-        assertThat(now(vera, ACCESS, "2026-10-01")).as("the move is off: the code never opens anything").contains("Ada");
+        assertThat(now(vera, ACCESS, "2026-10-01")).as("the move is off: the code never opens anything")
+                .contains("Ada");
         assertThat(now(vera, ADDRESS, "2026-10-01")).contains("Cooper's Row");
     }
 
@@ -132,12 +138,14 @@ class MemoryTest extends WithDatabase {
     @Test
     void aWrongEndingIsShownToAPersonAndTakenBackWhole() {
         String mina = customer("Mina Osei");
-        ReadingModel reads = new ReadingModel().changes(ADDRESS, "17 Chapel Row").changes(ACCESS, "the bell does the job")
+        ReadingModel reads = new ReadingModel().changes(ADDRESS, "17 Chapel Row").changes(ACCESS,
+                "the bell does the job")
                 .changes(PARKING, "Park in our drive").changes(ADDRESS, "a small Marlin grand in its place");
         tell(mina, "2026-02-06", "We're at 17 Chapel Row. Park in our drive, there's room for a van. "
                 + "For now the bell does the job.", reads);
         CustomerFile before = file(mina, "2026-12-01");
-        tell(mina, "2026-11-17", "The old Finch went to the school and we have a small Marlin grand in its place.", reads);
+        tell(mina, "2026-11-17", "The old Finch went to the school and we have a small Marlin grand in its place.",
+                reads);
         assertThat(now(mina, ACCESS, "2026-12-01")).as("a new piano, taken for a new address").isNull();
         assertThat(now(mina, PARKING, "2026-12-01")).isNull();
 
@@ -155,16 +163,20 @@ class MemoryTest extends WithDatabase {
     @Test
     void theSamePlaceUnderACorrectedNumberKeepsItsKey() {
         String edda = customer("Edda Quill");
-        ReadingModel reads = new ReadingModel().changes(ADDRESS, "31 Quay Street").changes(ACCESS, "Knock at the yard door")
-                .changes(PARKING, "Park on the quay").changes(ADDRESS, "it's 13 and not 31")
+        ReadingModel reads = new ReadingModel().changes(ADDRESS, "31 Quay Street").changes(ACCESS,
+                "Knock at the yard door")
+                .changes(PARKING, "Park on the quay").changes(PARKING, "by the crane").changes(ADDRESS, "it's 13 and not 31")
                 .changes(ADDRESS, "We've moved to 2 Sluice Lane");
-        tell(edda, "2026-02-03", "We're at 31 Quay Street. Knock at the yard door, please. Park on the quay itself.", reads);
+        tell(edda, "2026-02-03", "We're at 31 Quay Street. Knock at the yard door, please. Park on the quay itself.",
+                reads);
         tell(edda, "2026-02-10", "I gave you the wrong number, it's 13 and not 31.", reads);
         assertThat(now(edda, ACCESS, "2026-02-11")).isNull();
+        tell(edda, "2026-02-11", "Better leave the van by the crane from now on.", reads);
 
         desk.samePlace(fact(edda, ADDRESS, "13 and not 31"));
         assertThat(now(edda, ACCESS, "2026-02-11")).contains("yard door");
-        assertThat(now(edda, PARKING, "2026-02-11")).contains("quay itself");
+        assertThat(now(edda, PARKING, "2026-02-10")).contains("quay itself");
+        assertThat(now(edda, PARKING, "2026-02-11")).as("filed under the new number, and it comes along").contains("crane");
         assertThat(now(edda, ADDRESS, "2026-02-11")).contains("13 and not 31");
 
         tell(edda, "2026-03-01", "We've moved to 2 Sluice Lane.", reads);
@@ -173,7 +185,8 @@ class MemoryTest extends WithDatabase {
 
         // An address that was a misreading from the start: struck, the key that was told with it stays.
         String tom = customer("Tom Garrity");
-        ReadingModel misread = new ReadingModel().changes(ADDRESS, "8 Weir Street").changes(ACCESS, "just ring the bell")
+        ReadingModel misread = new ReadingModel().changes(ADDRESS, "8 Weir Street").changes(ACCESS,
+                "just ring the bell")
                 .changes(ADDRESS, "22 Mill Rise");
         tell(tom, "2026-02-03", "A neighbour at 8 Weir Street gave me your card. You can just ring the bell.", misread);
         desk.strike(fact(tom, ADDRESS, "Weir Street"));
@@ -196,7 +209,8 @@ class MemoryTest extends WithDatabase {
         assertThat(now(hugh, ADDRESS, "2026-12-01")).as("the file is as it was").contains("Long Acre");
         assertThat(files.today(hugh).print(false)).doesNotContain("6158");
         assertThatThrownBy(() -> tidyUpLogin.of(hugh, db -> FactWriter.addFact(db, hugh, ACCESS,
-                sentence(hugh, "6158").id(), LocalDate.parse("2026-07-16"), 1))).rootCause().hasMessageContaining("permission denied for table fact");
+                sentence(hugh, "6158").id(), LocalDate.parse("2026-07-16"), 1))).rootCause()
+                        .hasMessageContaining("permission denied for table fact");
 
         model.reset();
         model.enqueueReply(reply("The gate code is 2290.", sentence(hugh, "2290").id()));
@@ -218,7 +232,8 @@ class MemoryTest extends WithDatabase {
                 .changes(ACCESS, "gate code: 2290").changes(CONTACT, "Ring me on 0555 0142")
                 .changes(ACCESS, "The new code is 9034");
         tell(hugh, "2026-01-14", "The house is 40 Long Acre. The key is in the shed.", reads);
-        tell(hugh, "2026-04-11", "You'll need the gate code: 2290. Ring me on 0555 0142 and I'll come home to open up.", reads);
+        tell(hugh, "2026-04-11",
+                "You'll need the gate code: 2290. Ring me on 0555 0142 and I'll come home to open up.", reads);
         tell(hugh, "2026-07-16", "There was a fuss about parcels, so the gate is on 6158 these days.", reads);
         model.respondWith(new ReadingModel().changes(ADDRESS, "the gate is on 6158"));
         tidyUp.run(runs.start(), files.today(hugh));
@@ -262,7 +277,8 @@ class MemoryTest extends WithDatabase {
     @Test
     void aForgottenMoveDoesNotKeepTheNextAddressWaiting() {
         String vera = customer("Vera Hallam");
-        ReadingModel reads = new ReadingModel().changes(ADDRESS, "14 Cooper's Row").changes(ACCESS, "under the flowerpot")
+        ReadingModel reads = new ReadingModel().changes(ADDRESS, "14 Cooper's Row").changes(ACCESS,
+                "under the flowerpot")
                 .announces(ADDRESS, "3 Tanyard Lane").changes(ADDRESS, "5 Orchard Close");
         clock.set("2026-09-01T10:00:00Z");
         tell(vera, "2026-02-03", "We're at 14 Cooper's Row. The key is under the flowerpot.", reads);
@@ -275,14 +291,16 @@ class MemoryTest extends WithDatabase {
         clock.set("2026-09-10T10:00:00Z");
         tell(vera, "2026-09-10", "The piano is at 5 Orchard Close now.", reads);
         assertThat(now(vera, ADDRESS, "2026-09-10")).contains("Orchard Close");
-        assertThat(now(vera, ACCESS, "2026-09-10")).as("the key of a house whose address nobody knows any more").isNull();
+        assertThat(now(vera, ACCESS, "2026-09-10")).as("the key of a house whose address nobody knows any more")
+                .isNull();
     }
 
     /** C9: the tuner sees an answer only with the customer's own sentence under it. */
     @Test
     void anAnswerNamesTheSentenceItRestsOn() {
         String vera = customer("Vera Hallam");
-        ReadingModel reads = new ReadingModel().changes(ACCESS, "under the blue flowerpot").changes(ACCESS, "Ada at number 9")
+        ReadingModel reads = new ReadingModel().changes(ACCESS, "under the blue flowerpot").changes(ACCESS,
+                "Ada at number 9")
                 .changes(ACCESS, "has a code, 4417");
         tell(vera, "2026-02-03", "The key is under the blue flowerpot by the back door.", reads);
         tell(vera, "2026-05-18", "My sister keeps her spare key under a stone, can you imagine.", reads);
@@ -297,7 +315,8 @@ class MemoryTest extends WithDatabase {
         assertThat(answer.sentences()).containsExactly(code);
         assertThat(answer.sentences().getFirst().on()).isEqualTo("2026-10-12");
         assertThat(prompt()).contains("Lines outside the file").contains("under a stone")
-                .as("ended, and without its dates it would look as good as new").doesNotContain("flowerpot by the back door");
+                .as("ended, and without its dates it would look as good as new")
+                .doesNotContain("flowerpot by the back door");
 
         model.enqueueReply(reply("The key is with the baker.", 999_999));
         Answer made = answers.answer(runs.start(), files.today(vera), "Who has the key?");
@@ -321,7 +340,8 @@ class MemoryTest extends WithDatabase {
     }
 
     private List<String> sentences(String customer) {
-        return log.all(customer, LocalDate.parse("2026-12-31")).stream().flatMap(message -> message.sentences().stream())
+        return log.all(customer, LocalDate.parse("2026-12-31")).stream().flatMap(message -> message.sentences()
+                .stream())
                 .map(Sentence::text).toList();
     }
 

@@ -11,8 +11,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Refuses every request whose {@code Host} isn't this app's own loopback address, and every POST that isn't JSON. A web
- * page can reach this port through DNS rebinding, but then it sends its own host name; it can also post a form straight to
- * 127.0.0.1, but not JSON. So no page gets to read a customer's file or to have a subject forgotten.
+ * page can reach this port through DNS rebinding, but then it sends its own host name; it can also post a form
+ * straight to 127.0.0.1, but not JSON. So no page gets to read a customer's file or to have a subject forgotten.
  */
 @Component
 class LocalOnlyFilter extends OncePerRequestFilter {

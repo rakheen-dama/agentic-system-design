@@ -53,7 +53,8 @@ class PrivacyTest extends WithDatabase {
             long id = sentence(vera, MARKER).id();
             model.reset();
             model.enqueueReply("{\"lines\": [" + id + "], \"known\": true, \"answer\": \"Mr " + MARKER + "\"}");
-            assertThat(answers.answer(run, files.today(vera), "Is the key with " + MARKER + "?").text()).contains(MARKER);
+            assertThat(answers.answer(run, files.today(vera), "Is the key with " + MARKER + "?").text())
+                    .contains(MARKER);
 
             Throwable tooLong = catchThrowable(() -> writer.of(vera, db -> db.sql("""
                     insert into sentence (message_id, customer_id, text) select max(message_id), ?, ? from message""")

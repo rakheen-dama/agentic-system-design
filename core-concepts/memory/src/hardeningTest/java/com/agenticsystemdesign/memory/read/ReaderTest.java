@@ -6,9 +6,11 @@ import static com.agenticsystemdesign.memory.file.Subject.PITCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agenticsystemdesign.memory.file.Subject;
 import com.agenticsystemdesign.memory.gateway.ModelException;
 import com.agenticsystemdesign.memory.gateway.ModelRequest;
 import com.agenticsystemdesign.memory.gateway.ModelResponse;
+import com.agenticsystemdesign.memory.gateway.ScriptedModel;
 import com.agenticsystemdesign.memory.support.ReadingModel;
 import com.agenticsystemdesign.memory.support.WithDatabase;
 import com.agenticsystemdesign.memory.tidy.Desk;
@@ -22,7 +24,8 @@ class ReaderTest extends WithDatabase {
 
     @Autowired private Desk desk;
 
-    private final ReadingModel reads = new ReadingModel().changes(PITCH, "tune it to 435").changes(PITCH, "440 from now on")
+    private final ReadingModel reads = new ReadingModel().changes(PITCH, "tune it to 435").changes(PITCH,
+            "440 from now on")
             .changes(ADDRESS, "at 14 Cooper's Row").changes(ACCESS, "under the flowerpot");
 
     @Test
@@ -61,6 +64,24 @@ class ReaderTest extends WithDatabase {
         assertThat(files.today(tom).print(false)).contains("also said on 3 November 2026, not settled: ");
     }
 
+    /** The longest message, with the fullest file, and a model whose every reply has to be asked for twice. */
+    @Test
+    void theLongestMessageStillFitsIntoOneRun() {
+        String vera = customer("Vera Hallam");
+        ReadingModel full = new ReadingModel();
+        for (Subject subject : Subject.values()) {
+            String words = "The " + subject.name().toLowerCase() + " as told first, " + "क".repeat(48);
+            full.changes(subject, words);
+            tell(vera, "2026-02-03", words, full);
+        }
+        log.post(vera, log.time("2026-11-03"), ("This is a sentence " + "क".repeat(53) + ". ").repeat(20));
+        int[] asked = {0};
+        model.respondWith(request -> asked[0]++ % 2 == 0 ? ScriptedModel.reply("?") : full.apply(request));
+        reader.readAll(runs.start(), vera);
+        assertThat(files.today(vera).notes()).isEmpty();
+        assertThat(asked[0]).as("two for the copies, two for each sentence, one verdict").isEqualTo(43);
+    }
+
     @Test
     void withTheModelAwayAMessageStaysUnreadAndIsReadLater() {
         String vera = customer("Vera Hallam");
@@ -93,10 +114,11 @@ class ReaderTest extends WithDatabase {
     @Test
     void aMailThatComesLateIsARemark() {
         String vera = customer("Vera Hallam");
-        tell(vera, "2026-11-03", "Please make it 440 from now on.", reads);
         tell(vera, "2026-02-20", "Please tune it to 435 again.", reads);
-        assertThat(now(vera, PITCH, "2026-03-01")).as("a person may know better").isNull();
-        assertThat(files.today(vera).print(false)).contains("also said on 20 February 2026, not settled: ");
+        tell(vera, "2026-11-03", "The middle pedal squeaks when it rains.", reads);
+        tell(vera, "2026-06-20", "Please make it 440 from now on.", reads);
+        assertThat(now(vera, PITCH, "2026-12-01")).as("what she wrote since then may rest on it").contains("435");
+        assertThat(files.today(vera).print(false)).contains("also said on 20 June 2026, not settled: ");
     }
 
     /** The key in the message that tells the move is for the new house, so it isn't compared with the old one's. */

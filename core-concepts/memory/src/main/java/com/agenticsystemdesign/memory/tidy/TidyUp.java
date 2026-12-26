@@ -12,6 +12,7 @@ import com.agenticsystemdesign.memory.read.CopyStep.Copied;
 import com.agenticsystemdesign.memory.read.JudgeStep;
 import com.agenticsystemdesign.memory.read.Verdict;
 import com.agenticsystemdesign.memory.read.Verdict.About;
+import com.agenticsystemdesign.memory.run.LimitException;
 import com.agenticsystemdesign.memory.run.Run;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -47,6 +48,8 @@ public record TidyUp(JdbcClient assistant, CopyStep copyStep, JudgeStep judgeSte
                 }
             } catch (CopyStep.Unreadable e) {
                 continue; // it stays loose, and the next run tries again
+            } catch (LimitException e) {
+                return new Report(loose.indexOf(sentence), pointed); // what it has pointed at is on the desk
             }
         }
         return new Report(loose.size(), pointed);

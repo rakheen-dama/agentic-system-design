@@ -25,7 +25,8 @@ class DeskRefusalsTest extends WithDatabase {
     @Autowired private DeskList deskList;
     @Autowired private Tx writer;
 
-    private final ReadingModel reads = new ReadingModel().changes(ADDRESS, "at 31 Quay Street").changes(ACCESS, "yard door")
+    private final ReadingModel reads = new ReadingModel().changes(ADDRESS, "at 31 Quay Street").changes(ACCESS,
+            "yard door")
             .changes(ADDRESS, "moved to 2 Sluice Lane").announces(ADDRESS, "3 Tanyard Lane").changes(PITCH, "to 440")
             .announces(PITCH, "it should be 442");
     private String edda;
@@ -33,7 +34,8 @@ class DeskRefusalsTest extends WithDatabase {
     @BeforeEach
     void eddaHasMoved() {
         edda = customer("Edda Quill");
-        tell(edda, "2026-02-03", "The piano is at 31 Quay Street. Knock at the yard door. Please tune it to 440.", reads);
+        tell(edda, "2026-02-03", "The piano is at 31 Quay Street. Knock at the yard door. Please tune it to 440.",
+                reads);
         tell(edda, "2026-02-10", "We have moved to 2 Sluice Lane.", reads);
         tell(edda, "2026-02-20", "Ada had the key at Quay Street.", reads);
     }
@@ -82,7 +84,8 @@ class DeskRefusalsTest extends WithDatabase {
         desk.strike(fact(edda, ADDRESS, "Tanyard"));
         assertThat(now(edda, ACCESS, "2026-10-20")).isNull();
         refused(ACCESS, "Ada had", null, "3", Refused.Kind.CONFLICT, "there is no place 3");
-        assertThat(deskList.waiting().stream().filter(one -> one.customer().equals(edda)).findFirst().orElseThrow().places())
+        assertThat(deskList.waiting().stream().filter(one -> one.customer().equals(edda)).findFirst().orElseThrow()
+                .places())
                 .anySatisfy(place -> {
                     assertThat(place.number()).isEqualTo(3);
                     assertThat(place.address()).contains("Tanyard");
@@ -95,7 +98,8 @@ class DeskRefusalsTest extends WithDatabase {
 
     @Test
     void aStaleClickOrAnUnknownNumberIsRefused() {
-        tell(edda, "2026-03-01", "Some of us say to 440, some don't.", new ReadingModel().says(PITCH, "Some of us say to 440",
+        tell(edda, "2026-03-01", "Some of us say to 440, some don't.", new ReadingModel().says(PITCH,
+                "Some of us say to 440",
                 "THIS_CUSTOMER", "NOW_ON", "EXTRA"));
         long remark = remark(edda, PITCH, "Some of us");
         refuses(() -> desk.settle(remark, null, null, null, null), "PITCH has changed since you looked");

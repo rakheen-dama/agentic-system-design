@@ -7,6 +7,7 @@ import com.agenticsystemdesign.memory.file.Remark;
 import com.agenticsystemdesign.memory.file.Subject;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 public record DeskList(JdbcClient assistant, FileQueries files) {
 
-    /** @param ended what it ended, on its own subject and, for an address, the keys and parking spaces of the old one */
+    /** @param ended what it ended, on its own subject and, for an address, at the old house */
     public record Ending(Fact fact, List<Fact> ended) { }
 
     /** @param facts what the subject says now, and what is announced for it */
@@ -27,8 +28,8 @@ public record DeskList(JdbcClient assistant, FileQueries files) {
     public record Waiting(String customer, List<Ending> endings, List<Open> remarks, List<Place> places) { }
 
     public List<Waiting> waiting() {
-        return assistant.sql("select customer_id from customer order by customer_id").query(String.class).list().stream()
-                .map(customer -> waiting(files.today(customer)))
+        return assistant.sql("select customer_id from customer order by customer_id").query(String.class).list()
+                .stream().map(customer -> waiting(files.today(customer)))
                 .filter(waiting -> !waiting.endings().isEmpty() || !waiting.remarks().isEmpty()).toList();
     }
 
@@ -38,7 +39,7 @@ public record DeskList(JdbcClient assistant, FileQueries files) {
                         .filter(ended -> ended.endedBy() != null && ended.endedBy() == fact.id()).toList()))
                 .filter(ending -> !ending.ended().isEmpty()).toList();
         List<Open> remarks = file.remarks().stream().map(remark -> new Open(remark, Stream.of(
-                file.known(remark.subject()), file.announced(remark.subject())).flatMap(fact -> fact.stream()).toList()))
+                file.known(remark.subject()), file.announced(remark.subject())).flatMap(Optional::stream).toList()))
                 .toList();
         return new Waiting(file.customerId(), endings, remarks, places(file.customerId()));
     }

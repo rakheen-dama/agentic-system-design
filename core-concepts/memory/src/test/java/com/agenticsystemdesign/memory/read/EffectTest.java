@@ -41,7 +41,8 @@ class EffectTest {
         assertThat(effect(FILE, "The usual pitch, 435 again.", Time.NOW_ON, File.SAME)).isEqualTo(NOTHING);
         assertThat(effect(FILE, "As always, so 440 again.", Time.NOW_ON, File.SAME))
                 .as("\"the same\", with a number that the file doesn't have").isEqualTo(REMARK);
-        assertThat(effect(FILE, "As always, ask Ada about it.", Time.NOW_ON, File.SAME)).as("or a name").isEqualTo(REMARK);
+        assertThat(effect(FILE, "As always, ask Ada about it.", Time.NOW_ON, File.SAME)).as("or a name")
+                .isEqualTo(REMARK);
 
         for (File file : File.values()) {
             assertThat(effect(FILE, "It was once at 442.", Time.LONG_AGO, file)).isEqualTo(NOTHING);
@@ -92,7 +93,8 @@ class EffectTest {
     }
 
     private static Effect leftover(About about, Time time, File file) {
-        return Effect.of(finding(PITCH, "The band has split up.", true, KNOWN, new Verdict(about, time, file)), FILE, false);
+        return Effect.of(finding(PITCH, "The band has split up.", true, KNOWN, new Verdict(about, time, file)), FILE,
+                false);
     }
 
     private static Effect effect(CustomerFile file, String sentence, Time time, File compared) {

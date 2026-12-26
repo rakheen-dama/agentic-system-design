@@ -91,8 +91,8 @@ public class AnthropicModel implements ModelAdapter {
     }
 
     /**
-     * Claude wants {@code additionalProperties: false} on every object of a schema, and takes no {@code maxItems}. Ollama
-     * needs neither. Code cuts the lists anyway.
+     * Claude wants {@code additionalProperties: false} on every object of a schema, and takes no {@code maxItems}.
+     * Ollama needs neither.
      */
     private static JsonNode strict(JsonNode node) {
         if (node instanceof ObjectNode object) {

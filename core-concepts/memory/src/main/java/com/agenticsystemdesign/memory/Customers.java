@@ -35,7 +35,7 @@ public class Customers implements InitializingBean {
         this.owner = owner;
     }
 
-    /** Before the first request: an empty database gets the demo's customers. Any other stays as it is, with its seals. */
+    /** Before the first request, an empty database gets the demo's customers. Any other stays as it is. */
     @Override
     public void afterPropertiesSet() throws IOException {
         if (assistant.sql("select count(*) from customer").query(Long.class).single() == 0) {

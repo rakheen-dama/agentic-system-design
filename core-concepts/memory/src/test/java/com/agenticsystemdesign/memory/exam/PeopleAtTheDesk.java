@@ -73,7 +73,8 @@ final class PeopleAtTheDesk {
         CustomerFile file = files.today(customer);
         String place = subject == Subject.ADDRESS ? "NEW" : subject.hasPlace() ? String.valueOf(file.place()) : null;
         try {
-            return Optional.of(desk.settle(remark.id(), file.known(subject).map(Fact::id).orElse(null), subject, null, place));
+            return Optional.of(desk.settle(remark.id(), file.known(subject).map(Fact::id).orElse(null), subject, null,
+                    place));
         } catch (Refused e) {
             return Optional.empty();
         }

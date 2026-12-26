@@ -158,7 +158,8 @@ final class Exam {
                 CustomerFile file = tools.files().today(id);
                 Answer answer = patiently(() -> ask(version, run, file, question.q()));
                 results.save(new Answered(version, customer.name(), question.q(), question.kind(),
-                        Grader.grade(question.key(), answer), version.isFile() && isFlagged(file, answer), answer.text(),
+                        Grader.grade(question.key(), answer), version.isFile() && isFlagged(file, answer),
+                                answer.text(),
                         answer.sentences().stream().map(Sentence::text).toList(), Cost.of(run)));
             }
         }
@@ -182,7 +183,8 @@ final class Exam {
                 .map(note -> "[" + note.id() + "] " + note.text()).collect(Collectors.joining("\n")), question,
                 "Give the numbers");
         return tools.answers().ask(run, ModelRequest.of("answer", AnswerStep.SYSTEM, prompt, 120,
-                new Schema().list("lines", "integer", 4).field("known", "boolean").field("answer", "string")), numbered, List.of());
+                new Schema().list("lines", "integer", 4).field("known", "boolean").field("answer", "string")),
+                        numbered, List.of());
     }
 
     static boolean isFlagged(CustomerFile file, Answer answer) {

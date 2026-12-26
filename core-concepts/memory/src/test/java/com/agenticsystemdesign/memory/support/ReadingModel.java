@@ -51,7 +51,8 @@ public final class ReadingModel implements Function<ModelRequest, ModelResponse>
             case "copy" -> {
                 for (Subject subject : Subject.values()) {
                     reply.put(subject.name(), scripts.stream().filter(script -> script.subject() == subject
-                            && !script.leftover() && prompt.contains(script.words())).map(Script::words).findFirst().orElse(""));
+                            && !script.leftover() && prompt.contains(script.words())).map(Script::words).findFirst()
+                            .orElse(""));
                 }
             }
             case "leftover" -> reply.put("subject", scripts.stream().filter(script -> script.leftover()

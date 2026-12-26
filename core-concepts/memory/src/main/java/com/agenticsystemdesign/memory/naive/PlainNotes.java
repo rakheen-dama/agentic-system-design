@@ -23,8 +23,8 @@ public class PlainNotes {
             + "remembering about this customer from their message, as short notes.";
     private static final String ANSWER = "You help a piano tuner before a visit. Answer the question in one short "
             + "sentence, from what you remember about the customer.";
-    private static final String TIDY = "You tidy the memory of a piano tuning business. Merge duplicates, remove what is "
-            + "out of date, and keep every fact that still holds. Reply with the tidied notes.";
+    private static final String TIDY = "You tidy the memory of a piano tuning business. Merge duplicates, remove what "
+            + "is out of date, and keep every fact that still holds. Reply with the tidied notes.";
 
     private record Notes(List<String> notes) { }
 

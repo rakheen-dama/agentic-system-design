@@ -60,10 +60,10 @@ record MessageController(MessageLog log, FileQueries files, Reader reader, Answe
         return switch (asked.version() == null ? Version.FILE : asked.version()) {
             case FILE -> answers.answer(run, file, asked.question());
             case WHOLE_RECORD -> wholeRecord.answer(run, file, log.all(customer, file.day()), asked.question());
-            case PLAIN_NOTES -> new Answer(true, plainNotes.ask(run, customer, file.name(), asked.question()), List.of(),
-                    List.of(), run.id());
-            case LATEST_WINS -> answers.answer(run, latestWins.write(run, file, log.all(customer, file.day())), List.of(),
-                    asked.question());
+            case PLAIN_NOTES -> new Answer(true, plainNotes.ask(run, customer, file.name(), asked.question()),
+                    List.of(), List.of(), run.id());
+            case LATEST_WINS -> answers.answer(run, latestWins.write(run, file, log.all(customer, file.day())),
+                    List.of(), asked.question());
         };
     }
 }

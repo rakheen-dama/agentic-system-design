@@ -61,7 +61,8 @@ record ExamSet(List<Customer> customers) {
             one.required("messages").forEach(letter -> messages.add(new Letter(
                     LocalDate.parse(letter.required("on").asString()), letter.required("text").asString())));
             Map<Subject, Key> now = new EnumMap<>(Subject.class);
-            one.required("now").properties().forEach(key -> now.put(Subject.valueOf(key.getKey()), key(key.getValue())));
+            one.required("now").properties().forEach(key -> now.put(Subject.valueOf(key.getKey()),
+                    key(key.getValue())));
             List<Question> questions = new ArrayList<>();
             one.required("questions").forEach(question -> questions.add(new Question(question.required("q").asString(),
                     Kind.valueOf(question.required("kind").asString().toUpperCase()), key(question))));
@@ -112,7 +113,8 @@ record ExamSet(List<Customer> customers) {
             });
             for (Question question : customer.questions()) {
                 if ((question.kind() == Kind.UNKNOWN) != question.key().isNone()) {
-                    mistakes.add(customer.name() + ", " + question.q() + ": accept: none belongs to unknown, and only there");
+                    mistakes.add(customer.name() + ", " + question.q()
+                            + ": accept: none belongs to unknown, and only there");
                 }
                 if (question.key().accept().stream().anyMatch(words -> !words.equals(words.toLowerCase()))) {
                     mistakes.add(customer.name() + ", " + question.q() + ": a key in capitals never fits");

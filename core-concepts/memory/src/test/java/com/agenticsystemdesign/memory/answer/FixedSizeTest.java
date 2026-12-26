@@ -33,16 +33,19 @@ class FixedSizeTest {
     void theFileHasAFixedSizeHoweverLongTheRecord() {
         CustomerFile file = file(400, 60);
         assertThat(file.sentences()).hasSize(Subject.values().length * CustomerFile.LINES_PER_SUBJECT);
-        assertThat(file.print(false).lines()).hasSize(7 + 28).filteredOn(line -> line.contains("(and 59 more)")).hasSize(7);
+        assertThat(file.print(false).lines()).hasSize(7 + 28).filteredOn(line -> line.contains("(and 59 more)"))
+                .hasSize(7);
 
         // The start-up check counts a token for every byte, and nobody has to trust the customers.
         assertThat(AnswerStep.largestCall()).isEqualTo(7_860);
         assertThatCode(() -> answerStep(7_860)).doesNotThrowAnyException();
-        assertThatThrownBy(() -> answerStep(7_859)).hasMessage("a full file can take 7860 tokens, and the window has 7859");
+        assertThatThrownBy(() -> answerStep(7_859))
+                .hasMessage("a full file can take 7860 tokens, and the window has 7859");
         List<Sentence> matches = List.of(sentence(9_994), sentence(9_995), sentence(9_996), sentence(9_997),
                 sentence(9_998), sentence(9_999));
         answerStep(8_192).answer(new Run("run", 1.00, 8), file, matches, "?");
-        assertThat(TokenEstimator.estimate(model.received().getLast())).as("everything but the sentences, all \"x\" here")
+        assertThat(TokenEstimator.estimate(model.received().getLast()))
+                .as("everything but the sentences, all \"x\" here")
                 .isLessThanOrEqualTo(AnswerStep.AROUND_THE_SENTENCES + 34);
     }
 
@@ -72,7 +75,8 @@ class FixedSizeTest {
     private AnswerStep answerStep(int window) {
         Price price = new Price(0.10, 0.50, 0.01);
         ModelGateway gateway = new ModelGateway(model, price, window, new Retry(1, Duration.ZERO, Duration.ZERO));
-        return new AnswerStep(gateway, null, new AgentProperties(new AgentProperties.ModelSettings("scripted", "scripted",
+        return new AnswerStep(gateway, null, new AgentProperties(new AgentProperties.ModelSettings("scripted",
+                "scripted",
                 window, price), null, null, 1.00, 8, null, null, null));
     }
 }

@@ -35,7 +35,8 @@ class PromptsTest {
     private static final Price PRICE = new Price(0.10, 0.50, 0.01);
 
     private final ScriptedModel model = new ScriptedModel();
-    private final ModelGateway gateway = new ModelGateway(model, PRICE, 8192, new Retry(1, Duration.ZERO, Duration.ZERO));
+    private final ModelGateway gateway = new ModelGateway(model, PRICE, 8192, new Retry(1, Duration.ZERO,
+            Duration.ZERO));
     private final Run run = new Run("run", 1.00, 20);
 
     @Test
@@ -58,7 +59,8 @@ class PromptsTest {
         Sentence stone = sentence(6, "2026-05-18", "My sister keeps her spare key under a stone.");
         CustomerFile full = file(List.of(fact(1, Subject.ADDRESS, both, "2026-02-03", "2026-10-01"),
                 fact(2, Subject.TIMES, both, "2026-02-03", "2026-05-05"),
-                fact(3, Subject.TIMES, sentence(3, "2026-05-05", "Evenings are better these days."), "2026-05-05", null),
+                fact(3, Subject.TIMES, sentence(3, "2026-05-05", "Evenings are better these days."), "2026-05-05",
+                        null),
                 fact(4, Subject.ADDRESS, sentence(2, "2026-08-30", lane.text()), "2026-10-01", null)),
                 List.of(remark(4, "Mornings, once more."), remark(5, "Not on the 24th though.")));
         AnswerStep answers = new AnswerStep(gateway, null, new AgentProperties(new AgentProperties.ModelSettings("", "",

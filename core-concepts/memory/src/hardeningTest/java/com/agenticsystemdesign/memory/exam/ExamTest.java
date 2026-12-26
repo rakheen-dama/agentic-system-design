@@ -60,21 +60,26 @@ class ExamTest extends WithDatabase {
 
         List<String> tables = results.tables(List.of(Version.values()));
         // Right, wrong and nothing says so, wrong with a remark beside it, no answer; today, past, other, never told.
-        assertThat(columns(tables, "Plain notes")).startsWith("1 of 4", "3", "0", "0", "0 of 1", "0 of 1", "1 of 1", "0 of 1");
-        assertThat(columns(tables, "The whole")).startsWith("1 of 4", "0", "0", "3", "0 of 1", "0 of 1", "0 of 1", "1 of 1");
-        assertThat(columns(tables, "The file")).startsWith("1 of 4", "0", "3", "0", "0 of 1", "1 of 1", "0 of 1", "0 of 1");
+        assertThat(columns(tables, "Plain notes")).startsWith("1 of 4", "3", "0", "0", "0 of 1", "0 of 1", "1 of 1",
+                "0 of 1");
+        assertThat(columns(tables, "The whole")).startsWith("1 of 4", "0", "0", "3", "0 of 1", "0 of 1", "0 of 1",
+                "1 of 1");
+        assertThat(columns(tables, "The file")).startsWith("1 of 4", "0", "3", "0", "0 of 1", "1 of 1", "0 of 1",
+                "0 of 1");
         for (String reader : List.of("... a careless", "... a perfect")) { // the keypad is settled: no remark is left
             assertThat(columns(tables, reader)).startsWith("0 of 4", "4", "0", "0");
         }
         // Nobody strikes the aunt's 432: it ended nothing, so the desk never listed it.
         assertThat(tables).contains("| The file, nobody at the desk | 5 | 0 | 1 | 1 |",
-                "| ... a careless reader at the desk | 6 | 0 | 0 | 1 |", "| ... a perfect reader at the desk | 6 | 0 | 0 | 1 |");
+                "| ... a careless reader at the desk | 6 | 0 | 0 | 1 |",
+                "| ... a perfect reader at the desk | 6 | 0 | 0 | 1 |");
         assertThat(tables).anyMatch(line -> line.startsWith("The file, nobody at the desk, before the first question, per message"));
 
         int asked = model.received().size();
         exam(new Results(folder.resolve("sample.jsonl"), 1.00)).sit(set, List.of(Version.values()), this::customer);
         assertThat(model.received()).as("nothing that was heard is asked again").hasSize(asked);
-        assertThat(new Results(folder.resolve("sample.jsonl"), 1.00).tables(List.of(Version.values()))).isEqualTo(tables);
+        assertThat(new Results(folder.resolve("sample.jsonl"), 1.00).tables(List.of(Version.values())))
+                .isEqualTo(tables);
     }
 
     @Test
@@ -92,7 +97,8 @@ class ExamTest extends WithDatabase {
         assertThat(Files.exists(file)).isFalse();
 
         model.respondWith(this::reply);
-        assertThatThrownBy(() -> exam(new Results(file, 0.000001)).sit(set, List.of(Version.WHOLE_RECORD), this::customer))
+        assertThatThrownBy(() -> exam(new Results(file, 0.000001)).sit(set, List.of(Version.WHOLE_RECORD),
+                this::customer))
                 .hasMessageContaining("are spent");
     }
 
@@ -138,7 +144,8 @@ class ExamTest extends WithDatabase {
         ExamSet.Customer ines = sample.customers().getFirst();
         ExamSet broken = new ExamSet(List.of(ines, new ExamSet.Customer(ines.name(), ines.messages(),
                 Map.of(ACCESS, new Key(List.of("9999"), List.of())), List.of(
-                        new ExamSet.Question("Where?", ExamSet.Kind.UNKNOWN, new Key(List.of("Lantern"), List.of()))))));
+                        new ExamSet.Question("Where?", ExamSet.Kind.UNKNOWN, new Key(List.of("Lantern"),
+                                List.of()))))));
         assertThat(broken.mistakes()).hasSize(5);
         assertThat(ExamSet.read("/nowhere.yaml")).isEmpty();
     }
@@ -156,7 +163,8 @@ class ExamTest extends WithDatabase {
             case "record" -> ScriptedModel.reply("{\"day\": \"TODAY\", \"found\": [], \"lines\": [], \"known\": false, "
                     + "\"answer\": \"\"}");
             case "answer" -> prompt.contains("What you remember") ? said("It is tuned to 432.", "1")
-                    : prompt.contains("pitch does she want") && prompt.contains("PITCH, which pitch to tune it to:\n  now: not")
+                    : prompt.contains("pitch does she want")
+                    && prompt.contains("PITCH, which pitch to tune it to:\n  now: not")
                     ? ScriptedModel.reply("{\"lines\": [], \"known\": false, \"answer\": \"\"}")
                     : said(prompt.split("ACCESS, how to get in:\n")[1].split("\"")[1],
                             prompt.split("ACCESS, how to get in:\n")[1].split("[\\[\\]]")[1]);

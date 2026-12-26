@@ -5,6 +5,7 @@ import static com.agenticsystemdesign.memory.file.Subject.ADDRESS;
 import static com.agenticsystemdesign.memory.file.Subject.CONTACT;
 import static com.agenticsystemdesign.memory.file.Subject.PARKING;
 import static com.agenticsystemdesign.memory.file.Subject.PITCH;
+import static com.agenticsystemdesign.memory.file.Subject.TIMES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -48,7 +49,8 @@ class ForgettingEdgesTest extends WithDatabase {
     @BeforeEach
     void hughHasACode() {
         hugh = customer("Hugh Tasker");
-        tell(hugh, "2026-04-11", "The house is at 40 Long Acre. You'll need the gate code: 2290. Please tune it to 440.",
+        tell(hugh, "2026-04-11",
+                "The house is at 40 Long Acre. You'll need the gate code: 2290. Please tune it to 440.",
                 reads);
         tell(hugh, "2026-04-20", "There was a fuss about parcels, so it's 6158 now.", reads);
     }
@@ -64,7 +66,10 @@ class ForgettingEdgesTest extends WithDatabase {
         refusedAfter(() -> desk.dismiss(remark(hugh, PITCH, "wedding")));
 
         ForgetPreview parking = forgetting.preview(hugh, PARKING);
-        assertThatThrownBy(() -> forgetting.confirm(hugh, ACCESS, parking.hash(), List.of())).isInstanceOf(Refused.class);
+        assertThatThrownBy(() -> forgetting.confirm(hugh, ACCESS, parking.hash(), List.of()))
+                .isInstanceOf(Refused.class);
+        assertThatThrownBy(() -> forgetting.confirm(hugh, TIMES, parking.hash(), List.of()))
+                .as("the same lists: nothing is on file for either").hasMessageContaining("have changed");
         String tom = customer("Tom Garrity");
         assertThatThrownBy(() -> forgetting.confirm(hugh, ACCESS, forgetting.preview(tom, ACCESS).hash(), List.of()))
                 .isInstanceOf(Refused.class);
@@ -74,7 +79,8 @@ class ForgettingEdgesTest extends WithDatabase {
     private void refusedAfter(Runnable change) {
         ForgetPreview seen = forgetting.preview(hugh, ACCESS);
         change.run();
-        assertThatThrownBy(() -> forgetting.confirm(hugh, ACCESS, seen.hash(), seen.ids(Fate.STAYS_UNLESS_YOU_REMOVE_IT)))
+        assertThatThrownBy(() -> forgetting.confirm(hugh, ACCESS, seen.hash(),
+                seen.ids(Fate.STAYS_UNLESS_YOU_REMOVE_IT)))
                 .isInstanceOf(Refused.class).hasMessageContaining("have changed since you looked");
     }
 
@@ -106,7 +112,8 @@ class ForgettingEdgesTest extends WithDatabase {
 
     @Test
     void theSealIsANumberSoAWrongDateDoesNotPassIt() {
-        superuser().sql("insert into message (customer_id, said_at, state) values (?, '2026-12-02', 'READ')").param(hugh)
+        superuser().sql("insert into message (customer_id, said_at, state) values (?, '2026-12-02', 'READ')")
+                .param(hugh)
                 .update();
         superuser().sql("""
                 insert into sentence (message_id, customer_id, text)
@@ -125,7 +132,8 @@ class ForgettingEdgesTest extends WithDatabase {
     void theSealCannotRiseOverASentenceThatStillSpeaks() {
         assertThatThrownBy(() -> eraser.of(hugh, db -> db.sql("""
                 update subject set forgotten_through = 999999999 where customer_id = ? and name = 'ACCESS'""").param(hugh)
-                .update())).isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("said_after_the_forget");
+                .update())).isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("said_after_the_forget");
     }
 
     @Test
@@ -148,7 +156,8 @@ class ForgettingEdgesTest extends WithDatabase {
         forget(List.of(sentence(hugh, "Long Acre").id()));
         clock.set("2026-11-01T10:00:00Z");
         forget(List.of(sentence(hugh, "Long Acre").id()));
-        assertThat(superuser().sql("select forgotten_at from subject where customer_id = ? and name = 'ACCESS'").param(hugh)
+        assertThat(superuser().sql("select forgotten_at from subject where customer_id = ? and name = 'ACCESS'")
+                .param(hugh)
                 .query(OffsetDateTime.class).single().toInstant()).isEqualTo(at("2026-12-01T10:00:00Z"));
     }
 

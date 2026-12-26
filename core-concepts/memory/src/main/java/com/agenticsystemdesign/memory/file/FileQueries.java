@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component;
 public record FileQueries(JdbcClient assistant, Clock clock) {
 
     private static final String FACTS = """
-            select fact_id, subject, place, begins, ends, ended_by, seen_at is not null as seen, sentence_id, said_on, text
+            select fact_id, subject, place, begins, ends, ended_by, seen_at is not null as seen,
+                   sentence_id, said_on, text
             from period p left join sentence s using (sentence_id, customer_id) left join message m using (message_id)
             where p.customer_id = :customer order by fact_id""";
     private static final String REMARKS = """
@@ -23,9 +24,9 @@ public record FileQueries(JdbcClient assistant, Clock clock) {
             from remark r join sentence s using (sentence_id, customer_id) join message m using (message_id)
             where r.customer_id = :customer and settled_at is null order by said_at, remark_id""";
     private static final String CUSTOMER = """
-            select name, (select count(*) from message m where m.customer_id = c.customer_id and state = 'UNREAD') as unread,
-                   (select count(*) from message m where m.customer_id = c.customer_id and state = 'UNREADABLE') as unreadable
-            from customer c where customer_id = :customer""";
+            select name, count(*) filter (where state = 'UNREAD') as unread,
+                   count(*) filter (where state = 'UNREADABLE') as unreadable
+            from customer left join message using (customer_id) where customer_id = :customer group by name""";
 
     /** @throws Refused if there is no such customer */
     public CustomerFile today(String customer) {

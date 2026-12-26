@@ -36,8 +36,10 @@ class CustomerFileTest {
     void whatOnlyTheDeskHasIsCountedForEachSubject() {
         Sentence sentence = sentence(3, "2026-07-02", "Whatever it was.");
         CustomerFile file = new CustomerFile("vera", "Vera Hallam", LocalDate.parse("2026-12-01"), List.of(), List.of(
-                new Remark(1, Subject.PITCH, null, sentence, false), new Remark(2, Subject.ACCESS, null, sentence, false),
-                new Remark(3, Subject.PITCH, null, sentence, false), new Remark(4, Subject.PIANO, null, sentence, true)), 2, 1);
+                new Remark(1, Subject.PITCH, null, sentence, false), new Remark(2, Subject.ACCESS, null, sentence,
+                        false),
+                new Remark(3, Subject.PITCH, null, sentence, false), new Remark(4, Subject.PIANO, null, sentence,
+                        true)), 2, 1);
         assertThat(file.notes()).containsExactly("Waiting at the desk: ACCESS 1, PITCH 2", "2 messages not read yet",
                 "1 message could not be read");
         assertThat(file.print(false)).doesNotContain("Waiting", "not read");

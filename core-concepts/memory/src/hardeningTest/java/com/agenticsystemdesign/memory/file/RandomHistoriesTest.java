@@ -61,7 +61,8 @@ class RandomHistoriesTest extends WithDatabase {
             begin();
             for (int left = 6 + random.nextInt(8); left > 0; left--) {
                 today += random.nextInt(31);
-                clock.set(FIRST.plusDays(today).atTime(8, 0).plusMinutes(60 - left).toInstant(ZoneOffset.UTC).toString());
+                clock.set(FIRST.plusDays(today).atTime(8, 0).plusMinutes(60 - left).toInstant(ZoneOffset.UTC)
+                        .toString());
                 events.merge(oneEvent(random), 1, Integer::sum);
                 compareEveryDay("history " + history);
             }
@@ -124,7 +125,8 @@ class RandomHistoriesTest extends WithDatabase {
     }
 
     private void tell(Random random) {
-        List<Subject> subjects = random.nextDouble() < .2 ? List.of(Subject.ADDRESS, SUBJECTS.get(1 + random.nextInt(3)))
+        List<Subject> subjects = random.nextDouble() < .2 ? List.of(Subject.ADDRESS, SUBJECTS.get(1
+                + random.nextInt(3)))
                 : List.of(List.of(Subject.ADDRESS, Subject.ADDRESS, Subject.ADDRESS, Subject.ACCESS, Subject.ACCESS,
                         Subject.PARKING, Subject.TIMES).get(random.nextInt(7)));
         double when = random.nextDouble();
