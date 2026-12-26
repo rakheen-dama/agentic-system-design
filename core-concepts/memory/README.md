@@ -1,0 +1,45 @@
+# Memory: the assistant that sent us to a neighbour who no longer has the key
+
+**Stub.** The write-up and the measured numbers follow after the code review. This page says how to run the module.
+
+Dunmallow Pianos, an invented tuning workshop, asks an assistant how to get in at a customer's. Plain notes keep the old
+key beside the new one. Here a **customer file** points at the customer's own sentences, each with the day it began to hold,
+and **a fact ends where the next one begins**.
+
+## Run it
+
+You need Docker, a JDK, `jq`, and [Ollama](https://ollama.com) with the model:
+
+```bash
+brew install ollama jq
+ollama serve                      # in another terminal
+ollama pull qwen3.5:4b            # about 3-4 GB
+```
+
+```bash
+core-concepts/memory/demo.sh                                      # every step, about seven minutes
+core-concepts/memory/demo.sh up plain read vera file vera ask vera   # one episode; `up` first
+core-concepts/memory/demo.sh down                                 # stops the app and its Postgres
+```
+
+| Episode | Steps after `up` |
+|---|---|
+| 1. The key that opens the old house | `plain`, `read vera`, `file vera`, `ask vera` |
+| 2. A new message isn't always a correction | `latest`, `read mina`, `exception` |
+| 3. The whole history in the prompt | `record`, `read rosa`, `ask rosa`, `sizes` |
+| 4. An agent that tidies its own memory | `self-tidy`, `read hugh`, `tidy`, `desk`, `settle` |
+| 5. Delete that | `read hugh`, `forget-note`, `forget`, `kept` |
+
+[`demo.http`](demo.http) has every request by itself. The app is on 127.0.0.1:8122, Postgres on 127.0.0.1:25443 (compose project
+`asd-memory`). `docker compose -f core-concepts/memory/compose.yaml down -v` also removes the data.
+
+## Tests
+
+```bash
+./gradlew :core-concepts:memory:test            # the lesson, on a scripted model and a real Postgres
+./gradlew :core-concepts:memory:hardeningTest   # races, rights, refusals, random histories
+AGENT_MODEL_PROVIDER=ollama ./gradlew :core-concepts:memory:liveTest --tests '*sample*' -i | grep LIVE   # needs Ollama
+```
+
+`liveTest` prints the exam's tables. Its cases are read from `src/test/resources/held-out.yaml`; `sample.yaml` beside it shows the
+format with one customer.

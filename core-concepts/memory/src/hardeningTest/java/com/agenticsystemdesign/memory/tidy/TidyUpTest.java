@@ -1,0 +1,61 @@
+package com.agenticsystemdesign.memory.tidy;
+
+import static com.agenticsystemdesign.memory.file.Subject.CONTACT;
+import static com.agenticsystemdesign.memory.file.Subject.PITCH;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agenticsystemdesign.memory.read.CopyStep.Copied;
+import com.agenticsystemdesign.memory.support.ReadingModel;
+import com.agenticsystemdesign.memory.support.WithDatabase;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/** What the pass brings to the desk, and what it leaves where it is. */
+class TidyUpTest extends WithDatabase {
+
+    @Autowired private TidyUp tidyUp;
+
+    private String rosa;
+
+    @BeforeEach
+    void rosasPitchIsOnFile() {
+        rosa = customer("Rosa Pym");
+        ReadingModel first = new ReadingModel().changes(PITCH, "tune it to 440");
+        tell(rosa, "2026-02-02", "It was once at 435, I believe.", first);
+        tell(rosa, "2026-03-02", "Please tune it to 440.", first);
+        tell(rosa, "2026-09-03", "My cousin has her grand at 442.", first);
+    }
+
+    @Test
+    void whatIsOlderThanTheFactOrTheSameStaysWhereItIs() {
+        assertThat(looked(new ReadingModel().changes(PITCH, "It was once at 435"))).isEmpty();
+        assertThat(looked(new ReadingModel().says(PITCH, "her grand at 442", "THIS_CUSTOMER", "NOW_ON", "SAME"))).isEmpty();
+        assertThat(files.today(rosa).remarks()).isEmpty();
+    }
+
+    @Test
+    void somebodyElsesNumberIsWorthALookAndTheirNewsIsNot() {
+        tell(rosa, "2026-10-01", "Her husband sings in the choir.", new ReadingModel());
+        assertThat(looked(new ReadingModel().says(PITCH, "her grand at 442", "OTHER", "NOW_ON", "DIFFERENT")
+                .says(CONTACT, "Her husband sings", "OTHER", "NOW_ON", "DIFFERENT"))).singleElement().satisfies(copied ->
+                        assertThat(copied.sentence().text()).contains("442"));
+        assertThat(files.today(rosa).remarks()).singleElement().satisfies(remark ->
+                assertThat(remark.inFile()).as("the answer step never sees it").isFalse());
+        assertThat(looked(new ReadingModel().changes(PITCH, "her grand at 442"))).as("something points at it now").isEmpty();
+    }
+
+    @Test
+    void oneReplyThatCannotBeReadDoesNotEndThePass() {
+        model.reset();
+        model.enqueueReply("?").enqueueReply("?");
+        assertThat(looked(new ReadingModel().changes(PITCH, "It was once at 435").changes(PITCH, "her grand at 442"))).isEmpty();
+        assertThat(looked(new ReadingModel().changes(PITCH, "her grand at 442"))).hasSize(1);
+    }
+
+    private List<Copied> looked(ReadingModel reads) {
+        model.respondWith(reads);
+        return tidyUp.run(runs.start(), files.today(rosa)).pointed();
+    }
+}
