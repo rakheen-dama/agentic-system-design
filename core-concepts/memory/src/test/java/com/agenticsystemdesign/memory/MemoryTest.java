@@ -121,7 +121,8 @@ class MemoryTest extends WithDatabase {
 
         // Judith asks Vera. The new door first, then Ada: the order doesn't matter, each key waits for its own house.
         clock.set("2026-09-10T09:00:00Z");
-        desk.settle(remark(vera, ACCESS, "4417"), fact(vera, ACCESS, "flowerpot"), null, null, "2");
+        LocalDate saidOn = LocalDate.parse("2026-09-05"); // the code works already, but it's no use before the move
+        desk.settle(remark(vera, ACCESS, "4417"), fact(vera, ACCESS, "flowerpot"), null, saidOn, "2");
         desk.settle(remark(vera, ACCESS, "Ada"), fact(vera, ACCESS, "flowerpot"), null, null, "1");
         assertThat(now(vera, ACCESS, "2026-09-30")).contains("Ada");
         assertThat(now(vera, ACCESS, "2026-10-01")).contains("4417");

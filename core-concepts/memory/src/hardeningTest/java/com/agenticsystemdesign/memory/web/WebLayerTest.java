@@ -124,6 +124,8 @@ class WebLayerTest extends WithDatabase {
         assertThat(ask(mina, "FILE").path("known").asBoolean()).isTrue();
         model.enqueueReply("{\"ACCESS\": \"You'll need the gate code: 2290.\"}").enqueueReply("{" + reply);
         assertThat(ask(mina, "LATEST_WINS").path("text").asString()).isEqualTo("Use 2290.");
+        assertThat(model.received().getLast().messages().getLast().content()).as("the file it made: the newest sentence")
+                .contains("ACCESS, how to get in:\n  now, since 11 April 2026: [" + id + "]");
     }
 
     @Test
