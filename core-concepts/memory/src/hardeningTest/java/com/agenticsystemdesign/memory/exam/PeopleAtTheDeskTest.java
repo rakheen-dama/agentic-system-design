@@ -6,6 +6,8 @@ import static com.agenticsystemdesign.memory.file.Subject.PARKING;
 import static com.agenticsystemdesign.memory.file.Subject.PIANO;
 import static com.agenticsystemdesign.memory.file.Subject.PITCH;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agenticsystemdesign.memory.exam.ExamSet.Key;
 import com.agenticsystemdesign.memory.file.CustomerFile;
@@ -46,6 +48,36 @@ class PeopleAtTheDeskTest extends WithDatabase {
         CustomerFile before = files.today(ines);
         people.careless(ines, () -> assertThat(now(ines, ACCESS, "2026-12-01")).contains("5150"));
         assertThat(files.today(ines)).isEqualTo(before);
+    }
+
+    @Test
+    void theCarelessReadersClicksAreGoneAlsoWhenTheQuestionsFail() {
+        String ines = customer("Ines Corrie");
+        tell(ines, "2026-02-03", "The key hangs in the boathouse.", reads);
+        tell(ines, "2026-05-10", "The boathouse is sold, so there's a keypad by the door now: 5150.", reads);
+        CustomerFile before = files.today(ines);
+        assertThatIllegalStateException().isThrownBy(() -> people.careless(ines, () -> {
+            throw new IllegalStateException("the model is away");
+        }));
+        assertThat(files.today(ines)).isEqualTo(before);
+    }
+
+    /** She strikes what is announced, and then the database fails her: that try is taken back like any other. */
+    @Test
+    void aTryThatBreaksOffIsTakenBackToo() {
+        String edda = customer("Edda Quill");
+        tell(edda, "2026-02-03", "Please tune it to 435, for the flute.", new ReadingModel().changes(PITCH, "435"));
+        tell(edda, "2026-11-20", "From 5 December my niece plays at 442.", new ReadingModel().announces(PITCH, "442"));
+        tell(edda, "2026-11-25", "The flute is sold, so it's 440 now.", new ReadingModel().changes(PITCH, "440"));
+        CustomerFile before = files.today(edda);
+        superuser().sql("revoke insert on fact from writer").update();
+        try {
+            assertThatThrownBy(() -> people.perfect(edda, Map.of(PITCH, key("440"))))
+                    .hasStackTraceContaining("permission denied for table fact");
+        } finally {
+            superuser().sql("grant insert on fact to writer").update();
+        }
+        assertThat(files.today(edda)).isEqualTo(before);
     }
 
     /** "The piano is at 7 Lantern Steps", not settled, and no other address on file: it's where the key opens. */

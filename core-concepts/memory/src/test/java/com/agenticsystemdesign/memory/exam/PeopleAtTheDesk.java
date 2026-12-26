@@ -55,11 +55,14 @@ final class PeopleAtTheDesk {
      */
     void careless(String customer, Runnable questions) {
         Runnable takeBack = remember(customer);
-        for (Remark remark : files.today(customer).remarks()) {
-            isMade(settle(customer, remark, remark.subject(), usualPlace(files.today(customer), remark.subject())));
+        try {
+            for (Remark remark : files.today(customer).remarks()) {
+                isMade(settle(customer, remark, remark.subject(), usualPlace(files.today(customer), remark.subject())));
+            }
+            questions.run();
+        } finally {
+            takeBack.run();
         }
-        questions.run();
-        takeBack.run();
     }
 
     /**
@@ -86,14 +89,17 @@ final class PeopleAtTheDesk {
         Click best = null;
         Runnable takeBack = remember(customer);
         for (Click click : wrong.isEmpty() ? List.<Click>of() : clicks(customer, wrong, hasRead)) {
-            Set<Subject> after = isMade(click) ? rightOnes(files.today(customer), now) : new HashSet<>();
-            after.removeIf(subject -> wrong.containsKey(subject) && now.get(subject).isGone()
-                    && files.today(customer).known(subject).isEmpty());
-            if (after.size() > most && after.containsAll(before)) {
-                most = after.size();
-                best = click;
+            try {
+                Set<Subject> after = isMade(click) ? rightOnes(files.today(customer), now) : new HashSet<>();
+                after.removeIf(subject -> wrong.containsKey(subject) && now.get(subject).isGone()
+                        && files.today(customer).known(subject).isEmpty());
+                if (after.size() > most && after.containsAll(before)) {
+                    most = after.size();
+                    best = click;
+                }
+            } finally {
+                takeBack.run();
             }
-            takeBack.run();
         }
         return Optional.ofNullable(best);
     }

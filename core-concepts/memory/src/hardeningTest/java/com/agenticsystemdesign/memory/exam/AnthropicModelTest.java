@@ -21,6 +21,8 @@ import com.agenticsystemdesign.memory.run.LimitException;
 import com.agenticsystemdesign.memory.run.Run;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -114,9 +116,11 @@ class AnthropicModelTest {
         assertThat(failure(529, "overloaded_error")).isEqualTo(Kind.RETRYABLE);
         assertThat(failure(429, "rate_limit_error")).isEqualTo(Kind.RETRYABLE);
         assertThat(failure(500, "api_error")).isEqualTo(Kind.RETRYABLE);
+        assertThat(failure(408, "?")).as("a timeout, whatever a proxy says about it").isEqualTo(Kind.RETRYABLE);
+        assertThat(failure(409, "?")).isEqualTo(Kind.RETRYABLE);
         assertThat(failure(400, "invalid_request_error")).isEqualTo(Kind.REJECTED);
         assertThat(failure(401, "authentication_error")).isEqualTo(Kind.REJECTED);
-        assertThat(calls).as("the SDK doesn't retry behind the gateway's back").hasValue(5);
+        assertThat(calls).as("the SDK doesn't retry behind the gateway's back").hasValue(7);
 
         status = 200;
         answer = "{\"id\": \"msg_1\"}";
@@ -137,6 +141,7 @@ class AnthropicModelTest {
         answer = """
                 {"type": "error", "error": {"type": "invalid_request_error", "message": "sk-ant-MADE_UP: Where?"}}""";
         assertThat(message()).isEqualTo("Claude returned 400 INVALID_REQUEST_ERROR");
+        assertThat(stackTrace()).as("Gradle prints the causes too").doesNotContain("sk-ant-MADE_UP");
         answer = "not-a-real-key is wrong";
         assertThat(message()).isEqualTo("Claude returned 400");
 
@@ -153,6 +158,7 @@ class AnthropicModelTest {
         ModelException failure = catchThrowableOfType(ModelException.class, () -> model.complete(request()));
         assertThat(failure.kind()).as("sending it again can't help").isEqualTo(Kind.REJECTED);
         assertThat(failure.getMessage()).startsWith("Claude: the request can't be sent: ").doesNotContain("made-up");
+        assertThat(stackTrace()).as("Gradle prints the causes too").doesNotContain("made-up");
 
         Run run = new Run("run", 1.00, 8);
         ModelGateway gateway = new ModelGateway(model, new Price(0.10, 0.50, 0.01), 8192,
@@ -164,6 +170,13 @@ class AnthropicModelTest {
 
     private String message() {
         return catchThrowableOfType(ModelException.class, () -> model.complete(request())).getMessage();
+    }
+
+    private String stackTrace() {
+        StringWriter printed = new StringWriter();
+        catchThrowableOfType(ModelException.class, () -> model.complete(request()))
+                .printStackTrace(new PrintWriter(printed));
+        return printed.toString();
     }
 
     /** Claude refuses a schema without additionalProperties: false, and one with maxItems. */

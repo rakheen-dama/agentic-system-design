@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -100,8 +101,11 @@ final class Verdicts {
         if (open.stream().map(entry -> entries.putIfAbsent(entry.id(), entry)).filter(old -> old == null).count() > 0) {
             try {
                 Files.createDirectories(file.toAbsolutePath().getParent());
-                Files.writeString(file, HEAD.replace("{today}", Sentence.day(today)) + entries.values().stream().map(Verdicts::line)
+                // Beside it first: if this breaks off, the verdicts that people gave are still there.
+                Path whole = file.resolveSibling(file.getFileName() + ".new");
+                Files.writeString(whole, HEAD.replace("{today}", Sentence.day(today)) + entries.values().stream().map(Verdicts::line)
                         .collect(Collectors.joining("\n", "", "\n")));
+                Files.move(whole, file, StandardCopyOption.ATOMIC_MOVE);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

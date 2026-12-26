@@ -74,6 +74,8 @@ final class KeyFile {
             messages.add(new Letter(day(name, letter.path("on")), text(name + ", a message", letter.path("text"))));
         }
         twice(name + ", messages", messages.stream().map(Letter::text).toList());
+        messages.stream().map(Letter::text).filter(text -> Sentences.of(text).isEmpty())
+                .forEach(text -> mistakes.add(name + ": a message has no sentence: " + text));
         messages.stream().map(Letter::text).filter(text -> Sentences.of(text).size() > MOST_SENTENCES)
                 .forEach(text -> mistakes.add(name + ": a message has more than 20 sentences: " + text));
         List<String> sentences = new Customer(name, messages, Map.of(), List.of()).sentences();
