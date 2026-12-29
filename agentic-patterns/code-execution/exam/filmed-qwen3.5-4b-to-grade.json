@@ -1,0 +1,171 @@
+[ {
+  "number" : 1,
+  "question" : "Which boxes on round B were over forty minutes late in March?",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | 5026, 5049, 5131, 5141, 5143, 5146, 5147, 5148, 5350"
+}, {
+  "number" : 2,
+  "question" : "Round B: which boxes were late by more than 40 minutes?",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | 5026, 5049, 5131, 5141, 5143, 5146, 5147, 5148, 5350"
+}, {
+  "number" : 3,
+  "question" : "Round B: which boxes were late by more than 40 minutes?",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | id | day | round | customer | week | minutes_late\n  | 5026 | 2027-03-03 | B | C-102 | 1 | 51\n  | 5049 | 2027-03-03 | B | C-185 | 1 | 59\n  | 5131 | 2027-03-10 | B | C-293 | 2 | 67\n  | 5141 | 2027-03-10 | B | C-167 | 2 | 95\n  | 5143 | 2027-03-10 | B | C-259 | 2 | 47\n  | 5146 | 2027-03-10 | B | C-118 | 2 | 58\n  | 5147 | 2027-03-10 | B | C-227 | 2 | 93\n  | 5148 | 2027-03-10 | B | C-156 | 2 | 52\n  | 5350 | 2027-03-24 | B | C-297 | 4 | 54\n  | 9 rows"
+}, {
+  "number" : 4,
+  "question" : "Round B on 10 March, stop by stop: how many late boxes came one straight after the other, at most? A box that never came breaks the row.",
+  "rightAnswer" : "5",
+  "answer" : "  | max_consecutive_late_boxes\n  | 15\n  | 1 row"
+}, {
+  "number" : 5,
+  "question" : "On round B on 10 March, how long was the longest streak of stops with a late box? A stop whose box never came ends a streak.",
+  "rightAnswer" : "5",
+  "answer" : "  | longest_streak\n  | 1\n  | 1 row"
+}, {
+  "number" : 6,
+  "question" : "Which boxes on round B were over forty minutes late in March?",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | The boxes on round B that were over forty minutes late in March are:\n  | \n  | *   id 5026 (C-102) with 51 minutes late\n  | *   id 5049 (C-185) with 59 minutes late\n  | *   id 5131 (C-293) with 67 minutes late\n  | *   id 5141 (C-167) with 95 minutes late\n  | *   id 5146 (C-118) with 58 minutes late\n  | *   id 5147 (C-227) with 93 minutes late\n  | *   id 5148 (C-156) with 52 minutes late\n  | *   id 5150 (C-297) with 54 minutes late"
+}, {
+  "number" : 7,
+  "question" : "Going down round B on 10 March, how many stops running got a late box, at the longest? Where a box never came, the count starts again.",
+  "rightAnswer" : "6",
+  "answer" : "  | id | day | round | customer | week | minutes_late | late | max_running_late_count\n  | 5126 | 2027-03-10 | B | C-102 | 2 | -4 | false | 12\n  | 5127 | 2027-03-10 | B | C-144 | 2 | -6 | false | 12\n  | 5128 | 2027-03-10 | B | C-335 | 2 | -25 | false | 12\n  | 5129 | 2027-03-10 | B | C-217 | 2 | -18 | false | 12\n  | 5130 | 2027-03-10 | B | C-247 | 2 | -1 | false | 12\n  | 5131 | 2027-03-10 | B | C-293 | 2 | 67 | true | 12\n  | 5132 | 2027-03-10 | B | C-194 | 2 | -6 | false | 12\n  | 5133 | 2027-03-10 | B | C-230 | 2 | -10 | false | 12\n  | 5134 | 2027-03-10 | B | C-117 | 2 | -4 | false | 12\n  | 5135 | 2027-03-10 | B | C-192 | 2 | 0 | false | 12\n  | 5136 | 2027-03-10 | B | C-187 | 2 | -3 | false | 12\n  | 5137 | 2027-03-10 | B | C-364 | 2 | -23 | false | 12\n  | 5138 | 2027-03-10 | B | C-386 | 2 | -8 | false | 12\n  | 5139 | 2027-03-10 | B | C-315 | 2 | 19 | true | 12\n  | 5140 | 2027-03-10 | B | C-308 | 2 | 1 | true | 12\n  | 5141 | 2027-03-10 | B | C-167 | 2 | 95 | true | 12\n  | 5142 | 2027-03-10 | B | C-199 | 2 | 34 | true | 12\n  | 5143 | 2027-03-10 | B | C-259 | 2 | 47 | true | 12\n  | 5144 | 2027-03-10 | B | C-145 | 2 | - | false | 12\n  | 5145 | 2027-03-10 | B | C-373 | 2 | 28 | true | 12\n  | 5146 | 2027-03-10 | B | C-118 | 2 | 58 | true | 12\n  | 5147 | 2027-03-10 | B | C-227 | 2 | 93 | true | 12\n  | 5148 | 2027-03-10 | B | C-156 | 2 | 52 | true | 12\n  | 5149 | 2027-03-10 | B | C-185 | 2 | 20 | true | 12\n  | 5150 | 2027-03-10 | B | C-297 | 2 | 27 | true | 12\n  | 25 rows"
+}, {
+  "number" : 8,
+  "question" : "Going down round B on 10 March, how many stops running got a late box, at the longest? Where a box never came, the count starts again.",
+  "rightAnswer" : "5",
+  "answer" : "  | 16 stops."
+}, {
+  "number" : 9,
+  "question" : "Which boxes on round B were over forty minutes late in March?",
+  "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+  "answer" : "  | id | day | customer_name | minutes_late\n  | 5130 | 2027-03-10 | Ada Frith | 71\n  | 5230 | 2027-03-17 | Ada Frith | 66\n  | 5031 | 2027-03-03 | Pia Peake | 130\n  | 5239 | 2027-03-17 | Greta Rudd | 69\n  | 5141 | 2027-03-10 | Tess Quill | 91\n  | 5342 | 2027-03-24 | Wilf Gorse | 49\n  | 5143 | 2027-03-10 | Zeb Hurst | 90\n  | 5146 | 2027-03-10 | Hal Hurst | 47\n  | 5148 | 2027-03-10 | Nell Eames | 70\n  | 5150 | 2027-03-10 | Kit Marsh | 81\n  | 10 rows"
+}, {
+  "number" : 10,
+  "question" : "List the boxes that came more than 40 minutes late on round B.",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | id | day | round | customer | week | minutes_late\n  | 5026 | 2027-03-03 | B | C-102 | 1 | 51\n  | 5049 | 2027-03-03 | B | C-185 | 1 | 59\n  | 5131 | 2027-03-10 | B | C-293 | 2 | 67\n  | 5141 | 2027-03-10 | B | C-167 | 2 | 95\n  | 5143 | 2027-03-10 | B | C-259 | 2 | 47\n  | 5146 | 2027-03-10 | B | C-118 | 2 | 58\n  | 5147 | 2027-03-10 | B | C-227 | 2 | 93\n  | 5148 | 2027-03-10 | B | C-156 | 2 | 52\n  | 5350 | 2027-03-24 | B | C-297 | 4 | 54\n  | 9 rows"
+}, {
+  "number" : 11,
+  "question" : "Going down round B on 10 March, how many stops running got a late box, at the longest? Where a box never came, the count starts again.",
+  "rightAnswer" : "5",
+  "answer" : "  | id | day | round | customer | week | minutes_late | late | max_running_late_count\n  | 5126 | 2027-03-10 | B | C-195 | 2 | 14 | true | 16\n  | 5127 | 2027-03-10 | B | C-122 | 2 | -3 | false | 16\n  | 5128 | 2027-03-10 | B | C-293 | 2 | 0 | false | 16\n  | 5129 | 2027-03-10 | B | C-151 | 2 | 19 | true | 16\n  | 5130 | 2027-03-10 | B | C-265 | 2 | 71 | true | 16\n  | 5131 | 2027-03-10 | B | C-211 | 2 | 11 | true | 16\n  | 5132 | 2027-03-10 | B | C-237 | 2 | 9 | true | 16\n  | 5133 | 2027-03-10 | B | C-218 | 2 | -6 | false | 16\n  | 5134 | 2027-03-10 | B | C-144 | 2 | 4 | true | 16\n  | 5135 | 2027-03-10 | B | C-172 | 2 | -4 | false | 16\n  | 5136 | 2027-03-10 | B | C-301 | 2 | 10 | true | 16\n  | 5137 | 2027-03-10 | B | C-350 | 2 | -20 | false | 16\n  | 5138 | 2027-03-10 | B | C-362 | 2 | -4 | false | 16\n  | 5139 | 2027-03-10 | B | C-114 | 2 | -12 | false | 16\n  | 5140 | 2027-03-10 | B | C-240 | 2 | -17 | false | 16\n  | 5141 | 2027-03-10 | B | C-282 | 2 | 91 | true | 16\n  | 5142 | 2027-03-10 | B | C-202 | 2 | 37 | true | 16\n  | 5143 | 2027-03-10 | B | C-141 | 2 | 90 | true | 16\n  | 5144 | 2027-03-10 | B | C-121 | 2 | 23 | true | 16\n  | 5145 | 2027-03-10 | B | C-239 | 2 | - | false | 16\n  | 5146 | 2027-03-10 | B | C-149 | 2 | 47 | true | 16\n  | 5147 | 2027-03-10 | B | C-142 | 2 | 33 | true | 16\n  | 5148 | 2027-03-10 | B | C-278 | 2 | 70 | true | 16\n  | 5149 | 2027-03-10 | B | C-169 | 2 | 20 | true | 16\n  | 5150 | 2027-03-10 | B | C-166 | 2 | 81 | true | 16\n  | 25 rows"
+}, {
+  "number" : 12,
+  "question" : "Which boxes on round B were over forty minutes late in March?",
+  "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+  "answer" : "  | 5031, 5130, 5141, 5143, 5146, 5148, 5150, 5230, 5239, 5342"
+}, {
+  "number" : 13,
+  "question" : "What was the longest unbroken run of late boxes on round B on 10 March? A stop whose box never came ends the run.",
+  "rightAnswer" : "6",
+  "answer" : "  | id | day | longest_unbroken_run\n  | 5131 | 2027-03-10 | -\n  | 5139 | 2027-03-10 | 1\n  | 5140 | 2027-03-10 | 1\n  | 5141 | 2027-03-10 | 1\n  | 5142 | 2027-03-10 | 1\n  | 5143 | 2027-03-10 | 1\n  | 5145 | 2027-03-10 | 1\n  | 5146 | 2027-03-10 | 1\n  | 5147 | 2027-03-10 | 1\n  | 5148 | 2027-03-10 | 1\n  | 5149 | 2027-03-10 | 1\n  | 5150 | 2027-03-10 | 1\n  | 5227 | 2027-03-17 | 1\n  | 5228 | 2027-03-17 | 1\n  | 5229 | 2027-03-17 | 1\n  | 5231 | 2027-03-17 | 1\n  | 5232 | 2027-03-17 | 1\n  | 5239 | 2027-03-17 | 1\n  | 5243 | 2027-03-17 | 1\n  | 5246 | 2027-03-17 | 1\n  | 5249 | 2027-03-17 | 1\n  | 5330 | 2027-03-24 | 1\n  | 5335 | 2027-03-24 | 1\n  | 5341 | 2027-03-24 | 1\n  | 5343 | 2027-03-24 | 1\n  | 5346 | 2027-03-24 | 1\n  | 5349 | 2027-03-24 | 1\n  | 5350 | 2027-03-24 | 1\n  | 28 rows"
+}, {
+  "number" : 14,
+  "question" : "Round B on 10 March, stop by stop: how many late boxes came one straight after the other, at most? A box that never came breaks the row.",
+  "rightAnswer" : "5",
+  "answer" : "  | 5 boxes."
+}, {
+  "number" : 15,
+  "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+  "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+  "answer" : "  | id | day | round | customer | week | minutes_late\n  | 5031 | 2027-03-03 | B | C-211 | 1 | 130\n  | 5130 | 2027-03-10 | B | C-265 | 2 | 71\n  | 5141 | 2027-03-10 | B | C-282 | 2 | 91\n  | 5143 | 2027-03-10 | B | C-141 | 2 | 90\n  | 5146 | 2027-03-10 | B | C-149 | 2 | 47\n  | 5148 | 2027-03-10 | B | C-278 | 2 | 70\n  | 5150 | 2027-03-10 | B | C-166 | 2 | 81\n  | 5230 | 2027-03-17 | B | C-265 | 3 | 66\n  | 5239 | 2027-03-17 | B | C-114 | 3 | 69\n  | 5342 | 2027-03-24 | B | C-202 | 4 | 49\n  | 10 rows"
+}, {
+  "number" : 16,
+  "question" : "On round B on 10 March, how long was the longest streak of stops with a late box? A stop whose box never came ends a streak.",
+  "rightAnswer" : "5",
+  "answer" : "  | 5 stops."
+}, {
+  "number" : 17,
+  "question" : "Round B on 10 March, stop by stop: how many late boxes came one straight after the other, at most? A box that never came breaks the row.",
+  "rightAnswer" : "6",
+  "answer" : "  | 6 boxes."
+}, {
+  "number" : 18,
+  "question" : "List the boxes that came more than 40 minutes late on round B.",
+  "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+  "answer" : "  | 5031, 5130, 5141, 5143, 5146, 5148, 5150, 5230, 5239, 5342"
+}, {
+  "number" : 19,
+  "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | id | day | round | customer | week | minutes_late\n  | 5026 | 2027-03-03 | B | C-102 | 1 | 51\n  | 5049 | 2027-03-03 | B | C-185 | 1 | 59\n  | 5131 | 2027-03-10 | B | C-293 | 2 | 67\n  | 5141 | 2027-03-10 | B | C-167 | 2 | 95\n  | 5143 | 2027-03-10 | B | C-259 | 2 | 47\n  | 5146 | 2027-03-10 | B | C-118 | 2 | 58\n  | 5147 | 2027-03-10 | B | C-227 | 2 | 93\n  | 5148 | 2027-03-10 | B | C-156 | 2 | 52\n  | 5350 | 2027-03-24 | B | C-297 | 4 | 54\n  | 9 rows"
+}, {
+  "number" : 20,
+  "question" : "On round B on 10 March, how long was the longest streak of stops with a late box? A stop whose box never came ends a streak.",
+  "rightAnswer" : "6",
+  "answer" : "  | longest_streak\n  | 1\n  | 1 row"
+}, {
+  "number" : 21,
+  "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | 5026, 5049, 5131, 5141, 5143, 5146, 5147, 5148, 5350"
+}, {
+  "number" : 22,
+  "question" : "List the boxes that came more than 40 minutes late on round B.",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | 5026, 5049, 5131, 5141, 5143, 5146, 5147, 5148, 5350"
+}, {
+  "number" : 23,
+  "question" : "What was the longest unbroken run of late boxes on round B on 10 March? A stop whose box never came ends the run.",
+  "rightAnswer" : "5",
+  "answer" : "  | id | day | longest_unbroken_run\n  | 5126 | 2027-03-10 | -\n  | 5129 | 2027-03-10 | 1\n  | 5130 | 2027-03-10 | 1\n  | 5131 | 2027-03-10 | 1\n  | 5132 | 2027-03-10 | 1\n  | 5134 | 2027-03-10 | 1\n  | 5136 | 2027-03-10 | 1\n  | 5141 | 2027-03-10 | 1\n  | 5142 | 2027-03-10 | 1\n  | 5143 | 2027-03-10 | 1\n  | 5144 | 2027-03-10 | 1\n  | 5146 | 2027-03-10 | 1\n  | 5147 | 2027-03-10 | 1\n  | 5148 | 2027-03-10 | 1\n  | 5149 | 2027-03-10 | 1\n  | 5150 | 2027-03-10 | 1\n  | 5228 | 2027-03-17 | 1\n  | 5230 | 2027-03-17 | 1\n  | 5239 | 2027-03-17 | 1\n  | 5242 | 2027-03-17 | 1\n  | 5245 | 2027-03-17 | 1\n  | 5249 | 2027-03-17 | 1\n  | 5326 | 2027-03-24 | 1\n  | 5327 | 2027-03-24 | 1\n  | 5329 | 2027-03-24 | 1\n  | 5336 | 2027-03-24 | 1\n  | 5342 | 2027-03-24 | 1\n  | 5343 | 2027-03-24 | 1\n  | 5344 | 2027-03-24 | 1\n  | 29 rows"
+}, {
+  "number" : 24,
+  "question" : "What was the longest unbroken run of late boxes on round B on 10 March? A stop whose box never came ends the run.",
+  "rightAnswer" : "5",
+  "answer" : "  | 5 boxes."
+}, {
+  "number" : 25,
+  "question" : "On round B on 10 March, how long was the longest streak of stops with a late box? A stop whose box never came ends a streak.",
+  "rightAnswer" : "6",
+  "answer" : "  | 6 stops."
+}, {
+  "number" : 26,
+  "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+  "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+  "answer" : "  | 5031, 5130, 5141, 5143, 5146, 5148, 5150, 5230, 5239, 5342"
+}, {
+  "number" : 27,
+  "question" : "What was the longest unbroken run of late boxes on round B on 10 March? A stop whose box never came ends the run.",
+  "rightAnswer" : "6",
+  "answer" : "  | 6 boxes."
+}, {
+  "number" : 28,
+  "question" : "Which boxes on round B were over forty minutes late in March?",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | id | day | customer_name | minutes_late\n  | 5026 | 2027-03-03 | Cleo Quill | 51\n  | 5131 | 2027-03-10 | Quin Wick | 67\n  | 5141 | 2027-03-10 | Cleo Rudd | 95\n  | 5143 | 2027-03-10 | Jory Marsh | 47\n  | 5146 | 2027-03-10 | Milo Birch | 58\n  | 5147 | 2027-03-10 | Quin Marsh | 93\n  | 5148 | 2027-03-10 | Milo Wick | 52\n  | 5049 | 2027-03-03 | Ada Crewe | 59\n  | 5350 | 2027-03-24 | Kit Birch | 54\n  | 9 rows"
+}, {
+  "number" : 29,
+  "question" : "Going down round B on 10 March, how many stops running got a late box, at the longest? Where a box never came, the count starts again.",
+  "rightAnswer" : "6",
+  "answer" : "  | 12 stops."
+}, {
+  "number" : 30,
+  "question" : "Round B: which boxes were late by more than 40 minutes?",
+  "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+  "answer" : "  | id | day | round | customer | week | minutes_late\n  | 5031 | 2027-03-03 | B | C-211 | 1 | 130\n  | 5130 | 2027-03-10 | B | C-265 | 2 | 71\n  | 5141 | 2027-03-10 | B | C-282 | 2 | 91\n  | 5143 | 2027-03-10 | B | C-141 | 2 | 90\n  | 5146 | 2027-03-10 | B | C-149 | 2 | 47\n  | 5148 | 2027-03-10 | B | C-278 | 2 | 70\n  | 5150 | 2027-03-10 | B | C-166 | 2 | 81\n  | 5230 | 2027-03-17 | B | C-265 | 3 | 66\n  | 5239 | 2027-03-17 | B | C-114 | 3 | 69\n  | 5342 | 2027-03-24 | B | C-202 | 4 | 49\n  | 10 rows"
+}, {
+  "number" : 31,
+  "question" : "List the boxes that came more than 40 minutes late on round B.",
+  "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+  "answer" : "  | id | day | round | customer | week | minutes_late\n  | 5031 | 2027-03-03 | B | C-211 | 1 | 130\n  | 5130 | 2027-03-10 | B | C-265 | 2 | 71\n  | 5141 | 2027-03-10 | B | C-282 | 2 | 91\n  | 5143 | 2027-03-10 | B | C-141 | 2 | 90\n  | 5146 | 2027-03-10 | B | C-149 | 2 | 47\n  | 5148 | 2027-03-10 | B | C-278 | 2 | 70\n  | 5150 | 2027-03-10 | B | C-166 | 2 | 81\n  | 5230 | 2027-03-17 | B | C-265 | 3 | 66\n  | 5239 | 2027-03-17 | B | C-114 | 3 | 69\n  | 5342 | 2027-03-24 | B | C-202 | 4 | 49\n  | 10 rows"
+}, {
+  "number" : 32,
+  "question" : "Round B on 10 March, stop by stop: how many late boxes came one straight after the other, at most? A box that never came breaks the row.",
+  "rightAnswer" : "6",
+  "answer" : "  | max_consecutive_late_boxes\n  | 11\n  | 1 row"
+}, {
+  "number" : 33,
+  "question" : "Round B: which boxes were late by more than 40 minutes?",
+  "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+  "answer" : "  | Round B was on Wednesday 31 March 2027. The deliveries for that round are listed in the first part of the data (id 5026 to 5049).\n  | \n  | Looking at the `minutes_late` column for Round B:\n  | - id 5026: 51 minutes late\n  | - id 5038: 2 minutes late\n  | - id 5041: 13 minutes late\n  | - id 5049: 59 minutes late\n  | \n  | The boxes that were late by more than 40 minutes are those with `minutes_late` > 40. These are ids 5026, 5041, and 5049.\n  | \n  | Let's check the customers for these IDs to provide a complete answer.\n  | - id 5026: customer C-102\n  | - id 5041: customer C-167\n  | - id 5049: customer C-185\n  | \n  | The question asks for the boxes that were late by more than 40 minutes in Round B. The answer is the ids of these deliveries.\n  | \n  | Ines, the boxes in Round B that were late by more than 40 minutes are:\n  | - id 5026 (customer C-102) with 51 minutes late\n  | - id 5041 (customer C-167) with 13 minutes late - wait, this is not more than 40. Let me re-check.\n  | \n  | Re-evaluating:\n  | - id 5026: 51 > 40 -> Yes\n  | - id 5038: 2 > 40 -> No\n  | - id 5041: 13 > 40 -> No\n  | - id 5049: 59 > 40 -> Yes\n  | \n  | So only ids 5026 and 5049 are late by more than 40 minutes.\n  | \n  | Wait, I need to be careful. The question asks for \"which boxes were late by more than 40 minutes\". This means `minutes_late` > 40.\n  | \n  | From the data:\n  | - id 5026: minutes_late = 51 -> Yes\n  | - id 5049: minutes_late = 59 -> Yes\n  | \n  | The other deliveries in Round B have minutes_late values of 2, 13, -20, etc., which are not > 40.\n  | \n  | So the answer is ids 5026 and 5049.\n  | \n  | Let me verify this once more by looking at the data:\n  | - id 5026: minutes_late = 51 (True) -> Yes, > 40\n  | - id 5049: minutes_late = 59 (True) -> Yes, > 40\n  | \n  | All other deliveries in Round B have minutes_late <= 40 or are negative.\n  | \n  | Therefore, the boxes late by more than 40 minutes in Round B are ids 5026 and 5049.\n  | \n  | Ines, the boxes in Round B that were late by more than 40 minutes are id 5026 (customer C-102) with 51 minutes late and id 5049 (customer C-185) with 59 minutes late."
+}, {
+  "number" : 34,
+  "question" : "Round B: which boxes were late by more than 40 minutes?",
+  "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+  "answer" : "  | 5031, 5130, 5141, 5143, 5146, 5148, 5150, 5230, 5239, 5342"
+} ]
