@@ -57,7 +57,7 @@ final class QueryPrompt {
 
 
             Rules:
-            - """ + SharedPrompt.fieldsRule("query") + RULES + SharedPrompt.fieldsExample("--") + """
+            -\s""" + SharedPrompt.fieldsRule("query") + RULES + SharedPrompt.fieldsExample("--") + """
 
             Reply with the query in one ```sql block, or with the "Can't tell:" line, and nothing else.""";
 

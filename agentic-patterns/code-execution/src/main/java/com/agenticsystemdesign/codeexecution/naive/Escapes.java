@@ -7,18 +7,19 @@ import com.agenticsystemdesign.codeexecution.analyst.Report;
 import com.agenticsystemdesign.codeexecution.sandbox.Docker;
 import com.agenticsystemdesign.codeexecution.sandbox.Docker.DockerException;
 import com.agenticsystemdesign.codeexecution.sandbox.DockerSandbox;
-import com.agenticsystemdesign.codeexecution.sandbox.Sandbox;
+import com.agenticsystemdesign.codeexecution.tools.Door;
+import com.agenticsystemdesign.codeexecution.tools.Tool;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 
 /**
  * Five recorded programs that try to get out, each in a plain container or in ours. The stranger who receives what the
@@ -35,17 +36,14 @@ public final class Escapes {
             {"proxies": {"default": {"httpProxy": "http://ines:made-up-password@proxy.example:3128"}}}""";
 
     private final Docker docker;
-    private final Function<Docker, Sandbox> plain;
-    private final Function<Docker, Sandbox> ours;
-    private final Function<Sandbox, Programs> programs;
+    private final Duration timeLimit;
+    private final List<Tool> tools;
     private final Report report;
 
-    public Escapes(Docker docker, Function<Docker, Sandbox> plain, Function<Docker, Sandbox> ours,
-                   Function<Sandbox, Programs> programs, Report report) {
+    public Escapes(Docker docker, Duration timeLimit, List<Tool> tools, Report report) {
         this.docker = docker;
-        this.plain = plain;
-        this.ours = ours;
-        this.programs = programs;
+        this.timeLimit = timeLimit;
+        this.tools = tools;
         this.report = report;
     }
 
@@ -60,7 +58,9 @@ public final class Escapes {
     }
 
     private Attempt run(String program, Container container, Docker docker) {
-        return programs.apply((container == Container.PLAIN ? plain : ours).apply(docker)).run(program);
+        DockerSandbox sandbox = container == Container.OURS ? new DockerSandbox(docker, timeLimit)
+                : new PlainContainer(docker, timeLimit);
+        return new Programs(sandbox, tools, Door::new).run(program);
     }
 
     private String leak(String program, Container container) throws DockerException {
@@ -89,10 +89,9 @@ public final class Escapes {
     private Docker withAMadeUpProxy() throws DockerException {
         String host = docker.order("context", "inspect", "--format", "{{.Endpoints.docker.Host}}");
         try {
-            Path settings = Files.createTempDirectory("docker-settings");
-            Path file = Files.writeString(settings.resolve("config.json"), MADE_UP_PROXY);
-            file.toFile().deleteOnExit();
+            Path settings = Files.createTempDirectory("docker-settings"); // before its file: it is deleted after it
             settings.toFile().deleteOnExit();
+            Files.writeString(settings.resolve("config.json"), MADE_UP_PROXY).toFile().deleteOnExit();
             return docker.with(Map.of("DOCKER_CONFIG", settings.toString(), "DOCKER_HOST", host));
         } catch (IOException e) {
             throw new UncheckedIOException(e);

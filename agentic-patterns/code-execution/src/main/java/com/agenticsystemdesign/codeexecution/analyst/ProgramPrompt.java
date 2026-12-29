@@ -14,7 +14,7 @@ final class ProgramPrompt {
                 """ + functions + """
 
                 Rules:
-                - """ + SharedPrompt.fieldsRule("program") + RULES + SharedPrompt.fieldsExample("#") + """
+                -\s""" + SharedPrompt.fieldsRule("program") + RULES + SharedPrompt.fieldsExample("#") + """
 
                 Reply with the program in one ```python block, or with the "Can't tell:" line, and nothing else.""";
     }

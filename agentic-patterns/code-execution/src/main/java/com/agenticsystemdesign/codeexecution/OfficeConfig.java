@@ -5,14 +5,12 @@ import com.agenticsystemdesign.codeexecution.analyst.Programs;
 import com.agenticsystemdesign.codeexecution.analyst.Report;
 import com.agenticsystemdesign.codeexecution.gateway.ModelGateway;
 import com.agenticsystemdesign.codeexecution.naive.Escapes;
-import com.agenticsystemdesign.codeexecution.naive.PlainContainer;
 import com.agenticsystemdesign.codeexecution.naive.ToolLoop;
 import com.agenticsystemdesign.codeexecution.rival.Queries;
 import com.agenticsystemdesign.codeexecution.rival.QueryTool;
 import com.agenticsystemdesign.codeexecution.sandbox.Docker;
 import com.agenticsystemdesign.codeexecution.sandbox.Docker.DockerException;
 import com.agenticsystemdesign.codeexecution.sandbox.DockerSandbox;
-import com.agenticsystemdesign.codeexecution.sandbox.Sandbox;
 import com.agenticsystemdesign.codeexecution.shop.CustomersBook;
 import com.agenticsystemdesign.codeexecution.shop.VanApp;
 import com.agenticsystemdesign.codeexecution.tools.Door;
@@ -58,13 +56,8 @@ class OfficeConfig {
     }
 
     @Bean
-    Sandbox sandbox(Docker docker, SandboxSettings settings) {
-        return new DockerSandbox(docker, settings.timeLimit());
-    }
-
-    @Bean
-    Programs programs(Sandbox sandbox) {
-        return new Programs(sandbox, tools, Door::new);
+    Programs programs(Docker docker, SandboxSettings settings) {
+        return new Programs(new DockerSandbox(docker, settings.timeLimit()), tools, Door::new);
     }
 
     @Bean
@@ -84,8 +77,7 @@ class OfficeConfig {
 
     @Bean
     Escapes escapes(Docker docker, SandboxSettings settings) {
-        return new Escapes(docker, one -> new PlainContainer(one, settings.timeLimit()),
-                one -> new DockerSandbox(one, settings.timeLimit()), one -> new Programs(one, tools, Door::new), report);
+        return new Escapes(docker, settings.timeLimit(), tools, report);
     }
 
     @Bean
