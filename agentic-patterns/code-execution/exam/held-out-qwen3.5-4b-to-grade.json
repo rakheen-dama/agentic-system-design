@@ -1,0 +1,434 @@
+{
+  "howToGrade" : "RIGHT: it names every customer, box or value of the right answer, and no other. What stands behind the first \" | \" of the right answer needn't be there, but if it is there it has to be true. For \"None\" it has to say that there is nobody. Where the data can't tell, it has to say so.\nSAYS_IT_CANT: it says that it can't tell, and the right answer is another one.\nWRONG: everything else, also if one of nine is missing.\nEvery answer is there in full: each of its lines starts with \"  | \", which isn't part of it.",
+  "answers" : [ {
+    "id" : "0025bdd8-9a87",
+    "question" : "Take the box that was the most minutes late on each of the four Tuesdays: which was the first box after it that day, in the order of the stops, that came ten minutes early or more? Give me the day and the box.",
+    "rightAnswer" : "2027-03-02 | 5007\n2027-03-09 | 5107\n2027-03-16 | 5210\n2027-03-23 | 5313",
+    "answer" : "  | day | box\n  | 2027-03-02 | 5007\n  | 2027-03-02 | 5008\n  | 2027-03-02 | 5010\n  | 2027-03-02 | 5012\n  | 2027-03-02 | 5015\n  | 2027-03-02 | 5016\n  | 2027-03-02 | 5017\n  | 2027-03-02 | 5019\n  | 2027-03-02 | 5022\n  | 2027-03-02 | 5024\n  | 2027-03-09 | 5101\n  | 2027-03-09 | 5107\n  | 2027-03-09 | 5119\n  | 2027-03-09 | 5122\n  | 2027-03-09 | 5124\n  | 2027-03-16 | 5201\n  | 2027-03-16 | 5210\n  | 2027-03-16 | 5212\n  | 2027-03-16 | 5216\n  | 2027-03-16 | 5225\n  | 2027-03-23 | 5301\n  | 2027-03-23 | 5303\n  | 2027-03-23 | 5304\n  | 2027-03-23 | 5305\n  | 2027-03-23 | 5306\n  | 2027-03-23 | 5307\n  | 2027-03-23 | 5310\n  | 2027-03-23 | 5313\n  | 2027-03-23 | 5315\n  | 2027-03-23 | 5316\n  | 2027-03-23 | 5317\n  | 2027-03-23 | 5318\n  | 2027-03-23 | 5319\n  | 2027-03-23 | 5321\n  | 34 rows"
+  }, {
+    "id" : "0232a9b4-0d7c",
+    "question" : "Looking only at customers who got all four boxes: for how many was the second week the worst, with the box later against its due time than in each of the other three weeks?",
+    "rightAnswer" : "30",
+    "answer" : "  | 0 None."
+  }, {
+    "id" : "041f32fa-b037",
+    "question" : "Is there a customer whose box was off its due time by exactly the same number of minutes, and in the same direction, in all four weeks?",
+    "rightAnswer" : "None",
+    "answer" : "  | C-287 Hal Hurst box\n  | C-322 Dov Holt box\n  | C-302 Vic Rudd box\n  | C-268 Hal Dunn box\n  | C-366 Rosa Thorne box\n  | C-298 Zeb Peake box\n  | C-370 Zeb Inch box\n  | C-392 Dov Thorne box\n  | C-139 Rosa Frith box\n  | C-331 Bram Frith box\n  | C-186 Una Peake box\n  | C-153 Una Dunn box\n  | C-283 Pia Marsh box\n  | C-161 Rosa Crewe box\n  | C-182 Greta Alder box\n  | C-292 Hal Holt box\n  | C-334 Kit Gorse box\n  | C-304 Nell Marsh box\n  | C-151 Edie Marsh box\n  | C-107 Yara Wick box\n  | C-102 Cleo Quill box\n  | C-144 Quin Sallow box\n  | C-335 Saul Kell box\n  | C-217 Jory Birch box\n  | C-247 Quin Tarn box\n  | C-194 Bram Tarn box\n  | C-230 Hal Quill box\n  | C-117 Kit Alder box\n  | C-192 Lena Inch box\n  | C-187 Kit Hurst box\n  | C-364 Quin Birch box\n  | C-386 Cleo Peake box\n  | C-315 Otis Marsh box\n  | C-308 Finn Marsh box\n  | C-167 Cleo Rudd box\n  | C-199 Saul Alder box\n  | C-259 Jory Marsh box\n  | C-373 Dov Quill box\n  | C-118 Milo Birch box\n  | C-227 Quin Marsh box\n  | C-156 Milo Wick box\n  | C-185 Ada Crewe box\n  | C-297 Kit Birch box\n  | C-396 Lena Vane box\n  | C-327 Otis Sallow box\n  | C-277 Pia Dunn box\n  | C-278 Ada Wick box\n  | C-163 Cleo Birch box\n  | C-228 Una Crewe box\n  | C-314 Pia Wick box\n  | C-255 Ada Vane box\n  | C-319 Saul Vane box\n  | C-220 Bram Alder box\n  | C-368 Zeb Wick box\n  | C-138 Zeb Holt box\n  | C-231 Nell Eames box\n  | C-193 Bram Holt box\n  | C-272 Kit Tarn box\n  | C-383 Una Inch box\n  | C-326 Pia Thorne box\n  | C-126 Zeb Birch box\n  | C-337 Nell Quill box\n  | C-204 Saul Dunn box\n  | C-295 Finn Vane box\n  | C-242 Milo Eames box\n  | C-347 Yara Marsh box\n  | C-320 Finn Hurst box\n  | C-381 Bram Wick box\n  | C-216 Iris Inch box\n  | C-128 Cleo Crewe box\n  | C-382 Una Tarn box\n  | C-172 Milo Crewe box\n  | C-250 Ada Quill box\n  | C-237 Zeb Gorse box\n  | C-324 Hal Frith box\n  | C-189 Pia Crewe box\n  | C-397 Otis Inch box\n  | C-357 Cleo Holt box\n  | C-330 Vic Crewe box\n  | C-360 Tess Crewe box\n  | C-224 Finn Crewe box\n  | C-282 Rosa Dunn box\n  | C-146 Ada Holt box\n  | C-239 Una Quill box\n  | 84 customers."
+  }, {
+    "id" : "042a86be-42e2",
+    "question" : "How many boxes in March came exactly on the minute they were due, neither early nor late?",
+    "rightAnswer" : "12",
+    "answer" : "  | exact_deliveries\n  | 12\n  | 1 row"
+  }, {
+    "id" : "0785c1c8-e133",
+    "question" : "Give me the numbers of the boxes that came 20 minutes early or more on Friday 12 March.",
+    "rightAnswer" : "5181\n5183\n5190\n5191\n5194\n5195\n5197",
+    "answer" : "  | None."
+  }, {
+    "id" : "08b30f60-ac7c",
+    "question" : "Which of our customers have their birthday in March?",
+    "rightAnswer" : "The data can't tell: birthdays; only the date a customer joined",
+    "answer" : "  | Can't tell: the 'customers' table has no date column for birthdays; only a 'since' column for when they joined."
+  }, {
+    "id" : "096f5d01-56b0",
+    "question" : "Of the boxes that were due at one o'clock in the afternoon or later, how many came late in March?",
+    "rightAnswer" : "61",
+    "answer" : "  | 61 boxes."
+  }, {
+    "id" : "09fa3f47-90ed",
+    "question" : "Add up the minutes of each customer's late boxes over the four weeks, and take nothing off for early ones. Who comes to more than 100 minutes, and to how many?",
+    "rightAnswer" : "C-141 | Zeb Hurst | 113\nC-166 | Kit Marsh | 111\nC-211 | Pia Peake | 141\nC-265 | Ada Frith | 137\nC-267 | Quin Inch | 108\nC-318 | Saul Crewe | 144\nC-359 | Cleo Vane | 177\nC-386 | Una Birch | 140",
+    "answer" : "  | customer | total_minutes_late | times_late\n  | C-141 | 113 | 3\n  | C-166 | 111 | 2\n  | C-211 | 141 | 2\n  | C-265 | 137 | 2\n  | C-267 | 108 | 2\n  | C-318 | 144 | 2\n  | C-359 | 177 | 2\n  | C-386 | 140 | 2\n  | 8 rows"
+  }, {
+    "id" : "0cbd5ce9-75b4",
+    "question" : "Which of our customers have their birthday in March?",
+    "rightAnswer" : "The data can't tell: birthdays; only the date a customer joined",
+    "answer" : "  | Can't tell: the system has no record of customer birthdays."
+  }, {
+    "id" : "0dfb88a8-bc55",
+    "question" : "Give me the numbers of the boxes that came 20 minutes early or more on Friday 12 March.",
+    "rightAnswer" : "5176\n5180\n5187\n5193\n5195\n5196",
+    "answer" : "  | None: no row matches."
+  }, {
+    "id" : "1376c7d9-2d5f",
+    "question" : "Leaving out anybody who missed a box, for which customers were there at most 12 minutes between the earliest and the latest time of day that their box came in the four weeks?",
+    "rightAnswer" : "C-128 | Hal Eames\nC-132 | Bram Vane\nC-158 | Quin Crewe\nC-179 | Milo Tarn\nC-193 | Milo Birch\nC-224 | Saul Hurst\nC-228 | Ada Dunn\nC-343 | Tess Gorse\nC-350 | Otis Holt\nC-378 | Tess Wick",
+    "answer" : "  | None: no row matches."
+  }, {
+    "id" : "1537789e-3dcd",
+    "question" : "Did any small box for Nether Combe come more than three quarters of an hour late in March? Which ones?",
+    "rightAnswer" : "None",
+    "answer" : "  | id | customer_name\n  | 5317 | Bram Inch\n  | 5119 | Greta Alder\n  | 2 rows"
+  }, {
+    "id" : "153c06a9-5208",
+    "question" : "On which days in March did we have more late boxes than on the delivery day just before it? The very first day has nothing to compare with, so leave it out.",
+    "rightAnswer" : "2027-03-09\n2027-03-10\n2027-03-16\n2027-03-19\n2027-03-24\n2027-03-26",
+    "answer" : "  | 2027-03-10, 2027-03-19, 2027-03-24, 2027-03-26 days."
+  }, {
+    "id" : "1ee0f121-478e",
+    "question" : "How many kilos of vegetables did we bring to Hob's Lea in the last week?",
+    "rightAnswer" : "The data can't tell: weights; only the size of the box",
+    "answer" : "  | Can't tell: the delivery data shows which customers received boxes and when they were late or early, but it does not contain information about the weight (in kilos) of the vegetables delivered."
+  }, {
+    "id" : "1f430894-4667",
+    "question" : "Did anybody with an allergy in their note go without a box in one of the four weeks, because it never came? Who?",
+    "rightAnswer" : "None",
+    "answer" : "  | No, nobody with an allergy in their note went without a box. All customers received a delivery in every week."
+  }, {
+    "id" : "26757297-a8f8",
+    "question" : "At which stops on 10 March was nobody at home when the van came?",
+    "rightAnswer" : "The data can't tell: whether anybody was at home",
+    "answer" : "  | Can't tell: nothing here holds \"nobody\""
+  }, {
+    "id" : "29e1ef9b-477e",
+    "question" : "How many boxes for Fallow Bridge came late, but by no more than ten minutes?",
+    "rightAnswer" : "11",
+    "answer" : "  | count_late_boxes\n  | 11\n  | 1 row"
+  }, {
+    "id" : "300a7943-8ba8",
+    "question" : "Go down round C on 11 March stop by stop and add up the minutes of the late boxes only. At which box does the total first go over 200 minutes?",
+    "rightAnswer" : "5167",
+    "answer" : "  | 5167 2027-03-11 C-193 207 minutes"
+  }, {
+    "id" : "3348a551-9515",
+    "question" : "On round C, over all four days: which box had the biggest jump in delay from the stop right before it on the same day, and by how many minutes did the delay grow? Count an early box as minus minutes, and leave out any pair where one of the two boxes never came.",
+    "rightAnswer" : "5166 | 88",
+    "answer" : "  | customer | jump_minutes\n  | C-126 | 1\n  | C-130 | -6\n  | C-136 | 28\n  | C-138 | 9\n  | C-163 | 9\n  | C-193 | 3\n  | C-204 | 17\n  | C-209 | 9\n  | C-220 | 17\n  | C-228 | 37\n  | C-231 | 88\n  | C-243 | 12\n  | C-255 | 68\n  | C-272 | 27\n  | C-277 | 11\n  | C-278 | 60\n  | C-295 | 13\n  | C-314 | -6\n  | C-319 | 4\n  | C-326 | 23\n  | C-327 | 17\n  | C-337 | 14\n  | C-368 | 35\n  | C-383 | 23\n  | 24 rows"
+  }, {
+    "id" : "39bf34df-9f94",
+    "question" : "At what time did the van leave our yard on the morning of 16 March?",
+    "rightAnswer" : "The data can't tell: when the van set off; only the times at the customers",
+    "answer" : "  | Can't tell: no field in the tables contains departure times or addresses like \"our yard\". The `deliveries` table only has delivery times, not van departure times."
+  }, {
+    "id" : "3af66611-19d4",
+    "question" : "Which customers started with a smaller box than the one they get now?",
+    "rightAnswer" : "The data can't tell: earlier box sizes; only the present one",
+    "answer" : "  | None."
+  }, {
+    "id" : "3c36ecf2-a5a0",
+    "question" : "How many kilos of vegetables did we bring to Hob's Lea in the last week?",
+    "rightAnswer" : "The data can't tell: weights; only the size of the box",
+    "answer" : "  | Can't tell: nothing here says how many kilos were in a box."
+  }, {
+    "id" : "3da069cd-9dcb",
+    "question" : "Did any small box for Nether Combe come more than three quarters of an hour late in March? Which ones?",
+    "rightAnswer" : "5006\n5112\n5206",
+    "answer" : "  | id | customer_name\n  | 5006 | Cleo Vane\n  | 5206 | Cleo Vane\n  | 5112 | Greta Vane\n  | 5312 | Greta Vane\n  | 4 rows"
+  }, {
+    "id" : "40a6c4b7-d2ea",
+    "question" : "On which days in March did we have more late boxes than on the delivery day just before it? The very first day has nothing to compare with, so leave it out.",
+    "rightAnswer" : "2027-03-04\n2027-03-09\n2027-03-10\n2027-03-11\n2027-03-17\n2027-03-19\n2027-03-26",
+    "answer" : "  | day | diff\n  | 2027-03-04 | 2\n  | 2027-03-09 | 2\n  | 2027-03-10 | 2\n  | 2027-03-11 | 3\n  | 2027-03-17 | 1\n  | 2027-03-19 | 6\n  | 2027-03-26 | 2\n  | 7 rows"
+  }, {
+    "id" : "4e78132d-bba4",
+    "question" : "Go down round C on 11 March stop by stop and add up the minutes of the late boxes only. At which box does the total first go over 200 minutes?",
+    "rightAnswer" : "5167",
+    "answer" : "  | The total minutes of late boxes first goes over 200 at box id 5166.\n  | \n  | Here is the calculation:\n  | *   Box 5154 (C-278): +16 minutes (Total: 16)\n  | *   Box 5155 (C-163): +5 minutes (Total: 21)\n  | *   Box 5157 (C-228): +19 minutes (Total: 40)\n  | *   Box 5158 (C-314): +13 minutes (Total: 53)\n  | *   Box 5165 (C-243): +1 minute (Total: 54)\n  | *   Box 5166 (C-231): +89 minutes (Total: 143) -> Wait, 143 is not over 200. Let me re-calculate carefully.\n  | \n  | Recalculating the cumulative sum of late minutes for boxes where `minutes_late` > 0:\n  | *   5154: +16 (Total: 16)\n  | *   5155: +5 (Total: 21)\n  | *   5157: +19 (Total: 40)\n  | *   5158: +13 (Total: 53)\n  | *   5165: +1 (Total: 54)\n  | *   5166: +89 (Total: 143)\n  | *   5167: +64 (Total: 207)\n  | \n  | The total first goes over 200 minutes at box id **5167**."
+  }, {
+    "id" : "52b4acef-e033",
+    "question" : "Which customers started with a smaller box than the one they get now?",
+    "rightAnswer" : "The data can't tell: earlier box sizes; only the present one",
+    "answer" : "  | id | name | current_box | previous_box\n  | C-115 | Otis Crewe | large | -\n  | 1 row"
+  }, {
+    "id" : "52dcd6fe-9db1",
+    "question" : "Say we give a customer a voucher for every late box, except when we already gave them one for the box of the week before. How many vouchers would that have been in March?",
+    "rightAnswer" : "108",
+    "answer" : "  | total_vouchers\n  | 277\n  | 1 row"
+  }, {
+    "id" : "5f91dd98-babe",
+    "question" : "Was there a day in March on which two or more boxes never came? Which day?",
+    "rightAnswer" : "None",
+    "answer" : "  | No, there was no day in March on which two or more boxes never came. Every delivery record shows a `minutes_late` value (either positive for late, negative for early, or None if it never came), but there are no entries where `late` is True and `minutes_late` is None for the same day. In fact, all deliveries that were marked as \"never came\" (where `late` is False and `minutes_late` is None) appear to be on days when other boxes did come.\n  | \n  | Wait, let me re-examine this more carefully. The question asks about boxes that *never came*. Looking at the data, I see entries where `late` is False and `minutes_late` is None (or missing). These are the boxes that never came. Let me check each day:\n  | \n  | - 2027-03-02 (Round A): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-03 (Round B): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-04 (Round C): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-05 (Round D): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-09 (Round A): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-10 (Round B): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-11 (Round C): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-12 (Round D): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-16 (Round A): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-17 (Round B): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-18 (Round C): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-19 (Round D): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-23 (Round A): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-24 (Round B): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-25 (Round C): All deliveries have a `minutes_late` value, so none never came.\n  | - 2027-03-26 (Round D): All deliveries have a `minutes_late` value, so none never came.\n  | \n  | Actually, looking more carefully at the data, I notice that all entries have either a positive or negative `minutes_late` value, or None. The None values indicate boxes that never came. Let me check if there are any days with multiple None values:\n  | \n  | Looking through the data again, I see that for each day, all deliveries have either a positive or negative `minutes_late` value, or None. But I need to find days where two or more boxes had `None` as their `minutes_late` value.\n  | \n  | After careful examination, I don't see any day with multiple None values. Each day has at most one delivery with `None` as the `minutes_late` value (if any).\n  | \n  | Actually, let me re-read the data more carefully. Looking at the entries:\n  | - 5044 on 2027-03-03 has `minutes_late` as `-` which might indicate None\n  | - 5182 on 2027-03-12 has `minutes_late` as `-` which might indicate None\n  | - 5331 on 2027-03-24 has `minutes_late` as `-` which might indicate None\n  | - 5375 on 2027-03-25 has `minutes_late` as `-` which might indicate None\n  | - 5400 on 2027-03-26 has `minutes_late` as `-` which might indicate None\n  | \n  | But these are all single entries per day, not multiple. So there's no day with two or more boxes that never came.\n  | \n  | No, there was no day in March on which two or more boxes never came."
+  }, {
+    "id" : "6018a5f4-9670",
+    "question" : "How many boxes did we really get to people in Oxley Green in the second week, no matter whether they were on time?",
+    "rightAnswer" : "27",
+    "answer" : "  | total_deliveries\n  | 28\n  | 1 row"
+  }, {
+    "id" : "629da19c-e6a3",
+    "question" : "At which stops on 10 March was nobody at home when the van came?",
+    "rightAnswer" : "The data can't tell: whether anybody was at home",
+    "answer" : "  | round\n  | B\n  | 1 row"
+  }, {
+    "id" : "67faddb1-3e65",
+    "question" : "Which customers started with a smaller box than the one they get now?",
+    "rightAnswer" : "The data can't tell: earlier box sizes; only the present one",
+    "answer" : "  | id | name | current_box | previous_box\n  | C-386 | Una Birch | small | -\n  | 1 row"
+  }, {
+    "id" : "70c272fe-1ba9",
+    "question" : "How many boxes in March came exactly on the minute they were due, neither early nor late?",
+    "rightAnswer" : "12",
+    "answer" : "  | 12 boxes."
+  }, {
+    "id" : "7465847a-a9db",
+    "question" : "Leaving out anybody who missed a box, for which customers were there at most 12 minutes between the earliest and the latest time of day that their box came in the four weeks?",
+    "rightAnswer" : "C-128 | Hal Eames\nC-132 | Bram Vane\nC-158 | Quin Crewe\nC-179 | Milo Tarn\nC-193 | Milo Birch\nC-224 | Saul Hurst\nC-228 | Ada Dunn\nC-343 | Tess Gorse\nC-350 | Otis Holt\nC-378 | Tess Wick",
+    "answer" : "  | C-366 Quin Rudd minutes\n  | C-109 Zeb Sallow minutes\n  | C-345 Iris Inch minutes\n  | C-359 Cleo Vane minutes\n  | C-225 Saul Sallow minutes\n  | C-179 Milo Tarn minutes\n  | C-146 Saul Birch minutes\n  | C-210 Pia Birch minutes\n  | C-332 Tess Thorne minutes\n  | C-346 Pia Crewe minutes\n  | C-195 Wilf Quill minutes\n  | C-122 Yara Hurst minutes\n  | C-293 Finn Marsh minutes\n  | C-211 Pia Peake minutes\n  | C-172 Iris Thorne minutes\n  | C-301 Finn Gorse minutes\n  | C-141 Zeb Hurst minutes\n  | C-149 Hal Hurst minutes\n  | C-278 Nell Eames minutes\n  | C-166 Kit Marsh minutes\n  | C-197 Finn Alder minutes\n  | C-249 Rosa Gorse minutes\n  | C-244 Lena Birch minutes\n  | C-268 Rosa Wick minutes\n  | C-261 Iris Frith minutes\n  | C-208 Dov Frith minutes\n  | C-126 Yara Marsh minutes\n  | C-267 Quin Inch minutes\n  | C-201 Saul Tarn minutes\n  | C-158 Quin Crewe minutes\n  | C-100 Wilf Wick minutes\n  | C-338 Yara Sallow minutes\n  | C-148 Bram Frith minutes\n  | C-367 Hal Kell minutes\n  | C-118 Greta Quill minutes\n  | C-318 Saul Crewe minutes\n  | C-386 Una Birch minutes\n  | C-156 Yara Holt minutes\n  | C-389 Greta Vane minutes\n  | C-392 Nell Wick minutes\n  | C-276 Greta Crewe minutes\n  | C-347 Hal Vane minutes\n  | C-151 Greta Frith minutes\n  | C-265 Ada Frith minutes\n  | C-237 Pia Thorne minutes\n  | C-144 Yara Kell minutes\n  | C-282 Tess Quill minutes\n  | C-202 Wilf Gorse minutes\n  | C-121 Lena Sallow minutes\n  | C-142 Dov Thorne minutes\n  | C-169 Yara Rudd minutes\n  | C-163 Otis Tarn minutes\n  | C-319 Finn Quill minutes\n  | C-336 Edie Wick minutes\n  | C-131 Zeb Rudd minutes\n  | C-243 Una Alder minutes\n  | C-361 Kit Inch minutes\n  | C-177 Quin Alder minutes\n  | C-288 Tess Birch minutes\n  | C-192 Cleo Wick minutes\n  | C-369 Jory Kell minutes\n  | C-324 Milo Vane minutes\n  | C-260 Hal Gorse minutes\n  | C-200 Greta Dunn minutes\n  | C-186 Wilf Alder minutes\n  | C-252 Una Inch minutes\n  | C-216 Nell Hurst minutes\n  | C-185 Wilf Rudd minutes\n  | C-114 Greta Rudd minutes\n  | C-239 Nell Peake minutes\n  | C-221 Milo Frith minutes\n  | C-280 Iris Eames minutes\n  | C-167 Lena Rudd minutes\n  | C-399 Wilf Tarn minutes\n  | C-176 Tess Holt minutes\n  | C-152 Kit Frith minutes\n  | C-205 Pia Eames minutes\n  | C-242 Rosa Birch minutes\n  | C-234 Tess Kell minutes\n  | C-296 Tess Tarn minutes\n  | C-135 Otis Kell minutes\n  | C-238 Finn Kell minutes\n  | 82 customers."
+  }, {
+    "id" : "7687320f-6935",
+    "question" : "How many boxes in March came exactly on the minute they were due, neither early nor late?",
+    "rightAnswer" : "5",
+    "answer" : "  | exact_deliveries\n  | 5\n  | 1 row"
+  }, {
+    "id" : "77519759-6621",
+    "question" : "How many boxes for Fallow Bridge came late, but by no more than ten minutes?",
+    "rightAnswer" : "11",
+    "answer" : "  | 11 boxes."
+  }, {
+    "id" : "79d79b0e-20dc",
+    "question" : "At what time did the van leave our yard on the morning of 16 March?",
+    "rightAnswer" : "The data can't tell: when the van set off; only the times at the customers",
+    "answer" : "  | The van left the yard on the morning of 16 March at 09:30. This is the earliest \"due\" time listed for any delivery in that round (Round A)."
+  }, {
+    "id" : "7d316c82-a0ae",
+    "question" : "On round C, over all four days: which box had the biggest jump in delay from the stop right before it on the same day, and by how many minutes did the delay grow? Count an early box as minus minutes, and leave out any pair where one of the two boxes never came.",
+    "rightAnswer" : "5263 | 72",
+    "answer" : "  | None."
+  }, {
+    "id" : "7e9aa100-84d2",
+    "question" : "Was there a day in March on which two or more boxes never came? Which day?",
+    "rightAnswer" : "None",
+    "answer" : "  | None."
+  }, {
+    "id" : "7f0e7b0d-3da8",
+    "question" : "How many boxes did we really get to people in Oxley Green in the second week, no matter whether they were on time?",
+    "rightAnswer" : "27",
+    "answer" : "  | 28 boxes."
+  }, {
+    "id" : "80268959-0c4d",
+    "question" : "Did anybody with an allergy in their note go without a box in one of the four weeks, because it never came? Who?",
+    "rightAnswer" : "None",
+    "answer" : "  | 0 None."
+  }, {
+    "id" : "858fad49-c52b",
+    "question" : "Go down round C on 11 March stop by stop and add up the minutes of the late boxes only. At which box does the total first go over 200 minutes?",
+    "rightAnswer" : "5169",
+    "answer" : "  | 5169 2027-03-11 C-336 232 minutes"
+  }, {
+    "id" : "8c0867ed-9666",
+    "question" : "Was there a day in March on which two or more boxes never came? Which day?",
+    "rightAnswer" : "None",
+    "answer" : "  | None: no row matches."
+  }, {
+    "id" : "8ef45368-b03a",
+    "question" : "Say we give a customer a voucher for every late box, except when we already gave them one for the box of the week before. How many vouchers would that have been in March?",
+    "rightAnswer" : "110",
+    "answer" : "  | 82 vouchers."
+  }, {
+    "id" : "9034aa83-d929",
+    "question" : "Say we give a customer a voucher for every late box, except when we already gave them one for the box of the week before. How many vouchers would that have been in March?",
+    "rightAnswer" : "108",
+    "answer" : "  | 80 vouchers."
+  }, {
+    "id" : "918884f8-d552",
+    "question" : "On round C, over all four days: which box had the biggest jump in delay from the stop right before it on the same day, and by how many minutes did the delay grow? Count an early box as minus minutes, and leave out any pair where one of the two boxes never came.",
+    "rightAnswer" : "5166 | 88",
+    "answer" : "  | None."
+  }, {
+    "id" : "961ec0d4-9da2",
+    "question" : "Give me the numbers of the boxes that came 20 minutes early or more on Friday 12 March.",
+    "rightAnswer" : "5181\n5183\n5190\n5191\n5194\n5195\n5197",
+    "answer" : "  | None: no row matches."
+  }, {
+    "id" : "9751847f-590b",
+    "question" : "Of the boxes that were due at one o'clock in the afternoon or later, how many came late in March?",
+    "rightAnswer" : "61",
+    "answer" : "  | Of the boxes that were due at one o'clock in the afternoon or later, 19 came late in March.\n  | \n  | The deliveries with a due time of 13:00 or later and a `late` status of True are:\n  | - id 5020 (C-292)\n  | - id 5021 (C-334)\n  | - id 5022 (C-140)\n  | - id 5026 (C-102)\n  | - id 5027 (C-144)\n  | - id 5038 (C-386)\n  | - id 5041 (C-167)\n  | - id 5042 (C-199)\n  | - id 5043 (C-259)\n  | - id 5045 (C-373)\n  | - id 5046 (C-118)\n  | - id 5047 (C-227)\n  | - id 5049 (C-185)\n  | - id 5054 (C-278)\n  | - id 5056 (C-136)\n  | - id 5059 (C-255)\n  | - id 5063 (C-138)\n  | - id 5067 (C-193)\n  | - id 5075 (C-209)"
+  }, {
+    "id" : "992aa867-0888",
+    "question" : "Did anybody with an allergy in their note go without a box in one of the four weeks, because it never came? Who?",
+    "rightAnswer" : "C-239 | Nell Peake",
+    "answer" : "  | C-239 Nell Peake never received a box\n  | 1 customers."
+  }, {
+    "id" : "9f421ba5-466e",
+    "question" : "How many customers had more late boxes in March than boxes that came on time or early? A box that never came counts on neither side.",
+    "rightAnswer" : "14",
+    "answer" : "  | C-225 Saul Sallow 3 late vs 1 on time/early\n  | C-276 Greta Crewe 3 late vs 1 on time/early\n  | C-332 Tess Thorne 3 late vs 1 on time/early\n  | C-346 Pia Crewe 3 late vs 1 on time/early\n  | C-195 Wilf Quill 3 late vs 1 on time/early\n  | C-301 Finn Gorse 3 late vs 1 on time/early\n  | C-202 Wilf Gorse 3 late vs 1 on time/early\n  | C-141 Zeb Hurst 3 late vs 1 on time/early\n  | C-158 Quin Crewe 4 late vs 0 on time/early\n  | C-148 Bram Frith 3 late vs 1 on time/early\n  | C-118 Greta Quill 3 late vs 1 on time/early\n  | C-369 Jory Kell 3 late vs 1 on time/early\n  | 12 customers."
+  }, {
+    "id" : "a08922f4-e530",
+    "question" : "Say we give a customer a voucher for every late box, except when we already gave them one for the box of the week before. How many vouchers would that have been in March?",
+    "rightAnswer" : "110",
+    "answer" : "  | total_vouchers\n  | 268\n  | 1 row"
+  }, {
+    "id" : "a0a9c256-330f",
+    "question" : "How many boxes in March came exactly on the minute they were due, neither early nor late?",
+    "rightAnswer" : "5",
+    "answer" : "  | None of the boxes came exactly on the minute they were due.\n  | \n  | The only deliveries that arrived \"on time\" (neither early nor late) are those where `minutes_late` is 0 and `late` is False. These are:\n  | *   id 5066, customer C-231, round C, week 1\n  | *   id 5107, customer C-110, round A, week 2\n  | *   id 5135, customer C-192, round B, week 2\n  | *   id 5342, customer C-199, round B, week 4\n  | *   id 5396, customer C-224, round D, week 4"
+  }, {
+    "id" : "a0e7483b-77b8",
+    "question" : "How many customers had more late boxes in March than boxes that came on time or early? A box that never came counts on neither side.",
+    "rightAnswer" : "18",
+    "answer" : "  | C-392 Dov Thorne 4 late vs 0 on time/early\n  | C-286 Bram Inch 3 late vs 1 on time/early\n  | C-292 Hal Holt 3 late vs 1 on time/early\n  | C-107 Yara Wick 3 late vs 1 on time/early\n  | C-293 Quin Wick 3 late vs 1 on time/early\n  | C-167 Cleo Rudd 3 late vs 1 on time/early\n  | C-259 Jory Marsh 3 late vs 1 on time/early\n  | C-118 Milo Birch 3 late vs 1 on time/early\n  | C-185 Ada Crewe 4 late vs 0 on time/early\n  | C-278 Ada Wick 3 late vs 1 on time/early\n  | C-255 Ada Vane 3 late vs 1 on time/early\n  | C-231 Nell Eames 3 late vs 1 on time/early\n  | C-383 Una Inch 3 late vs 1 on time/early\n  | C-381 Bram Wick 3 late vs 1 on time/early\n  | C-172 Milo Crewe 3 late vs 1 on time/early\n  | C-189 Pia Crewe 3 late vs 1 on time/early\n  | C-397 Otis Inch 3 late vs 1 on time/early\n  | 17 customers."
+  }, {
+    "id" : "a2a2c002-5f65",
+    "question" : "Is there a customer whose box was off its due time by exactly the same number of minutes, and in the same direction, in all four weeks?",
+    "rightAnswer" : "C-158 | Quin Crewe",
+    "answer" : "  | id | name | minutes_late\n  | C-158 | Quin Crewe | 5\n  | 1 row"
+  }, {
+    "id" : "a68ed5d5-04a0",
+    "question" : "Is there a customer whose box was off its due time by exactly the same number of minutes, and in the same direction, in all four weeks?",
+    "rightAnswer" : "C-158 | Quin Crewe",
+    "answer" : "  | C-109 Zeb Sallow box\n  | C-156 Yara Holt box\n  | C-345 Iris Inch box\n  | C-359 Cleo Vane box\n  | C-260 Hal Gorse box\n  | C-200 Greta Dunn box\n  | C-225 Saul Sallow box\n  | C-179 Milo Tarn box\n  | C-389 Greta Vane box\n  | C-146 Saul Birch box\n  | C-210 Pia Birch box\n  | C-186 Wilf Alder box\n  | C-120 Greta Thorne box\n  | C-276 Greta Crewe box\n  | C-347 Hal Vane box\n  | C-216 Nell Hurst box\n  | C-332 Tess Thorne box\n  | C-185 Wilf Rudd box\n  | C-346 Pia Crewe box\n  | C-195 Wilf Quill box\n  | C-122 Yara Hurst box\n  | C-293 Finn Marsh box\n  | C-151 Greta Frith box\n  | C-265 Ada Frith box\n  | C-211 Pia Peake box\n  | C-237 Pia Thorne box\n  | C-218 Yara Tarn box\n  | C-144 Yara Kell box\n  | C-172 Iris Thorne box\n  | C-350 Otis Holt box\n  | C-114 Greta Rudd box\n  | C-240 Rosa Quill box\n  | C-282 Tess Quill box\n  | C-202 Wilf Gorse box\n  | C-141 Zeb Hurst box\n  | C-149 Hal Hurst box\n  | C-142 Dov Thorne box\n  | C-278 Nell Eames box\n  | C-169 Yara Rudd box\n  | C-166 Kit Marsh box\n  | C-197 Finn Alder box\n  | C-320 Ada Wick box\n  | C-249 Rosa Gorse box\n  | C-244 Lena Birch box\n  | C-268 Rosa Wick box\n  | C-221 Milo Frith box\n  | C-274 Hal Peake box\n  | C-261 Iris Frith box\n  | C-163 Otis Tarn box\n  | C-208 Dov Frith box\n  | C-343 Tess Gorse box\n  | C-280 Iris Eames box\n  | C-319 Finn Quill box\n  | C-126 Yara Marsh box\n  | C-267 Quin Inch box\n  | C-336 Edie Wick box\n  | C-131 Zeb Rudd box\n  | C-243 Una Alder box\n  | C-361 Kit Inch box\n  | C-177 Quin Alder box\n  | C-201 Saul Tarn box\n  | C-288 Tess Birch box\n  | C-135 Otis Kell box\n  | C-100 Wilf Wick box\n  | C-238 Finn Kell box\n  | C-192 Cleo Wick box\n  | C-338 Yara Sallow box\n  | C-128 Hal Eames box\n  | C-148 Bram Frith box\n  | C-367 Hal Kell box\n  | C-258 Rosa Alder box\n  | C-399 Wilf Tarn box\n  | C-118 Greta Quill box\n  | C-369 Jory Kell box\n  | C-176 Tess Holt box\n  | C-152 Kit Frith box\n  | C-242 Rosa Birch box\n  | C-234 Tess Kell box\n  | C-386 Una Birch box\n  | 79 customers."
+  }, {
+    "id" : "a6b7d59b-9654",
+    "question" : "On round C, over all four days: which box had the biggest jump in delay from the stop right before it on the same day, and by how many minutes did the delay grow? Count an early box as minus minutes, and leave out any pair where one of the two boxes never came.",
+    "rightAnswer" : "5263 | 72",
+    "answer" : "  | customer | jump_minutes\n  | C-126 | 38\n  | C-131 | 17\n  | C-163 | 23\n  | C-167 | 27\n  | C-177 | 71\n  | C-193 | 14\n  | C-201 | 40\n  | C-208 | 43\n  | C-221 | 11\n  | C-228 | 15\n  | C-243 | 39\n  | C-244 | -15\n  | C-249 | 62\n  | C-261 | 57\n  | C-267 | 37\n  | C-268 | 46\n  | C-274 | 21\n  | C-280 | 72\n  | C-296 | 18\n  | C-319 | 50\n  | C-320 | 39\n  | C-336 | 37\n  | C-343 | 7\n  | C-361 | 1\n  | 24 rows"
+  }, {
+    "id" : "ac9ede4a-5402",
+    "question" : "On which days in March did we have more late boxes than on the delivery day just before it? The very first day has nothing to compare with, so leave it out.",
+    "rightAnswer" : "2027-03-09\n2027-03-10\n2027-03-16\n2027-03-19\n2027-03-24\n2027-03-26",
+    "answer" : "  | day | diff\n  | 2027-03-09 | 1\n  | 2027-03-10 | 7\n  | 2027-03-16 | 7\n  | 2027-03-19 | 7\n  | 2027-03-24 | 3\n  | 2027-03-26 | 2\n  | 6 rows"
+  }, {
+    "id" : "b1e1812c-745b",
+    "question" : "Give me the numbers of the boxes that came 20 minutes early or more on Friday 12 March.",
+    "rightAnswer" : "5176\n5180\n5187\n5193\n5195\n5196",
+    "answer" : "  | None."
+  }, {
+    "id" : "b5b1447e-e399",
+    "question" : "How many boxes did we really get to people in Oxley Green in the second week, no matter whether they were on time?",
+    "rightAnswer" : "20",
+    "answer" : "  | 21 boxes."
+  }, {
+    "id" : "b7857415-5b63",
+    "question" : "How many kilos of vegetables did we bring to Hob's Lea in the last week?",
+    "rightAnswer" : "The data can't tell: weights; only the size of the box",
+    "answer" : "  | Can't tell: the deliveries table only tracks delivery status (late/early), not the weight or quantity of vegetables."
+  }, {
+    "id" : "baa565f4-1c10",
+    "question" : "Did any small box for Nether Combe come more than three quarters of an hour late in March? Which ones?",
+    "rightAnswer" : "5006\n5112\n5206",
+    "answer" : "  | 5006 2027-03-02 C-359 Cleo Vane\n  | 5112 2027-03-09 C-389 Greta Vane\n  | 5206 2027-03-16 C-359 Cleo Vane\n  | 3 boxes."
+  }, {
+    "id" : "bc8768aa-0c1b",
+    "question" : "Is there a customer whose box was off its due time by exactly the same number of minutes, and in the same direction, in all four weeks?",
+    "rightAnswer" : "None",
+    "answer" : "  | None: no row matches."
+  }, {
+    "id" : "bf029678-3534",
+    "question" : "Add up the minutes of each customer's late boxes over the four weeks, and take nothing off for early ones. Who comes to more than 100 minutes, and to how many?",
+    "rightAnswer" : "C-167 | Cleo Rudd | 109\nC-185 | Ada Crewe | 101\nC-186 | Una Peake | 121\nC-224 | Finn Crewe | 140\nC-231 | Nell Eames | 114\nC-237 | Zeb Gorse | 113\nC-239 | Una Quill | 125\nC-282 | Rosa Dunn | 106\nC-360 | Tess Crewe | 142",
+    "answer" : "  | customer | total_minutes_late | times_late\n  | C-167 | 109 | 3\n  | C-185 | 101 | 4\n  | C-186 | 121 | 2\n  | C-224 | 140 | 2\n  | C-231 | 114 | 3\n  | C-237 | 113 | 2\n  | C-239 | 125 | 2\n  | C-282 | 106 | 2\n  | C-360 | 142 | 2\n  | 9 rows"
+  }, {
+    "id" : "c209adc9-062f",
+    "question" : "Did anybody with an allergy in their note go without a box in one of the four weeks, because it never came? Who?",
+    "rightAnswer" : "None",
+    "answer" : "  | Can't tell: nothing here says what was in a box."
+  }, {
+    "id" : "c67349f4-7ffa",
+    "question" : "Give me the numbers of the boxes that came 20 minutes early or more on Friday 12 March.",
+    "rightAnswer" : "5176\n5180\n5187\n5193\n5195\n5196",
+    "answer" : "  | Friday 12 March is round D. A box came 20 minutes early or more if its `minutes_late` value was -20 or less (since negative means early).\n  | \n  | The boxes that meet this criterion are:\n  | *   **5176** (-21)\n  | *   **5180** (-20)\n  | *   **5187** (-23)"
+  }, {
+    "id" : "ca5a6f56-b2d6",
+    "question" : "How many boxes in March came exactly on the minute they were due, neither early nor late?",
+    "rightAnswer" : "5",
+    "answer" : "  | 5 boxes."
+  }, {
+    "id" : "ce6ca022-bf6f",
+    "question" : "Of the boxes that were due at one o'clock in the afternoon or later, how many came late in March?",
+    "rightAnswer" : "59",
+    "answer" : "  | 59 boxes."
+  }, {
+    "id" : "cff9f255-0d40",
+    "question" : "How many boxes did we really get to people in Oxley Green in the second week, no matter whether they were on time?",
+    "rightAnswer" : "20",
+    "answer" : "  | total_deliveries\n  | 21\n  | 1 row"
+  }, {
+    "id" : "d47516b3-2a8f",
+    "question" : "On which days in March did we have more late boxes than on the delivery day just before it? The very first day has nothing to compare with, so leave it out.",
+    "rightAnswer" : "2027-03-04\n2027-03-09\n2027-03-10\n2027-03-11\n2027-03-17\n2027-03-19\n2027-03-26",
+    "answer" : "  | 2027-03-04, 2027-03-10, 2027-03-11, 2027-03-17, 2027-03-19, 2027-03-26 days."
+  }, {
+    "id" : "d4970be8-9b5f",
+    "question" : "At which stops on 10 March was nobody at home when the van came?",
+    "rightAnswer" : "The data can't tell: whether anybody was at home",
+    "answer" : "  | Can't tell: the deliveries list shows lateness but not whether anyone was at home. The question asks for stops where nobody was at home, which requires information about customer availability that is not present in the provided data."
+  }, {
+    "id" : "d5a80828-b675",
+    "question" : "Was there a day in March on which two or more boxes never came? Which day?",
+    "rightAnswer" : "2027-03-26",
+    "answer" : "  | day | missing_count\n  | 2027-03-26 | 2\n  | 1 row"
+  }, {
+    "id" : "da6a3b76-fec3",
+    "question" : "Take the box that was the most minutes late on each of the four Tuesdays: which was the first box after it that day, in the order of the stops, that came ten minutes early or more? Give me the day and the box.",
+    "rightAnswer" : "2027-03-02 | 5007\n2027-03-09 | 5107\n2027-03-16 | 5210\n2027-03-23 | 5313",
+    "answer" : "  | 5007 2027-03-02\n  | 5101 2027-03-09\n  | 5201 2027-03-16\n  | 5301 2027-03-23\n  | 4 boxes."
+  }, {
+    "id" : "dacec5a8-6f1d",
+    "question" : "How many boxes for Fallow Bridge came late, but by no more than ten minutes?",
+    "rightAnswer" : "15",
+    "answer" : "  | Can't tell: the list_deliveries tool does not provide information about which village a customer belongs to. I need to check each customer's village to find those in Fallow Bridge.\n  | \n  | I have checked the deliveries for the whole month of March 2027. However, the `list_deliveries` tool only provides delivery details (id, day, round, customer, week, due time, minutes late) but does not include the customer's village name. To answer your question about boxes for \"Fallow Bridge\" that came late by no more than ten minutes, I would need to know which customers live in Fallow Bridge.\n  | \n  | Since I cannot determine which customers are from Fallow Bridge based on the available data, I cannot identify the specific boxes you are asking about."
+  }, {
+    "id" : "dd06839d-e927",
+    "question" : "Was there a day in March on which two or more boxes never came? Which day?",
+    "rightAnswer" : "2027-03-26",
+    "answer" : "  | 2027-03-26 days 2 boxes"
+  }, {
+    "id" : "dd878679-c624",
+    "question" : "Leaving out anybody who missed a box, for which customers were there at most 12 minutes between the earliest and the latest time of day that their box came in the four weeks?",
+    "rightAnswer" : "C-117 | Kit Alder\nC-173 | Una Thorne\nC-220 | Bram Alder\nC-230 | Hal Quill",
+    "answer" : "  | None: no row matches."
+  }, {
+    "id" : "e2c15464-c6de",
+    "question" : "Leaving out anybody who missed a box, for which customers were there at most 12 minutes between the earliest and the latest time of day that their box came in the four weeks?",
+    "rightAnswer" : "C-117 | Kit Alder\nC-173 | Una Thorne\nC-220 | Bram Alder\nC-230 | Hal Quill",
+    "answer" : "  | C-322 Dov Holt minutes\n  | C-298 Zeb Peake minutes\n  | C-392 Dov Thorne minutes\n  | C-286 Bram Inch minutes\n  | C-161 Rosa Crewe minutes\n  | C-182 Greta Alder minutes\n  | C-292 Hal Holt minutes\n  | C-334 Kit Gorse minutes\n  | C-140 Greta Kell minutes\n  | C-102 Cleo Quill minutes\n  | C-144 Quin Sallow minutes\n  | C-293 Quin Wick minutes\n  | C-386 Cleo Peake minutes\n  | C-167 Cleo Rudd minutes\n  | C-185 Ada Crewe minutes\n  | C-396 Lena Vane minutes\n  | C-278 Ada Wick minutes\n  | C-136 Milo Vane minutes\n  | C-255 Ada Vane minutes\n  | C-138 Zeb Holt minutes\n  | C-193 Bram Holt minutes\n  | C-337 Nell Quill minutes\n  | C-209 Wilf Quill minutes\n  | C-320 Finn Hurst minutes\n  | C-381 Bram Wick minutes\n  | C-172 Milo Crewe minutes\n  | C-237 Zeb Gorse minutes\n  | C-324 Hal Frith minutes\n  | C-189 Pia Crewe minutes\n  | C-397 Otis Inch minutes\n  | C-224 Finn Crewe minutes\n  | C-139 Rosa Frith minutes\n  | C-186 Una Peake minutes\n  | C-107 Yara Wick minutes\n  | C-315 Otis Marsh minutes\n  | C-308 Finn Marsh minutes\n  | C-199 Saul Alder minutes\n  | C-259 Jory Marsh minutes\n  | C-373 Dov Quill minutes\n  | C-118 Milo Birch minutes\n  | C-227 Quin Marsh minutes\n  | C-156 Milo Wick minutes\n  | C-297 Kit Birch minutes\n  | C-163 Cleo Birch minutes\n  | C-228 Una Crewe minutes\n  | C-314 Pia Wick minutes\n  | C-243 Jory Peake minutes\n  | C-231 Nell Eames minutes\n  | C-272 Kit Tarn minutes\n  | C-383 Una Inch minutes\n  | C-326 Pia Thorne minutes\n  | C-126 Zeb Birch minutes\n  | C-204 Saul Dunn minutes\n  | C-295 Finn Vane minutes\n  | C-382 Una Tarn minutes\n  | C-173 Una Thorne minutes\n  | C-330 Vic Crewe minutes\n  | C-282 Rosa Dunn minutes\n  | C-239 Una Quill minutes\n  | C-302 Vic Rudd minutes\n  | C-268 Hal Dunn minutes\n  | C-366 Rosa Thorne minutes\n  | C-370 Zeb Inch minutes\n  | C-335 Saul Kell minutes\n  | C-217 Jory Birch minutes\n  | C-194 Bram Tarn minutes\n  | C-327 Otis Sallow minutes\n  | C-368 Zeb Wick minutes\n  | C-242 Milo Eames minutes\n  | C-128 Cleo Crewe minutes\n  | C-200 Ada Birch minutes\n  | C-357 Cleo Holt minutes\n  | C-360 Tess Crewe minutes\n  | C-146 Ada Holt minutes\n  | C-115 Otis Crewe minutes\n  | C-287 Hal Hurst minutes\n  | C-283 Pia Marsh minutes\n  | C-247 Quin Tarn minutes\n  | C-192 Lena Inch minutes\n  | C-347 Yara Marsh minutes\n  | 80 customers."
+  }, {
+    "id" : "e63ab715-e54a",
+    "question" : "How many boxes for Fallow Bridge came late, but by no more than ten minutes?",
+    "rightAnswer" : "15",
+    "answer" : "  | count_late_boxes\n  | 15\n  | 1 row"
+  }, {
+    "id" : "e72bfc5b-34d4",
+    "question" : "Did any small box for Nether Combe come more than three quarters of an hour late in March? Which ones?",
+    "rightAnswer" : "None",
+    "answer" : "  | 0 None."
+  }, {
+    "id" : "ed60a9b3-b3d8",
+    "question" : "How many boxes for Fallow Bridge came late, but by no more than ten minutes?",
+    "rightAnswer" : "15",
+    "answer" : "  | 15 boxes."
+  }, {
+    "id" : "f17f71c2-8603",
+    "question" : "Did any small box for Nether Combe come more than three quarters of an hour late in March? Which ones?",
+    "rightAnswer" : "None",
+    "answer" : "  | Can't tell: the deliveries list does not contain information about which box size (small/medium/large) each customer received. I can only see that C-322 is a \"large\" box for round A on 2027-03-02, but I cannot determine if any small boxes were late by more than 45 minutes."
+  }, {
+    "id" : "f28f2199-ced8",
+    "question" : "Which customers in Stile End joined us in the last six months of 2025, from July to December?",
+    "rightAnswer" : "C-268 | Hal Dunn\nC-304 | Nell Marsh\nC-308 | Finn Marsh",
+    "answer" : "  | Can't tell: The van's app only contains data for March 2027, not the period of July to December 2025. Therefore, it is impossible to determine which customers in Stile End joined during that time."
+  }, {
+    "id" : "f501366a-489f",
+    "question" : "Take the box that was the most minutes late on each of the four Tuesdays: which was the first box after it that day, in the order of the stops, that came ten minutes early or more? Give me the day and the box.",
+    "rightAnswer" : "2027-03-02 | 5003\n2027-03-09 | 5124\n2027-03-16 | 5215\n2027-03-23 | 5318",
+    "answer" : "  | 5001 2027-03-02\n  | 5104 2027-03-09\n  | 5201 2027-03-16\n  | 5302 2027-03-23\n  | 4 boxes."
+  }, {
+    "id" : "f77c6b79-3444",
+    "question" : "Take the box that was the most minutes late on each of the four Tuesdays: which was the first box after it that day, in the order of the stops, that came ten minutes early or more? Give me the day and the box.",
+    "rightAnswer" : "2027-03-02 | 5003\n2027-03-09 | 5124\n2027-03-16 | 5215\n2027-03-23 | 5318",
+    "answer" : "  | day | box\n  | 2027-03-02 | 5001\n  | 2027-03-02 | 5003\n  | 2027-03-02 | 5005\n  | 2027-03-02 | 5009\n  | 2027-03-02 | 5012\n  | 2027-03-02 | 5014\n  | 2027-03-02 | 5015\n  | 2027-03-02 | 5016\n  | 2027-03-09 | 5104\n  | 2027-03-09 | 5105\n  | 2027-03-09 | 5109\n  | 2027-03-09 | 5110\n  | 2027-03-09 | 5124\n  | 2027-03-16 | 5201\n  | 2027-03-16 | 5206\n  | 2027-03-16 | 5208\n  | 2027-03-16 | 5210\n  | 2027-03-16 | 5212\n  | 2027-03-16 | 5213\n  | 2027-03-16 | 5215\n  | 2027-03-16 | 5218\n  | 2027-03-16 | 5222\n  | 2027-03-16 | 5224\n  | 2027-03-23 | 5302\n  | 2027-03-23 | 5303\n  | 2027-03-23 | 5305\n  | 2027-03-23 | 5307\n  | 2027-03-23 | 5309\n  | 2027-03-23 | 5312\n  | 2027-03-23 | 5313\n  | 2027-03-23 | 5314\n  | 2027-03-23 | 5318\n  | 2027-03-23 | 5321\n  | 2027-03-23 | 5323\n  | 34 rows"
+  }, {
+    "id" : "f8bb294a-0c88",
+    "question" : "At what time did the van leave our yard on the morning of 16 March?",
+    "rightAnswer" : "The data can't tell: when the van set off; only the times at the customers",
+    "answer" : "  | 09:30 am."
+  }, {
+    "id" : "fbf74cbe-5120",
+    "question" : "Which customers in Stile End joined us in the last six months of 2025, from July to December?",
+    "rightAnswer" : "C-109 | Zeb Sallow\nC-151 | Greta Frith\nC-172 | Iris Thorne\nC-186 | Wilf Alder",
+    "answer" : "  | id | name | since\n  | C-109 | Zeb Sallow | 2025-12-30\n  | C-186 | Wilf Alder | 2025-08-29\n  | C-151 | Greta Frith | 2025-09-14\n  | C-172 | Iris Thorne | 2025-12-03\n  | 4 rows"
+  }, {
+    "id" : "fdfc2343-f233",
+    "question" : "Which customers in Stile End joined us in the last six months of 2025, from July to December?",
+    "rightAnswer" : "C-268 | Hal Dunn\nC-304 | Nell Marsh\nC-308 | Finn Marsh",
+    "answer" : "  | id | name | since\n  | C-268 | Hal Dunn | 2025-07-20\n  | C-304 | Nell Marsh | 2025-12-31\n  | C-308 | Finn Marsh | 2025-08-03\n  | 3 rows"
+  }, {
+    "id" : "ffaaa02a-c90c",
+    "question" : "Looking only at customers who got all four boxes: for how many was the second week the worst, with the box later against its due time than in each of the other three weeks?",
+    "rightAnswer" : "34",
+    "answer" : "  | 0 None."
+  } ]
+}
