@@ -253,7 +253,7 @@ What plain answers to B: Haiku named eight of the nine three times (5350, two we
 
 - **Not the language.** Our own query in H2 is right on 32 of 32 days, and so is the one that Haiku wrote for the 16.
 - **The model.** SQL needs an idiom here (two row numbers, subtracted). On the same words Haiku once threw the boxes that weren't late out before numbering, and in another wording left out a `PARTITION BY`: right on 0 of 32 days, both. Once it said, falsely, that 10 March isn't in the data. The
-  4B's five are wrong in five ways. The program is a loop with a counter: Haiku's five are right on 32 of 32 days, and so are three of the 4B's five.
+  4B's five are all wrong, one of them by its syntax. The program is a loop with a counter: Haiku's five are right on 32 of 32 days, and so are three of the 4B's five.
 - **Our prompt, once.** "How many late boxes in a row" can leave out a stop whose box never came, and a rule of ours says so. Haiku's query did that: 11 instead of 6, right on 32 of 32 days by that reading.
 
 Without that wording: Haiku's program 4 of 4, its query 1 of 4; the 4B 2 of 4 and 0 of 4. So it is fair, and small: one question, by the planner, and a query prompt with that idiom as an example wasn't tried. The claim is "step by step is easier to write as
