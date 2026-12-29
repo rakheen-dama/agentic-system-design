@@ -47,9 +47,8 @@ stop and re-plan the design.
 
 ## Model access
 
-- Each module talks to models through its own small **`ModelGateway`** interface.
-  The gateway *is* part of the lesson (tokens, cost, retries, budgets), so it's
-  hand-written. Its responsibilities:
+- The modules so far talk to models through their own small, hand-written **`ModelGateway`**. A new module may put a
+  framework's client behind it or in its place, if these responsibilities are still met:
   - one request/response shape: messages, tool definitions and tool calls, plus
     usage (input, output and cached tokens);
   - timeouts and retries with backoff on rate limits and server errors;
@@ -65,11 +64,10 @@ stop and re-plan the design.
 - **Code in another language calls models through the module's Java gateway**, never by
   itself, so that one budget counts every call. A part that runs its own model (a
   fine-tuning job, a speech model) says so in the module's plan.
-- **Don't build on frameworks tied to a Spring Boot line** (Spring AI, Embabel)
-  for model access. Agent frameworks often trail the current Boot version, and this
-  repo upgrades Boot with Dependabot. LangChain4j is acceptable for pieces whose
-  abstraction isn't the lesson (e.g. an embedding model in a RAG ingest step), after
-  checking compatibility.
+- **Frameworks (Spring AI, LangChain4j, Embabel) are a choice per module, not banned.** Hand-write the part that
+  the module teaches; for the rest, a framework that does the job with less code is a good answer. The plan says which was
+  considered, what it would save, and why it was or wasn't used. "It might trail Spring Boot" is a fact to look up for the
+  current version, not a reason.
 - Before adding any model-access library, check its current version and its
   compatibility with this repo's Spring Boot and Java versions. Record the check in
   a comment next to the version in the catalog.
@@ -158,8 +156,8 @@ hardware and the date), never used as pass/fail gates.
 ## Rules when writing code here
 
 - Keep each component small and readable. It will be shown on screen.
-- Hand-write the parts that *are* the lesson: the agent loop, tool gating, context
-  assembly, compaction, the gateway. Never hide them inside a framework.
+- Hand-write the parts that *are* this module's lesson (the agent loop where that is taught, tool gating, compaction, the
+  gateway in llm-fundamentals). A part that another module teaches may come from a framework.
 - **Security defaults:**
   - tools are deny-by-default;
   - write or irreversible tools need an approval step or a system-side policy
