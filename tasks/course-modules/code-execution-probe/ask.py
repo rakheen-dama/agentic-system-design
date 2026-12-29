@@ -25,7 +25,7 @@ def haiku(messages, tools, n):
             else: out.append(dict(role="user", content=[b]))
         elif m.get("tool_calls"):
             out.append(dict(role="assistant", content=([dict(type="text", text=m["content"])] if m["content"] else []) + [dict(type="tool_use", id=c["id"], name=c["function"]["name"], input=c["function"]["arguments"]) for c in m["tool_calls"]]))
-        else: out.append(dict(role=m["role"], content=[dict(type="text", text=m["content"])]))
+        else: out.append(dict(role=m["role"], content=[dict(type="text", text=m["content"] or "(empty)")]))
     body = dict(model="claude-haiku-5-5", max_tokens=n, system=messages[0]["content"], messages=out, thinking=dict(type="disabled"))
     if tools: body["tools"] = [dict(name=t["function"]["name"], description=t["function"]["description"], input_schema=t["function"]["parameters"]) for t in tools]
     for i in range(4):

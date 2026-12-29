@@ -104,11 +104,13 @@ NEW = [
  ("E15", "U", "Were more boxes late in March than in February?", dict(cant="there are no deliveries of February")),
  ("E16", "U", "How much money did the customers with late boxes pay us in March?", dict(cant="prices and payments aren't recorded")),
 ]
-# ── FILM: the requests that may be shown, four wordings each. O is episode 1's, B the small model's other failure, X the unforeseen one.
+# ── FILM: the requests that may be shown, four wordings each. O is episode 1's, B the small model's other failure, X the unforeseen one, R a
+#    step that builds on the last (E10, filmed only after it had been scored).
 FILM = [(f"{k}{i}", "F", q, key) for k, key, qs in (
  ("O", dict(box=boxes(lambda d: late(d) > 90)), ["Which boxes came more than an hour and a half late in March?", "Were there any boxes in March that came over ninety minutes late? Which ones?", "Give me the numbers of all boxes in March that were more than 90 minutes late.", "Which boxes in March were late by more than an hour and a half?"]),
  ("B", dict(box=boxes(lambda d: late(d) > 40 and d["round"] == "B")), ["List the boxes that came more than 40 minutes late on round B.", "Which boxes on round B were over forty minutes late in March?", "Round B: which boxes were late by more than 40 minutes?", "Give me every box of round B that came more than 40 minutes after it was due."]),
  ("X", dict(num=[len(who(lambda b: sum(map(is_late, b)) == 1))]), ["How many customers had exactly one late box?", "How many customers had just one late box all month?", "How many customers got a late box once, and only once?", "Of our customers, how many had one late box in March, no more and no fewer?"]),
+ ("R", dict(num=[run([d for d in D if d["day"] == "2027-03-10"])]), ["Going down round B stop by stop on 10 March, what was the longest unbroken run of late boxes?", "On 10 March, how many late boxes in a row were there at most on round B, in the order of the stops?", "Round B, 10 March: what is the longest streak of stops one after the other that all got their box late?", "How many stops running got a late box on round B on 10 March, at the longest?"]),
 ) for i, q in enumerate(qs, 1)]
 SETS = dict(seen=SEEN, new=NEW, film=FILM)
 if __name__ == "__main__":

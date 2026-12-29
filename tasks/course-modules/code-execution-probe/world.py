@@ -1,7 +1,7 @@
 """Pennybrook Veg Boxes: 100 customers, 4 weeks of March 2027, 400 deliveries. Everything invented."""
 import os, random, datetime as dt
 MONTH = int(os.environ.get("MONTH", "1"))                             # 2: another March, in which every "none" question has an answer
-R = random.Random(20270331 if MONTH == 1 else 1104)
+R = random.Random(20270331 if MONTH == 1 else 1120)
 FIRST = "Ada Bram Cleo Dov Edie Finn Greta Hal Iris Jory Kit Lena Milo Nell Otis Pia Quin Rosa Saul Tess Una Vic Wilf Yara Zeb".split()
 LAST = "Quill Marsh Tarn Holt Peake Rudd Sallow Thorne Vane Wick Alder Birch Crewe Dunn Eames Frith Gorse Hurst Inch Kell".split()
 VILL = {"A": ["Nether Combe", "Stile End"], "B": ["Stile End", "Oxley Green"], "C": ["Fallow Bridge", "Oxley Green"], "D": ["Fallow Bridge", "Hob's Lea"]}

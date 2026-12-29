@@ -31,5 +31,5 @@ only = sys.argv[1:]
 for k, v in P.items():
     if only and k not in only: continue
     r = run(v, STUBS, h, limit=5)
-    print(f"== {k}: {r['kind']} err={r['error']} calls={r['calls']} start={r['start_ms']} total={r['ms']} exit={r['exit']} len={r.get('length')} {r['stderr'][:150]!r}\n   {r['printed'][:700]!r}", flush=True)
+    print(f"== {k}: {r['kind']} err={r['error']} calls={r['calls']} start={r['start_ms']} total={r['ms']} exit={r['exit']} {r['stderr'][:150]!r}\n   {r['printed'][:700]!r}", flush=True)
 print(subprocess.run("docker ps -a --filter label=asd.code-execution --format '{{.Names}} {{.Status}}'", shell=True, capture_output=True, text=True).stdout or "none left")
