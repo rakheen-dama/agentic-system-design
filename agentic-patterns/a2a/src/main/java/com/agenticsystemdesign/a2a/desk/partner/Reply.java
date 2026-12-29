@@ -17,7 +17,7 @@ public sealed interface Reply {
     /** We can't subscribe to this task, or can't cancel it, because it is over. */
     record Finished() implements Reply { }
 
-    /** An error, or an answer that is no task. It says nothing about what was started, now or earlier. */
+    /** An error, or an answer that is no task we can use. It says nothing about what was started, now or earlier. */
     record Failed(String why) implements Reply { }
 
     /**

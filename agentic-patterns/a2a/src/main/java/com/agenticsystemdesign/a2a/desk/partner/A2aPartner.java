@@ -3,6 +3,7 @@ package com.agenticsystemdesign.a2a.desk.partner;
 import com.agenticsystemdesign.a2a.run.Run;
 import java.net.ConnectException;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -51,6 +52,7 @@ final class A2aPartner implements Partner {
     /** Not in the specification: an extension of the caterer's own, see its card. */
     static final String MESSAGE_ID_ONCE = "https://copperpan.example/a2a/message-id-once/v1";
 
+    private static final String TOKEN_IN_ID = "its task's id has our token in it";
     private static final Object END = new Object();
 
     private final String name;
@@ -257,6 +259,8 @@ final class A2aPartner implements Partner {
      */
     private Reply withoutOurToken(Reply reply) {
         return switch (reply) {
+            case Reply.Seen(Task task) when hasOurTokenAsId(task) -> new Reply.Failed(TOKEN_IN_ID);
+            case Reply.Lost(String _, Task last) when hasOurTokenAsId(last) -> new Reply.Failed(TOKEN_IN_ID);
             case Reply.Seen(Task task) -> masked(task) instanceof Task masked ? new Reply.Seen(masked)
                     : new Reply.Lost("no task that can be read", null);
             case Reply.Lost(String why, Task last) -> new Reply.Lost(PartnerText.shown(why, token), masked(last));
@@ -265,16 +269,35 @@ final class A2aPartner implements Partner {
         };
     }
 
+    /** Such an id can't be shown, and masked it would name no task of theirs: we can't ask about that task. */
+    private boolean hasOurTokenAsId(Task task) {
+        return task != null && task.id() != null && task.id().contains(token);
+    }
+
     /** The task, with [token] wherever our token was; null if there is none, or none that can be read then. */
     private Task masked(Task task) {
         try {
-            String json = JsonUtil.toJson(task);
-            String quoted = JsonUtil.toJson(token);
-            String ours = quoted.substring(1, quoted.length() - 1); // as this JSON writes it
-            return json.contains(ours) ? JsonUtil.fromJson(json.replace(ours, PartnerText.TOKEN), Task.class) : task;
+            Object theirs = JsonUtil.fromJson(JsonUtil.toJson(task), Object.class);
+            Object fit = masked(theirs, false);
+            return fit == null || fit.equals(theirs) ? task : JsonUtil.fromJson(JsonUtil.toJson(fit), Task.class);
         } catch (JsonProcessingException | RuntimeException e) {
             return null;
         }
+    }
+
+    /** @param theirNames whether the partner chose the names of the fields here, as in data and metadata */
+    private Object masked(Object json, boolean theirNames) {
+        return switch (json) {
+            case String text -> text.replace(token, PartnerText.TOKEN);
+            case List<?> list -> list.stream().map(one -> masked(one, theirNames)).toList();
+            case Map<?, ?> fields -> {
+                Map<Object, Object> fit = new LinkedHashMap<>();
+                fields.forEach((name, value) -> fit.put(theirNames ? masked(name, true) : name,
+                        masked(value, theirNames || name.equals("data") || name.equals("metadata"))));
+                yield fit;
+            }
+            case null, default -> json;
+        };
     }
 
     /** The text of a partner's message, fit to show. */

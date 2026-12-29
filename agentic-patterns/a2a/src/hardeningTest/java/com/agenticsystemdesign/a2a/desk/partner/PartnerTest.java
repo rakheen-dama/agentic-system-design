@@ -331,16 +331,19 @@ class PartnerTest {
         }
 
         token = "FAKE-token-for-a-test";
-        http(200, "application/json", "{\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32603, "
-                + "\"message\": \"bad token " + token + "\"}}");
-        assertThat(((Lost) partner().get("t")).why()).as("a partner that repeats it").contains("bad token [token]");
+        http(200, "text/event-stream", "data: {\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32603, "
+                + "\"message\": \"bad token " + token + "\"}}\n\n");
+        for (Reply reply : List.of(partner().send(ORDER), partner().subscribe("t"), partner().get("t"),
+                partner().cancel("t"))) {
+            assertThat(((Lost) reply).why()).as("a partner that repeats it").contains("bad token [token]");
+        }
 
         assertThat(new DeskHouse.PartnerSettings("Stub", "url", token).toString()).doesNotContain("FAKE");
         assertThat(new CatererHouse.Settings("url", null, null, Map.of("hall", token), token).toString())
                 .doesNotContain("FAKE");
     }
 
-    /** In a message, a question, an id, an offer or an error, whole or cut off at the 80th character: never. */
+    /** In a message, a question, an offer or an error, whole or cut off at the 80th character: never. */
     @Test
     void aPartnerThatRepeatsOurTokenDoesNotGetItIntoAReplyOrTheTrace() {
         token = "FAKE-token/\"for\"=a-test"; // JSON writes some of these characters in another way
@@ -352,13 +355,13 @@ class PartnerTest {
             assertNoPieceOfTheToken(reply);
         }
 
-        String asks = "{\"task\": {\"id\": \"t-" + repeated + "\", \"contextId\": \"c\", \"status\": {\"state\": "
+        String asks = "{\"task\": {\"id\": \"t1\", \"contextId\": \"c\", \"status\": {\"state\": "
                 + "\"TASK_STATE_INPUT_REQUIRED\", \"message\": {\"messageId\": \"m\", \"role\": \"ROLE_AGENT\", \"parts\": "
                 + "[{\"text\": \"bad token " + repeated + "\"}]}}}}";
         events(asks);
         Run run = new Run("test", 1, 1);
         Outcome asked = new TaskFollower(partner(new JdkA2AHttpClient(), run, Duration.ofSeconds(60)), ORDER, run).follow();
-        assertThat(asked).isEqualTo(new Outcome.Unknown("t-[token]", "it asked: bad token [token]"));
+        assertThat(asked).isEqualTo(new Outcome.Unknown("t1", "it asked: bad token [token]"));
         assertThat(run.trace()).extracting(TraceEvent::kind).contains("SEND", "EVENT", "CANCEL");
         assertNoPieceOfTheToken(run.trace());
 
@@ -369,14 +372,53 @@ class PartnerTest {
                     .isEqualTo(Map.of("guests", 40.0, "[token]", List.of("[token]")));
             assertNoPieceOfTheToken(seen);
         });
-        events(task("t-" + repeated, "TASK_STATE_WORKING"));
+        events(asks.replace("INPUT_REQUIRED", "WORKING"));
         answer += "data: {\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32001, \"message\": \"" + repeated
                 + "\"}}\n\n";
-        assertNoPieceOfTheToken(partner().send(ORDER)); // lost, with the task as last seen
+        assertThat(partner().send(ORDER)).isInstanceOfSatisfying(Lost.class, lost -> {
+            assertThat(lost.last().id()).isEqualTo("t1");
+            assertNoPieceOfTheToken(lost);
+        });
+    }
+
+    /** Masked, it would name no task of theirs; as it came, it would be shown. It proves nothing either way. */
+    @Test
+    void aTaskWithOurTokenInItsIdIsNeitherShownNorAskedAbout() {
+        token = "FAKE-token-for-a-test";
+        for (String state : List.of("TASK_STATE_WORKING", "TASK_STATE_INPUT_REQUIRED", "TASK_STATE_COMPLETED")) {
+            events(task("t-" + token, state));
+            Run run = new Run("test", 1, 1);
+            A2aPartner partner = partner(Duration.ofSeconds(30), Duration.ofSeconds(60), true,
+                    List.of(A2aPartner.MESSAGE_ID_ONCE), new JdkA2AHttpClient(), run);
+            assertThat(new TaskFollower(partner, ORDER, run).follow()).as(state)
+                    .isEqualTo(new Outcome.Unknown(null, "its task's id has our token in it"));
+            assertThat(run.trace()).extracting(TraceEvent::kind).containsExactly("SEND", "EVENT", "FAILED");
+            assertNoPieceOfTheToken(run.trace());
+        }
+        events(task("t-" + token, "TASK_STATE_WORKING"));
+        answer += "data: {\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32603, \"message\": \"no\"}}\n\n";
+        assertThat(partner().send(ORDER)).as("lost, with that task as last seen").isInstanceOf(Failed.class);
+    }
+
+    /** Only what the partner wrote is masked: the names of the protocol's own fields stay. */
+    @Test
+    void aTokenThatIsAlsoAWordOfTheProtocolLeavesTheTaskReadable() {
+        for (String word : List.of("status", "data", "id\": \"t1")) {
+            token = word;
+            events(task("t1", "TASK_STATE_COMPLETED").replace("\"contextId\"", "\"artifacts\": [{\"artifactId\": \"a\", "
+                    + "\"parts\": [{\"data\": {\"dish\": \"status, data\", \"none\": null}}]}], \"contextId\""));
+            assertThat(partner().send(ORDER)).as(word).isInstanceOfSatisfying(Seen.class, seen -> {
+                assertThat(seen.task().id()).isEqualTo("t1");
+                assertThat(seen.task().status().state()).isEqualTo(TaskState.TASK_STATE_COMPLETED);
+                Map<?, ?> data = (Map<?, ?>) ((DataPart) seen.task().artifacts().getFirst().parts().getFirst()).data();
+                assertThat(data.get("dish")).isEqualTo("status, data".replace(word, "[token]"));
+                assertThat(data.containsKey("none")).as("a field without a value is still there").isTrue();
+            });
+        }
     }
 
     private void assertNoPieceOfTheToken(Object shown) {
-        for (int i = 0; i + 8 < token.length(); i++) {
+        for (int i = 0; i + 8 <= token.length(); i++) {
             assertThat(shown.toString()).doesNotContain(token.substring(i, i + 8));
         }
     }
