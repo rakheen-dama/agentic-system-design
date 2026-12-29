@@ -138,7 +138,7 @@ step_up() {
   for tool in curl jq openssl docker; do command -v $tool >/dev/null || die "needs $tool"; done
   docker info >/dev/null 2>&1 || die "Docker isn't running"
   curl -sf "$OLLAMA/api/tags" | jq -e --arg m "$MODEL" '.models[] | select(.name == $m)' >/dev/null \
-      || die "Ollama isn't up at $OLLAMA with $MODEL: ollama serve & ollama pull $MODEL"
+      || die "Ollama isn't up at ${OLLAMA##*@} with $MODEL: ollama serve & ollama pull $MODEL" # its password isn't shown
   note "Ollama $(curl -s "$OLLAMA/api/version" | jq -r .version) with $MODEL"
   if [[ $AGENT_MODEL_PROFILE != all-local ]]; then
     if [[ -n ${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${ANTHROPIC_PROFILE:-}${ANTHROPIC_FEDERATION_RULE_ID:-} \

@@ -150,7 +150,7 @@ step_up() { # always builds and starts the code in this worktree: numbers from a
   say "up: build and start the app"
   stop_app
   local version; version=$(curl -sf -m 5 "$OLLAMA/api/version" | jq -r .version) \
-    || { note "Ollama doesn't answer on $OLLAMA. Start it in another terminal: ollama serve"; exit 1; }
+    || { note "Ollama doesn't answer on ${OLLAMA##*@}. Start it in another terminal: ollama serve"; exit 1; } # its password isn't shown
   curl -sf -m 5 -o /dev/null "$OLLAMA/api/show" -d "$(jq -n --arg m "$MODEL" '{model: $m}')" \
     || { note "Ollama doesn't have $MODEL yet: ollama pull $MODEL"; exit 1; }
   if curl -s -m 5 -o /dev/null "$BASE" || [[ $? != 7 ]]; then # 7: nobody listens there
