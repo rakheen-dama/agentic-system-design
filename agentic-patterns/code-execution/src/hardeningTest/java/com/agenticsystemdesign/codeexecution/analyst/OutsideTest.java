@@ -87,6 +87,8 @@ class OutsideTest {
                 assertThat(report.contains("The container seven may still be there.")).isEqualTo(last == noDocker);
             }
         }
+        assertThat(Shop.REPORT.write(new Attempt(theirs, Ending.FINISHED, "15", null, null, 0, none, List.of(container))))
+                .as("also after a good end").contains("  | 15\n", "The container seven may still be there. ", "\n  | " + theirs);
         assertThat(Shop.REPORT.write(failed)).isEqualTo("Stopped: KeyError: ours (line 1 of the program)\n  | " + theirs + "\n");
     }
 

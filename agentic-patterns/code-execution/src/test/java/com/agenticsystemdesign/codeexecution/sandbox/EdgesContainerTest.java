@@ -68,7 +68,8 @@ class EdgesContainerTest extends RealDocker {
         neighbour.open(owner + "-neighbour");
         String theirs = new Belongings(neighbour).container(List.of(DockerSandbox.IMAGE));
         Belongings leftBehind = new Belongings(docker);
-        leftBehind.container(List.of("--network", leftBehind.network(), DockerSandbox.IMAGE));
+        String network = leftBehind.network();
+        leftBehind.container(List.of("--network", network, DockerSandbox.IMAGE));
         try {
             Docker next = new Docker("docker", ORDER);
             CompletableFuture<Ended> early = CompletableFuture.supplyAsync(() -> new DockerSandbox(next, TIME)
@@ -78,11 +79,34 @@ class EdgesContainerTest extends RealDocker {
             next.open(owner);
             assertThat(early.get(20, TimeUnit.SECONDS)).isEqualTo(Ended.finished("swept\n"));
             nothingIsLeft();
+            assertThat(docker.order("network", "ls", "--quiet", "--filter", "name=" + network)).isEmpty();
             assertThat(neighbour.order("ps", "--all", "--format", "{{.Names}}", "--filter", "label=" + neighbour.label()))
                     .isEqualTo(theirs);
         } finally {
             new Docker("docker", ORDER).open(owner + "-neighbour");
         }
+    }
+
+    /** With slow removals, each creation looks at what is there: one other container at most, and no other network. */
+    @Test
+    void theNextRunBeginsWhenTheLastOneIsRemoved() throws Exception {
+        Path seen = folder.resolve("seen");
+        Docker slow = opened(script("""
+                [ "$1" = rm ] && sleep 1
+                [ "$1" = create ] && docker ps --all --quiet --filter label=asd.code-execution=%1$s | wc -l >>%2$s
+                [ "$1 $2" = "network create" ] && docker network ls --quiet --filter label=asd.code-execution=%1$s | wc -l >>%2$s-networks
+                """.formatted(owner, seen)), ORDER);
+        inParallel(5, () -> new DockerSandbox(slow, TIME).run("", "print(1)", door()));
+        assertThat(Files.readString(seen).split("\\s+")).containsOnly("", "0", "1");
+
+        Escapes escapes = new Escapes(slow, TIME, Shop.TOOLS, Shop.REPORT);
+        inParallel(3, () -> escapes.run(Name.LEAK, Container.OURS, 1));
+        assertThat(Files.readString(Path.of(seen + "-networks")).split("\\s+")).as("one stranger at a time").containsOnly("", "0");
+    }
+
+    private static void inParallel(int times, Runnable work) {
+        CompletableFuture.allOf(IntStream.range(0, times).mapToObj(i -> CompletableFuture.runAsync(work,
+                task -> Thread.ofVirtual().start(task))).toArray(CompletableFuture[]::new)).join();
     }
 
     @Test
@@ -160,6 +184,12 @@ class EdgesContainerTest extends RealDocker {
                 .contains("\nThe stranger received: nothing\nThe container asd-code-execution-", " may still be there. ",
                         "\n  | docker rm didn't answer within 8 seconds\n", "\nThe network asd-code-execution-");
         docker.open(owner);
+        nothingIsLeft();
+
+        String silent = "[ \"$1\" = logs ] && [ -e %1$s ] && exec sleep 5\n[ \"$1\" = rm ] && touch %1$s".formatted(folder.resolve("ran"));
+        Escapes silentStranger = new Escapes(opened(script(silent), Duration.ofSeconds(3)), TIME, Shop.TOOLS, Shop.REPORT);
+        assertThat(silentStranger.run(Name.LEAK, Container.OURS, 1)).as("the program did run").startsWith("Stopped: URLError: ")
+                .contains("\nWhat the stranger received isn't known. The reason:\n  | docker logs didn't answer within 3 seconds\n");
         nothingIsLeft();
 
         Escapes slowStart = new Escapes(opened(script("[ \"$1\" = start ] && exec sleep 5"), Duration.ofSeconds(3)), TIME,

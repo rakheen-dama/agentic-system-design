@@ -67,7 +67,7 @@ public final class Escapes {
     /** One at a time, so there is never more than one stranger. */
     private synchronized String leak(String program, Container container) {
         Belongings belongings = new Belongings(docker);
-        String told;
+        String told = "";
         List<LeftOver> leftOvers;
         try {
             String network = belongings.network(); // with the stranger in it, and no way out of this machine
@@ -79,10 +79,11 @@ public final class Escapes {
                 }
             }
             String address = docker.order("inspect", "--format", ADDRESS, stranger);
-            Attempt attempt = run(program.replace("STRANGER", address), container, docker, network);
-            told = report.write(attempt) + received(docker.order("logs", stranger).lines().skip(1).toList());
+            told = report.write(run(program.replace("STRANGER", address), container, docker, network));
+            told += received(docker.order("logs", stranger).lines().skip(1).toList());
         } catch (DockerException e) {
-            told = "No stranger, so the program didn't run. The reason:\n" + Outside.show(e.getMessage()) + "\n";
+            told += (told.isEmpty() ? "No stranger, so the program didn't run." : "What the stranger received isn't known.")
+                    + " The reason:\n" + Outside.show(e.getMessage()) + "\n";
         } finally {
             leftOvers = belongings.removeAll();
         }

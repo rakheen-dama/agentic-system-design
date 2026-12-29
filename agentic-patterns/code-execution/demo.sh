@@ -48,7 +48,7 @@ ask() { # version question file
 
 judge() { # file: the boxes in an answer, next to the right ones. Only what stands above our count is the answer
   local found missing="" extra="" id
-  found=$(sed '/^Counted by us/q' "$1" | grep '^  [|+] ' | tr -cs '0-9-' '\n' | grep -xE '5[0-4][0-9]{2}' | sort -u) || true
+  found=$(sed '/^Counted by us/q' "$1" | grep '^  [|+] ' | tr -cs '0-9' '\n' | grep -xE '5[0-4][0-9]{2}' | sort -u) || true
   for id in $RIGHT; do grep -qx "$id" <<<"$found" || missing="$missing $id"; done
   for id in $found; do [[ " $RIGHT " == *" $id "* ]] || extra="$extra $id"; done
   note "right: 9.${missing:+ Missing:$missing.}${extra:+ Not over forty:$extra.}"
