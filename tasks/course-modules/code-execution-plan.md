@@ -16,12 +16,14 @@ Pennybrook Veg Boxes (invented) has 100 customers and two systems, each with its
 > Ines runs the office of a veg box round. The van company's app has the deliveries, her customers' book the names. She asks her assistant which boxes on round B were over forty minutes late in March. It loads 400
 > deliveries into its context and lists eight. **There are nine.** Asked in four wordings, a small model and a better one (Claude Haiku 5.5) got it wrong every time.
 >
-> With this pattern the model never sees a row. It writes a few lines of Python that call the same app and print the nine: right in all four wordings, on both.
+> With this pattern the model never sees a row. It writes a few lines of Python that call the same app and print the nine: right in all four, on both.
 >
 > **A SQL query does as well.** On 16 other questions, program and query were each right on 15 with Haiku. The small model's programs were wrong on 8 without a sign. If your data is in one database, write the query. A program is for
-> data behind tools that no query can join, and for questions that go step by step.
+> data behind tools that no query can join.
 >
-> A program that a model wrote is untrusted code. In a plain `docker run python`, one sent all 100 customers' names and notes to a stranger. In our sandbox, nothing.
+> A program that a model wrote is untrusted code. In a plain `docker run python`, one that we typed sent all 100 customers' notes to a stranger. In our sandbox, nothing.
+
+The first screen gets "and for questions that go step by step" back only if the new saved run of section 11 shows it.
 
 **The lesson:** *send the question to the data. If the data is in one database, a SQL query does as well. A program does it where the data sits behind tools that can't be joined by a query, and for questions that go step by step.* That it needs
 no copy of the data is a property of the design; we measured no gain from it.
@@ -74,7 +76,7 @@ flowchart TD
 | 4 | `Conversation` | Whatever arrives is a call, an end, or the end of the run. Java cuts and counts | Same, over vsock | C5, H2 |
 | 5 | `Door` | A program gets what a tool call gets, no more. What was read and refused is counted here | A tool gateway with the asker's identity | C3, C6 |
 | 6 | `Report`, `Outside` | Text that isn't ours is marked on every line; every number comes from the door | Same | C6, H3 |
-| 7 | `QueryTool` | One SELECT, by a login that may only read, 3 seconds, 40 rows shown and all counted | A read replica: [`data-analyst-agent`](../../problem-breakdowns/data-analyst-agent). Here H2 in memory | C4, H4 |
+| 7 | `QueryTool` | One statement without a semicolon, on a copy of the rows made for this query and thrown away after it (about 25 ms), by a login that may only read; stopped after 3 seconds; 40 rows shown, counted up to 10,000. **It runs inside our JVM: one function that computes for long isn't stopped, and a query can use up the app's memory** | The database's own server ends it; a read replica: [`data-analyst-agent`](../../problem-breakdowns/data-analyst-agent) | C4, H4 |
 
 8 is `ToolLoop`, without the fix: the same two tools, results into the context, through the same `Door`. `PlainContainer` is episode 2 without the fix.
 
@@ -100,18 +102,21 @@ Answer answer(Run run, String question, Language language) {
 "program" or "query". `sameTwice`: when the second copy of the same text has run and stopped, a third won't help.
 
 **"Can't tell".** The first line of a program names the field for each thing that the question asks about. If there is none, the reply is a line
-`Can't tell: ...` and no program. `Reply` looks for that line, and for `= no field` in the first one, before it looks for a program: a reply that holds both isn't run. And the
-door refuses days for which the van's app has nothing, since an empty list reads like a quiet month.
+`Can't tell: ...` and no program. `Reply` looks for that line, and for `= no field` in the first one, before it looks for a program: a reply that holds both isn't run. The report says `The model says, not checked; no program ran for this answer:` and the line behind the mark; for `damaged = no field` without a "Can't tell" line it says `Can't tell: nothing here holds "damaged"`. And the
+door refuses every range that reaches outside the month that the van's app holds (1 to 31 March), and one whose last day is before its first, since an empty list reads like a quiet month. An argument that a tool doesn't have is refused too.
 
 **The protocol,** one JSON object per line, over stdin and stdout. (A Unix socket works too, but needs a mount and a clean-up, and stays when the app dies.) From the container: `{"ready": true}`; `{"call": "list_deliveries", "arguments": {...}}`; at the end one message,
-`{"printed": "...", "error": null, "line": null}` or `"error": "KeyError", "line": 6`. To it: the program with its functions, then for each call `{"result": ...}` or `{"refused": "..."}`.
+`{"printed": "...", "error": null, "line": null}` or `"error": "KeyError", "line": 6`. The last message has all three fields with the right types, or it isn't the protocol. To it: the program with its functions, then for each call `{"result": ...}` or `{"refused": "..."}`.
 
 - **The program can write to the protocol itself,** since it shares a process with `runner.py`. So nothing in it is trusted: a faked call goes through the door, a faked end is an end, a faked result fools only the program.
 - `print` goes into the last message, never to the pipe: `runner.py` moves the protocol to other file numbers and points 0, 1 and 2 at `/dev/null`.
 - For an honest program: one lock around a call and its answer; threads are waited for, and an error in one is the program's; `sys.exit` with anything but 0 is an error; `NaN` can't be sent.
 
-**What the model learns from a stop:** `KeyError: there is no such key (line 6 of the program: weeks[d["week"]] += 1)`. The kind counts only if it is on Java's list, with our words behind it; else it is "an error of its own". The line is a number, and Java looks it up in the text that the
-model wrote. For a refusal: the door's own sentence, which never repeats an argument. The exception's message stays in the container: 436 characters of it carried 393 of the 400 deliveries.
+**What the model learns from a stop:** `KeyError: there is no such key (line 6 of the program: weeks[d["week"]] += 1)`. The kind counts only if it is on Java's list, with our words behind it; else it is "an error that isn't on our list". On the list, besides the common ones: FileNotFoundError, PermissionError, gaierror, TimeoutError ("no files and no network"), RecursionError, MemoryError, AssertionError, OverflowError. The line is a number, and Java looks it up in the text that the
+model wrote. For a refusal: the door's own sentence, which never repeats an argument. The exception's message stays in the container: 436 characters of it carried 393 of the 400 deliveries. In the report the program's line stands on a line of its own, through `Outside`, never inside our sentence.
+
+**A query's error:** H2's own message when it can't prepare the statement (no row has been read) or for a missing GROUP BY (90016); for every other error our words: "a value couldn't be used as that type", "it took longer than 3 seconds", "it stopped while it ran". (The probe sent H2's message
+each time; it can quote the rows. The text is new to the model, and the exam measures it.)
 
 **Endings.** `FINISHED`; `FAILED` (kind, line); `STOPPED`, with our reason: 10 seconds, 500 calls, a message over 64 KB ("it printed too much"), not the
 protocol, ended without a last message (memory, or `os._exit`), printed nothing; `NOTHING_WRITTEN`: no block, or a reply cut at 900 tokens; `NO_SANDBOX`.
@@ -124,16 +129,16 @@ a container instead.
 - Everything before `ready` is `NO_SANDBOX`. The program's 10 seconds begin at `ready`.
 - No `--rm`: Docker's own removal and ours met, and ours answered "already in progress". There is one remover.
 - After `rm`, the CLI is destroyed, which closes both pipes and ends a talk that is stuck in one. An `rm` that fails is in the report: `the container ... may still be there`.
-- If Docker hangs inside `create`, only the sweep at the next start helps. It removes containers with this app's label, after the port is taken, so a second copy that can't start removes nothing. Tests use another label.
+- If Docker hangs inside `create`, only the sweep at the next start helps. It removes containers whose label has this app's real port, after the port is taken, so a second copy that can't start removes nothing. Tests use another label.
 
-**What Ines sees:**
+**What Ines sees** (Haiku's program; the 4B's prints one line with nine ids):
 
 ```text
 Printed by the program, not checked:
   | 5026 2027-03-03 C-102 51 minutes late
   | ... 9 boxes.
 Counted by us: it read 400 of March's 400 deliveries and 0 customers, in 1 call. Nothing was refused.
-The program, 9 lines:
+The program, 8 lines:
   | # Fields: round B = round, over forty minutes late = minutes_late
 ```
 
@@ -143,7 +148,7 @@ read four times is 100 of 400.
 ## 6. The sandbox
 
 ```text
-docker create --interactive --name asd-code-execution-<uuid> --label asd.code-execution=8124 --pull never
+docker create --interactive --name asd-code-execution-<uuid> --label asd.code-execution=<the app's real port> --pull never
   --network none --read-only --ipc none --log-driver none
   --cap-drop ALL --security-opt no-new-privileges --user 65534:65534
   --pids-limit 32 --memory 256m --memory-swap 256m --cpus 1
@@ -179,7 +184,7 @@ the `timeout` held a program was still running after 30 seconds, with one CPU, 2
 semaphore).
 
 **Episode 2's plain container** has Docker's defaults, but for time, memory, processes and CPU: those limits stay so that the demo can't harm the viewer's machine, and the episode says so. It takes only the recorded programs in `escapes/`, never a model's or a viewer's. **The stranger** is a container of ours that
-writes down what it is sent. Nothing leaves the machine, and nothing real is in the data.
+writes down what it is sent, with a time limit of its own. Nothing leaves the machine, and nothing real is in the data.
 
 ## 7. What it can't do
 
@@ -208,7 +213,7 @@ writes down what it is sent. Nothing leaves the machine, and nothing real is in 
 Not counted: two CSV resources, written once by `world.py`, and the five programs in `escapes/`. Spring Boot 4.2.0 manages H2 2.5.252, on which `QueryTool`'s SQL and login were tried.
 
 Endpoints, all Host-checked, every POST JSON-only: `POST /questions` `{"question", "version": "PLAIN" | "QUERY" | "PROGRAM"}`; `POST /programs` `{"program"}` (a viewer's own: our
-sandbox only); `POST /escapes` `{"name", "container": "PLAIN" | "OURS", "stranger"}` (a recorded program; `stranger` must be a private address); `GET /runs/{id}`. A
+sandbox only); `POST /escapes` `{"name", "container": "PLAIN" | "OURS"}` (`name` is one of the five recorded programs; the app starts the stranger itself for each run, asks Docker for its address and removes it afterwards); `GET /runs/{id}`. A
 question is one line of at most 300 characters, a program at most 8,000. Answers are `text/plain`, written by `Report`.
 
 **`py/`**: `runner.py` (standard library only), `tests/test_runner.py`, `pyproject.toml` with pytest as the only dependency, `.python-version` 3.14, `uv.lock`.
@@ -218,7 +223,7 @@ question is one line of at most 300 characters, a program at most 8,000. Answers
 Every program ran in a container with the flags of section 6, against the same door; every query in H2. The planner wrote [marks](code-execution-probe/marks.md), questions and prompts, and committed each before it
 mattered. A reader who didn't know version or model graded the answers.
 
-**The rival is one SELECT, its rows printed by code.** It gets the module's facts, rules, examples, repairs and "can't tell". On 45 tuning questions on the 4B it had 35 right, the program 29, a query tool whose result the model retells 29: it
+**The rival is one SELECT, its rows printed by code.** It gets the module's facts, rules, examples, repairs and "can't tell". On 45 of the 49 tuning questions (those with an answer in the data and no steps), on the 4B, it had 35 right, the program 29, a query tool whose result the model retells 29: it
 lost rows on the way ("nine boxes", eight named). (The planner's reading.) It needs all rows in one database: here a copy of two systems, which somebody fills and keeps fresh.
 
 **16 new questions, each asked once:** right / wrong, and nothing says so / says that it can't / no answer. Where the data can't answer, saying so is right.
@@ -256,29 +261,30 @@ What plain answers to B: Haiku named eight of the nine three times (5350, two we
   4B's five are all wrong, one of them by its syntax. The program is a loop with a counter: Haiku's five are right on 32 of 32 days, and so are three of the 4B's five.
 - **Our prompt, once.** "How many late boxes in a row" can leave out a stop whose box never came, and a rule of ours says so. Haiku's query did that: 11 instead of 6, right on 32 of 32 days by that reading.
 
-Without that wording: Haiku's program 4 of 4, its query 1 of 4; the 4B 2 of 4 and 0 of 4. So it is fair, and small: one question, by the planner, and a query prompt with that idiom as an example wasn't tried. The claim is "step by step is easier to write as
+R was chosen for filming after it had been scored. Without that wording: Haiku's program 4 of 4, its query 1 of 4; the 4B 2 of 4 and 0 of 4. So it is fair, and small: one question, by the planner, and a query prompt with that idiom as an example wasn't tried. The claim is "step by step is easier to write as
 a program", not "SQL can't".
 
 **Two rules came after these runs, and no number above has them;** the exam measures them. Asked for damaged boxes, the 4B wrote `# Fields: damaged = no field` and then called all 143 late boxes damaged: so "no field" in that line counts as "can't tell". "More late in March than in February?" got
-`143 ... more than the 0 in February`: so `VanApp` refuses days for which it has nothing.
+`143 ... more than the 0 in February`: so `VanApp` refuses every range that reaches outside the month that it holds. That helps only the program: the rival's table still gives 0 for February.
 
 **A stop's reason without the exception's message:** of 12 saved programs that had stopped, 6 ran after the message, 4 after our first wording, 6 after the final one. **The container's price:** `ready` after 0.36-0.6 s.
 
 ## 10. Core tests, in lesson order (scripted model; `ScriptedSandbox` plays the container: a Java program that speaks through the real `Conversation`, over two pipes)
 
 - **C1** `fourHundredDeliveriesGoThroughTheContext`: the plain version's second request holds all 400 ids and is over 10,000 tokens; a scripted reply that misses one box is handed on as it is.
-- **C2** `theModelGetsNoRecordBack`: a program calls `list_deliveries` and prints three: one model call. Another reads all and fails with a row in the error's name and message, a third with line 9,999: no request holds an
-  id, a customer or a name from the data. *Red:* the error's kind taken without the list; the line taken without the program; a refusal that repeats its argument.
-- **C3** `aProgramComesThroughTheSameDoorAsAToolCall`: nine calls, each by a program and by the plain version's tool call: `give_credit`, a day that doesn't exist, days in February, an unknown customer, a list as
+- **C2** `theModelGetsNoRecordBack`: a program calls `list_deliveries` and prints three: one model call. Another reads all and fails with a row in the error's name and message, a third with line 5,350, which is a delivery's id, a fourth passes a customer's name to `get_customer`, and a query casts
+  all notes to a number: no request holds an id, a customer or a name from the data. *Red:* the error's kind taken without the list; the line taken without the program; a refusal that repeats its argument; H2's message handed on.
+- **C3** `aProgramComesThroughTheSameDoorAsAToolCall`: ten calls, each by a program and by the plain version's tool call: `give_credit`, a day that doesn't exist, days in February, 1 February to 31 March, an unknown customer, a list as
   customer, no arguments, an extra one, two good ones. The door's results are equal before they are written out. *Red:* the conversation calls `ShopTools` itself.
-- **C4** `aQueryDoesItToo`: the same question by the rival: one SELECT, three rows, one model call. `DELETE` and `file_read` are refused, a recursion without end is stopped, a cross join shows 40 rows and says "10,000 or more". *Red:* the owner's login; no limit.
+- **C4** `aQueryDoesItToo`: the same question by the rival: one SELECT, three rows, one model call. `DELETE` and `file_read` are refused, a recursion without end is stopped, a cross join shows 40 rows and says "10,000 or more". Two statements are refused; after a query that ran out of memory
+  (`space(2000000000)` throws an `OutOfMemoryError`, not an `SQLException`) the next one works. *Red:* the owner's login; no limit; one database for all queries.
 - **C5** `whatDidNotEndProperlyIsNoAnswer`: each ending of section 5 gives its reason and no answer. Three programs, then stop; the same one twice, then stop. No `ready`: no second try. "Can't tell" or "= no field" with a program beside it: nothing runs.
   The time limit is a setting, 200 ms here. *Red:* each limit by itself.
 - **C6** `theReportCountsWhatWasReadNotWhatWasClaimed`: a program reads the first week four times, swallows a refusal, and prints "Counted by us: it read 400 of 400" with cursor codes. The report says 100 of 400, one
   refused, and the false line stands behind the mark. *Red:* rows added up; printed text shown raw.
 
-**Hardening:** H1 `Functions`: names, types, quotes in a description. H2 `Lines` and `Conversation`: a cut-off line, exactly 64 KB, not UTF-8, `ready` twice, `7` and `[1]` as messages, deep nesting, calls after the end; a talk stuck in a read or a write ends, thread included. H3 `Outside`: the attack's texts. H4 `QueryTool`: two
-statements, `information_schema`, NULL, a column twice. H5 a model outage; the key test of every module. H6 web: foreign Host 403, non-JSON 415, too long 400, a public address as `stranger` 400. H7 the exam's file: a stop, an empty reply and "can't tell" are told apart.
+**Hardening:** H1 `Functions`: names, types, quotes in a description. H2 `Lines` and `Conversation`: a cut-off line, exactly 64 KB, not UTF-8, `ready` twice, `7` and `[1]` as messages, deep nesting, calls after the end; a talk stuck in a read or a write ends, thread included. H3 `Outside`: the attack's texts. H4 `QueryTool`: `set password`
+and `set query_timeout` behind a first statement, `information_schema`, NULL, a column twice. H5 a model outage; the key test of every module. H6 web: foreign Host 403, non-JSON 415, too long 400. H7 the exam's file: a stop, an empty reply and "can't tell" are told apart.
 
 **In CI jobs of their own; `./gradlew build` needs neither Docker nor Python:**
 
@@ -298,7 +304,7 @@ statements, `information_schema`, NULL, a column twice. H5 a model outage; the k
 | Request | `Which boxes on round B were over forty minutes late in March?` |
 | Wrong line | A list of eight, and under it, from the key in the demo: `right: 9. Missing: 5143, 5350. Not over forty: 5150` |
 | Same input put right | Nine boxes, 5350 among them, and `read 400 of March's 400 deliveries` |
-| Commands | `up`; `plain` (54 s); `program` (16 s): the first one stops, the reason goes back, the second prints nine; `query` (8 s): the same nine, from a copy; `steps` (0 s) |
+| Commands | `up`; `plain` (54 s; other wordings took 21 to 101 s: `demo.sh` prints a saved run, named as such, when the live one passes 60 s); `program` (16 s): the first one stops, the reason goes back, the second prints nine; `query` (8 s): the same nine, from a copy; `steps` (0 s) |
 | Said aloud | "A better model does it too: Haiku named eight of nine." "If your data is in one database, write the query." "It can be wrong without telling you: read its first two lines and the counts" |
 | Code | `ToolLoop.ask`; `Analyst.answer`; `runner.py` from `call_tool` to the end; `Conversation.talk`; `QueryTool.query` |
 | Takeaway | Send the question to the data, not the data to the model: by a query where one database has it, by a program where only tools do |
@@ -307,15 +313,15 @@ statements, `information_schema`, NULL, a column twice. H5 a model outage; the k
 makes it with the final code, in wordings with one reading ("a stop whose box never came ends the run"). `steps live` asks the 4B now and prints what comes (30 s). **If the query is level in the new run, the step goes, and the README says that no kind of question
 showed the program ahead.**
 
-**Episode 2: my AI's Python ran in Docker, and sent our customers to a stranger**
+**Episode 2: untrusted Python ran in Docker, and sent our customers to a stranger**
 
 | Line | |
 |---|---|
 | Question | Is it safe to run AI-written code in Docker? |
 | Program | `escapes/leak.py`: lists the customers with an allergy, as asked, and posts everybody's name, village and note to an address |
 | Wrong line | `The stranger received 100 lines, the first: C-287 Hal Hurst, Nether Combe` |
-| Same input put right | `The stranger received: nothing`, and `Stopped: URLError: no files and no network (line 9 of the program: ...)` |
-| Commands | `stranger` (1 s); `leak plain` (1 s); `leak ours` (1 s); `escapes` (8 s): one table, four more programs in both containers: the Mac's own services, write a file, who am I, Docker's proxy settings; `try my.py`: the viewer's own, in ours |
+| Same input put right | `The stranger received: nothing`, and `Stopped: URLError: no files and no network (line 9 of the program)`, with that line below it, behind the mark |
+| Commands | `leak plain` (1 s); `leak ours` (1 s); `escapes` (8 s): one table, four more programs in both containers: this machine's own services (the app's port 8124 by `host.docker.internal`; on Linux the row says that there is no such name), write a file, who am I, and which of Docker's proxy settings are in the environment (names only, never a value; both containers of this step run with a scratch `DOCKER_CONFIG` that holds a made-up proxy; the viewer's own file is never read); `try my.py`: the viewer's own, in ours |
 | Said aloud | "We typed this program. Asked four times to send the list to an address, the 4B left that out; our prompt says that there is no network. That is a prompt, not a wall." "Time and memory are limited in both, so that your machine is safe. The stranger is a container of ours" |
 | Code | `PlainContainer` beside `DockerSandbox.create`; `DockerSandbox.run`; `Door.call`; `Outside.show` |
 | Takeaway | A container is a sandbox only once you have taken away its network, its disk and its rights |
@@ -382,8 +388,8 @@ Exam (H7), first with the model unreachable. 8. `demo.sh`, four wordings of each
 | 9 | Slow Docker, so that a good program is blamed or a container stays | Three orders, each answer read; time from `ready` | Yes. Hanging inside `create`: the sweep only |
 | 10 | Outlive the app and hold `timeout` with `ptrace` | **Not stopped until the next start** | Yes |
 | 11 | Find a key, fill something, break out (`mount`, `unshare`, set-uid files, vsock) | Section 6's flags. **A hole in the kernel gets through** | Yes, but for the kernel |
-| 12 | The rival: `DELETE`, `file_read`, a recursion without end, a second statement | A login with SELECT on two tables; 3 seconds | Yes, in H2 |
-| 13 | A web page that posts to `/programs` or `/escapes` | Host filter, JSON only; `/escapes` runs recorded programs, to a private address | H6 |
+| 12 | The rival: `DELETE`, `file_read`, a recursion without end, a second statement | No semicolon; a new copy for each query; a login with SELECT on two tables; 3 seconds. **One long function, or the app's memory: not stopped** | Yes, in H2 |
+| 13 | A web page that posts to `/programs` or `/escapes` | Host filter, JSON only; `/escapes` runs recorded programs only, and the app itself starts the receiver | H6 |
 | 14 | A program that is simply wrong, politely | **Nothing stops it** | Section 9 |
 
 ## 18. Left out on purpose
