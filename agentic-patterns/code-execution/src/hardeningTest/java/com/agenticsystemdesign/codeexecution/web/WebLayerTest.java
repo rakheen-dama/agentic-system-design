@@ -93,6 +93,11 @@ class WebLayerTest {
         assertThat(body(post("/questions", question("Zoë?", "PLAIN")))).startsWith("The model says, not checked:\n  | Nobody.\n");
         assertThat(model.received().getLast().messages().getLast().content()).isEqualTo("Ines: Zoë?");
 
+        model.enqueueToolCall("list_deliveries", "{\"first_day\": \"2027-03-01\", \"last_day\": \"2027-03-31\"}")
+                .enqueueReply("Eight.");
+        assertThat(body(post("/questions", question("Who?", "PLAIN")))).as("its window has room for the whole month")
+                .contains("  | Eight.\nCounted by us: it read 400 of March's 400 deliveries");
+
         model.enqueueReply("```python\nprint(1)\n```");
         assertThat(body(post("/questions", question("Who?", "PROGRAM")))).startsWith("""
                 Try 1 stopped: no sandbox
