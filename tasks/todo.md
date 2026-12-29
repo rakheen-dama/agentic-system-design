@@ -35,6 +35,10 @@ Follow-ups (from reviews; none blocks a module's guarantee):
 - memory (stated limits): a key for the new house, told after an announced move was forgotten, is filed at the old one; the tidy-up looks at
   the newest 40 loose sentences only; `Forgetting.PREVIEW` has a line of 113 columns.
 - prompt-chaining: "Edith Varrick-Smith" counts as Edith Varrick; combining marks at a word's edge are untested.
+- 16 Ollama adapters (the 14 patterns, memory, data-analyst-agent) keep the URL, a password in it too, in an exception's cause. Nothing
+  prints it; the lines that cut it in the other 9 would make that hold by structure.
+- support-agent and personal-assistant charge $0 when Claude reports an error in mid-stream; code-review-bot and
+  incident-investigation-agent charge it.
 
 ---
 
