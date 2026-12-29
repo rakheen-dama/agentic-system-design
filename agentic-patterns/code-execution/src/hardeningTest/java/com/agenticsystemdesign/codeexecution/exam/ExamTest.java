@@ -182,6 +182,17 @@ class ExamTest {
         assertThat(sit("window")).isEmpty();
         assertThat(result("window", "T1 PLAIN 1").text()).endsWith(" for the reply don't fit the window of 8192");
 
+        window = 32_768;
+        model.respondWith(request -> {
+            if (request.purpose().equals("query")) {
+                throw new ModelException(Kind.MALFORMED_TOOL_CALL, "Ollama returned 500", null);
+            }
+            return reply(request);
+        });
+        assertThat(sit("garbled")).as("the provider answered: it is the model's own doing").isEmpty();
+        assertThat(result("garbled", "T1 QUERY 1").outcome()).isEqualTo(Outcome.NO_ANSWER);
+        assertThat(result("garbled", "T1 QUERY 1").text()).isEqualTo("it wrote a tool call that can't be read");
+
         for (String file : List.of("empty", "cut", "steps", "window")) {
             assertThat(outcomes(file).get("T1 PLAIN 1")).as(file).isEqualTo(Outcome.NO_ANSWER);
             assertThat(outcomes(file)).as("the others are asked all the same").hasSize(12);
@@ -352,6 +363,16 @@ class ExamTest {
         assertThat(sheet.grades(grades(grades))).hasSize(10).containsEntry(first, Grade.RIGHT);
         grades.put("11", "RIGHT");
         assertThatThrownBy(() -> sheet.grades(grades(grades))).hasMessageContaining("aren't in these results: [11]");
+    }
+
+    /** 38 right ids on one line: with the last four cut off, the reader would call them wrong. */
+    @Test
+    void theReaderSeesTheWholeAnswer() {
+        String ids = "5026, ".repeat(38).strip() + "\n" + "x\n".repeat(80) + "the last line";
+        ReadersSheet sheet = ReadersSheet.of(set, List.of(new Result("T1", Version.PLAIN, 1, Outcome.ANSWER, ids, null, List.of(),
+                Cost.NOTHING)));
+        assertThat(sheet.answers()).singleElement().satisfies(one -> assertThat(one.answer())
+                .startsWith("  | " + "5026, ".repeat(38).strip() + "\n").endsWith("\n  | the last line"));
     }
 
     @Test

@@ -23,6 +23,10 @@ agent:
     api-key: ${ANTHROPIC_API_KEY:}
     base-url: https://api.anthropic.com
     name: claude-haiku-5-5
+    # Before a call Claude's tokens are estimated 1.6 times as high, so 32,768 would refuse the plain version after 400 rows
+    # and 47 customers, which the local model may read. The price above holds up to 100,000.
+    wide-window: 100000
+    budget-usd: ${AGENT_BUDGET_USD:0.05}         # for such a window; hard cap per run
   budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one question
   max-steps: 8                                   # model calls per run, retries included
   connect-timeout: 5s

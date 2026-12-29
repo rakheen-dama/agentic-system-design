@@ -32,7 +32,8 @@ record ReadersSheet(String howToGrade, List<Entry> answers) {
             of the right answer needn't be there, but if it is there it has to be true. For "None" it has to say that there is \
             nobody. Where the data can't tell, it has to say so.
             SAYS_IT_CANT: it says that it can't tell, and the right answer is another one.
-            WRONG: everything else, also if one of nine is missing.""";
+            WRONG: everything else, also if one of nine is missing.
+            Every answer is there in full: each of its lines starts with "  | ", which isn't part of it.""";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** Two versions that gave the same answer to a question get one grade. The ids put the answers into an order of no meaning. */
@@ -42,7 +43,7 @@ record ReadersSheet(String howToGrade, List<Entry> answers) {
             if (one.outcome() != Outcome.NO_ANSWER) {
                 ExamSet.Question question = set.byId().get(one.id());
                 entries.put(idOf(set, one), new Entry(idOf(set, one), question.question(), question.rightAnswer(one.month()),
-                        Outside.show(one.text())));
+                        Outside.whole(one.text())));
             }
         }
         return new ReadersSheet(HOW_TO_GRADE, List.copyOf(entries.values()));

@@ -147,7 +147,7 @@ The program, 8 lines:
   | # Fields: round B = round, over forty minutes late = minutes_late
 ```
 
-`Outside.show` writes every line of such text: a mark in front, control, format and unassigned characters as `\u{1b}`, 200 characters a line, 60 lines, and how many there were. A line of more than 80 columns goes on in the next one, behind a mark of its own (`  + `): a terminal would break it without one. `demo.sh` prints the finished text and nothing else. The door counts different deliveries and customers: the first week
+`Outside.show` writes every line of such text: a mark in front, control, format and unassigned characters as `\u{1b}`, 60 lines, and how many there were. A line of more than 80 columns goes on in the next one, behind a mark of its own (`  + `): a terminal would break it without one. The exam's reader gets every answer whole. `demo.sh` prints the finished text and nothing else. The door counts different deliveries and customers: the first week
 read four times is 100 of 400.
 
 ## 6. The sandbox
@@ -363,7 +363,7 @@ Each result is saved with a hash of code, prompts and keys; the run carries on f
 
 - `qwen3.5:4b`, temperature 0, thinking off (with it, the first question wasn't answered in 170 seconds), `num_ctx` 8192, at most 900 tokens for a program. **The plain version's window is 32,768:** its second request has 14,300 tokens, and a window
   that refuses it would hide the failure. Ollama 0.40 ignores `num_ctx`, so the limit is the gateway's.
-- `max-steps` 8, $0.02 shadow a run. Haiku: `AGENT_MODEL_PROVIDER=anthropic`, `claude-haiku-5-5`, thinking off, no temperature (it refuses one), $0.05 a question, $0.25 for each set of questions.
+- `max-steps` 8, $0.02 shadow a run. Haiku: `AGENT_MODEL_PROVIDER=anthropic`, `claude-haiku-5-5`, thinking off, no temperature (it refuses one), a window of 100,000 for the plain version (our estimate of Claude's tokens is 1.6 times as high, so 32,768 would refuse it after 47 customers), $0.05 a question, $0.25 for each set of questions.
 
 ## 15. With a framework
 

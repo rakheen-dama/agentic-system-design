@@ -73,13 +73,13 @@ class ExamLiveTest {
         String who = model.dollars().equals("billed") ? model.model()
                 : LocalModel.describe(agent.ollama().baseUrl(), model.model()); // fails if Ollama is away
         String settings = "windows %d and %d, $%s and %d calls a run, %s".formatted(agent.model().contextWindow(),
-                agent.model().wideWindow(), agent.budgetUsd(), agent.maxSteps(), agent.model().price());
+                agent.wideWindow(), agent.runBudgetUsd(), agent.maxSteps(), agent.model().price());
         String code = Results.hashOf(Path.of("build/classes/java/main"), Path.of("build/resources/main"),
                 Path.of("build/classes/java/test"), Path.of("build/resources/test/second-month"));
         String file = name + "-" + model.model().replace(':', '-');
         try (Results results = Results.open(folder.resolve(file + ".jsonl"), CAP_USD)) {
             Exam exam = new Exam(gateway(agent.model().contextWindow()),
-                    new ToolLoop(gateway(agent.model().wideWindow()), Shop.TOOLS, Door::new),
+                    new ToolLoop(gateway(agent.wideWindow()), Shop.TOOLS, Door::new),
                     new Queries(new QueryTool(Shop.VAN, Shop.BOOK)), new Programs(sandbox(), Shop.TOOLS, Door::new), runs,
                     results, Duration.ofSeconds(20));
             List<String> missing = exam.sit(set, new Results.Setup(who, settings, code, set.hash(),

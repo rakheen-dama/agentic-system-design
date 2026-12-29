@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.codeexecution;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.agenticsystemdesign.codeexecution.gateway.AgentProperties;
 import com.agenticsystemdesign.codeexecution.exam.LocalModel;
@@ -8,12 +9,15 @@ import com.agenticsystemdesign.codeexecution.gateway.GatewayConfig;
 import com.agenticsystemdesign.codeexecution.gateway.Message;
 import com.agenticsystemdesign.codeexecution.gateway.ModelGateway;
 import com.agenticsystemdesign.codeexecution.gateway.ModelRequest;
+import com.agenticsystemdesign.codeexecution.run.LimitException;
 import com.agenticsystemdesign.codeexecution.run.Run;
+import com.agenticsystemdesign.codeexecution.run.Runs;
 import com.agenticsystemdesign.codeexecution.shop.Customer;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -47,11 +51,7 @@ class SettingsTest {
     @Test
     void aKeyOrAPasswordIsInNoSettingThatIsPrinted() {
         for (String key : new String[] {KEY, KEY + "#{", KEY + "${x}", KEY + "#{T(java.lang.Math).PI}"}) {
-            new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
-                    .withUserConfiguration(GatewayConfig.class)
-                    .withBean(RestClient.Builder.class, RestClient::builder)
-                    .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
-                    .withPropertyValues("agent.model.provider=anthropic", "agent.ollama.base-url=http://ines:" + KEY + "@x")
+            gatewayContext("agent.model.provider=anthropic", "agent.ollama.base-url=http://ines:" + KEY + "@x")
                     .withSystemProperties("ANTHROPIC_API_KEY=" + key)
                     .run(context -> {
                         StringWriter printed = new StringWriter();
@@ -65,6 +65,32 @@ class SettingsTest {
                         assertThat(printed.toString()).doesNotContain(KEY);
                     });
         }
+    }
+
+    /** Asked with a text that fits no window, so nothing is sent: the refusal names the window that the gateway has. */
+    @Test
+    void claudeHasAWiderWindowForThePlainVersion() {
+        ModelRequest tooLong = new ModelRequest("test", List.of(Message.user("x".repeat(500_000))), List.of(), 5, false, null, 0.0);
+        for (Map.Entry<String, String> provider : Map.of("ollama", "8192 32768 0.02", "anthropic", "8192 100000 0.05").entrySet()) {
+            gatewayContext("agent.model.provider=" + provider.getKey()).withSystemProperties("ANTHROPIC_API_KEY=" + KEY).run(context -> {
+                Run run = context.getBean(Runs.class).start();
+                StringBuilder limits = new StringBuilder();
+                for (String gateway : List.of("gateway", "wideGateway")) {
+                    String refusal = catchThrowableOfType(LimitException.class,
+                            () -> context.getBean(gateway, ModelGateway.class).complete(run, tooLong)).getMessage();
+                    limits.append(refusal.substring(refusal.lastIndexOf(' ') + 1)).append(' ');
+                }
+                assertThat(limits.append(run.totals().budgetUsd()).toString()).as(provider.getKey()).isEqualTo(provider.getValue());
+            });
+        }
+    }
+
+    private static ApplicationContextRunner gatewayContext(String... settings) {
+        return new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
+                .withUserConfiguration(GatewayConfig.class)
+                .withBean(RestClient.Builder.class, RestClient::builder)
+                .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+                .withPropertyValues(settings);
     }
 
     /**
@@ -81,11 +107,7 @@ class SettingsTest {
             String address = broken.formatted(KEY);
             StringWriter printed = new StringWriter();
             PrintWriter trace = new PrintWriter(printed);
-            new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
-                    .withUserConfiguration(GatewayConfig.class)
-                    .withBean(RestClient.Builder.class, RestClient::builder)
-                    .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
-                    .withPropertyValues("agent.model.provider=ollama", "agent.connect-timeout=1s", "agent.retry.max-attempts=1")
+            gatewayContext("agent.model.provider=ollama", "agent.connect-timeout=1s", "agent.retry.max-attempts=1")
                     .withSystemProperties("OLLAMA_BASE_URL=" + address)
                     .run(context -> {
                         if (context.getStartupFailure() != null) {

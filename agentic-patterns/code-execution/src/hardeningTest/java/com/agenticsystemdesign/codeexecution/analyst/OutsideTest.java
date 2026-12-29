@@ -32,11 +32,20 @@ class OutsideTest {
 
     @Test
     void aLongTextIsCutAndSaysSo() {
-        assertThat(shownInOneLine("x".repeat(200))).isEqualTo("x".repeat(200));
-        assertThat(shownInOneLine("🥕".repeat(201))).isEqualTo("🥕".repeat(200) + " ...");
+        assertThat(shownInOneLine("🥕".repeat(500))).as("a long line is broken, not cut").isEqualTo("🥕".repeat(500));
+        assertThat(Outside.show("x".repeat(64_000)).lines()).hasSize(61).last()
+                .isEqualTo("(843 lines in all, the first 60 shown)");
         assertThat(Outside.show("x\n".repeat(60)).lines()).hasSize(60);
         assertThat(Outside.show("x\n".repeat(61)).lines()).hasSize(61).last()
                 .isEqualTo("(61 lines in all, the first 60 shown)");
+    }
+
+    /** Whoever judges an answer sees all of it. */
+    @Test
+    void inAFileNothingIsLeftOut() {
+        String ids = "5026, ".repeat(300).strip();
+        assertThat(Outside.whole(ids + "\r" + "\u001b[1A\n".repeat(100)).lines()).hasSize(101).startsWith("  | " + ids)
+                .last().isEqualTo("  | \\u{1b}[1A");
     }
 
     private static String shownInOneLine(String text) {
@@ -53,6 +62,7 @@ class OutsideTest {
         assertThat(Outside.show("x".repeat(77))).isEqualTo("  | " + "x".repeat(76) + "\n  + x");
         assertThat(Outside.show("5026, 5049, ".repeat(8))).as("a number stays in one piece")
                 .isEqualTo("  | " + "5026, 5049, ".repeat(6) + "\n  + 5026, 5049, 5026, 5049,");
+        assertThat(Outside.show("5026,".repeat(16))).isEqualTo("  | " + "5026,".repeat(15) + "\n  + 5026,");
         assertThat(Outside.show("漢".repeat(39))).as("each takes two columns").isEqualTo("  | " + "漢".repeat(38) + "\n  + 漢");
         assertThat(Outside.show("\u001b".repeat(200)).lines()).allMatch(line -> line.length() <= 80)
                 .allMatch(line -> line.startsWith("  | ") || line.startsWith("  + "));

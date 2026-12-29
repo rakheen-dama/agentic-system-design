@@ -13,43 +13,53 @@ import java.util.stream.Stream;
 public final class Outside {
 
     static final int LINES = 60;
-    static final int LONGEST = 200;
     /** With the mark in front, a line fits into 80 columns: a terminal's usual width when it is opened. */
     static final int WIDTH = 76;
 
     private Outside() { }
 
+    /** For the screen. */
     public static String show(String text) {
-        String[] lines = text.stripTrailing().split("\r\n|[\n\r\\x{85}\\x{2028}\\x{2029}]", -1);
-        String shown = Stream.of(lines).limit(LINES).map(Outside::plain).map(Outside::marked)
-                .collect(Collectors.joining("\n"));
-        return lines.length <= LINES ? shown
-                : shown + "\n(" + lines.length + " lines in all, the first " + LINES + " shown)";
+        List<String> shown = lines(text).flatMap(line -> marked(line).stream()).toList();
+        return shown.size() <= LINES ? String.join("\n", shown)
+                : String.join("\n", shown.subList(0, LINES)) + "\n(" + shown.size() + " lines in all, the first " + LINES
+                        + " shown)";
+    }
+
+    /** For a file that somebody reads to judge the text: nothing is left out, and no line is broken. */
+    public static String whole(String text) {
+        return lines(text).map(line -> "  | " + line).collect(Collectors.joining("\n"));
+    }
+
+    private static Stream<String> lines(String text) {
+        return Stream.of(text.stripTrailing().split("\r\n|[\n\r\\x{85}\\x{2028}\\x{2029}]", -1)).map(Outside::plain);
     }
 
     private static String plain(String line) {
-        String whole = Normalizer.normalize(line, Normalizer.Form.NFC); // an accent that is a sign of its own joins its letter
-        String start = whole.codePoints().limit(LONGEST)
+        return Normalizer.normalize(line, Normalizer.Form.NFC).codePoints() // an accent of its own joins its letter
                 .mapToObj(c -> isHidden(c) ? "\\u{%x}".formatted(c) : Character.toString(c))
                 .collect(Collectors.joining());
-        return whole.codePointCount(0, whole.length()) > LONGEST ? start + " ..." : start;
     }
 
-    /** What doesn't fit goes on in the next line, behind a mark of its own, and after a space if there is one. */
-    private static String marked(String line) {
+    /** What doesn't fit goes on in the next line, behind a mark of its own: after a space or a comma, if there is one. */
+    private static List<String> marked(String line) {
         List<String> pieces = new ArrayList<>();
-        String rest = line;
-        while (columns(rest) > WIDTH) {
-            int end = 0;
-            while (columns(rest.substring(0, rest.offsetByCodePoints(end, 1))) <= WIDTH) {
-                end = rest.offsetByCodePoints(end, 1);
+        String mark = "  | ";
+        int start = 0;
+        int gap = 0;
+        for (int i = 0; i < line.length(); i = line.offsetByCodePoints(i, 1)) {
+            if (columns(line.substring(start, line.offsetByCodePoints(i, 1))) > WIDTH) {
+                int end = gap > start ? gap : i;
+                pieces.add(mark + line.substring(start, end));
+                mark = "  + ";
+                start = end;
             }
-            int space = rest.lastIndexOf(' ', end - 1) + 1;
-            pieces.add(rest.substring(0, space > 0 ? space : end));
-            rest = rest.substring(space > 0 ? space : end);
+            if (line.charAt(i) == ' ' || line.charAt(i) == ',') {
+                gap = i + 1;
+            }
         }
-        pieces.add(rest);
-        return "  | " + String.join("\n  + ", pieces);
+        pieces.add(mark + line.substring(start));
+        return pieces;
     }
 
     /** Chinese letters and pictures take two columns. Whatever isn't sure to take one counts as two. */

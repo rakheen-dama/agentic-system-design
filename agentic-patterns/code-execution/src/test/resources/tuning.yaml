@@ -1,7 +1,8 @@
 # Eight questions to try the exam with: the prompts were tuned on some of them, so their results say nothing.
 # It is also the format of held-out.yaml. "march" and "secondMarch" come from a Python script over exam/world.py; the rows
 # of "sql" have to be the same in both months, in any order, and at most 40. If a question asks for the most or the least,
-# every tie belongs to the key: compare with a MIN or MAX, or take RANK() = 1. LIMIT and its like are refused. "kind": see ExamSet.
+# every tie belongs to the key: compare with a MIN or MAX, or take RANK() = 1. LIMIT and its like are refused,
+# and so is ROW_NUMBER beside any "= 1": write week IN (1). "kind": see ExamSet.
 
 - id: T1
   kind: ONE_FILTER

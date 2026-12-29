@@ -52,7 +52,7 @@ public class GatewayConfig {
     /** For the version that reads every row: a window that refused them would hide what goes wrong. */
     @Bean
     ModelGateway wideGateway(Models models, AgentProperties agent) {
-        return gateway(models, agent, agent.model().wideWindow());
+        return gateway(models, agent, agent.wideWindow());
     }
 
     private static ModelGateway gateway(Models models, AgentProperties agent, int window) {
@@ -61,6 +61,6 @@ public class GatewayConfig {
 
     @Bean
     Runs runs(AgentProperties agent) {
-        return new Runs(agent.budgetUsd(), agent.maxSteps());
+        return new Runs(agent.runBudgetUsd(), agent.maxSteps());
     }
 }
