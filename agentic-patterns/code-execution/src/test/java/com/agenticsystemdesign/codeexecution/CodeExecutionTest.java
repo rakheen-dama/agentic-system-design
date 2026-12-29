@@ -75,7 +75,7 @@ class CodeExecutionTest {
         assertThat(REPORT.write(run(), answer)).contains("""
                 The model says, not checked:
                   | Eight boxes: 5026, 5049, 5131, 5141, 5143, 5146, 5147, 5148
-                """, "read 400 of March's 400 deliveries").doesNotContain("5350");
+                """, "it read 400 of March's 400 deliveries").doesNotContain("5350");
     }
 
     // ── C2 ───────────────────────────────────────────────────────────

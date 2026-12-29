@@ -40,7 +40,7 @@ public final class Report {
                     : "No answer: " + tries.size() + " tries, and none came to its end.");
         }
         if (tries.isEmpty() && answer.reads().calls() > 0) {
-            out.add("Counted by us: " + read(answer.reads()) + ", all of it into the model's context. "
+            out.add("Counted by us: it " + read(answer.reads()) + ", and all of it is in its context. "
                     + refused(answer.reads()));
         }
         out.add(String.format(Locale.ROOT, "The model: %d call%s, %.1f seconds. Details: /runs/%s",
