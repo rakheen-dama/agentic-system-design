@@ -1,0 +1,77 @@
+# The questions of the demo, in four wordings each. B: step "plain", "query" and "program". R: step "steps".
+
+- id: B1
+  kind: ONE_FILTER
+  question: "List the boxes that came more than 40 minutes late on round B."
+  march: ["5026 | 51", "5049 | 59", "5131 | 67", "5141 | 95", "5143 | 47", "5146 | 58", "5147 | 93", "5148 | 52", "5350 | 54"]
+  secondMarch: ["5031 | 130", "5130 | 71", "5141 | 91", "5143 | 90", "5146 | 47", "5148 | 70", "5150 | 81", "5230 | 66", "5239 | 69", "5342 | 49"]
+  sql: |
+    SELECT id, minutes_late FROM deliveries WHERE round = 'B' AND minutes_late > 40
+
+- id: B2
+  kind: ONE_FILTER
+  question: "Which boxes on round B were over forty minutes late in March?"
+  march: ["5026 | 51", "5049 | 59", "5131 | 67", "5141 | 95", "5143 | 47", "5146 | 58", "5147 | 93", "5148 | 52", "5350 | 54"]
+  secondMarch: ["5031 | 130", "5130 | 71", "5141 | 91", "5143 | 90", "5146 | 47", "5148 | 70", "5150 | 81", "5230 | 66", "5239 | 69", "5342 | 49"]
+  sql: |
+    SELECT id, minutes_late FROM deliveries WHERE round = 'B' AND minutes_late > 40
+
+- id: B3
+  kind: ONE_FILTER
+  question: "Round B: which boxes were late by more than 40 minutes?"
+  march: ["5026 | 51", "5049 | 59", "5131 | 67", "5141 | 95", "5143 | 47", "5146 | 58", "5147 | 93", "5148 | 52", "5350 | 54"]
+  secondMarch: ["5031 | 130", "5130 | 71", "5141 | 91", "5143 | 90", "5146 | 47", "5148 | 70", "5150 | 81", "5230 | 66", "5239 | 69", "5342 | 49"]
+  sql: |
+    SELECT id, minutes_late FROM deliveries WHERE round = 'B' AND minutes_late > 40
+
+- id: B4
+  kind: ONE_FILTER
+  question: "Give me every box of round B that came more than 40 minutes after it was due."
+  march: ["5026 | 51", "5049 | 59", "5131 | 67", "5141 | 95", "5143 | 47", "5146 | 58", "5147 | 93", "5148 | 52", "5350 | 54"]
+  secondMarch: ["5031 | 130", "5130 | 71", "5141 | 91", "5143 | 90", "5146 | 47", "5148 | 70", "5150 | 81", "5230 | 66", "5239 | 69", "5342 | 49"]
+  sql: |
+    SELECT id, minutes_late FROM deliveries WHERE round = 'B' AND minutes_late > 40
+
+- id: R1
+  kind: STEPS
+  question: "What was the longest unbroken run of late boxes on round B on 10 March? A stop whose box never came ends the run."
+  march: ["6"]
+  secondMarch: ["5"]
+  sql: |
+    WITH b AS (SELECT late, ROW_NUMBER() OVER (ORDER BY id) - ROW_NUMBER() OVER (PARTITION BY late ORDER BY id) AS run
+        FROM deliveries WHERE round = 'B' AND day = '2027-03-10')
+    SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM b WHERE late GROUP BY run) runs
+  versions: [QUERY, PROGRAM]
+
+- id: R2
+  kind: STEPS
+  question: "Round B on 10 March, stop by stop: how many late boxes came one straight after the other, at most? A box that never came breaks the row."
+  march: ["6"]
+  secondMarch: ["5"]
+  sql: |
+    WITH b AS (SELECT late, ROW_NUMBER() OVER (ORDER BY id) - ROW_NUMBER() OVER (PARTITION BY late ORDER BY id) AS run
+        FROM deliveries WHERE round = 'B' AND day = '2027-03-10')
+    SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM b WHERE late GROUP BY run) runs
+  versions: [QUERY, PROGRAM]
+
+- id: R3
+  kind: STEPS
+  question: "Going down round B on 10 March, how many stops running got a late box, at the longest? Where a box never came, the count starts again."
+  march: ["6"]
+  secondMarch: ["5"]
+  sql: |
+    WITH b AS (SELECT late, ROW_NUMBER() OVER (ORDER BY id) - ROW_NUMBER() OVER (PARTITION BY late ORDER BY id) AS run
+        FROM deliveries WHERE round = 'B' AND day = '2027-03-10')
+    SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM b WHERE late GROUP BY run) runs
+  versions: [QUERY, PROGRAM]
+
+- id: R4
+  kind: STEPS
+  question: "On round B on 10 March, how long was the longest streak of stops with a late box? A stop whose box never came ends a streak."
+  march: ["6"]
+  secondMarch: ["5"]
+  sql: |
+    WITH b AS (SELECT late, ROW_NUMBER() OVER (ORDER BY id) - ROW_NUMBER() OVER (PARTITION BY late ORDER BY id) AS run
+        FROM deliveries WHERE round = 'B' AND day = '2027-03-10')
+    SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM b WHERE late GROUP BY run) runs
+  versions: [QUERY, PROGRAM]

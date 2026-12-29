@@ -50,6 +50,19 @@ val hardeningTestTask = tasks.register<Test>("hardeningTest") {
 }
 tasks.check { dependsOn(hardeningTestTask) }
 
+// The exam's tables, from its saved results and the reader's grades; no model is asked.
+// -Pexam=tuning-qwen3.5-4b prints the tuning set's, from build/exam.
+tasks.register<JavaExec>("examTable") {
+    description = "Prints the exam's tables from its saved results."
+    group = "verification"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.agenticsystemdesign.codeexecution.exam.ExamTable"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    val exam = providers.gradleProperty("exam").getOrElse("held-out-qwen3.5-4b")
+    val file = if (exam.startsWith("tuning")) "build/exam/$exam" else "exam/$exam"
+    args(Regex("tuning|filmed|held-out").find(exam)?.value ?: exam, "$file.jsonl", "$file-grades.json")
+}
+
 // Whatever the shell exports, a test reaches no model: the choice and the keys are taken out of its environment.
 tasks.withType<Test>().matching { it.name != "liveTest" }.configureEach {
     listOf("AGENT_MODEL_PROVIDER", "ANTHROPIC_API_KEY", "ANT_API_KEY", "OLLAMA_BASE_URL", "OLLAMA_MODEL",

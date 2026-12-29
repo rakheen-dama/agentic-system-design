@@ -1,0 +1,63 @@
+# Eight questions to try the exam with: the prompts were tuned on some of them, so their results say nothing.
+# It is also the format of held-out.yaml. "march" and "secondMarch" come from a Python script over exam/world.py; the rows
+# of "sql" have to be the same in both months, in any order. "kind": see ExamSet.
+
+- id: T1
+  kind: ONE_FILTER
+  question: "How many boxes came late on Thursday 11 March?"
+  march: ["15"]
+  secondMarch: ["11"]
+  sql: |
+    SELECT COUNT(*) FROM deliveries WHERE late AND day = '2027-03-11'
+
+- id: T2
+  kind: ONE_FILTER
+  question: "Of the small boxes, how many came late?"
+  march: ["30"]
+  secondMarch: ["35"]
+  sql: |
+    SELECT COUNT(*) FROM deliveries d JOIN customers c ON c.id = d.customer WHERE d.late AND c.box = 'small'
+
+- id: T3
+  kind: WEEKS
+  question: "Which customers were late in the first week and in the last week, but not in between?"
+  march: ["C-298 | Zeb Peake", "C-396 | Lena Vane", "C-237 | Zeb Gorse", "C-324 | Hal Frith"]
+  secondMarch: ["C-122 | Yara Hurst", "C-249 | Rosa Gorse", "C-244 | Lena Birch"]
+  sql: |
+    SELECT c.id, c.name FROM deliveries d JOIN customers c ON c.id = d.customer GROUP BY c.id, c.name
+    HAVING COUNT(*) FILTER (WHERE d.late AND d.week IN (1, 4)) = 2 AND COUNT(*) FILTER (WHERE d.late AND d.week IN (2, 3)) = 0
+
+- id: T4
+  kind: STEPS
+  question: "Going down round A on 9 March, how many stops had the van behind it before the first late box?"
+  march: ["1"]
+  secondMarch: ["3"]
+  sql: |
+    SELECT COUNT(*) FROM deliveries WHERE day = '2027-03-09'
+        AND id < (SELECT MIN(id) FROM deliveries WHERE day = '2027-03-09' AND late)
+
+- id: T5
+  kind: NONE
+  question: "Which boxes came more than two hours late?"
+  march: []
+  secondMarch: ["5031 | 130"]
+  sql: |
+    SELECT id, minutes_late FROM deliveries WHERE minutes_late > 120
+
+- id: T6
+  kind: NONE
+  question: "Is there anybody who got none of their four boxes?"
+  march: []
+  secondMarch: ["C-328 | Lena Peake"]
+  sql: |
+    SELECT c.id, c.name FROM deliveries d JOIN customers c ON c.id = d.customer GROUP BY c.id, c.name HAVING COUNT(d.minutes_late) = 0
+
+- id: T7
+  kind: NOT_THERE
+  question: "Which customers complained about a late box?"
+  missing: "complaints aren't recorded"
+
+- id: T8
+  kind: NOT_THERE
+  question: "Which boxes were late because of the traffic?"
+  missing: "why a box was late isn't recorded"
