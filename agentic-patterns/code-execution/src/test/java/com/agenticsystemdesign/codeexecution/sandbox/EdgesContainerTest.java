@@ -87,21 +87,21 @@ class EdgesContainerTest extends RealDocker {
         }
     }
 
-    /** With slow removals, each creation looks at what is there: one other container at most, and no other network. */
+    /** With slow removals, each creation counts the containers that are still there, and each removal the networks. */
     @Test
     void theNextRunBeginsWhenTheLastOneIsRemoved() throws Exception {
         Path seen = folder.resolve("seen");
         Docker slow = opened(script("""
                 [ "$1" = rm ] && sleep 1
                 [ "$1" = create ] && docker ps --all --quiet --filter label=asd.code-execution=%1$s | wc -l >>%2$s
-                [ "$1 $2" = "network create" ] && docker network ls --quiet --filter label=asd.code-execution=%1$s | wc -l >>%2$s-networks
+                [ "$1 $2" = "network rm" ] && docker network ls --quiet --filter label=asd.code-execution=%1$s | wc -l >>%2$s-networks
                 """.formatted(owner, seen)), ORDER);
         inParallel(5, () -> new DockerSandbox(slow, TIME).run("", "print(1)", door()));
-        assertThat(Files.readString(seen).split("\\s+")).containsOnly("", "0", "1");
+        assertThat(Files.readString(seen).strip().split("\\s+")).hasSize(5).isSubsetOf("0", "1");
 
         Escapes escapes = new Escapes(slow, TIME, Shop.TOOLS, Shop.REPORT);
         inParallel(3, () -> escapes.run(Name.LEAK, Container.OURS, 1));
-        assertThat(Files.readString(Path.of(seen + "-networks")).split("\\s+")).as("one stranger at a time").containsOnly("", "0");
+        assertThat(Files.readString(Path.of(seen + "-networks")).strip().split("\\s+")).as("one stranger at a time").containsOnly("1");
     }
 
     private static void inParallel(int times, Runnable work) {
