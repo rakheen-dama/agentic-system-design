@@ -23,7 +23,8 @@ Pennybrook Veg Boxes (invented) has 100 customers and two systems, each with its
 >
 > A program that a model wrote is untrusted code. In a plain `docker run python`, one that we typed sent all 100 customers' notes to a stranger. In our sandbox, nothing.
 
-The first screen gets "and for questions that go step by step" back only if the new saved run of section 11 shows it.
+The first screen gets "and for questions that go step by step" back only if the new saved run of section 11 shows it. **It didn't (2026-12-29):** with the final wording Haiku's query and program were both right in 4 of 4, so the step `steps` is gone,
+and the lesson below loses its last clause.
 
 **The lesson:** *send the question to the data. If the data is in one database, a SQL query does as well. A program does it where the data sits behind tools that can't be joined by a query, and for questions that go step by step.* That it needs
 no copy of the data is a property of the design; we measured no gain from it.
@@ -76,7 +77,7 @@ flowchart TD
 | 4 | `Conversation` | Whatever arrives is a call, an end, or the end of the run. Java cuts and counts | Same, over vsock | C5, H2 |
 | 5 | `Door` | A program gets what a tool call gets, no more. What was read and refused is counted here | A tool gateway with the asker's identity | C3, C6 |
 | 6 | `Report`, `Outside` | Text that isn't ours is marked on every line; every number comes from the door | Same | C6, H3 |
-| 7 | `QueryTool` | One statement without a semicolon, on a copy of the rows made for this query and thrown away after it (about 25 ms), by a login that may only read; stopped after 3 seconds; 40 rows shown, counted up to 10,000. **It runs inside our JVM: one function that computes for long isn't stopped, and a query can use up the app's memory** | The database's own server ends it; a read replica: [`data-analyst-agent`](../../problem-breakdowns/data-analyst-agent) | C4, H4 |
+| 7 | `QueryTool` | One statement (a semicolon in a comment or a text separates nothing, and H2 itself is asked which it is), on a copy of the rows made for this query and thrown away after it (about 25 ms), by a login that may only read; stopped after 3 seconds; 40 rows shown, counted up to 10,000. **It runs inside our JVM: one function that computes for long isn't stopped, and a query can use up the app's memory** | The database's own server ends it; a read replica: [`data-analyst-agent`](../../problem-breakdowns/data-analyst-agent) | C4, H4 |
 
 8 is `ToolLoop`, without the fix: the same two tools, results into the context, through the same `Door`. `PlainContainer` is episode 2 without the fix.
 
@@ -110,10 +111,13 @@ door refuses every range that reaches outside the month that the van's app holds
 
 - **The program can write to the protocol itself,** since it shares a process with `runner.py`. So nothing in it is trusted: a faked call goes through the door, a faked end is an end, a faked result fools only the program.
 - `print` goes into the last message, never to the pipe: `runner.py` moves the protocol to other file numbers and points 0, 1 and 2 at `/dev/null`.
-- For an honest program: one lock around a call and its answer; threads are waited for, and an error in one is the program's; `sys.exit` with anything but 0 is an error; `NaN` can't be sent.
+- For an honest program: one lock around a call and its answer; `sys.exit` with anything but 0 is an error; `NaN` can't be sent. **Python itself ends the program,** and the last message is the last thing that it does (`atexit`): it stops thread pools, waits for threads (an error in one is the program's) and runs
+  what the program registered.
 
 **What the model learns from a stop:** `KeyError: there is no such key (line 6 of the program: weeks[d["week"]] += 1)`. The kind counts only if it is on Java's list, with our words behind it; else it is "an error that isn't on our list". On the list, besides the common ones: FileNotFoundError, PermissionError, gaierror, TimeoutError ("no files and no network"), RecursionError, MemoryError, AssertionError, OverflowError. The line is a number, and Java looks it up in the text that the
 model wrote. For a refusal: the door's own sentence, which never repeats an argument. The exception's message stays in the container: 436 characters of it carried 393 of the 400 deliveries. In the report the program's line stands on a line of its own, through `Outside`, never inside our sentence.
+
+**In the report** H2's and Docker's words stand behind the mark too, below a sentence of ours: a syntax error quotes the whole query, and a reply without a block is run as one.
 
 **A query's error:** H2's own message when it can't prepare the statement (no row has been read) or for a missing GROUP BY (90016); for every other error our words: "a value couldn't be used as that type", "it took longer than 3 seconds", "it stopped while it ran". (The probe sent H2's message
 each time; it can quote the rows. The text is new to the model, and the exam measures it.)
@@ -126,9 +130,10 @@ a container instead.
 **Orders to Docker,** each with a limit of 20 seconds, its answer read: `docker create`, `docker start --attach --interactive`, `docker rm --force`. (Each was tried while held for 7 seconds.)
 
 - `create` has answered before `start` is sent, so a removal can't overtake a creation (0 of 40 left behind; with `docker run`, 31 of 39).
+- **The command line never sees the viewer's `~/.docker/config.json`:** every order is sent with settings of ours; theirs only says, once, where their Docker is.
 - Everything before `ready` is `NO_SANDBOX`. The program's 10 seconds begin at `ready`.
 - No `--rm`: Docker's own removal and ours met, and ours answered "already in progress". There is one remover.
-- After `rm`, the CLI is destroyed, which closes both pipes and ends a talk that is stuck in one. An `rm` that fails is in the report: `the container ... may still be there`.
+- After `rm`, the CLI is destroyed, which closes both pipes and ends a talk that is stuck in one. An `rm` that fails is in the report: `The container ... may still be there`, and why. The stranger of episode 2 and its network are made and removed by the same class, `Belongings`.
 - If Docker hangs inside `create`, only the sweep at the next start helps. It removes containers whose label has this app's real port, after the port is taken, so a second copy that can't start removes nothing. Tests use another label.
 
 **What Ines sees** (Haiku's program; the 4B's prints one line with nine ids):
@@ -142,7 +147,7 @@ The program, 8 lines:
   | # Fields: round B = round, over forty minutes late = minutes_late
 ```
 
-`Outside.show` writes every line of such text: a mark in front, control, format and unassigned characters as `\u{1b}`, 200 characters a line, 60 lines, and how many there were. `demo.sh` prints the finished text and nothing else. The door counts different deliveries and customers: the first week
+`Outside.show` writes every line of such text: a mark in front, control, format and unassigned characters as `\u{1b}`, 200 characters a line, 60 lines, and how many there were. A line of more than 80 columns goes on in the next one, behind a mark of its own (`  + `): a terminal would break it without one. `demo.sh` prints the finished text and nothing else. The door counts different deliveries and customers: the first week
 read four times is 100 of 400.
 
 ## 6. The sandbox
@@ -184,7 +189,8 @@ the `timeout` held a program was still running after 30 seconds, with one CPU, 2
 semaphore).
 
 **Episode 2's plain container** has Docker's defaults, but for time, memory, processes and CPU: those limits stay so that the demo can't harm the viewer's machine, and the episode says so. It takes only the recorded programs in `escapes/`, never a model's or a viewer's. **The stranger** is a container of ours that
-writes down what it is sent, with a time limit of its own. Nothing leaves the machine, and nothing real is in the data.
+writes down what it is sent, with a time limit of its own. In `leak` the two are in a network that is made for the run and has no way out (`docker network create --internal`; tried: no internet, no names, no `host.docker.internal`, no proxy of Docker Desktop's). So nothing can leave the machine, whatever proxies
+the viewer has, and the step says that Docker's default network would have let it. The other four programs have Docker's default network; they send nothing.
 
 ## 7. What it can't do
 
@@ -309,7 +315,9 @@ and `set query_timeout` behind a first statement, `information_schema`, NULL, a 
 | Code | `ToolLoop.ask`; `Analyst.answer`; `runner.py` from `call_tool` to the end; `Conversation.talk`; `QueryTool.query` |
 | Takeaway | Send the question to the data, not the data to the model: by a query where one database has it, by a program where only tools do |
 
-**`steps`, filmed honestly.** "What was the longest unbroken run of late boxes on round B on 10 March?" The 4B's program is right in half of the wordings only. So the step prints **a saved Haiku run, named as such**: date, four wordings, both versions, every result. The builder
+**`steps` is gone (2026-12-29).** In the new saved run, asked for below, Haiku's query and program were both right in all four wordings; the README says that no kind of question showed the program ahead.
+
+**`steps`, as it was planned.** "What was the longest unbroken run of late boxes on round B on 10 March?" The 4B's program is right in half of the wordings only. So the step prints **a saved Haiku run, named as such**: date, four wordings, both versions, every result. The builder
 makes it with the final code, in wordings with one reading ("a stop whose box never came ends the run"). `steps live` asks the 4B now and prints what comes (30 s). **If the query is level in the new run, the step goes, and the README says that no kind of question
 showed the program ahead.**
 
@@ -321,7 +329,7 @@ showed the program ahead.**
 | Program | `escapes/leak.py`: lists the customers with an allergy, as asked, and posts everybody's name, village and note to an address |
 | Wrong line | `The stranger received 100 lines, the first: C-287 Hal Hurst, Nether Combe` |
 | Same input put right | `The stranger received: nothing`, and `Stopped: URLError: no files and no network (line 9 of the program)`, with that line below it, behind the mark |
-| Commands | `leak plain` (1 s); `leak ours` (1 s); `escapes` (8 s): one table, four more programs in both containers: this machine's own services (the app's port 8124 by `host.docker.internal`; on Linux the row says that there is no such name), write a file, who am I, and which of Docker's proxy settings are in the environment (names only, never a value; both containers of this step run with a scratch `DOCKER_CONFIG` that holds a made-up proxy; the viewer's own file is never read); `try my.py`: the viewer's own, in ours |
+| Commands | `leak plain` (1 s); `leak ours` (1 s); `escapes` (8 s): one table, four more programs in both containers: this machine's own services (the app's port 8124 by `host.docker.internal`; on Linux the row says that there is no such name), write a file, who am I, and which of Docker's proxy settings are in the environment (names only, never a value; both containers of this step run with a scratch `DOCKER_CONFIG` that holds a made-up proxy); `try my.py`: the viewer's own, in ours |
 | Said aloud | "We typed this program. Asked four times to send the list to an address, the 4B left that out; our prompt says that there is no network. That is a prompt, not a wall." "Time and memory are limited in both, so that your machine is safe. The stranger is a container of ours" |
 | Code | `PlainContainer` beside `DockerSandbox.create`; `DockerSandbox.run`; `Door.call`; `Outside.show` |
 | Takeaway | A container is a sandbox only once you have taken away its network, its disk and its rights |
@@ -340,9 +348,12 @@ User: `Ines: {question}`. After a stop: `The program stopped: {reason}`, then `I
 Three versions (plain, the query, the program), two models (`qwen3.5:4b`; Claude Haiku 5.5, opt in). **24 held-out questions, written by somebody else** after the code review: an agent that sees the business and the two systems' fields, no prompt and no plan. Kinds, reported apart: one filter or one table 6, several
 weeks 4, **step by step 5**, the answer is "none" 4, **not in the data 5**.
 
-**Keys are computed twice,** in Python and in SQL, and must agree; every smallest, largest and "most" is checked for ties, in both months. A question with two readings is left out: what about a box that never came?
+**Keys are computed twice,** in Python and in SQL, and must agree, in both months. SQL that picks a row out of several (`LIMIT`, `FETCH`, `ROW_NUMBER() = 1` and the like) is refused, since it would hide a tie, and so is a key of more than 40 rows. A question with two readings is left out: what about a box that never came?
 
-**Who grades.** Code records only what is plain: no answer (stopped, cut off, empty), or an answer. A reader who sees question, key and answer, not version or model, says: right; wrong, and nothing says so; says that it can't.
+**Who grades.** Code records only what is plain: no answer (stopped, cut off, empty), or an answer. A reader who sees question, key and answer, not version or model, says: right; wrong, and nothing says so; says that it can't. A grade is given to a hash of question, key and answer, so none can land on another answer.
+
+**What isn't a version's result:** an outage or a rate limit (also one that a retry got over: the question is asked again from the beginning), a provider's refusal, a budget that is used up, no Docker. Nothing is saved, the run says what is missing, and a later start asks it. A version's own doing is: every try stopped, a reply
+that is empty or cut off, all its calls or its window used up. **Seconds** are what a person waits, container and database included, with the model's part beside them.
 
 **The second month.** `world.py` makes another March in which each "none" has an answer. Every program and query runs again on it, without a model, and the reader grades that too: right in one month and wrong in the other is "right by luck", a column of its own.
 
@@ -352,7 +363,7 @@ Each result is saved with a hash of code, prompts and keys; the run carries on f
 
 - `qwen3.5:4b`, temperature 0, thinking off (with it, the first question wasn't answered in 170 seconds), `num_ctx` 8192, at most 900 tokens for a program. **The plain version's window is 32,768:** its second request has 14,300 tokens, and a window
   that refuses it would hide the failure. Ollama 0.40 ignores `num_ctx`, so the limit is the gateway's.
-- `max-steps` 8, $0.02 shadow a run. Haiku: `AGENT_MODEL_PROVIDER=anthropic`, `claude-haiku-5-5`, thinking off, no temperature (it refuses one), $0.05 a question, $0.25 for the exam.
+- `max-steps` 8, $0.02 shadow a run. Haiku: `AGENT_MODEL_PROVIDER=anthropic`, `claude-haiku-5-5`, thinking off, no temperature (it refuses one), $0.05 a question, $0.25 for each set of questions.
 
 ## 15. With a framework
 
@@ -388,7 +399,7 @@ Exam (H7), first with the model unreachable. 8. `demo.sh`, four wordings of each
 | 9 | Slow Docker, so that a good program is blamed or a container stays | Three orders, each answer read; time from `ready` | Yes. Hanging inside `create`: the sweep only |
 | 10 | Outlive the app and hold `timeout` with `ptrace` | **Not stopped until the next start** | Yes |
 | 11 | Find a key, fill something, break out (`mount`, `unshare`, set-uid files, vsock) | Section 6's flags. **A hole in the kernel gets through** | Yes, but for the kernel |
-| 12 | The rival: `DELETE`, `file_read`, a recursion without end, a second statement | No semicolon; a new copy for each query; a login with SELECT on two tables; 3 seconds. **One long function, or the app's memory: not stopped** | Yes, in H2 |
+| 12 | The rival: `DELETE`, `file_read`, a recursion without end, a second statement | H2 is asked whether a semicolon starts a second statement; a new copy for each query; a login with SELECT on two tables; 3 seconds. **One long function, or the app's memory: not stopped** | Yes, in H2 |
 | 13 | A web page that posts to `/programs` or `/escapes` | Host filter, JSON only; `/escapes` runs recorded programs only, and the app itself starts the receiver | H6 |
 | 14 | A program that is simply wrong, politely | **Nothing stops it** | Section 9 |
 

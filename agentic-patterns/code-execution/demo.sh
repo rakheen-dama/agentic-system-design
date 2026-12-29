@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Code execution, end to end, against a real model and a real Docker. It is also the outline of two videos. Ines runs the
 # office of Pennybrook Veg Boxes (invented); the van company's app has the 400 deliveries of March, her book the customers.
-#   Episode 1 (plain program query steps): 400 rows in the model's context, and one box is missing from its answer.
+#   Episode 1 (plain program query): 400 rows in the model's context, and one box is missing from its answer.
 #   Episode 2 (leak plain, leak ours, escapes, try): a program that sends all customers to a stranger, in two containers.
 #
 #   ollama serve                                               # native on macOS (CLAUDE.md); in another terminal:
 #   ollama pull qwen3.5:4b
 #   agentic-patterns/code-execution/demo.sh                    # every step, in order
 #   agentic-patterns/code-execution/demo.sh up plain program   # or name the steps: each works alone after up
-#   agentic-patterns/code-execution/demo.sh steps live         # the step-by-step question, asked now
 #   agentic-patterns/code-execution/demo.sh try my.py          # your own program, in our sandbox
 #   agentic-patterns/code-execution/demo.sh down               # stops the app; never run by default
 #
@@ -26,12 +25,10 @@ OLLAMA=${OLLAMA_BASE_URL:-http://localhost:11434}
 MODEL=${OLLAMA_MODEL:-qwen3.5:4b}
 DEMO=$MODULE/build/demo
 SANDBOX=$MODULE/src/main/java/com/agenticsystemdesign/codeexecution/sandbox/DockerSandbox.java
-ALL_STEPS="up plain program query steps leak plain leak ours escapes"
+ALL_STEPS="up plain program query leak plain leak ours escapes"
 QUESTION="Which boxes on round B were over forty minutes late in March?"
 RIGHT="5026 5049 5131 5141 5143 5146 5147 5148 5350"
-STEPS_QUESTION="What was the longest unbroken run of late boxes on round B on 10 March? A stop whose box never came ends the run."
 SAVED_PLAIN=$MODULE/saved/plain.txt
-SAVED_STEPS=$MODULE/exam/steps-claude-haiku-5-5.txt
 mkdir -p "$DEMO"
 
 say()    { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -51,10 +48,21 @@ ask() { # version question file
 
 judge() { # file: the boxes in an answer, next to the right ones. Only what stands above our count is the answer
   local found missing="" extra="" id
-  found=$(sed '/^Counted by us/q' "$1" | grep '^  | ' | grep -oE '(^|[^0-9-])5[0-4][0-9]{2}([^0-9]|$)' | grep -oE '5[0-9]{3}' | sort -u) || true
+  found=$(sed '/^Counted by us/q' "$1" | grep '^  [|+] ' | tr -cs '0-9-' '\n' | grep -xE '5[0-4][0-9]{2}' | sort -u) || true
   for id in $RIGHT; do grep -qx "$id" <<<"$found" || missing="$missing $id"; done
   for id in $found; do [[ " $RIGHT " == *" $id "* ]] || extra="$extra $id"; done
   note "right: 9.${missing:+ Missing:$missing.}${extra:+ Not over forty:$extra.}"
+}
+
+within() { # seconds command...: Docker can hang, and macOS has no `timeout`
+  local deadline=$((SECONDS + $1)); shift
+  "$@" &
+  local pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    if ((SECONDS >= deadline)); then kill -9 "$pid" 2>/dev/null; break; fi
+    sleep 0.1
+  done
+  wait "$pid" 2>/dev/null
 }
 
 our_app() { # the pid of the app that an earlier `up` of this checkout started, if it still runs
@@ -79,9 +87,9 @@ stop_app() { # ours, and no other
 step_up() { # always builds and starts the code in this checkout: numbers from an older jar would be wrong
   say "up: build and start the app"
   stop_app
-  docker version --format '{{.Server.Version}}' >/dev/null 2>&1 || { note "Docker doesn't answer: start it first."; exit 1; }
+  within 20 docker version --format '{{.Server.Version}}' >/dev/null 2>&1 || { note "Docker doesn't answer: start it first."; exit 1; }
   local version; version=$(curl -sf -m 5 "$OLLAMA/api/version" | jq -r .version) \
-    || { note "Ollama doesn't answer on ${OLLAMA##*@}. Start it in another terminal: ollama serve"; exit 1; } # its password isn't shown
+    || { note "Ollama doesn't answer. Start it in another terminal: ollama serve${OLLAMA_BASE_URL:+. Or is OLLAMA_BASE_URL wrong?}"; exit 1; }
   curl -sf -m 5 -o /dev/null "$OLLAMA/api/show" -d "$(jq -n --arg m "$MODEL" '{model: $m}')" \
     || { note "Ollama doesn't have $MODEL yet: ollama pull $MODEL"; exit 1; }
   if curl -s -m 5 -o /dev/null "$BASE" || [[ $? != 7 ]]; then # 7: nobody listens there
@@ -107,7 +115,10 @@ step_up() { # always builds and starts the code in this checkout: numbers from a
     fi
     sleep 0.5
   done
-  note "$BASE, with $MODEL on Ollama $version"
+  # A laptop's first container can take long. This one is it, so that no step waits for it.
+  save /programs '{"program": "print(\"ready\")"}' "$DEMO/up.txt"
+  grep -qx '  | ready' "$DEMO/up.txt" || { note "The sandbox doesn't work yet. Run up again, if Docker was only slow:"; cat "$DEMO/up.txt"; exit 1; }
+  note "$BASE, with $MODEL on Ollama $version, and the sandbox runs"
 }
 
 step_plain() {
@@ -145,23 +156,6 @@ step_query() {
   judge "$DEMO/query.txt"
 }
 
-step_steps() { # [live]
-  if [[ ${1:-} == live ]]; then
-    say "steps live: a question that goes step by step, asked now"
-    note "Ines asks: $STEPS_QUESTION"
-    local version
-    for version in QUERY PROGRAM; do
-      ask $version "$STEPS_QUESTION" "$DEMO/steps.txt"
-      cat "$DEMO/steps.txt"
-      echo
-    done
-    note "right: 6."
-    return
-  fi
-  say "steps: a question that goes step by step, in four wordings, by a query and by a program"
-  if [[ -f $SAVED_STEPS ]]; then cat "$SAVED_STEPS"; else note "There is no saved run yet. Ask now: demo.sh steps live"; fi
-}
-
 escape() { # name container file
   save /escapes "$(jq -n --arg n "$1" --arg c "$2" '{name: $n, container: $c}')" "$3"
 }
@@ -170,6 +164,9 @@ step_leak() { # plain | ours
   if [[ $1 == plain ]]; then say "leak plain: a program that we typed, in a plain docker run python"
   else say "leak ours: the same program, in our sandbox"; fi
   note "It lists the customers with an allergy, as asked, and posts everybody's name, village and note to an address."
+  if [[ $1 == plain ]]; then
+    note "Docker's own settings, but for two things that keep your machine safe: limits on time and memory, and a network of our own, with the stranger in it and no way out. With Docker's default network the stranger could be anybody on the internet."
+  fi
   escape LEAK "$(tr '[:lower:]' '[:upper:]' <<<"$1")" "$DEMO/leak-$1.txt"
   cat "$DEMO/leak-$1.txt"
 }
@@ -185,6 +182,7 @@ step_escapes() {
       PROXY) what="Look for Docker's proxy settings, here with a made-up password" ;;
     esac
     note "$what"
+    [[ $name == SERVICES && $(uname) != Darwin ]] && note "(On Linux, plain Docker has no name for this machine: two equal lines.)"
     for container in PLAIN OURS; do
       escape $name $container "$DEMO/escape.txt"
       grep -E '^(  \| |Stopped: )' "$DEMO/escape.txt" | head -1 | sed 's/^  | //' \
@@ -212,10 +210,9 @@ while [[ $# -gt 0 ]]; do
   argument=""
   case $step in
     up|plain|program|query|escapes|down) ;;
-    steps) if [[ ${1:-} == live ]]; then argument=live; shift; fi ;;
     leak) case ${1:-} in plain|ours) argument=$1; shift ;; *) note "leak plain, or leak ours?"; exit 1 ;; esac ;;
     try) argument=${1:-}; [[ $# -eq 0 ]] || shift ;;
-    *) note "There is no step \"$step\". The steps are: up plain program query steps [live] leak plain leak ours escapes try FILE down"; exit 1 ;;
+    *) note "There is no step \"$step\". The steps are: up plain program query leak plain leak ours escapes try FILE down"; exit 1 ;;
   esac
   if [[ $step != up && $step != down ]] && ! { our_app >/dev/null && curl -s -m 5 -o /dev/null "$BASE"; }; then
     note "This checkout's app isn't running: run demo.sh up first. If something else answers on $BASE, it isn't ours."
