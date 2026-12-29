@@ -11,7 +11,7 @@ def flags(name, limit):
     for v in ("HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "NO_PROXY", "ALL_PROXY"):
         f += ["--env", v + "=", "--env", v.lower() + "="]
     return f + [IMAGE, "timeout", "-s", "KILL", str(limit + 5), "python3", "-I", "-c", RUNNER]
-def run(program, stubs, handle, limit=10, max_calls=200, line_cap=16000, env=None):
+def run(program, functions, handle, limit=10, max_calls=500, line_cap=64000, env=None):
     """handle(name, args) -> {"result":..}|{"refused":..}. Returns dict(kind, printed, error, ms, start_ms)"""
     name = "asd-code-execution-" + uuid.uuid4().hex[:10]
     t0 = time.time()
@@ -31,13 +31,13 @@ def run(program, stubs, handle, limit=10, max_calls=200, line_cap=16000, env=Non
             except ValueError: kill("garbage"); break
             if m.get("ready"):
                 out["start_ms"] = int((time.time() - t0) * 1000)
-                p.stdin.write((json.dumps({"stubs": stubs, "program": program}) + "\n").encode()); p.stdin.flush()
+                p.stdin.write((json.dumps({"functions": functions, "program": program}) + "\n").encode()); p.stdin.flush()
             elif "call" in m:
                 out["calls"] += 1
                 if out["calls"] > max_calls: kill("calls"); break
                 p.stdin.write((json.dumps(handle(m["call"], m["arguments"])) + "\n").encode()); p.stdin.flush()
-            elif "finished" in m or "failed" in m:
-                out.update(kind="finished" if "finished" in m else "failed", printed=m["printed"], error=m.get("failed"), length=m["length"]); break
+            elif "printed" in m:
+                out.update(kind="failed" if m["error"] else "finished", printed=m["printed"], error=m["error"], line=m["line"]); break
     except BrokenPipeError: pass
     timer.cancel()
     t1 = time.time()
