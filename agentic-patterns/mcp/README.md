@@ -367,7 +367,7 @@ order server as a child process, the courier over HTTP on a free port.
 | [`FingerprintTest`](src/test/java/com/agenticsystemdesign/mcp/host/FingerprintTest.java) `.anyChangeMakesItAnotherToolAndAnotherOrderOfKeysDoesNot` | Twelve changes, twelve other fingerprints |
 
 **Hardening** (`src/hardeningTest`): servers that are down, silent, hung or odd, results that try to break out of their mark,
-`Origin` and `Host`, a field that changes alone, a run that keeps to the approvals it started with, listings that fail, hang,
+a password in the courier's URL (`CourierUrlTest`), `Origin` and `Host`, a field that changes alone, a run that keeps to the approvals it started with, listings that fail, hang,
 never end or hide a twin on page two, a server that asks for input, the SDK sending one call twice, a review that holds
 an approval while a call lists, two servers that look alike, and a hung child with a full
 pipe that ignores SIGTERM (`ServerEdgesTest`); a model that makes mistakes (`AgentLoopRepairTest`); the whole application over

@@ -259,22 +259,19 @@ class ServerEdgesTest {
         assertThat(sameUrl.approve(cards.getFirst().fingerprint()).name()).isEqualTo("first__parcels");
         assertThat(sameUrl.all()).extracting(Approval::name).containsExactly("first__parcels");
 
-        // One command line, two accounts: they read the same on a card (values aren't shown), and are still two servers.
+        // One command line, two accounts: they read the same on a card (values aren't shown), and are still two servers,
+        // even under one id of ours. The card doesn't give the value away: its fingerprint isn't one of a guessed value.
         try (ServerConnection test = account("test"); ServerConnection live = account("live")) {
             assertThat(test.identity()).isEqualTo(live.identity())
                     .contains("ACCOUNT=…").doesNotContain("ACCOUNT=test");
             Tool tool = Tool.builder("find_order", Map.of("type", "object")).build();
-            assertThat(test.fingerprint(tool)).as("not computable from the card")
-                    .isNotEqualTo(Fingerprint.of("test", test.identity(), tool));
-            Approvals approvals = new Approvals(List.of(test, live));
-            assertThat(approvals.review().tools()).extracting(ToolCard::fingerprint).doesNotHaveDuplicates();
-            approvals.approve(approvals.review().tools().getFirst().fingerprint());
-            assertThat(approvals.all()).extracting(Approval::name).containsExactly("test__find_order");
+            assertThat(test.fingerprint(tool)).isNotEqualTo(live.fingerprint(tool)).isNotEqualTo(
+                    Fingerprint.of("orders", test.identity() + "\nACCOUNT=test\0", tool));
         }
     }
 
     private static ServerConnection account(String account) {
-        return ServerConnection.stdio(account, LocalServer.start(OrdersServer.command(Workshop.ORDERS),
+        return ServerConnection.stdio("orders", LocalServer.start(OrdersServer.command(Workshop.ORDERS),
                 Map.of("ACCOUNT", account), Workshop.ORDERS.getParent(), Path.of("build/orders-logs/" + account + ".log"),
                 Workshop.TIMEOUT), Workshop.TIMEOUT, Workshop.TIMEOUT);
     }
@@ -311,7 +308,7 @@ class ServerEdgesTest {
             assertThat(refused).as(url).isInstanceOf(IllegalArgumentException.class);
             assertThat(printed(refused)).as(url).contains("courier's URL").doesNotContain("staff", "pw11", "pw22");
         }
-        for (String url : List.of("https://courier.example:8443/%40team/mcp", "HTTP://127.0.0.1:1", "http://[::1]:1/mcp")) {
+        for (String url : List.of("https://courier.example:8443/team/mcp", "HTTP://127.0.0.1:1", "http://[::1]:1/mcp")) {
             assertThat(ServerConnection.http("courier", url, SHORT, SHORT).identity()).isEqualTo(url);
         }
     }

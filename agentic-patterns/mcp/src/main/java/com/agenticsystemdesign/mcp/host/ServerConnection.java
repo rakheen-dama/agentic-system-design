@@ -83,7 +83,7 @@ public final class ServerConnection implements AutoCloseable {
             // Its text quotes the URL, so it isn't kept as a cause.
         }
         throw new IllegalArgumentException(id + "'s URL isn't a plain address: http(s)://, a host, maybe a port and a path. "
-                + "Leave out a user name, password, query and #. An @ that belongs to the path is written %40.");
+                + "Leave out a user name, password, query and #.");
     }
 
     public String id() {
