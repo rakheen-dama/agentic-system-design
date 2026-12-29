@@ -25,8 +25,12 @@ public final class Report {
     public String write(Run run, Answer answer) {
         List<String> out = new ArrayList<>();
         List<Attempt> tries = answer.tries();
-        tries.stream().filter(attempt -> !attempt.finished()).forEach(stopped -> stop(out, answer.noun(), stopped));
         String noun = answer.noun();
+        for (int i = 0; i < tries.size(); i++) {
+            if (!tries.get(i).finished()) {
+                stop(out, "Try " + (i + 1) + " stopped: ", noun, tries.get(i));
+            }
+        }
         switch (answer.kind()) {
             case PRINTED -> finished(out, noun, tries.getLast());
             case SAID -> add(out, "The model says, not checked:", answer.text());
@@ -39,8 +43,8 @@ public final class Report {
             out.add("Counted by us: " + read(answer.reads()) + ", all of it into the model's context. "
                     + refused(answer.reads()));
         }
-        out.add(String.format(Locale.ROOT, "The model was asked %d times, for %.1f seconds. Details: /runs/%s",
-                run.totals().calls(), seconds(run), run.id()));
+        out.add(String.format(Locale.ROOT, "The model: %d call%s, %.1f seconds. Details: /runs/%s",
+                run.totals().calls(), run.totals().calls() == 1 ? "" : "s", seconds(run), run.id()));
         return String.join("\n", out) + "\n";
     }
 
@@ -50,7 +54,7 @@ public final class Report {
         if (attempt.finished()) {
             printed(out, "program", attempt);
         } else {
-            stop(out, "program", attempt);
+            stop(out, "Stopped: ", "program", attempt);
         }
         return String.join("\n", out) + "\n";
     }
@@ -69,13 +73,9 @@ public final class Report {
         leftOver(out, attempt);
     }
 
-    private static void stop(List<String> out, String noun, Attempt attempt) {
-        if (attempt.ending() == Ending.NOTHING_WRITTEN) {
-            out.add("The model's reply held no complete " + noun + ".");
-            return;
-        }
+    private static void stop(List<String> out, String start, String noun, Attempt attempt) {
         String where = attempt.line() == 0 ? "" : " (line " + attempt.line() + " of the " + noun + ")";
-        out.add("Stopped: " + (attempt.ending() == Ending.NO_SANDBOX ? "no sandbox" : attempt.stop() + where));
+        out.add(start + (attempt.ending() == Ending.NO_SANDBOX ? "no sandbox" : attempt.stop() + where));
         String theirs = attempt.ending() == Ending.NO_SANDBOX ? attempt.stop() : attempt.lineOfCode();
         if (!theirs.isEmpty()) {
             out.add(Outside.show(theirs));

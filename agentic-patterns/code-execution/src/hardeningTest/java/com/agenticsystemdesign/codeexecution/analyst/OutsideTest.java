@@ -43,6 +43,7 @@ class OutsideTest {
         for (Answer.Kind kind : Answer.Kind.values()) {
             for (Attempt last : List.of(done, noDocker, failed)) {
                 String report = Shop.REPORT.write(run, new Answer(kind, theirs, "program", List.of(failed, last), none));
+                assertThat(report).startsWith("Try 1 stopped: KeyError: ours (line 1 of the program)\n  | ");
                 assertThat(report.lines().filter(line -> line.contains(theirs))).as(report).isNotEmpty()
                         .allMatch(line -> line.equals("  | " + theirs));
                 assertThat(report.contains("The container container-7 may still be there.")).isEqualTo(last == noDocker);

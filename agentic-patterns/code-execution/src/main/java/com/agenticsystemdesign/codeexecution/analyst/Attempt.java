@@ -13,7 +13,9 @@ import com.agenticsystemdesign.codeexecution.tools.Reads;
  */
 public record Attempt(String code, Ending ending, String printed, String stop, int line, Reads reads, String leftOver) {
 
-    static final Attempt NOTHING_WRITTEN = new Attempt("", Ending.NOTHING_WRITTEN, "", null, 0, Reads.NONE, null);
+    static Attempt nothingWritten(String noun) {
+        return new Attempt("", Ending.NOTHING_WRITTEN, "", "the reply had no complete " + noun, 0, Reads.NONE, null);
+    }
 
     public boolean finished() {
         return ending == Ending.FINISHED;

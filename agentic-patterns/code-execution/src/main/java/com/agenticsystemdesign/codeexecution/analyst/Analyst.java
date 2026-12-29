@@ -33,7 +33,7 @@ public final class Analyst {
             if (reply.cantTell() != null) {
                 return Answer.of(Kind.CANT_TELL, reply.cantTell(), language, tries);
             }
-            Attempt attempt = reply.code().map(language::run).orElse(Attempt.NOTHING_WRITTEN);
+            Attempt attempt = reply.code().map(language::run).orElse(Attempt.nothingWritten(language.noun()));
             tries.add(attempt);
             record(run, language, attempt);
             if (attempt.ending() == Ending.NO_SANDBOX) {
@@ -56,20 +56,18 @@ public final class Analyst {
 
     /** The same text has run and stopped twice: a third time won't help. */
     private static boolean sameTwice(List<Attempt> tries) {
-        return tries.size() > 1 && tries.getLast().ending() != Ending.NOTHING_WRITTEN
+        return tries.size() > 1 && !tries.getLast().code().isEmpty()
                 && tries.getLast().code().equals(tries.get(tries.size() - 2).code());
     }
 
     /** Our words, a number, and a line that the model wrote itself: there is no place in it for a row. */
     private static String again(Language language, Attempt attempt) {
-        String why = attempt.ending() == Ending.NOTHING_WRITTEN ? "the reply had no complete " + language.noun()
-                : attempt.stop();
         String where = attempt.line() == 0 ? ""
                 : " (line %d of the %s: %s)".formatted(attempt.line(), language.noun(), attempt.lineOfCode());
         return """
                 The %1$s stopped: %3$s%4$s
                 Ines saw nothing of it. Write the whole %1$s again, corrected, in one ```%2$s block."""
-                .formatted(language.noun(), language.block(), why, where);
+                .formatted(language.noun(), language.block(), attempt.stop(), where);
     }
 
     private static void record(Run run, Language language, Attempt attempt) {

@@ -95,7 +95,7 @@ class WebLayerTest {
 
         model.enqueueReply("```python\nprint(1)\n```");
         assertThat(body(post("/questions", question("Who?", "PROGRAM")))).startsWith("""
-                Stopped: no sandbox
+                Try 1 stopped: no sandbox
                   | there is no command "no-such-docker" here
                 No answer: without a sandbox no program runs. Start Docker, and ask again.
                 """);

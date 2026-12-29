@@ -189,7 +189,7 @@ final class Exam {
 
     static Result result(Question question, Version version, Run run, Answer answer) {
         List<String> stops = answer.tries().stream().filter(one -> !one.finished())
-                .map(one -> one.stop() == null ? "nothing was written" : one.stop()).toList();
+                .map(Attempt::stop).toList();
         Outcome outcome = switch (answer.kind()) {
             case PRINTED -> Outcome.ANSWER;
             case SAID -> answer.text().strip().matches("(?s)Can['’]t tell:.*") ? Outcome.SAYS_IT_CANT : Outcome.ANSWER;
