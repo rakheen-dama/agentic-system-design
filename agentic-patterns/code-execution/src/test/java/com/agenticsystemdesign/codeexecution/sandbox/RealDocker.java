@@ -79,7 +79,7 @@ abstract class RealDocker {
 
     /** @param lines what is done before the real Docker gets the order, which it then does */
     String script(String lines) throws Exception {
-        Path script = Files.createTempFile(folder, "docker", "");
+        Path script = Files.createTempDirectory(folder, "bin").resolve("docker"); // its name stands in messages
         Files.writeString(script, "#!/bin/bash\n" + lines + "\nexec docker \"$@\"\n");
         Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwx------"));
         return script.toString();

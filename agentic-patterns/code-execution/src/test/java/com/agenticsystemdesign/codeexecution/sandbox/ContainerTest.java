@@ -212,7 +212,7 @@ class ContainerTest extends RealDocker {
 
         Ended noContainer = with(slow("create")).run("", "print(1)", door());
         assertThat(noContainer.ending()).isEqualTo(Ending.NO_SANDBOX);
-        assertThat(noContainer.reason()).endsWith(" create didn't answer within 3 seconds");
+        assertThat(noContainer.reason()).isEqualTo("docker create didn't answer within 3 seconds");
         assertThat(noContainer.leftOvers()).singleElement().satisfies(one -> {
             assertThat(one.what()).startsWith("container asd-code-execution-");
             assertThat(one.why()).isEqualTo("nobody knows whether Docker made it");
@@ -226,7 +226,7 @@ class ContainerTest extends RealDocker {
         assertThat(kept.leftOvers()).singleElement().satisfies(one -> {
             assertThat(one.what()).isEqualTo("container " + docker.order("ps", "--all", "--format", "{{.Names}}", "--filter",
                     "label=" + docker.label()));
-            assertThat(one.why()).endsWith(" rm didn't answer within 3 seconds");
+            assertThat(one.why()).isEqualTo("docker rm didn't answer within 3 seconds");
         });
         new Docker("docker", ORDER).open(owner); // the next start
     }

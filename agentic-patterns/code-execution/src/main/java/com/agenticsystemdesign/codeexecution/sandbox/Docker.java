@@ -119,7 +119,7 @@ public final class Docker {
     }
 
     private String send(Map<String, String> environment, String... words) throws DockerException {
-        String what = command + " " + words[0];
+        String what = Path.of(command).getFileName() + " " + words[0]; // not where on this machine it is
         try {
             Process docker = process(environment, words).start();
             try {

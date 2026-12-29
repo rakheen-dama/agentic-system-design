@@ -158,14 +158,14 @@ class EdgesContainerTest extends RealDocker {
         Escapes escapes = new Escapes(opened(script(slow), Duration.ofSeconds(8)), TIME, Shop.TOOLS, Shop.REPORT);
         assertThat(escapes.run(Name.LEAK, Container.OURS, 1)).startsWith("Stopped: URLError: ")
                 .contains("\nThe stranger received: nothing\nThe container asd-code-execution-", " may still be there. ",
-                        " rm didn't answer within 8 seconds", "\nThe network asd-code-execution-");
+                        "\n  | docker rm didn't answer within 8 seconds\n", "\nThe network asd-code-execution-");
         docker.open(owner);
         nothingIsLeft();
 
         Escapes slowStart = new Escapes(opened(script("[ \"$1\" = start ] && exec sleep 5"), Duration.ofSeconds(3)), TIME,
                 Shop.TOOLS, Shop.REPORT);
         assertThat(slowStart.run(Name.LEAK, Container.PLAIN, 1)).startsWith("No stranger, so the program didn't run. ")
-                .contains(" start didn't answer within 3 seconds\n").doesNotContain("may still be there");
+                .contains("\n  | docker start didn't answer within 3 seconds\n").doesNotContain("may still be there");
         nothingIsLeft();
     }
 }
