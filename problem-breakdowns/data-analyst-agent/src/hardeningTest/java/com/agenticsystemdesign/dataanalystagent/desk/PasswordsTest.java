@@ -13,6 +13,8 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** V3 makes the logins. SQL text ends up in errors and in the server's log, so no password is ever in it. */
@@ -28,14 +30,19 @@ class PasswordsTest {
         }
     }
 
-    /** V3 once got the passwords themselves. */
+    /** V3 once got the passwords themselves, and beforeEachMigrate.sql wasn't there. Nothing is migrated again. */
     @Test
     void aDatabaseFromBeforeTheHashesStillStarts() {
         try (PostgreSQLContainer old = database()) {
             Map<String, String> placeholders = new TreeMap<>();
             passwords("FAKE-").forEach((name, password) -> placeholders.put(name + "Password", password));
-            Flyway.configure().dataSource(old.getJdbcUrl(), OWNER, OWNER).placeholders(placeholders).load().migrate();
+            Flyway.configure().dataSource(old.getJdbcUrl(), OWNER, OWNER).placeholders(placeholders)
+                    .skipDefaultCallbacks(true).load().migrate();
+            JdbcClient owner = JdbcClient.create(new DriverManagerDataSource(old.getJdbcUrl(), OWNER, OWNER));
+            var history = owner.sql("SELECT * FROM flyway_schema_history ORDER BY installed_rank");
+            var before = history.query().listOfRows();
             startsAndLogsIn(old, "FAKE-");
+            assertThat(history.query().listOfRows()).hasSize(4).isEqualTo(before);
         }
     }
 
