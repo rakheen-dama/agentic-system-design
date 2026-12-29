@@ -19,7 +19,7 @@ Pennybrook Veg Boxes (invented) brings 100 customers a box a week. Two systems k
 > With this pattern the model never sees a row. It writes a few lines of Python that call the same app and print the three: 1,250 tokens instead of 15,300, 9 seconds.
 >
 > **It doesn't cure wrong answers.** On 16 test questions the small model's programs were right on *[9, two by luck]* and wrong without a sign on *[7]*; Claude Haiku 5.5's on *[ ]* and *[ ]*. **A plain SQL
-> query over a copy of both systems did about as well:** *[6 and 7; Haiku ]*. If your rows are in one database, start there. A program needs no copy, only the tools that exist.
+> query over a copy of both systems did as well or better:** *[6 and 7, and 35 against 29 of 45 others; Haiku ]*. If your rows are in one database, start there. A program needs no copy, only the tools that exist.
 >
 > And a program that a model wrote is untrusted code. In a plain `docker run python`, one sent all 100 customers' names and notes to a stranger. In our sandbox, nothing.
 
@@ -238,10 +238,10 @@ question is one line of at most 300 characters, a program at most 8,000. Answers
 
 ## 9. Probes (2026-12-29, `qwen3.5:4b`, Ollama 0.40.26, M1 Pro 32 GB, temperature 0, thinking off)
 
-Every program ran in the container of section 6 against the same door, every query in H2. The marks ([`marks.md`](code-execution-probe/marks.md)) and the 16 scoring questions were committed before a prompt was
+Every program ran in a container with the flags of section 6, against the same door, every query in H2. The marks ([`marks.md`](code-execution-probe/marks.md)) and the 16 scoring questions were committed before a prompt was
 changed, the final prompts before the questions ran. The planner wrote both.
 
-**The rival is one SELECT, its rows printed by code.** It gets the module's facts, rules, examples, repairs and "can't tell". On 42 tuning questions it had 32 right; a query tool whose result the model retells had 26: it lost rows on the way
+**The rival is one SELECT, its rows printed by code.** It gets the module's facts, rules, examples, repairs and "can't tell". On 45 tuning questions it had 35 right; the program 29, a query tool whose result the model retells 29: it lost rows on the way
 ("nine boxes", eight named). (The planner's reading.) The first probe's rival, one tool with ten filters, needs no copy, but somebody has to have foreseen the question.
 
 **When each is there in real life.** A query needs all rows in one database that the model may read: here a copy of two other systems, which somebody fills and keeps fresh. A program needs only the tools that exist.
@@ -259,7 +259,9 @@ changed, the final prompts before the questions ran. The planner wrote both.
 | Of the right ones, still right in the second month | | 6 | **7** | 7 | not run |
 | All, Haiku 5.5 | 16 | *[ ]* | *[ ]* | *[ ]* | *[ ]* |
 
-**These are the planner's own readings, not blind; the reader's grades replace them.** Mark 1 (11 of 16 right, at most 3 silent mistakes) is **missed** on the 4B. By mark 2 the two are level there (7 and 6 that hold), so the first screen says
+The plain version: 4 / 5 / 2 / 5, in 51 s and 15,700 tokens a question, against 15 s and 1,850 for the program and 11 s and 1,400 for the query.
+
+**These are the planner's own readings, not blind; the reader's grades replace them.** Mark 1 (11 of 16 right, at most 3 silent mistakes) is **missed** on the 4B. By mark 2 the two are level there (7 and 6 that hold), and on the tuning questions the query was ahead. So the first screen says
 "in one database: give it a query", and the pattern is claimed only for what a query can't reach.
 
 **What the scoring run showed, and what changed after it** (not counted in the table; the exam measures it):

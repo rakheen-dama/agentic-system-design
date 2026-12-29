@@ -5,7 +5,9 @@ cd "$(dirname "$0")" && [ -n "$ANT_API_KEY" ] && [ -f h2.jar ] || { echo "needs 
 unset ANTHROPIC_API_KEY; export PROBE_MODEL=haiku SECONDS_MAX=100000
 p() { /opt/homebrew/bin/python3 -B probe.py "$@" || exit 1; }
 p new module,sql
-p film module,sql,sqltool,plain
+p film module,sql
+p film plain O1 O2 O3 O4 B1 B2 B3 B4
 p new sqltool,filter
 p new plain
+MONTH=2 /opt/homebrew/bin/python3 -B month2.py haiku && /opt/homebrew/bin/python3 -B blind.py haiku second-haiku && mkdir -p blind2 && cp out/answers-second-haiku.json blind2/
 echo "spent: $(cat haiku-spent.txt)"
