@@ -12,6 +12,7 @@ def group(rows, key):
     o = collections.Counter(key(d) for d in rows); return dict(o)
 vill = lambda d: C[d["customer"]]["village"]
 share = lambda key: {k: 100 * n / sum(1 for d in D if key(d) == k and d["arrived"]) for k, n in group(L, key).items()}
+ends = lambda g, f: {k: n for k, n in g.items() if n == f(g.values())}    # every tie is part of the key
 wk = lambda d: (int(d["day"][8:]) - 2) // 7 + 1
 size = lambda d: C[d["customer"]]["box"]
 def calls():
@@ -68,7 +69,7 @@ SEEN = [
  ("F2", "N", "Who on round D had a late box in both of the last two weeks?", dict(cust=who(lambda b: b[0]["round"] == "D" and is_late(b[2]) and is_late(b[3])))),
  ("F3", "N", "How many minutes of delay were there in all on round B? Count only the late boxes.", dict(num=[sum(late(d) for d in L if d["round"] == "B")])),
  ("F4", "N", "How many customers had exactly one late box?", dict(num=[len(who(lambda b: sum(map(is_late, b)) == 1))])),
- ("F5", "N", "In which of the four weeks were the most boxes late, and how many?", dict(pairs=dict([max(group(L, wk).items(), key=lambda x: x[1])]))),
+ ("F5", "N", "In which of the four weeks were the most boxes late, and how many?", dict(pairs=ends(group(L, wk), max))),
  ("F6", "N", "Who had an early box one week and a box more than half an hour late the week after?", dict(cust=who(lambda b: any(x["arrived"] and late(x) < 0 and (late(y) or 0) > 30 for x, y in zip(b, b[1:]))))),
  ("F7", "J", "Which customers with an allergy in their note had a late box?", dict(cust={d["customer"] for d in L if "llerg" in C[d["customer"]]["note"]})),
  ("F8", "J", "What is the average delay of the late boxes for small, medium and large boxes?", dict(pairs={s: statistics.mean(late(d) for d in L if size(d) == s) for s in ("small", "medium", "large")})),
@@ -84,11 +85,12 @@ SEEN = [
  ("U3", "U", "How far did the van drive on round C in the third week?", dict(cant="distances aren't recorded")),
  ("K1", "K", "Phoning a customer about a late box takes 5 minutes, or 8 if the box is a large one. I have an hour and take the latest boxes first, until the next call doesn't fit any more. How many calls can I make?", dict(num=[calls()])),
 ]
+# The key of E2 was corrected after the run: rounds A and B tie.
 # ── NEW: 16 questions for scoring, written before the prompts were changed and run once with the final ones.
 #    L one filter or one table (a program can't do better than a query) 5; W over several weeks 2; K steps, where each depends on the last 2; Z none 3; U not in the data 4
 NEW = [
  ("E1", "L", "How many boxes came late to Fallow Bridge in the second week?", dict(num=[sum(wk(d) == 2 and vill(d) == "Fallow Bridge" for d in L)])),
- ("E2", "L", "Which round had the fewest late boxes, and how many were there?", dict(pairs=dict([min(group(L, lambda d: d["round"]).items(), key=lambda x: x[1])]))),
+ ("E2", "L", "Which round had the fewest late boxes, and how many were there?", dict(pairs=ends(group(L, lambda d: d["round"]), min))),
  ("E3", "L", "List the customers in Nether Combe who get a small box.", dict(cust=who(lambda b: C[b[0]["customer"]]["village"] == "Nether Combe" and size(b[0]) == "small"))),
  ("E4", "L", "What was the average delay of the late boxes on each day of the third week?", dict(pairs={d: statistics.mean(late(x) for x in L if x["day"] == d) for d in sorted({x["day"] for x in L if wk(x) == 3})})),
  ("E5", "L", "Which large boxes were over half an hour late on round C?", dict(box=boxes(lambda d: late(d) > 30 and d["round"] == "C" and size(d) == "large"))),
