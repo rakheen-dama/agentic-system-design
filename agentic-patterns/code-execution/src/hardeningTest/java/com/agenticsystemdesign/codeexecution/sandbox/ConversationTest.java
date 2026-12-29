@@ -11,11 +11,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /** What a program can write into the pipe by hand, and a talk that is stuck. */
@@ -40,8 +40,8 @@ class ConversationTest {
                 "[".repeat(5_000) + "]".repeat(5_000), "{\"a\":".repeat(5_000)}) {
             assertThat(run(container -> container.sendRaw(message + "\n")).reason()).as(message).isEqualTo(NOT_OURS);
         }
-        assertThat(run(container -> container.sendRaw(new byte[] {'"', (byte) 0xc3, '"', '\n'})).reason())
-                .as("not UTF-8").isEqualTo(NOT_OURS);
+        assertThat(run(container -> container.sendRaw((END.formatted("\u00c3") + "\n").getBytes(StandardCharsets.ISO_8859_1)))
+                .reason()).as("not UTF-8").isEqualTo(NOT_OURS);
         assertThat(run(container -> container.sendRaw("{\0\"\0a\0\"\0:\0001\0}\0\n")).reason()).as("another encoding")
                 .isEqualTo(NOT_OURS);
         assertThat(door.reads().calls()).as("none of it was a call").isZero();
@@ -92,7 +92,7 @@ class ConversationTest {
         Ended ended = new Conversation(late, job).hold("", "", door, Duration.ofMillis(50), Duration.ofSeconds(5));
         assertThat(ended.ending()).isEqualTo(Ending.NO_SANDBOX);
         late.letGo.countDown();
-        assertThat(late.closed.await(5, TimeUnit.SECONDS)).as("read to its end").isTrue();
+        assertThat(late.reader.join(Duration.ofSeconds(5))).isTrue();
         assertThat(job.size()).as("the program was never sent").isZero();
     }
 
@@ -100,8 +100,7 @@ class ConversationTest {
     @Test
     void aTalkThatIsStuckInAPipeEndsWithIt() throws Exception {
         Stuck reading = new Stuck("");
-        InputStream readyFirst = new java.io.SequenceInputStream(new ByteArrayInputStream("{\"ready\": true}\n".getBytes()),
-                reading);
+        InputStream readyFirst = new SequenceInputStream(new ByteArrayInputStream("{\"ready\": true}\n".getBytes()), reading);
         Ended ended = new Conversation(readyFirst, new ByteArrayOutputStream())
                 .hold("", "", door, Duration.ofSeconds(5), Duration.ofMillis(100));
         assertThat(ended.ending()).isEqualTo(Ending.STOPPED);
@@ -136,7 +135,6 @@ class ConversationTest {
     private static final class Stuck extends InputStream {
 
         final CountDownLatch letGo = new CountDownLatch(1);
-        final CountDownLatch closed = new CountDownLatch(1);
         volatile Thread reader;
         private final InputStream text;
 
@@ -152,11 +150,7 @@ class ConversationTest {
             } catch (InterruptedException e) {
                 throw new IOException(e);
             }
-            int b = text.read();
-            if (b == -1) {
-                closed.countDown();
-            }
-            return b;
+            return text.read();
         }
     }
 

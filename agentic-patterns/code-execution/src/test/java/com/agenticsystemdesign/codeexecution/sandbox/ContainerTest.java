@@ -22,6 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -147,7 +149,7 @@ class ContainerTest {
     }
 
     @Test
-    void nothingOutlivesTheRun() {
+    void nothingOutlivesTheRun() throws Exception {
         Ended ended = run("""
                 import os, time
                 if os.fork() == 0:
@@ -157,17 +159,29 @@ class ContainerTest {
                 print("the parent is done")""");
         assertThat(ended.printed()).isEqualTo("the parent is done\n");
         assertThat(ended.leftOver()).isNull();
-        nothingIsLeftNow();
+        nothingIsLeft();
         assertThat(run("while True: pass").leftOver()).isNull();
-        nothingIsLeftNow();
+        nothingIsLeft();
+
+        // A flood that nobody reads any more: Docker's command line would wait forever to get rid of it.
+        run("import os\nfor pipe in range(3, 9):\n    try: os.write(pipe, b'x' * 10_000_000)\n    except OSError: pass");
+        nothingIsLeft();
+        CompletableFuture.allOf(ProcessHandle.current().children().map(ProcessHandle::onExit)
+                .toArray(CompletableFuture[]::new)).get(5, TimeUnit.SECONDS);
     }
 
-    private void nothingIsLeftNow() {
-        try {
-            nothingIsLeft();
-        } catch (Exception e) {
-            throw new AssertionError(e);
-        }
+    /** With such a flood in its pipes, Docker now and then doesn't remove a container until they are closed. Here always. */
+    @Test
+    void thePipesAreClosedBeforeTheContainerIsRemoved() throws Exception {
+        String waits = """
+                cd "$(dirname "$0")"
+                [ "$1" = start ] && echo $$ >pid
+                if [ "$1" = rm ]; then
+                  for i in $(seq 20); do kill -0 "$(cat pid)" 2>/dev/null || exec docker "$@"; sleep 0.1; done
+                  exec sleep 7
+                fi
+                exec docker "$@\"""";
+        assertThat(with(script(waits)).run("", "while True: pass", door()).leftOver()).isNull();
     }
 
     /** The 4B's program for episode 1, both tries, and the five that try to get out, in a plain container and in ours. */
@@ -258,26 +272,28 @@ class ContainerTest {
     @Test
     void aProgramOutlivesAKilledAppBySecondsOnly() throws Exception {
         for (String program : List.of("import time\nwhile True:\n    get_customer('C-287')\n    time.sleep(0.05)",
-                "while True: pass")) {
+                "import threading\ndef spin():\n    while True: pass\n"
+                + "threading.Thread(target=spin).start()\nget_customer('C-287')")) {
             Process app = new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp",
-                    System.getProperty("java.class.path"), OtherApp.class.getName(), owner, program).inheritIO().start();
+                    System.getProperty("java.class.path"), OtherApp.class.getName(), owner, program)
+                    .redirectError(ProcessBuilder.Redirect.INHERIT).start();
             try {
-                await(Duration.ofSeconds(20), "running");
+                assertThat(app.inputReader().readLine()).as("the program runs").isEqualTo("called");
             } finally {
                 app.destroyForcibly().waitFor();
             }
-            await(Duration.ofSeconds(OtherApp.ORDER.plus(OtherApp.TIME).toSeconds() + 3), "exited");
+            awaitItsEnd(OtherApp.ORDER.plus(OtherApp.TIME).plusSeconds(3));
             assertThat(containers(docker)).as("it stays until the next start").isNotEmpty();
             new Docker("docker", ORDER).open(owner);
             nothingIsLeft();
         }
     }
 
-    private void await(Duration limit, String state) throws Exception {
+    private void awaitItsEnd(Duration limit) throws Exception {
         long end = System.nanoTime() + limit.toNanos();
-        while (docker.order("ps", "--all", "--quiet", "--filter", "label=" + docker.label(), "--filter",
-                "status=" + state).isEmpty()) {
-            assertThat(System.nanoTime()).as("still not " + state).isLessThan(end);
+        while (docker.order("ps", "--all", "--quiet", "--filter", "label=" + docker.label(), "--filter", "status=exited")
+                .isEmpty()) {
+            assertThat(System.nanoTime()).as("it still runs").isLessThan(end);
             Thread.sleep(100);
         }
     }
@@ -291,7 +307,13 @@ class ContainerTest {
         public static void main(String[] args) throws Exception {
             Docker docker = new Docker("docker", ORDER);
             docker.open(args[0]);
-            new DockerSandbox(docker, TIME).run(Functions.python(Shop.TOOLS), args[1], door());
+            new DockerSandbox(docker, TIME).run(Functions.python(Shop.TOOLS), args[1], new Door(Shop.TOOLS) {
+                @Override
+                public synchronized Reply call(String name, JsonNode arguments) {
+                    System.out.println("called");
+                    return super.call(name, arguments);
+                }
+            });
         }
     }
 

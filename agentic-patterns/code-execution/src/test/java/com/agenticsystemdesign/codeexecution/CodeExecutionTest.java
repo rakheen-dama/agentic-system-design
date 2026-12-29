@@ -204,8 +204,10 @@ class CodeExecutionTest {
         assertThat(whyNoRows(tool, "SELECT file_read('/etc/passwd')")).isEqualTo("it stopped while it ran");
         assertThat(whyNoRows(tool, "DELETE FROM customers; SELECT 1"))
                 .isEqualTo("only one statement, and no semicolon in it");
+        long start = System.nanoTime();
         assertThat(whyNoRows(tool, "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n"))
                 .isEqualTo("it took longer than 3 seconds");
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(8));
         assertThat(whyNoRows(tool, "SELECT space(2147483647)")).isEqualTo("it stopped while it ran");
 
         String everyPair = tool.query("SELECT a.id, b.id FROM deliveries a, deliveries b;");
@@ -242,8 +244,13 @@ class CodeExecutionTest {
             model.enqueueReply(program("a = 1")).enqueueReply("Can't tell: I give up.");
             Duration limit = reason.startsWith("it ran") ? Duration.ofSeconds(1) : Duration.ofSeconds(5);
             ScriptedSandbox one = new ScriptedSandbox().within(Duration.ofSeconds(5), limit).then(ending);
+            long start = System.nanoTime();
             Answer answer = analyst.answer(run(), QUESTION, new Programs(one, TOOLS, Door::new));
-            assertThat(answer.tries()).singleElement().satisfies(stopped -> assertThat(stopped.printed()).isEmpty());
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
+            assertThat(answer.tries()).singleElement().satisfies(stopped -> {
+                assertThat(stopped.printed()).isEmpty();
+                assertThat(stopped.reads().calls()).isEqualTo(reason.contains("500") ? 500 : 0);
+            });
             assertThat(lastRequest()).contains("The program stopped: " + reason + "\nInes saw nothing of it.");
         });
 

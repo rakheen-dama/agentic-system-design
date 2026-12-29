@@ -62,10 +62,10 @@ public class DockerSandbox implements Sandbox {
         } catch (IOException e) {
             ended = Ended.noSandbox("docker start couldn't be sent");
         } finally {
-            leftOver = remove(name) ? null : name;
             if (pipes != null) {
-                pipes.destroyForcibly(); // closes both pipes, which ends a talk that is stuck in one
+                pipes.destroyForcibly(); // closes both pipes, which ends a talk, or a removal, that is stuck in one
             }
+            leftOver = remove(name) ? null : name;
         }
         return ended.leaving(leftOver);
     }

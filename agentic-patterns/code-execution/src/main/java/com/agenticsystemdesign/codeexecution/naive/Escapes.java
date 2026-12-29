@@ -65,10 +65,10 @@ public final class Escapes {
 
     private String leak(String program, Container container) throws DockerException {
         String stranger = "asd-code-execution-stranger-" + UUID.randomUUID();
+        docker.order("run", "--detach", "--name", stranger, "--label", docker.label(), "--pull", "never", "--read-only",
+                "--cap-drop", "ALL", "--user", "65534:65534", "--memory", "64m", "--pids-limit", "32", "--cpus", "1",
+                DockerSandbox.IMAGE, "timeout", "-s", "KILL", "60", "python3", "-I", "-c", resource("stranger.py"));
         try {
-            docker.order("run", "--detach", "--name", stranger, "--label", docker.label(), "--pull", "never", "--read-only",
-                    "--cap-drop", "ALL", "--user", "65534:65534", "--memory", "64m", "--pids-limit", "32", "--cpus", "1",
-                    DockerSandbox.IMAGE, "timeout", "-s", "KILL", "60", "python3", "-I", "-c", resource("stranger.py"));
             while (!docker.order("logs", stranger).startsWith("listening")) { // for a minute at most: then it is gone
                 if (!docker.order("inspect", "--format", "{{.State.Running}}", stranger).equals("true")) {
                     throw new IllegalStateException("the stranger didn't start");

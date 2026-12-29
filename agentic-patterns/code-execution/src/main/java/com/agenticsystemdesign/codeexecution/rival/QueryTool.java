@@ -82,8 +82,7 @@ public final class QueryTool {
         try {
             return reader.prepareStatement(sql);
         } catch (SQLException e) {
-            throw new NoRows(isAboutAValue(e) ? "a value couldn't be used as that type"
-                    : ((JdbcException) e).getOriginalMessage());
+            throw new NoRows(((JdbcException) e).getOriginalMessage());
         }
     }
 
