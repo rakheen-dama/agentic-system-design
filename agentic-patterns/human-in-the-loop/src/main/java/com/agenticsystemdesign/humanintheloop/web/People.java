@@ -20,7 +20,13 @@ class People {
     /** The {@code desk.*} settings. A card waits for {@code expiry}; a request may ask for less, never for more. */
     @ConfigurationProperties("desk")
     record Desk(Duration expiry, List<Colleague> people) {
-        record Colleague(String name, Role role, String token) { }
+        record Colleague(String name, Role role, String token) {
+
+            @Override
+            public String toString() {
+                return "Colleague[name=" + name + ", role=" + role + ", token=(not shown)]";
+            }
+        }
     }
 
     private static final String BEARER = "Bearer ";

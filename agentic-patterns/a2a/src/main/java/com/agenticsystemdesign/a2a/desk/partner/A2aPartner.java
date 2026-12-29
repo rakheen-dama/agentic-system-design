@@ -3,6 +3,7 @@ package com.agenticsystemdesign.a2a.desk.partner;
 import com.agenticsystemdesign.a2a.run.Run;
 import java.net.ConnectException;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -26,6 +27,8 @@ import org.a2aproject.sdk.client.http.A2AHttpClient;
 import org.a2aproject.sdk.client.transport.jsonrpc.JSONRPCTransport;
 import org.a2aproject.sdk.client.transport.jsonrpc.JSONRPCTransportConfigBuilder;
 import org.a2aproject.sdk.client.transport.spi.interceptors.ClientCallContext;
+import org.a2aproject.sdk.jsonrpc.common.json.JsonProcessingException;
+import org.a2aproject.sdk.jsonrpc.common.json.JsonUtil;
 import org.a2aproject.sdk.spec.A2AClientHTTPError;
 import org.a2aproject.sdk.spec.A2AError;
 import org.a2aproject.sdk.spec.AgentCard;
@@ -49,11 +52,13 @@ final class A2aPartner implements Partner {
     /** Not in the specification: an extension of the caterer's own, see its card. */
     static final String MESSAGE_ID_ONCE = "https://copperpan.example/a2a/message-id-once/v1";
 
+    private static final String TOKEN_IN_ID = "its task's id has our token in it";
     private static final Object END = new Object();
 
     private final String name;
     private final AgentCard card;
     private final A2AHttpClient http;
+    private final String token;
     private final ClientCallContext credentials;
     private final Duration callLimit;
     private final Run run;
@@ -70,6 +75,7 @@ final class A2aPartner implements Partner {
         this.name = name;
         this.card = card;
         this.http = http;
+        this.token = token;
         this.credentials = new ClientCallContext(Map.of(),
                 Map.of("Authorization", "Bearer " + token, "A2A-Extensions", MESSAGE_ID_ONCE));
         this.callLimit = callLimit;
@@ -102,13 +108,14 @@ final class A2aPartner implements Partner {
 
     @Override
     public Reply send(Message order) {
-        return follow((client, events, end) -> client.sendMessage(order, events, end, credentials), false);
+        return withoutOurToken(
+                follow((client, events, end) -> client.sendMessage(order, events, end, credentials), false));
     }
 
     @Override
     public Reply subscribe(String taskId) {
-        return follow((client, events, end) ->
-                client.subscribeToTask(new TaskIdParams(taskId), events, end, credentials), true);
+        return withoutOurToken(follow((client, events, end) ->
+                client.subscribeToTask(new TaskIdParams(taskId), events, end, credentials), true));
     }
 
     /** Reads events until the task is over or asks, the stream ends, or the order's time is up. Then it hangs up. */
@@ -140,7 +147,7 @@ final class A2aPartner implements Partner {
                     return new Reply.Lost("connection reset (injected)", last);
                 }
                 if (next instanceof MessageEvent event) {
-                    String why = "it sent a message instead of a task: " + words(event.getMessage());
+                    String why = "it sent a message instead of a task: " + text(event.getMessage());
                     return last == null ? new Reply.Failed(why) : new Reply.Lost(why, last);
                 }
                 last = seen(next instanceof TaskEvent event ? event.getTask() : ((TaskUpdateEvent) next).getTask());
@@ -170,12 +177,12 @@ final class A2aPartner implements Partner {
 
     @Override
     public Reply get(String taskId) {
-        return plain(client -> client.getTask(new TaskQueryParams(taskId), credentials));
+        return withoutOurToken(plain(client -> client.getTask(new TaskQueryParams(taskId), credentials)));
     }
 
     @Override
     public Reply cancel(String taskId) {
-        return plain(client -> client.cancelTask(new CancelTaskParams(taskId), credentials));
+        return withoutOurToken(plain(client -> client.cancelTask(new CancelTaskParams(taskId), credentials)));
     }
 
     private Reply plain(Function<Client, Task> call) {
@@ -217,7 +224,7 @@ final class A2aPartner implements Partner {
      *
      * @param taskIsKnown whether the call was about a task, so that "unsupported" means "it is over"
      */
-    private static Reply reply(Throwable error, boolean taskIsKnown) {
+    private Reply reply(Throwable error, boolean taskIsKnown) {
         for (Throwable e = error; e != null; e = e.getCause()) {
             Reply reply = switch (e) {
                 case ConnectException _ -> new Reply.NoConnection();
@@ -238,12 +245,68 @@ final class A2aPartner implements Partner {
     }
 
     private static String shortly(Throwable e) {
-        return PartnerText.shown(e.getClass().getSimpleName() + ": " + e.getMessage());
+        if (e instanceof IllegalArgumentException) { // the HTTP client quotes the header it refuses, our token in it
+            return "the request can't be sent: does our token hold a character that a header can't?";
+        }
+        return e.getClass().getSimpleName() + ": " + e.getMessage();
+    }
+
+    // ── What may leave this class ────────────────────────────────────
+
+    /**
+     * Every reply passes here, with the partner's words in it still as they came. A partner can repeat what we sent, in
+     * an error, a message or any field of its task, and all of that can reach the customer and the trace.
+     */
+    private Reply withoutOurToken(Reply reply) {
+        return switch (reply) {
+            case Reply.Seen(Task task) when hasOurTokenAsId(task) -> new Reply.Failed(TOKEN_IN_ID);
+            case Reply.Lost(String _, Task last) when hasOurTokenAsId(last) -> new Reply.Failed(TOKEN_IN_ID);
+            case Reply.Seen(Task task) -> masked(task) instanceof Task masked ? new Reply.Seen(masked)
+                    : new Reply.Lost("no task that can be read", null);
+            case Reply.Lost(String why, Task last) -> new Reply.Lost(PartnerText.shown(why, token), masked(last));
+            case Reply.Failed(String why) -> new Reply.Failed(PartnerText.shown(why, token));
+            default -> reply; // none of the partner's words are in these
+        };
+    }
+
+    /** Such an id can't be shown, and masked it would name no task of theirs: we can't ask about that task. */
+    private boolean hasOurTokenAsId(Task task) {
+        return task != null && task.id() != null && task.id().contains(token);
+    }
+
+    /** The task, with [token] wherever our token was; null if there is none, or none that can be read then. */
+    private Task masked(Task task) {
+        try {
+            Object theirs = JsonUtil.fromJson(JsonUtil.toJson(task), Object.class);
+            Object fit = masked(theirs, false);
+            return fit == null || fit.equals(theirs) ? task : JsonUtil.fromJson(JsonUtil.toJson(fit), Task.class);
+        } catch (JsonProcessingException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** @param theirNames whether the partner chose the names of the fields here, as in data and metadata */
+    private Object masked(Object json, boolean theirNames) {
+        return switch (json) {
+            case String text -> text.replace(token, PartnerText.TOKEN);
+            case List<?> list -> list.stream().map(one -> masked(one, theirNames)).toList();
+            case Map<?, ?> fields -> {
+                Map<Object, Object> fit = new LinkedHashMap<>();
+                fields.forEach((name, value) -> fit.put(theirNames ? masked(name, true) : name,
+                        masked(value, theirNames || name.equals("data") || name.equals("metadata"))));
+                yield fit;
+            }
+            case null, default -> json;
+        };
     }
 
     /** The text of a partner's message, fit to show. */
     static String words(Message message) {
-        return message == null ? "" : PartnerText.shown(message.parts().stream().filter(TextPart.class::isInstance)
-                .map(part -> ((TextPart) part).text()).collect(Collectors.joining(" ")));
+        return PartnerText.shown(text(message));
+    }
+
+    private static String text(Message message) {
+        return message == null ? "" : message.parts().stream().filter(TextPart.class::isInstance)
+                .map(part -> ((TextPart) part).text()).collect(Collectors.joining(" "));
     }
 }

@@ -6,6 +6,7 @@ import com.agenticsystemdesign.resourceawareoptimization.gateway.ModelResponse.U
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
+import com.anthropic.core.LogLevel;
 import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.ErrorType;
@@ -46,7 +47,7 @@ public class AnthropicModel implements ModelAdapter {
 
     public AnthropicModel(String apiKey, String baseUrl, String model, Duration timeout, JsonMapper json) {
         this.client = AnthropicOkHttpClient.builder().apiKey(apiKey).baseUrl(baseUrl).timeout(timeout).maxRetries(0)
-                .build();
+                .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
         this.json = json;
         this.model = model;
     }
@@ -130,26 +131,27 @@ public class AnthropicModel implements ModelAdapter {
 
     /**
      * Anything that isn't Claude's answer is an outage, unless the caller gave up or Claude refused the request. The
-     * message goes into the log and the trace: the start of Claude's own answer, or only what kind of failure it was.
+     * message goes into the log and the trace, so it says what kind of failure it was and quotes nothing: an answer may
+     * repeat the prompt, or the key. Nor is the exception kept as the cause: a printed stack trace has its text.
      */
     private static ModelException failure(RuntimeException e) {
         if (Thread.currentThread().isInterrupted()) {
-            return new ModelException(Kind.CANCELLED, "interrupted while waiting for Claude", e);
+            return new ModelException(Kind.CANCELLED, "interrupted while waiting for Claude", null);
         }
         if (e instanceof IllegalArgumentException) { // a key that can't be a header, say: no try will get further
             return new ModelException(Kind.REJECTED, "Claude: the request can't be sent: "
-                    + e.getClass().getSimpleName(), e);
+                    + e.getClass().getSimpleName() + ". Does the key hold a character that a header can't, such as a "
+                    + "line break?", null);
         }
         if (!(e instanceof AnthropicServiceException answered)) {
             Throwable reason = e.getCause() != null ? e.getCause() : e;
-            return new ModelException(Kind.RETRYABLE, "no answer from Claude: " + reason.getClass().getSimpleName(), e);
+            return new ModelException(Kind.RETRYABLE, "no answer from Claude: " + reason.getClass().getSimpleName(),
+                    null);
         }
         boolean refused = answered.statusCode() < 500 && answered.statusCode() != 429
                 && answered.type().filter(TRANSIENT::contains).isEmpty();
-        // Before the cut: half a key is still a piece of a key.
-        String body = answered.body().toString().replaceAll("sk-ant-[\\w-]+", "[key]");
         return new ModelException(refused ? Kind.REJECTED : Kind.RETRYABLE, "Claude returned " + answered.statusCode()
-                + ": " + body.substring(0, Math.min(300, body.length())), e);
+                + answered.type().map(type -> " " + type.value()).orElse(""), null);
     }
 
     @Override

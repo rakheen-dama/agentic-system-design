@@ -31,6 +31,11 @@ public class DeskHouse {
                 throw new IllegalArgumentException("a partner needs a name, a url and a token: " + name + ", " + url);
             }
         }
+
+        @Override
+        public String toString() {
+            return "PartnerSettings[" + name + ", " + url + "]"; // the token stays out of every log
+        }
     }
 
     /** For their traces only: no model call is ever made here, so the limits are never used. */

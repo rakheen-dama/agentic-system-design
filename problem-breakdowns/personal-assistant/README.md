@@ -263,7 +263,7 @@ the expected outcome.
 | Engine | Temporal dev server (SQLite), one namespace | A Temporal cluster; a namespace or mTLS identity per tenant | The dev server has no authorization: any worker could signal any workflow |
 | Browser | jsoup over in-process fake sites; no JavaScript | A sandboxed headless browser behind an egress firewall | Real pages run scripts and have far more hidden text |
 | Egress | The broker's `fetch`, in-process; the cell has no HTTP client by construction | A network egress proxy; the VM has no other route out | Here the boundary is a package, not a network |
-| Secrets | `vault_credentials` and `cells.db_password` in the control database | A KMS-backed secrets manager with rotation | Plain text at rest |
+| Secrets | `vault_credentials` and `cells.db_password` in the control database | A KMS-backed secrets manager with rotation | Plain text at rest; a Postgres that is set to log statements with their parameters (off by default) shows them in its log |
 | Providers | `world` schema, in-process, faults on demand | Real APIs over HTTP with timeouts | A real key-retention window and read-back lag have to be measured per provider |
 | Identity | `POST /dev/token` on loopback | OIDC | None for the lesson |
 | Model | `qwen3.5:4b` on Ollama for everything (agent, router, memory) | A larger model for the agent; a decision model for routing | The 4B's reliability (see below) |

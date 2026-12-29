@@ -12,6 +12,7 @@ import com.agenticsystemdesign.memory.gateway.TokenEstimator;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
+import com.anthropic.core.LogLevel;
 import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.ErrorType;
@@ -49,6 +50,7 @@ final class AnthropicModel implements ModelAdapter {
     AnthropicModel(String apiKey, String baseUrl, String model, Duration timeout,
                           JsonMapper json) {
         this.client = AnthropicOkHttpClient.builder().apiKey(apiKey).baseUrl(baseUrl).timeout(timeout).maxRetries(0)
+                .logLevel(LogLevel.OFF) // ANTHROPIC_LOG would print requests and errors past our own exceptions
                 .build();
         this.model = model;
         this.json = json;

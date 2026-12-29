@@ -78,7 +78,13 @@ public record AgentProperties(Temporal temporal, Model model, Ollama ollama, Dur
      * @param webhookSecret blank: a random key per start
      * @param repositories  the folder of the bare git repositories
      */
-    public record Github(String webhookSecret, String botLogin, String repositories) { }
+    public record Github(String webhookSecret, String botLogin, String repositories) {
+
+        @Override
+        public String toString() {
+            return "Github[" + botLogin + ", " + repositories + "]"; // the secret stays out of every log
+        }
+    }
 
     /** @param parallel trials side by side (a local model always gets one) */
     public record Evals(BigDecimal maxRunUsd, int parallel) { }

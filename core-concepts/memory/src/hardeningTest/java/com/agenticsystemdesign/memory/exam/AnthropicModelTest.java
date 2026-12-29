@@ -31,11 +31,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Claude's wire format, through the real SDK, against a stub on this machine: no key and no network. */
+@ExtendWith(OutputCaptureExtension.class)
 class AnthropicModelTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -68,6 +72,17 @@ class AnthropicModelTest {
         server.start();
         model = new AnthropicModel("not-a-real-key", "http://127.0.0.1:" + server.getAddress().getPort(),
                 "claude-haiku-5-5", Duration.ofSeconds(10), JSON);
+    }
+
+    /** The build sets ANTHROPIC_LOG for the tests, and the SDK would then print what it sends and why it failed. */
+    @Test
+    void theSdkPrintsNothingPastOurOwnExceptions(CapturedOutput output) {
+        var refused = new AnthropicModel("FAKE-key-for-a-test\r", "http://127.0.0.1:1", "claude-haiku-5-5",
+                Duration.ofSeconds(1), JSON);
+
+        catchThrowableOfType(ModelException.class, () -> refused.complete(request()));
+
+        assertThat(output.getAll()).doesNotContain("FAKE", "Unexpected char");
     }
 
     @AfterEach

@@ -49,9 +49,14 @@ public class OllamaModel implements ModelAdapter {
                        Duration connectTimeout, Duration responseTimeout) {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         // No read timeout on the factory: Spring's JDK client makes it a deadline for the whole reply.
-        this.http = builder.baseUrl(baseUrl).requestFactory(new JdkClientHttpRequestFactory(client)).build();
+        // No password: it is never sent, and errors quote the URL.
+        this.baseUrl = baseUrl.replaceFirst("^(\\w+://)[^/?#]*@", "$1");
+        if (this.baseUrl.contains("@")) { // a password with a / in it, or a path? Nobody can tell, so it isn't quoted
+            throw new IllegalArgumentException("Ollama's URL has an @ behind its host, or no http:// in front. "
+                    + "Leave out a user name and password: they are never sent.");
+        }
+        this.http = builder.baseUrl(this.baseUrl).requestFactory(new JdkClientHttpRequestFactory(client)).build();
         this.json = json;
-        this.baseUrl = baseUrl;
         this.model = model;
         this.idleLimit = responseTimeout;
     }

@@ -63,7 +63,13 @@ public record AgentProperties(
         public enum Endpoint { DEDUPE, LEGACY }
     }
 
-    public record Identity(String jwtSecret, Duration tokenTtl, boolean devTokens) { }
+    public record Identity(String jwtSecret, Duration tokenTtl, boolean devTokens) {
+
+        @Override
+        public String toString() {
+            return "Identity[" + tokenTtl + ", devTokens=" + devTokens + "]"; // the secret stays out of every log
+        }
+    }
 
     public record People(List<String> reps, List<String> experts) { }
 

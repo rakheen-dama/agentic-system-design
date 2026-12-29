@@ -41,6 +41,11 @@ public class ModelException extends RuntimeException {
         return new ModelException(-1, true, null, !refusedConnection(cause), false, message, cause);
     }
 
+    /** {@link #network} without its cause, which is only looked at: the text of an HTTP library can hold the key. */
+    public static ModelException noAnswer(String message, Throwable cause) {
+        return new ModelException(-1, true, null, !refusedConnection(cause), false, message, null);
+    }
+
     /**
      * The model wrote a tool call its provider couldn't parse (Ollama answers with its parser's error and no reply,
      * seen live in agents-and-harnesses). Not retried by the gateway: it is the model's mistake to fix, so the harness

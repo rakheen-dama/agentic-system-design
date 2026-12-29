@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
+import org.postgresql.PGConnection;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -55,11 +56,11 @@ public class CellProvisioner {
             byte[] secret = new byte[16];
             RANDOM.nextBytes(secret);
             String password = HexFormat.of().formatHex(secret);
-            // DDL takes no bind parameters: the names are checked against USER_ID above, the password is hex.
+            // DDL takes no bind parameters: the names are checked against USER_ID above.
             control.sql("drop database if exists " + db).update(); // a half-provisioned leftover
             control.sql("drop role if exists " + role).update();
-            control.sql("create role " + role + " login password '" + password
-                    + "' nosuperuser nocreatedb nocreaterole noinherit").update();
+            control.sql("create role " + role + " login nosuperuser nocreatedb nocreaterole noinherit").update();
+            setPassword(role, password);
             control.sql("create database " + db + " owner " + role).update();
             control.sql("revoke all on database " + db + " from public").update();
             createExtensions(db);
@@ -80,6 +81,16 @@ public class CellProvisioner {
         control.sql("revoke connect on database postgres from public").update();
         control.sql("revoke connect on database template1 from public").update();
         lockedDown = true;
+    }
+
+    /** The driver sends only a hash of it. In the SQL it could be quoted by an error or by the server's log. */
+    private void setPassword(String role, String password) {
+        var superuser = registry.superuser();
+        try (Connection c = DriverManager.getConnection(registry.url("postgres"), superuser.user(), superuser.password())) {
+            c.unwrap(PGConnection.class).alterUserPassword(role, password.toCharArray(), "scram-sha-256");
+        } catch (SQLException e) {
+            throw new IllegalStateException("can't set the password of " + role + ": SQL state " + e.getSQLState());
+        }
     }
 
     /** pgvector, in the new database, as superuser (the cell's role may not create extensions). */

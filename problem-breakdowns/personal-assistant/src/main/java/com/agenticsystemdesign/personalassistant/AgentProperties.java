@@ -90,7 +90,13 @@ public record AgentProperties(
      */
     public record WorldSettings(boolean seed, String today, Duration calendarKeyRetention) { }
 
-    public record Identity(String jwtSecret, Duration tokenTtl, boolean devTokens) { }
+    public record Identity(String jwtSecret, Duration tokenTtl, boolean devTokens) {
+
+        @Override
+        public String toString() {
+            return "Identity[" + tokenTtl + ", devTokens=" + devTokens + "]"; // the secret stays out of every log
+        }
+    }
 
     public record People(List<String> users, List<String> reviewers) { }
 

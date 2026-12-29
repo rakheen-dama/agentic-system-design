@@ -27,7 +27,7 @@ spring:
     url: ${desk.database-url}
     user: saltmarsh
     password: ${POSTGRES_PASSWORD:saltmarsh}
-    placeholders:
+    placeholders:                                # the app hashes these before a migration sees them
       allPassword: ${desk.passwords.all}
       coastPassword: ${desk.passwords.coast}
       inlandPassword: ${desk.passwords.inland}

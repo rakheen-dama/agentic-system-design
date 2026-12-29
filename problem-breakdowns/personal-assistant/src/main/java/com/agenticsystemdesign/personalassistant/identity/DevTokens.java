@@ -21,7 +21,13 @@ class DevTokens {
 
     record TokenRequest(String subject, Role role) { }
 
-    record TokenResponse(String accessToken, String tokenType, long expiresIn) { }
+    record TokenResponse(String accessToken, String tokenType, long expiresIn) {
+
+        @Override
+        public String toString() {
+            return "TokenResponse[" + tokenType + ", " + expiresIn + "]"; // the token stays out of every log
+        }
+    }
 
     private final TokenService tokens;
     private final JdbcClient jdbc;

@@ -3,11 +3,13 @@ package com.agenticsystemdesign.dataanalystagent.oneoff;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agenticsystemdesign.dataanalystagent.desk.DeskProperties;
 import com.agenticsystemdesign.dataanalystagent.gateway.AgentProperties;
 import com.agenticsystemdesign.dataanalystagent.gateway.Price;
 import com.agenticsystemdesign.dataanalystagent.gateway.Retry;
 import com.agenticsystemdesign.dataanalystagent.oneoff.QueryWriterConfig.Settings;
 import java.time.Duration;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Claude costs money, so nobody gets it, or the local model in its place, without having asked for it. */
@@ -24,6 +26,7 @@ class QueryWriterConfigTest {
         assertThatThrownBy(() -> writer("haiku", " ")).hasMessageContaining("ANTHROPIC_API_KEY");
         assertThatThrownBy(() -> writer("opus", "not-a-real-key")).hasMessageContaining("only local and haiku");
         assertThat(settings("haiku", "not-a-real-key").toString()).doesNotContain("not-a-real-key");
+        assertThat(new DeskProperties(null, "url", Map.of("all", "made-up")).toString()).doesNotContain("made-up");
     }
 
     private static QueryWriter writer(String model, String key) {

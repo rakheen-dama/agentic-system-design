@@ -44,6 +44,11 @@ public class ModelException extends RuntimeException {
         return new ModelException(-1, true, null, !refusedConnection(cause), message, cause);
     }
 
+    /** {@link #network} without its cause, which is only looked at: the text of an HTTP library can hold the key. */
+    public static ModelException noAnswer(String message, Throwable cause) {
+        return new ModelException(-1, true, null, !refusedConnection(cause), message, null);
+    }
+
     private static boolean refusedConnection(Throwable cause) {
         for (Throwable t = cause; t != null; t = t.getCause()) {
             if (t instanceof java.net.ConnectException) {

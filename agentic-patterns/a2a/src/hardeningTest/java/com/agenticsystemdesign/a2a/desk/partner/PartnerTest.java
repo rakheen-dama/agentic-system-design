@@ -2,6 +2,8 @@ package com.agenticsystemdesign.a2a.desk.partner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agenticsystemdesign.a2a.caterer.CatererHouse;
+import com.agenticsystemdesign.a2a.desk.DeskHouse;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +25,7 @@ import com.agenticsystemdesign.a2a.desk.partner.Reply.NoConnection;
 import com.agenticsystemdesign.a2a.desk.partner.Reply.Refused;
 import com.agenticsystemdesign.a2a.desk.partner.Reply.Seen;
 import com.agenticsystemdesign.a2a.run.Run;
+import com.agenticsystemdesign.a2a.run.TraceEvent;
 import com.sun.net.httpserver.HttpServer;
 import org.a2aproject.sdk.client.http.A2AHttpClient;
 import org.a2aproject.sdk.client.http.A2AHttpResponse;
@@ -56,6 +59,7 @@ class PartnerTest {
     private volatile boolean staysOpen;
     private volatile CompletableFuture<Boolean> hungUp = new CompletableFuture<>();
     private volatile String authorization;
+    private String token = "secret";
     private volatile String extensions;
     private HttpServer server;
 
@@ -316,6 +320,109 @@ class PartnerTest {
         }
     }
 
+    /** The HTTP client's error quotes the header it refuses, and a reply's words are shown and kept in the trace. */
+    @Test
+    void ourTokenIsNeverQuoted() {
+        token = "FAKE-token-for-a-test\r";
+        for (Reply reply : List.of(partner().send(ORDER), partner().get("t"), partner().cancel("t"))) {
+            assertThat(reply).isInstanceOf(Lost.class);
+            assertNoPieceOfTheToken(reply);
+            assertThat(((Lost) reply).why()).contains("a character that a header can't");
+        }
+
+        token = "FAKE-token-for-a-test";
+        http(200, "text/event-stream", "data: {\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32603, "
+                + "\"message\": \"bad token " + token + "\"}}\n\n");
+        for (Reply reply : List.of(partner().send(ORDER), partner().subscribe("t"), partner().get("t"),
+                partner().cancel("t"))) {
+            assertThat(((Lost) reply).why()).as("a partner that repeats it").contains("bad token [token]");
+        }
+
+        assertThat(new DeskHouse.PartnerSettings("Stub", "url", token).toString()).doesNotContain("FAKE");
+        assertThat(new CatererHouse.Settings("url", null, null, Map.of("hall", token), token).toString())
+                .doesNotContain("FAKE");
+    }
+
+    /** In a message, a question, an offer or an error, whole or cut off at the 80th character: never. */
+    @Test
+    void aPartnerThatRepeatsOurTokenDoesNotGetItIntoAReplyOrTheTrace() {
+        token = "FAKE-token/\"for\"=a-test"; // JSON writes some of these characters in another way
+        String repeated = token.replace("\"", "\\\"");
+        for (String text : List.of("bad token " + repeated, "x".repeat(30) + repeated, "x".repeat(70) + repeated)) {
+            events("{\"message\": {\"messageId\": \"m\", \"role\": \"ROLE_AGENT\", \"parts\": [{\"text\": \"" + text + "\"}]}}");
+            Reply reply = partner().send(ORDER);
+            assertThat(reply).isInstanceOf(Failed.class);
+            assertNoPieceOfTheToken(reply);
+        }
+
+        String asks = "{\"task\": {\"id\": \"t1\", \"contextId\": \"c\", \"status\": {\"state\": "
+                + "\"TASK_STATE_INPUT_REQUIRED\", \"message\": {\"messageId\": \"m\", \"role\": \"ROLE_AGENT\", \"parts\": "
+                + "[{\"text\": \"bad token " + repeated + "\"}]}}}}";
+        events(asks);
+        Run run = new Run("test", 1, 1);
+        Outcome asked = new TaskFollower(partner(new JdkA2AHttpClient(), run, Duration.ofSeconds(60)), ORDER, run).follow();
+        assertThat(asked).isEqualTo(new Outcome.Unknown("t1", "it asked: bad token [token]"));
+        assertThat(run.trace()).extracting(TraceEvent::kind).contains("SEND", "EVENT", "CANCEL");
+        assertNoPieceOfTheToken(run.trace());
+
+        events(task("t1", "TASK_STATE_COMPLETED").replace("\"contextId\"", "\"artifacts\": [{\"artifactId\": \"a\", \"parts\": "
+                + "[{\"data\": {\"guests\": 40, \"" + repeated + "\": [\"" + repeated + "\"]}}]}], \"contextId\""));
+        assertThat(partner().send(ORDER)).isInstanceOfSatisfying(Seen.class, seen -> {
+            assertThat(((DataPart) seen.task().artifacts().getFirst().parts().getFirst()).data())
+                    .isEqualTo(Map.of("guests", 40.0, "[token]", List.of("[token]")));
+            assertNoPieceOfTheToken(seen);
+        });
+        events(asks.replace("INPUT_REQUIRED", "WORKING"));
+        answer += "data: {\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32001, \"message\": \"" + repeated
+                + "\"}}\n\n";
+        assertThat(partner().send(ORDER)).isInstanceOfSatisfying(Lost.class, lost -> {
+            assertThat(lost.last().id()).isEqualTo("t1");
+            assertNoPieceOfTheToken(lost);
+        });
+    }
+
+    /** Masked, it would name no task of theirs; as it came, it would be shown. It proves nothing either way. */
+    @Test
+    void aTaskWithOurTokenInItsIdIsNeitherShownNorAskedAbout() {
+        token = "FAKE-token-for-a-test";
+        for (String state : List.of("TASK_STATE_WORKING", "TASK_STATE_INPUT_REQUIRED", "TASK_STATE_COMPLETED")) {
+            events(task("t-" + token, state));
+            Run run = new Run("test", 1, 1);
+            A2aPartner partner = partner(Duration.ofSeconds(30), Duration.ofSeconds(60), true,
+                    List.of(A2aPartner.MESSAGE_ID_ONCE), new JdkA2AHttpClient(), run);
+            assertThat(new TaskFollower(partner, ORDER, run).follow()).as(state)
+                    .isEqualTo(new Outcome.Unknown(null, "its task's id has our token in it"));
+            assertThat(run.trace()).extracting(TraceEvent::kind).containsExactly("SEND", "EVENT", "FAILED");
+            assertNoPieceOfTheToken(run.trace());
+        }
+        events(task("t-" + token, "TASK_STATE_WORKING"));
+        answer += "data: {\"jsonrpc\": \"2.0\", \"id\": \"$ID\", \"error\": {\"code\": -32603, \"message\": \"no\"}}\n\n";
+        assertThat(partner().send(ORDER)).as("lost, with that task as last seen").isInstanceOf(Failed.class);
+    }
+
+    /** Only what the partner wrote is masked: the names of the protocol's own fields stay. */
+    @Test
+    void aTokenThatIsAlsoAWordOfTheProtocolLeavesTheTaskReadable() {
+        for (String word : List.of("status", "data", "id\": \"t1")) {
+            token = word;
+            events(task("t1", "TASK_STATE_COMPLETED").replace("\"contextId\"", "\"artifacts\": [{\"artifactId\": \"a\", "
+                    + "\"parts\": [{\"data\": {\"dish\": \"status, data\", \"none\": null}}]}], \"contextId\""));
+            assertThat(partner().send(ORDER)).as(word).isInstanceOfSatisfying(Seen.class, seen -> {
+                assertThat(seen.task().id()).isEqualTo("t1");
+                assertThat(seen.task().status().state()).isEqualTo(TaskState.TASK_STATE_COMPLETED);
+                Map<?, ?> data = (Map<?, ?>) ((DataPart) seen.task().artifacts().getFirst().parts().getFirst()).data();
+                assertThat(data.get("dish")).isEqualTo("status, data".replace(word, "[token]"));
+                assertThat(data.containsKey("none")).as("a field without a value is still there").isTrue();
+            });
+        }
+    }
+
+    private void assertNoPieceOfTheToken(Object shown) {
+        for (int i = 0; i + 8 <= token.length(); i++) {
+            assertThat(shown.toString()).doesNotContain(token.substring(i, i + 8));
+        }
+    }
+
     @Test
     void whenNobodyListensNothingWasSent() {
         server.stop(0);
@@ -395,6 +502,6 @@ class PartnerTest {
                 .defaultInputModes(List.of("application/json")).defaultOutputModes(List.of("application/json"))
                 .skills(List.of(AgentSkill.builder().id("event-menu").name("n").description("d").tags(List.of("t"))
                         .build())).build();
-        return new A2aPartner("Stub", card, http, "secret", callLimit, run, limit, Drop.NEVER);
+        return new A2aPartner("Stub", card, http, token, callLimit, run, limit, Drop.NEVER);
     }
 }
