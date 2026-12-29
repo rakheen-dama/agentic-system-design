@@ -127,6 +127,9 @@ final class Exam {
             }
         }
         Collections.shuffle(all, new Random(setup.seed()));
+        if (!all.isEmpty()) {
+            isThere(); // a local model is loaded now, or the first question would wait for it
+        }
         List<String> missing = new ArrayList<>();
         for (Runnable one : all) {
             try {

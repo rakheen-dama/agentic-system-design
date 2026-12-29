@@ -197,7 +197,7 @@ class ExamTest {
         });
         assertThatThrownBy(() -> sit("away")).isInstanceOf(NoResult.class)
                 .hasMessageContainingAll("goes on from here", "Missing: ", "no answer from Ollama");
-        assertThat(model.received()).as("one question, four times").hasSize(4);
+        assertThat(model.received()).as("a look whether it is there, and one question four times").hasSize(5);
         assertThat(saved("away")).isEmpty();
 
         model.respondWith(ExamTest::reply);
@@ -292,13 +292,15 @@ class ExamTest {
     @Test
     void theSecondsAreTheWholeWaitAndTheTokensAreTheModels() throws Exception {
         model.respondWith(request -> {
-            sleep(30);
+            sleep(model.received().size() == 1 ? 1_000 : 30);
             return reply(request);
         });
         sit("cost");
         Cost cost = result("cost", "T1 PROGRAM 1").cost();
-        assertThat(cost.modelSeconds()).isBetween(0.030, 0.089);
-        assertThat(cost.seconds()).isGreaterThanOrEqualTo(0.090);
+        assertThat(saved("cost")).as("the first call loads the model, before any question")
+                .allMatch(one -> one.cost().modelSeconds() < 1);
+        assertThat(cost.modelSeconds()).isGreaterThanOrEqualTo(0.030);
+        assertThat(cost.seconds() - cost.modelSeconds()).as("the program's part").isGreaterThanOrEqualTo(0.059); // rounded
         assertThat(cost.calls()).isEqualTo(1);
         assertThat(cost.inputTokens()).as("a question").isBetween(5L, 40L);
         assertThat(cost.outputTokens()).isEqualTo(ScriptedModel.reply("```python\ncount\n```").usage().outputTokens());
