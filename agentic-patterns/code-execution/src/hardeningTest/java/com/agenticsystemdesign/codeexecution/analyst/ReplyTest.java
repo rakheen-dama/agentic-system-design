@@ -22,10 +22,13 @@ class ReplyTest {
     }
 
     @Test
-    void onlyAWholeBlockIsAProgram() {
+    void aProgramIsTheFirstBlockOrAllOfTheText() {
         assertThat(new Reply("Here:\r\n```python\r\na = 1\rb = 2\r\n```\nDone.", true).code()).contains("a = 1\nb = 2");
         assertThat(new Reply("```\na\n```\n```python\nb\n```", true).code()).as("the first one").contains("a");
-        assertThat(new Reply("print(1)", true).code()).isEmpty();
+        assertThat(new Reply("# Fields: late = late\nprint(1)\n", true).code()).as("as qwen3.5:4b writes it")
+                .contains("# Fields: late = late\nprint(1)");
+        assertThat(new Reply(" \n", true).code()).isEmpty();
+        assertThat(new Reply("print(1)", false).code()).isEmpty();
         assertThat(new Reply("```python\n```", true).code()).isEmpty();
         assertThat(new Reply("```python\na\n```", false).code()).as("cut off at its limit").isEmpty();
     }

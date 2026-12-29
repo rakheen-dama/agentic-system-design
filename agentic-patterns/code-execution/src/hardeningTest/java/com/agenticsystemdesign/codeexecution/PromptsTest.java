@@ -42,13 +42,13 @@ class PromptsTest {
     @Test
     void theProgramsRequests() {
         String first = "```python\na = 1\nb = 2\n```";
-        model.enqueueReply(first).enqueueReply("No.").enqueueReply("Can't tell: I give up.");
+        model.enqueueReply(first).enqueueReply("").enqueueReply("Can't tell: I give up.");
         ScriptedSandbox sandbox = new ScriptedSandbox().then(container -> container.fail("NameError", 2));
         new Analyst(gateway).answer(run, "Who?", new Programs(sandbox, Shop.TOOLS, Door::new));
 
         assertThat(model.received().getLast().messages()).containsExactly(Message.system(text("/program")),
                 Message.user("Ines: Who?"), Message.assistant(first), Message.user(text("/again/program")),
-                Message.assistant("No."), Message.user(text("/again/nothing")));
+                Message.assistant(""), Message.user(text("/again/nothing")));
         assertLimits(model.received().getFirst(), 900);
     }
 

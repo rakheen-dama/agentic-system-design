@@ -120,7 +120,7 @@ class ExamTest {
                 Map.entry("T5 QUERY 2", Outcome.ANSWER)));
 
         model.respondWith(request -> request.purpose().equals("plain") ? ScriptedModel.reply(" ")
-                : ScriptedModel.reply("Hm."));
+                : ScriptedModel.reply(""));
         assertThat(sit("empty", 7)).hasSize(9).allMatch(one -> one.outcome() == Outcome.NO_ANSWER);
     }
 

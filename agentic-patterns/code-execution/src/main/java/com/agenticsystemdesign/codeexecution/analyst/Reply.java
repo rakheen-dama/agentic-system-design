@@ -30,9 +30,11 @@ record Reply(String text, boolean complete) {
         return missing.isEmpty() ? null : "Can't tell: nothing here holds " + missing;
     }
 
+    /** The first block, or all of the text if there is none: a small model often leaves the fences out. */
     Optional<String> code() {
-        Matcher block = BLOCK.matcher(text.replaceAll("\r\n?", "\n")); // Python counts its lines like this too
-        return Optional.of(block).filter(found -> complete && found.find()).map(found -> found.group(1).strip())
-                .filter(code -> !code.isEmpty());
+        String lines = text.replaceAll("\r\n?", "\n"); // Python counts its lines like this too
+        Matcher block = BLOCK.matcher(lines);
+        String code = block.find() ? block.group(1) : lines;
+        return complete && !code.isBlank() ? Optional.of(code.strip()) : Optional.empty();
     }
 }

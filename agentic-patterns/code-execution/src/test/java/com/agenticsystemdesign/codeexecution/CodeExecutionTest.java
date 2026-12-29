@@ -247,7 +247,7 @@ class CodeExecutionTest {
             assertThat(lastRequest()).contains("The program stopped: " + reason + "\nInes saw nothing of it.");
         });
 
-        model.enqueueReply("Let me think about it.").enqueue(request -> cutOff(program("print(1)")))
+        model.enqueueReply(" ").enqueue(request -> cutOff(program("print(1)")))
                 .enqueueReply("Can't tell: I give up.");
         analyst.answer(run(), QUESTION, programs);
         assertThat(lastRequest()).as("nothing was run").contains("the reply had no complete program");
