@@ -44,7 +44,13 @@ public class OllamaModel implements ModelAdapter {
         // This request factory hangs up when the calling thread is interrupted, so Ollama stops working on the call.
         var requests = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(connectTimeout).build());
         requests.setReadTimeout(responseTimeout);
-        this.http = builder.clone().baseUrl(baseUrl).requestFactory(requests).build();
+        // No password: it is never sent, and errors quote the URL.
+        String url = baseUrl.replaceFirst("^(\\w+://)[^/?#]*@", "$1");
+        if (url.contains("@")) { // a password with a / in it, or a path? Nobody can tell, so it isn't quoted
+            throw new IllegalArgumentException("Ollama's URL has an @ behind its host, or no http:// in front. "
+                    + "Leave out a user name and password: they are never sent.");
+        }
+        this.http = builder.clone().baseUrl(url).requestFactory(requests).build();
         this.json = json;
         this.model = model;
         this.numCtx = numCtx;
@@ -171,7 +177,7 @@ public class OllamaModel implements ModelAdapter {
         }
     }
 
-    /** No whole answer came back. Never quotes the exception: its text holds the URL, which may hold a password. */
+    /** No whole answer came back. Never quotes the exception: its text holds the URL. */
     private static ModelException broken(RuntimeException e) {
         boolean interrupted = Thread.currentThread().isInterrupted(); // Spring calls this a network failure too
         for (Throwable cause = e; cause != null && !interrupted; cause = cause.getCause()) {

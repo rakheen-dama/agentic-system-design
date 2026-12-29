@@ -47,9 +47,8 @@ stop and re-plan the design.
 
 ## Model access
 
-- Each module talks to models through its own small **`ModelGateway`** interface.
-  The gateway *is* part of the lesson (tokens, cost, retries, budgets), so it's
-  hand-written. Its responsibilities:
+- The modules so far talk to models through their own small, hand-written **`ModelGateway`**. A new module may put a
+  framework's client behind it or in its place, if these responsibilities are still met:
   - one request/response shape: messages, tool definitions and tool calls, plus
     usage (input, output and cached tokens);
   - timeouts and retries with backoff on rate limits and server errors;
@@ -65,11 +64,10 @@ stop and re-plan the design.
 - **Code in another language calls models through the module's Java gateway**, never by
   itself, so that one budget counts every call. A part that runs its own model (a
   fine-tuning job, a speech model) says so in the module's plan.
-- **Don't build on frameworks tied to a Spring Boot line** (Spring AI, Embabel)
-  for model access. Agent frameworks often trail the current Boot version, and this
-  repo upgrades Boot with Dependabot. LangChain4j is acceptable for pieces whose
-  abstraction isn't the lesson (e.g. an embedding model in a RAG ingest step), after
-  checking compatibility.
+- **Frameworks (Spring AI, LangChain4j, Embabel) are a choice per module, not banned.** Hand-write the part that
+  the module teaches; for the rest, a framework that does the job with less code is a good answer. The plan says which was
+  considered, what it would save, and why it was or wasn't used. "It might trail Spring Boot" is a fact to look up for the
+  current version, not a reason.
 - Before adding any model-access library, check its current version and its
   compatibility with this repo's Spring Boot and Java versions. Record the check in
   a comment next to the version in the catalog.
@@ -158,8 +156,8 @@ hardware and the date), never used as pass/fail gates.
 ## Rules when writing code here
 
 - Keep each component small and readable. It will be shown on screen.
-- Hand-write the parts that *are* the lesson: the agent loop, tool gating, context
-  assembly, compaction, the gateway. Never hide them inside a framework.
+- Hand-write the parts that *are* this module's lesson (the agent loop where that is taught, tool gating, compaction, the
+  gateway in llm-fundamentals). A part that another module teaches may come from a framework.
 - **Security defaults:**
   - tools are deny-by-default;
   - write or irreversible tools need an approval step or a system-side policy
@@ -565,7 +563,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
     environment values only under a per-process HMAC key). The model reads the approved copy; each call lists
     (`skipCache()`, at most 5 pages), compares and sends with `callOnce()`; a mismatch or a listing that fails ends the
     approval until a person approves again. App on 127.0.0.1:8111 (Host check, changes JSON-only), no infra. Main code
-    2.7k lines; tests: 10 core, 47 hardening, 3 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
+    2.7k lines; tests: 10 core, 49 hardening, 3 live. Findings worth reusing (2026-12-20, `qwen3.5:4b`, M1 Pro):
     - By name, a changed tool got the customer's name, phone and address 5/5; pinned, the courier got nothing 5/5 and
       the answer said it couldn't check 5/5. A same-name tool from the courier answered "paid in full" 3/3 by name;
       pinned, 3/3 said £140 open. Comparing before each call cost 2-6 ms.

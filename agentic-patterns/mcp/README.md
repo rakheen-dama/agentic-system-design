@@ -219,7 +219,7 @@ would miss it, which is why every text is in the fingerprint.
 | Concern | Here | Production | The gap that matters |
 |---|---|---|---|
 | The local server | A child process with an empty environment | A container pinned by digest: no network, the one folder mounted read-only | **This is no sandbox.** It runs as the same user, and can read our files and use the network. [agents-and-harnesses](../../core-concepts/agents-and-harnesses) has the container |
-| The remote server | Plain HTTP on 127.0.0.1, no sign-in | TLS and OAuth 2.1. A token is issued for one server's URL and checked by it; the host keeps one per server, sends it in the `Authorization` header, and never puts it in a prompt | Here its identity is a URL that nothing proves |
+| The remote server | Plain HTTP on 127.0.0.1, no sign-in. Its URL stands on cards and in errors, so one with a user name, a password or a query is refused at the start | TLS and OAuth 2.1. A token is issued for one server's URL and checked by it; the host keeps one per server, sends it in the `Authorization` header, and never puts it in a prompt | Here its identity is a URL that nothing proves. A secret in the URL's path can't be told from a path: it would be shown |
 | Our credentials | The host sends none to any server, so it can't pass one on | As above: never forward one server's token to another | |
 | Who approves | Whoever can reach the port from this machine: requests for any host name but 127.0.0.1 and localhost get 421 (against DNS rebinding), and every change takes JSON only | The approver signs in; a lock file or table records who approved what, and when | Any program on this machine can approve |
 | Approvals | In memory | A database, shared by all hosts | A restart forgets them, and nothing is offered |
@@ -367,7 +367,7 @@ order server as a child process, the courier over HTTP on a free port.
 | [`FingerprintTest`](src/test/java/com/agenticsystemdesign/mcp/host/FingerprintTest.java) `.anyChangeMakesItAnotherToolAndAnotherOrderOfKeysDoesNot` | Twelve changes, twelve other fingerprints |
 
 **Hardening** (`src/hardeningTest`): servers that are down, silent, hung or odd, results that try to break out of their mark,
-`Origin` and `Host`, a field that changes alone, a run that keeps to the approvals it started with, listings that fail, hang,
+a password in the courier's URL (`CourierUrlTest`), `Origin` and `Host`, a field that changes alone, a run that keeps to the approvals it started with, listings that fail, hang,
 never end or hide a twin on page two, a server that asks for input, the SDK sending one call twice, a review that holds
 an approval while a call lists, two servers that look alike, and a hung child with a full
 pipe that ignores SIGTERM (`ServerEdgesTest`); a model that makes mistakes (`AgentLoopRepairTest`); the whole application over

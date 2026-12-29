@@ -209,3 +209,15 @@ error and its log, and an apostrophe in a password was enough to make it fail.
 - Each module has a test with a made-up key that reads the printed stack trace, causes included, and the captured output.
 - Don't call a risk small before every module was looked at, and try the real path: a probe of OkHttp alone showed the key
   in a header that the SDK doesn't use for it.
+
+## A convention isn't a ban: check a rule's reason before it decides a design (2026-12-29)
+
+**What happened:** the first commit's `CLAUDE.md`, drafted by Claude, said not to build on Spring AI or Embabel, because they
+often trail Spring Boot. Every module followed it, also where model access wasn't the lesson, and the gateway was copied 25
+times. The user said that the rule was never meant to be that wide and was hurting design decisions. Its reason had also stopped
+being true: Spring AI 2.1.1 is built on Spring Boot 4.2.1.
+
+**Rule:**
+- A broad "don't" that Claude drafts for `CLAUDE.md` is shown to the user as a decision, with its scope and its cost.
+- When a rule decides a design, look up whether its reason still holds, and say so in the plan.
+- Most people will use a framework. Hand-write what a module teaches, and consider a framework for the rest.

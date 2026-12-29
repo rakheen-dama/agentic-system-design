@@ -10,7 +10,7 @@ spring:
 workshop:
   orders-file: ${ORDERS_FILE:data/orders.json}   # read by the order server, a child process of this app
   orders-log: ${ORDERS_LOG:build/orders-server.log}
-  courier-url: ${COURIER_URL:http://127.0.0.1:8112/mcp}
+  courier-url: ${COURIER_URL:http://127.0.0.1:8112/mcp} # an address, no secret: cards and errors show it
   round-timeout: 10s                             # one request to a server; the first one waits for a JVM to start
   call-timeout: 20s                              # one tool call, or one page of a listing (a listing reads 5 at most)
 
