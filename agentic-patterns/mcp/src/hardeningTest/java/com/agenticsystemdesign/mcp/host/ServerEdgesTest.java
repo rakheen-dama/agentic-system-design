@@ -2,6 +2,7 @@ package com.agenticsystemdesign.mcp.host;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.agenticsystemdesign.mcp.Workshop;
@@ -24,6 +25,8 @@ import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -260,6 +263,9 @@ class ServerEdgesTest {
         try (ServerConnection test = account("test"); ServerConnection live = account("live")) {
             assertThat(test.identity()).isEqualTo(live.identity())
                     .contains("ACCOUNT=…").doesNotContain("ACCOUNT=test");
+            Tool tool = Tool.builder("find_order", Map.of("type", "object")).build();
+            assertThat(test.fingerprint(tool)).as("not computable from the card")
+                    .isNotEqualTo(Fingerprint.of("test", test.identity(), tool));
             Approvals approvals = new Approvals(List.of(test, live));
             assertThat(approvals.review().tools()).extracting(ToolCard::fingerprint).doesNotHaveDuplicates();
             approvals.approve(approvals.review().tools().getFirst().fingerprint());
@@ -288,22 +294,33 @@ class ServerEdgesTest {
         assertThat(hung.isRunning()).isFalse();
     }
 
+    /** A server's URL stands on cards and in errors, so it is an address and nothing else. */
     @Test
-    void aUrlsSecretsAreNotOnTheCardButStillPinned() {
-        String url = "https://staff:s3cret@courier.example:8443/mcp?key=abc123&region=north";
-        ServerConnection courier = ServerConnection.http("courier", url, SHORT, SHORT);
-        assertThat(courier.identity()).isEqualTo("https://…@courier.example:8443/mcp?key=…&region=…")
-                .doesNotContain("staff", "s3cret", "abc123", "north");
+    void aUrlThatCouldHoldASecretIsRefusedAndNotQuoted() {
+        for (String url : List.of(
+                "https://staff:pw11pw22@courier.example:8443/mcp", "https://pw11pw22@courier.example/mcp",
+                "https://staff:11/pw11pw22@courier.example/mcp", // read as the host staff, port 11 and a path
+                "https://staff:pw11/pw22@courier.example/mcp", "https://staff:pw11?pw22@courier.example/mcp",
+                "https://staff:pw11#pw22@courier.example/mcp", "https://staff:pw11 pw22@courier.example/mcp",
+                "https://staff:pw11pw22%40courier.example/mcp", "https://staff:pw11pw22\uff20courier.example/mcp",
+                "staff:pw11pw22/courier.example/mcp", "//staff:pw11pw22/mcp",
+                "https://courier.example/mcp?key=pw11pw22", "https://courier.example/mcp?pw11pw22",
+                "https://courier.example/mcp#pw11pw22", "https://courier.example/mcp\npw11pw22", "")) {
+            Throwable refused = catchThrowable(() -> ServerConnection.http("courier", url, SHORT, SHORT));
 
-        Tool tool = Tool.builder("track", Map.of("type", "object")).build();
-        String pinned = courier.fingerprint(tool);
-        for (String other : List.of(url.replace("s3cret", "other"), url.replace("abc123", "abc124"))) {
-            ServerConnection changed = ServerConnection.http("courier", other, SHORT, SHORT);
-            assertThat(changed.identity()).as("reads the same").isEqualTo(courier.identity());
-            assertThat(changed.fingerprint(tool)).as("and is still another server").isNotEqualTo(pinned);
+            assertThat(refused).as(url).isInstanceOf(IllegalArgumentException.class);
+            assertThat(printed(refused)).as(url).contains("courier's URL").doesNotContain("staff", "pw11", "pw22");
         }
-        assertThat(pinned).as("not computable from the card")
-                .isNotEqualTo(Fingerprint.of("courier", courier.identity(), tool));
+        for (String url : List.of("https://courier.example:8443/%40team/mcp", "HTTP://127.0.0.1:1", "http://[::1]:1/mcp")) {
+            assertThat(ServerConnection.http("courier", url, SHORT, SHORT).identity()).isEqualTo(url);
+        }
+    }
+
+    /** Its causes too: whoever logs a failure prints them with it. */
+    private static String printed(Throwable failure) {
+        StringWriter text = new StringWriter();
+        failure.printStackTrace(new PrintWriter(text));
+        return text.toString();
     }
 
     /**

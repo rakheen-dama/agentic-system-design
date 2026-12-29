@@ -32,8 +32,8 @@ public final class Fingerprint {
     private Fingerprint() { }
 
     /**
-     * A value that is pinned but never shown, such as a token in a URL or an environment variable: an HMAC under this
-     * host's own key, so that nobody who reads a card can compute it, not even for a short value such as an account name.
+     * A value that is pinned but never shown, such as an environment variable's: an HMAC under this host's own key, so
+     * that nobody who reads a card can compute it, not even for a short value such as an account name.
      */
     static String hidden(String value) {
         try {

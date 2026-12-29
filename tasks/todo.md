@@ -5,7 +5,7 @@ module and one pull request at a time. Started 2026-12-25.
 Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.10
 of $45 (at most $3 per module on average).
 
-- Paused after module 4 (2026-12-26): modules 5-14 aren't started.
+- Paused after module 4 (2026-12-26), resumed with module 5 on 2026-12-29.
 - [x] Modules 1 and 2 re-read as a pair: [`COURSE.md`](course-modules/COURSE.md)
 - [x] Setup PR #35 (language rule, catalogue entries 13-18, these files)
 
@@ -35,8 +35,8 @@ Follow-ups (from reviews; none blocks a module's guarantee):
 - memory (stated limits): a key for the new house, told after an announced move was forgotten, is filed at the old one; the tidy-up looks at
   the newest 40 loose sentences only; `Forgetting.PREVIEW` has a line of 113 columns.
 - prompt-chaining: "Edith Varrick-Smith" counts as Edith Varrick; combining marks at a word's edge are untested.
-- 16 Ollama adapters (the 14 patterns, memory, data-analyst-agent) keep the URL, a password in it too, in an exception's cause. Nothing
-  prints it; the lines that cut it in the other 9 would make that hold by structure.
+- 15 Ollama adapters (13 patterns, memory, data-analyst-agent) keep the URL, a password in it too, in an exception's cause. Nothing
+  prints it; the lines that cut it in the other 10 would make that hold by structure.
 - support-agent and personal-assistant charge $0 when Claude reports an error in mid-stream; code-review-bot and
   incident-investigation-agent charge it.
 

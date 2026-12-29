@@ -12,6 +12,8 @@ import com.agenticsystemdesign.mcp.gateway.ModelResponse.Usage;
 import com.agenticsystemdesign.mcp.run.Run;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -176,6 +178,7 @@ class OllamaModelTest {
 
                 assertThat(failure).hasMessageStartingWith("no answer from Ollama (is it running?): ");
                 assertThat(failure.getMessage() + run.trace() + logged.list).doesNotContain("maya", "s3cret", host);
+                assertThat(printed(failure)).as("its causes name the URL").doesNotContain("maya", "s3cret");
             }
             assertThat(logged.list).hasSize(2);
         } finally {
@@ -188,6 +191,21 @@ class OllamaModelTest {
             assertThat(catchThrowableOfType(ModelException.class, () -> model.complete(REQUEST)).getMessage())
                     .contains("xxx").hasSizeLessThan(400);
         }
+    }
+
+    /** With an @ behind the host, nobody can tell a password with a / in it from a path. */
+    @Test
+    void aUrlThatMayHoldAPasswordElsewhereIsRefusedAndNotQuoted() {
+        for (String url : List.of("http://maya:11/s3cret@127.0.0.1:1", "maya:s3cret@127.0.0.1:1")) {
+            assertThat(printed(catchThrowableOfType(IllegalArgumentException.class, () -> model(url))))
+                    .contains("URL has an @").doesNotContain("maya", "s3cret");
+        }
+    }
+
+    private static String printed(Throwable failure) {
+        StringWriter text = new StringWriter();
+        failure.printStackTrace(new PrintWriter(text));
+        return text.toString();
     }
 
     @Test
