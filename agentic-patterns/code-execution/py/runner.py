@@ -1,4 +1,5 @@
 """Runs one program in the container. The app is at the other end of its pipes, one line of JSON a message."""
+import atexit
 import io
 import json
 import os
@@ -51,12 +52,21 @@ def run(functions, program):
             failed(type(error), error, error.__traceback__)
     except BaseException as error:
         failed(type(error), error, error.__traceback__)
-    while others := [t for t in threading.enumerate() if t is not threading.main_thread() and not t.daemon]:
-        others[0].join()           # as Python itself does; the time limit is outside
 
 
-threading.excepthook = lambda thread: failed(thread.exc_type, thread.exc_value, thread.exc_traceback)
+def thread_failed(thread):
+    if thread.exc_type is not SystemExit:      # in a thread that is no error, and ends only the thread
+        failed(thread.exc_type, thread.exc_value, thread.exc_traceback)
+
+
+class Printed(io.StringIO):
+    def close(self):
+        """A program that closes its output has printed what it has printed."""
+
+
+sys.stdout = printed = Printed()
+threading.excepthook = thread_failed
+# Python itself ends the program: it waits for threads, then runs what was registered, and this, the first, as the last.
+atexit.register(lambda: send({"printed": printed.getvalue(), **end}))
 send({"ready": True})
-sys.stdout = printed = io.StringIO()
 run(**json.loads(from_app.readline()))
-send({"printed": printed.getvalue(), **end})
