@@ -121,6 +121,27 @@ class AnthropicModelTest {
         assertThat(model.estimateInput(REQUEST)).isGreaterThanOrEqualTo((int) (1.6 * TokenEstimator.estimate(REQUEST)));
     }
 
+    /** Half an answer would be graded as a wrong one, and half a program would run. */
+    @Test
+    void onlyAReplyThatClaudeFinishedIsAnAnswer() {
+        for (String whole : List.of("end_turn", "stop_sequence")) {
+            answer = REPLY.formatted(whole);
+            assertThat(model.complete(REQUEST).finishReason()).as(whole).isEqualTo(FinishReason.STOP);
+        }
+        for (String cutOff : List.of("max_tokens", "model_context_window_exceeded")) {
+            answer = REPLY.formatted(cutOff);
+            assertThat(model.complete(REQUEST).finishReason()).as(cutOff).isEqualTo(FinishReason.LENGTH);
+        }
+        for (String unfinished : List.of("refusal", "pause_turn", "a_reason_of_next_year")) {
+            answer = REPLY.formatted(unfinished);
+            assertThat(catchThrowableOfType(ModelException.class, () -> model.complete(REQUEST))).as(unfinished)
+                    .hasMessageStartingWith(unfinished.equals("refusal") ? "Claude refused" : "Claude stopped")
+                    .extracting(ModelException::kind).isEqualTo(Kind.REJECTED);
+        }
+        answer = REPLY.replace("\"%s\"", "null");
+        assertThat(kind()).isEqualTo(Kind.REJECTED);
+    }
+
     @Test
     void theGatewayReservesWithClaudesOwnEstimate() {
         int justTooSmall = model.estimateInput(REQUEST) + 500 - 1;

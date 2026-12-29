@@ -150,10 +150,22 @@ public class AnthropicModel implements ModelAdapter {
         var used = message.usage();
         long cached = used.cacheReadInputTokens().orElse(0L);
         long input = used.inputTokens() + cached + used.cacheCreationInputTokens().orElse(0L);
-        FinishReason finish = message.stopReason().filter(BetaStopReason.MAX_TOKENS::equals).isPresent()
-                ? FinishReason.LENGTH : calls.isEmpty() ? FinishReason.STOP : FinishReason.TOOL_CALLS;
+        FinishReason finish = finish(message.stopReason().orElse(null));
         return new ModelResponse(model, content.toString(), "", calls, finish,
                 new Usage((int) input, (int) used.outputTokens(), (int) cached, 0), 0, -1, 0);
+    }
+
+    /** Whatever else ended the reply, such as a refusal or a pause, left it unfinished: that is no answer of the model's. */
+    private static FinishReason finish(BetaStopReason reason) {
+        if (BetaStopReason.END_TURN.equals(reason) || BetaStopReason.STOP_SEQUENCE.equals(reason)) {
+            return FinishReason.STOP;
+        } else if (BetaStopReason.TOOL_USE.equals(reason)) {
+            return FinishReason.TOOL_CALLS;
+        } else if (BetaStopReason.MAX_TOKENS.equals(reason) || BetaStopReason.MODEL_CONTEXT_WINDOW_EXCEEDED.equals(reason)) {
+            return FinishReason.LENGTH;
+        }
+        throw new ModelException(Kind.REJECTED, BetaStopReason.REFUSAL.equals(reason) ? "Claude refused to answer"
+                : "Claude stopped before its reply was finished", null);
     }
 
     /**
