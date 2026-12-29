@@ -1,0 +1,35 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8124
+
+spring:
+  application.name: code-execution
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama | anthropic (opt in, real money)
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192
+    # The plain version reads 400 rows, about 14,000 tokens. A window that refused them would hide what goes wrong.
+    wide-window: 32768
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: https://api.anthropic.com
+    name: claude-haiku-5-5
+  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one question
+  max-steps: 8                                   # model calls per run, retries included
+  connect-timeout: 5s
+  response-timeout: 3m
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}
+
+sandbox:
+  docker: docker                                 # the command
+  order-limit: 20s                               # how long Docker may take for one order, and to start Python
+  time-limit: 10s                                # how long a program may run, counted from "ready"
