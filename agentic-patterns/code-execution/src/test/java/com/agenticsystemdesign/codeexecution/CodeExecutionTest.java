@@ -208,7 +208,8 @@ class CodeExecutionTest {
     void aQueryOnlyReadsAndHasLimits() throws Exception {
         QueryTool tool = new QueryTool(VAN, BOOK);
         assertThat(whyNoRows(tool, "DELETE FROM customers")).isEqualTo("it stopped while it ran");
-        assertThat(whyNoRows(tool, "SELECT * FROM FINAL TABLE (UPDATE customers SET box = 'large')")).isEqualTo("it stopped while it ran");
+        assertThat(whyNoRows(tool, "SELECT * FROM FINAL TABLE (UPDATE customers SET box = 'large')"))
+                .isEqualTo("it stopped while it ran");
         assertThat(whyNoRows(tool, "SELECT file_read('/etc/passwd')")).isEqualTo("it stopped while it ran");
         assertThat(whyNoRows(tool, "DELETE FROM customers; SELECT 1"))
                 .isEqualTo("only one statement is allowed");

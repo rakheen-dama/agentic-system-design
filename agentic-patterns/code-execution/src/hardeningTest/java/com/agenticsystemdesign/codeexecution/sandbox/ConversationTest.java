@@ -106,7 +106,8 @@ class ConversationTest {
             Ended ended = new Conversation(new ByteArrayInputStream(first.getBytes(StandardCharsets.UTF_8)),
                     new ByteArrayOutputStream()).hold("", "", door, Duration.ofSeconds(5), Duration.ofSeconds(5));
             assertThat(ended.ending()).as(first).isEqualTo(Ending.NO_SANDBOX);
-            assertThat(Duration.ofNanos(System.nanoTime() - start)).as("nobody waits for what is gone").isLessThan(Duration.ofSeconds(3));
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).as("nobody waits for what is gone")
+                    .isLessThan(Duration.ofSeconds(3));
         }
 
         Stuck late = new Stuck("{\"ready\": true}\n");

@@ -67,8 +67,8 @@ record ReadersSheet(String howToGrade, List<Entry> answers) {
         Set<String> unknown = new TreeSet<>(grades.keySet());
         unknown.removeAll(ids);
         if (!notGraded.isEmpty() || !unknown.isEmpty()) {
-            throw new IllegalStateException("%s has no grade for the answers %s, and grades for answers that aren't in these results: %s"
-                    .formatted(file.getFileName(), notGraded, unknown));
+            throw new IllegalStateException(("%s has no grade for the answers %s, and grades for answers that aren't in "
+                    + "these results: %s").formatted(file.getFileName(), notGraded, unknown));
         }
         return grades;
     }

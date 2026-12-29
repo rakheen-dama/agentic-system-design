@@ -47,8 +47,8 @@ class ExamSetTest {
         String perRound = "SELECT round FROM deliveries WHERE late GROUP BY round ";
         for (String picks : List.of(perRound + "ORDER BY COUNT(*) LIMIT 1", perRound + "ORDER BY COUNT(*) fetch first row only",
                 perRound + "ORDER BY COUNT(*) DESC OFFSET 3 ROWS",
-                "SELECT round FROM (SELECT round, ROW_NUMBER() OVER (ORDER BY COUNT(*)) AS n FROM deliveries WHERE late GROUP BY round) x "
-                        + "WHERE n = 1",
+                "SELECT round FROM (SELECT round, ROW_NUMBER() OVER (ORDER BY COUNT(*)) AS n FROM deliveries WHERE late "
+                        + "GROUP BY round) x WHERE n = 1",
                 "SELECT ANY_VALUE(round) FROM deliveries WHERE id = 5001")) {
             assertThat(mistakes(key(picks, "A"))).as(picks).contains("a tie would go unseen");
         }
@@ -67,7 +67,8 @@ class ExamSetTest {
     }
 
     private static String key(String sql, String march) {
-        return "- {id: T1, kind: STEPS, question: x, march: [\"" + march + "\"], secondMarch: [\"" + march + "\"], sql: \"" + sql + "\"}";
+        return "- {id: T1, kind: STEPS, question: x, march: [\"" + march + "\"], secondMarch: [\"" + march
+                + "\"], sql: \"" + sql + "\"}";
     }
 
     private static String mistakes(String yaml) {

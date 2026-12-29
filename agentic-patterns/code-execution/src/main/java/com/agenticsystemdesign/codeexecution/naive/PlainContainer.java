@@ -16,6 +16,7 @@ public final class PlainContainer extends DockerSandbox {
 
     private final String network;
 
+    /** @param network Docker's default, or one with no way out where a program sends something away */
     PlainContainer(Docker docker, Duration timeLimit, String network) {
         super(docker, timeLimit);
         this.network = network;

@@ -82,8 +82,8 @@ class ExamLiveTest {
                     new ToolLoop(gateway(agent.model().wideWindow()), Shop.TOOLS, Door::new),
                     new Queries(new QueryTool(Shop.VAN, Shop.BOOK)), new Programs(sandbox(), Shop.TOOLS, Door::new), runs,
                     results, Duration.ofSeconds(20));
-            List<String> missing = exam.sit(set, new Results.Setup(who, settings, code, set.hash(), ThreadLocalRandom.current().nextLong(1_000_000),
-                    LocalDate.now()));
+            List<String> missing = exam.sit(set, new Results.Setup(who, settings, code, set.hash(),
+                    ThreadLocalRandom.current().nextLong(1_000_000), LocalDate.now()));
             exam.repeat(new Queries(new QueryTool(ExamTable.SECOND_VAN, ExamTable.SECOND_BOOK)), new Programs(sandbox(),
                     ShopTools.over(ExamTable.SECOND_VAN, ExamTable.SECOND_BOOK), Door::new));
             ReadersSheet.of(set, results.results()).write(folder.resolve(file + "-to-grade.json"));

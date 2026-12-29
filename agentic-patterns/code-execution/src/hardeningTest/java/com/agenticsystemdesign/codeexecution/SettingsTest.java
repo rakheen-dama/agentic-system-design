@@ -73,9 +73,11 @@ class SettingsTest {
      */
     @Test
     void anAddressOfOllamaThatIsNoneIsNotPrintedAnywhere() {
-        for (String broken : List.of("http://ines:%s-pass word@localhost:1", "http://ines:%s@localhost:x", "http://ines:%s%%zz@localhost:1",
+        for (String broken : List.of("http://ines:%s-pass word@localhost:1", "http://ines:%s@localhost:x",
+                "http://ines:%s%%zz@localhost:1",
                 "http://ines:%s{x}@localhost:1", "http://ines:%s${x}@localhost:1", "http://ines:%s#{1/0}@localhost:1",
-                "http://ines:%s[@localhost:1", "ht!tp://ines:%s@localhost:1", "ines:%s@localhost:1", "http://ines:%s@localhost:1", "%s")) {
+                "http://ines:%s[@localhost:1", "ht!tp://ines:%s@localhost:1", "ines:%s@localhost:1",
+                "http://ines:%s@localhost:1", "%s")) {
             String address = broken.formatted(KEY);
             StringWriter printed = new StringWriter();
             PrintWriter trace = new PrintWriter(printed);
