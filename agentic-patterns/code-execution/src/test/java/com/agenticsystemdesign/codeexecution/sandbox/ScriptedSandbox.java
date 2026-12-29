@@ -85,6 +85,7 @@ public final class ScriptedSandbox implements Sandbox {
     public final List<String> ran = new ArrayList<>();
     private Duration toStart = Duration.ofSeconds(5);
     private Duration toRun = Duration.ofSeconds(5);
+    private Duration start = Duration.ZERO;
     private boolean isReady = true;
 
     public ScriptedSandbox then(Program program) {
@@ -95,6 +96,11 @@ public final class ScriptedSandbox implements Sandbox {
     public ScriptedSandbox within(Duration toStart, Duration toRun) {
         this.toStart = toStart;
         this.toRun = toRun;
+        return this;
+    }
+
+    public ScriptedSandbox readyAfter(Duration time) {
+        start = time;
         return this;
     }
 
@@ -125,11 +131,12 @@ public final class ScriptedSandbox implements Sandbox {
                 container.sleep();
                 return;
             }
+            Thread.sleep(start);
             container.send(Map.of("ready", true));
             container.hear();
             programs.remove().run(container);
             container.toApp.close();
-        } catch (IOException e) {
+        } catch (IOException | InterruptedException e) {
             // the app hung up
         }
     }

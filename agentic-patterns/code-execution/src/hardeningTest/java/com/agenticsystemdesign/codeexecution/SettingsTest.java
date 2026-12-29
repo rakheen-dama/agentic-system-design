@@ -3,11 +3,17 @@ package com.agenticsystemdesign.codeexecution;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.codeexecution.gateway.AgentProperties;
+import com.agenticsystemdesign.codeexecution.exam.LocalModel;
 import com.agenticsystemdesign.codeexecution.gateway.GatewayConfig;
+import com.agenticsystemdesign.codeexecution.gateway.Message;
+import com.agenticsystemdesign.codeexecution.gateway.ModelGateway;
+import com.agenticsystemdesign.codeexecution.gateway.ModelRequest;
+import com.agenticsystemdesign.codeexecution.run.Run;
 import com.agenticsystemdesign.codeexecution.shop.Customer;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -58,6 +64,45 @@ class SettingsTest {
                         }
                         assertThat(printed.toString()).doesNotContain(KEY);
                     });
+        }
+    }
+
+    /**
+     * Ollama's address can hold a password. Whether it is a URL shows when the app starts, at the first call or when the exam
+     * looks up the model, and none of the three may quote it.
+     */
+    @Test
+    void anAddressOfOllamaThatIsNoneIsNotPrintedAnywhere() {
+        for (String broken : List.of("http://ines:%s-pass word@localhost:1", "http://ines:%s@localhost:x", "http://ines:%s%%zz@localhost:1",
+                "http://ines:%s{x}@localhost:1", "http://ines:%s${x}@localhost:1", "http://ines:%s#{1/0}@localhost:1",
+                "http://ines:%s[@localhost:1", "ht!tp://ines:%s@localhost:1", "ines:%s@localhost:1", "http://ines:%s@localhost:1", "%s")) {
+            String address = broken.formatted(KEY);
+            StringWriter printed = new StringWriter();
+            PrintWriter trace = new PrintWriter(printed);
+            new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
+                    .withUserConfiguration(GatewayConfig.class)
+                    .withBean(RestClient.Builder.class, RestClient::builder)
+                    .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+                    .withPropertyValues("agent.model.provider=ollama", "agent.connect-timeout=1s", "agent.retry.max-attempts=1")
+                    .withSystemProperties("OLLAMA_BASE_URL=" + address)
+                    .run(context -> {
+                        if (context.getStartupFailure() != null) {
+                            context.getStartupFailure().printStackTrace(trace);
+                            return;
+                        }
+                        try {
+                            context.getBean("gateway", ModelGateway.class).complete(new Run("run", 1.00, 8), new ModelRequest("test",
+                                    List.of(Message.user("Who?")), List.of(), 5, false, null, 0.0));
+                        } catch (RuntimeException e) {
+                            e.printStackTrace(trace);
+                        }
+                    });
+            try {
+                LocalModel.describe(address, "qwen3.5:4b");
+            } catch (RuntimeException e) {
+                e.printStackTrace(trace);
+            }
+            assertThat(printed.toString()).as(broken).contains("no answer from Ollama: is it running").doesNotContain(KEY, "ines");
         }
     }
 

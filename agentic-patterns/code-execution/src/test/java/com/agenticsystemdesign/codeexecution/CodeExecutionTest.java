@@ -76,6 +76,10 @@ class CodeExecutionTest {
                 The model says, not checked:
                   | Eight boxes: 5026, 5049, 5131, 5141, 5143, 5146, 5147, 5148
                 """, "it read 400 of March's 400 deliveries").doesNotContain("5350");
+
+        model.enqueue(request -> cutOff("Eight boxes: 5026, 50"));
+        assertThat(REPORT.write(run(), new ToolLoop(gateway, TOOLS, Door::new).ask(run(), QUESTION)))
+                .as("half a list is no answer").startsWith("No answer: ").doesNotContain("5026");
     }
 
     // ── C2 ───────────────────────────────────────────────────────────
@@ -279,6 +283,11 @@ class CodeExecutionTest {
         assertThat(analyst.answer(run(), QUESTION, new Programs(twice, TOOLS, Door::new)).kind())
                 .isEqualTo(Answer.Kind.NONE);
         assertThat(twice.ran).containsExactly("a", "a");
+
+        ScriptedSandbox third = new ScriptedSandbox().then(container -> container.print("15"));
+        model.enqueueReply("").enqueueReply("").enqueueReply(program("c"));
+        assertThat(analyst.answer(run(), QUESTION, new Programs(third, TOOLS, Door::new)).text())
+                .as("two empty replies aren't the same program twice").isEqualTo("15");
     }
 
     /** Nobody is asked again: a better program wouldn't help, and nothing runs outside a container instead. */

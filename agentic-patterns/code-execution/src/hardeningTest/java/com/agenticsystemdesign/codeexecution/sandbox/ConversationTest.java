@@ -1,11 +1,13 @@
 package com.agenticsystemdesign.codeexecution.sandbox;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import com.agenticsystemdesign.codeexecution.Shop;
 import com.agenticsystemdesign.codeexecution.sandbox.Sandbox.Ended;
 import com.agenticsystemdesign.codeexecution.sandbox.ScriptedSandbox.Program;
 import com.agenticsystemdesign.codeexecution.tools.Door;
+import com.agenticsystemdesign.codeexecution.tools.Tool;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -14,6 +16,7 @@ import java.io.OutputStream;
 import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.Test;
@@ -68,6 +71,23 @@ class ConversationTest {
     }
 
     @Test
+    void theProgramsTimeBeginsWhenPythonIsReady() {
+        ScriptedSandbox slow = new ScriptedSandbox().readyAfter(Duration.ofMillis(600))
+                .within(Duration.ofSeconds(5), Duration.ofMillis(500)).then(container -> container.print("in time"));
+        assertThat(slow.run("", "", door).printed()).isEqualTo("in time");
+    }
+
+    /** The model would mend a program that has no fault. */
+    @Test
+    void aToolOfOursThatFailsIsNotTheProgramsFault() {
+        Door broken = new Door(List.of(new Tool("broken", List.of(), "str", "", given -> {
+            throw new ArithmeticException("ours");
+        })));
+        assertThatIllegalStateException().isThrownBy(() -> new ScriptedSandbox().then(container -> container.call("broken", Map.of()))
+                .run("", "", broken)).withMessage("a tool failed").withCauseInstanceOf(ArithmeticException.class);
+    }
+
+    @Test
     void theFiveHundredthCallIsAnsweredAndNoMore() {
         Ended ended = run(container -> {
             for (int i = 0; i < 500; i++) {
@@ -82,9 +102,11 @@ class ConversationTest {
     @Test
     void withoutReadyThereWasNoSandbox() throws Exception {
         for (String first : new String[] {"", "{\"ready\": false}\n", END.formatted("x") + "\n"}) {
+            long start = System.nanoTime();
             Ended ended = new Conversation(new ByteArrayInputStream(first.getBytes(StandardCharsets.UTF_8)),
                     new ByteArrayOutputStream()).hold("", "", door, Duration.ofSeconds(5), Duration.ofSeconds(5));
             assertThat(ended.ending()).as(first).isEqualTo(Ending.NO_SANDBOX);
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).as("nobody waits for what is gone").isLessThan(Duration.ofSeconds(3));
         }
 
         Stuck late = new Stuck("{\"ready\": true}\n");

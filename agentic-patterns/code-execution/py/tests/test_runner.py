@@ -3,6 +3,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import threading
 
 RUNNER = pathlib.Path(__file__).parent.parent / "runner.py"
 FUNCTIONS = 'def double(number):\n    return call_tool("double", {"number": number})\n'
@@ -12,6 +13,8 @@ def run(program):
     """Plays the app: doubles numbers, refuses anything else. Returns the last message and the calls."""
     process = subprocess.Popen([sys.executable, "-I", "-c", RUNNER.read_text()], text=True, stdin=subprocess.PIPE,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    alarm = threading.Timer(20, process.kill)  # a runner that hangs fails its test, and doesn't stop them all
+    alarm.start()
     try:
         say = lambda message: (process.stdin.write(json.dumps(message) + "\n"), process.stdin.flush())
         assert json.loads(process.stdout.readline()) == {"ready": True}
@@ -25,6 +28,7 @@ def run(program):
         assert process.stdout.read() == "" and process.stderr.read() == ""
         return message, calls
     finally:
+        alarm.cancel()
         process.kill()
         process.communicate()
 
@@ -99,3 +103,22 @@ for t in threads: t.join()
 print(len(wrong), "wrong")""")
     assert message["printed"] == "0 wrong\n"
     assert len(calls) == 400
+
+
+def test_it_ends_as_python_itself_ends_it():
+    pool = """from concurrent.futures import ThreadPoolExecutor
+pool = ThreadPoolExecutor(8)
+print(sum(pool.map(double, range(100))))"""
+    message, calls = run(pool)
+    assert message == {"printed": "9900\n", "error": None, "line": None}
+    assert len(calls) == 100
+    ends_a_thread = "import sys, threading\nthreading.Thread(target=sys.exit, args=(1,)).start()\nprint(1)"
+    assert run(ends_a_thread)[0] == {"printed": "1\n", "error": None, "line": None}
+    assert run('import atexit\natexit.register(print, "last")\nprint("first")')[0]["printed"] == "first\nlast\n"
+    assert run('import sys\nprint(1)\nsys.stdout.close()\nprint(2)')[0]["printed"] == "1\n2\n"
+    background = "import threading, time\nthreading.Thread(target=time.sleep, args=(60,), daemon=True).start()\nprint(1)"
+    assert run(background)[0]["printed"] == "1\n"
+
+
+def test_a_program_that_asks_whether_it_is_the_main_one_is():
+    assert run('def main():\n    print(double(2))\nif __name__ == "__main__":\n    main()')[0]["printed"] == "4\n"
