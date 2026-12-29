@@ -1,14 +1,15 @@
 package com.agenticsystemdesign.codeexecution.exam;
 
-import com.agenticsystemdesign.codeexecution.exam.Exam.Version;
 import com.agenticsystemdesign.codeexecution.rival.QueryTool;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -18,6 +19,10 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * {@code held-out.yaml} is written by somebody who has seen neither the prompts nor the plan, and is used once.
  */
 record ExamSet(String name, List<Question> questions) {
+
+    private static final Pattern PICKS = Pattern.compile("\\b(LIMIT|FETCH|TOP|OFFSET|QUALIFY|ROWNUM|ANY_VALUE|FIRST_VALUE|"
+            + "LAST_VALUE|NTH_VALUE|MODE|DISTINCT\\s+ON)\\b");
+    private static final Pattern FIRST = Pattern.compile("(=|<=)\\s*1\\b|<\\s*2\\b");
 
     /** @param heldOut how many of them the held-out set has */
     enum Kind {
@@ -40,14 +45,9 @@ record ExamSet(String name, List<Question> questions) {
      * @param secondMarch the same for the second month
      * @param sql         its rows, with " | " between columns, are the key too, in any order
      * @param missing     for NOT_THERE, in place of the other three: what the data lacks
-     * @param versions    who is asked; everybody if it isn't said
      */
     record Question(String id, Kind kind, String question, List<String> march, List<String> secondMarch, String sql,
-                    String missing, List<Version> versions) {
-
-        Question {
-            versions = versions == null ? List.of(Version.values()) : versions;
-        }
+                    String missing) {
 
         String rightAnswer(int month) {
             if (kind == Kind.NOT_THERE) {
@@ -105,14 +105,28 @@ record ExamSet(String name, List<Question> questions) {
             if ((one.kind == Kind.NONE) != one.march.isEmpty() || one.kind == Kind.NONE && one.secondMarch.isEmpty()) {
                 wrong.add(one.id + ": only a question of the kind NONE has nobody in March, and it has somebody in the second");
             }
+            if (picks(one)) {
+                wrong.add(one.id + ": its SQL picks some rows out of others, and a tie would go unseen. Compare with a MIN or a "
+                        + "MAX, or take RANK() = 1");
+            }
             compare(one, one.march, march, "March", wrong);
             compare(one, one.secondMarch, secondMarch, "the second March", wrong);
         }
     }
 
+    /** Two boxes can both be the latest. A key that takes the first row names one, and calls the other a mistake. */
+    private static boolean picks(Question one) {
+        String sql = one.sql.replaceAll("'[^']*'", "''").toUpperCase(Locale.ROOT);
+        return PICKS.matcher(sql).find() || sql.contains("ROW_NUMBER") && FIRST.matcher(sql).find();
+    }
+
     private static void compare(Question one, List<String> key, QueryTool rows, String month, List<String> wrong) {
         try {
             List<String> all = rows.query(one.sql).lines().toList();
+            if (all.getLast().endsWith(" shown")) {
+                wrong.add("%s, %s: its SQL has %s, and nobody can compare all".formatted(one.id, month, all.getLast()));
+                return;
+            }
             List<String> found = all.size() == 1 ? List.of() : all.subList(1, all.size() - 1); // without head and count
             if (!found.stream().sorted().toList().equals(key.stream().sorted().toList())) {
                 wrong.add("%s, %s: the key says %s, and its SQL %s".formatted(one.id, month, key, found));
@@ -124,10 +138,6 @@ record ExamSet(String name, List<Question> questions) {
 
     Map<String, Question> byId() {
         return questions.stream().collect(Collectors.toMap(Question::id, one -> one));
-    }
-
-    int size() {
-        return questions.stream().mapToInt(one -> one.versions.size()).sum();
     }
 
     /** Changes with everything in the file but its comments. */

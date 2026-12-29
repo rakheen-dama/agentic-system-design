@@ -1,7 +1,7 @@
 package com.agenticsystemdesign.codeexecution.exam;
 
 import com.agenticsystemdesign.codeexecution.Shop;
-import com.agenticsystemdesign.codeexecution.analyst.Outside;
+import com.agenticsystemdesign.codeexecution.exam.Exam.Cost;
 import com.agenticsystemdesign.codeexecution.exam.Exam.Outcome;
 import com.agenticsystemdesign.codeexecution.exam.Exam.Result;
 import com.agenticsystemdesign.codeexecution.exam.Exam.Version;
@@ -14,12 +14,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
+import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 
@@ -33,19 +32,7 @@ final class ExamTable {
     static final VanApp SECOND_VAN = new VanApp("/second-month/deliveries.csv");
     static final CustomersBook SECOND_BOOK = new CustomersBook("/second-month/customers.csv");
 
-    private final ExamSet set;
-    private final Results results;
-    private final Map<Result, Grade> grades;
-
-    ExamTable(ExamSet set, Results results, Map<Result, Grade> grades) {
-        if (!results.setup().key().equals(set.hash())) {
-            throw new IllegalStateException("these results belong to key file " + results.setup().key() + ", and this is "
-                    + set.hash());
-        }
-        this.set = set;
-        this.results = results;
-        this.grades = grades;
-    }
+    private ExamTable() { }
 
     static ExamSet set(String name) throws IOException {
         return ExamSet.read(name, new QueryTool(Shop.VAN, Shop.BOOK), new QueryTool(SECOND_VAN, SECOND_BOOK));
@@ -56,95 +43,103 @@ final class ExamTable {
         ExamSet set = set(args[0]);
         System.out.println("The key file is in order: " + set.questions().size() + " questions, key " + set.hash());
         Path results = Path.of(args[1]);
+        Path grades = Path.of(args[2]);
         if (!Files.exists(results)) {
             System.out.println("There are no results in " + results + " yet");
-            return;
-        }
-        Results saved = Results.read(results);
-        Path grades = Path.of(args[2]);
-        if (Files.exists(grades)) {
-            new ExamTable(set, saved, new ReadersSheet(set, saved).grades(grades)).lines().forEach(System.out::println);
-        } else {
+        } else if (!Files.exists(grades)) {
             System.out.println("Nobody has graded them yet: " + grades + " isn't there");
+        } else {
+            print(set, Results.read(results), grades).forEach(System.out::println);
         }
     }
 
-    List<String> lines() {
-        List<String> lines = new ArrayList<>();
-        Results.Setup setup = results.setup();
-        lines.add("%s, %s; code %s, key %s, seed %d, started %s".formatted(setup.model(), setup.settings(), setup.code(),
-                setup.key(), setup.seed(), setup.day()));
-        long asked = results.results().stream().filter(one -> one.month() == 1).count();
-        if (asked < set.size()) {
-            lines.add("INCOMPLETE: %d of %d results. Start liveTest again: it goes on from here".formatted(asked, set.size()));
+    static List<String> print(ExamSet set, Results saved, Path grades) throws IOException {
+        Results.Setup setup = saved.setup();
+        if (!setup.key().equals(set.hash())) {
+            throw new IllegalStateException("these results belong to key file " + setup.key() + ", and this is " + set.hash());
         }
-        lines.addAll(table("All questions", one -> true));
+        List<String> lines = new ArrayList<>();
+        lines.add("%s, %s; code %s, key %s, started %s".formatted(setup.model(), setup.settings(), setup.code(), setup.key(),
+                setup.day()));
+        List<String> missing = missing(set, saved.results());
+        if (!missing.isEmpty()) {
+            lines.add("INCOMPLETE. Start liveTest again, and it goes on from here. Missing: " + String.join(", ", missing));
+        }
+        lines.addAll(tables(set, saved.results(), ReadersSheet.of(set, saved.results()).grades(grades)));
+        lines.add(String.format(Locale.ROOT, "All starts together: $%.4f", saved.spentUsd()));
+        return lines;
+    }
+
+    /** Who hasn't been asked, and which programs and queries haven't run on the second month. */
+    static List<String> missing(ExamSet set, List<Result> results) {
+        List<String> missing = new ArrayList<>();
+        for (ExamSet.Question question : set.questions()) {
+            for (Version version : Version.values()) {
+                List<Result> both = results.stream().filter(one -> one.id().equals(question.id()) && one.version() == version)
+                        .toList();
+                if (both.stream().noneMatch(one -> one.month() == 1)) {
+                    missing.add(question.id() + " " + version);
+                } else if (version != Version.PLAIN && both.size() == 1 && both.getFirst().outcome() == Outcome.ANSWER) {
+                    missing.add(question.id() + " " + version + " in the second month");
+                }
+            }
+        }
+        return missing;
+    }
+
+    /** Nothing but the results and the grades goes into them. */
+    static List<String> tables(ExamSet set, List<Result> results, Map<String, Grade> grades) {
+        List<String> lines = new ArrayList<>(answers("All questions", set, results, grades));
         for (Kind kind : Kind.values()) {
             Set<String> ids = set.questions().stream().filter(one -> one.kind() == kind).map(ExamSet.Question::id)
                     .collect(Collectors.toSet());
             if (!ids.isEmpty()) {
-                lines.addAll(table(kind.title, one -> ids.contains(one.id())));
+                lines.addAll(answers(kind.title, set, results.stream().filter(one -> ids.contains(one.id())).toList(), grades));
             }
         }
-        lines.addAll(costs());
+        lines.addAll(costs(results));
         return lines;
     }
 
-    /** Every answer to the questions that go step by step, as {@code demo.sh steps} prints them. Nobody has to grade them. */
-    static List<String> stepByStep(ExamSet set, Results results) {
-        List<String> lines = new ArrayList<>(List.of("A saved run: " + results.setup().model() + ", " + results.setup().day()));
-        for (ExamSet.Question question : set.questions()) {
-            if (question.kind() == Kind.STEPS) {
-                lines.addAll(List.of("", question.question(), "The right answer: " + question.rightAnswer(1)));
-                results.results().stream().filter(one -> one.month() == 1 && one.id().equals(question.id()))
-                        .sorted(Comparator.comparing(Result::version)).forEach(one -> lines.addAll(List.of(
-                                "- " + (one.version() == Version.QUERY ? "the query" : "the program") + ", " + switch (one.outcome()) {
-                                    case ANSWER -> "not checked:";
-                                    case SAYS_IT_CANT -> "the model says that it can't tell:";
-                                    case NO_ANSWER -> "no answer:";
-                                }, Outside.show(one.text()))));
-            }
-        }
-        return lines;
-    }
-
-    private List<String> table(String title, Predicate<Result> which) {
+    private static List<String> answers(String title, ExamSet set, List<Result> results, Map<String, Grade> grades) {
         List<String> lines = new ArrayList<>(List.of("", title + ":", "",
                 "| Version | right | wrong, and nothing says so | says that it can't | no answer | right in March, not in the "
                         + "second month |", "|---|---|---|---|---|---|"));
         for (Version version : Version.values()) {
-            List<Result> all = results.results().stream().filter(which).filter(one -> one.version() == version).toList();
-            List<Result> march = all.stream().filter(one -> one.month() == 1).toList();
-            List<Result> right = march.stream().filter(one -> grades.get(one) == Grade.RIGHT).toList();
-            List<Result> second = all.stream().filter(one -> one.month() == 2
-                    && right.stream().anyMatch(it -> it.id().equals(one.id()))).toList();
-            long luck = second.stream().filter(one -> grades.get(one) != Grade.RIGHT).count();
-            lines.add("| %s | %d | %d | %d | %d | %s |".formatted(version.title, right.size(), count(march, Grade.WRONG),
-                    count(march, Grade.SAYS_IT_CANT), march.stream().filter(one -> one.outcome() == Outcome.NO_ANSWER).count(),
-                    second.isEmpty() ? "-" : luck + " of " + second.size()));
+            Function<Result, Grade> grade = one -> grades.get(ReadersSheet.idOf(set, one)); // null if there is no answer
+            List<Result> march = of(results, version, 1);
+            Set<String> right = march.stream().filter(one -> grade.apply(one) == Grade.RIGHT).map(Result::id)
+                    .collect(Collectors.toSet());
+            List<Result> second = of(results, version, 2).stream().filter(one -> right.contains(one.id())).toList();
+            lines.add("| %s | %d | %d | %d | %d | %s |".formatted(version.title, right.size(),
+                    march.stream().filter(one -> grade.apply(one) == Grade.WRONG).count(),
+                    march.stream().filter(one -> grade.apply(one) == Grade.SAYS_IT_CANT).count(),
+                    march.stream().filter(one -> one.outcome() == Outcome.NO_ANSWER).count(),
+                    second.isEmpty() ? "-" : second.stream().filter(one -> grade.apply(one) != Grade.RIGHT).count() + " of "
+                            + second.size()));
         }
         return lines;
     }
 
-    private long count(List<Result> all, Grade grade) {
-        return all.stream().filter(one -> grades.get(one) == grade).count();
-    }
-
-    private List<String> costs() {
+    /** Of the first month: nobody asks a model in the second. */
+    private static List<String> costs(List<Result> results) {
         List<String> lines = new ArrayList<>(List.of("", "Per question:", "",
-                "| Version | calls | seconds | tokens in | tokens out | $ |", "|---|---|---|---|---|---|"));
+                "| Version | calls | seconds until the answer | of them the model's | tokens in | tokens out | $ |",
+                "|---|---|---|---|---|---|---|"));
         for (Version version : Version.values()) {
-            lines.add(String.format(Locale.ROOT, "| %s | %.1f | %.1f | %.0f | %.0f | %.6f |", version.title,
-                    mean(version, one -> one.cost().calls()), mean(version, one -> one.cost().seconds()),
-                    mean(version, one -> one.cost().inputTokens()), mean(version, one -> one.cost().outputTokens()),
-                    mean(version, one -> one.cost().usd())));
+            List<Cost> costs = of(results, version, 1).stream().map(Result::cost).toList();
+            lines.add(String.format(Locale.ROOT, "| %s | %.1f | %.1f | %.1f | %.0f | %.0f | %.6f |", version.title,
+                    mean(costs, Cost::calls), mean(costs, Cost::seconds), mean(costs, Cost::modelSeconds),
+                    mean(costs, Cost::inputTokens), mean(costs, Cost::outputTokens), mean(costs, Cost::usd)));
         }
-        lines.add(String.format(Locale.ROOT, "All starts together: $%.4f", results.spentUsd()));
         return lines;
     }
 
-    private double mean(Version version, ToDoubleFunction<Result> what) {
-        return results.results().stream().filter(one -> one.version() == version && one.month() == 1).mapToDouble(what)
-                .average().orElse(0);
+    private static List<Result> of(List<Result> results, Version version, int month) {
+        return results.stream().filter(one -> one.version() == version && one.month() == month).toList();
+    }
+
+    private static double mean(List<Cost> costs, ToDoubleFunction<Cost> what) {
+        return costs.stream().mapToDouble(what).average().orElse(0);
     }
 }

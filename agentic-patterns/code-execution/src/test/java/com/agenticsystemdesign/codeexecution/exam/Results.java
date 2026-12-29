@@ -37,7 +37,7 @@ final class Results implements AutoCloseable {
     private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .changeDefaultPropertyInclusion(all -> all.withValueInclusion(JsonInclude.Include.NON_NULL)).build();
 
-    /** @param seed of the order in which the questions are asked, and of the reader's sheet; it is drawn at the first start, and kept */
+    /** @param seed of the order in which the questions are asked; it is drawn at the first start, and kept */
     record Setup(String model, String settings, String code, String key, long seed, LocalDate day) {
 
         boolean isTheSameAs(Setup other) {

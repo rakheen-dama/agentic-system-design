@@ -1,4 +1,4 @@
-# The questions of the demo, in four wordings each. B: step "plain", "query" and "program". R: step "steps".
+# The question of the demo's steps "plain", "query" and "program", in four wordings.
 
 - id: B1
   kind: ONE_FILTER
@@ -31,47 +31,3 @@
   secondMarch: ["5031 | 130", "5130 | 71", "5141 | 91", "5143 | 90", "5146 | 47", "5148 | 70", "5150 | 81", "5230 | 66", "5239 | 69", "5342 | 49"]
   sql: |
     SELECT id, minutes_late FROM deliveries WHERE round = 'B' AND minutes_late > 40
-
-- id: R1
-  kind: STEPS
-  question: "What was the longest unbroken run of late boxes on round B on 10 March? A stop whose box never came ends the run."
-  march: ["6"]
-  secondMarch: ["5"]
-  sql: |
-    WITH b AS (SELECT late, ROW_NUMBER() OVER (ORDER BY id) - ROW_NUMBER() OVER (PARTITION BY late ORDER BY id) AS run
-        FROM deliveries WHERE round = 'B' AND day = '2027-03-10')
-    SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM b WHERE late GROUP BY run) runs
-  versions: [QUERY, PROGRAM]
-
-- id: R2
-  kind: STEPS
-  question: "Round B on 10 March, stop by stop: how many late boxes came one straight after the other, at most? A box that never came breaks the row."
-  march: ["6"]
-  secondMarch: ["5"]
-  sql: |
-    WITH b AS (SELECT late, ROW_NUMBER() OVER (ORDER BY id) - ROW_NUMBER() OVER (PARTITION BY late ORDER BY id) AS run
-        FROM deliveries WHERE round = 'B' AND day = '2027-03-10')
-    SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM b WHERE late GROUP BY run) runs
-  versions: [QUERY, PROGRAM]
-
-- id: R3
-  kind: STEPS
-  question: "Going down round B on 10 March, how many stops running got a late box, at the longest? Where a box never came, the count starts again."
-  march: ["6"]
-  secondMarch: ["5"]
-  sql: |
-    WITH b AS (SELECT late, ROW_NUMBER() OVER (ORDER BY id) - ROW_NUMBER() OVER (PARTITION BY late ORDER BY id) AS run
-        FROM deliveries WHERE round = 'B' AND day = '2027-03-10')
-    SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM b WHERE late GROUP BY run) runs
-  versions: [QUERY, PROGRAM]
-
-- id: R4
-  kind: STEPS
-  question: "On round B on 10 March, how long was the longest streak of stops with a late box? A stop whose box never came ends a streak."
-  march: ["6"]
-  secondMarch: ["5"]
-  sql: |
-    WITH b AS (SELECT late, ROW_NUMBER() OVER (ORDER BY id) - ROW_NUMBER() OVER (PARTITION BY late ORDER BY id) AS run
-        FROM deliveries WHERE round = 'B' AND day = '2027-03-10')
-    SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM b WHERE late GROUP BY run) runs
-  versions: [QUERY, PROGRAM]
