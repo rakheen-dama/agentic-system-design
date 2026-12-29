@@ -11,15 +11,14 @@ import io.modelcontextprotocol.modern.client.McpSyncClient;
 import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
 import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 /**
  * The only way to one MCP server: the SDK's client never leaves this class.
@@ -41,7 +40,7 @@ public final class ServerConnection implements AutoCloseable {
     private final Runnable closing;
 
     /** @param id our own name for it, without {@code _}, so that two servers can't produce the same prefixed name */
-    /** @param hidden part of what is approved, never shown: the full URL, or a local server's variables */
+    /** @param hidden part of what is approved, never shown: a local server's variables */
     private ServerConnection(String id, String identity, String hidden, McpClientTransport transport, Runnable closing,
                              Duration roundTimeout, Duration callTimeout) {
         if (!id.matches("[a-z0-9-]+")) {
@@ -56,10 +55,11 @@ public final class ServerConnection implements AutoCloseable {
         this.closing = closing;
     }
 
-    /** @param url shown without its user part and query values; pinned with them, but under {@link Fingerprint#hidden} */
+    /** @param url shown whole on every card, so it may hold no secret: see {@link #address} */
     public static ServerConnection http(String id, String url, Duration roundTimeout, Duration callTimeout) {
-        return new ServerConnection(id, shown(URI.create(url)), Fingerprint.hidden(url),
-                HttpClientMcpTransport.builder(url).connectTimeout(roundTimeout).build(),
+        URI address = address(id, url);
+        return new ServerConnection(id, address.toString(), "",
+                HttpClientMcpTransport.builder(address).connectTimeout(roundTimeout).build(),
                 () -> { }, roundTimeout, callTimeout);
     }
 
@@ -69,12 +69,21 @@ public final class ServerConnection implements AutoCloseable {
                 roundTimeout, callTimeout);
     }
 
-    /** Scheme, host, port and path; a user name, password or query value could be a secret, and a card is no place for it. */
-    private static String shown(URI url) {
-        String query = url.getRawQuery() == null ? "" : Arrays.stream(url.getRawQuery().split("&"))
-                .map(pair -> pair.split("=", 2)[0] + "=…").collect(Collectors.joining("&", "?", ""));
-        return url.getScheme() + "://" + (url.getRawUserInfo() == null ? "" : "…@") + url.getHost()
-                + (url.getPort() < 0 ? "" : ":" + url.getPort()) + url.getRawPath() + query;
+    /**
+     * Scheme, host, port and path. Cards show a server's URL and the SDK's errors quote it, so one with room for a secret
+     * (a user name and password, a query) is refused, and isn't quoted: nobody can tell what a wrong URL holds.
+     */
+    private static URI address(String id, String url) {
+        try {
+            URI address = new URI(url);
+            if (url.matches("(?i)https?://[^@?#]+") && address.getHost() != null) {
+                return address;
+            }
+        } catch (URISyntaxException e) {
+            // Its text quotes the URL, so it isn't kept as a cause.
+        }
+        throw new IllegalArgumentException(id + "'s URL isn't a plain address: http(s)://, a host, maybe a port and a path. "
+                + "Leave out a user name, password, query and #. An @ that belongs to the path is written %40.");
     }
 
     public String id() {
@@ -82,9 +91,8 @@ public final class ServerConnection implements AutoCloseable {
     }
 
     /**
-     * What an approval is tied to, next to our id, as a person reads it: the URL without its secrets, or the command line
-     * with its folder and the names of its variables. What is left out counts too, but isn't shown. A server's name for
-     * itself proves nothing.
+     * What an approval is tied to, next to our id, as a person reads it: the URL, or the command line with its folder and
+     * the names of its variables. Their values count too, but aren't shown. A server's name for itself proves nothing.
      */
     public String identity() {
         return identity;
