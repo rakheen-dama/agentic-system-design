@@ -20,8 +20,8 @@ import org.h2.api.ErrorCode;
 import org.h2.jdbc.JdbcException;
 
 /**
- * Runs one SELECT on a copy of both systems' rows, made for this query and gone after it. The database runs inside this
- * app: one function that computes for long isn't stopped, and a query can use up the app's memory.
+ * Runs one SELECT on a copy of both systems' rows, made for this query and gone after it. The database runs inside
+ * this app: one function that computes for long isn't stopped, and a query can use up the app's memory.
  */
 public final class QueryTool {
 
@@ -72,12 +72,13 @@ public final class QueryTool {
             throw new NoRows(switch (e.getErrorCode()) {
                 case ErrorCode.STATEMENT_WAS_CANCELED -> "it took longer than " + SECONDS + " seconds";
                 case ErrorCode.MUST_GROUP_BY_COLUMN_1 -> ((JdbcException) e).getOriginalMessage();
-                default -> isAboutAValue(e) ? "a value couldn't be used as that type" : "it stopped while it ran";
+                default -> isAboutAValue(e) ? "a value couldn't be used as that type"
+                        : "it stopped while it ran";
             });
         }
     }
 
-    /** Until a statement is prepared, no row has been read, so the database may say in its own words what is wrong. */
+    /** Until a statement is prepared no row has been read, so the database may say itself what is wrong. */
     private static PreparedStatement prepare(Connection reader, String sql) throws NoRows {
         try {
             return reader.prepareStatement(sql);

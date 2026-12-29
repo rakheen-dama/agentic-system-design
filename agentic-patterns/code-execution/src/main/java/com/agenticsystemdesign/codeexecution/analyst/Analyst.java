@@ -24,9 +24,13 @@ public final class Analyst {
         this.gateway = gateway;
     }
 
-    /** At most three tries. In between, the model learns why the last one stopped, and nothing that it printed or read. */
+    /**
+     * At most three tries. In between, the model learns why the last one stopped, and nothing that it printed or
+     * read.
+     */
     public Answer answer(Run run, String question, Language language) {
-        var talk = new ArrayList<>(List.of(Message.system(language.prompt()), Message.user("Ines: " + question)));
+        var talk = new ArrayList<>(List.of(
+                Message.system(language.prompt()), Message.user("Ines: " + question)));
         var tries = new ArrayList<Attempt>();
         while (tries.size() < MOST_TRIES && !sameTwice(tries)) {
             Reply reply = write(run, language, talk);
@@ -49,8 +53,8 @@ public final class Analyst {
     }
 
     private Reply write(Run run, Language language, List<Message> talk) {
-        ModelResponse reply = gateway.complete(run, new ModelRequest(language.noun(), talk, List.of(), LONGEST_REPLY,
-                false, null, 0.0));
+        ModelResponse reply = gateway.complete(run, new ModelRequest(language.noun(), talk, List.of(),
+                LONGEST_REPLY, false, null, 0.0));
         return new Reply(reply.content(), reply.finishReason() == ModelResponse.FinishReason.STOP);
     }
 
@@ -71,7 +75,8 @@ public final class Analyst {
     }
 
     private static void record(Run run, Language language, Attempt attempt) {
-        run.record(language.noun().toUpperCase(Locale.ROOT), Map.of("ending", attempt.ending(), "calls", attempt.reads().calls(),
-                "refused", attempt.reads().refusals().size(), "code", attempt.code()));
+        run.record(language.noun().toUpperCase(Locale.ROOT), Map.of("ending", attempt.ending(),
+                "calls", attempt.reads().calls(), "refused", attempt.reads().refusals().size(),
+                "code", attempt.code()));
     }
 }

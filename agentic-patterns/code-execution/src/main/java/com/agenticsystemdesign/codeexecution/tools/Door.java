@@ -12,8 +12,8 @@ import java.util.Set;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The only way to the tools, for one run: a program's request and a model's tool call are checked, answered and counted
- * alike. A refusal is our own sentence and never repeats what was asked.
+ * The only way to the tools, for one run: a program's request and a model's tool call are checked, answered and
+ * counted alike. A refusal is our own sentence and never repeats what was asked.
  */
 public class Door {
 

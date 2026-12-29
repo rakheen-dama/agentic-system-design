@@ -1,4 +1,4 @@
-"""Runs one program inside the container. The app is at the other end of stdin and stdout, one line of JSON a message."""
+"""Runs one program in the container. The app is at the other end of its pipes, one line of JSON a message."""
 import io
 import json
 import os
@@ -34,7 +34,7 @@ def call_tool(name, arguments):
 
 
 def failed(kind, error, trace):
-    """Only the kind of error and the line leave the container: the message of an error can hold a customer's data."""
+    """Only the kind of error and the line leave the container: its message can hold a customer's data."""
     lines = [frame.lineno for frame in traceback.extract_tb(trace) if frame.filename == "program"]
     if isinstance(error, SyntaxError) and error.filename == "program":
         lines = [error.lineno]

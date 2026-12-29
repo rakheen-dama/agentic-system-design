@@ -6,8 +6,8 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Without the fix: the same container with Docker's own defaults. Only the limits on time, memory, processes and CPU
- * stay, so that your machine is safe. It runs the recorded programs in {@code escapes/} and no others.
+ * Without the fix: the same container with Docker's own defaults. Only the limits on time, memory, processes
+ * and CPU stay, so that your machine is safe. It runs the recorded programs in {@code escapes/} and no others.
  */
 public final class PlainContainer extends DockerSandbox {
 

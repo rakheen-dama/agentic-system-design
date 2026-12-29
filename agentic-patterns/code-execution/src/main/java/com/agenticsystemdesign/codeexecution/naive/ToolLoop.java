@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-/** Without the fix: the model calls the same two tools, and every row that it asks for goes into its context. */
+/** Without the fix: the model calls the same two tools, and every row that it asks for is in its context. */
 public final class ToolLoop {
 
     private static final int LONGEST_REPLY = 1200;
@@ -47,12 +47,13 @@ public final class ToolLoop {
 
     public Answer ask(Run run, String question) {
         Door door = doors.apply(tools);
+        List<ToolDefinition> definitions = tools.stream().map(ToolLoop::definition).toList();
         var talk = new ArrayList<>(List.of(Message.system(PROMPT), Message.user("Ines: " + question)));
         while (true) { // until the run has made its last call
             ModelResponse reply;
             try {
-                reply = gateway.complete(run, new ModelRequest("plain", talk, tools.stream().map(ToolLoop::definition)
-                        .toList(), LONGEST_REPLY, false, null, 0.0));
+                reply = gateway.complete(run, new ModelRequest("plain", talk, definitions, LONGEST_REPLY,
+                        false, null, 0.0));
             } catch (ModelException e) {
                 if (e.kind() != ModelException.Kind.MALFORMED_TOOL_CALL) {
                     throw e;
