@@ -55,7 +55,12 @@ class ObservabilityConfig {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(props.timeout()).build());
         factory.setReadTimeout(props.timeout());
-        String url = baseUrl.replaceFirst("//.*@", "//"); // no password: it is never sent, and errors quote the URL
+        // No password: it is never sent, and errors quote the URL.
+        String url = baseUrl.replaceFirst("^(\\w+://)[^/?#]*@", "$1");
+        if (url.contains("@")) { // a password with a / in it, or a path? Nobody can tell, so it isn't quoted
+            throw new IllegalArgumentException("A source's URL has an @ behind its host, or no http:// in front. "
+                    + "Leave out a user name and password: they are never sent.");
+        }
         return builder.clone().baseUrl(url).requestFactory(factory).build();
     }
 }

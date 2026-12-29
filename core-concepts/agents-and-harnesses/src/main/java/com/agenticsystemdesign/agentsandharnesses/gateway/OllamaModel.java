@@ -67,7 +67,12 @@ public class OllamaModel implements ModelAdapter {
                        Duration responseTimeout) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(connectTimeout).build());
         factory.setReadTimeout(responseTimeout);
-        this.baseUrl = baseUrl.replaceFirst("//.*@", "//"); // no password: it is never sent, and errors quote the URL
+        // No password: it is never sent, and errors quote the URL.
+        this.baseUrl = baseUrl.replaceFirst("^(\\w+://)[^/?#]*@", "$1");
+        if (this.baseUrl.contains("@")) { // a password with a / in it, or a path? Nobody can tell, so it isn't quoted
+            throw new IllegalArgumentException("Ollama's URL has an @ behind its host, or no http:// in front. "
+                    + "Leave out a user name and password: they are never sent.");
+        }
         this.http = RestClient.builder().baseUrl(this.baseUrl).requestFactory(factory).build();
         this.model = model;
         this.contextWindow = contextWindow;

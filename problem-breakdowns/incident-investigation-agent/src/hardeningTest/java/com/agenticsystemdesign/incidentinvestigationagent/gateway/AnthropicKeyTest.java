@@ -170,13 +170,29 @@ class AnthropicKeyTest {
     /** Ollama has no key, but its URL may hold a password: one that the client never sends, and that errors quote. */
     @Test
     void aPasswordInOllamasUrlIsNotPrinted() {
-        for (String host : List.of("127.0.0.1:1", "no_such_host")) {
-            String url = "http://maya:s3cret@" + host;
-            var ollama = new OllamaModel(RestClient.builder(), JsonMapper.shared(), url,
-                    "m", Duration.ofSeconds(1), Duration.ofSeconds(1));
-            assertThat(printed(catchThrowable(() -> ollama.complete(REQUEST,
-                    new CallOptions(Role.LEAD, "test", false, null, 8192))))).doesNotContain("maya", "s3cret");
+        for (String address : List.of("127.0.0.1:1", "[::1]:1/ollama", "no_such_host")) {
+            for (String user : List.of("", "maya:s3cret@", "maya:s3cret@s3cret@")) {
+                OllamaModel ollama = ollama("http://" + user + address);
+                assertThat(printed(catchThrowable(() -> ollama.complete(REQUEST,
+                        new CallOptions(Role.LEAD, "test", false, null, 8192)))))
+                        .contains("http://" + address).doesNotContain("maya", "s3cret");
+            }
         }
+    }
+
+    /** With an @ behind the host, nobody can tell a password with a / in it from a path: such a URL is refused. */
+    @Test
+    void anOllamaUrlThatMayHoldAPasswordElsewhereIsRefusedAndNotQuoted() {
+        for (String url : List.of("http://maya:s3cret/s3cret@127.0.0.1:1", "http://maya:11/s3cret@127.0.0.1:1",
+                "http://maya:11/a//s3cret@127.0.0.1:1", "maya:s3cret@127.0.0.1:1", "http://127.0.0.1:1/maya@s3cret")) {
+            assertThat(printed(catchThrowable(() -> ollama(url)))).contains("Ollama's URL has an @")
+                    .doesNotContain("maya", "s3cret");
+        }
+    }
+
+    private static OllamaModel ollama(String url) {
+        return new OllamaModel(RestClient.builder(), JsonMapper.shared(), url,
+                "m", Duration.ofSeconds(1), Duration.ofSeconds(1));
     }
 
     /** The SDK can fail before there is a request: here a token stands where the name of its active profile belongs. */

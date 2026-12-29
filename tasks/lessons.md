@@ -203,7 +203,8 @@ error and its log, and an apostrophe in a password was enough to make it fail.
 - A request that can't be sent is never retried, and its message says what to check without showing the value.
 - A record that holds a credential hides it in `toString`.
 - SQL text is a place too: a password goes to Postgres as a hash (`PasswordUtil.encodeScramSha256`, or
-  `PGConnection.alterUserPassword`). So is a URL: a password in one is dropped or masked before anything can quote it.
+  `PGConnection.alterUserPassword`). So is a URL: a password in one is dropped or masked before anything can quote it, only in
+  front of the host. With an `@` further on nobody can tell a password from a path: refuse that URL without quoting it.
 - What another side sends is masked in one place that every reply passes, whole and before it is cut to length.
 - Each module has a test with a made-up key that reads the printed stack trace, causes included, and the captured output.
 - Don't call a risk small before every module was looked at, and try the real path: a probe of OkHttp alone showed the key
