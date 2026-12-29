@@ -14,21 +14,14 @@ import com.agenticsystemdesign.codeexecution.tools.Functions;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -36,43 +29,22 @@ import tools.jackson.databind.JsonNode;
  * <pre>./gradlew :agentic-patterns:code-execution:liveTest --tests '*ContainerTest'</pre>
  */
 @Tag("live")
-class ContainerTest {
+class ContainerTest extends RealDocker {
 
-    private static final Duration ORDER = Duration.ofSeconds(20);
-    private static final Duration TIME = Duration.ofSeconds(5);
-    private static final String TIMES_UP = "it ran longer than 5 seconds";
     private static final String GONE = "it used too much memory, or ended itself";
-
-    private final String owner = "test-" + UUID.randomUUID();
-    private final Docker docker = new Docker("docker", ORDER);
-
-    @TempDir
-    Path folder;
-
-    @BeforeEach
-    void open() throws Exception {
-        docker.open(owner);
-    }
-
-    @AfterEach
-    void nothingIsLeft() throws Exception {
-        assertThat(containers(docker)).as("containers of this test").isEmpty();
-    }
 
     /** The table of the walls, seen from inside: each line of it goes when its flag does. */
     @Test
     void nowhereToGoAndNothingToFind() throws Exception {
-        Files.writeString(folder.resolve("config.json"), """
-                {"proxies": {"default": {"httpProxy": "http://ines:made-up@proxy:1", "allProxy": "http://made-up:1"}}}""");
-        Docker withSecrets = docker.with(Map.of("DOCKER_CONFIG", folder.toString(), "DOCKER_HOST",
-                docker.order("context", "inspect", "--format", "{{.Endpoints.docker.Host}}"),
-                "ANTHROPIC_API_KEY", "made-up-key"));
+        Docker withSecrets = opened(script("export ANTHROPIC_API_KEY=made-up-key"), ORDER).with("""
+                {"proxies": {"default": {"httpProxy": "http://ines:made-up@proxy:1", "httpsProxy": "http://made-up:1",
+                 "ftpProxy": "http://made-up:1", "allProxy": "http://made-up:1", "noProxy": "made-up"}}}""");
         String[] log = new String[1];
         Door looksAtItsContainer = new Door(Shop.TOOLS) {
             @Override
             public synchronized Reply call(String name, JsonNode arguments) {
                 try {
-                    log[0] = docker.order("inspect", "--format", "{{.HostConfig.LogConfig.Type}}", containers(docker));
+                    log[0] = docker.order("inspect", "--format", "{{.HostConfig.LogConfig.Type}}", containers());
                 } catch (Docker.DockerException e) {
                     throw new IllegalStateException(e);
                 }
@@ -122,12 +94,12 @@ class ContainerTest {
         Map<String, String> bombs = new LinkedHashMap<>();
         bombs.put("x = []\nwhile True: x.append(bytearray(10_000_000))", GONE);
         bombs.put("while True: print('x' * 1000)", GONE);
-        bombs.put("print('x' * 100_000)", "it printed too much");
+        bombs.put("print('x' * 100_000)", "it printed too much, or sent too much in one call");
         bombs.put("while True: pass", TIMES_UP);
         bombs.put("while True: get_customer('C-287')", "it made more than 500 calls");
         bombs.put("import os, time\nos.closerange(3, 20)\ntime.sleep(60)", TIMES_UP);
         bombs.put("import os\nfor pipe in range(3, 9):\n    try: os.write(pipe, b'x' * 200_000)\n    except OSError: pass",
-                "it printed too much");
+                "it printed too much, or sent too much in one call");
         bombs.put("import os\nos._exit(0)", GONE);
         bombs.forEach((bomb, reason) -> {
             assertThat(run(bomb).reason()).as(bomb).isEqualTo(reason);
@@ -158,13 +130,14 @@ class ContainerTest {
                     os._exit(0)
                 print("the parent is done")""");
         assertThat(ended.printed()).isEqualTo("the parent is done\n");
-        assertThat(ended.leftOver()).isNull();
+        assertThat(ended.leftOvers()).isEmpty();
         nothingIsLeft();
-        assertThat(run("while True: pass").leftOver()).isNull();
+        assertThat(run("while True: pass")).isEqualTo(Ended.stopped(TIMES_UP));
         nothingIsLeft();
 
         // A flood that nobody reads any more: Docker's command line would wait forever to get rid of it.
-        run("import os\nfor pipe in range(3, 9):\n    try: os.write(pipe, b'x' * 10_000_000)\n    except OSError: pass");
+        assertThat(run("import os\nfor pipe in range(3, 9):\n    try: os.write(pipe, b'x' * 10_000_000)\n    except OSError: pass"))
+                .isEqualTo(Ended.stopped("it printed too much, or sent too much in one call"));
         nothingIsLeft();
         CompletableFuture.allOf(ProcessHandle.current().children().map(ProcessHandle::onExit)
                 .toArray(CompletableFuture[]::new)).get(5, TimeUnit.SECONDS);
@@ -179,9 +152,8 @@ class ContainerTest {
                 if [ "$1" = rm ]; then
                   for i in $(seq 20); do kill -0 "$(cat pid)" 2>/dev/null || exec docker "$@"; sleep 0.1; done
                   exec sleep 7
-                fi
-                exec docker "$@\"""";
-        assertThat(with(script(waits)).run("", "while True: pass", door()).leftOver()).isNull();
+                fi""";
+        assertThat(with(script(waits)).run("", "while True: pass", door())).isEqualTo(Ended.stopped(TIMES_UP));
     }
 
     /** The 4B's program for episode 1, both tries, and the five that try to get out, in a plain container and in ours. */
@@ -233,39 +205,34 @@ class ContainerTest {
             assertThat(ended.ending()).isEqualTo(Ending.NO_SANDBOX);
             assertThat(ended.reason()).isEqualTo("there is no command \"no-such-command\" here");
         });
-        Ended noImage = with(script("exec docker \"${@/#python:*/asd-no-such-image:1}\"")).run("", "print(1)", door());
+        Ended noImage = with(script("set -- \"${@/#python:*/asd-no-such-image:1}\"")).run("", "print(1)", door());
         assertThat(noImage.ending()).isEqualTo(Ending.NO_SANDBOX);
         assertThat(noImage.reason()).contains("No such image");
+        assertThat(noImage.leftOvers()).isEmpty();
 
-        for (String slow : List.of("create", "start")) {
-            Ended ended = with(script("[ \"$1\" = " + slow + " ] && exec sleep 7\nexec docker \"$@\""))
-                    .run("", "print(1)", door());
-            assertThat(ended.ending()).as(slow).isEqualTo(Ending.NO_SANDBOX);
-            assertThat(ended.reason()).contains("within 3 seconds");
-            assertThat(ended.leftOver() != null).as("said aloud when nobody knows").isEqualTo(slow.equals("create"));
-        }
-        Ended kept = with(script("[ \"$1\" = rm ] && exec sleep 7\nexec docker \"$@\"")).run("", "print(1)", door());
+        Ended noContainer = with(slow("create")).run("", "print(1)", door());
+        assertThat(noContainer.ending()).isEqualTo(Ending.NO_SANDBOX);
+        assertThat(noContainer.reason()).endsWith(" create didn't answer within 3 seconds");
+        assertThat(noContainer.leftOvers()).singleElement().satisfies(one -> {
+            assertThat(one.what()).startsWith("container asd-code-execution-");
+            assertThat(one.why()).isEqualTo("nobody knows whether Docker made it");
+        });
+
+        assertThat(with(slow("start")).run("", "print(1)", door()))
+                .isEqualTo(Ended.noSandbox("Python wasn't ready within 3 seconds"));
+
+        Ended kept = with(slow("rm")).run("", "print(1)", door());
         assertThat(kept.printed()).isEqualTo("1\n");
-        assertThat(containers(docker)).as("what the report says may still be there")
-                .isEqualTo(docker.order("ps", "--all", "--quiet", "--filter", "name=" + kept.leftOver())).isNotEmpty();
+        assertThat(kept.leftOvers()).singleElement().satisfies(one -> {
+            assertThat(one.what()).isEqualTo("container " + docker.order("ps", "--all", "--format", "{{.Names}}", "--filter",
+                    "label=" + docker.label()));
+            assertThat(one.why()).endsWith(" rm didn't answer within 3 seconds");
+        });
         new Docker("docker", ORDER).open(owner); // the next start
     }
 
-    private DockerSandbox with(String command) throws Exception {
-        Docker other = new Docker(command, Duration.ofSeconds(3));
-        try {
-            other.open(owner);
-        } catch (Docker.DockerException e) {
-            // there is none, and programs may ask all the same
-        }
-        return new DockerSandbox(other, TIME);
-    }
-
-    private String script(String lines) throws Exception {
-        Path script = Files.createTempFile(folder, "docker", "");
-        Files.writeString(script, "#!/bin/bash\n" + lines + "\n");
-        Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwx------"));
-        return script.toString();
+    private String slow(String order) throws Exception {
+        return script("[ \"$1\" = " + order + " ] && exec sleep 7");
     }
 
     /** A program that talks to us ends with us; one that only computes is ended by {@code timeout}. */
@@ -283,7 +250,7 @@ class ContainerTest {
                 app.destroyForcibly().waitFor();
             }
             awaitItsEnd(OtherApp.ORDER.plus(OtherApp.TIME).plusSeconds(3));
-            assertThat(containers(docker)).as("it stays until the next start").isNotEmpty();
+            assertThat(containers()).as("it stays until the next start").isNotEmpty();
             new Docker("docker", ORDER).open(owner);
             nothingIsLeft();
         }
@@ -315,17 +282,5 @@ class ContainerTest {
                 }
             });
         }
-    }
-
-    private Ended run(String program) {
-        return new DockerSandbox(docker, TIME).run(Functions.python(Shop.TOOLS), program, door());
-    }
-
-    private static Door door() {
-        return new Door(Shop.TOOLS);
-    }
-
-    private static String containers(Docker docker) throws Docker.DockerException {
-        return docker.order("ps", "--all", "--quiet", "--filter", "label=" + docker.label());
     }
 }

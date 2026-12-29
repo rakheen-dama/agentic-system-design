@@ -48,20 +48,26 @@ final class Conversation {
         CompletableFuture<Boolean> ready = new CompletableFuture<>();
         FutureTask<Ended> talk = new FutureTask<>(() -> talk(functions, program, door, ready));
         Thread.ofVirtual().name("conversation").start(talk);
-        if (within(toStart, ready, null) == null && ready.complete(false)) { // now it can't get ready any more
-            return Ended.noSandbox("Python wasn't ready within " + toStart.toSeconds() + " seconds");
+        if (within(toStart, ready) == null && ready.complete(false)) { // now it can't get ready any more
+            return Ended.noSandbox(late("Python wasn't ready within " + toStart.toSeconds() + " seconds"));
         }
-        return within(toRun, talk, Ended.stopped("it ran longer than " + toRun.toSeconds() + " seconds"));
+        Ended ended = within(toRun, talk);
+        return ended != null ? ended : Ended.stopped(late("it ran longer than " + toRun.toSeconds() + " seconds"));
     }
 
-    private static <T> T within(Duration limit, Future<T> future, T otherwise) {
+    private static String late(String reason) {
+        return Thread.currentThread().isInterrupted() ? "the app stopped waiting for it" : reason;
+    }
+
+    /** @return null if it took longer, or if nobody waits any more */
+    private static <T> T within(Duration limit, Future<T> future) {
         try {
             return future.get(limit.toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
-            return otherwise;
+            return null;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return otherwise;
+            return null;
         } catch (ExecutionException e) {
             throw new IllegalStateException("a tool failed", e.getCause());
         }
@@ -89,7 +95,7 @@ final class Conversation {
                         : Map.of("refused", reply.refused()));
             }
         } catch (Lines.TooLong e) {
-            return Ended.stopped("it printed too much");
+            return Ended.stopped("it printed too much, or sent too much in one call");
         } catch (JacksonException | CharacterCodingException e) {
             return Ended.stopped("it wrote into the pipe that its tools use");
         } catch (IOException e) { // the other end is gone

@@ -190,20 +190,24 @@ class CodeExecutionTest {
 
     /** The rival. Where one database has the rows, it does as well, for one model call. */
     @Test
-    void aQueryDoesItToo() throws Exception {
+    void aQueryDoesItToo() {
         model.enqueueReply(query(recorded("query.sql")));
         Answer answer = analyst.answer(run(), QUESTION, queries);
         assertThat(answer.text().lines().skip(1).limit(9).map(row -> row.split(" ")[0]))
                 .containsExactlyInAnyOrderElementsOf(OVER_FORTY);
         assertThat(answer.text()).endsWith("\n9 rows");
         assertThat(model.received()).hasSize(1);
+    }
 
+    /** What a model wrote is untrusted here too: it only reads, not for long, and doesn't return everything. */
+    @Test
+    void aQueryOnlyReadsAndHasLimits() throws Exception {
         QueryTool tool = new QueryTool(VAN, BOOK);
         assertThat(whyNoRows(tool, "DELETE FROM customers")).isEqualTo("it stopped while it ran");
         assertThat(whyNoRows(tool, "SELECT * FROM FINAL TABLE (UPDATE customers SET box = 'large')")).isEqualTo("it stopped while it ran");
         assertThat(whyNoRows(tool, "SELECT file_read('/etc/passwd')")).isEqualTo("it stopped while it ran");
         assertThat(whyNoRows(tool, "DELETE FROM customers; SELECT 1"))
-                .isEqualTo("only one statement, and no semicolon in it");
+                .isEqualTo("only one statement is allowed");
         long start = System.nanoTime();
         assertThat(whyNoRows(tool, "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n"))
                 .isEqualTo("it took longer than 3 seconds");
@@ -236,7 +240,7 @@ class CodeExecutionTest {
                 container.call("get_customer", Map.of("customer", "C-287"));
             }
         }, "it made more than 500 calls");
-        endings.put(container -> container.print("x".repeat(70_000)), "it printed too much");
+        endings.put(container -> container.print("x".repeat(70_000)), "it printed too much, or sent too much in one call");
         endings.put(container -> container.sendRaw("hello\n"), "it wrote into the pipe that its tools use");
         endings.put(container -> { }, "it used too much memory, or ended itself");
         endings.put(container -> container.print(" \n"), "it ended without printing anything");

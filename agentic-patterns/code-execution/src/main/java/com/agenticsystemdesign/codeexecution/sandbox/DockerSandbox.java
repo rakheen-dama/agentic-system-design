@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.codeexecution.sandbox;
 
+import com.agenticsystemdesign.codeexecution.sandbox.Belongings.LeftOver;
 import com.agenticsystemdesign.codeexecution.sandbox.Docker.DockerException;
 import com.agenticsystemdesign.codeexecution.tools.Door;
 import java.io.IOException;
@@ -10,7 +11,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
@@ -39,65 +39,41 @@ public class DockerSandbox implements Sandbox {
 
     @Override
     public Ended run(String functions, String program, Door door) {
-        String name = "asd-code-execution-" + UUID.randomUUID();
+        Belongings belongings = new Belongings(docker);
+        Ended ended;
+        List<LeftOver> leftOvers;
         docker.slots.acquireUninterruptibly();
         try {
-            docker.order(create(name)); // answered before start is sent: no removal can overtake a creation
-            return talkTo(name, functions, program, door);
+            String container = belongings.container(settings());
+            ended = talkTo(container, functions, program, door);
         } catch (DockerException e) {
-            return Ended.noSandbox(e.getMessage()).leaving(e.noAnswer ? name : null);
+            ended = Ended.noSandbox(e.getMessage());
         } finally {
+            leftOvers = belongings.removeAll();
             docker.slots.release();
         }
+        return ended.leaving(leftOvers);
     }
 
-    private Ended talkTo(String name, String functions, String program, Door door) {
-        Process pipes = null;
-        String leftOver;
-        Ended ended;
+    private Ended talkTo(String container, String functions, String program, Door door) throws DockerException {
+        Process pipes = docker.attach(container);
         try {
-            pipes = docker.attach(name);
-            ended = new Conversation(pipes.getInputStream(), pipes.getOutputStream())
+            return new Conversation(pipes.getInputStream(), pipes.getOutputStream())
                     .hold(functions, program, door, docker.limit, timeLimit);
-        } catch (IOException e) {
-            ended = Ended.noSandbox("docker start couldn't be sent");
         } finally {
-            if (pipes != null) {
-                pipes.destroyForcibly(); // closes both: a talk, or a removal, that is stuck in one ends
-            }
-            leftOver = remove(name) ? null : name;
-        }
-        return ended.leaving(leftOver);
-    }
-
-    /** The only one who removes this container. */
-    private boolean remove(String name) {
-        boolean interrupted = Thread.interrupted(); // also when nobody wants the answer any more
-        try {
-            docker.order("rm", "--force", name);
-            return true;
-        } catch (DockerException e) {
-            return false;
-        } finally {
-            if (interrupted) {
-                Thread.currentThread().interrupt();
-            }
+            pipes.destroyForcibly(); // closes both: a talk, or a removal, that is stuck in one ends
         }
     }
 
     /** If the app dies, {@code timeout} still ends the program, after the time to start and to run. */
-    private String[] create(String name) {
+    private List<String> settings() {
         long seconds = docker.limit.plus(timeLimit).toSeconds();
-        return Stream.of(
-                List.of("create", "--interactive", "--name", name, "--label", docker.label(),
-                        "--pull", "never"),
-                walls(), LIMITS,
-                List.of(IMAGE, "timeout", "-s", "KILL", String.valueOf(seconds),
-                        "python3", "-I", "-c", RUNNER))
-                .flatMap(List::stream).toArray(String[]::new);
+        return Stream.of(List.of("--interactive"), walls(), LIMITS,
+                List.of(IMAGE, "timeout", "-s", "KILL", String.valueOf(seconds), "python3", "-I", "-c", RUNNER))
+                .flatMap(List::stream).toList();
     }
 
-    /** No network, nowhere to write, no rights, nothing kept, and none of the machine's proxy settings. */
+    /** No network, no disk, no rights, nothing kept, and none of the machine's proxy settings. */
     protected List<String> walls() {
         List<String> walls = new ArrayList<>(List.of(
                 "--network", "none",

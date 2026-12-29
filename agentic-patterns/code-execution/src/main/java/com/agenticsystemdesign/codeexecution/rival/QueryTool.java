@@ -25,11 +25,23 @@ import org.h2.jdbc.JdbcException;
  */
 public final class QueryTool {
 
-    /** Why there are no rows: never with a value out of one. */
+    /** Why there are no rows, in our words, and never with a value out of one. */
     public static final class NoRows extends Exception {
 
+        private final String database;
+
         NoRows(String why) {
+            this(why, null);
+        }
+
+        NoRows(String why, String database) {
             super(why);
+            this.database = database;
+        }
+
+        /** What H2 says about it, or null. It quotes the query, so these aren't our words. */
+        public String database() {
+            return database;
         }
     }
 
@@ -48,18 +60,14 @@ public final class QueryTool {
     }
 
     public String query(String sql) throws NoRows {
-        String one = sql.strip().replaceFirst(";$", "");
-        if (one.contains(";")) {
-            throw new NoRows("only one statement, and no semicolon in it");
-        }
         String url = URL.formatted(UUID.randomUUID());
         String password = UUID.randomUUID().toString();
         try (Connection owner = DriverManager.getConnection(url, "owner", UUID.randomUUID().toString())) {
             fill(owner, password);
             try (Connection reader = DriverManager.getConnection(url, "reader", password)) {
-                return run(reader, one);
+                return run(reader, sql.strip().replaceFirst(";$", ""));
             }
-        } catch (SQLException | OutOfMemoryError e) { // some functions ask for all their memory at once
+        } catch (SQLException | OutOfMemoryError | StackOverflowError e) { // a function can use up both
             throw new NoRows("it stopped while it ran");
         }
     }
@@ -69,22 +77,50 @@ public final class QueryTool {
             query.setQueryTimeout(SECONDS);
             return text(query.executeQuery());
         } catch (SQLException e) {
-            throw new NoRows(switch (e.getErrorCode()) {
-                case ErrorCode.STATEMENT_WAS_CANCELED -> "it took longer than " + SECONDS + " seconds";
-                case ErrorCode.MUST_GROUP_BY_COLUMN_1 -> ((JdbcException) e).getOriginalMessage();
-                default -> isAboutAValue(e) ? "a value couldn't be used as that type"
-                        : "it stopped while it ran";
-            });
+            throw switch (e.getErrorCode()) {
+                case ErrorCode.STATEMENT_WAS_CANCELED -> new NoRows("it took longer than " + SECONDS + " seconds");
+                case ErrorCode.MUST_GROUP_BY_COLUMN_1 -> inItsOwnWords(e);
+                default -> new NoRows(isAboutAValue(e) ? "a value couldn't be used as that type" : "it stopped while it ran");
+            };
         }
     }
 
     /** Until a statement is prepared no row has been read, so the database may say itself what is wrong. */
     private static PreparedStatement prepare(Connection reader, String sql) throws NoRows {
         try {
-            return reader.prepareStatement(sql);
+            PreparedStatement query = reader.prepareStatement(sql);
+            if (isOne(reader, sql)) {
+                return query;
+            }
+            query.close();
+            for (int end = sql.indexOf(';'); end >= 0; end = sql.indexOf(';', end + 1)) {
+                String one = sql.substring(0, end);
+                boolean onlyCommentsFollow = isOne(reader, sql.substring(end + 1) + "\nSELECT 1");
+                if (onlyCommentsFollow && isOne(reader, one)) {
+                    return reader.prepareStatement(one);
+                }
+            }
         } catch (SQLException e) {
-            throw new NoRows(((JdbcException) e).getOriginalMessage());
+            throw inItsOwnWords(e);
         }
+        throw new NoRows("only one statement is allowed");
+    }
+
+    /**
+     * One statement, whose semicolons all stand in a comment or in a text. H2 reads it, not we: a sign that means nothing in
+     * SQL takes their place, and anywhere else that is an error.
+     */
+    private static boolean isOne(Connection reader, String sql) {
+        try {
+            reader.prepareStatement(sql.replace(';', '§')).close();
+            return true;
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    private static NoRows inItsOwnWords(SQLException e) {
+        return new NoRows("the database can't run it", ((JdbcException) e).getOriginalMessage());
     }
 
     /** SQL's class 22: the only errors that quote a value. */
@@ -131,7 +167,7 @@ public final class QueryTool {
         while (count < COUNTED && rows.next()) {
             if (++count <= SHOWN) {
                 for (int column : columns) {
-                    out.append(column > 1 ? " | " : "\n").append(cell(rows.getObject(column)));
+                    out.append(column > 1 ? " | " : "\n").append(cell(rows, column));
                 }
             }
         }
@@ -140,13 +176,14 @@ public final class QueryTool {
                 : out + "\n" + all + (count > SHOWN ? ", the first " + SHOWN + " shown" : "");
     }
 
-    private static String cell(Object value) {
-        return switch (value) {
+    private static String cell(ResultSet rows, int column) throws SQLException {
+        return switch (rows.getObject(column)) {
             case null -> "-";
             case Double number when !Double.isFinite(number) -> number.toString();
             case Double number -> rounded(BigDecimal.valueOf(number));
             case BigDecimal number -> rounded(number);
-            default -> value.toString();
+            case Boolean yes -> yes.toString();
+            default -> rows.getString(column); // lists, JSON and so on as text
         };
     }
 

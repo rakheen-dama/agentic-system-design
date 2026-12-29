@@ -64,14 +64,14 @@ public final class Analyst {
                 && tries.getLast().code().equals(tries.get(tries.size() - 2).code());
     }
 
-    /** Our words, a number, and a line that the model wrote itself: there is no place in it for a row. */
+    /** Why, a number, and a line that the model wrote itself: there is no place in it for a row. */
     private static String again(Language language, Attempt attempt) {
         String where = attempt.line() == 0 ? ""
                 : " (line %d of the %s: %s)".formatted(attempt.line(), language.noun(), attempt.lineOfCode());
         return """
                 The %1$s stopped: %3$s%4$s
                 Ines saw nothing of it. Write the whole %1$s again, corrected, in one ```%2$s block."""
-                .formatted(language.noun(), language.block(), attempt.stop(), where);
+                .formatted(language.noun(), language.block(), attempt.reason(), where);
     }
 
     private static void record(Run run, Language language, Attempt attempt) {

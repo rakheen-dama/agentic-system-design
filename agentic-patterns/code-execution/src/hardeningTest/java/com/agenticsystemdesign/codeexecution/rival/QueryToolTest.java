@@ -13,13 +13,28 @@ class QueryToolTest {
     @Test
     void aSecondStatementIsRefusedWhereverItHides() {
         for (String second : new String[] {"SET PASSWORD 'x'", "SET QUERY_TIMEOUT 0", "SELECT 2"}) {
-            assertThat(query("SELECT 1; " + second)).isEqualTo("no: only one statement, and no semicolon in it");
+            for (String between : new String[] {"; ", ";", ";\n-- one more\n", "; /* ; */ ", " /* a */; ", "/* /* ; */ */; ", ";;"}) {
+                assertThat(query("SELECT 1" + between + second)).as(between + second)
+                        .isEqualTo("no: only one statement is allowed");
+            }
             assertThat(query("SELECT 1 -- ;\n" + second)).startsWith("no: ");
+            assertThat(query("SELECT ';'; " + second + "; -- ;")).isEqualTo("no: only one statement is allowed");
         }
+        assertThat(query("SELECT 1; x")).as("H2 would run the first and then complain").isEqualTo("no: only one statement is allowed");
         for (String changes : new String[] {"SET PASSWORD 'x'", "SET QUERY_TIMEOUT 0", "CREATE TABLE x AS SELECT 1",
                 "SELECT * FROM FINAL TABLE (INSERT INTO customers(id) VALUES ('x'))", "SELECT * FROM csvread('/etc/passwd')"}) {
             assertThat(query(changes)).as(changes).startsWith("no: ");
         }
+    }
+
+    /** Our own prompt asks for two comments, and nobody promised that they hold no semicolon. */
+    @Test
+    void aSemicolonThatSeparatesNothingIsNoSecondStatement() {
+        assertThat(query("-- Fields: late = late; round = round\nSELECT 1 AS n;")).isEqualTo("n\n1\n1 row");
+        assertThat(query("SELECT 1 AS n; -- all of them")).isEqualTo("n\n1\n1 row");
+        assertThat(query("SELECT 1 AS n; -- all; of them\n/* ; */ ")).isEqualTo("n\n1\n1 row");
+        assertThat(query("SELECT 'a;b' AS n, $$;$$ AS \"c;d\" /* ; /* ; */ */;")).isEqualTo("n | c;d\na;b | ;\n1 row");
+        assertThat(query("SELECT id FROM customers WHERE note LIKE '%;%'")).isEqualTo("None: no row matches.");
     }
 
     @Test
@@ -41,6 +56,17 @@ class QueryToolTest {
         assertThat(query("SELECT id FROM customers WHERE id = 'C-214'")).isEqualTo("None: no row matches.");
         assertThat(query("SELECT id FROM deliveries LIMIT 40")).endsWith("\n40 rows");
         assertThat(query("SELECT id FROM deliveries LIMIT 41")).endsWith("\n41 rows, the first 40 shown");
+        assertThat(query("SELECT ARRAY_AGG(id ORDER BY id), JSON_ARRAYAGG(id ORDER BY id), ROW(1, 'x'), day, due, late, "
+                + "CAST('2027-03-10 10:00:00' AS TIMESTAMP), CAST('text' AS CLOB), 7 FROM deliveries WHERE id < 5003 "
+                + "GROUP BY day, due, late HAVING COUNT(*) = 1 ORDER BY due LIMIT 1")).endsWith("\n"
+                + "[5001] | [5001] | ROW (1, x) | 2027-03-02 | 09:30:00 | false | 2027-03-10 10:00:00 | text | 7\n1 row");
+    }
+
+    @Test
+    void aQueryThatUsesUpTheAppsMemoryOrItsStackIsStopped() {
+        assertThat(query("SELECT space(2147483647)")).isEqualTo("no: it stopped while it ran");
+        assertThat(query("SELECT repeat('a', 100000) ~ '(a|b)*c'")).isEqualTo("no: it stopped while it ran");
+        assertThat(query("SELECT 1 AS n")).as("the next one works").isEqualTo("n\n1\n1 row");
     }
 
     /** Each of them reads a customer's text where another type is needed. Some fail before the query runs. */
@@ -66,7 +92,7 @@ class QueryToolTest {
         try {
             return tool.query(sql);
         } catch (QueryTool.NoRows e) {
-            return "no: " + e.getMessage();
+            return "no: " + (e.database() != null ? e.database() : e.getMessage());
         }
     }
 }

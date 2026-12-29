@@ -1,7 +1,7 @@
 package com.agenticsystemdesign.codeexecution.analyst;
 
 import com.agenticsystemdesign.codeexecution.run.Run;
-import com.agenticsystemdesign.codeexecution.sandbox.Ending;
+import com.agenticsystemdesign.codeexecution.sandbox.Belongings.LeftOver;
 import com.agenticsystemdesign.codeexecution.tools.Reads;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,23 +70,23 @@ public final class Report {
                 attempt.printed());
         out.add("Counted by us: " + (isProgram ? "it " + read(attempt.reads()) + ". " + refused(attempt.reads())
                 : "it ran on a copy of March's " + allDeliveries + " deliveries and " + allCustomers + " customers."));
-        leftOver(out, attempt);
+        out.addAll(leftOvers(attempt.leftOvers()));
     }
 
     private static void stop(List<String> out, String start, String noun, Attempt attempt) {
         String where = attempt.line() == 0 ? "" : " (line " + attempt.line() + " of the " + noun + ")";
-        out.add(start + (attempt.ending() == Ending.NO_SANDBOX ? "no sandbox" : attempt.stop() + where));
-        String theirs = attempt.ending() == Ending.NO_SANDBOX ? attempt.stop() : attempt.lineOfCode();
+        out.add(start + attempt.stop() + where);
+        String theirs = attempt.theirs() != null ? attempt.theirs() : attempt.lineOfCode();
         if (!theirs.isEmpty()) {
             out.add(Outside.show(theirs));
         }
-        leftOver(out, attempt);
+        out.addAll(leftOvers(attempt.leftOvers()));
     }
 
-    private static void leftOver(List<String> out, Attempt attempt) {
-        if (attempt.leftOver() != null) {
-            out.add("The container " + attempt.leftOver() + " may still be there. The app removes it when it starts again.");
-        }
+    /** What a run couldn't remove, and why not. */
+    public static List<String> leftOvers(List<LeftOver> all) {
+        return all.stream().map(one -> "The " + one.what() + " may still be there. The app removes it when it starts again. "
+                + "The reason:\n" + Outside.show(one.why())).toList();
     }
 
     private String read(Reads reads) {

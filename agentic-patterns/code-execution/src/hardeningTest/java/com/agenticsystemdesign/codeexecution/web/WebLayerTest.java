@@ -108,8 +108,10 @@ class WebLayerTest {
                 Stopped: no sandbox
                   | there is no command "no-such-docker" here
                 """);
-        assertThat(post("/escapes", "{\"name\": \"LEAK\", \"container\": \"PLAIN\"}"))
-                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(body(post("/escapes", "{\"name\": \"LEAK\", \"container\": \"PLAIN\"}"))).isEqualTo("""
+                No stranger, so the program didn't run. The reason:
+                  | there is no command "no-such-docker" here
+                """);
     }
 
     @Test

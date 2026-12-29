@@ -121,7 +121,7 @@ final class Exam {
                     throw new NoSandbox();
                 }
                 results.save(new Result(one.id(), one.version(), 2, again.finished() ? Outcome.ANSWER : Outcome.NO_ANSWER,
-                        again.finished() ? again.printed() : again.stop(), one.code(), List.of(), Cost.NOTHING));
+                        again.finished() ? again.printed() : again.reason(), one.code(), List.of(), Cost.NOTHING));
             }
         }
     }
@@ -189,7 +189,7 @@ final class Exam {
 
     static Result result(Question question, Version version, Run run, Answer answer) {
         List<String> stops = answer.tries().stream().filter(one -> !one.finished())
-                .map(Attempt::stop).toList();
+                .map(Attempt::reason).toList();
         Outcome outcome = switch (answer.kind()) {
             case PRINTED -> Outcome.ANSWER;
             case SAID -> answer.text().strip().matches("(?s)Can['’]t tell:.*") ? Outcome.SAYS_IT_CANT : Outcome.ANSWER;

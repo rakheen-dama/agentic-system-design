@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.codeexecution.analyst;
 
+import com.agenticsystemdesign.codeexecution.sandbox.Ending;
 import com.agenticsystemdesign.codeexecution.sandbox.Sandbox;
 import com.agenticsystemdesign.codeexecution.tools.Door;
 import com.agenticsystemdesign.codeexecution.tools.Functions;
@@ -42,8 +43,9 @@ public final class Programs implements Language {
         Door door = doors.apply(tools);
         Sandbox.Ended ended = sandbox.run(Functions.python(tools), code, door);
         Reads reads = door.reads();
-        return new Attempt(code, ended.ending(), ended.printed(), why(ended, reads), line(ended, code), reads,
-                ended.leftOver());
+        boolean noSandbox = ended.ending() == Ending.NO_SANDBOX;
+        return new Attempt(code, ended.ending(), ended.printed(), noSandbox ? "no sandbox" : why(ended, reads),
+                noSandbox ? ended.reason() : null, line(ended, code), reads, ended.leftOvers());
     }
 
     private static String why(Sandbox.Ended ended, Reads reads) {

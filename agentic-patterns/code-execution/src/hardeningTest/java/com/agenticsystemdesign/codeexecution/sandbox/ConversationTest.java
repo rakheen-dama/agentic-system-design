@@ -52,7 +52,7 @@ class ConversationTest {
         String fits = "x".repeat(Lines.LIMIT - END.formatted("").length());
         assertThat(run(container -> container.sendRaw(END.formatted(fits) + "\n")).printed()).isEqualTo(fits);
         assertThat(run(container -> container.sendRaw(END.formatted(fits + "x") + "\n")).reason())
-                .isEqualTo("it printed too much");
+                .isEqualTo("it printed too much, or sent too much in one call");
         assertThat(run(container -> container.sendRaw(END.formatted("cut off"))).reason()).as("no line break")
                 .isEqualTo(GONE);
     }

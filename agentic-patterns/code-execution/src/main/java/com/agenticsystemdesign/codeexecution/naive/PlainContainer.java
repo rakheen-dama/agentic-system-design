@@ -11,12 +11,18 @@ import java.util.List;
  */
 public final class PlainContainer extends DockerSandbox {
 
-    public PlainContainer(Docker docker, Duration timeLimit) {
+    /** What Docker takes if nobody names a network: the internet, and this machine's own services. */
+    static final String DEFAULT_NETWORK = "bridge";
+
+    private final String network;
+
+    PlainContainer(Docker docker, Duration timeLimit, String network) {
         super(docker, timeLimit);
+        this.network = network;
     }
 
     @Override
     protected List<String> walls() {
-        return List.of();
+        return List.of("--network", network);
     }
 }

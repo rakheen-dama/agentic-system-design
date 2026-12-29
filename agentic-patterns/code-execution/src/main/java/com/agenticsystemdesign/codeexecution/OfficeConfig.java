@@ -44,14 +44,18 @@ class OfficeConfig {
         return new Docker(settings.docker(), settings.orderLimit());
     }
 
-    /** Only one app can hold a port, so what carries this one's label is left over from an earlier start. */
+    /**
+     * Only one app can hold a port, so what carries this one's label is left over from an earlier start. An app that is still
+     * stopping has given its port away: start the next one when it is gone, as demo.sh does.
+     */
     @EventListener
     void theServerHasItsPort(WebServerInitializedEvent event) {
         Docker docker = event.getApplicationContext().getBean(Docker.class);
         try {
             docker.open(String.valueOf(event.getWebServer().getPort()));
         } catch (DockerException e) {
-            LoggerFactory.getLogger(OfficeConfig.class).warn("No program can run: {}", e.getMessage());
+            LoggerFactory.getLogger(OfficeConfig.class).warn("What an earlier start left in Docker wasn't removed: {}",
+                    e.getMessage());
         }
     }
 

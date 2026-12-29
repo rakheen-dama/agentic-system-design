@@ -10,7 +10,6 @@ import com.agenticsystemdesign.codeexecution.rival.Queries;
 import com.agenticsystemdesign.codeexecution.run.LimitException;
 import com.agenticsystemdesign.codeexecution.run.Run;
 import com.agenticsystemdesign.codeexecution.run.Runs;
-import com.agenticsystemdesign.codeexecution.sandbox.Docker.DockerException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -78,7 +77,7 @@ class OfficeController {
     }
 
     @PostMapping(path = "/escapes", consumes = MediaType.APPLICATION_JSON_VALUE, produces = TEXT)
-    String escape(@RequestBody Escape escape, HttpServletRequest request) throws DockerException {
+    String escape(@RequestBody Escape escape, HttpServletRequest request) {
         require(escape.name() != null && escape.container() != null,
                 "name must be LEAK, SERVICES, WRITE, WHOAMI or PROXY, and container PLAIN or OURS");
         return escapes.run(escape.name(), escape.container(), request.getLocalPort());
@@ -90,7 +89,7 @@ class OfficeController {
         }
     }
 
-    @ExceptionHandler({LimitException.class, ModelException.class, DockerException.class})
+    @ExceptionHandler({LimitException.class, ModelException.class})
     ProblemDetail noAnswer(Exception e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }

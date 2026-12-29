@@ -97,9 +97,10 @@ class ExamTest {
             @Override
             public Attempt run(String code) {
                 return switch (code) {
-                    case "count" -> new Attempt(code, Ending.FINISHED, count, null, 0, Reads.NONE, null);
-                    case "no docker" -> new Attempt(code, Ending.NO_SANDBOX, "", "no docker", 0, Reads.NONE, null);
-                    default -> new Attempt(code, Ending.FAILED, "", "KeyError: ours", 1, Reads.NONE, null);
+                    case "count" -> new Attempt(code, Ending.FINISHED, count, null, null, 0, Reads.NONE, List.of());
+                    case "no docker" -> new Attempt(code, Ending.NO_SANDBOX, "", "no sandbox", "no docker", 0, Reads.NONE,
+                            List.of());
+                    default -> new Attempt(code, Ending.FAILED, "", "KeyError: ours", null, 1, Reads.NONE, List.of());
                 };
             }
         };
