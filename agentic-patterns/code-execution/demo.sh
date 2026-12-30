@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Code execution, end to end, against a real model and a real Docker. It is also the outline of two videos. Ines runs the
 # office of Pennybrook Veg Boxes (invented); the van company's app has the 400 deliveries of March, her book the customers.
-#   Episode 1 (plain program query): 400 rows in the model's context, and one box is missing from its answer.
+#   Episode 1 (plain program query): hundreds of rows in the model's context, and boxes are missing from its answer.
 #   Episode 2 (leak plain, leak ours, escapes, try): a program that sends all customers to a stranger, in two containers.
 #
 #   ollama serve                                               # native on macOS (CLAUDE.md); in another terminal:

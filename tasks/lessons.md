@@ -221,3 +221,12 @@ being true: Spring AI 2.1.1 is built on Spring Boot 4.2.1.
 - A broad "don't" that Claude drafts for `CLAUDE.md` is shown to the user as a decision, with its scope and its cost.
 - When a rule decides a design, look up whether its reason still holds, and say so in the plan.
 - Most people will use a framework. Hand-write what a module teaches, and consider a framework for the rest.
+
+## Don't count lines (2026-12-29)
+
+**What happened:** a builder stopped module 5 because it was over its line budget, and began to cut for the number. The user said to go on and
+not to count lines.
+
+**Rule:**
+- No line budgets, no stops at a count, no line counts in briefs, plans, READMEs or reports. This replaces the budgets in "Show where the lesson is".
+- Size is judged by content: is there something that no demo step or test needs, is the code simple, can the code on screen be read there?

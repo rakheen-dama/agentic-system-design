@@ -79,7 +79,8 @@ stop and re-plan the design.
   names it next to any live-run result. Change it only with the user's OK, and
   never per module without a reason written down. The course modules' exceptions are in
   their approved plans: `model-adaptation` trains and serves its own small model, and a
-  module may use Claude Haiku 5.5 for a named role when the 4B failed the plan's probe.
+  module may use Claude Haiku 5.5 for a named role when the 4B failed the plan's probe, and a stronger Claude model
+  when Haiku failed it too.
   - **Memory:** the Mac also runs IDEs, Docker/OrbStack and other apps, so
     request a modest context (`num_ctx` 8192 unless a module needs more and says
     why). Never load a second model at the same time.
@@ -104,7 +105,7 @@ agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md
                                (routing, parallelization, reflection, planning, goal-monitoring,
                                resource-aware-optimization, guardrails, exception-handling-recovery,
                                human-in-the-loop, mcp, a2a, gui-agent, prompt-chaining,
-                               quarantined-reader; planned: code-execution,
+                               quarantined-reader, code-execution; planned:
                                multi-agent-coordination, ambient-agent, learning-from-feedback)
 articles/<area>/<module>/      blog series per module (git-ignored drafts; voice in articles/STYLE.md)
 build-logic/                   Gradle convention plugin
@@ -681,5 +682,23 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       and 8 wheels that nobody had named. It also read "is this account right?" as "change it": give no model a tool for that.
     - The 4B reader made up a day (25 March, from "a week late", where the letter said the 20th), inside the limits. Checking the value
       against the copied sentence helps only if that sentence names one.
+  - `code-execution`: Pennybrook Veg Boxes (fictional): Ines asks about 400 deliveries in the van company's app and 100 customers in her own
+    book. The model writes Python, which runs in a new container (`--network none`, read-only, no rights, no log) and calls two read-only
+    tools through `Conversation` (JSON lines over stdin/stdout) and `Door` (checks and counts). At most three tries; after a stop the model
+    learns a kind of error from our list and its own line. Rival: one SELECT on a copy in H2. App on 127.0.0.1:8124, no compose project;
+    `py/runner.py` and the container tests have CI jobs of their own. `CODE_EXAM=anthropic` sits the exam on Claude. Findings worth
+    reusing (2026-12-30, M1 Pro, 24 unseen questions, one run):
+    - Right of 24, Haiku 5.5: program 24, query 22, rows in the context 11. 4B: 10, 10, 5, and 12 of its programs were wrong without a
+      sign. With one database, write the query.
+    - Both of the query's misses on Haiku were H2 refusing SQL that PostgreSQL 18.7 runs: check a rival's failures on the real server.
+    - More room didn't cure reading rows: cut-off replies asked again with 4,000 tokens instead of 1,200 would make 12 and 7 of 24.
+    - A grader by patterns was wrong on 11 of 175 answers, 8 of them against the rival: a blind reader grades whatever is in sentences.
+    - An exception's message can carry the data back to the model: pass on a kind from a list of ours and a line number, nothing else.
+    - `--read-only` alone leaves `/dev/shm` writable (`--ipc none` closes it). The docker CLI copies proxy settings, passwords included,
+      from `~/.docker/config.json` into every container: give it a config of its own.
+    - Send `docker create`, `start` and `rm` as separate orders and read each answer, so that a removal can't overtake a creation. End
+      `docker start --attach` before the `rm`: with a flood in its pipes, 4 of 65 removals hung.
+    - Ollama 0.40.26 keeps prompt caches on disk, across restarts: for a first-time measurement, start a server with an empty
+      `OLLAMA_KV_CACHE_DIR` (`plain`: 55 s new, 17-21 s repeated).
 - Next: the 14 modules of the YouTube course, one at a time. Mandate, process, order and ports:
   `tasks/course-modules/HANDOVER.md`; briefs: `tasks/course-modules/MODULES.md`; progress and follow-ups: `tasks/todo.md`.
