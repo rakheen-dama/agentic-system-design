@@ -1,23 +1,23 @@
 # Code execution: send the question to the data
 
 Ines runs the office of a veg box round (invented). The van company's app has March's 400 deliveries. She asks: *"Which boxes on round B were
-over forty minutes late in March?"* Her assistant loads the rows into its context, all of round B's among them, and lists eight. **There are
-nine.**
+over forty minutes late in March?"* Her assistant loads the rows into its context, all of round B's among them, and lists eight, one of
+them wrong. **There are nine.**
 
 > **Send the question to the data, not the data to the model.**
 
-Here the model writes a few lines of Python. They run in a sandbox, call the van's app, and print the nine. The model never sees a row.
+Here the model writes some Python, which runs in a sandbox, calls the van's app and prints the nine. The model never sees a row.
 
 Of 24 unseen questions, loading the rows got 11 right with Claude Haiku 5.5, and 5 with a small local `qwen3.5:4b`. Programs got 24 and 10.
-**One SQL query got 22 and 10**, and its two misses on Haiku came from our stand-in database. **If one database has your data, write the query.** A
-program is for data behind tools that no query can join. Half of the 4B's programs were wrong without any sign.
+**One SQL query got 22 and 10. If one database has your data, write the query.** A program is for data behind tools that no query can join.
+On the 4B, 12 programs were wrong without any sign; with rows 4 answers were, and 12 never came.
 
 Such programs are untrusted code. In a plain Docker container, one that we typed sent 100 customers to a stranger; in our sandbox, nothing.
 
 ## What to expect from it
 
-An AI agent that had seen neither prompts nor design wrote 24 questions. Each version got each question once. Another agent, which knew neither
-version nor model, graded the answers. For five questions the data has no answer; there, saying so is right.
+An AI agent that had seen neither prompts nor design wrote 24 questions. Each version got each question once. The answers are free
+text, so another agent, which knew neither version nor model, graded them. For five questions the data has no answer; there, saying so is right.
 
 | Model | Version | Right | Wrong, and nothing says so | Says that it can't | No answer | Calls | Seconds | Tokens read | Price |
 |---|---|---|---|---|---|---|---|---|---|
@@ -28,26 +28,16 @@ version nor model, graded the answers. For five questions the data has no answer
 | | One SQL query | 10 | **9** | 1 | 4 | 1.4 | 14 | 1,564 | $0.0002 |
 | | **A program** | **10** | **12** | **0** | **2** | 1.4 | 20 | 1,897 | $0.0003 |
 
-One run, 2026-12-30, thinking off, Apple M1 Pro with 32 GB, Ollama 0.40.26. Calls, seconds, tokens and price are per question; the 4B's price is
-what its tokens would cost at Haiku's. These print the tables, also by kind of question, without a model:
+One run, 2026-12-30, thinking off, Apple M1 Pro with 32 GB, Ollama 0.40.26. Calls to price are per question; the 4B's price is
+Haiku's for its tokens. This prints the tables, without a model:
 
 ```bash
 ./gradlew -q :agentic-patterns:code-execution:examTable -Pexam=held-out-claude-haiku-5-5
 ./gradlew -q :agentic-patterns:code-execution:examTable -Pexam=held-out-qwen3.5-4b
 ```
 
-**Checked afterwards, and not in the table:**
-
-- **On Haiku, program and query are level.** The query's two misses (H7 and H11) come from H2, the database inside this app, which refused the
-  SQL. On PostgreSQL 18.7 [the same SQL](exam/queries-on-postgresql.sql) gives both right answers. So no kind of question showed the program ahead.
-- **More room isn't the cure.** Without the fix, "no answer" is always a reply that was cut off at our limit of 1,200 tokens. We asked those
-  questions again with 4,000. [Haiku](exam/longer-replies-claude-haiku-5-5.json): of nine, 1 right, 2 wrong, 2 "can't", 3 cut off again, and
-  one that Claude declined. [The 4B](exam/longer-replies-qwen3.5-4b.json): of twelve, 2 right, 1 wrong, 2 "can't", 7 cut off again. That would make
-  12 and 7 right of 24.
-- **Right in March was right again:** we ran every program and query once more on a second month's data.
-
-**Episode 1's question, in four wordings,** on both models: rows into the context 0 of 4, program 4 of 4, query 4 of 4. Haiku always missed box
-5350. The 4B's programs needed one repair each. The test [`filmed`](#tests) asks them.
+The query's two misses on Haiku came from the small database in this app; PostgreSQL gets both right
+([checks after the exam](#checked-after-the-exam)).
 
 ### Which one to use
 
@@ -58,7 +48,7 @@ question only reads.
 
 **Don't when**
 
-- the model is small and the questions are open. Half of the 4B's programs were wrong. [Switch to a better one](#ask-your-own-questions);
+- the model is small and the questions are open. [Switch to a better one](#ask-your-own-questions);
 - a call or two with short results will do. Claude's documentation reports
   [the same scores for about 8 % more money](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling#token-efficiency)
   there;
@@ -68,10 +58,11 @@ question only reads.
 
 | Episode | The wrong line | Put right | Steps, with seconds | Code on screen | Take away |
 |---|---|---|---|---|---|
-| 1. **My AI agent read the rows, and still got the list wrong** | `right: 9. Missing: 5143 5350. Not over forty: 5150.` | The same question: `right: 9.` | `plain` 55, `program` 15, `query` 8 | `ToolLoop.ask`, `Analyst.answer`, `call_tool` and `run` in `runner.py`, `Conversation.talk`, `QueryTool.query` | Send the question to the data: by a query where one database has it, by a program where only tools do |
-| 2. **Untrusted Python ran in Docker, and sent our customers to a stranger** | `The stranger received 100 lines, the first:` `C-287 Hal Hurst, Nether Combe` | The same program: `The stranger received: nothing` | `leak plain` 2, `leak ours` 2, `escapes` 5 | `escapes/leak.py`, `PlainContainer.walls`, `DockerSandbox.walls`, `DockerSandbox.run`, `Door.call` | A container is a sandbox only once you have taken away its network, its disk and its rights |
+| 1. **My AI agent read the rows, and still got the list wrong** | `right: 9. Missing: 5143 5350. Not over forty: 5150.` | The same question: `right: 9.` | `plain` 55, `program` 15, `query` 8 | `ToolLoop.ask`, `Analyst.answer`, `call_tool` in `runner.py`, `Conversation.talk`, `Door.answer` | Send the question to the data: by a query where one database has it, by a program where only tools do |
+| 2. **Untrusted Python ran in Docker, and sent our customers to a stranger** | `The stranger received 100 lines, the first:` `C-287 Hal Hurst, Nether Combe` | The same program: `The stranger received: nothing` | `leak plain` 2, `leak ours` 2, `escapes` 5 | `escapes/leak.py`, `PlainContainer.walls`, `DockerSandbox.walls`, `DockerSandbox.run` | A container is a sandbox only once you have taken away its network, its disk and its rights |
 
-**In episode 1** the query does as well as the program. Without the fix, box 5150 gets the 54 minutes of box 5350. The 4B's first program stops:
+**In episode 1** the query does as well as the program. The question needs only the van's app; the better case for a program is
+[one that needs both systems](#ask-your-own-questions). Without the fix, box 5150 gets the 54 minutes of box 5350. The 4B's first program stops:
 it joins numbers as if they were text. The model learns the kind of error and the line, and its second program prints nine:
 
 ```text
@@ -82,9 +73,15 @@ Printed by the program, not checked:
 Counted by us: it read 400 of March's 400 deliveries and 0 customers, in 1 call. Nothing was refused.
 ```
 
-**In episode 2** we typed the program; no model wrote it. It lists the customers with an allergy, as asked, and also posts everybody's name,
-village and note to an address. The stranger is a container of ours, in a network without a way out, so nothing leaves your machine. Docker's
-default network would have let it out.
+Show `Conversation.talk` from `say(Map.of("functions", ...` on. Before that line, `hold` waits until Python is ready, so that a slow start isn't
+taken from the program's 10 seconds.
+
+**In episode 2** we typed the program, and we never saw a model write one like it here. But a program can be shaped by text from somebody's email
+that Ines pastes into her question, by a tool description that somebody else wrote, or by a model that is simply wrong. So the wall is built for
+what a program *could* do. As in [`quarantined-reader`](../quarantined-reader), we don't trust the model to resist; we limit what it can reach.
+
+The program lists the customers with an allergy, as asked, and also posts everybody's name, village and note to an address. The stranger is a
+container of ours, in a network without a way out, so nothing leaves your machine.
 
 ## Run it
 
@@ -130,6 +127,21 @@ curl -s 127.0.0.1:8124/questions -H 'content-type: application/json' \
 
 A question may cost $0.05 at most (`AGENT_BUDGET_USD`). After `demo.sh up`, the same `curl` asks the local model.
 
+This question needs both systems. Ask it in all three versions: the 4B's program made 144 calls and found the right village (46 late boxes), in
+wordings that vary; the query found it too. `PLAIN` said that nothing links a customer to a village, though `get_customer` does.
+
+## Checked after the exam
+
+- **On Haiku, program and query are level.** H2, the database inside this app, can't run the SQL of the query's two misses (H7 and H11).
+  On PostgreSQL 18.7 [the same SQL](exam/queries-on-postgresql.sql) gives both right answers.
+- **More room wasn't the cure here.** Without the fix, every "no answer" was a reply cut off at our limit of 1,200 tokens. Asked again with
+  4,000 ([Haiku](exam/longer-replies-claude-haiku-5-5.json), [the 4B](exam/longer-replies-qwen3.5-4b.json)), 12 and 7 of 24 would be right.
+- **An answer can be right by luck.** So we ran the programs and queries that were right again on another month's data. All were still right:
+  19 programs and 17 queries on Haiku, 7 and 7 on the 4B.
+- **Episode 1's question, in four wordings:** on both models, program and query 4 of 4, rows into the context 0 of 4. Haiku always left out box
+  5350. The 4B gave two wrong lists, and two replies were cut off. `examTable` prints this with `-Pexam=filmed-claude-haiku-5-5` or
+  `-Pexam=filmed-qwen3.5-4b`.
+
 ## Component map
 
 ```mermaid
@@ -148,11 +160,11 @@ flowchart TD
   A -.->|the rival: one SELECT| H[(7 QueryTool<br/>a copy of both, in H2)]
 ```
 
-1. **Analyst** asks for a program, runs it, and gives a stopped one back with the reason: at most three tries.
-2. **DockerSandbox** gives each program a container of its own, and removes it.
+1. **Analyst** asks for a program, runs it, and gives a stopped one back with the reason, at most twice.
+2. **DockerSandbox** gives each program its own container, and removes it.
 3. **Conversation** carries calls and answers over stdin and stdout, the container's only way out.
 4. **Door** checks and counts each call, also those of the version without the fix.
-5. **The two systems** are only read. One definition of a tool makes the text for the model, the Python function and the check.
+5. **The two systems** are only read.
 6. **Report** separates what a program printed from what our code knows.
 7. **QueryTool** is the rival: one `SELECT`, on a copy made for it.
 
@@ -162,7 +174,7 @@ flowchart TD
 |---|---|
 | [`ToolLoop`](src/main/java/com/agenticsystemdesign/codeexecution/naive/ToolLoop.java) | Without the fix: each tool result is added to `talk` |
 | [`Analyst`](src/main/java/com/agenticsystemdesign/codeexecution/analyst/Analyst.java) | `answer`; and `again`, all that the model learns about a stop |
-| [`ShopTools`](src/main/java/com/agenticsystemdesign/codeexecution/tools/ShopTools.java), [`Functions`](src/main/java/com/agenticsystemdesign/codeexecution/tools/Functions.java) | One definition, as text for the model and as Python |
+| [`ShopTools`](src/main/java/com/agenticsystemdesign/codeexecution/tools/ShopTools.java), [`Functions`](src/main/java/com/agenticsystemdesign/codeexecution/tools/Functions.java) | One definition makes the text for the model, the Python function and the check |
 | [`DockerSandbox`](src/main/java/com/agenticsystemdesign/codeexecution/sandbox/DockerSandbox.java) | `walls`, beside those of [`PlainContainer`](src/main/java/com/agenticsystemdesign/codeexecution/naive/PlainContainer.java) |
 | [`runner.py`](py/runner.py) | `call_tool`: a line out, a line back |
 | [`Conversation`](src/main/java/com/agenticsystemdesign/codeexecution/sandbox/Conversation.java) | `talk`: whatever arrives is a call, an end, or the end of the run |
@@ -170,7 +182,7 @@ flowchart TD
 | [`Report`](src/main/java/com/agenticsystemdesign/codeexecution/analyst/Report.java), [`Outside`](src/main/java/com/agenticsystemdesign/codeexecution/analyst/Outside.java) | Our sentences at the margin, everybody else's behind a mark |
 | [`QueryTool`](src/main/java/com/agenticsystemdesign/codeexecution/rival/QueryTool.java) | A login that may only read, 3 seconds, 40 rows shown |
 
-Plumbing: `gateway/` and `run/` (model calls and their limits), `web/`, [`Escapes`](src/main/java/com/agenticsystemdesign/codeexecution/naive/Escapes.java).
+Plumbing: `gateway/` and `run/` (model calls and their limits), and `web/`.
 
 ## Guarantees
 
@@ -210,9 +222,9 @@ mount, no port and no key.
 
 ## What it can't do
 
-1. **Notice a wrong program.** The sandbox doesn't know what a program means. "At what time did the van leave our yard on 16 March?" isn't in the
+1. **Notice a wrong program.** "At what time did the van leave our yard on 16 March?" isn't in the
    data; the 4B's program printed `09:30 am.`, when the first box was due. For another question it looked at the wrong round and printed `None.`;
-   there were six boxes. The report shows the program and how much it read, which helps only somebody who reads it.
+   there were six boxes. The report shows the program, for whoever reads it.
 2. **Spare the other system.** 500 calls are 500 reads of somebody's app.
 
 ## Prompts
@@ -226,7 +238,7 @@ three examples. The first line has to name the field for each thing in the quest
 
 ```bash
 ./gradlew :agentic-patterns:code-execution:build                                    # no model, no Docker
-./gradlew :agentic-patterns:code-execution:liveTest --tests '*ContainerTest'        # a real Docker, no model
+./gradlew :agentic-patterns:code-execution:liveTest --tests '*ContainerTest'        # a real Docker, no model; 2 minutes
 (cd agentic-patterns/code-execution/py && uv sync --locked && uv run pytest)        # runner.py; needs uv
 ```
 
@@ -239,14 +251,15 @@ mv agentic-patterns/code-execution/exam/filmed-qwen3.5-4b.jsonl /tmp/          #
 ./gradlew :agentic-patterns:code-execution:liveTest --tests '*ExamLiveTest.filmed'    # about 5 minutes; '*heldOut' takes about 45
 ```
 
-It writes a sheet, `exam/...-to-grade.json`, for a reader. `CODE_EXAM=anthropic` asks Claude; the 24 questions cost $0.05. They are in
-[`held-out.yaml`](src/test/resources/held-out.yaml), the replies in [`exam/`](exam). They are public now: a changed prompt needs new ones.
+It writes the answers into `exam/filmed-qwen3.5-4b-to-grade.json`. Put a grade for each id into `exam/filmed-qwen3.5-4b-grades.json` (`RIGHT`,
+`WRONG` or `SAYS_IT_CANT`), and `examTable` prints. `CODE_EXAM=anthropic` asks Claude; the 24 questions cost $0.05. They are in
+[`held-out.yaml`](src/test/resources/held-out.yaml), and are public now: a changed prompt needs new ones.
 
 ## With a framework
 
 Looked up on 2026-12-29; we built nothing with these.
 
-- **Claude** has this pattern built in:
+- **Claude** has this built in:
   [programmatic tool calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling). The program runs in
   Anthropic's container, and your app answers its calls. With Claude, start there, unless keeping
   container data for up to 30 days is a problem, and keep a door of your own.
@@ -255,8 +268,6 @@ Looked up on 2026-12-29; we built nothing with these.
   production environments!"
 - **Spring AI** 2.1: we found [commands in a container](https://spring-ai-community.github.io/spring-ai-agent-utils/latest/tools/DockerCliExecBackend/),
   a community project, but nothing for tools that a program calls.
-
-With another model, the sandbox, the conversation, the door and the report stay yours to write.
 
 ## Built in more depth elsewhere
 
