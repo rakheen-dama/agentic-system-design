@@ -47,8 +47,8 @@ class WebLayerTest {
     @Test
     void onlyJsonFromThisHostIsTaken() {
         for (String path : new String[] {"/route", "/chain", "/parallel", "/loop"}) {
-            assertThat(http.post().uri(path).header("Host", "rebound.example:8137").contentType(MediaType.APPLICATION_JSON)
-                    .content("{}")).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(http.post().uri(path).header("Host", "rebound.example:8137")
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(HttpStatus.FORBIDDEN);
             assertThat(http.post().uri(path).header("Host", SELF).contentType(MediaType.TEXT_PLAIN).content("{}"))
                     .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         }
@@ -73,15 +73,21 @@ class WebLayerTest {
 
     @Test
     void eachFormOfTheRouteIsItsOwnGraph() throws Exception {
-        answers = request -> AiMessage.from(request.messages().toString().contains("List every team")
-                ? "{\"candidates\": [\"CLASS_BOOKINGS\", \"ROOM_HIRE\"]}" : "UNKNOWN");
+        String[] read = new String[1];
+        answers = request -> {
+            read[0] = request.messages().toString();
+            return AiMessage.from(read[0].contains("List every team")
+                    ? "{\"candidates\": [\"CLASS_BOOKINGS\", \"ROOM_HIRE\"]}" : "UNKNOWN");
+        };
         JsonNode ours = ok(post("/route", "{\"message\": \"" + CANCEL + "\"}"));
-        assertThat(ours.at("/answer/text").asString()).startsWith("Is this about your class bookings or your room hire?");
+        assertThat(ours.at("/answer/text").asString())
+                .startsWith("Is this about your class bookings or your room hire?");
         assertThat(ours.at("/answer/cancelled").toString()).isEqualTo("[]");
         assertThat(ours.at("/answer/stopped").isNull()).isTrue();
         for (String form : new String[] {"tutorial", "rival"}) {
             JsonNode other = ok(post("/route", "{\"message\": \"" + CANCEL + "\", \"form\": \"" + form + "\"}"));
             assertThat(other.at("/answer/text").asString()).contains("a payment?");
+            assertThat(read[0]).contains(form.equals("rival") ? "whether it means a class or a room" : "In case it");
         }
         answers = request -> AiMessage.from("Which one?");
         JsonNode picked = ok(post("/route", "{\"message\": \"" + CANCEL + "\", \"choice\": \"room_hire\"}"));
@@ -125,7 +131,8 @@ class WebLayerTest {
     }
 
     private MvcTestResult post(String path, String body) {
-        return http.post().uri(path).header("Host", SELF).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+        return http.post().uri(path).header("Host", SELF).contentType(MediaType.APPLICATION_JSON).content(body)
+                .exchange();
     }
 
     private JsonNode ok(MvcTestResult answer) throws Exception {

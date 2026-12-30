@@ -37,7 +37,8 @@ ask() { # path body jq-program: what came back, and what it cost
     503) note "| The graph threw an exception, and nothing came back: $(jq -r .detail "$file")" ;;
     *) note "The app says: $(jq -r '.detail // .error // .' "$file")"; exit 1 ;;
   esac
-  curl -sS "$BASE/runs/$(jq -r .run "$file")" | jq -r --arg s "${got#* }" '"\(.totals.calls) calls (\([.calls[].agent]
+  curl -sS "$BASE/runs/$(jq -r .run "$file")" | jq -r --arg s "${got#* }" '"\(.totals.calls) call(s), \(
+    [.calls[] | select(.outcome == "OK")] | length) answered (\([.calls[].agent]
     | group_by(.) | map("\(.[0]) \(length)") | join(", "))), tokens read \([.calls[].input // 0] | add // 0), written \(
     [.calls[].output // 0] | add // 0), \($s | tonumber * 10 | round / 10) s"' | sed 's/^/     /'
 }

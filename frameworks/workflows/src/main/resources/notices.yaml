@@ -48,7 +48,7 @@
     - COMMITMENT: Passengers who miss a sailing because of the queue move to the next one with space, without a fee.
     - UNCONFIRMED: The payment provider may have had an outage. Its report is due tomorrow.
   mustSay: ["5 March", "Hall 2", "06:30", "19:00", "20 minutes"]
-  unsure: ["bank", "provider"]
+  unsure: ["bank", "banking", "provider"]
   drafts:
     cards-good-plain: >-
       On 5 March you cannot pay by card at the ticket machines in Ansel. Online booking works, and the ticket

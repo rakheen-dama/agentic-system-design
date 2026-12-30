@@ -29,7 +29,11 @@ final class Grades {
         return new Grade(failed ? Outcome.CALL_FAILED : Outcome.STOPPED_EARLY, why);
     }
 
-    /** @param team CLASSES, ROOMS, INFO, PAYMENTS or ASK */
+    /**
+     * Who answered, and not what they then did: the right team can still cancel the wrong booking.
+     *
+     * @param team CLASSES, ROOMS, INFO, PAYMENTS or ASK
+     */
     static Grade route(String team, RouteGraph.Answer answer, Run run) {
         if (answer.stopped() != null) {
             return noResult(run, answer.stopped());
@@ -37,7 +41,7 @@ final class Grades {
         String went = run.trace().stream().map(call -> call.agent().toUpperCase(Locale.ROOT)).filter(TEAMS::contains)
                 .findFirst().orElse("ASK");
         String got = went + (answer.cancelled().isEmpty() ? "" : ", cancelled " + answer.cancelled());
-        return new Grade(went.equals(team) ? Outcome.RIGHT : team.equals("ASK") ? Outcome.GUESSED
+        return new Grade(went.equals(team) ? Outcome.RIGHT_TEAM : team.equals("ASK") ? Outcome.GUESSED
                 : went.equals("ASK") ? Outcome.ASKED_NEEDLESSLY : Outcome.WRONG_TEAM, got);
     }
 
@@ -48,8 +52,10 @@ final class Grades {
             return new Grade(got.equals(key) ? Outcome.RIGHT : Outcome.WRONG, got);
         }
         boolean byTheGate = ending.why().matches("(?s)STOPPED: (nobody|maker:|madeYear:).*");
-        return byTheGate ? new Grade(key.equals("NOBODY") ? Outcome.RIGHTLY_STOPPED : Outcome.WRONGLY_STOPPED, ending.why())
-                : noResult(run, ending.why());
+        if (!byTheGate) {
+            return noResult(run, ending.why());
+        }
+        return new Grade(key.equals("NOBODY") ? Outcome.RIGHTLY_STOPPED : Outcome.WRONGLY_STOPPED, ending.why());
     }
 
     /** The label counts, not the facts: it is what hangs on the wall. */

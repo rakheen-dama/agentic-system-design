@@ -3,6 +3,7 @@ package com.agenticsystemdesign.workflows.live;
 /** What became of one case. A call that failed and a reply that nobody could use are never right or wrong. */
 enum Outcome {
     RIGHT("right"),
+    RIGHT_TEAM("right team, or rightly asked"),
     GUESSED("guessed: a team started, and nobody asked"),
     ASKED_NEEDLESSLY("asked needlessly"),
     WRONG_TEAM("wrong team"),

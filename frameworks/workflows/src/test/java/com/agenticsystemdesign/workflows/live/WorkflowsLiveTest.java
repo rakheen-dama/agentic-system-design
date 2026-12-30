@@ -12,6 +12,8 @@ import com.agenticsystemdesign.workflows.live.Measurement.Version;
 import com.agenticsystemdesign.workflows.loop.DocumentedLoop;
 import com.agenticsystemdesign.workflows.loop.NoticeGraph;
 import com.agenticsystemdesign.workflows.metered.AgentProperties;
+import com.agenticsystemdesign.workflows.metered.MeteredModel;
+import com.agenticsystemdesign.workflows.metered.Run;
 import com.agenticsystemdesign.workflows.parallel.DocumentedReview;
 import com.agenticsystemdesign.workflows.parallel.ReviewGraph;
 import com.agenticsystemdesign.workflows.route.DocumentedRoute;
@@ -46,7 +48,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * <pre>./gradlew :frameworks:workflows:liveTest --tests '*heldOutMessages'</pre>
  */
 @Tag("live")
-@SpringBootTest(webEnvironment = WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = WebEnvironment.NONE, properties = "logging.level.com.agenticsystemdesign=error")
 class WorkflowsLiveTest {
 
     private static final Path FOLDER = Path.of("build/live");
@@ -103,8 +105,8 @@ class WorkflowsLiveTest {
         Map<String, Case> objects = new LinkedHashMap<>();
         for (Item item : heldOut.objects()) {
             String key = item.maker().equals("NOT_LISTED") ? "NOBODY" : item.maker() + " " + item.year();
-            objects.put(item.id() + " [" + key + "]", new Case(new Exhibit(item.title(), item.description(), item.notes(),
-                    heldOut.makers()), key));
+            objects.put(item.id() + " [" + key + "]", new Case(new Exhibit(item.title(),
+                    item.description(), item.notes(), heldOut.makers()), key));
         }
         measure("held-out-objects", 1, objects, Map.of("ours", (item, model, run) ->
                 Grades.chain(item.key(), ChainGraph.run(model, item.exhibit()), run)));
@@ -149,8 +151,7 @@ class WorkflowsLiveTest {
                 Map.of("ours", this::ourLoop));
     }
 
-    private Grades.Grade ourLoop(String id, com.agenticsystemdesign.workflows.metered.MeteredModel model,
-                                 com.agenticsystemdesign.workflows.metered.Run run) {
+    private Grades.Grade ourLoop(String id, MeteredModel model, Run run) {
         Examples.Draft draft = Examples.draft(id).orElseThrow();
         NoticeGraph.Ending ending = NoticeGraph.run(model, draft.notice(), draft.first());
         if (ending.why().startsWith("STOPPED") && Grades.noResult(run, "").outcome() == Outcome.CALL_FAILED) {
@@ -182,7 +183,8 @@ class WorkflowsLiveTest {
         Files.write(FOLDER.resolve(set + ".txt"), table);
         table.forEach(System.out::println);
         assertThat(results).hasSize(times * inputs.size() * versions.size())
-                .as("a model call failed, so this is no measurement").noneMatch(one -> one.outcome() == Outcome.CALL_FAILED);
+                .as("a model call failed, so this is no measurement")
+                .noneMatch(one -> one.outcome() == Outcome.CALL_FAILED);
     }
 
     private static <T> T read(String file, Class<T> type) {

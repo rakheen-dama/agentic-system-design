@@ -17,11 +17,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class LocalOnlyFilter extends OncePerRequestFilter {
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                    FilterChain chain) throws ServletException, IOException {
         int port = request.getLocalPort();
-        if (!Set.of("127.0.0.1:" + port, "localhost:" + port).contains(String.valueOf(request.getHeader("Host")))) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN, "this app answers on 127.0.0.1:" + port + " only");
+        String host = String.valueOf(request.getHeader("Host"));
+        if (!Set.of("127.0.0.1:" + port, "localhost:" + port).contains(host)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "this app answers on 127.0.0.1:" + port);
             return;
         }
         chain.doFilter(request, response);

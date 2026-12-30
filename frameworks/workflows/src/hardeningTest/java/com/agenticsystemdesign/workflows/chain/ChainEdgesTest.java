@@ -6,11 +6,15 @@ import static dev.langchain4j.test.mock.MockChatModel.thatResponds;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.workflows.Examples;
+import com.agenticsystemdesign.workflows.Meters;
+import com.agenticsystemdesign.workflows.ModelServer;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.FinishReason;
 import dev.langchain4j.test.mock.MockChatModel;
 import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import org.junit.jupiter.api.Test;
 
 class ChainEdgesTest {
@@ -26,12 +30,22 @@ class ChainEdgesTest {
                 "{\"maker\": \"Thomas Varrick\", \"maker\": \"Edith Varrick\", \"madeYear\": 1866}",
                 "{\"maker\": \"Edith Varrick\", \"madeYear\": 1867}", "{\"maker\": \"Edith\", \"madeYear\": 1866}",
                 "{\"maker\": \"Phoebe Rusk\", \"madeYear\": 1866}")) {
-            MockChatModel model = thatResponds(first).thenResponds(EDITH).thenResponds("A label.").thenResponds("A guide.");
+            MockChatModel model = thatResponds(first).thenResponds(EDITH).thenResponds("A label.")
+                    .thenResponds("A guide.");
             ChainGraph.Ending ending = ChainGraph.run(meter(model, run()), COMPASS);
             assertThat(ending.why()).as(first).isEqualTo("DONE");
             assertThat(ending.texts().label()).isEqualTo("A label.");
             assertThat(ending.texts().audio()).isEqualTo("A guide.");
             assertThat(model.requests()).hasSize(4);
+        }
+    }
+
+    /** Through the real client, which hands an empty reply on as null. The framework then trips over a bare value. */
+    @Test
+    void anEmptyFirstReplyFromTheServerIsMendedToo() throws Exception {
+        Queue<String> replies = new ConcurrentLinkedQueue<>(List.of("", EDITH, "A label.", "A guide."));
+        try (ModelServer server = new ModelServer(request -> ModelServer.says(replies.poll()))) {
+            assertThat(ChainGraph.run(meter(Meters.client(server.url()), run()), COMPASS).why()).isEqualTo("DONE");
         }
     }
 
@@ -62,5 +76,8 @@ class ChainEdgesTest {
     void anExhibitShowsWhatItsNotesMention() {
         assertThat(COMPASS.makers()).extracting(Exhibit.Maker::name).containsExactly("Thomas Varrick", "Edith Varrick");
         assertThat(COMPASS.years()).containsExactly(1859, 1866);
+        assertThat(new Exhibit("Cart", "A cart.", List.of("From Varrickston."), COMPASS.makers()).makers()).isEmpty();
+        Exhibit.Maker thomas = COMPASS.makers().getFirst();
+        assertThat(List.of(1814, 1815, 1859, 1860)).filteredOn(thomas::workedIn).containsExactly(1815, 1859);
     }
 }

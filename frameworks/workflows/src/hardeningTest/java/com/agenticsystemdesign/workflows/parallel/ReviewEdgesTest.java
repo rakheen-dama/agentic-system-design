@@ -14,9 +14,11 @@ import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.test.mock.MockChatModel;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +58,8 @@ class ReviewEdgesTest {
         });
         assertThat(review.findings()).containsExactly(new Finding("1.2", "Unfair.", Severity.HIGH),
                 new Finding("3.2", "Unfair.", Severity.HIGH));
-        assertThat(review.notReviewed()).extracting(gap -> gap.split(":")[0]).containsExactly("Service levels", "Termination");
+        assertThat(review.notReviewed()).extracting(gap -> gap.split(":")[0])
+                .containsExactly("Service levels", "Termination");
     }
 
     /** The run's threads end with it: nothing more is sent, and nothing is held. */
@@ -80,26 +83,39 @@ class ReviewEdgesTest {
         assertThat(run.totals().inFlightUsd()).isLessThan(1e-12);
     }
 
+    /** The first three wait for each other, and then a little longer: long enough for a fourth to show up. */
     @Test
-    void aReviewLeavesNoThreadBehindAndRunsThreeAtATime() {
-        AtomicBoolean fourAtOnce = new AtomicBoolean();
-        java.util.concurrent.Semaphore three = new java.util.concurrent.Semaphore(3);
-        List<Thread> threads = new java.util.concurrent.CopyOnWriteArrayList<>();
+    void threeSectionsAreReadAtATime() {
+        CountDownLatch three = new CountDownLatch(3);
+        AtomicInteger inside = new AtomicInteger();
+        AtomicInteger most = new AtomicInteger();
+        ContractReview review = review(request -> {
+            most.accumulateAndGet(inside.incrementAndGet(), Math::max);
+            three.countDown();
+            await(three);
+            pause(300);
+            inside.decrementAndGet();
+            return NOTHING;
+        });
+        assertThat(review.notReviewed()).isEmpty();
+        assertThat(most).hasValue(3);
+    }
+
+    @Test
+    void aReviewLeavesNoThreadBehind() throws Exception {
+        Set<Thread> pools = ConcurrentHashMap.newKeySet();
         for (int i = 0; i < 20; i++) {
             review(request -> {
-                if (!three.tryAcquire()) {
-                    fourAtOnce.set(true);
-                    return NOTHING;
-                }
-                threads.addAll(Thread.getAllStackTraces().keySet().stream()
-                        .filter(thread -> thread.getName().startsWith("pool-")).toList());
-                three.release();
+                Thread.getAllStackTraces().keySet().stream().filter(one -> one.getName().startsWith("pool-"))
+                        .forEach(pools::add);
                 return NOTHING;
             });
         }
-        assertThat(fourAtOnce).isFalse();
-        assertThat(threads).isNotEmpty();
-        assertThat(threads.stream().distinct().filter(Thread::isAlive)).isEmpty();
+        assertThat(pools).isNotEmpty();
+        for (Thread thread : pools) {
+            thread.join(10_000);
+            assertThat(thread.isAlive()).isFalse();
+        }
     }
 
     private static ContractReview review(Function<ChatRequest, String> answers) {
@@ -109,6 +125,14 @@ class ReviewEdgesTest {
 
     private static boolean asksAbout(String heading, ChatRequest request) {
         return request.messages().toString().contains(heading);
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static void await(CountDownLatch latch) {

@@ -43,8 +43,9 @@ class RouteEdgesTest {
                     List.of(), null));
             assertThat(model.requests()).hasSize(1);
         }
-        assertThat(ask(thatResponds("{\"candidates\": [\"ROOM_HIRE\", \"ROOM_HIRE\"]}").thenResponds("Which one?")).text())
-                .as("a team named twice is one team").isEqualTo("Which one?");
+        MockChatModel twice = thatResponds("{\"candidates\": [\"ROOM_HIRE\", \"ROOM_HIRE\"]}")
+                .thenResponds("Which one?");
+        assertThat(ask(twice).text()).as("a team named twice is one team").isEqualTo("Which one?");
     }
 
     @Test
@@ -85,7 +86,8 @@ class RouteEdgesTest {
     /** A mistyped model name must not read as a polite question, for every member and for ever. */
     @Test
     void aFailedRouterCallShowsItsReasonAndStartsNoTeam() {
-        for (RuntimeException failure : List.of(new ModelNotFoundException("made up"), new ClassCastException("made up"))) {
+        for (RuntimeException failure : List.of(new ModelNotFoundException("made up"),
+                new ClassCastException("made up"))) {
             Answer answer = ask(MockChatModel.thatFails(failure).thenRepeats());
             assertThat(answer).isEqualTo(new Answer(RouteGraph.SORRY, List.of(),
                     "FAILED (" + failure.getClass().getSimpleName() + ")"));
@@ -94,13 +96,16 @@ class RouteEdgesTest {
 
     @Test
     void aWrongToolCallGoesBackToTheModel() {
-        for (String arguments : List.of("{}", "{\"ref\": null}", "{\"ref\": {\"a\": 1}}", "{\"ref\": \"CL-207\"}", "broken")) {
-            MockChatModel model = thatResponds(ROOMS).thenCallsTool("cancel_room", arguments).thenResponds("Which one?");
+        for (String arguments : List.of("{}", "{\"ref\": null}", "{\"ref\": {\"a\": 1}}", "{\"ref\": \"CL-207\"}",
+                "broken")) {
+            MockChatModel model = thatResponds(ROOMS).thenCallsTool("cancel_room", arguments)
+                    .thenResponds("Which one?");
             assertThat(ask(model)).as(arguments).isEqualTo(new Answer("Which one?", List.of(), null));
         }
         MockChatModel stranger = thatResponds(ROOMS).thenCallsTool("cancel_class", Map.of("ref", "CL-207"))
                 .thenResponds("I can't do that.");
-        assertThat(ask(stranger)).as("the class desk's tool").isEqualTo(new Answer("I can't do that.", List.of(), null));
+        assertThat(ask(stranger)).as("the class desk's tool")
+                .isEqualTo(new Answer("I can't do that.", List.of(), null));
         assertThat(stranger.lastRequest().messages().toString()).contains("There is no such tool.");
     }
 
@@ -132,8 +137,8 @@ class RouteEdgesTest {
     @Test
     void theDocumentedFormRunsTheOneTeamThatItsRouterPicksAndUnknownAsks() {
         for (var router : List.of(DocumentedRoute.Tutorial.class, DocumentedRoute.Rival.class)) {
-            MockChatModel guesses = thatResponds("CLASS_BOOKINGS").thenCallsTool("cancel_class", Map.of("ref", "CL-207"))
-                    .thenResponds("Cancelled.");
+            MockChatModel guesses = thatResponds("CLASS_BOOKINGS")
+                    .thenCallsTool("cancel_class", Map.of("ref", "CL-207")).thenResponds("Cancelled.");
             Answer guessed = DocumentedRoute.run(router, meter(guesses, run()), "Cancel Thursday.");
             assertThat(guessed.cancelled()).hasSize(1);
             assertThat(guessed.text()).isEqualTo("Cancelled.");

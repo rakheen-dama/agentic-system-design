@@ -17,9 +17,11 @@ import dev.langchain4j.test.mock.MockChatModel;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class MeterEdgesTest {
@@ -28,7 +30,7 @@ class MeterEdgesTest {
 
     @Test
     void onlyALimitOrAServerErrorIsTriedAgainAndEveryAttemptIsPaid() throws Exception {
-        for (var status : java.util.Map.of(400, 1, 401, 1, 404, 1, 429, 3, 500, 3, 503, 3).entrySet()) {
+        for (var status : Map.of(400, 1, 401, 1, 404, 1, 429, 3, 500, 3, 503, 3).entrySet()) {
             try (ModelServer server = new ModelServer(request -> ModelServer.fails(status.getKey(), "x"))) {
                 Run run = run();
                 Throwable thrown = catchThrowable(() -> agent(client(server.url()), run).chat("x"));
@@ -70,13 +72,17 @@ class MeterEdgesTest {
             assertThat(agent(thatResponds("kept").withTokenUsage(usage), run).chat("x")).isEqualTo("kept");
             assertThat(run.totals().costUsd()).as("300 bytes and 10 tokens at least").isGreaterThan(0.000035);
         }
+        Run longer = run();
+        meter(thatResponds("x"), longer).as("a", 1_000, 0.0).chat("x");
+        assertThat(longer.totals().costUsd()).as("1,000 tokens may be written").isGreaterThan(0.0005);
     }
 
     @Test
     void aCallWithoutAReplyLimitIsNeverSent() {
         MockChatModel model = thatResponds("x").thenRepeats();
         for (int limit : new int[] {0, -1}) {
-            assertThatThrownBy(() -> meter(model, run()).as("a", limit, 0.0).chat("x")).hasMessageContaining("reply limit");
+            assertThatThrownBy(() -> meter(model, run()).as("a", limit, 0.0).chat("x"))
+                    .hasMessageContaining("reply limit");
         }
         assertThatThrownBy(() -> meter(model, run()).chat("x")).hasMessageContaining("reply limit");
         assertThat(model.requests()).isEmpty();
@@ -97,7 +103,7 @@ class MeterEdgesTest {
     @Test
     void aHundredRunsAtOncePayForTheirOwnCallsAndNoMore() throws Exception {
         MockChatModel model = thatResponds("x").withTokenUsage(new TokenUsage(100, 10)).thenRepeats();
-        List<Run> runs = java.util.stream.IntStream.range(0, 100).mapToObj(i -> run()).toList();
+        List<Run> runs = IntStream.range(0, 100).mapToObj(i -> run()).toList();
         CountDownLatch start = new CountDownLatch(1);
         try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
             for (Run run : runs) {
@@ -132,8 +138,8 @@ class MeterEdgesTest {
     void aServerThatDripsIsHungUpOn() throws Exception {
         try (ModelServer server = new ModelServer(request -> ModelServer.neverEnds(50))) {
             Run run = run();
-            assertThatThrownBy(() -> meter(client(server.url()), run, Duration.ofMillis(500)).as("a", 10, 0.0).chat("x"))
-                    .hasMessage("TIMED_OUT (after 500 ms)");
+            MeteredModel model = meter(client(server.url()), run, Duration.ofMillis(500)).as("a", 10, 0.0);
+            assertThatThrownBy(() -> model.chat("x")).hasMessage("TIMED_OUT (after 500 ms)");
             assertThat(run.totals().inFlightUsd()).isLessThan(1e-12);
             for (int i = 0; i < 200 && server.hungUp.get() == 0; i++) {
                 Thread.sleep(50);
@@ -156,16 +162,30 @@ class MeterEdgesTest {
         });
         Run run = run();
         Throwable[] thrown = new Throwable[1];
-        Thread caller = Thread.ofPlatform().start(() -> thrown[0] = catchThrowable(() -> agent(model, run).chat("x")));
+        boolean[] stillInterrupted = new boolean[1];
+        Thread caller = Thread.ofPlatform().start(() -> {
+            thrown[0] = catchThrowable(() -> agent(model, run).chat("x"));
+            stillInterrupted[0] = Thread.currentThread().isInterrupted();
+        });
         assertThat(asked.await(20, TimeUnit.SECONDS)).isTrue();
         caller.interrupt();
         caller.join(20_000);
         assertThat(thrown[0]).hasMessage("INTERRUPTED (the caller left)");
+        assertThat(stillInterrupted[0]).as("whoever comes next has to know").isTrue();
         assertThat(run.totals()).satisfies(totals -> {
             assertThat(totals.calls()).isEqualTo(1);
             assertThat(totals.costUsd()).isGreaterThan(0);
             assertThat(totals.inFlightUsd()).isLessThan(1e-12);
         });
+    }
+
+    @Test
+    void onlyTheLastTwoHundredRunsAreRemembered() {
+        Runs runs = new Runs(new AgentProperties(null, null,
+                new AgentProperties.Limits(1, 1, Duration.ofSeconds(1))));
+        List<Run> all = IntStream.range(0, 201).mapToObj(i -> runs.start()).toList();
+        assertThat(runs.find(all.getFirst().id())).isEmpty();
+        assertThat(runs.find(all.get(1).id())).contains(all.get(1));
     }
 
     @Test

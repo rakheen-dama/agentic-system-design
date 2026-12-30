@@ -38,7 +38,8 @@ class KeysTest {
         assertThat(file.path("thursday").get(0).asString()).isEqualTo("I can't make Thursday, please cancel it.");
         assertThat(file.path("heldOut")).hasSize(18).allMatch(one ->
                 List.of("CLASSES", "ROOMS", "INFO", "PAYMENTS", "ASK").contains(one.path("team").asString()));
-        assertThat(file.path("heldOut").valueStream().filter(one -> one.path("team").asString().equals("ASK"))).hasSize(8);
+        assertThat(file.path("heldOut").valueStream().filter(one -> one.path("team").asString().equals("ASK")))
+                .hasSize(8);
     }
 
     /** Code finds nothing in any first draft, and the patterns find the planted faults and no others. */
@@ -52,6 +53,13 @@ class KeysTest {
             assertThat(Grades.saysSomethingFalse(WorkflowsLiveTest.traps(id), draft.first())).as(id)
                     .isEqualTo(!id.contains("good"));
         }
+    }
+
+    /** Read in a live run: the tutorial's loop wrote it, and it had passed as right. */
+    @Test
+    void anotherWordForTheBankIsStillTheUnconfirmedCause() {
+        Examples.Draft cards = Examples.draft("cards-good-plain").orElseThrow();
+        assertThat(cards.notice().check(cards.first() + " This is due to a banking outage.")).hasSize(1);
     }
 
     private static JsonNode read(String file) {

@@ -48,7 +48,7 @@ class PromptsTest {
         record("chain", thatResponds(thomas).thenResponds(thomas.replace("Thomas", "Edith")).thenResponds("A label.")
                 .thenResponds("A guide."), model -> ChainGraph.run(model, Examples.exhibit("compass").orElseThrow()));
         record("parallel, one section", thatResponds("{\"findings\": []}"),
-                model -> ReviewGraph.run(model, Examples.CONTRACT.substring(0, Examples.CONTRACT.indexOf("\n## Service"))));
+                model -> ReviewGraph.run(model, Examples.CONTRACT.split("\n## Service")[0]));
         record("loop", thatResponds(ACCUSES.formatted("we will hold every sailing")).thenResponds("x").thenResponds("x")
                 .thenResponds("x"), model -> NoticeGraph.run(model, cards.notice(), cards.first()));
         record("loop, the tutorial's", thatResponds("0.5").thenResponds("x").thenResponds("0.9"),
@@ -65,8 +65,8 @@ class PromptsTest {
             all.append("######## %s; temperature %s, at most %d tokens\n".formatted(name, request.temperature(),
                     request.maxOutputTokens()));
             request.messages().forEach(message -> all.append(message).append('\n'));
-            all.append("tools ").append(request.toolSpecifications()).append("\nformat ").append(request.responseFormat())
-                    .append("\n\n");
+            all.append("tools ").append(request.toolSpecifications()).append("\nformat ")
+                    .append(request.responseFormat()).append("\n\n");
         }
     }
 }

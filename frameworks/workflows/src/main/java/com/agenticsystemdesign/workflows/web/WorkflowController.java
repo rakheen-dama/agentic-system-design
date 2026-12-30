@@ -106,11 +106,12 @@ class WorkflowController {
         return new RunView(run.totals(), run.trace());
     }
 
-    /** Our graphs always end with an answer. The tutorial's can throw, and then the run's id is all there is. */
+    /** Our graphs always end with an answer. The tutorial's can throw, and then only the run's id is left. */
     private Reply run(ChatModel server, Duration callLimit, Function<MeteredModel, Object> graph) {
         Run run = runs.start();
         try {
-            return new Reply(run.id(), graph.apply(new MeteredModel(server, run, agent.model().price(), callLimit)));
+            MeteredModel model = new MeteredModel(server, run, agent.model().price(), callLimit);
+            return new Reply(run.id(), graph.apply(model));
         } catch (RuntimeException e) { // a bug of ours goes on as it is
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
                     Failures.why(e).orElseThrow(() -> e));

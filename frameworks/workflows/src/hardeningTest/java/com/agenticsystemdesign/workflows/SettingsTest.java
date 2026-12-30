@@ -32,7 +32,8 @@ class SettingsTest {
         try (var yaml = SettingsTest.class.getResourceAsStream("/application.yaml")) {
             JsonNode settings = YAMLMapper.builder().build().readTree(yaml);
             assertThat(settings.at("/server").toString()).isEqualTo("{\"address\":\"127.0.0.1\",\"port\":8137}");
-            assertThat(settings.at("/agent").toString()).isEqualTo("{\"model\":{\"name\":\"${OLLAMA_MODEL:qwen3.5:4b}\","
+            assertThat(settings.at("/agent").toString()).isEqualTo("{\"model\":"
+                    + "{\"name\":\"${OLLAMA_MODEL:qwen3.5:4b}\","
                     + "\"context-window\":8192,\"price\":{\"input\":0.1,\"output\":0.5}},"
                     + "\"ollama.base-url\":\"${OLLAMA_BASE_URL:http://localhost:11434}\","
                     + "\"run\":{\"budget-usd\":\"${AGENT_BUDGET_USD:0.02}\",\"max-calls\":20,\"max-time\":\"3m\"}}");
@@ -76,8 +77,8 @@ class SettingsTest {
                     return;
                 }
                 printed.append(context.getBean(AgentProperties.class).toString())
-                        .append(RouteGraph.run(meter(context.getBean(ChatModel.class), context.getBean(Runs.class).start()),
-                                "Cancel it.", null).toString());
+                        .append(RouteGraph.run(meter(context.getBean(ChatModel.class),
+                                context.getBean(Runs.class).start()), "Cancel it.", null).toString());
             });
             assertThat(printed.toString()).as(broken).contains("FAILED (").doesNotContain(PASSWORD, "ines");
         }

@@ -12,11 +12,13 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Asks every version every input, saves each result as it comes, and makes the table from what was saved. */
@@ -80,13 +82,13 @@ final class Measurement {
     static List<String> table(String title, List<Result> results) {
         List<String> lines = new ArrayList<>(List.of("== " + title));
         var versions = results.stream().collect(
-                Collectors.groupingBy(Result::version, java.util.LinkedHashMap::new, Collectors.toList()));
+                Collectors.groupingBy(Result::version, LinkedHashMap::new, Collectors.toList()));
         versions.forEach((version, all) -> all.stream().collect(
-                Collectors.groupingBy(Result::input, java.util.LinkedHashMap::new, Collectors.toList()))
+                Collectors.groupingBy(Result::input, LinkedHashMap::new, Collectors.toList()))
                 .forEach((input, same) -> {
                     lines.add(version + ": " + input);
                     same.stream().collect(Collectors.groupingBy(one -> one.outcome().text + " (" + one.got() + ")",
-                            java.util.LinkedHashMap::new, Collectors.counting()))
+                            LinkedHashMap::new, Collectors.counting()))
                             .forEach((what, times) -> lines.add("    " + times + " x " + what));
                 }));
         lines.addAll(List.of("", "| Version | Cases | Came to | First agent's tokens, read / written | Calls | "
@@ -106,7 +108,7 @@ final class Measurement {
     }
 
     /** The router, the facts reader or the section reviewer, repairs included: what the hand-written versions count. */
-    private static java.util.stream.Stream<Run.Call> firstAgent(Result result) {
+    private static Stream<Run.Call> firstAgent(Result result) {
         return result.calls().stream().filter(call -> call.agent().equals(result.calls().getFirst().agent()));
     }
 

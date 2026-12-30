@@ -22,7 +22,8 @@ class LoopEdgesTest {
     void aDraftThatCodeMendsIsStillReadByTheCritic() {
         MockChatModel model = thatResponds("At 17:40.").thenResponds(OK);
         assertThat(run(model, "Soon.")).isEqualTo(new Ending("PASSED", "At 17:40.", List.of(), 2));
-        assertThat(model.requests().getFirst().messages().toString()).contains("Add this, exactly as written: \"17:40\".");
+        assertThat(model.requests().getFirst().messages().toString())
+                .contains("Add this, exactly as written: \"17:40\".");
     }
 
     @Test
@@ -47,8 +48,8 @@ class LoopEdgesTest {
         assertThat(run(mended, "At 17:40.").why()).as("asked again").isEqualTo("PASSED");
         assertThat(mended.requests()).hasSize(2);
 
-        MockChatModel both = thatResponds(review("VIOLATED", "not in it", "VIOLATED", "at 17:40")).thenResponds("At 17:40!")
-                .thenResponds(OK);
+        MockChatModel both = thatResponds(review("VIOLATED", "not in it", "VIOLATED", "at 17:40"))
+                .thenResponds("At 17:40!").thenResponds(OK);
         assertThat(run(both, "At 17:40.")).isEqualTo(new Ending("PASSED", "At 17:40!", List.of(), 2));
         assertThat(both.requests().get(1).messages().toString()).contains("\"at 17:40\" says something that")
                 .doesNotContain("not in it");
@@ -77,6 +78,8 @@ class LoopEdgesTest {
         drafts.reviewed(List.of("a", "b"));
         drafts.add("unread, one fault", List.of("c"));
         assertThat(drafts.best().text()).isEqualTo("read, two accusations");
+        drafts.add("unread, because the critic's call failed", List.of());
+        assertThat(drafts.best().text()).isEqualTo("read, two accusations");
 
         Drafts others = new Drafts();
         others.add("four faults", List.of("a", "b", "c", "d"));
@@ -93,7 +96,8 @@ class LoopEdgesTest {
         assertThat(NOTICE.check("At 17:40. It was the bank.")).hasSize(1);
         assertThat(NOTICE.check("At 17:40. It may have been the bank.")).isEmpty();
         assertThat(NOTICE.check("17:40 " + "x ".repeat(109))).isEmpty();
-        assertThat(NOTICE.check("17:40 " + "x ".repeat(110))).containsExactly("It has 111 words. Shorten it to at most 110.");
+        assertThat(NOTICE.check("17:40 " + "x ".repeat(110)))
+                .containsExactly("It has 111 words. Shorten it to at most 110.");
     }
 
     @Test
