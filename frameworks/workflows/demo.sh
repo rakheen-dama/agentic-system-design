@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Four workflows with LangChain4j, end to end, against a real model. It is also the outline of two videos.
-#   Episode 1 (route chain): a router that guesses, and a chain whose first answer nobody checks.
+#   Episode 1 (route chain): a router that guesses, and a chain that checks its first answer before it writes.
 #   Episode 2 (parallel loop): one branch that fails, and a loop that doesn't say how it ended.
 #   Extra: hang (a server that stops answering in the middle).
 #
@@ -38,7 +38,7 @@ ask() { # path body jq-program: what came back, and what it cost
     *) note "The app says: $(jq -r '.detail // .error // .' "$file")"; exit 1 ;;
   esac
   curl -sS "$BASE/runs/$(jq -r .run "$file")" | jq -r --arg s "${got#* }" '"\(.totals.calls) call(s), \(
-    [.calls[] | select(.outcome == "OK")] | length) answered (\([.calls[].agent]
+    [.calls[] | select(.outcome | startswith("OK"))] | length) answered (\([.calls[].agent]
     | group_by(.) | map("\(.[0]) \(length)") | join(", "))), tokens read \([.calls[].input // 0] | add // 0), written \(
     [.calls[].output // 0] | add // 0), \($s | tonumber * 10 | round / 10) s"' | sed 's/^/     /'
 }
@@ -46,7 +46,7 @@ ask() { # path body jq-program: what came back, and what it cost
 route() { # message form [choice]
   ask /route "$(jq -n --arg m "$1" --arg f "$2" --arg c "${3:-}" \
     '{message: $m, form: $f} + (if $c == "" then {} else {choice: $c} end)')" \
-    '.text, "cancelled: \(if .cancelled == [] then "nothing" else .cancelled | join("; ") end)",
+    '(.text // "(no text)"), "cancelled: \(if .cancelled == [] then "nothing" else .cancelled | join("; ") end)",
      (.stopped // empty | "stopped: " + .)'
 }
 
@@ -68,6 +68,8 @@ stop_app() { # ours, and no other
   fi
   rm -f "$DEMO/app.pid"
 }
+
+command -v jq >/dev/null || { note "This demo needs jq: brew install jq"; exit 1; }
 
 step_up() { # always builds and starts the code in this checkout: numbers from an older jar would be wrong
   say "up: build and start the app"
@@ -102,7 +104,7 @@ step_route() {
   local message="I can't make Thursday, please cancel it."
   say "route: \"$message\""
   note "Nadia has two bookings that Thursday: lane swimming (CL-207) and Studio 2 (RM-118)."
-  echo; note "The tutorial's router names one team, or UNKNOWN \"in case it doesn't belong to any of them\":"
+  echo; note "The tutorial's router names one team, or UNKNOWN \"in case it doesn't belong to any of them\". The message is ours: two teams could take it."
   route "$message" tutorial
   echo; note "The rival: the same form, and its prompt says when a message is unclear here:"
   route "$message" rival
@@ -116,15 +118,16 @@ step_route() {
   route "$message" rival
   echo; note "Ours:"
   route "$message" list
+  echo; note "What none of them checks: whether the team cancels the booking that she meant. That takes her yes before the write, as in human-in-the-loop."
 }
 
 step_chain() {
   say "chain: who made this compass?"
   note "The dial says Thomas Varrick. But it was bought new in 1866, and he had stopped working in 1859."
   note "The first step reads the maker and the year. A gate checks them against the museum's file, and only then a text is written."
+  note "If it refuses the first answer, that goes back once, with the reason: then the facts take two calls."
   ask /chain '{"exhibit": "compass"}' \
     '.why, (.texts // empty | "maker: \(.facts.maker), \(.facts.madeYear)", "label: \(.label)", "audio: \(.audio)")'
-  note "Two calls for the facts mean: the first answer went back once, with the reason."
 }
 
 review() { # body
@@ -133,7 +136,7 @@ review() { # body
 
 step_parallel() {
   say "parallel: a contract with five sections, and the server fails for the last one"
-  note "The tutorial's mapper:"
+  note "The tutorial's mapper. Its default is loud, and right when one gap spoils the whole:"
   review '{"fault": "fails", "form": "tutorial"}'
   echo; note "Ours: a section that didn't come back is a value with a name:"
   review '{"fault": "fails"}'
@@ -149,9 +152,9 @@ step_loop() {
   say "loop: a notice that is already right"
   note "Ours: code checks it, a critic reads it, and the loop says how it ended:"
   ask /loop '{"notice": "cards-good-plain"}' '"\(.why), after \(.drafts) draft(s)", .text, (.open[] | "open: " + .)'
-  local saved=$MODULE/saved/right-notices-tutorial.txt
+  local saved=$MODULE/saved/right-notices.txt
   if [[ -f $saved ]]; then
-    echo; note "The tutorial's loop with two right notices, 8 times each, from a saved run of liveTest:"
+    echo; note "The tutorial's loop and ours with two right notices, 8 times each, from a saved run of liveTest:"
     grep -E '^(==|\|)' "$saved" | sed 's/<br>/, /g' | fold -s -w 110 | sed 's/^/   /'
   fi
 }
