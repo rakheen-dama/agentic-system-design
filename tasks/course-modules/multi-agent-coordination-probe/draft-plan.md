@@ -4,7 +4,7 @@ Pieces for the plan's sections, in the order in which they would stand. `@@...@@
 
 - `OrderReader`, "order" as a rule of the sheet and in tests C3 and C5, and attack 11: the call for the order was dropped (see `marks.md`). An order that the letter names is now a stated limit.
 - The numbers of the sketch: without the order rule it gives 27,949 refusals and nothing wrong in 4,000 histories; check outside the lock 466 double rooms, 513 budgets, 79 old letters; no version 107; no money rule 3,225; no end 2,514 (`Sketch.java` as it is now).
-- "Shares everything that the letter says about the hour": the agents have no field for a wished hour (E10 fails for every version).
+- Missing in here: the agents have no field for a wished hour (E10 fails for every version).
 - The first 200 words say "no broken rule is left": true for rules between parts, not for wishes.
 
 # Plan: `agentic-patterns/multi-agent-coordination`
