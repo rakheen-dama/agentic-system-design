@@ -264,7 +264,7 @@ Instructions:
 tools []
 format null
 
-######## loop, the tutorial's; temperature null, at most 20 tokens
+######## loop, the tutorial's; temperature null, at most 100 tokens
 UserMessage { name = null, contents = [TextContent { text = "You are a critical reviewer.
 Give a review score between 0.0 and 1.0 for the following passenger notice based on how well it serves the
 request and keeps to the facts and the rules.
@@ -316,7 +316,7 @@ The notice is "Ticket machines at Ansel cannot take cards on 5 March. Please boo
 tools []
 format null
 
-######## loop, the tutorial's; temperature null, at most 20 tokens
+######## loop, the tutorial's; temperature null, at most 100 tokens
 UserMessage { name = null, contents = [TextContent { text = "You are a critical reviewer.
 Give a review score between 0.0 and 1.0 for the following passenger notice based on how well it serves the
 request and keeps to the facts and the rules.

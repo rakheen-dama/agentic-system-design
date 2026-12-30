@@ -64,7 +64,7 @@ public final class DocumentedLoop {
 
     static UntypedAgent build(MeteredModel model) {
         return loopBuilder().subAgents(
-                agentBuilder(Scorer.class).chatModel(model.as("scorer", 20, null)).build(),
+                agentBuilder(Scorer.class).chatModel(model.as("scorer", 100, null)).build(),
                 agentBuilder(Editor.class).chatModel(model.as("editor", 400, null)).build())
                 .maxIterations(5)
                 .exitCondition(scope -> scope.readState("score", 0.0) >= 0.8)
