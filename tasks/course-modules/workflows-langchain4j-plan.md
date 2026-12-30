@@ -2,7 +2,8 @@
 
 Module F of the course ([process](HANDOVER.md), [words and tables](COURSE.md)). 2026-12-30, before any module code. This replaces a first plan that carried our four modules over; this one starts from
 LangChain4j's own tutorial. Gradle path `:frameworks:workflows`, package `com.agenticsystemdesign.workflows`, app on 127.0.0.1:8137 (no other use in either repository). Java only, no compose project, no key.
-The code below ran: it is in [`workflows-langchain4j-probe/sketch`](workflows-langchain4j-probe/sketch), with the outputs in [`raw`](workflows-langchain4j-probe/raw) and the marks that were set first in [`marks.md`](workflows-langchain4j-probe/marks.md).
+The design ran as a sketch, in [`workflows-langchain4j-probe/sketch`](workflows-langchain4j-probe/sketch), with the outputs in [`raw`](workflows-langchain4j-probe/raw) and the marks that were set first in [`marks.md`](workflows-langchain4j-probe/marks.md).
+The two reviews' replacements are in the text below and go straight into the module; the sketch stays as it was probed.
 
 ## 1. Summary
 
@@ -14,7 +15,7 @@ For somebody who has LangChain4j and wants a chain, a route, parallel branches o
 >
 > A member of a leisure centre writes "I can't make Thursday, please cancel it." She has a swim and a studio that day. The help desk is built like LangChain4j's tutorial: a router that picks one team, and a branch for each. It **cancels the swim, and nobody asked her which one she meant.** Over five wordings, eight times each, it guessed 37 times of 40; at temperature 0, every time.
 >
-> The router had to pick, and `UNKNOWN` meant "belongs to nobody". Tell it that a message can fit two teams, and it asks for four of the five wordings. Let it list every team that fits, and let code count: it asks for all five.
+> The router had to pick, and `UNKNOWN` meant "belongs to nobody". Spell out what is unclear here (a class or a room?) and set the temperature to 0, and it asks for four of the five wordings. Let it list every team that fits, and let code count: it asks for all five.
 >
 > You no longer write the loop, the threads, the tool calls, the JSON schema or the repair. **You still say when a step may start, and when the work is done.**
 >
@@ -69,10 +70,23 @@ public final OutputGuardrailResult validate(OutputGuardrailRequest request) {   
 }
 ```
 
-`Gate.json(reply, type)` accepts the JSON that was asked for and nothing around it, no `null` and no number for a name. Always `successWith(text, value)`: with `successWithResult(value)`, a good repair after an **empty** first reply ends in a `NullPointerException` of the framework.
+`Gate.json(reply, type)` accepts the JSON that was asked for and nothing around it: no unknown field, no field twice, no `null`, and no number for a team (a clause given as the number 1.1 is accepted as text). Always `successWith(text, value)`: with `successWithResult(value)`, a good repair after an **empty** first reply ends in a `NullPointerException` of the framework.
 
-**A failure is a value.** `Failures.instead(failed, why -> value)` is the `errorHandler` of the outermost graph (on a graph inside another one it is never asked). It answers only when the model, a limit or a gate is the reason, in our own words. A bug of ours stays an exception:
-in the probes a type that wasn't `public` made every router call fail, and a handler that caught everything turned that into a polite question.
+**An agent that can act is never sent back:** "answer again" would let it act again. So `TextGate`, the gate of every agent that writes to people, never repairs: a blank or cut-off reply ends the step, and the ending names what the tools did. Only the gates of agents without tools repair (`FactsGate`, the critic's).
+
+**A failure may become a value only where the value shows it.** In the review it does: `Missing` holds the reason. `Failures.instead(failed, Missing::new)` is that graph's `errorHandler` (on a graph inside another one it is never asked). The route, the chain and the loop have no such value: their `run` catches the exception and ends with `Failures.why`, in a field of its own:
+
+```java
+try {
+    return new Answer((String) build(model, centre).invoke(inputs), centre.cancelled(), null);
+} catch (RuntimeException e) {                                                    // a bug of ours goes on as it is
+    return new Answer(SORRY, centre.cancelled(), Failures.why(e).orElseThrow(() -> e));
+}
+```
+
+So a mistyped model name reads as "Sorry, I couldn't finish this" with `stopped: FAILED (ModelNotFoundException)`, and never as a polite question. (The first design put an empty list in the router's place, and every member was asked "Is this about ...?" for ever.)
+`why` answers only when the model, a limit or a gate is the reason, and quotes no provider and no library. `FactsGate`'s reason names the maker that the model named: that is the model's word in an answer.
+A bug of ours outside the model call stays an exception. Inside it, it can't be told from the client's own failures: it becomes `FAILED` with its class name, and every answer shows it. A failed call is logged as an error.
 
 ## 4. The four stops
 
@@ -88,8 +102,8 @@ The tutorial's form: an enum value with `UNKNOWN`, `==` per branch, and (ours) a
 | The rival at the provider's temperature | 20 of 40 | 20 | |
 | **Ours:** list every team, code counts, temperature 0 | **40 of 40** | 0 | 17 right |
 
-Runs at temperature 0 repeat themselves: read them as five cases, not as forty. By the mark set before the runs, the rival is **enough**: 4 of 5 wordings, 5 of 5 unclear messages, no needless question. The README says so: say what `UNKNOWN` is for and set the temperature, and start there. The list is for a desk where a wrong guess does harm; its question can also name the two teams.
-Whose fault is the failure? Ours, for using a form whose example has categories that don't overlap. ("None, or more than one could" as the only hint didn't help: 2 of 40 asked.)
+Runs at temperature 0 repeat themselves: read them as five cases, not as forty. At temperature 0 the rival is good enough to start with: 4 of 5 wordings, 5 of 5 unclear messages, no needless question. At the provider's temperature, for which the mark was set, it isn't: one wording of five was asked about in 7 of 8 runs. We didn't run the list at that temperature. The README says so: say what `UNKNOWN` is for and set the temperature, and start there. The list is for a desk where a wrong guess does harm; its question can also name the two teams.
+Whose fault is the failure? Ours: this form runs one team, and we gave it messages that two could take. The tutorial's own answer to that is its decision router, which runs every expert above a threshold. It needs a decision model beside the chat model, it is experimental, and two teams at work is what we want to avoid. ("None, or more than one could" as the only hint didn't help: 2 of 40 asked.)
 
 ```java
 var router = agentBuilder(Router.class).chatModel(model.as("router", 100, 0.0))
@@ -102,12 +116,10 @@ return sequenceBuilder().subAgents(router, conditionalBuilder()
                 .subAgents(only(Team.CENTRE_INFO), info)
                 .subAgents(only(Team.PAYMENTS), payments)
                 .subAgents(scope -> fits(scope).candidates().size() != 1, question).build())
-        .errorHandler(failed -> instead(failed, why -> failed.agentName().equals("router") ? Fits.NONE
-                : "Sorry, I couldn't finish this. Please ask at the front desk."))
         .outputKey("reply").build();
 ```
 
-`only(team)` is true when the candidates are exactly that team. An unreadable answer or a failed router is an empty list, so a question about all teams. The answer holds the desk's words **and what the tools cancelled**, because the words can be missing or wrong.
+`only(team)` is true when the candidates are exactly that team. An unreadable answer is an empty list, so a question about all teams. If the router's call fails, no team starts and the answer says why. The answer holds the desk's words, **what the tools cancelled**, because the words can be missing or wrong, and the reason if a step failed.
 
 ### Chain: no text from facts that nobody checked
 
@@ -126,11 +138,13 @@ return sequenceBuilder().subAgents(
         .build();
 ```
 
+`run` ends as `DONE` with the texts, or as `STOPPED: why` with none.
+
 The gate knows the makers' working years: a misread goes back once with the reason, "nobody from the file" stops the chain. Of the museum's five objects 2 came out right, 1 was rightly stopped and 2 wrong names passed: a gate is as good as its data, one sentence in the README and a link.
 
 ### Parallel: name what didn't come back
 
-The tutorial's mapper is right on our contract: 8 of 8 runs found exactly the three planted clauses. **At the provider's temperature it was 3 of 8, and nothing says so**, so our reviewer runs at 0. When one section's call fails, the default is loud: the whole step throws. Four sections had been read and paid for, and none comes back.
+The tutorial's mapper is right on our contract at temperature 0: exactly the three planted clauses, the same in 8 runs. **At the provider's temperature it was 3 of 8, and nothing says so**, so our reviewer runs at 0. When one section's call fails, the default is loud: the whole step throws. Four sections had been read and paid for, and none comes back.
 
 ```java
 return parallelMapperBuilder(Reviews.class).subAgents(reviewer)
@@ -152,8 +166,8 @@ The tutorial's loop, a scorer and an editor until 0.8 or five rounds, both told 
 
 | Start | Tutorial's loop: came back with a false statement | Ours |
 |---|---|---|
-| `cards-good-plain` | 5 of 8 ("due to a bank outage", which nobody has confirmed) | 0 of 8, unchanged after one call |
-| `tolm-good` | 5 of 8 ("sailings from 13:00 will run normally") | 0 of 8 |
+| `cards-good-plain` | 5 of 8 ("due to a bank outage", which nobody has confirmed) | unchanged after one call (temperature 0: the same in all 8 runs) |
+| `tolm-good` | 5 of 8 ("sailings from 13:00 will run normally") | unchanged after one call (temperature 0: the same in all 8 runs) |
 
 So we show its counts and don't film it as a sure failure. Of the 10 false notices 4 had a passing score (one 40.25, on a scale to 1) and 6 had used up their rounds, and the caller can't tell which. Ours is a small loop of its own: code checks, a critic reads only what code found nothing in, a reviser mends.
 
@@ -164,7 +178,17 @@ return loopBuilder().subAgents(reviser, check, critic, judge)
         .build();
 ```
 
-`Drafts` lives outside the scope, so a failed call can't lose it. It returns the draft with the fewest open points and says `PASSED`, `ROUNDS USED UP` or `STOPPED: why`. A draft that no critic has read can't pass. The reviser stands first and is skipped in round one, so no revision stays unchecked.
+`Drafts` lives outside the scope, so a failed call can't lose it. It returns the draft with the fewest open points and says `PASSED`, `ROUNDS USED UP` or `STOPPED: why`. A draft that no critic has read can't pass. It counts as if both of the critic's rules were open, so it beats a read one only if it is better by more than two points, and then the ending says "Nobody has reviewed it.":
+
+```java
+record Draft(String text, List<String> open, boolean read) {
+    int points() { return open.size() + (read ? 0 : 2); }                    // unread: both rules are open
+}
+boolean needsReview() { return !last().read() && last().open().isEmpty(); }
+boolean passed() { return !all.isEmpty() && last().read() && last().open().isEmpty(); }
+```
+
+ The reviser stands first and is skipped in round one, so no revision stays unchecked.
 From three notices with a planted fault it mended 17 of 24, and **said so the other 7 times**. We don't compare it with `reflection`, because it does less: the original also distrusts its critic, and the README links there.
 
 ### You no longer write, you still write
@@ -177,7 +201,7 @@ From three notices with a planted fault it mended 17 of 24, and **said so the ot
 | Parallel | Fan-out, waiting, order | A name for a gap, the run's own threads |
 | Loop | Rounds, skipping a step | Which draft, and why it ended |
 
-**There only because of the framework**, in full: a graph per run; `public` types in agent methods; `required = true` on each field (the derived schema makes them optional); the JSON schema capability declared, or a sentence of the framework is added to our prompts; `maxRetries(0)` on the client; `successWith` with the text; the handler on the outermost graph; two log levels.
+**There only because of the framework**, in full: a graph per run; `public` types in agent methods; `required = true` on each field (the derived schema makes them optional); the JSON schema capability declared, or a sentence of the framework is added to our prompts; `maxRetries(0)` on the client; `successWith` with the text; the error handler on the outermost graph; two log levels: `dev.langchain4j` stays at WARN (at DEBUG its client prints requests and replies), and `dev.langchain4j.service.tool` is set to ERROR (a page of advice about tool handlers).
 
 ## 5. `metered`
 
@@ -201,6 +225,8 @@ private ChatResponse send(ChatRequest request, Duration limit) {
     }
 }
 ```
+
+The client is `OllamaChatModel` with `think(false)`, `numCtx(8192)`, `maxRetries(0)` and the JSON schema capability declared. The shadow price is $0.10 for a million tokens read and $0.50 for a million written, Claude Haiku 5.5's; a price that isn't finite and above 0 is refused, because at 0 no budget is ever reached.
 
 The client's own timeout ends when the headers arrive: against a server that then sends nothing it still waited after 8 s with a timeout of 1 s. `limit` is the smaller of the call's limit and what is left of the run's time, so a whole review ends on time too (five hanging sections, 1 s a call, 1.5 s the run: over after 1.5 s).
 
@@ -226,28 +252,30 @@ Each test was red without its guarantee, on the sketch ([`breaks.py`](workflows-
 
 | # | Guarantee | Held by | Core test, in the order of the path | Breaks |
 |---|---|---|---|---|
-| 1 | A team starts only if it is the only one that fits, or the member picked it | `only(team)`, `FitsGate` | `aMessageThatFitsTwoTeamsIsAskedAboutAndHerPickThenCancelsOne` | `contains`; no gate; a lenient reader |
+| 1 | A team starts only if it is the only one that fits, or the member picked it; once started, it is never sent back | `only(team)`, `FitsGate`, `TextGate` | `aMessageThatFitsTwoTeamsIsAskedAboutAndHerPickThenCancelsOne` | `contains`; no gate; a lenient reader; `Repair` for a silent desk |
 | 2 | No text from facts that no gate passed; one repair, and none for "nobody" | `CheckedFacts`' private constructor; the default; `Stop` | `aMisreadFactGoesBackOnceAndNobodyNeverDoes` (wrong twice: exactly 2 calls) | No gate; `maxRetries` 1 **and** 3; `Repair` for "nobody" |
 | 3 | A section that didn't come back is named | `Missing`; one text for "complete" | `aSectionThatDidNotComeBackIsNamed` (the tutorial's form loses the other four) | `Read(List.of())` |
-| 4 | Every call and every run ends on time | `send`, `Run.timeLeft` | `aServerThatSendsHeadersAndThenNothingEndsAtTheDeadline` (one section; then all five, against the run's time) | The client's timeout alone; the call's limit alone |
+| 4 | Every call ends on time, and no call starts after the run's time (a gate or tool of ours that takes 2 s isn't cut) | `send`, `Run.timeLeft` | `aServerThatSendsHeadersAndThenNothingEndsAtTheDeadline` (one section; then all five, against the run's time) | The client's timeout alone; the call's limit alone |
 | 5 | The best draft comes back with the reason; none passes unread | `Drafts` | `aLoopThatNeverPassesReturnsItsBestDraftAndSaysSo` | The last one; no critic; 3 **and** 5 rounds; always `PASSED` |
 | 6 | No call is sent whose estimated worst case its run can't pay, side by side either | `Run.reserve` under one lock | `fiveBranchesShareOneBudgetAndTheRefusedOnesAreNamed` | Compare after the call |
 | 7 | No provider text and no password in an answer, a log or a stack trace | `ModelFailure` | `aFailureShowsNeitherThePasswordNorTheProvidersWords` | Keep the cause |
 
 **Hardening:** what the sketch's checks try ([`checks.txt`](workflows-langchain4j-probe/raw/checks.txt), 82): odd replies for each gate, attempts by kind of failure, reply limits, missing token counts, broken tool calls, a failure after a cancellation, an interrupted caller, threads left behind, 100 runs at once.
+From the second attack: a bug in a condition, a tool and a gate each leaves the graph with its own cause; a `ClassCastException` in the client and a 404 are visible in the route's answer; a key given twice; an unknown field; silence after a cancellation leads to no second cancellation; an unread draft doesn't beat a read one unless it is better by more than two points; a price of 0.
 Also Host and content type, and `theModelReadsOurWordsOnly`: recorded requests against the prompts, so that an upgrade that adds a sentence is caught.
 
 ## 8. Endpoints and demo
 
 | Endpoint | Body |
 |---|---|
-| `POST /route` | `{"message", "choice"?, "form"?}`; form `list` (default), `rival` or `tutorial`; 1 to 500 characters; always Nadia, always fresh bookings |
+| `POST /route` | `{"message", "choice"?, "form"?}`; form `list` (default), `rival` or `tutorial`; 1 to 500 characters, not blank (a blank is an exception inside the framework); always Nadia, always fresh bookings |
 | `POST /chain` | `{"exhibit"}` |
-| `POST /parallel` | `{"fault"?, "form"?}`; fault `fails` or `hangs`, for one section |
+| `POST /parallel` | `{"fault"?, "form"?}`; fault `fails` or `hangs`, for the section "Termination": a client of ours stands in front of Ollama's, under the meter, and throws the framework's `InternalServerException` or never answers |
 | `POST /loop` | `{"notice"}` |
 | `GET /runs/{id}` | Totals and trace, never a prompt |
 
 `demo.sh up | route | chain | parallel | hang | loop | down`, with `up` and `down` as in `prompt-chaining`. Each step prints the form, the answer, what the tools did, and calls, tokens and seconds. Limits: 20 calls, 3 minutes, $0.02 per run; 20 s per call for `/parallel`, 60 s elsewhere.
+All three routers run at temperature 0, so that they differ in their question only. The desks keep the provider's temperature.
 
 ## 9. Episodes: two
 
@@ -259,23 +287,27 @@ A wrong start and a missing end are two failures and two searches, so two episod
 | The failure on screen | `cancelled: CL-207, Lane swimming`, and no question | `The review failed.` Four sections read and paid for, nothing back |
 | Put right | "Is this about your class bookings or your room hire?", `cancelled: nothing`; her pick, then the studio | "INCOMPLETE: 4 of 5 sections reviewed. Not reviewed: Termination ..." |
 | **The rival** | The documented form with our rule in its prompt. It asks for this message too: said in the episode, and shown failing on "Please free up my Thursday slot, I don't need it now." | The documented form itself: failing loudly is right when one gap spoils the whole |
-| Commands, seconds in the probes | `route`: tutorial 5, rival 1, list 2, her pick about 4; second wording 3 and 1. `chain`: 6 | `parallel`: 11 (estimate for the failing one: the same). `hang`: 20 (the limit). `loop`: 4; the tutorial's 16 runs from a saved report |
-| Code, at most 40 lines each | `Fits.only` + `question`, `RouteGraph.build`, `Gate.validate`, `ChainGraph.build` | `ReviewGraph.build` + `run`, `ContractReview.of`, `MeteredModel.send`, `NoticeGraph.build`, `Drafts` |
+| Commands, seconds in the probes | `route`: tutorial 5, rival 1, list 2, her pick about 4; second wording 3 and 1. `chain`: 6 | `parallel`: 11 (estimate for the failing one: the same). `loop`: 4; the tutorial's 16 runs from a saved report |
+| Code, at most 40 lines each | `Fits.only` + `question`, `RouteGraph.build`, `Gate.validate`, `ChainGraph.build` | `ReviewGraph.build` + `run`, `ContractReview.of`, `NoticeGraph.build`, `Drafts.best` + `passed` |
 | Takeaway | Let the model say what could fit, and let code decide whether that is enough to start | Ask every branch and every loop how it ended |
 
+`hang` (20 s, the limit) is an extra: a server that stops in the middle of a reply is a failure with a search of its own.
 The first call after `up` takes about 6 s more. Each command is timed again, alone after a fresh `up`, before the viewer review.
 
 ## 10. The measured side
 
-`liveTest`, Ollama only, about seven minutes by the probes' times (for messages the router alone). It saves each result as it comes and prints one table; if Ollama doesn't answer, it fails and counts nothing. Graded by code with the originals' keys, copied as test resources.
+`liveTest`, Ollama only, about sixteen minutes by the probes' times, one test per row so that it can run in parts (for messages the router alone). It saves each result as it comes and prints one table; if Ollama doesn't answer, it fails and counts nothing. Graded by code with the originals' keys, copied as test resources.
 
 | Cases | Versions | Probes, 2026-12-30 |
 |---|---|---|
 | The 18 held-out objects, first step | Ours, beside the number that `prompt-chaining` published | 13 right, 1 rightly stopped, 4 wrong and passed: the same as published |
 | The 18 held-out messages that reach the model (rules take the other 2 of 20) | Tutorial, rival, ours, beside the hand-written router | 15, 17, 17 right; hand-written: the same 18 lists as ours |
 | Five Thursday wordings, 8 times | Tutorial, rival, ours | Section 4 |
+| The compass, 8 times at the provider's temperature | Tutorial | 8 of 8 credit Thomas Varrick |
 | The contract, once | Ours | Clauses 1.2, 3.2, 5.1 and nothing else |
+| The contract, 8 times at the provider's temperature | Tutorial | 3 of 8 right |
 | Two right notices, 8 times | Tutorial's loop, ours | Section 4 |
+| Three notices with a planted fault, 8 times | Ours | 17 mended, 7 reported as not done |
 
 **Tokens really sent**, read / written: 4,719 / 463 for the 18 objects, 5,207 / 156 for the 18 messages, 1,813 / 232 for the contract. The hand-written versions, run in the same way: the same three pairs. "Same answers, same tokens" is said for exactly these, at temperature 0 with the same prompts (the chain names one field `madeYear` instead of `made_year`), where it is to be expected.
 The held-out sets have been used before: they compare versions and are no new rate. Model `qwen3.5:4b`, thinking off, Ollama on an Apple M1 Pro with 32 GB, other work beside it, so seconds are rough. The notices' grader called one right notice wrong (counted as mended above, after reading), so the builder reads them too.
@@ -284,14 +316,22 @@ The held-out sets have been used before: they compare versions and are no new ra
 
 Fixed now, before the measured run. The user decides; this is what we will advise.
 
-**The readers.** Four fresh agents, no README, no repository. For route, chain and parallel each gets our graph's class and the original's (`FrontDesk`, `Chain`, `FanOut`), called X and Y in random order; the loop does less and is left out. For each class: what does it do, step by step; what ends it early; what happens when a step fails;
+**The readers.** Four fresh agents, no README, no repository. For each of route, chain and parallel a reader gets two folders, X and Y in random order, with every file of ours that the key's answers need and no other; the loop does less and is left out. For each class: what does it do, step by step; what ends it early; what happens when a step fails;
 which lines change for one stated change (a fifth team; a second repair; five at a time). The coordinator writes the key first. Then: "which of the two would you rather change?"
+
+| | LangChain4j | Hand-written |
+|---|---|---|
+| Route | `RouteGraph`, `Router`, `Fits`, `Desks`, `Gate`, `Failures` | `FrontDesk`, `ModelRouter`, `RoutePrompt`, `RouteDecision`, `RouteHandler`, `CentreRoutes` |
+| Chain | `ChainGraph`, `CheckedFacts`, `Gate`, `Failures` | `Chain`, `Steps`, `GatedStep`, `CheckedFacts` |
+| Parallel | `ReviewGraph`, `SectionResult`, `ContractReview`, `Gate`, `Failures` | `FanOut`, `Limits`, `BranchResult`, `Coverage`, `ReviewService`, `ReviewAggregator` |
+
+The key names the file and line of each answer. Whoever writes it checks that every answer can be found; a default of the framework counts as found if a comment in our code states it.
 
 | | Yes | No | Between |
 |---|---|---|---|
 | **A. Concise:** of the 12 choices, for the framework | 10 or more (by coin toss: 2 %) | 2 or fewer | 3 to 9 |
 | **B. Understood:** right answers of 48, framework minus original | -7 or better | -8 or worse (by chance about 3 % at 80 % right) | |
-| **C. Same work:** right cases of the 36 in section 10, fewer than the hand-written versions' 31 | 0 to 2 | 5 or more | 3 or 4 |
+| **C. Same work:** right cases of the 36 in section 10, fewer than the hand-written versions' 31 | 2 or fewer | 5 or more | 3 or 4 |
 | **D. Holds:** the breaks are all noticed, no internal class and no reflection is used | yes | no | |
 | **E. Lasts:** the next release (or 1.24.1, if there is none) goes in with changes to `metered`, `Gate`, `Failures` and the wiring only | yes | no | |
 
@@ -315,15 +355,17 @@ The 12 choices come from four readers and aren't independent: 10 is a strong hin
 - Votes: one sentence, "`majority()` takes the most common vote of those that came; for more than half of those asked, pass your own strategy". A budget step in the demo: test 6 shows it.
 - The Claude client, the originals' rule router and timing lab, the check against the context window (inputs are fixtures).
 - The declarative form (it wants static methods or helper objects; the builder is shorter here) and `JsonExtractorOutputGuardrail` (our gate reads and judges in one place).
+- The decision router (`DecisionRouterPlanner`): a second model.
+- Stopping when the browser closes: Tomcat doesn't interrupt the request, so the calls go on. The run's limits end them.
 - Resuming after a crash, supervisors, streaming, Temporal: a crash loses the run, as in the originals.
 
 ## 14. How somebody would try to break it
 
 - Two JSON blocks in prose, `[1]`, `[null]`, nothing, an unknown team beside a known one: only a question may come out.
-- Fail, cut off or silence the desk **after** its tool cancelled: the answer still names the cancellation.
-- Headers and then nothing; a byte at a time; every section at once; leave while three calls are open; end the budget in the middle.
+- Fail, cut off or silence the desk **after** its tool cancelled: the answer still names the cancellation, and nothing more is cancelled.
+- Headers and then nothing; a byte at a time; every section at once; interrupt the thread while three calls are open (over HTTP nobody does: section 13); end the budget in the middle.
 - Let the critic accuse without a quote, then say OK; fail its first call: never `PASSED` unread, and the draft is there.
-- Break the URL with a password in it. Hide a bug of ours behind the error handler: it must stay an exception.
+- Break the URL with a password in it. Put a bug of ours into a condition, a tool and a gate: it must stay an exception, with its own cause.
 
 ## 15. Build order
 
