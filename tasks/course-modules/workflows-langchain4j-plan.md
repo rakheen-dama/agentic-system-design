@@ -1,371 +1,336 @@
 # Plan: `frameworks/workflows`, the pilot of the framework versions
 
-Module F of the course ([process](HANDOVER.md), [words and tables](COURSE.md)). First version, 2026-12-30, before any module code. Gradle path `:frameworks:workflows`,
-package `com.agenticsystemdesign.workflows`, app on 127.0.0.1:8137 (no other use of that port in either repository). No compose project. Java only.
-The probes behind this plan are in [`workflows-langchain4j-probe/`](workflows-langchain4j-probe).
+Module F of the course ([process](HANDOVER.md), [words and tables](COURSE.md)). 2026-12-30, before any module code. This replaces a first plan that carried our four modules over; this one starts from
+LangChain4j's own tutorial. Gradle path `:frameworks:workflows`, package `com.agenticsystemdesign.workflows`, app on 127.0.0.1:8137 (no other use in either repository). Java only, no compose project, no key.
+The code below ran: it is in [`workflows-langchain4j-probe/sketch`](workflows-langchain4j-probe/sketch), with the outputs in [`raw`](workflows-langchain4j-probe/raw) and the marks that were set first in [`marks.md`](workflows-langchain4j-probe/marks.md).
 
 ## 1. Summary
 
-One small Spring Boot app shows four workflow patterns with LangChain4j's agentic module, on the inputs, prompts and rules of the four hand-written modules:
-[`prompt-chaining`](../../agentic-patterns/prompt-chaining), [`routing`](../../agentic-patterns/routing), [`parallelization`](../../agentic-patterns/parallelization), [`reflection`](../../agentic-patterns/reflection).
-Each graph fits on one screen. With the same prompts both versions give the same answers, so the question is **what you no longer write, and what you still do**.
+For somebody who has LangChain4j and wants a chain, a route, parallel branches or a loop. Four short stops: the tutorial's form, what it does on our input, the few lines that are still ours. One small class meters every call. It is no port of [`prompt-chaining`](../../agentic-patterns/prompt-chaining), [`routing`](../../agentic-patterns/routing), [`parallelization`](../../agentic-patterns/parallelization) and [`reflection`](../../agentic-patterns/reflection): it borrows their inputs and links to them for the depth.
 
-**The first 200 words of the README** (numbers from the probes; the comparison run replaces them):
+**The first 200 words of the README** (numbers from the probes; the live run replaces them):
 
-> # Four workflows with LangChain4j, beside the hand-written ones
+> # Four workflows with LangChain4j, and the lines you still write
 >
-> A member of a leisure centre writes "I can't make Thursday, please cancel it." She has a swim and a studio that day. Built with a framework in the obvious way, the help desk **cancels both, and its reply mentions one**.
+> A member of a leisure centre writes "I can't make Thursday, please cancel it." She has a swim and a studio that day. The help desk is built like LangChain4j's tutorial: a router that picks one team, and a branch for each. It **cancels the swim, and nobody asked her which one she meant.** Over five wordings, eight times each, it guessed 37 times of 40; at temperature 0, every time.
 >
-> LangChain4j runs a chain, a route, parallel branches or a loop from one screen of code. On 18 museum objects and 18 messages it gave exactly the answers of our hand-written versions, for the same tokens.
-> What it doesn't do is decide what counts as finished: two branches run if two conditions hold, a loop that never passed returns its last draft, and nothing limits what a run may spend.
+> The router had to pick, and `UNKNOWN` meant "belongs to nobody". Tell it that a message can fit two teams, and it asks for four of the five wordings. Let it list every team that fits, and let code count: it asks for all five.
 >
-> So each graph here has a few lines of ours: a check between steps, "exactly one", a name for what is missing, the best draft instead of the last. One small class meters every call. **These lines are the pattern. The framework does the rest.**
+> You no longer write the loop, the threads, the tool calls, the JSON schema or the repair. **You still say when a step may start, and when the work is done.**
 >
-> The agentic module is a beta (1.25.1-beta35): pinned here, and it may change with any release.
+> On 18 messages and 18 museum objects that no prompt was tuned on, the answers are those of our hand-written versions, for the same tokens. Where it doesn't help: four objects by unknown makers still get a wrong name.
 
-**The lesson:** *a framework runs the steps; you still say when a step may follow, and when the work is done.*
+**The lesson:** *a framework runs the steps; you say when one may start, and when the work is done.*
 
 ## 2. Versions and sources, checked on 2026-12-30
 
 | What | Finding |
 |---|---|
-| `langchain4j`, `-core`, `-ollama`, `-anthropic` 1.25.1; `langchain4j-agentic` and `langchain4j-test` 1.25.1-beta35 | The latest on Maven Central (2026-12-28); 1.25.0 was seventeen days older |
-| Java 25, Spring Boot 4.2.0 | **Tried:** a Boot jar with an agent behind a controller starts and answers. LangChain4j brings Jackson 2.23.0 (`com.fasterxml`), Boot keeps Jackson 3.1.8 (`tools.jackson`). It calls the model with the JDK's HTTP client |
-| `langchain4j-spring-boot4-starter` 1.25.1-beta35, built on Boot 4.2.0 | **Not used.** It scans `@AiService` interfaces and builds model beans; it has nothing for agents, and its beans would go around our meter |
-| Upgrade | The probes compile unchanged against 1.23.0 and 1.24.1; against 1.20.0 (five minor versions back) six symbols were missing. Compiled only, not run |
+| `langchain4j`, `-ollama` 1.25.1; `langchain4j-agentic`, `langchain4j-test` 1.25.1-beta35 | The latest on Maven Central (2026-12-28). The agentic module is a beta. Pinned exactly, apart from `rag`'s 1.25.0-beta35, with this check as a comment in the catalog |
+| Java 25, Spring Boot 4.2.0 | Tried: a Boot jar with an agent starts and answers. Jackson 2 comes along beside Boot's Jackson 3 |
+| `langchain4j-spring-boot4-starter` | Not used: it builds model beans that would go around the meter, and has nothing for agents |
+| Spring AI 2.1.1 | Has the same patterns as sample code: "examples that show how to apply the patterns, not a library to add to an application" ([its page](https://docs.spring.io/spring-ai/reference/agents/patterns.html)). LangChain4j ships them as builders, so there you write less |
 
-Read: the tutorials on [agents](https://docs.langchain4j.dev/tutorials/agents), [guardrails](https://docs.langchain4j.dev/tutorials/guardrails), [structured outputs](https://docs.langchain4j.dev/tutorials/structured-outputs),
-[observability](https://docs.langchain4j.dev/tutorials/observability), [logging](https://docs.langchain4j.dev/tutorials/logging), and the source jars. The patterns' source is Anthropic's
-[Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), which the tutorial cites too.
+Read: the tutorials on [agents](https://docs.langchain4j.dev/tutorials/agents) and [guardrails](https://docs.langchain4j.dev/tutorials/guardrails), and the sources of 1.25.1. The patterns come from Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents).
 
-## 3. What the framework gives, and what we still write
-
-T = tried against a stub server or `qwen3.5:4b`; R = read in the 1.25.1 sources only. Shortened, this is the centre of the README.
-
-| The originals' guarantee | In LangChain4j | What we write |
-|---|---|---|
-| A gate between two steps | **Built in:** an `OutputGuardrail` on the agent. It may return an object of ours (`successWithResult`), so the step returns `CheckedFacts`. Without the gate the step fails, because `CheckedFacts` has no public way in (T) | The gate's rule; three lines to map its verdict |
-| One repair with the reason | **Built in:** `reprompt(message, prompt)`. It sends the whole conversation, like ours (T) | `maxRetries(2)`: the setting counts attempts. **1 means no repair**, 2 (the default) means one (T) |
-| "No answer" never goes back | **Built in:** `fatal(reason)`: one call, then stop (T) | Choosing it |
-| Broken JSON | An exception that **quotes the model's text**; no repair by itself (T) | The gate reads the raw text first, so it can repair |
-| A reply cut off at its limit | Broken JSON is noticed. **Half a text passes as a text** (T) | The gate looks at the finish reason |
-| Code decides the route | **Built in:** `conditionalBuilder`. **Every** branch whose condition holds runs, at the same time; if none holds, the result is `null` (T) | "Exactly one", and a branch that asks |
-| Only this route's tools | **Built in** per agent. A missing required argument arrives as `null`; the default for an unknown tool or bad arguments is to fail; 100 rounds (T) | A check in the tool, three handlers, a limit of 6 |
-| Branches side by side, N at once | **Built in:** `parallelMapperBuilder` with an `Executor` (T) | A pool of three threads |
-| A branch that fails | By default the **whole step throws**, after all have finished, and the paid results are lost. An `errorHandler` can put a value in its place (T) | A `Missing` value, and an answer that names it |
-| A deadline per branch | **No.** The HTTP client's timeout does it, and hangs up (T) | A model client with a short timeout |
-| A deadline for the group | **No.** Shutting the pool down leaves the caller **waiting for ever** if a branch was still queued; an interrupted caller leaves its branches running and paid for (T) | Not built: section 14 |
-| A majority of the votes asked for | `VotingPlanner` exists. Its `majority()` takes the most common vote of those that came: one vote of five decides, a tie goes to either, `null` throws (T) | The original's `Majority` |
-| A critic in a clean context | **Built in:** an agent sees only its own template's variables (T) | Nothing |
-| The loop ends | **Built in:** `maxIterations`. It **ends silently**: the caller gets the last draft, and no word that the condition never held (T) | A stop reason |
-| Keep the best version | **No.** `outputKey` gives the last (T) | The original's `VersionHistory` |
-| One budget, reserved before a call; a step cap | **No.** A `ChatModelListener` can't refuse: its exception is logged and **the call is sent** (T) | `MeteredModel` |
-| A trace with tokens and cost | `AgentMonitor`: agents, inputs, outputs, times, tokens, repairs included (T). No cost; Ollama's cached tokens aren't read (R) | One line per call |
-| Errors without key or provider text | **No.** Exceptions carry the provider's body, and by default two WARN lines per failed call print it **with a key that the server echoed**. A key with a line break is printed whole (T, made-up keys) | `ModelFailure`: kind and class name, no cause |
-| Retries by kind | Built in: 2 more tries for everything not marked non-retriable, timeouts and unusable headers included, seen by no budget (T) | `maxRetries(0)`, and our loop inside the meter |
-| A scripted model | **Built in:** `MockChatModel` in `langchain4j-test`: steps, answers by request, recorded requests (T) | Nothing. Test scope only: the artifact also registers a listener that receives every call |
-
-**One trap decides the shape.** `chatModel(scope -> ...)` looks like the place for a per-run model. The function's result is stored in a field that all callers of the agent share. With two callers, 442 of 1,000 calls went to the other caller's model (T).
-So a graph is **built for each run**, around that run's meter. That costs 0.2 to 0.4 ms (T), and "a call that no run pays for" can't be written.
-
-**The hidden prompt.** If the model doesn't declare `RESPONSE_FORMAT_JSON_SCHEMA`, the framework appends "You must answer strictly in the following JSON format" with the fields of our class: 115 tokens more in the facts step (T). Declared, the requests
-have our words only, and both versions read 1,152 and wrote 185 tokens on the compass. The derived schema makes every field optional unless `@JsonProperty(required = true)`, and it **ignores a name** given there, so an answer that follows it can't be read (T).
-
-**A schema that depends on the input** (this object's makers, this brief's facts) can't come from a type. An agent method may take `ChatRequestParameters`, and these win over the derived schema (T). It matters: with the fact id as free text, the critic's accusations
-stayed unproven to the end in 3 of 5 runs; with an enum of ids, in 0 of 5. The mapper hands an item to the first parameter only, so a schema per *section* isn't possible there: the clause is free text, and code checks it.
-
-## 4. Shape
+## 3. Shape
 
 ```mermaid
 flowchart LR
-  C[demo.sh] -->|POST| W[WorkflowController<br/>Host check, JSON only]
-  W -->|a run| G{Graph for this run}
-  G --> CH[ChainGraph<br/>sequence + gates]
-  G --> RO[RouteGraph<br/>router, then exactly one]
-  G --> PA[ParallelGraph<br/>mapper + Missing]
-  G --> RE[ReflectGraph<br/>loop + best version]
-  CH & RO & PA & RE -->|every call| M[MeteredModel<br/>reserve, send, settle,<br/>trace, own errors]
-  M --> R[(Run<br/>budget, step cap, trace)]
-  M --> L[LangChain4j client<br/>Ollama, or Claude opt in]
-  CH & RO & PA & RE -.->|ask| K[rules<br/>copied unchanged from the originals]
-  G -->|result or exception| E[Ending<br/>done, asked, incomplete, stopped]
-  E --> C
+  D[demo.sh] -->|POST| W[WorkflowController<br/>Host check, JSON only]
+  W -->|a run| G[RouteGraph, ChainGraph,<br/>ReviewGraph, NoticeGraph<br/>one graph per run]
+  G -->|raw reply| K[a Gate per agent<br/>value, repair or stop]
+  G -->|every call| M[MeteredModel<br/>reserve, send, settle]
+  M --> R[(Run: budget,<br/>calls, time, trace)]
+  M --> L[LangChain4j's Ollama client]
+  G -->|a value, never a stack trace| W
 ```
 
 | Package | Holds |
 |---|---|
-| `chain`, `route`, `parallel`, `reflect` | One `...Graph` each: the agents' interfaces with their prompts, and the wiring. Plus the plain form of the same graph, in `naive` |
-| `metered` | `MeteredModel`, `ModelFailure`, `Models` (the clients), and `Run`, `Runs`, `LimitException`, `TraceEvent` copied from `prompt-chaining` |
-| `rules.<pattern>` | The originals' pure classes, **unchanged except for the package line and a few added `public`s**, with what they need: `CheckedFacts`, `CheckedText`; `CentreDesk`, the teams' texts; `SectionSplitter`, `Majority`; `CodeChecks`, `FindingFilter`, `VersionHistory`, `StopRule`, `RevisionOrder` |
-| `web` | Controller, `LocalOnlyFilter`, `Ending`, error advice |
+| `route`, `chain`, `parallel`, `loop` | A `...Graph` each: agents as interfaces with their prompts on the method, wired by builder. Beside it the tutorial's form (`DocumentedRoute`, ...) and the small types that a gate needs: the desk's bookings, the makers, the clauses, a notice |
+| the root | `Gate`, `TextGate`, `Failures` |
+| `metered` | `MeteredModel`, `Run`, `ModelFailure`. A later framework module copies this package |
+| `web` | Controller, `LocalOnlyFilter`, one error advice |
 
-**Decisions**
-
-- **Agents by annotation, wiring by builder.** A prompt reads best on its method, and that is how both styles write it. The declarative wiring needs static methods for the model, the pool and the error handler, and ours belong to a run. One style of wiring, not both.
-- **A shared package is justified.** `metered` depends on `langchain4j-core` only and holds no pattern. Later framework versions copy it, as the pattern modules copied the gateway.
-- **The rules are copied, not rewritten.** The framework has nothing for them, and the comparison is worthless if they differ. `compare.sh` refuses to run when a copy has drifted.
-- **`planning` stays out.** Its lesson is a plan as data that code can refuse. The framework's planners work differently, so there is nothing to put side by side.
-
-### `MeteredModel`
-
-It implements `ChatModel` around the real client and forwards `defaultRequestParameters()` and `supportedCapabilities()`. `with(ChatRequestParameters)` gives a view with other defaults (reply limit, temperature, thinking) on the same run. `doChat`:
-
-1. Worst case = (UTF-8 bytes of messages, tool definitions and schema, plus 300) at the input price, plus the reply limit at the output price. A token is at least one byte, so this errs high and needs no estimator.
-2. `run.reserve(worst)`. A refusal is a `LimitException`; nothing was sent.
-3. Send. Settle with the reported tokens, or with the worst case if it failed. Claude reports cached tokens apart from the input: add them.
-4. `RateLimitException` and `InternalServerException` are tried again, three attempts in all, each reserved again. Everything else, timeouts included, ends at once.
-5. Any exception becomes `new ModelFailure(kind, className)`: no cause, no message from outside. One log line and one trace event per attempt.
-
-The clients are built with `maxRetries(0)` (this also silences the WARN lines), no request logging, and the JSON schema capability.
-
-## 5. The four graphs
-
-Sketches of what was tried; `FactsGate` ran as printed. Prompts are the originals', word for word.
-
-**Chain.** `FactsGate` turns the original's `Outcome` into the framework's words; `TextGate` does the same for texts.
+**A gate per agent, always.** The framework's own parser is generous: from "Either {A} or {B}" it takes the last block, and `[1]` becomes the second team. So no parser of the framework stands between a model's text and an action:
 
 ```java
-interface FactsReader {
-    @SystemMessage(SYSTEM) @UserMessage("{{question}}")
-    @Agent(outputKey = "facts")
-    CheckedFacts read(@V("question") String question, @V("exhibit") Exhibit exhibit, @V("schema") ChatRequestParameters schema);
+public final OutputGuardrailResult validate(OutputGuardrailRequest request) {        // Gate<T>
+    if (request.responseFromLLM().finishReason() == FinishReason.LENGTH) {
+        return fatal("the reply was cut off at its limit");
+    }
+    String reply = Objects.requireNonNullElse(request.responseFromLLM().aiMessage().text(), "");
+    return switch (read(reply, request.requestParams().variables())) {               // each gate's own rule
+        case Verdict.Pass<T>(T value) -> successWith(reply, value);
+        case Verdict.Repair<T>(String why) -> reprompt(why, why + "\nAnswer again.");
+        case Verdict.Stop<T>(String why) -> fatal(why);
+    };
 }
+```
 
-record FactsGate(MakersFile makers) implements OutputGuardrail {
-    public OutputGuardrailResult validate(OutputGuardrailRequest request) {
-        var exhibit = (Exhibit) request.requestParams().variables().get("exhibit");
-        return switch (CheckedFacts.check(exhibit, makers, request.responseFromLLM().aiMessage().text())) {
-            case Passed<CheckedFacts>(var facts) -> successWithResult(facts);
-            case NoAnswer<CheckedFacts>(var why) -> fatal(why);
-            case Refused<CheckedFacts>(var problems) -> reprompt(String.join("; ", problems), FactsPrompt.repair(problems));
-        };
+`Gate.json(reply, type)` accepts the JSON that was asked for and nothing around it, no `null` and no number for a name. Always `successWith(text, value)`: with `successWithResult(value)`, a good repair after an **empty** first reply ends in a `NullPointerException` of the framework.
+
+**A failure is a value.** `Failures.instead(failed, why -> value)` is the `errorHandler` of the outermost graph (on a graph inside another one it is never asked). It answers only when the model, a limit or a gate is the reason, in our own words. A bug of ours stays an exception:
+in the probes a type that wasn't `public` made every router call fail, and a handler that caught everything turned that into a polite question.
+
+## 4. The four stops
+
+### Route: exactly one, or ask
+
+The tutorial's form: an enum value with `UNKNOWN`, `==` per branch, and (ours) a branch for `UNKNOWN` that asks. What each router did with five wordings of the Thursday message:
+
+| Router | Asked | Guessed | 18 other messages, once |
+|---|---|---|---|
+| The tutorial's sentence, "in case it doesn't belong to any of them", at the provider's temperature | 3 of 40 | 37 | |
+| The same at temperature 0 | 0 of 40 | **40** | 15 right |
+| **The rival:** `UNKNOWN` with our rule ("if it doesn't say whether it means a class or a room"), temperature 0 | 32 of 40 | 8: one wording, every time | 17 right |
+| The rival at the provider's temperature | 20 of 40 | 20 | |
+| **Ours:** list every team, code counts, temperature 0 | **40 of 40** | 0 | 17 right |
+
+Runs at temperature 0 repeat themselves: read them as five cases, not as forty. By the mark set before the runs, the rival is **enough**: 4 of 5 wordings, 5 of 5 unclear messages, no needless question. The README says so: say what `UNKNOWN` is for and set the temperature, and start there. The list is for a desk where a wrong guess does harm; its question can also name the two teams.
+Whose fault is the failure? Ours, for using a form whose example has categories that don't overlap. ("None, or more than one could" as the only hint didn't help: 2 of 40 asked.)
+
+```java
+var router = agentBuilder(Router.class).chatModel(model.as("router", 100, 0.0))
+        .outputGuardrails(new Fits.FitsGate())
+        .activationCondition(scope -> !scope.hasState("fits")).build(); // or the member has picked
+
+return sequenceBuilder().subAgents(router, conditionalBuilder()
+                .subAgents(only(Team.CLASS_BOOKINGS), classes)
+                .subAgents(only(Team.ROOM_HIRE), rooms)
+                .subAgents(only(Team.CENTRE_INFO), info)
+                .subAgents(only(Team.PAYMENTS), payments)
+                .subAgents(scope -> fits(scope).candidates().size() != 1, question).build())
+        .errorHandler(failed -> instead(failed, why -> failed.agentName().equals("router") ? Fits.NONE
+                : "Sorry, I couldn't finish this. Please ask at the front desk."))
+        .outputKey("reply").build();
+```
+
+`only(team)` is true when the candidates are exactly that team. An unreadable answer or a failed router is an empty list, so a question about all teams. The answer holds the desk's words **and what the tools cancelled**, because the words can be missing or wrong.
+
+### Chain: no text from facts that nobody checked
+
+The tutorial's sequence with a record as the first result credits Thomas Varrick on the compass's label in 8 of 8 runs (he had stopped working by then), and when the reader found nobody, it writes the texts all the same. Its writers take any `Facts`. Ours take `CheckedFacts`, whose constructor is private and whose gate is the only caller:
+
+```java
+return sequenceBuilder().subAgents(
+        agentBuilder(FactsReader.class).chatModel(model.as("facts", 120, 0.0))
+                .outputGuardrails(new CheckedFacts.FactsGate()).build(),
+        agentBuilder(LabelWriter.class).chatModel(model.as("label", 250, 0.0))
+                .outputGuardrails(new TextGate()).build(),
+        agentBuilder(AudioWriter.class).chatModel(model.as("audio", 250, 0.0))
+                .outputGuardrails(new TextGate()).build())
+        .output(scope -> new Texts((CheckedFacts) scope.readState("facts"),
+                scope.readState("label", ""), scope.readState("audio", "")))
+        .build();
+```
+
+The gate knows the makers' working years: a misread goes back once with the reason, "nobody from the file" stops the chain. Of the museum's five objects 2 came out right, 1 was rightly stopped and 2 wrong names passed: a gate is as good as its data, one sentence in the README and a link.
+
+### Parallel: name what didn't come back
+
+The tutorial's mapper is right on our contract: 8 of 8 runs found exactly the three planted clauses. **At the provider's temperature it was 3 of 8, and nothing says so**, so our reviewer runs at 0. When one section's call fails, the default is loud: the whole step throws. Four sections had been read and paid for, and none comes back.
+
+```java
+return parallelMapperBuilder(Reviews.class).subAgents(reviewer)
+        .itemsProvider("sections")
+        .executor(three)
+        .errorHandler(failed -> instead(failed, Missing::new))
+        .build();
+...
+try (var three = Executors.newFixedThreadPool(3)) {                       // the run's own threads
+    return ContractReview.of(sections, build(model, three).all(sections, Section.preamble(contract)));
+}
+```
+
+`SectionResult` is `Read` or `Missing`; results come in the order of the sections, so a gap has a name; "Review complete" exists only when none is missing. The default is no mistake: it is loud. `result(new Read(List.of()))` would make it silent, and that line would be ours.
+
+### Loop: which draft, and why it ended
+
+The tutorial's loop, a scorer and an editor until 0.8 or five rounds, both told the facts and all rules, given two notices **that were right**. The mark for "fails" was 6 of 8:
+
+| Start | Tutorial's loop: came back with a false statement | Ours |
+|---|---|---|
+| `cards-good-plain` | 5 of 8 ("due to a bank outage", which nobody has confirmed) | 0 of 8, unchanged after one call |
+| `tolm-good` | 5 of 8 ("sailings from 13:00 will run normally") | 0 of 8 |
+
+So we show its counts and don't film it as a sure failure. Of the 10 false notices 4 had a passing score (one 40.25, on a scale to 1) and 6 had used up their rounds, and the caller can't tell which. Ours is a small loop of its own: code checks, a critic reads only what code found nothing in, a reviser mends.
+
+```java
+return loopBuilder().subAgents(reviser, check, critic, judge)
+        .maxIterations(4)
+        .exitCondition(scope -> drafts.passed())
+        .build();
+```
+
+`Drafts` lives outside the scope, so a failed call can't lose it. It returns the draft with the fewest open points and says `PASSED`, `ROUNDS USED UP` or `STOPPED: why`. A draft that no critic has read can't pass. The reviser stands first and is skipped in round one, so no revision stays unchecked.
+From three notices with a planted fault it mended 17 of 24, and **said so the other 7 times**. We don't compare it with `reflection`, because it does less: the original also distrusts its critic, and the README links there.
+
+### You no longer write, you still write
+
+| Stop | You no longer write | You still write |
+|---|---|---|
+| all | JSON schemas (from a record), the conversation of a repair, one clean context per agent | A gate's rule, the temperature, `MeteredModel` |
+| Route | Dispatch, the tool loop | "Exactly one or ask", three handlers for tool errors, what the tools did |
+| Chain | Running and passing on; one repair (its default) | A type that only the gate can make |
+| Parallel | Fan-out, waiting, order | A name for a gap, the run's own threads |
+| Loop | Rounds, skipping a step | Which draft, and why it ended |
+
+**There only because of the framework**, in full: a graph per run; `public` types in agent methods; `required = true` on each field (the derived schema makes them optional); the JSON schema capability declared, or a sentence of the framework is added to our prompts; `maxRetries(0)` on the client; `successWith` with the text; the handler on the outermost graph; two log levels.
+
+## 5. `metered`
+
+One class around the client, one view per agent: `model.as("router", 100, 0.0)` sets name, reply limit and temperature.
+
+```java
+private ChatResponse send(ChatRequest request, Duration limit) {
+    FutureTask<ChatResponse> call = new FutureTask<>(() -> client.chat(request));
+    Thread.ofVirtual().start(call);
+    try {
+        return call.get(limit.toNanos(), TimeUnit.NANOSECONDS);
+    } catch (ExecutionException e) {
+        throw new ModelFailure(kindOf(e.getCause()), e.getCause().getClass().getSimpleName());
+    } catch (TimeoutException e) {
+        throw new ModelFailure(Kind.TIMED_OUT, "after " + limit.toMillis() + " ms");
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new ModelFailure(Kind.INTERRUPTED, "the caller left");
+    } finally {
+        call.cancel(true);                                                // hangs up
     }
 }
-
-static final OutputGuardrailsConfig ONE_REPAIR = OutputGuardrailsConfig.builder().maxRetries(2).build(); // counts attempts
-
-sequenceBuilder(LabelChain.class).subAgents(
-        agentBuilder(FactsReader.class).chatModel(model).outputGuardrails(new FactsGate(makers)).outputGuardrailsConfig(ONE_REPAIR).build(),
-        label, audio, children)
 ```
 
-The text writers take `@V("facts") CheckedFacts`; an `agentAction` after the gate writes entry, maker and year for their templates. A string under `facts` is refused before a call is sent (T).
+The client's own timeout ends when the headers arrive: against a server that then sends nothing it still waited after 8 s with a timeout of 1 s. `limit` is the smaller of the call's limit and what is left of the run's time, so a whole review ends on time too (five hanging sections, 1 s a call, 1.5 s the run: over after 1.5 s).
 
-**Route.** The router returns `record Fits(List<Team> candidates)`: here the schema comes from the type alone.
+| Responsibility of the gateway in `CLAUDE.md` | Here |
+|---|---|
+| One request and response shape | LangChain4j's |
+| Timeout, retries with backoff | A deadline that covers the body. Rate limits and server errors get three attempts, 0.5 s and 1 s apart; everything else ends at once |
+| Budget cap per run | `Run.reserve` before each attempt: calls, time, and the worst case (bytes sent plus 300 as tokens, plus the reply limit) against `AGENT_BUDGET_USD`. Where the estimate is too low, a run can end over its budget by the difference, and nothing more is sent. A missing reply limit, or one below 1, is refused |
+| Cost | Charged as reported; at the worst case if the call failed or reported nothing. A reply without counts is kept |
+| A log line per call | And the same as a trace event: run, agent, model, attempt, outcome, input, output, cached, cost, milliseconds. LangChain4j drops Ollama's cached count, so it says "not reported" and the cost is an upper bound |
+| Secrets, provider text | `ModelFailure` has our kind and a class name, no cause. There is no key; a password in `OLLAMA_BASE_URL` is what could leak |
+| **Left out** | `scripted`: tests put `MockChatModel` or a stub server in the client's place. `anthropic`: no stop needs it, so there is no key. A garbled tool call isn't sent back to the model; it is a failed call |
 
-```java
-conditionalBuilder()
-    .subAgents(only(CLASS_BOOKINGS), classes)         // only(team): candidates, without doubles, are exactly [team]
-    .subAgents(only(ROOM_HIRE), rooms)
-    .subAgents(only(CENTRE_INFO), info).subAgents(only(PAYMENTS), payments)
-    .subAgents(scope -> fits(scope).size() != 1, question)   // nonAiAgentBuilder: code writes the question
-```
+## 6. Two sentences for people who share a graph
 
-The plain form has `candidates.contains(team)`, the direct translation of "list what could fit". A member's `choice` goes to the handler without a router. A `null` list and an unknown team end as a question, as in the original.
+> A graph per run costs well under a millisecond. Share one instead, and `chatModel(scope -> ...)` keeps its model in a field of the agent: with two callers, 241 of 1,000 calls went to the other caller's model. Add `@MemoryId`, and two calls at once under one id share a scope: 193 of 1,000 answers were the other caller's.
 
-**Parallel.** Sections and votes use the same mapper; what differs is how code combines the results.
+(The counts of the saved run; others gave 271 to 464 and 196 to 210.)
 
-```java
-parallelMapperBuilder(Reviews.class).subAgents(reviewer).itemsProvider("sections")
-    .executor(threeThreads)
-    .errorHandler(error -> ErrorRecoveryResult.result(new Missing(Ending.reasonFor(error.exception()))))
-```
+## 7. Guarantees and tests
 
-Results come back in the order of the items (T), so a section is known by its position. The plain form returns empty `Findings` from the error handler.
+Each test was red without its guarantee, on the sketch ([`breaks.py`](workflows-langchain4j-probe/breaks.py): 29 breaks, all noticed). The builder repeats that on the module. The core tests are one class that reads as a path (`WorkflowsTest`), on `MockChatModel` and a stub on 127.0.0.1.
 
-**Reflect.** Check, criticise if code found nothing, judge, revise.
-
-```java
-loopBuilder().subAgents(check, critic, judge, reviser)   // critic: activationCondition(failures are empty)
-    .maxIterations(4)
-    .exitCondition(scope -> !scope.readState("stop", "").isEmpty())
-```
-
-`check` and `judge` are `agentAction`s. **`check` also resets the last review:** a skipped agent leaves its old answer in the scope (T). `judge` adds the version to `VersionHistory` and writes the stop reason or the next `RevisionOrder`. `CriticGate` keeps the first
-review and merges the second into it with the original's `repairedBy`: an accusation that is taken back is no approval. If a call is refused or fails, `Ending` returns the best version so far, because the history belongs to the run and not to the scope.
-The plain form is the tutorial's loop: a critic that gives a score, an editor that improves, out at 0.95 or after five rounds.
-
-## 6. Guarantees
-
-Each test is red without its guarantee. The builder shows that with a list of breaks for `plaintest.py`.
-
-| # | Guarantee | What makes it hold | Test | The break |
+| # | Guarantee | Held by | Core test, in the order of the path | Breaks |
 |---|---|---|---|---|
-| 1 | No text is written from facts that no gate passed | `CheckedFacts` has one way in, the gate | C1 | Let the step return the plain record, without the gate |
-| 2 | One repair; "nobody" is never sent back | `ONE_REPAIR`; `fatal` | C1, C2 | `maxRetries(1)`; `reprompt` for `NoAnswer` |
-| 3 | A handler runs only if exactly one team fits | `only(team)` | C3 | `contains` |
-| 4 | A branch that didn't come back is named | `Missing` in its place; `ReviewAnswer` is sealed and only `Complete` says "nothing found" | C4 | Return empty findings |
-| 5 | A decision needs more than half of the votes asked for | `Majority` divides by the plan | C5 | `VotingStrategy.majority()` |
-| 6 | The caller gets the best version and why it ended | `VersionHistory`, `StopReason` | C6 | `outputKey("draft")` |
-| 7 | No call is sent that its run can't pay for, in parallel either | `Run.reserve` under one lock; a graph takes a `MeteredModel` | C7 | Meter with a listener |
-| 8 | No key and no provider text in an answer, a log or a stack trace | `ModelFailure` without a cause; `maxRetries(0)` | C8 | Keep the cause; leave `maxRetries` out |
-| 9 | The model reads our words only | The capability is declared; recorded requests are compared with the originals' text | H1 | Remove the capability |
-| 10 | Runs at the same time don't share a meter | A graph per run | H2 | One shared agent with `chatModel(scope -> ...)` |
+| 1 | A team starts only if it is the only one that fits, or the member picked it | `only(team)`, `FitsGate` | `aMessageThatFitsTwoTeamsIsAskedAboutAndHerPickThenCancelsOne` | `contains`; no gate; a lenient reader |
+| 2 | No text from facts that no gate passed; one repair, and none for "nobody" | `CheckedFacts`' private constructor; the default; `Stop` | `aMisreadFactGoesBackOnceAndNobodyNeverDoes` (wrong twice: exactly 2 calls) | No gate; `maxRetries` 1 **and** 3; `Repair` for "nobody" |
+| 3 | A section that didn't come back is named | `Missing`; one text for "complete" | `aSectionThatDidNotComeBackIsNamed` (the tutorial's form loses the other four) | `Read(List.of())` |
+| 4 | Every call and every run ends on time | `send`, `Run.timeLeft` | `aServerThatSendsHeadersAndThenNothingEndsAtTheDeadline` (one section; then all five, against the run's time) | The client's timeout alone; the call's limit alone |
+| 5 | The best draft comes back with the reason; none passes unread | `Drafts` | `aLoopThatNeverPassesReturnsItsBestDraftAndSaysSo` | The last one; no critic; 3 **and** 5 rounds; always `PASSED` |
+| 6 | No call is sent whose estimated worst case its run can't pay, side by side either | `Run.reserve` under one lock | `fiveBranchesShareOneBudgetAndTheRefusedOnesAreNamed` | Compare after the call |
+| 7 | No provider text and no password in an answer, a log or a stack trace | `ModelFailure` | `aFailureShowsNeitherThePasswordNorTheProvidersWords` | Keep the cause |
 
-## 7. Tests
-
-**Core**, one class that reads as a path (`WorkflowsTest`), on `MockChatModel`:
-
-1. `aMisreadFactIsRepairedOnceBeforeAnyTextIsWritten`
-2. `nobodyFromTheFileEndsTheChainAndIsNotSentBack`
-3. `aMessageThatFitsTwoTeamsIsAskedAboutAndCancelsNothing` (and the plain graph cancels two)
-4. `aSectionThatDidNotComeBackIsNamedInsteadOfReadingAsNoProblem`
-5. `aMissingVoteNeverMakesAMajority`
-6. `aLoopThatNeverPassesReturnsItsBestVersionAndSaysSo`
-7. `fiveBranchesShareOneBudgetAndTheRefusedOnesAreNamed`
-8. `aFailureShowsNeitherTheKeyNorTheProvidersWords`: a stub server that echoes a made-up key, both clients, a key with a line break; reads the answer, the captured output and the printed stack trace
-
-**Hardening** (`src/hardeningTest`): H1 `theModelReadsOurWordsOnly`; H2 `twoRunsAtOnceEachPayForTheirOwnCalls`; retries by kind, and each one paid; a hung call hangs up at its timeout (a socket that waits for the end of the stream); a half text is refused; a skipped critic
-leaves no old review; a tool called without its argument, or one that isn't there; `null` and unknown candidates; the step cap ends a model that calls a tool for ever, and the answer names what was already cancelled; Host and content type; the claims of `Run` that came with the copy.
-H1 also catches an upgrade that adds a sentence to a prompt.
-
-**No test reaches a paid model.** Tests get a `MockChatModel` or a stub on 127.0.0.1 as the client bean; the convention plugin takes the keys out of the environment; `anthropic` has to be chosen by name. `liveTest` is Ollama only unless it is told otherwise.
+**Hardening:** what the sketch's checks try ([`checks.txt`](workflows-langchain4j-probe/raw/checks.txt), 82): odd replies for each gate, attempts by kind of failure, reply limits, missing token counts, broken tool calls, a failure after a cancellation, an interrupted caller, threads left behind, 100 runs at once.
+Also Host and content type, and `theModelReadsOurWordsOnly`: recorded requests against the prompts, so that an upgrade that adds a sentence is caught.
 
 ## 8. Endpoints and demo
 
 | Endpoint | Body |
 |---|---|
-| `POST /chain` | `{"exhibit", "plain"?}` |
-| `POST /route` | `{"message", "choice"?, "plain"?}`; at most 500 characters; the member is always Nadia; every call starts with fresh bookings |
-| `POST /parallel` | `{"faults"?, "budgetUsd"?, "plain"?}` |
-| `POST /votes` | `{"faults"?}` |
-| `POST /reflect` | `{"draft", "plain"?}` |
-| `GET /runs/{id}` | Totals and trace: per call the agent, tokens, cost, time, outcome; never the prompt |
+| `POST /route` | `{"message", "choice"?, "form"?}`; form `list` (default), `rival` or `tutorial`; 1 to 500 characters; always Nadia, always fresh bookings |
+| `POST /chain` | `{"exhibit"}` |
+| `POST /parallel` | `{"fault"?, "form"?}`; fault `fails` or `hangs`, for one section |
+| `POST /loop` | `{"notice"}` |
+| `GET /runs/{id}` | Totals and trace, never a prompt |
 
-`demo.sh up`, then the steps `chain`, `route`, `parallel`, `reflect`; extras `votes`, `budget`; `down`. It copies the rules for `up` and `down` from `prompt-chaining`. **Each step shows the plain graph's failure first, then the same input put right**, then one line that names the original's step
-with the same input. The numbers below each step are calls, tokens and seconds.
-
-| Step | Plain graph | Put right |
-|---|---|---|
-| `chain`: the compass | Three texts credit Thomas Varrick, 1866 | Refused, repaired once: Edith Varrick, 1866 |
-| `route`: "I can't make Thursday, please cancel it." | Swim **and** studio cancelled, the reply names one | "Your class bookings or your room hire?", nothing cancelled; then her choice |
-| `parallel`: the contract, with `data-protection` hanging and `termination` failing (injected) | "Review complete. 1 issue found" | "INCOMPLETE: 3 of 5 sections reviewed. Not reviewed: ..." |
-| `reflect`: `cards-good-plain`, a notice that is right | The last draft blames the bank, which nobody has confirmed; no sign that five rounds weren't enough | Version 1 comes back, `PASSED` |
-
-`reflect` can come out either way, so its plain side runs three times and prints every ending. The branch timeout is 20 s here (60 s in the original), so that nobody waits a minute.
+`demo.sh up | route | chain | parallel | hang | loop | down`, with `up` and `down` as in `prompt-chaining`. Each step prints the form, the answer, what the tools did, and calls, tokens and seconds. Limits: 20 calls, 3 minutes, $0.02 per run; 20 s per call for `/parallel`, 60 s elsewhere.
 
 ## 9. Episodes: two
 
-Four stops in one episode would be four failures. In pairs, each has one.
+A wrong start and a missing end are two failures and two searches, so two episodes. The second pattern of each pair follows as the same rule, without a failure of its own.
 
-| | 1. **Who checks between two steps?** | 2. **Finished, or just over?** |
+| | 1. The router guessed | 2. One branch failed |
 |---|---|---|
-| The question somebody searches for | LangChain4j agentic workflow: how do I validate a step? | LangChain4j parallel agents, loop agent: what if one fails? |
-| The failure | The framework goes on with whatever the model said: two bookings cancelled | Work that isn't finished looks finished: "Review complete" with two sections unread |
-| Demo | `chain route` | `parallel reflect` |
-| On screen | `FactsReader` + `FactsGate`, `ChainGraph.build`, `RouteGraph.build`, `MeteredModel.doChat` | `ParallelGraph.build`, `ReflectGraph.build`, `Ending.of` |
-| The takeaway | A framework runs the steps; you say when the next one may start | Ask every branch and every loop how it ended |
-| Seconds (from the probes; measured again before the viewer review) | `chain` about 7 + 9; `route` about 9 + 1 + 3 | `parallel` about 22 + 22; `reflect` about 3 x 25 + 4: shown from a saved run after the first |
+| Search | LangChain4j conditional agent, router picks the wrong agent | LangChain4j parallel agents, one fails |
+| The failure on screen | `cancelled: CL-207, Lane swimming`, and no question | `The review failed.` Four sections read and paid for, nothing back |
+| Put right | "Is this about your class bookings or your room hire?", `cancelled: nothing`; her pick, then the studio | "INCOMPLETE: 4 of 5 sections reviewed. Not reviewed: Termination ..." |
+| **The rival** | The documented form with our rule in its prompt. It asks for this message too: said in the episode, and shown failing on "Please free up my Thursday slot, I don't need it now." | The documented form itself: failing loudly is right when one gap spoils the whole |
+| Commands, seconds in the probes | `route`: tutorial 5, rival 1, list 2, her pick about 4; second wording 3 and 1. `chain`: 6 | `parallel`: 11 (estimate for the failing one: the same). `hang`: 20 (the limit). `loop`: 4; the tutorial's 16 runs from a saved report |
+| Code, at most 40 lines each | `Fits.only` + `question`, `RouteGraph.build`, `Gate.validate`, `ChainGraph.build` | `ReviewGraph.build` + `run`, `ContractReview.of`, `MeteredModel.send`, `NoticeGraph.build`, `Drafts` |
+| Takeaway | Let the model say what could fit, and let code decide whether that is enough to start | Ask every branch and every loop how it ended |
 
-Each command stands alone after a fresh `up`. The first model call takes about 6 s more, while the model loads. The hand-written graph isn't shown again: the viewer gets the link and the sentence that names what differs.
+The first call after `up` takes about 6 s more. Each command is timed again, alone after a fresh `up`, before the viewer review.
 
-## 10. What the probes showed
+## 10. The measured side
 
-`qwen3.5:4b`, Ollama 0.40.26, Apple M1 Pro with 32 GB, 2026-12-30, builds of another project running beside it. Both versions in one process, same prompts.
+`liveTest`, Ollama only, about seven minutes by the probes' times (for messages the router alone). It saves each result as it comes and prints one table; if Ollama doesn't answer, it fails and counts nothing. Graded by code with the originals' keys, copied as test resources.
 
-| Pattern, cases | Hand-written | LangChain4j | Tokens read / written |
+| Cases | Versions | Probes, 2026-12-30 |
+|---|---|---|
+| The 18 held-out objects, first step | Ours, beside the number that `prompt-chaining` published | 13 right, 1 rightly stopped, 4 wrong and passed: the same as published |
+| The 18 held-out messages that reach the model (rules take the other 2 of 20) | Tutorial, rival, ours, beside the hand-written router | 15, 17, 17 right; hand-written: the same 18 lists as ours |
+| Five Thursday wordings, 8 times | Tutorial, rival, ours | Section 4 |
+| The contract, once | Ours | Clauses 1.2, 3.2, 5.1 and nothing else |
+| Two right notices, 8 times | Tutorial's loop, ours | Section 4 |
+
+**Tokens really sent**, read / written: 4,719 / 463 for the 18 objects, 5,207 / 156 for the 18 messages, 1,813 / 232 for the contract. The hand-written versions, run in the same way: the same three pairs. "Same answers, same tokens" is said for exactly these, at temperature 0 with the same prompts (the chain names one field `madeYear` instead of `made_year`), where it is to be expected.
+The held-out sets have been used before: they compare versions and are no new rate. Model `qwen3.5:4b`, thinking off, Ollama on an Apple M1 Pro with 32 GB, other work beside it, so seconds are rough. The notices' grader called one right notice wrong (counted as mended above, after reading), so the builder reads them too.
+
+## 11. The rule for more framework versions
+
+Fixed now, before the measured run. The user decides; this is what we will advise.
+
+**The readers.** Four fresh agents, no README, no repository. For route, chain and parallel each gets our graph's class and the original's (`FrontDesk`, `Chain`, `FanOut`), called X and Y in random order; the loop does less and is left out. For each class: what does it do, step by step; what ends it early; what happens when a step fails;
+which lines change for one stated change (a fifth team; a second repair; five at a time). The coordinator writes the key first. Then: "which of the two would you rather change?"
+
+| | Yes | No | Between |
 |---|---|---|---|
-| Chain: compass, barograph, telescope | right / wrong and passed / stopped | the same, all texts equal to the letter | 2,485 / 392 both |
-| Chain, first step: the 18 held-out objects | 13 right, 1 rightly stopped, 4 wrong and passed | the same 18 answers | equal in each |
-| Route: 18 of the 20 held-out messages (rules take 2) | 9 of 10 clear ones right, 5 of 5 and 3 of 3 asked | the same 18 lists | 5,207 / 156 both |
-| Handler after the choice, 5 wordings | 4 cancelled the studio, 1 nothing | the same (temperature isn't 0: other words) | |
-| Contract, twice | 1.2, 3.2, 5.1; nothing else | the same | 1,813 / 232 both |
-| Vote, twice 5 at temperature 0.8 | 4 to 1 for YES, twice | 4 to 1 for YES, twice | 1,140 / 294-395 |
-| Reflection from 5 labelled drafts, **critic's schema simplified** | 4 `PASSED`, 1 `NO_IMPROVEMENT` | 2 `PASSED`, 3 `NOTHING_TO_FIX`, 1 of these with its planted fault still in | the schema's doing: section 3 |
-| Plain route, 5 wordings | | **both bookings cancelled in 3, one in 2** | 4-5 calls |
-| The tutorial's loop, 3 drafts x 2 | | **all 6 ended with a fault** that code or the grader sees, the 4 from right drafts too; 5 at the round limit, without a word | 3-10 calls |
+| **A. Concise:** of the 12 choices, for the framework | 10 or more (by coin toss: 2 %) | 2 or fewer | 3 to 9 |
+| **B. Understood:** right answers of 48, framework minus original | -7 or better | -8 or worse (by chance about 3 % at 80 % right) | |
+| **C. Same work:** right cases of the 36 in section 10, fewer than the hand-written versions' 31 | 0 to 2 | 5 or more | 3 or 4 |
+| **D. Holds:** the breaks are all noticed, no internal class and no reflection is used | yes | no | |
+| **E. Lasts:** the next release (or 1.24.1, if there is none) goes in with changes to `metered`, `Gate`, `Failures` and the wiring only | yes | no | |
 
-**Equal requests.** With a stub that always answers the same, the two reflection loops send the same words, call by call, repair included. What differs: the framework's Ollama client drops `additionalProperties: false` and adds empty `stop` and `tool_calls` lists.
+- **No** if any row says no.
+- **Yes** if every row says yes.
+- **One more pilot** in every other case, with `human-in-the-loop`: there the framework has a mechanism, and ours is the most code. After it the same table counts, and whatever isn't yes is no.
 
-**An open doubt.** With the exact schema the same 5 drafts ended `PASSED` 5 times by hand and 4 with the framework. The fifth, `skerra-refund`, was then run four more times each: the planted fault was mended in **5 of 5 by hand and 2 of 5 with the framework**. We found no cause: the critic's
-first answer is identical, and the reviser alone mends the fault as often with either request (11 and 13 of 14). At temperature 0.7 it may be chance. The comparison run looks here first.
+The 12 choices come from four readers and aren't independent: 10 is a strong hint, no proof. After a yes, pick patterns where the framework has the mechanism (tools, approval, MCP, A2A), not lessons that are rules of ours (`evals`, `memory`).
 
-**Whoever goes second looks faster:** the first step took 1.5 s and then 0.9 s, because the second version found the prompt in Ollama's cache. The comparison run has to alternate.
-
-## 11. The comparison run
-
-`frameworks/workflows/compare.sh`, once, on the final code, with the machine to itself. It builds the four originals and this app, starts one original at a time beside this one, sends each case to both, and **swaps who goes first from case to case**. Results are saved as they come. It refuses to start if
-a rules class differs from its original in anything but package, imports and `public`, or if a version doesn't answer.
-
-| Pattern | Cases | Graded by |
-|---|---|---|
-| Chain | The museum's 5 objects, whole chain; the 18 held-out objects, first step (both `liveTest`s, same session: the original has no endpoint for them) | Code, with the original's keys. Texts: if not equal, the blind reader |
-| Route | The 20 held-out messages, router only; the 5 wordings, asked and then chosen | Code: the key, and the bookings cancelled, not the reply |
-| Parallel | The contract 3 times without faults, once with; the vote 5 times | Code: planted clauses 1.2, 3.2, 5.1, and any other; YES |
-| Reflect | The 12 labelled drafts, twice; `skerra-refund` ten times | Code (the original's `TrapGrader` and `CodeChecks`), and the blind reader |
-
-The held-out sets have been used by the originals. Here they compare two versions on equal input; they are no new rate for either. **The blind reader** is a fresh agent. It gets each brief and two final texts in random order, isn't told where they come from, and says for each: any false statement, any lost detail,
-which is better, or neither. The key is opened afterwards.
-
-The table has a row per pattern and version: right, wrong and nothing says so, asked or stopped, calls, tokens, seconds per case, cost. **Cost is counted for both without the cache discount**, since LangChain4j doesn't report Ollama's cached tokens. Claude Haiku 5.5 is opt in and not part of the run; the
-Claude client was tried against a stub only.
-
-## 12. The rule for "more framework versions"
-
-Written on 2026-12-30, after the probes and before the comparison run. The user decides; this is what we would read out of the result.
-
-**For,** if all of these hold:
-
-1. At temperature 0 the two versions differ in at most 2 of the 43 cases (5 + 18 + 20). On reflection and votes neither side has 3 more wrong results than the other. A difference has a cause that we can name.
-2. The framework adds at most 5 % tokens, and no call escapes the meter.
-3. A reader who knows only the original's README explains each graph after one look, and says what the framework does in it. The viewer reviewer does this for all four; three must succeed.
-4. What we still write is either the pattern's own rule or the shared `metered` package. At most two workarounds for the framework itself. Today: a graph per run, and resetting a skipped agent's answer.
-5. The next release goes in with changes to `metered` and the graphs' wiring only, and H1 stays green.
-
-**Against,** if one of these holds: a guarantee needs an internal class or reflection; the graph needs so many lines around it that a reader asks why the framework is there; a new shared-state fault like the one in section 3 turns up in a part that we use; or 3 fails.
-
-**If it is a yes, pick by lesson:** a framework version makes sense where the framework has the pattern's *mechanism* (tool loops, guardrails, `human-in-the-loop`, `mcp`, `a2a`). Where the lesson is a rule of ours (`evals`, `memory`, `data-analyst-agent`), it would show our code again.
-Equal answers alone aren't an argument for either side: with equal prompts they are to be expected.
-
-## 13. Risks
+## 12. Risks
 
 | Risk | What we do |
 |---|---|
-| The agentic module is beta, guardrails are "experimental" | Exact versions in the catalog, with the check beside them and apart from `rag`'s 1.25.0-beta35. Most exposed on an upgrade: guardrail results, builder names, and the tool error defaults, which the framework already says will change (so we set all three) |
-| Hidden prompts | H1, and the token counts side by side |
-| Hidden retries | `maxRetries(0)`. By default a call is sent up to 3 times, so a timeout lasts three times as long |
-| Default logs | INFO: skipped agents. WARN: retries with the provider's text, swallowed listener exceptions, a page about tool error handlers. The first is turned off by its log level, the others by the settings above |
-| Tomcat logs the root cause of an uncaught exception | No exception of the framework leaves a graph: `Ending`, and one error advice behind it |
+| A beta: builder names, guardrail results and tool defaults may change | Exact versions; tool handlers set; core tests and `theModelReadsOurWordsOnly` on every upgrade |
+| The film depends on the 4B guessing | 40 of 40 at temperature 0. The builder repeats 8 runs on the final code; under 7, another wording |
+| A viewer hears "LangChain4j is wrong" | Whose line it is, said each time |
+| Default logs: a WARN with the provider's text per retried call, a page about tool handlers | `maxRetries(0)`; the handlers are set |
 
-## 14. Left out on purpose
+## 13. Left out on purpose
 
-- **A deadline for the whole group.** Five branches, three threads and 20 s each end within 40 s, and a failing server adds its retries. The original has a real one; the README says so.
-- Hanging up when the *caller* leaves: the framework doesn't cancel its branches.
-- Resuming a stopped chain, timing reports, the originals' rule router and lab. The framework has recovery of its own (`AgenticScope` stores): another day.
-- The check against the context window: inputs are fixtures, and a message has at most 500 characters.
-- The original tells the model when Ollama can't parse its tool call; here it is a server error and tried again.
-- Supervisor and other planners, streaming. Spring AI and Embabel were considered: one framework answers the question, and LangChain4j has all four workflows by name.
-- No Temporal: a crash loses the run, as in the originals.
+- Votes: one sentence, "`majority()` takes the most common vote of those that came; for more than half of those asked, pass your own strategy". A budget step in the demo: test 6 shows it.
+- The Claude client, the originals' rule router and timing lab, the check against the context window (inputs are fixtures).
+- The declarative form (it wants static methods or helper objects; the builder is shorter here) and `JsonExtractorOutputGuardrail` (our gate reads and judges in one place).
+- Resuming after a crash, supervisors, streaming, Temporal: a crash loses the run, as in the originals.
 
-## 15. How somebody would try to break it
+## 14. How somebody would try to break it
 
-- Put text under the key `facts` from another step: refused before a call.
-- Answer `["ROOM_HIRE","ROOM_HIRE"]`, `[]`, `null`, an unknown team, all four teams: only the first may reach a handler.
-- Send a message with `{{teams}}` in it: it stays text (T).
-- Start 200 routes at once and add up each run's calls. End the budget in the middle of five branches: nothing sent after the refusal, every gap named, every call settled.
-- Answer 200 with the key in a body that isn't JSON; look for it in the log, the answer and the trace.
-- Let the critic accuse without proof, then say OK: not `PASSED`.
-- Fail the reviser's call in round 2: the better version comes back, not an error.
-- Change one word in a copied rules class: `compare.sh` stops.
+- Two JSON blocks in prose, `[1]`, `[null]`, nothing, an unknown team beside a known one: only a question may come out.
+- Fail, cut off or silence the desk **after** its tool cancelled: the answer still names the cancellation.
+- Headers and then nothing; a byte at a time; every section at once; leave while three calls are open; end the budget in the middle.
+- Let the critic accuse without a quote, then say OK; fail its first call: never `PASSED` unread, and the draft is there.
+- Break the URL with a password in it. Hide a bug of ours behind the error handler: it must stay an exception.
 
-## 16. Build order
+## 15. Build order
 
-1. `settings.gradle.kts`, the catalog entries with their comment, the module, `metered` with C7, C8 and its hardening tests. CI green.
-2. `rules` (copied), then `chain` with C1, C2, H1; `demo.sh up chain`.
-3. `route` with C3 and H2; `parallel` with C4, C5; `reflect` with C6. After each, its demo step.
-4. The breaks of section 6; the live test with Ollama stopped (it must fail and count nothing); code review.
-5. The comparison run, the blind reader, the README (one page: the first screen, the table of section 3, four short stops, run it, results, limits), measured run sheets, viewer review.
+1. `settings.gradle.kts`, the catalog, the module, `metered` with tests 4, 6 and 7 and its hardening. `CLAUDE.md`'s layout gets a line, `MODULES.md` the user's request in three. CI green.
+2. `Gate`, `Failures`, `route` with test 1 and the tutorial's and the rival's form; `demo.sh up route`.
+3. `chain` with test 2, `parallel` with 3, `loop` with 5; each with its demo step.
+4. The breaks; the live test once with Ollama stopped; code review.
+5. The live run, the readers of section 11, the README (one page: the first screen, four stops with their table, run it, results, limits), measured run sheets, viewer review.
 
-After step 5 the user reads section 12 against the result, before any other framework version is planned.
-
-## 17. Questions, decided by the recommendation
-
-| Question | Recommendation |
-|---|---|
-| One episode or two? | Two: each pair shares one failure |
-| Copy the rules, or call the originals' classes? | Copy: modules stand alone. `compare.sh` guards the copies |
-| Is the plain graph a fair picture of the framework? | Yes, if we say whose fault it is. `contains` is our mistake, which the framework allows; the loop is the tutorial's own form; the empty result is a documented option. The README says so in these words |
-| Show the original's code again? | No: link, and name the difference |
-| Haiku in the comparison? | No: equal requests are the point, and a second model adds nothing to it |
-| Report the shared `chatModel(scope -> ...)` field to the project? | The user decides; the small repro is in the probe folder. Look for an existing issue first |
-| `frameworks/` as a new top folder? | Yes, as the brief says. `CLAUDE.md`'s layout gets one line in the module's pull request |
+Start from the sketch, not from the originals. The user reads section 11 against the result before another framework version is planned.

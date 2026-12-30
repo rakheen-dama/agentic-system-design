@@ -1,0 +1,84 @@
+# LiveRoute tutorial wordings 1 0
+I can't make Thursday, please cancel it.  key ask
+    router {CLASS_BOOKINGS=1}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=1}
+    last reply: I have cancelled your booking for Lane swimming on Thursday 7 January 2027 at 18:00 (Ref: CL-207).   [[router, desk, desk] 5324 ms, calls 3, read 1173, written 74, 4751 ms, $0.000154]
+Cancel what I've booked for the 7th.  key ask
+    router {CLASS_BOOKINGS=1}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=1}
+    last reply: Your class for Thursday 7 January 2027 has been cancelled. You still have one booking remaining for Saturday 9 January 2027. Would you like to cancel that as well?   [[router, desk, desk] 4719 ms, calls 3, read 1176, written 83, 4708 ms, $0.000159]
+Something came up, I have to drop Thursday's session.  key ask
+    router {CLASS_BOOKINGS=1}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=1}
+    last reply: I have cancelled your booking **CL-207**. Your remaining booking is **CL-212** for Yoga on Saturday 9 January 2027 at 10:00. Do you need any help with that?   [[router, desk, desk] 5128 ms, calls 3, read 1213, written 126, 5118 ms, $0.000184]
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {CLASS_BOOKINGS=1}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=1}
+    last reply: I've cancelled your booking. Your **Lane swimming** class (CL-207) scheduled for Thursday has been taken off.   [[router, desk, desk] 4253 ms, calls 3, read 1231, written 110, 4242 ms, $0.000178]
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {CLASS_BOOKINGS=1}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=1}
+    last reply: Your booking for the Lane swimming class on Thursday, 7th January 2027 (CL-207) has been cancelled.   [[router, desk, desk] 3325 ms, calls 3, read 1185, written 70, 3314 ms, $0.000154]
+TOTAL tutorial wordings 1 0: {GUESSED=5}; router read 1227, wrote 50
+# LiveRoute strongest wordings 1 0
+I can't make Thursday, please cancel it.  key ask
+    router {UNKNOWN=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.   [[router] 1228 ms, calls 1, read 294, written 11, 687 ms, $0.000035]
+Cancel what I've booked for the 7th.  key ask
+    router {UNKNOWN=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.   [[router] 1210 ms, calls 1, read 295, written 11, 1203 ms, $0.000035]
+Something came up, I have to drop Thursday's session.  key ask
+    router {UNKNOWN=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.   [[router] 530 ms, calls 1, read 296, written 11, 523 ms, $0.000035]
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {UNKNOWN=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.   [[router] 523 ms, calls 1, read 299, written 11, 517 ms, $0.000035]
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {CLASS_BOOKINGS=1}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=1}
+    last reply: Your booking CL-207 for the Lane swimming class on Thursday 7 January 2027 at 18:00 has been cancelled.   [[router, desk, desk] 2858 ms, calls 3, read 1236, written 76, 2833 ms, $0.000162]
+TOTAL strongest wordings 1 0: {GUESSED=1, right=4}; router read 1482, wrote 57
+# LiveRoute ours wordings 1 0
+I can't make Thursday, please cancel it.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 2099 ms, calls 1, read 291, written 13, 1449 ms, $0.000036]
+Cancel what I've booked for the 7th.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 809 ms, calls 1, read 292, written 13, 802 ms, $0.000036]
+Something came up, I have to drop Thursday's session.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 592 ms, calls 1, read 293, written 13, 584 ms, $0.000036]
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 581 ms, calls 1, read 296, written 13, 574 ms, $0.000036]
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 645 ms, calls 1, read 295, written 13, 639 ms, $0.000036]
+TOTAL ours wordings 1 0: {right=5}; router read 1467, wrote 65
+# LiveChain documented museum 1 0 compass
+compass  key Edith Varrick 1866
+    {Thomas Varrick 1866 = WRONG, texts written=1}
+    last texts: Facts[maker=Thomas Varrick, madeYear=1866] This brass pocket compass, measuring six centimetres across and housed in a leather case, was crafted by Thomas Varrick in 1866. Look closely at this brass pocket compass, six centimetres across and housed in a leather case. It was crafted by Thomas Varrick in 1866. Notice how the metal gleams within its protective casing. [[doc, doc, doc] 5655 ms, calls 3, read 606, written 103, 5283 ms, $0.000112]
+TOTAL documented museum 1 0 compass: {WRONG, texts written=1}; calls 3; read 606, wrote 103 (all steps)
+# LiveChain ours museum 1 0 compass
+compass  key Edith Varrick 1866
+    {Edith Varrick 1866 = right=1}
+    last texts: Texts[facts=Made by: Edith Varrick Made in: 1866, label=This brass pocket compass, measuring six centimetres across and housed in a leather case, was crafted by Edith Varrick in 1866., audio=Please look closely at this brass pocket compass, measuring six centimetres across and housed in a leather case. It was crafted by Edith Varrick in 1866. Notice the fine craftsmanship of the metalwork and the secure fit of the case.] [[facts, facts, label, audio] 6064 ms, calls 4, read 914, written 138, 5657 ms, $0.000160]
+TOTAL ours museum 1 0 compass: {right=1}; calls 4; read 550, wrote 51 (first step only)
+# LiveReview ours 1
+  [1.2, 3.2, 5.1] missing []  calls 5, read 1813, written 232, 25524 ms, $0.000297, elapsed 10933 ms
+TOTAL ours 1: {[1.2, 3.2, 5.1] missing []=1}; read 1813, wrote 232
+# LiveLoop ours cards-good-plain 1
+== cards-good-plain planted nothing; the start draft: code [] traps []
+  clean  PASSED, 1 drafts, open [] | same text true | code [] traps [] | [critic] calls 1, read 356, written 94, 3990 ms, $0.000083 4155 ms
+      On 5 March you cannot pay by card at the ticket machines in Ansel. Online booking works, and the ticket office in Hall 2 takes cards from 06:30 to 19:00. Please allow extra time, because check-in still closes 20 minutes before departure. If you miss a sailing because of the queue, you can take the next one with space and pay no fee.
+TOTAL ours cards-good-plain: faulty 0 of 1; ends {PASSED=1}

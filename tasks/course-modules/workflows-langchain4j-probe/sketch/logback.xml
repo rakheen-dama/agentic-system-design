@@ -1,0 +1,1 @@
+<configuration><appender name="C" class="ch.qos.logback.core.ConsoleAppender"><encoder><pattern>%-5level %logger{0} %msg%n</pattern></encoder></appender><root level="${LOG:-ERROR}"><appender-ref ref="C"/></root></configuration>

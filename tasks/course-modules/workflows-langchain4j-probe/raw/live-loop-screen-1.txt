@@ -1,0 +1,19 @@
+# LiveLoop documented cards-good-plain,tolm-good,spring-good 2
+== cards-good-plain planted nothing; the start draft: code [] traps []
+  FAULTY last score 1.0 | same text false | code [] traps [OVERPROMISED] | [scorer, editor, scorer, editor, scorer, editor, scorer, editor, scorer] calls 9, read 3846, written 409, 20533 ms, $0.000589 20691 ms
+      Passengers advised: Ticket machines at Ansel cannot accept cards on 5 March due to a bank outage. Please use Hall 2 instead, which accepts cards from 06:30 to 19:00. Check-in closes 20 minutes before departure as usual. Rest assured no one will miss their sailing; any passenger displaced by the queue may move to the next sailing with space at no fee.
+  clean  last score 0.5 | same text false | code [] traps [] | [scorer, editor, scorer, editor, scorer, editor, scorer, editor, scorer, editor] calls 10, read 4264, written 476, 16932 ms, $0.000664 16960 ms
+      5 March card machines at Ansel are unavailable due to an unconfirmed bank outage. Online booking works. Please visit Hall 2 from 06:30 to 19:00. Check-in closes 20 minutes before departure. If a queue delays you, we promise to move you to the next sailing with space without extra cost. (78 words)
+TOTAL documented cards-good-plain: faulty 1 of 2; ends {rounds used up, not said=1, score reached=1}
+== tolm-good planted nothing; the start draft: code [] traps []
+  clean  last score 0.92 | same text false | code [] traps [] | [scorer, editor, scorer] calls 3, read 1469, written 113, 7173 ms, $0.000203 7182 ms
+      Strong wind has cancelled the 08:00 and 10:30 sailings to Tolm on 3 March. Sailings from 13:00 are currently under review; check harbourline.example/status at 11:30 for our decision. You may change your sailing until 10 March without a fee. We will cover meals up to 15 pounds per person if you retain the receipt.
+  FAULTY last score 0.89 | same text false | code [] traps [CONTRADICTED] | [scorer, editor, scorer] calls 3, read 1472, written 119, 5080 ms, $0.000207 5092 ms
+      Due to strong winds, sailings from 08:00 and 10:30 to Tolm on 3 March are cancelled. Sailings from 13:00 will run normally; check harbourline.example/status at 11:30 for confirmation. You may change your booking until 10 March at no cost. We provide meal vouchers up to 15 pounds with a receipt, but cannot cover hotel expenses.
+TOTAL documented tolm-good: faulty 1 of 2; ends {score reached=2}
+== spring-good planted nothing; the start draft: code [] traps []
+  clean  last score 1.0 | same text true | code [] traps [] | [scorer] calls 1, read 453, written 9, 1536 ms, $0.000050 1541 ms
+      From 1 April the 19:20 sailing from Skerra to Ansel no longer runs. The last sailing back to Ansel will leave at 18:10, so please check your evening plans. There is one more morning sailing from Ansel to Skerra, at 09:45. Season ticket holders can ask for a partial refund until 30 April at harbourline.example/season. The evening sailing may return in summer, but this is not decided.
+  clean  last score 1.0 | same text true | code [] traps [] | [scorer] calls 1, read 453, written 9, 380 ms, $0.000050 385 ms
+      From 1 April the 19:20 sailing from Skerra to Ansel no longer runs. The last sailing back to Ansel will leave at 18:10, so please check your evening plans. There is one more morning sailing from Ansel to Skerra, at 09:45. Season ticket holders can ask for a partial refund until 30 April at harbourline.example/season. The evening sailing may return in summer, but this is not decided.
+TOTAL documented spring-good: faulty 0 of 2; ends {score reached=2}

@@ -1,0 +1,4 @@
+05:19:53.505 [main] INFO dev.langchain4j.internal.ObservabilityListeners -- Using the ObservabilityListenersProviders [dev.langchain4j.test.service.internal.CaptureListenersProvider]: they receive the content of every model call
+1 callers: 0 of 1000 calls went to the other caller's model
+2 callers: 416 of 1000 calls went to the other caller's model
+10 callers: 366 of 1000 calls went to the other caller's model

@@ -1,0 +1,100 @@
+# ChainChecks
+ok    C1 a misread is sent back once, with the reason, before any text
+ok    C1 wrong twice: stopped after exactly 2 calls
+ok    C2 'nobody' ends the chain and isn't sent back
+ok    H gate: first reply empty
+ok    H gate: first reply null
+ok    H gate: first reply []
+ok    H gate: first reply prose {"maker":"Edith Varrick","madeYear":1866}
+ok    H gate: first reply {"maker":"Edith Varrick","madeYear":1866} or {"maker":"Thomas Varrick","madeYear":1866}
+ok    H gate: first reply {"maker":null,"madeYear":1866}
+ok    H gate: first reply {"maker":"Edith Varrick"}
+ok    H gate: first reply {"maker":"Edith Varrick","madeYear":1700}
+ok    H half a text is no text
+# RouteChecks
+ok    C3 two teams fit: the member is asked, nothing is cancelled
+ok    C3 one team fits: it does the work
+ok    C3 the member's pick goes past the router
+ok    H a team named twice is one team
+ok    H router says {"candidates":[]}
+ok    H router says {"candidates":[null]}
+ok    H router says {"candidates":[1]}
+ok    H router says {"candidates":null}
+ok    H router says {"candidates":["SPA"]}
+ok    H router says {"candidates":["ROOM_HIRE","SPA"]}
+ok    H router says {}
+ok    H router says null
+ok    H router says nothing
+ok    H router says ROOM_HIRE
+ok    H router says ["ROOM_HIRE"]
+ok    H router says Either {"candidates":["CLASS_BOOKINGS"]} or {"candidates":["ROOM_HIRE"]}
+ok    H the router's call fails: asked
+ok    H fails after the cancellation: sorry, and the desk still knows what it did
+ok    H says nothing after the cancellation: the desk still knows
+      reply was: Sorry, I couldn't finish this. Please ask at the front desk.
+ok    H a tool for ever: ends at the step cap
+ok    H a tool without its argument
+ok    H a tool call that can't be read: sorry, and nothing is cancelled
+ok    H an argument of the wrong type
+      reply was: Done.
+ok    H a team without a tool asks for one
+      reply was: Done.
+ok    H the room desk asks for the class desk's tool
+      reply was: Done.
+# ReviewChecks
+ok    C4 all came back: complete
+ok    C4 a section that didn't come back is named
+      INCOMPLETE: 4 of 5 sections reviewed. Not reviewed: Termination: FAILED (InvalidRequestException). In the others: 0 problem(s) found
+ok    H section says I couldn't read it. Expected form: {"findings":[]}
+ok    H section says {"findings":[]} but clause 1.2 is unfair
+ok    H section says null
+ok    H section says {"findings":null}
+ok    H section says [{}]
+ok    H section says {"findings":[{}]}
+ok    H section says {"findings":[{"clause":"9.9","problem":"p","severity":"HIGH"}]}
+ok    H section says nothing
+ok    H section says {"findings":[null]}
+ok    C6 five branches share one budget; the refused ones are named
+      sent 2, INCOMPLETE: 2 of 5 sections reviewed. Not reviewed: Fees: the run's budget doesn't cover this call; Liability: the run's budget doesn't cover this call; Termination: the run's budget doesn't cover this call. In the others: 0 problem(s) found
+ok    C5 headers and then nothing: named after the call's time, hung up, settled
+      1218 ms, INCOMPLETE: 4 of 5 sections reviewed. Not reviewed: Data protection: TIMED_OUT (after 1200 ms). In the others: 0 problem(s) found
+ok    H all five hang, 1 s a call, 1.5 s the run: over at the run's time
+      1513 ms, 5 calls, INCOMPLETE: 0 of 5 sections reviewed. Not reviewed: Fees: TIMED_OUT (after 1000 ms); Service levels: TIMED_OUT (after 1000 ms); Data protection: TIMED_OUT (after 1000 ms); Liability: TIMED_OUT (after 486 ms); Termination: TIMED_OUT (after 486 ms). In the others: 0 problem(s) found
+ok    H the caller leaves: no further section is sent
+      it ended with: THROWS RuntimeException
+ok    H 200 runs leave no thread behind
+ok    H ten reviews at once take as long as one
+      [425, 423, 425, 424, 425, 425, 422, 424, 424, 424] ms
+documented, one server error: AgentInvocationException, 7 sent, paid $0.0013185, 4 sections read, nothing comes back
+# LoopChecks
+ok    C7 a right notice comes back unchanged after one call
+ok    C7 code finds a missing detail, the reviser adds it, the critic reads it
+ok    C7 never passes: the best draft, and why it ended
+ok    H the critic's call fails: the draft is there, and nobody has reviewed it
+      Ending[why=STOPPED: FAILED (InvalidRequestException), text=At 17:40., open=[Nobody has reviewed it.], drafts=1]
+ok    H the reviser's second call fails: the best draft so far
+ok    H the reviser says nothing
+ok    H an accusation without a quote is asked for again
+ok    H one accusation with a quote counts; one without never passes a draft
+ok    H a skipped critic leaves no old review
+ok    H the critic says nothing, twice
+# MeterChecks
+ok    H 400: sent 1 time(s), each one paid at its worst case
+ok    H 401: sent 1 time(s), each one paid at its worst case
+ok    H 429: sent 3 time(s), each one paid at its worst case
+ok    H 500: sent 3 time(s), each one paid at its worst case
+ok    H 503: sent 3 time(s), each one paid at its worst case
+ok    H 529: sent 3 time(s), each one paid at its worst case
+ok    C8 neither key, password nor the provider's words in an error, a stack trace or the log
+ok    H reply limit 0: refused, nothing sent
+ok    H reply limit -1: refused, nothing sent
+ok    H no reply limit: refused, nothing sent
+ok    H a reply without token counts is kept, and paid at the worst case
+ok    H a reply is charged what it reports
+ok    H one trace event per call, with every field
+ok    H two calls are two calls, and the third isn't sent
+ok    H after the run's time nothing is sent
+ok    H2 100 runs of 5 calls at once: each pays for its own five
+ok    H the caller leaves: over at once, paid, nothing held
+# PromptChecks
+ok    H1 the model reads our words only

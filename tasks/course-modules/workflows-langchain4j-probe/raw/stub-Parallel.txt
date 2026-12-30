@@ -1,0 +1,55 @@
+== parallel mapper, one 500, one hang (timeout 1.5 s)
+05:04:24.426 [main] INFO dev.langchain4j.internal.ObservabilityListeners -- Using the ObservabilityListenersProviders [dev.langchain4j.test.service.internal.CaptureListenersProvider]: they receive the content of every model call
+  no handler, default executor
+     <- AgentInvocationException: Failed to invoke agent method: public abstract Parallel$Findings Parallel$Reviewer.review(Parallel$Section,java.lang.String)
+     <- InternalServerException: {"error":"prompt text"}
+     <- HttpException: {"error":"prompt text"}
+     calls=5 max at once=5 ms=2017 still open=1
+  handler, default executor -> [Findings[clauses=[1.2]], Gap[why=review_1: HttpException {"error":"prompt text"}], Findings[clauses=[1.2]], Gap[why=review_3: HttpTimeoutException request timed out], Findings[clauses=[1.2]]]
+     calls=5 max at once=6 ms=1557 still open=2
+  handler, 3 threads, metered -> [Findings[clauses=[1.2]], Gap[why=review_1: Failed the model failed: InternalServerException], Findings[clauses=[1.2]], Gap[why=review_3: Failed the model failed: TimeoutException], Findings[clauses=[1.2]]]
+     calls=7 max at once=5 ms=1691 still open=3
+       InternalServerException $0.000092 5 ms
+       InternalServerException $0.000092 2 ms
+       InternalServerException $0.000092 2 ms
+       OK STOP in=100 out=10 $0.000015 214 ms
+       OK STOP in=100 out=10 $0.000015 214 ms
+       OK STOP in=100 out=10 $0.000015 216 ms
+       TimeoutException $0.000092 1506 ms
+  budget for two -> [Gap[why=review_0: Refused the budget doesn't cover this call], Gap[why=review_1: Refused the budget doesn't cover this call], Gap[why=review_2: Refused the budget doesn't cover this call], Gap[why=review_3: Refused the budget doesn't cover this call], Gap[why=review_4: Refused the budget doesn't cover this call]]
+     calls=1 max at once=4 ms=65 still open=3
+       REFUSED BUDGET
+       REFUSED BUDGET
+       REFUSED BUDGET
+       REFUSED BUDGET
+       InternalServerException $0.000092 2 ms
+       REFUSED BUDGET
+       spent 9.240000000000001E-5 worst 0.0
+  step cap 3 -> [Findings[clauses=[1.2]], Gap[why=review_1: Refused the run has used its 3 model calls], Findings[clauses=[1.2]], Gap[why=review_3: Refused the run has used its 3 model calls], Gap[why=review_4: Refused the run has used its 3 model calls]]
+     calls=3 max at once=6 ms=224 still open=3
+  executor shut down at a deadline (300 ms) -> [Findings[clauses=[1.2]], Gap[why=review_1: HttpException {"error":"prompt text"}], Findings[clauses=[1.2]], Gap[why=review_3: InterruptedException null], Gap[why=review_4: InterruptedException null]]
+     calls=5 max at once=5 ms=304 still open=5
+     returned within 8 s: true
+  caller interrupted after 300 ms
+     <- RuntimeException: java.lang.InterruptedException
+     calls=5 max at once=10 ms=310 still open=9
+== loop whose exit never comes true
+  maxIterations 3 -> draft 232
+     calls=6 max at once=1 ms=19 still open=0
+     condition asked 5
+  no maxIterations, no exit condition, step cap 8 each
+     <- AgentInvocationException: Failed to invoke agent method: public abstract java.lang.String Parallel$A1.a(java.lang.String)
+     <- Refused: the run has used its 8 model calls
+     calls=16 max at once=1 ms=46 still open=0
+== voting
+  majority[NO, YES, NO, YES] = NO
+  majority[YES, NO] = NO
+  majority[NO] = NO
+  majority[YES,null]
+     <- NullPointerException: element cannot be mapped to a null key
+== one agent, chatModel(scope -> ...), two runs at once
+  2000 calls each; charged to A 1941, to B 2059
+== building per run
+  383 us each
+  228 us each
+  186 us each

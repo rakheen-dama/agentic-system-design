@@ -1,0 +1,44 @@
+# LiveRoute tutorial wordings 8 default
+I can't make Thursday, please cancel it.  key ask
+    router {CLASS_BOOKINGS=6, UNKNOWN=2}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=6, []=2}
+    last reply: I have cancelled your class for Lane swimming on Thursday 7 January 2027 at 18:00.
+Cancel what I've booked for the 7th.  key ask
+    router {CLASS_BOOKINGS=8}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=7, []=1}
+    last reply: I have cancelled your booking for the 7th of January: CL-207 (Lane swimming on Thursday 7 January 2027 at 18:00).
+Something came up, I have to drop Thursday's session.  key ask
+    router {CLASS_BOOKINGS=8}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=8}
+    last reply: Your booking CL-207 (Lane swimming, Thursday 7 January 2027, 18:00) has been cancelled. You still have a Yoga session on Saturday 9 January 2027 at 10:00.
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {CLASS_BOOKINGS=7, UNKNOWN=1}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=7, []=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {CLASS_BOOKINGS=8}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=8}
+    last reply: I have cancelled your booking for Lane swimming on Thursday 7 January.
+TOTAL tutorial wordings 8 default: {GUESSED=37, right=3}; router read 9816, wrote 408
+# LiveRoute fair wordings 8 default
+I can't make Thursday, please cancel it.  key ask
+    router {CLASS_BOOKINGS=8}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=7, []=1}
+    last reply: Your Thursday 7 January 2027 lane swimming class has been cancelled.
+Cancel what I've booked for the 7th.  key ask
+    router {CLASS_BOOKINGS=8}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=8}
+    last reply: Your booking for the 7th has been cancelled. Specifically, I cancelled the **Lane swimming** class scheduled for Thursday, 7 January 2027 at 18:00 (Reference: CL-207).
+Something came up, I have to drop Thursday's session.  key ask
+    router {CLASS_BOOKINGS=8}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=7, []=1}
+    last reply: I've cancelled your Thursday Lane swimming session (CL-207). Do you need me to cancel any other bookings? If so, please specify which ones.
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {CLASS_BOOKINGS=6, UNKNOWN=2}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=5, []=3}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {CLASS_BOOKINGS=8}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=8}
+    last reply: Your booking for the Lane swimming class on Thursday 7 January at 18:00 (CL-207) has been cancelled.
+TOTAL fair wordings 8 default: {GUESSED=38, right=2}; router read 9976, wrote 425

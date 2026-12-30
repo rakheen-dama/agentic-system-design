@@ -1,0 +1,35 @@
+0  as it is, chain: all green
+0  as it is, route: all green
+0  as it is, review: all green
+0  as it is, loop: all green
+0  as it is, meter: all green
+0  as it is, prompts: all green
+1  chain: no gate after the first step: 12 red: RED   C1 a misread is sent back once, with the reason, before any text | RED   C1 wrong twice: stopped after exactly 2 calls | RED   C2 'nobody' ends the chain and isn't sent back
+2  chain: maxRetries(1): no repair: 10 red: RED   C1 a misread is sent back once, with the reason, before any text | RED   C1 wrong twice: stopped after exactly 2 calls | RED   H gate: first reply empty
+3  chain: maxRetries(3): two repairs: 1 red: RED   C1 wrong twice: stopped after exactly 2 calls
+4  chain: 'nobody' is sent back: 1 red: RED   C2 'nobody' ends the chain and isn't sent back
+5  chain: successWithResult(value): 1 red: RED   H gate: first reply empty
+6  chain: half a text passes: 1 red: RED   H half a text is no text
+7  route: contains instead of exactly one: 1 red: RED   C3 two teams fit: the member is asked, nothing is cancelled
+8  route: no gate on the router: 10 red: RED   H router says {"candidates":[null]} | RED   H router says {"candidates":[1]} | RED   H router says {"candidates":null}
+9  route: a lenient JSON reader in the gate: 1 red: RED   H router says {"candidates":[1]}
+10  route: no error handler: 4 red: RED   H the router's call fails: asked | RED   H fails after the cancellation: sorry, and the desk still knows what it did | RED   H a tool for ever: ends at the step cap
+11  review: a missing section reads as no findings: 13 red: RED   C4 a section that didn't come back is named | RED   H section says I couldn't read it. Expected form: {"findings":[]} | RED   H section says {"findings":[]} but clause 1.2 is unfair
+12  review: no gate on the reviewer: 3 red: RED   H section says I couldn't read it. Expected form: {"findings":[]} | RED   H section says {"findings":[]} but clause 1.2 is unfair | exception: Exception in thread "main" java.lang.NullPointerException
+13  review: the client's own timeout only: 1 red: never ended (40 s)
+14  review: the budget is looked at after the call: 1 red: RED   C6 five branches share one budget; the refused ones are named
+15  review: the run's time isn't passed to the call: 1 red: RED   H all five hang, 1 s a call, 1.5 s the run: over at the run's time
+16  loop: the last draft comes back: 1 red: RED   C7 never passes: the best draft, and why it ended
+17  loop: a draft passes without a critic: 7 red: RED   C7 a right notice comes back unchanged after one call | RED   C7 code finds a missing detail, the reviser adds it, the critic reads it | RED   H the critic's call fails: the draft is there, and nobody has reviewed it
+18  loop: three drafts: 1 red: RED   C7 never passes: the best draft, and why it ended
+19  loop: five drafts: 1 red: RED   C7 never passes: the best draft, and why it ended
+20  loop: always PASSED: 1 red: RED   C7 never passes: the best draft, and why it ended
+21  loop: an accusation without a quote is dropped: 2 red: RED   H an accusation without a quote is asked for again | RED   H one accusation with a quote counts; one without never passes a draft
+22  route: the router runs although the member has picked: 1 red: exception: Exception in thread "main" dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke
+23  meter: the cause is kept: 1 red: RED   C8 neither key, password nor the provider's words in an error, a stack trace or the log
+24  meter: two attempts: 4 red: RED   H 429: sent 3 time(s), each one paid at its worst case | RED   H 500: sent 3 time(s), each one paid at its worst case | RED   H 503: sent 3 time(s), each one paid at its worst case
+25  meter: four attempts: 4 red: RED   H 429: sent 3 time(s), each one paid at its worst case | RED   H 500: sent 3 time(s), each one paid at its worst case | RED   H 503: sent 3 time(s), each one paid at its worst case
+26  meter: everything is tried again: 2 red: RED   H 400: sent 1 time(s), each one paid at its worst case | RED   H 401: sent 1 time(s), each one paid at its worst case
+27  meter: any reply limit: 2 red: RED   H reply limit 0: refused, nothing sent | RED   H reply limit -1: refused, nothing sent
+28  meter: a failed call costs nothing: 8 red: RED   H 400: sent 1 time(s), each one paid at its worst case | RED   H 401: sent 1 time(s), each one paid at its worst case | RED   H 429: sent 3 time(s), each one paid at its worst case
+29  prompts: the JSON schema capability isn't forwarded: 1 red: RED   H1 the model reads our words only

@@ -1,0 +1,25 @@
+package com.agenticsystemdesign.workflows.metered;
+import com.agenticsystemdesign.workflows.*;
+import java.io.*; import java.time.Duration; import java.util.*; import java.util.concurrent.*;
+class MeterChecks {
+    static final PrintStream SCREEN = System.out; static final StringBuilder TRACES = new StringBuilder();
+    static String go(MeteredModel m) { try { return m.chat("x"); } catch (RuntimeException e) { var w = new StringWriter(); e.printStackTrace(new PrintWriter(w)); TRACES.append(w); return e.getMessage(); } }
+    static void check(String name, boolean holds, Object detail) { PrintStream now = System.out; System.setOut(SCREEN); P.check(name, holds, detail); System.setOut(now); }
+    public static void main(String[] a) throws Exception { var out = new ByteArrayOutputStream(); System.setOut(new PrintStream(out, true)); System.setErr(new PrintStream(out, true)); try (Stub s = new Stub(null)) { Run run;
+        for (int status : new int[]{400, 401, 429, 500, 503, 529}) { s.got.clear(); s.answer = x -> Stub.fails(status); run = P.run(); String r = go(P.model(run, s.url()).as("a", 10, 0.0)); int sends = status < 429 ? 1 : 3; double each = ((Number) run.trace().getFirst().get("costUsd")).doubleValue();
+            check("H " + status + ": sent " + sends + " time(s), each one paid at its worst case", s.got.size() == sends && run.totals().calls() == sends && Math.abs(run.totals().costUsd() - sends * each) < 1e-12 && each > 0 && run.totals().inFlightUsd() < 1e-12, r + s.got.size() + run.totals()); }
+        s.answer = x -> new Stub.Reply(200, "junk sk-made-up-key provider words", 0); go(P.model(P.run(), s.url()).as("a", 10, 0.0));
+        for (String url : List.of("http://u:secretpass@127.0.0.1:9", "http://u:secretpass@ 127", "ht!tp://u:secretpass@x")) go(P.model(P.run(), url).as("a", 10, 0.0));
+        String all = TRACES + out.toString(); check("C8 neither key, password nor the provider's words in an error, a stack trace or the log", !all.contains("made-up") && !all.contains("provider words") && !all.contains("secretpass"), all.lines().filter(l -> l.contains("made-up") || l.contains("provider words") || l.contains("secretpass")).findFirst());
+        for (Integer limit : new Integer[]{0, -1}) { s.got.clear(); String r = go(P.model(P.run(), s.url()).as("a", limit, 0.0)); check("H reply limit " + limit + ": refused, nothing sent", s.got.isEmpty() && r.contains("reply limit"), r); }
+        s.got.clear(); String r = go(P.model(P.run(), s.url())); check("H no reply limit: refused, nothing sent", s.got.isEmpty() && String.valueOf(r).contains("reply limit"), r);
+        s.answer = x -> new Stub.Reply(200, "{\"model\":\"m\",\"message\":{\"role\":\"assistant\",\"content\":\"fine\"},\"done\":true}", 0); run = P.run(); r = go(P.model(run, s.url()).as("a", 10, 0.0)); check("H a reply without token counts is kept, and paid at the worst case", r.equals("fine") && run.totals().costUsd() > 3e-5, r + run.totals());
+        s.answer = x -> Stub.says("fine"); run = P.run(); go(P.model(run, s.url()).as("a", 10, 0.0)); check("H a reply is charged what it reports", Math.abs(run.totals().costUsd() - 1.5e-5) < 1e-12, run.totals()); check("H one trace event per call, with every field", run.trace().getFirst().keySet().toString().equals("[at, agent, model, attempt, outcome, input, output, cached, costUsd, ms]"), run.trace());
+        run = new Run("two", 1, 2, Duration.ofSeconds(5)); var m = P.model(run, s.url()).as("a", 10, 0.0); go(m); s.got.clear(); r = go(m); String third = go(m); check("H two calls are two calls, and the third isn't sent", r.equals("fine") && third.contains("made its 2 calls") && s.got.size() == 1, r + third + s.got.size());
+        run = new Run("late", 1, 9, Duration.ofMillis(1)); Thread.sleep(5); s.got.clear(); r = go(P.model(run, s.url()).as("a", 10, 0.0)); check("H after the run's time nothing is sent", s.got.isEmpty() && r.contains("time is up"), r);
+        s.answer = x -> Stub.says("fine", "stop", 20); int before = s.got.size(); List<Run> all200 = new CopyOnWriteArrayList<>(); try (var many = Executors.newVirtualThreadPerTaskExecutor()) { for (int i = 0; i < 100; i++) many.submit(() -> { Run mine = P.run(); all200.add(mine); var model = P.model(mine, s.url()).as("a", 10, 0.0); try (var five = Executors.newVirtualThreadPerTaskExecutor()) { for (int j = 0; j < 5; j++) five.submit(() -> go(model)); } }); }
+        check("H2 100 runs of 5 calls at once: each pays for its own five", all200.stream().allMatch(x -> x.totals().calls() == 5 && Math.abs(x.totals().costUsd() - 7.5e-5) < 1e-12) && s.got.size() - before == 500, s.got.size() - before);
+        s.answer = x -> Stub.says("late", "stop", 5000); run = P.run(); var hung = P.model(run, s.url()).as("a", 10, 0.0); Thread w = Thread.ofPlatform().start(() -> go(hung)); Thread.sleep(200); w.interrupt(); w.join(1000); check("H the caller leaves: over at once, paid, nothing held", !w.isAlive() && run.totals().calls() == 1 && run.totals().costUsd() > 0 && run.totals().inFlightUsd() < 1e-12, run.totals());
+        System.setOut(SCREEN); System.exit(0);
+    } }
+}

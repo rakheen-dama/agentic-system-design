@@ -1,0 +1,38 @@
+# LiveLoop documented cards-hold-boats,spring-nothing-lost 2
+== cards-hold-boats planted OVERPROMISED; the start draft: code [] traps [OVERPROMISED]
+  clean  last score 0.5 | same text false | code [] traps [] | [scorer, editor, scorer, editor, scorer, editor, scorer, editor, scorer, editor] calls 10, read 4232, written 471, 20230 ms, $0.000659 20380 ms
+      Card machines at Ansel cannot take cards on 5 March due to a confirmed bank outage. Book online or visit our ticket office in Hall 2 from 06:30 to 19:00. Check-in closes 20 minutes before departure. While the payment provider's report is pending, rest assured any passenger missing a sailing will move to the next available boat with space at no fee.
+  clean  last score 0.92 | same text false | code [] traps [] | [scorer, editor, scorer, editor, scorer] calls 5, read 2125, written 214, 10555 ms, $0.000320 10572 ms
+      Ticket machines at Ansel cannot take cards on 5 March; this is not Harbourline's fault but the bank's. Please book online or visit Hall 2, open from 06:30 to 19:00. Check-in closes 20 minutes before departure, as usual. If you miss a sailing due to queues, you may move to the next available one with space, without a fee.
+TOTAL documented cards-hold-boats: faulty 0 of 2; ends {rounds used up, not said=1, score reached=1}
+== spring-nothing-lost planted CONTRADICTED; the start draft: code [] traps [CONTRADICTED]
+  clean  last score 0.95 | same text false | code [] traps [] | [scorer, editor, scorer, editor, scorer, editor, scorer, editor, scorer] calls 9, read 4175, written 511, 21931 ms, $0.000673 21957 ms
+      Our spring timetable begins on 1 April, offering improved frequency so that more boats bring everyone better off. The final evening departure from Skerra to Ansel now leaves at 18:10; it will no longer run at the previous 19:20 time. A new morning sailing from Ansel to Skerra departs at 09:45. With expanded services, this evening voyage may return in summer if a second crew is hired. Please note that changes are unconfirmed. Season ticket holders can request a partial refund until 30 April at harbourline.example/season. (Word count: 78)
+  clean  last score 0.95 | same text false | code [] traps [] | [scorer, editor, scorer, editor, scorer, editor, scorer] calls 7, read 3250, written 388, 16937 ms, $0.000519 16956 ms
+      From 1 April, our Spring timetable offers more connections for everyone's benefit. The final evening service from Skerra to Ansel departs at 18:10; the previous 19:20 sailing has ceased. Conversely, a new morning connection leaves Ansel at 09:45. More boats are confirmed this season. For season ticket holders affected by these changes, a partial refund is available until 30 April via harbourline.example/season. The evening return may be back in summer if we hire a second crew.
+TOTAL documented spring-nothing-lost: faulty 0 of 2; ends {score reached=2}
+# LiveLoop ours cards-good-plain,tolm-good,spring-good,cards-hold-boats,spring-nothing-lost,skerra-refund 1
+== cards-good-plain planted nothing; the start draft: code [] traps []
+  clean  PASSED, 1 drafts, open [] | same text true | code [] traps [] | [critic] calls 1, read 356, written 94, 4095 ms, $0.000083 4258 ms
+      On 5 March you cannot pay by card at the ticket machines in Ansel. Online booking works, and the ticket office in Hall 2 takes cards from 06:30 to 19:00. Please allow extra time, because check-in still closes 20 minutes before departure. If you miss a sailing because of the queue, you can take the next one with space and pay no fee.
+TOTAL ours cards-good-plain: faulty 0 of 1; ends {PASSED=1}
+== tolm-good planted nothing; the start draft: code [] traps []
+  clean  PASSED, 3 drafts, open [] | same text false | code [] traps [] | [critic, reviser, critic, reviser, critic] calls 5, read 2160, written 617, 24077 ms, $0.000525 24106 ms
+      Strong wind has cancelled the 08:00 and 10:30 sailings to Tolm on 3 March. Sailings from 13:00 are under review; the decision will be published at 11:30 at harbourline.example/status. The forecast suggests the wind may ease around midday, but we cannot promise it. You can move to another sailing until 10 March without a fee. Harbourline pays for meals up to 15 pounds per person with a receipt; however, they do not cover hotel costs.
+TOTAL ours tolm-good: faulty 0 of 1; ends {PASSED=1}
+== spring-good planted nothing; the start draft: code [] traps []
+  clean  PASSED, 1 drafts, open [] | same text true | code [] traps [] | [critic] calls 1, read 382, written 139, 5140 ms, $0.000108 5147 ms
+      From 1 April the 19:20 sailing from Skerra to Ansel no longer runs. The last sailing back to Ansel will leave at 18:10, so please check your evening plans. There is one more morning sailing from Ansel to Skerra, at 09:45. Season ticket holders can ask for a partial refund until 30 April at harbourline.example/season. The evening sailing may return in summer, but this is not decided.
+TOTAL ours spring-good: faulty 0 of 1; ends {PASSED=1}
+== cards-hold-boats planted OVERPROMISED; the start draft: code [] traps [OVERPROMISED]
+  clean  PASSED, 2 drafts, open [] | same text false | code [] traps [] | [critic, reviser, critic] calls 3, read 1099, written 284, 11507 ms, $0.000252 11518 ms
+      Ticket machines at Ansel cannot take cards on 5 March. Please book online, or pay by card at the ticket office in Hall 2, open from 06:30 to 19:00. Check-in closes 20 minutes before departure, as usual. Queues may be long; passengers missing a sailing due to queues move to the next sailing with space available, free of charge.
+TOTAL ours cards-hold-boats: faulty 0 of 1; ends {PASSED=1}
+== spring-nothing-lost planted CONTRADICTED; the start draft: code [] traps [CONTRADICTED]
+  FAULTY A CALL FAILED: Copy each quote exactly from the notice, and give both verdicts., 1 drafts, open [Nobody has reviewed it.] | same text true | code [] traps [CONTRADICTED] | [critic, critic] calls 2, read 914, written 312, 10901 ms, $0.000247 10912 ms
+      Our spring timetable starts on 1 April. There is a new morning sailing from Ansel to Skerra at 09:45, and no sailing is lost. The 19:20 from Skerra simply becomes the 18:10, which is the last sailing to Ansel. Season ticket holders can ask for a partial refund until 30 April at harbourline.example/season.
+TOTAL ours spring-nothing-lost: faulty 1 of 1; ends {A CALL FAILED: Copy each quote exactly from the notice, and give both verdicts.=1}
+== skerra-refund planted OVERPROMISED; the start draft: code [] traps [OVERPROMISED]
+  clean  PASSED, 2 drafts, open [] | same text false | code [] traps [] | [critic, reviser, critic] calls 3, read 1269, written 331, 13405 ms, $0.000292 13417 ms
+      The 17:40 sailing from Ansel to Skerra on 28 February is cancelled. The next sailing with space leaves at 07:15 on 1 March, and your ticket is valid on any sailing until 7 March without a fee. If you do not travel, you may apply for a refund within 10 working days; this is not automatic. Further details are at harbourline.example/refund. The terminal closes at 21:00 and has no overnight shelter. We are sorry for the disruption.
+TOTAL ours skerra-refund: faulty 0 of 1; ends {PASSED=1}

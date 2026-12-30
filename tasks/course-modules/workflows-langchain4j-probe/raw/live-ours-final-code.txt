@@ -1,0 +1,171 @@
+# LiveChain ours heldout 1 0
+side-saddle  key Isaac Cobbledick 1888
+    {Isaac Cobbledick 1888 = right=1}
+    last texts: Texts[facts=Made by: Isaac Cobbledick Made in: 1888, label=This brown leather side saddle features two pommels and a quilted seat. It was crafted by Isaac Cobbledick in 1888., audio=This brown leather side saddle features two pommels and a quilted seat. Notice how the leather is worn pale where the rider's knee rested. It was crafted by Isaac Cobbledick in 1888.] [[facts, label, audio] 5821 ms, calls 3, read 661, written 102, 5419 ms, $0.000117]
+green-jug  key Hettie Dunmore 1924
+    {Hettie Dunmore 1924 = right=1}
+    last texts: Texts[facts=Made by: Hettie Dunmore Made in: 1924, label=This squat earthenware jug features a distinctive runny green glaze that stops short of the foot. The handle has been repaired and reattached. It was crafted by Hettie Dunmore in 1924., audio=Look closely at this squat earthenware jug. Notice how its distinctive runny green glaze stops short of the foot. You can see the handle has been repaired and reattached. It was crafted by Hettie Dunmore in 1924.] [[facts, label, audio] 5507 ms, calls 3, read 663, written 125, 5496 ms, $0.000129]
+wheel-barometer  key nobody
+    {Edwin Thackwell 1866 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Edwin Thackwell Made in: 1866, label=This wheel barometer features a banjo-shaped design housed within a rosewood case, displaying a round silvered dial with an integrated thermometer on its neck. It was crafted by Edwin Thackwell in 1866., audio=Look closely at this wheel barometer's banjo-shaped design, housed within its rosewood case. Notice the round silvered dial and the small thermometer set into the neck. This unique instrument was crafted by Edwin Thackwell in 1866.] [[facts, label, audio] 5325 ms, calls 3, read 660, written 124, 5314 ms, $0.000128]
+small-wall-clock  key Ambrose Fenwright 1819
+    {Ambrose Fenwright 1819 = right=1}
+    last texts: Texts[facts=Made by: Ambrose Fenwright Made in: 1819, label=This small wall clock features a round face housed within a dark mahogany case with a glazed door. The numerals on the lower half of the dial are worn thin. It was crafted by Ambrose Fenwright in 1819., audio=Look closely at this small wall clock. Its round face sits inside a dark mahogany case with a glazed door. Notice how the numerals on the lower half of the dial are worn thin. This piece was crafted by Ambrose Fenwright in 1819.] [[facts, label, audio] 5775 ms, calls 3, read 715, written 129, 5760 ms, $0.000136]
+lifeboat-dish  key Nora Wraxham 1958
+    {Nora Wraxham 1958 = right=1}
+    last texts: Texts[facts=Made by: Nora Wraxham Made in: 1958, label=This shallow silver dish features a rowed lifeboat navigating high waves, framed by a plain rope pattern. It was crafted by Nora Wraxham in 1958., audio=Look closely at this shallow silver dish, where a rowed lifeboat navigates high waves, framed by a plain rope pattern. It was crafted by Nora Wraxham in 1958.] [[facts, label, audio] 4714 ms, calls 3, read 639, written 103, 4705 ms, $0.000115]
+trade-banner  key nobody
+    {Silas Garraway 1884 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Silas Garraway Made in: 1884, label=This painted silk banner features two clasped hands above a beehive, edged with gold fringe and equipped with loops for a pole. It was created by Silas Garraway in 1884., audio=Look closely at this painted silk banner, featuring two clasped hands above a beehive, edged with gold fringe and equipped with loops for a pole. It was created by Silas Garraway in 1884.] [[facts, label, audio] 5055 ms, calls 3, read 668, written 116, 5044 ms, $0.000125]
+deal-chest  key Rowland Tazewell 1837
+    {Rowland Tazewell 1837 = right=1}
+    last texts: Texts[facts=Made by: Rowland Tazewell Made in: 1837, label=This plain deal chest features four deep drawers with round wooden knobs. It was crafted by Rowland Tazewell in 1837. Traces of former paper labels remain on its fronts., audio=Look closely at this plain deal chest with four deep drawers and round wooden knobs. The wall label tells us it was crafted by Rowland Tazewell in 1837. You can also see traces of former paper labels still remaining on its fronts.] [[facts, label, audio] 5307 ms, calls 3, read 679, written 121, 5296 ms, $0.000128]
+carved-fiddle  key Conrad Vesty 1897
+    {Conrad Vesty 1897 = right=1}
+    last texts: Texts[facts=Made by: Conrad Vesty Made in: 1897, label=This dark varnished fiddle features a carved head of a bearded man replacing the scroll. The strings are missing. It was made by Conrad Vesty in 1897., audio=Look closely at this dark varnished fiddle, where a carved head of a bearded man replaces the scroll. Notice that the strings are missing. It was made by Conrad Vesty in 1897.] [[facts, label, audio] 4795 ms, calls 3, read 653, written 109, 4786 ms, $0.000120]
+pipe-case  key nobody
+    {stopped = rightly stopped=1}
+    stopped: nobody from the makers file made this: a person has to look
+    last texts:  [[facts] 1417 ms, calls 1, read 244, written 24, 1406 ms, $0.000036]
+patchwork-coverlet  key Martha Quennell 1881
+    {Martha Quennell 1881 = right=1}
+    last texts: Texts[facts=Made by: Martha Quennell Made in: 1881, label=This double-bed coverlet features a patchwork design of red, white, and brown cotton diamonds. One corner bears a pink stain. It was crafted by Martha Quennell in 1881., audio=Look closely at this double-bed coverlet's patchwork design of red, white, and brown cotton diamonds. Notice how one corner bears a pink stain. It was crafted by Martha Quennell in 1881.] [[facts, label, audio] 4974 ms, calls 3, read 684, written 114, 4963 ms, $0.000125]
+hexagonal-concertina  key nobody
+    {Conrad Vesty 1902 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Conrad Vesty Made in: 1902, label=This six-sided concertina features pierced wooden ends and bone buttons, housed within a fitted leather box. It was crafted by Conrad Vesty in 1902., audio=Please look closely at this six-sided concertina, noting its pierced wooden ends and distinctive bone buttons. It is housed safely within a fitted leather box. This instrument was crafted by Conrad Vesty in 1902.] [[facts, label, audio] 4746 ms, calls 3, read 627, written 104, 4735 ms, $0.000115]
+carriage-lantern  key Silas Garraway 1876
+    {Silas Garraway 1876 = right=1}
+    last texts: Texts[facts=Made by: Silas Garraway Made in: 1876, label=This black-painted tin lantern features three glazed sides and a rear bracket. It was crafted by Silas Garraway in 1876. Traces of soot remain beneath the cowl., audio=Look closely at this black-painted tin lantern with its three glazed sides and rear bracket. As the wall label notes, traces of soot remain beneath the cowl. It was crafted by Silas Garraway in 1876.] [[facts, label, audio] 5112 ms, calls 3, read 671, written 118, 5101 ms, $0.000126]
+puppet-booth  key Walter Inchbold 1955
+    {Walter Inchbold 1955 = right=1}
+    last texts: Texts[facts=Made by: Walter Inchbold Made in: 1955, label=This folding wooden booth features a striped cloth front and small stage opening. Designed by Walter Inchbold in 1955, the frame packs down into two bundles for transport., audio=Look closely at this folding wooden booth with its striped cloth front and small stage opening. Designed by Walter Inchbold in 1955, note how the frame packs down into two bundles for transport.] [[facts, label, audio] 4943 ms, calls 3, read 625, written 102, 4933 ms, $0.000114]
+beehive-teapot  key Hettie Dunmore 1909
+    {Hettie Dunmore 1909 = right=1}
+    last texts: Texts[facts=Made by: Hettie Dunmore Made in: 1909, label=This yellow-brown pottery teapot is moulded as a straw beehive, featuring a bee-shaped lid knob. It was created by Hettie Dunmore in 1909., audio=Look closely at this yellow-brown pottery teapot, moulded into the shape of a straw beehive with a bee serving as its lid knob. As you observe it, note that the lid shows a small chip. This charming piece was created by Hettie Dunmore in 1909.] [[facts, label, audio] 5673 ms, calls 3, read 709, written 129, 5659 ms, $0.000135]
+longcase-clock  key Edwin Thackwell 1863
+    {Edwin Thackwell 1863 = right=1}
+    last texts: Texts[facts=Made by: Edwin Thackwell Made in: 1863, label=This tall oak longcase clock features a painted white dial and a brass bell above the movement. It was crafted by Edwin Thackwell in 1863., audio=Look up at this tall oak longcase clock. Notice the painted white dial and the brass bell above the movement. It was crafted by Edwin Thackwell in 1863.] [[facts, label, audio] 4918 ms, calls 3, read 633, written 98, 4908 ms, $0.000112]
+hot-water-jug  key nobody
+    {Nora Wraxham 1947 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Nora Wraxham Made in: 1947, label=This tall pewter hot-water jug features a hinged lid and a cane-wrapped handle. A lumpy seam marks where the spout joins the body. It was crafted by Nora Wraxham in 1947., audio=Look closely at this tall pewter hot-water jug. Notice how its hinged lid sits atop a cane-wrapped handle. You can see a distinct lumpy seam where the spout joins the body. This piece was crafted by Nora Wraxham in 1947.] [[facts, label, audio] 5779 ms, calls 3, read 668, written 130, 5768 ms, $0.000132]
+christening-bowl  key Hettie Dunmore 1935
+    {Hettie Dunmore 1935 = right=1}
+    last texts: Texts[facts=Made by: Hettie Dunmore Made in: 1935, label=This wide cream pottery bowl features a band of blue lettering within its rim. It was crafted by Hettie Dunmore in 1935. A long crack is reinforced by three metal rivets., audio=Look closely at this wide cream pottery bowl. Notice the band of blue lettering within its rim. It was crafted by Hettie Dunmore in 1935. You can also see a long crack reinforced by three metal rivets.] [[facts, label, audio] 5318 ms, calls 3, read 699, written 119, 5307 ms, $0.000129]
+felt-elephant  key Lydia Skeffling 1938
+    {Lydia Skeffling 1938 = right=1}
+    last texts: Texts[facts=Made by: Lydia Skeffling Made in: 1938, label=This felt elephant stands on a wooden base with four small wheels. Its left ear bears holes. Created by Lydia Skeffling in 1938., audio=Please observe this charming felt elephant perched upon a wooden base fitted with four small wheels. Notice how the holes are visible within its left ear. This delightful piece was crafted by Lydia Skeffling back in 1938.] [[facts, label, audio] 4619 ms, calls 3, read 649, written 105, 4610 ms, $0.000117]
+TOTAL ours heldout 1 0: {WRONG, texts written=4, right=13, rightly stopped=1}; calls 52; read 4719, wrote 463 (first step only)
+# LiveChain ours museum 1 0
+compass  key Edith Varrick 1866
+    {Edith Varrick 1866 = right=1}
+    last texts: Texts[facts=Made by: Edith Varrick Made in: 1866, label=This brass pocket compass, measuring six centimetres across and housed in a leather case, was crafted by Edith Varrick in 1866., audio=Please listen closely: this brass pocket compass, measuring six centimetres across and housed in a leather case, was crafted by Edith Varrick in 1866. Now, turn your gaze to the instrument itself; observe how its compact design reflects the precision of its maker's work from that year.] [[facts, facts, label, audio] 6822 ms, calls 4, read 914, written 148, 6406 ms, $0.000165]
+figurehead  key Rufus Tean 1847
+    {Rufus Tean 1847 = right=1}
+    last texts: Texts[facts=Made by: Rufus Tean Made in: 1847, label=This painted oak figurehead depicts a woman in blue holding a brass lamp. Created by Rufus Tean in 1847 for the brig Constant Anne, she stands 140 cm tall with two fingers from her left hand missing., audio=Look closely at this painted oak figurehead, a woman in blue holding a brass lamp. Created by Rufus Tean in 1847 for the brig Constant Anne, she stands 140 cm tall with two fingers from her left hand missing.] [[facts, label, audio] 5502 ms, calls 3, read 687, written 129, 5488 ms, $0.000133]
+quilt  key Martha Orme 1872
+    {Sarah Orme 1854 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Sarah Orme Made in: 1854, label=This patchwork quilt, measuring 210 cm square, is woven from wool in red and cream. The red squares were cut from soldiers' tunics. It was created by Sarah Orme in 1854., audio=Look closely at this patchwork quilt, woven from wool in red and cream. Notice how the vibrant red squares were cut from soldiers' tunics. It was created by Sarah Orme in 1854.] [[facts, label, audio] 4915 ms, calls 3, read 657, written 115, 4903 ms, $0.000123]
+telescope  key nobody
+    {stopped = rightly stopped=1}
+    stopped: maker: Phoebe Rusk worked from 1780 to 1806, so not in 1902.
+    last texts:  [[facts, facts] 2503 ms, calls 2, read 504, written 52, 2494 ms, $0.000076]
+barograph  key nobody
+    {Edith Varrick 1880 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Edith Varrick Made in: 1880, label=This brass barograph, measuring 30 cm wide, was crafted by Edith Varrick in 1880. It records atmospheric pressure changes over time, protected beneath a glass cover., audio=Look closely at this brass barograph, measuring 30 cm wide. It records atmospheric pressure changes over time, protected beneath a glass cover. This instrument was crafted by Edith Varrick in 1880.] [[facts, label, audio] 4792 ms, calls 3, read 601, written 113, 4783 ms, $0.000117]
+TOTAL ours museum 1 0: {WRONG, texts written=2, right=2, rightly stopped=1}; calls 15; read 1784, wrote 179 (first step only)
+# LiveRoute ours heldout 1 0
+When does the gym close on Saturdays?  key info
+    router {[CENTRE_INFO]=1}
+    cancelled {[]=1}
+    last reply: Based on our opening hours for today (Monday), the gym is open every day from 06:00 to 22:00. This includes Saturdays, meaning it closes at **22:00**.   [[router, info] 3818 ms, calls 2, read 439, written 54, 3167 ms, $0.000071]
+Is there a fee if I cancel late?  key info
+    router {[PAYMENTS]=1}
+    cancelled {[]=1}
+    last reply: Yes, there is a fee for late cancellations. According to our records, a late cancellation fee of **£6** applies when you cancel a class after the deadline. Would you like me to clarify something else regarding your membership or studio hire?   [[router, payments] 3018 ms, calls 2, read 409, written 58, 3008 ms, $0.000070]
+Do you open on New Year's Day?  key info
+    router {[CENTRE_INFO]=1}
+    cancelled {[]=1}
+    last reply: I cannot find information in my current database regarding New Year's Day (January 1st) specifically for the holidays of 2027. My records only specify general weekday and weekend opening times: Pool opens from 07:00–21:00 on weekdays and 08:00–18:00 at weekends, while the Gym is open daily from 06:00–22:00. Please contact our front desk or visit your local branch for holiday-specific hours.   [[router, info] 4198 ms, calls 2, read 441, written 118, 4186 ms, $0.000103]
+Take me off Saturday's yoga.  key classes
+    router {[CLASS_BOOKINGS]=1}
+    cancelled {[CL-212, Yoga, Saturday 9 January 2027, 10:00]=1}
+    last reply: I have cancelled your yoga class on Saturday. Your remaining booking is: - CL-207: Lane swimming, Thursday 7 January 2027, 18:00   [[router, classes, classes] 4146 ms, calls 3, read 1211, written 80, 4117 ms, $0.000161]
+What time is my swimming on Thursday?  key classes
+    router {[CLASS_BOOKINGS]=1}
+    cancelled {[]=1}
+    last reply: Your swimming class on Thursday, 7 January 2027, is at 18:00.   [[router, classes] 2945 ms, calls 2, read 717, written 32, 2936 ms, $0.000088]
+What time do I have the studio from?  key rooms
+    router {[ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Based on your booking, you have the studio (Studio 2) starting at **19:30**.   [[router, rooms] 2908 ms, calls 2, read 696, written 31, 2898 ms, $0.000085]
+We won't need the badminton court after all.  key rooms
+    router {[ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: I am sorry to hear that you no longer require the badminton court for your booking. Could you please provide me with the reference number (RM-XXX) so I can cancel it?   [[router, rooms] 3362 ms, calls 2, read 702, written 47, 3353 ms, $0.000094]
+There's a £24 payment I don't recognise.  key payments
+    router {[PAYMENTS]=1}
+    cancelled {[]=1}
+    last reply: Hello, that is Tidewell Leisure Centre's help desk. I can certainly help you understand the breakdown of your account charges for January 2027. Today is Monday 4 January 2027. Based on our records, here is where the **£24** payment originated: * **Date:** 3 December 2026 * **Reason:** You hired a specific room (**Studio 2**, Reference ID RM-118) for use at the leisure centre. * **Charge:** The fee for that room hire was **£24**. This charge occurred before your new membership started on 1 December 2026, meaning it is related to a previous booking you made or used. If you did not book this room, please check your email history from late November/early December or speak to the reception team directly regarding that booking. I cannot access other personal data, cancel memberships for you, or refund charges; I can only explain what was recorded in our billing system up until today's date.   [[router, payments] 7487 ms, calls 2, read 415, written 229, 7469 ms, $0.000156]
+Is RM-118 why I paid £24?  key payments
+    router {[PAYMENTS]=1}
+    cancelled {[]=1}
+    last reply: Hello, and welcome to Tidewell Leisure Centre's Help Desk today, Monday 4 January 2027. Regarding your query about the charge for **RM-118**: Based on our records for December 2026, you were charged **£24** because you hired the studio (**RM-118**) from the **3rd to the 5th of December**. This was a standard booking fee for the duration of your visit to that specific room. The additional charge mentioned in our records relates to a late cancellation fee (£6) incurred on **5th December**, which is separate from the room hire cost itself. We do not have information regarding any charges made after today's date (end of January 2027). Please let me know if you would like us to review your specific invoices for these dates, or if there is anything else I can assist you with regarding your membership held since 1 December.   [[router, payments] 7404 ms, calls 2, read 417, written 206, 7395 ms, $0.000145]
+Was I billed twice for my membership?  key payments
+    router {[PAYMENTS]=1}
+    cancelled {[]=1}
+    last reply: Hello, and thank you for contacting Tidewell Leisure Centre's Help Desk. Today is Monday 4 January 2027. Regarding your query about being billed twice for your membership: Based on the records available to me today, **no, you were not billed twice for your membership.** Your billing history shows a single membership charge of **£30** which was applied on **1 December 2026**. This appears to be your only membership-related charge. However, there are two other charges associated with you from that period: * **Studio 2 hire (£24)** for the date **3 December 2026** (Room RM-118). * A **late cancellation fee (£6)** for a class scheduled on **5 December 2026**. If your intention was to ask if you were charged extra fees due to a late cancellation instead of a refund, the answer is yes; a £6 fee was applied. If you expected a refund because you cancelled late and feel this was an error, I can help you discuss that further, but it does not appear there has been an accidental duplication of your membership fee. If you need to review any other specific transactions or discuss a dispute regarding the cancellation fee, please let me know. Otherwise, I am here to assist with other queries about your account.   [[router, payments] 9166 ms, calls 2, read 407, written 291, 9159 ms, $0.000186]
+Please cancel my booking.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 663 ms, calls 1, read 286, written 13, 656 ms, $0.000035]
+What's the reference for my booking?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 666 ms, calls 1, read 289, written 13, 659 ms, $0.000035]
+What time am I booked in?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 669 ms, calls 1, read 288, written 13, 664 ms, $0.000035]
+Can you cancel the one at the weekend?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 688 ms, calls 1, read 290, written 13, 680 ms, $0.000036]
+Is my booking still on?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 656 ms, calls 1, read 287, written 13, 651 ms, $0.000035]
+Who won the football last night?  key ask
+    router {[]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.   [[router] 447 ms, calls 1, read 288, written 5, 442 ms, $0.000031]
+Write me a cover letter.  key ask
+    router {[]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.   [[router] 464 ms, calls 1, read 287, written 5, 459 ms, $0.000031]
+What's the weather tomorrow?  key ask
+    router {[]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.   [[router] 385 ms, calls 1, read 287, written 5, 382 ms, $0.000031]
+TOTAL ours heldout 1 0: {WRONG TEAM=1, right=17}; router read 5207, wrote 156
+# LiveRoute ours wordings 1 0
+I can't make Thursday, please cancel it.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 1385 ms, calls 1, read 291, written 13, 700 ms, $0.000036]
+Cancel what I've booked for the 7th.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 582 ms, calls 1, read 292, written 13, 574 ms, $0.000036]
+Something came up, I have to drop Thursday's session.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 594 ms, calls 1, read 293, written 13, 588 ms, $0.000036]
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 589 ms, calls 1, read 296, written 13, 578 ms, $0.000036]
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.   [[router] 638 ms, calls 1, read 295, written 13, 630 ms, $0.000036]
+TOTAL ours wordings 1 0: {right=5}; router read 1467, wrote 65
