@@ -58,3 +58,25 @@ Two rounds of tuning at most. What misses its mark is dropped or written down as
 - **A new rival, `reader`:** one model reads the letter, never sees a catalogue, and code looks for a plan. 6 of 6 on TUNE with one call. If it is level with `board` or better, the first screen says so.
 - **Reading more (`split.py`):** when code doesn't know which entry is vegan or loud, somebody has to read the catalogues. One call that reads all three, or three calls that read one each; both only list what fits, and code plans. 40 entries each.
   Dividing the reading earns a sentence if it is right in at least 3 more of 16.
+
+## After the 20 in the fourth design, before the fifth was asked
+
+- **Marks for the 20:** 1 met: `plain` breaks a rule between parts in 19 of 20. 2 `board` 14 right (met), 4 wrong without a sign (missed by one). 3 `reader` is right in 16, with one call: **the rival wins**, and the first screen says so.
+- **The first call for the order is out.** On new wordings the 4B copied the right sentence each time and drew the wrong order from it in 3 of 6 ("no music until the meal is completely over": music before supper).
+- **The filmed request missed its mark** in one wording of the first three: the agent was offered "MILL_FLOOR 21:00", one hour before the end, and three times put a supper of two hours there. That was our list: it didn't say for how long a room is free.
+- **Fifth design (now `versions.py`):** every entry says when and where it can start; nothing else changed. The change came from the filmed request, but the 20 have been seen once: their second run is no longer unseen. The exam is.
+
+## After the 20 in the fifth design (`raw/fresh.jsonl`)
+
+- `sheet` 14 right, 3 wrong without a sign, 3 "can't" though it can: both marks met. Two of the three needless stops (E2, E11) came from our own rule: an agent wrote down needs that nobody had asked for ("no gluten"), the sheet held £1,120 back for its supper, and the others got nothing.
+  Rule mended: if all needs together are over the budget, only the cheapest entry of each part is held back. `sheet` is asked once more on all 20 (`raw/fresh-mended.jsonl`).
+- The call for the order, on the 7 letters where it matters: 5 right, without it 4. One more isn't two: it stays out.
+
+## The last runs (2026-12-30), and what they say
+
+- **`sheet` with the mended rule** (`raw/fresh-mended.jsonl`): 14 right of 20 again, but 5 wrong without a sign instead of 3, and 1 needless stop instead of 3. **The mark "at most 3 wrong without a sign" is missed.** E2 is right now. E11 is no longer
+  stopped, but breaks the order in the letter. E1 was right before; now its music was left out as "not wanted". Three of the five are an order that the letter names (E3, E11, E16), one an hour (E10), one a misread letter (E1). None breaks a rule between parts.
+- **Mark 6, dividing the reading, is missed, and the other way round** (`raw/split-large.jsonl`): three calls that read 40 entries each were right in 2 of 16, one call that read all 120 in 7. On the 4B both are poor: what they list often doesn't fit.
+- **Mark 7, the swap** (`raw/swap.jsonl`): shown all three catalogues, the plain team still breaks a rule between parts in 15 of 16. So our prompt doesn't make the failure by hiding catalogues.
+- `reader` ran once on the 20, in the fourth design's run (`raw/fresh-fourth.jsonl`); its prompt hasn't changed since.
+- Haiku was never asked. No plan was written or reviewed.

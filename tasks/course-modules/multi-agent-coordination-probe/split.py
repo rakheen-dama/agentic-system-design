@@ -1,6 +1,6 @@
 """split.py cases.json out.jsonl version... : who reads the catalogues, if code doesn't know what an entry is like? `one`: one call with all of them; `three`: one call for each part. Both list what fits; code plans.
 SIZE=large takes 40 entries a part instead of 10 to 12."""
-import json, os, sys, time, world as w, final as v, run
+import json, os, sys, time, world as w, versions as v, run
 from ask import Use
 T0, items = time.time(), __import__("large").ITEMS if os.environ.get("SIZE") == "large" else w.ITEMS
 def form(p): return v.obj({**{k: x for k, x in v.fields(p, [], []).items() if k not in ("choice", "slot")}, "fits": dict(type="array", items=dict(type="string", enum=[i["id"] for i in items if i["part"] == p]), maxItems=12)})

@@ -4,15 +4,14 @@ import java.util.concurrent.atomic.*;
 
 /**
  * The board of the plan, tried without a model: random agents, random delays, a customer who changes her mind.
- * java Sketch.java [none|check-outside|no-version|no-money|late|two-desks]   the word breaks one guarantee
+ * java Sketch.java [none|check-outside|no-version|no-money|late]   the word breaks one guarantee
  */
 public class Sketch {
     enum Part { MUSIC, SUPPER, GAMES }
     record Party(int guests, int opens, int ends, int budget) { }
     record Item(String id, Part part, int fee, int head, int hours) { int cost(int guests) { return fee + head * guests; } }
-    record Order(Part first, Part then) { }
     /** What everybody has to go by. A new version whenever the customer writes again. */
-    record Brief(int version, String letter, Party party, Set<Part> wanted, List<Order> orders) { }
+    record Brief(int version, String letter, Party party, Set<Part> wanted) { }
     record Booking(Item item, String room, int start) { int end() { return start + item.hours; } }
 
     static String broken = "none";
@@ -62,10 +61,6 @@ public class Sketch {
                 if (e.getKey() == part) continue;
                 Booking o = e.getValue(); spent += o.item.cost(party.guests);
                 if (o.room.equals(b.room) && o.start < b.end() && b.start < o.end()) no.add("room taken");
-                for (Order r : brief.orders) {
-                    if (r.first == part && r.then == e.getKey() && b.end() > o.start) no.add("order");
-                    if (r.then == part && r.first == e.getKey() && o.end() > b.start) no.add("order");
-                }
             }
             if (spent > party.budget && !broken.equals("no-money")) no.add("over the budget");
             return no;
@@ -96,15 +91,14 @@ public class Sketch {
         var hours = new HashSet<String>(); int money = 0;
         for (Booking b : s.booked.values()) { for (int h = b.start; h < b.start + b.item.hours; h++) if (!hours.add(b.room + h)) bad.add("two things in one room"); money += b.item.fee + b.item.head * truth.party.guests; }
         if (money > truth.party.budget) bad.add("too dear");
-        for (Order o : truth.orders) if (s.booked.containsKey(o.first) && s.booked.containsKey(o.then)) { Booking a = s.booked.get(o.first); if (a.start + a.item.hours > s.booked.get(o.then).start) bad.add("wrong order"); }
         return bad;
     }
     public static void main(String[] args) throws Exception {
         if (args.length > 0) broken = args[0];
         var found = new TreeMap<String, Integer>(); int refused = 0, full = 0, changedInFlight = 0, runs = 4000; var refusals = new AtomicInteger(); var stale = new AtomicInteger();
         for (int n = 0; n < runs; n++) {
-            var first = new Brief(1, "letter", new Party(60, 17, 22, 1500), EnumSet.allOf(Part.class), List.of(new Order(Part.GAMES, Part.SUPPER)));
-            var second = new Brief(2, "letter + more", new Party(90, 17, 22, 1500), EnumSet.allOf(Part.class), List.of(new Order(Part.SUPPER, Part.MUSIC)));
+            var first = new Brief(1, "letter", new Party(60, 17, 22, 1500), EnumSet.allOf(Part.class));
+            var second = new Brief(2, "letter + more", new Party(90, 17, 22, 1500), EnumSet.allOf(Part.class));
             var sheet = new Sheet(first); boolean changes = n % 2 == 0; var marks = new ConcurrentHashMap<Booking, Integer>(); var truth = new AtomicReference<>(first);
             try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
                 if (changes) pool.submit(() -> { Thread.sleep(0, ThreadLocalRandom.current().nextInt(900_000)); try { sheet.change(second); truth.set(second); } catch (IllegalStateException closed) { } return null; });
