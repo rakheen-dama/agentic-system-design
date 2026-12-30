@@ -62,7 +62,8 @@ return sequenceBuilder().subAgents(
         // ... LabelWriter and AudioWriter, each with a TextGate
 ```
 
-A gate is as good as its data: on 18 other objects, 4 wrong makers passed, because their years fit.
+A gate is as good as its data: on 18 other objects, 4 wrong makers passed, because their years fit. And nobody checks the finished texts: in the
+demo the audio guide adds that "the metal gleams".
 
 | You no longer write | You still write |
 |---|---|
