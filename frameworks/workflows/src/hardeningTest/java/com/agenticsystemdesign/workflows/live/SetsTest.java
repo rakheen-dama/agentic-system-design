@@ -102,7 +102,7 @@ class SetsTest {
                         .hasSameSizeAs(cases.versions());
             }
         }
-        assertThat(rows(Sets.contract(), request -> AiMessage.from("null")))
+        assertThat(rows(Sets.contract(), request -> AiMessage.from("{\"findings\": null}")))
                 .allMatch(row -> row.contains("ended early: a reply that can't be used"));
     }
 

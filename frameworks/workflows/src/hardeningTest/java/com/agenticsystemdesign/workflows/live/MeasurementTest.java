@@ -56,6 +56,7 @@ class MeasurementTest {
         assertThat(route("ROOMS", null, "[]", "router").outcome()).isEqualTo(Outcome.ASKED_NEEDLESSLY);
         assertThat(route("ASK", null, "[]", "router")).isEqualTo(new Grade(Outcome.RIGHT_TEAM, "asked", false));
         assertThat(route("ASK", null, "[]", "rooms").outcome()).isEqualTo(Outcome.GUESSED);
+        assertThat(route("ROOMS", null, "[]", "rooms", "classes").outcome()).as("two teams").isEqualTo(Outcome.WRONG_TEAM);
     }
 
     /** The right team, told that a court isn't needed, cancelled the studio. */
@@ -230,6 +231,7 @@ class MeasurementTest {
 
     @Test
     void theTablesOfAFolderComeFromOneCodeModelAndSettings() throws Exception {
+        assertThat(Tables.make(folder)).singleElement().asString().startsWith("There are no answers");
         String setup = JsonMapper.shared().writeValueAsString(SETUP);
         Files.writeString(folder.resolve("faulty-notices.jsonl"), setup);
         Files.writeString(folder.resolve("right-notices.jsonl"), setup + "\n"

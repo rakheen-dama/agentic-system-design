@@ -41,6 +41,9 @@ final class Tables {
                 all.put(cases, Measurement.read(Measurement.file(folder, cases)));
             }
         }
+        if (all.isEmpty()) {
+            return List.of("There are no answers in " + folder + " yet: liveTest writes them to build/live");
+        }
         List<Setup> setups = all.values().stream().map(Saved::setup).toList();
         if (!setups.stream().allMatch(setups.getFirst()::isTheSameAs)) {
             throw new IllegalStateException("other code, another model or other settings: these don't mix. " + setups);

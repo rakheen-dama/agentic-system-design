@@ -43,18 +43,14 @@ public final class Failures {
     }
 
     /**
-     * Runs one of the tutorial's forms. Without our gates a slip of the model, such as null for a list, can end
-     * in any exception. So here every exception is an outcome, with its class as the reason.
+     * Runs the tutorial's chain, review or loop. Without our gates a slip of the model, such as null for a list,
+     * can end in any exception. So here every exception is an outcome, with its class as the reason.
      */
     public static <T> T documented(Supplier<T> form) {
         try {
             return form.get();
         } catch (RuntimeException e) {
-            Throwable root = e;
-            while (root.getCause() != null) {
-                root = root.getCause();
-            }
-            throw new FormFailed(why(e).orElse("it threw " + root.getClass().getSimpleName()));
+            throw new FormFailed(why(e).orElse("it threw " + e.getClass().getSimpleName()));
         }
     }
 

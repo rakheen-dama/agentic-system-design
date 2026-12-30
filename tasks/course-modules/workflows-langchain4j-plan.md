@@ -90,7 +90,7 @@ try {
 ```
 
 So a mistyped model name reads as "Sorry, I couldn't finish this" with `stopped: FAILED (ModelNotFoundException)`, and never as a polite question. (The first design put an empty list in the router's place, and every member was asked "Is this about ...?" for ever.)
-`why` answers only when the model, a limit or a gate is the reason, and quotes no provider and no library. The tutorial's forms have no gates, so there a slip of the model can end in any exception (a `null` for a section trips over our own code). `Failures.documented` runs them, and names the class: an outcome, in the demo and in the live test. `FactsGate`'s reason names the maker that the model named: that is the model's word in an answer.
+`why` answers only when the model, a limit or a gate is the reason, and quotes no provider and no library. The tutorial's forms have no gates, so there a slip of the model can end in any exception (a `null` for a section trips over our own code). `Failures.documented` runs the chain, the review and the loop, and names the class: an outcome, in the demo and in the live test. `FactsGate`'s reason names the maker that the model named: that is the model's word in an answer.
 A bug of ours outside the model call stays an exception. Inside it, it can't be told from the client's own failures: it becomes `FAILED` with its class name, and every answer shows it. A failed call is logged as an error. A reply that our own limit cut off is "OK, but cut off at our limit" in the trace, so that nobody blames the model or the framework for what follows.
 
 ## 4. The four stops

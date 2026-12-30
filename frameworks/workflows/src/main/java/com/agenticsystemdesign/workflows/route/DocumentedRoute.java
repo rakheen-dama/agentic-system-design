@@ -6,7 +6,6 @@ import static dev.langchain4j.agentic.AgenticServices.conditionalBuilder;
 import static dev.langchain4j.agentic.AgenticServices.nonAiAgentBuilder;
 import static dev.langchain4j.agentic.AgenticServices.sequenceBuilder;
 
-import com.agenticsystemdesign.workflows.Failures;
 import com.agenticsystemdesign.workflows.metered.MeteredModel;
 import dev.langchain4j.agentic.Agent;
 import dev.langchain4j.agentic.UntypedAgent;
@@ -79,6 +78,6 @@ public final class DocumentedRoute {
     public static RouteGraph.Answer run(Class<? extends OneTeam> router, MeteredModel model, String message) {
         Centre centre = new Centre();
         var inputs = RouteGraph.inputs(centre, message);
-        return RouteGraph.run(() -> Failures.documented(() -> build(router, model, centre).invoke(inputs)), centre);
+        return RouteGraph.run(() -> build(router, model, centre).invoke(inputs), centre);
     }
 }

@@ -63,7 +63,7 @@ class ReviewEdgesTest {
     /** Without our gate a null ends in our own code. The live test counts that, and the demo says it. */
     @Test
     void aSlipInTheTutorialsFormIsAnOutcomeWithItsClass() {
-        for (var slip : Map.of("null", "it threw NullPointerException", "No problems.",
+        for (var slip : Map.of("{\"findings\": null}", "it threw NullPointerException", "No problems.",
                 "the reply isn't in the form that was asked for").entrySet()) {
             Throwable thrown = catchThrowable(() -> Failures.documented(() -> DocumentedReview.run(
                     meter(thatResponds(slip.getKey()).thenRepeats(), run()), Examples.CONTRACT, null)));
