@@ -150,7 +150,7 @@ frameworks/workflows/demo.sh down                 # stops the app on 127.0.0.1:8
 
 - `route` also asks the tutorial's router with our rule: it does well on the first message, and guesses on the second.
 - `chain`: the facts take two calls, because the gate refuses the first answer.
-- `loop`: ours leaves a right notice alone. The tutorial's 16 runs are a saved table.
+- `loop`: ours leaves a right notice alone. Of the tutorial's 16 saved runs it shows two false sentences with their scores, and the count.
 - `hang` (24 seconds): the server never answers for one section. We hang up after 20 seconds and keep the other four.
 
 ## Results

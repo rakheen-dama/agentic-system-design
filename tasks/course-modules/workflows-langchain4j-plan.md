@@ -14,7 +14,7 @@ For somebody who has LangChain4j and wants a chain, a route, parallel branches o
 
 > # Four workflows with LangChain4j, and the lines you still write
 >
-> A member of a leisure centre writes "I can't make Thursday, please cancel it." She has a swim and a studio that day. The help desk is built like LangChain4j's tutorial: a router that picks one team, and a branch for each. It **cancels the swim, and nobody asked her which one she meant.** Over five wordings at temperature 0, eight times each, it guessed 40 times of 40.
+> A member of a leisure centre writes "I can't make Thursday, please cancel it." She has a swim and a studio that day. The help desk is built like LangChain4j's tutorial: a router that picks one team, and a branch for each. It **cancels the swim. Nobody asks which one she meant, and the reply doesn't mention the studio.** Over five wordings at temperature 0, eight times each, it guessed 40 times of 40.
 >
 > The router had to pick, and `UNKNOWN` meant "belongs to nobody". Spell out what is unclear here (a class or a room?) and set the temperature to 0, and it asks for four of the five wordings. Let it list every team that fits, and let code count: it asks for all five.
 >
@@ -306,8 +306,8 @@ Code decides what is plain. For a notice that is: unchanged, a missing detail, t
 Our loop's own check grades nothing: patterns had called a false notice of ours right and a true one of the tutorial's wrong. So the notices' counts in section 4 are the probe's, and aren't published.
 A slip of the model is an outcome and never ends a set; if Ollama is gone, the set ends and nothing is saved. Every row names its temperature, its runs and its date, counts the bookings that were cancelled and that nobody had named, and has the tokens of every agent. The contract is asked in the tutorial's form at both temperatures, ours at 0; the compass in both forms.
 
-**The module's run,** 2026-12-30, code 30925aba, answers and tables in [`saved/`](../../frameworks/workflows/saved): Thursday 40 of 40 guessed by the tutorial's router, 8 of 40 by the rival (one wording), 0 of 40 by ours, all at temperature 0. The 18 messages: 15, 17, 17 right. The 18 objects: 13 right, 1 rightly stopped, 4 wrong.
-The compass: the tutorial's 0 of 8 right, ours 1 of 1 at temperature 0. The contract: the tutorial's 3 of 8 right, and right at temperature 0, with the tokens of ours. Notices: 32 texts wait for the reader; our loop reported 6 of 24 as not done.
+**The module's run,** 2026-12-30, code 30925aba, answers and tables in [`saved/`](../../frameworks/workflows/saved): Thursday 40 of 40 guessed by the tutorial's router (39 cancelled the swim, 37 replies name it, and none mentions that she also has a studio that day), 8 of 40 by the rival (one wording), 0 of 40 by ours, all at temperature 0. The 18 messages: 15, 17, 17 right. The 18 objects: 13 right, 1 rightly stopped, 4 wrong.
+The compass: the tutorial's 0 of 8 right, ours 1 of 1 at temperature 0. The contract: the tutorial's 3 of 8 right, and right at temperature 0, with the tokens of ours. The two right notices: 10 of the tutorial's 16 came back wrong, none of ours. The three faulty ones: ours mended 18 of 24 and reported 6 as not done. Two readers, who weren't told the version, agree on all 32 changed texts.
 
 
 `liveTest`, Ollama only, about eighteen minutes, one test per table so that it can run in parts. The keys are the originals', copied as test resources, and one of ours: the booking that a message names.

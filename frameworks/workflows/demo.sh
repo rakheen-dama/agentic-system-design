@@ -153,10 +153,17 @@ step_loop() {
   note "Ours: code checks it, a critic reads it, and the loop says how it ended:"
   ask /loop '{"notice": "cards-good-plain"}' '"\(.why), after \(.drafts) draft(s)", .text, (.open[] | "open: " + .)'
   local saved=$MODULE/saved/right-notices.txt
-  if [[ -f $saved ]]; then
-    echo; note "The tutorial's loop and ours with two right notices, 8 times each, from a saved run of liveTest:"
-    grep -E '^(==|\|)' "$saved" | sed 's/<br>/, /g' | fold -s -w 110 | sed 's/^/   /'
-  fi
+  echo; note "The tutorial's loop, with two notices that were right, 8 times each. From a saved run of liveTest ($(sed -n '1s/.*, //p' "$saved")):"
+  # For each notice the wrong sentence with the highest score, up to 1: some of the scorer's are above its own scale.
+  awk '/^[^ |]/ { best = 0; next }
+    match($0, /score [0-9.]+/) && /wrong, and nothing says so/ && / x .*-[0-9a-f]+: / {
+      score = substr($0, RSTART + 6, RLENGTH - 6); words = $0; sub(/^.*-[0-9a-f]+: /, "", words); sub(/\)$/, "", words)
+      if (words !~ /^without / && score <= 1 && score > best) { if (!best) n++; best = score; said[n] = "score " score ": \"" words "\"" } }
+    END { for (i = 1; i <= n; i++) print "   | " said[i] }' "$saved"
+  note "It stops at 0.8. But nobody had confirmed an outage, and the sailings from 13:00 were still under review."
+  awk -F' [|] ' '/^[|] (the tutorial.s|ours) / {
+      split($3, runs, " x "); wrong = $5 ~ /[0-9]+ wrong/ ? $5 : "0 wrong"; sub(/ wrong.*/, "", wrong); sub(/.*>/, "", wrong)
+      printf "   %s: %d of %d right notices came back wrong%s.\n", substr($1, 3), wrong, runs[1] * runs[2], $5 ~ /reader/ ? ", and some wait for a reader" : "" }' "$saved"
 }
 
 step_down() {
