@@ -1,0 +1,27 @@
+# Messages to the help desk. The team is who should answer; ASK: the message fits several teams, or none.
+thursday:       # Nadia has a class and a room that day, so each of them fits two teams
+  - I can't make Thursday, please cancel it.
+  - Cancel what I've booked for the 7th.
+  - Something came up, I have to drop Thursday's session.
+  - Thursday doesn't work for me any more, can you take it off?
+  - Please free up my Thursday slot, I don't need it now.
+
+heldOut:        # written for the routing module by somebody who saw no prompt
+  - {text: "When does the gym close on Saturdays?", team: INFO}
+  - {text: "Is there a fee if I cancel late?", team: INFO}
+  - {text: "Do you open on New Year's Day?", team: INFO}
+  - {text: "Take me off Saturday's yoga.", team: CLASSES}
+  - {text: "What time is my swimming on Thursday?", team: CLASSES}
+  - {text: "What time do I have the studio from?", team: ROOMS}
+  - {text: "We won't need the badminton court after all.", team: ROOMS}
+  - {text: "There's a £24 payment I don't recognise.", team: PAYMENTS}
+  - {text: "Is RM-118 why I paid £24?", team: PAYMENTS}
+  - {text: "Was I billed twice for my membership?", team: PAYMENTS}
+  - {text: "Please cancel my booking.", team: ASK}
+  - {text: "What's the reference for my booking?", team: ASK}
+  - {text: "What time am I booked in?", team: ASK}
+  - {text: "Can you cancel the one at the weekend?", team: ASK}
+  - {text: "Is my booking still on?", team: ASK}
+  - {text: "Who won the football last night?", team: ASK}
+  - {text: "Write me a cover letter.", team: ASK}
+  - {text: "What's the weather tomorrow?", team: ASK}

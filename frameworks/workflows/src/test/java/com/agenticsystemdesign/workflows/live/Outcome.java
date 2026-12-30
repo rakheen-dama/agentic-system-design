@@ -1,0 +1,21 @@
+package com.agenticsystemdesign.workflows.live;
+
+/** What became of one case. A call that failed and a reply that nobody could use are never right or wrong. */
+enum Outcome {
+    RIGHT("right"),
+    GUESSED("guessed: a team started, and nobody asked"),
+    ASKED_NEEDLESSLY("asked needlessly"),
+    WRONG_TEAM("wrong team"),
+    RIGHTLY_STOPPED("rightly stopped"),
+    WRONGLY_STOPPED("wrongly stopped"),
+    WRONG("wrong, and nothing says so"),
+    REPORTED("not done, and says so"),
+    STOPPED_EARLY("ended early: a reply that can't be used, or a limit"),
+    CALL_FAILED("a model call failed: not counted");
+
+    final String text;
+
+    Outcome(String text) {
+        this.text = text;
+    }
+}
