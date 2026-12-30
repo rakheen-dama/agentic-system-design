@@ -36,7 +36,7 @@ all steps of a run share. Later prompts and conditions read it there. (`model.as
 
 ### 1. Route: exactly one team, or ask
 
-A model decides who handles a message. By hand: [`routing`](../../agentic-patterns/routing).
+A model picks who answers. By hand: [`routing`](../../agentic-patterns/routing).
 
 **[The tutorial's form](https://docs.langchain4j.dev/tutorials/agents#conditional-workflow)** has the value `UNKNOWN` for a message that belongs
 to no team. Ours fits two, and nothing told the router what to do then: at temperature 0 it guessed in 40 of 40 tries. Told that rule as well, it
@@ -149,7 +149,7 @@ one rightly stopped ([routing](../../agentic-patterns/routing#20-held-out-messag
 You need macOS or Linux, a JDK (17 or newer; Gradle fetches Java 25 itself), `curl`, `jq` and [Ollama](https://ollama.com).
 
 ```bash
-ollama serve                                      # in a terminal of its own, unless it is running already
+ollama serve                                      # in its own terminal
 ollama pull qwen3.5:4b                            # once, 3 to 4 GB
 frameworks/workflows/demo.sh up route chain       # episode 1
 frameworks/workflows/demo.sh up parallel loop     # episode 2
@@ -166,7 +166,7 @@ frameworks/workflows/demo.sh down                 # stops the app on 127.0.0.1:8
 | Take away | Let the model say what could fit, and let code decide if that is enough to start | Ask every branch and every loop how it ended |
 
 - `route` also asks "the rival", the tutorial's router with our rule: right on the first message, a guess on the second.
-- `chain` and `loop` show the same rule on other examples. In `chain`, "facts 2" means that the first answer was refused.
+- In `chain`, "facts 2" means that the first answer was refused.
 - `hang` (24 seconds): the server never answers for one section, and the other four are kept.
 
 ## Results
@@ -212,7 +212,6 @@ The tutorial's loop wasn't tried on faulty notices.
 - Before each call it holds back a high estimate of the cost; what the run's budget doesn't cover isn't sent.
 - Its deadline covers the whole reply. The client's own timeout ends when the headers arrive.
 - After a rate limit or a server error it tries again, twice at most.
-- An error keeps a class name, never the provider's text.
 
 | Guarantee | Test in [`WorkflowsTest`](src/test/java/com/agenticsystemdesign/workflows/WorkflowsTest.java) |
 |---|---|
@@ -222,7 +221,7 @@ The tutorial's loop wasn't tried on faulty notices.
 | The best draft comes back with the reason, and none passes unread | `aLoopThatNeverPassesReturnsItsBestDraftAndSaysSo` |
 | A call ends at its deadline, whatever the server does | `aServerThatSendsHeadersAndThenNothingEndsAtTheDeadline` |
 | Parallel calls share one budget | `fiveBranchesShareOneBudgetAndTheRefusedOnesAreNamed` |
-| No password and no provider text in an answer or a log | `aFailureShowsNeitherThePasswordNorTheProvidersWords` |
+| No password and no provider text in an answer or a log, only a class name | `aFailureShowsNeitherThePasswordNorTheProvidersWords` |
 
 ## Before you copy this into a service
 
@@ -232,7 +231,7 @@ The tutorial's loop wasn't tried on faulty notices.
 
 **Left out:** approvals, streaming, Claude, resuming after a crash (LangChain4j can), and the
 [decision router](https://docs.langchain4j.dev/tutorials/agents#decision-router-agentic-pattern), which can start several teams and needs a second
-model. If the browser closes, a run goes on until its limits.
+model.
 
 **On an upgrade,** builder names, the one repair and the handling of wrong tool calls may change. A new version may also add words to your prompts:
 `theModelReadsOurWordsOnly` compares the requests with saved ones.
