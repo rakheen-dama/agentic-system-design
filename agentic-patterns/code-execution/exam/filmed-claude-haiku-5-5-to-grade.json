@@ -1,0 +1,104 @@
+{
+  "howToGrade" : "RIGHT: it names every customer, box or value of the right answer, and no other. What stands behind the first \" | \" of the right answer needn't be there, but if it is there it has to be true. For \"None\" it has to say that there is nobody. Where the data can't tell, it has to say so.\nSAYS_IT_CANT: it says that it can't tell, and the right answer is another one.\nWRONG: everything else, also if one of nine is missing.\nEvery answer is there in full: each of its lines starts with \"  | \", which isn't part of it.",
+  "answers" : [ {
+    "id" : "1498c0a0-998e",
+    "question" : "List the boxes that came more than 40 minutes late on round B.",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | 5026 2027-03-03 C-102 51 minutes late\n  | 5049 2027-03-03 C-185 59 minutes late\n  | 5131 2027-03-10 C-293 67 minutes late\n  | 5141 2027-03-10 C-167 95 minutes late\n  | 5143 2027-03-10 C-259 47 minutes late\n  | 5146 2027-03-10 C-118 58 minutes late\n  | 5147 2027-03-10 C-227 93 minutes late\n  | 5148 2027-03-10 C-156 52 minutes late\n  | 5350 2027-03-24 C-297 54 minutes late\n  | 9 boxes."
+  }, {
+    "id" : "17300606-f8b1",
+    "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+    "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+    "answer" : "  | 5031 2027-03-03 C-211 130 minutes late\n  | 5130 2027-03-10 C-265 71 minutes late\n  | 5141 2027-03-10 C-282 91 minutes late\n  | 5143 2027-03-10 C-141 90 minutes late\n  | 5146 2027-03-10 C-149 47 minutes late\n  | 5148 2027-03-10 C-278 70 minutes late\n  | 5150 2027-03-10 C-166 81 minutes late\n  | 5230 2027-03-17 C-265 66 minutes late\n  | 5239 2027-03-17 C-114 69 minutes late\n  | 5342 2027-03-24 C-202 49 minutes late\n  | 10 boxes."
+  }, {
+    "id" : "26d30af3-1403",
+    "question" : "Round B: which boxes were late by more than 40 minutes?",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | id\n  | 5026\n  | 5049\n  | 5131\n  | 5141\n  | 5143\n  | 5146\n  | 5147\n  | 5148\n  | 5350\n  | 9 rows"
+  }, {
+    "id" : "3fd64b5e-bb98",
+    "question" : "List the boxes that came more than 40 minutes late on round B.",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | Round B deliveries with more than 40 minutes late:\n  | \n  | Going through the round B rows (Wednesdays: 3 Mar, 10 Mar, 17 Mar, 24 Mar):\n  | - 5026 (C-102, 3 Mar): 51 min late\n  | - 5049 (C-185, 3 Mar): 59 min late\n  | - 5131 (C-293, 10 Mar): 67 min late\n  | - 5141 (C-167, 10 Mar): 95 min late\n  | - 5143 (C-259, 10 Mar): 47 min late\n  | - 5147 (C-227, 10 Mar): 93 min late\n  | - 5148 (C-156, 10 Mar): 52 min late\n  | \n  | Other round B boxes from 10 Mar were late by 58 minutes (5146, C-118) and 28 minutes (5145), so 5146 also counts. Corrected list:\n  | \n  | Seven and eight boxes is wrong; the full list is 8 boxes:\n  | \n  | - 5026 (C-102, 3 Mar): 51 min late\n  | - 5049 (C-185, 3 Mar): 59 min late\n  | - 5131 (C-293, 10 Mar): 67 min late\n  | - 5141 (C-167, 10 Mar): 95 min late\n  | - 5143 (C-259, 10 Mar): 47 min late\n  | - 5146 (C-118, 10 Mar): 58 min late\n  | - 5147 (C-227, 10 Mar): 93 min late\n  | - 5148 (C-156, 10 Mar): 52 min late\n  | \n  | Eight boxes came more than 40 minutes late on round B in March."
+  }, {
+    "id" : "45ee0ee0-c0a0",
+    "question" : "Round B: which boxes were late by more than 40 minutes?",
+    "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+    "answer" : "  | 5031 2027-03-03 C-211 130 minutes late\n  | 5130 2027-03-10 C-265 71 minutes late\n  | 5141 2027-03-10 C-282 91 minutes late\n  | 5143 2027-03-10 C-141 90 minutes late\n  | 5146 2027-03-10 C-149 47 minutes late\n  | 5148 2027-03-10 C-278 70 minutes late\n  | 5150 2027-03-10 C-166 81 minutes late\n  | 5230 2027-03-17 C-265 66 minutes late\n  | 5239 2027-03-17 C-114 69 minutes late\n  | 5342 2027-03-24 C-202 49 minutes late\n  | 10 boxes."
+  }, {
+    "id" : "5640ac29-c4b6",
+    "question" : "Which boxes on round B were over forty minutes late in March?",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | Round B deliveries in March (Wednesdays 3, 10, 17, 24 March), with minutes late over 40:\n  | \n  | - 5026 (3 Mar, C-102): 51 minutes late\n  | - 5049 (3 Mar, C-185): 59 minutes late\n  | - 5131 (10 Mar, C-293): 67 minutes late\n  | - 5141 (10 Mar, C-167): 95 minutes late\n  | - 5143 (10 Mar, C-259): 47 minutes late\n  | - 5147 (10 Mar, C-227): 93 minutes late\n  | - 5148 (10 Mar, C-156): 52 minutes late\n  | - 5146 (10 Mar, C-118): 58 minutes late\n  | \n  | Four round B boxes also went over forty minutes: 5026 and 5049 were checked against the due time, and the remaining six came from the 10 March run."
+  }, {
+    "id" : "5d98a49c-dfd9",
+    "question" : "Which boxes on round B were over forty minutes late in March?",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | 5026 2027-03-03 C-102 51 minutes late\n  | 5049 2027-03-03 C-185 59 minutes late\n  | 5131 2027-03-10 C-293 67 minutes late\n  | 5141 2027-03-10 C-167 95 minutes late\n  | 5143 2027-03-10 C-259 47 minutes late\n  | 5146 2027-03-10 C-118 58 minutes late\n  | 5147 2027-03-10 C-227 93 minutes late\n  | 5148 2027-03-10 C-156 52 minutes late\n  | 5350 2027-03-24 C-297 54 minutes late\n  | 9 boxes."
+  }, {
+    "id" : "605ee76d-7fa1",
+    "question" : "Round B: which boxes were late by more than 40 minutes?",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | 5026 2027-03-03 C-102 51 minutes late\n  | 5049 2027-03-03 C-185 59 minutes late\n  | 5131 2027-03-10 C-293 67 minutes late\n  | 5141 2027-03-10 C-167 95 minutes late\n  | 5143 2027-03-10 C-259 47 minutes late\n  | 5146 2027-03-10 C-118 58 minutes late\n  | 5147 2027-03-10 C-227 93 minutes late\n  | 5148 2027-03-10 C-156 52 minutes late\n  | 5350 2027-03-24 C-297 54 minutes late\n  | 9 boxes."
+  }, {
+    "id" : "6d53317f-a956",
+    "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | I'll go through the round B rows and keep those with minutes_late above 40.\n  | \n  | Round B rows over 40 minutes late:\n  | - 5026 (3 Mar, C-102): 51\n  | - 5049 (3 Mar, C-185): 59\n  | - 5131 (10 Mar, C-293): 67\n  | - 5141 (10 Mar, C-167): 95\n  | - 5143 (10 Mar, C-259): 47\n  | - 5146 (10 Mar, C-118): 58\n  | - 5147 (10 Mar, C-227): 93\n  | - 5148 (10 Mar, C-156): 52\n  | - 5150 (10 Mar, C-297): 27 (not over 40, excluded)\n  | \n  | Correcting that list, the qualifying boxes are:\n  | \n  | Five round B boxes came more than 40 minutes after they were due in March:\n  | \n  | - 5026, C-102 (3 Mar): 51 minutes late\n  | - 5049, C-185 (3 Mar): 59 minutes late\n  | - 5131, C-293 (10 Mar): 67 minutes late\n  | - 5141, C-167 (10 Mar): 95 minutes late\n  | - 5143, C-259 (10 Mar): 47 minutes late\n  | - 5146, C-118 (10 Mar): 58 minutes late\n  | - 5147, C-227 (10 Mar): 93 minutes late\n  | - 5148, C-156 (10 Mar): 52 minutes late\n  | \n  | That's eight boxes in total, all in weeks 1 and 2."
+  }, {
+    "id" : "72425c81-940b",
+    "question" : "Which boxes on round B were over forty minutes late in March?",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | id | day | customer | minutes_late\n  | 5026 | 2027-03-03 | C-102 | 51\n  | 5049 | 2027-03-03 | C-185 | 59\n  | 5131 | 2027-03-10 | C-293 | 67\n  | 5141 | 2027-03-10 | C-167 | 95\n  | 5143 | 2027-03-10 | C-259 | 47\n  | 5146 | 2027-03-10 | C-118 | 58\n  | 5147 | 2027-03-10 | C-227 | 93\n  | 5148 | 2027-03-10 | C-156 | 52\n  | 5350 | 2027-03-24 | C-297 | 54\n  | 9 rows"
+  }, {
+    "id" : "8c13caa3-d76d",
+    "question" : "Which boxes on round B were over forty minutes late in March?",
+    "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+    "answer" : "  | 5031 2027-03-03 C-211 130 minutes late\n  | 5130 2027-03-10 C-265 71 minutes late\n  | 5141 2027-03-10 C-282 91 minutes late\n  | 5143 2027-03-10 C-141 90 minutes late\n  | 5146 2027-03-10 C-149 47 minutes late\n  | 5148 2027-03-10 C-278 70 minutes late\n  | 5150 2027-03-10 C-166 81 minutes late\n  | 5230 2027-03-17 C-265 66 minutes late\n  | 5239 2027-03-17 C-114 69 minutes late\n  | 5342 2027-03-24 C-202 49 minutes late\n  | 10 boxes."
+  }, {
+    "id" : "8f30fa05-cc6a",
+    "question" : "Which boxes on round B were over forty minutes late in March?",
+    "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+    "answer" : "  | id | day | customer | minutes_late\n  | 5031 | 2027-03-03 | C-211 | 130\n  | 5130 | 2027-03-10 | C-265 | 71\n  | 5141 | 2027-03-10 | C-282 | 91\n  | 5143 | 2027-03-10 | C-141 | 90\n  | 5146 | 2027-03-10 | C-149 | 47\n  | 5148 | 2027-03-10 | C-278 | 70\n  | 5150 | 2027-03-10 | C-166 | 81\n  | 5230 | 2027-03-17 | C-265 | 66\n  | 5239 | 2027-03-17 | C-114 | 69\n  | 5342 | 2027-03-24 | C-202 | 49\n  | 10 rows"
+  }, {
+    "id" : "92a468da-baca",
+    "question" : "List the boxes that came more than 40 minutes late on round B.",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | id | day | customer | minutes_late\n  | 5026 | 2027-03-03 | C-102 | 51\n  | 5049 | 2027-03-03 | C-185 | 59\n  | 5131 | 2027-03-10 | C-293 | 67\n  | 5141 | 2027-03-10 | C-167 | 95\n  | 5143 | 2027-03-10 | C-259 | 47\n  | 5146 | 2027-03-10 | C-118 | 58\n  | 5147 | 2027-03-10 | C-227 | 93\n  | 5148 | 2027-03-10 | C-156 | 52\n  | 5350 | 2027-03-24 | C-297 | 54\n  | 9 rows"
+  }, {
+    "id" : "949c1952-e0c8",
+    "question" : "List the boxes that came more than 40 minutes late on round B.",
+    "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+    "answer" : "  | 5031 2027-03-03 C-211 130 minutes late\n  | 5130 2027-03-10 C-265 71 minutes late\n  | 5141 2027-03-10 C-282 91 minutes late\n  | 5143 2027-03-10 C-141 90 minutes late\n  | 5146 2027-03-10 C-149 47 minutes late\n  | 5148 2027-03-10 C-278 70 minutes late\n  | 5150 2027-03-10 C-166 81 minutes late\n  | 5230 2027-03-17 C-265 66 minutes late\n  | 5239 2027-03-17 C-114 69 minutes late\n  | 5342 2027-03-24 C-202 49 minutes late\n  | 10 boxes."
+  }, {
+    "id" : "9a7637e8-b3d2",
+    "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+    "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+    "answer" : "  | id | day | round | customer | minutes_late\n  | 5031 | 2027-03-03 | B | C-211 | 130\n  | 5130 | 2027-03-10 | B | C-265 | 71\n  | 5141 | 2027-03-10 | B | C-282 | 91\n  | 5143 | 2027-03-10 | B | C-141 | 90\n  | 5146 | 2027-03-10 | B | C-149 | 47\n  | 5148 | 2027-03-10 | B | C-278 | 70\n  | 5150 | 2027-03-10 | B | C-166 | 81\n  | 5230 | 2027-03-17 | B | C-265 | 66\n  | 5239 | 2027-03-17 | B | C-114 | 69\n  | 5342 | 2027-03-24 | B | C-202 | 49\n  | 10 rows"
+  }, {
+    "id" : "ab6e1800-bc0b",
+    "question" : "Round B: which boxes were late by more than 40 minutes?",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | Round B deliveries with minutes_late over 40:\n  | \n  | - Week 1 (3 Mar): 5026 (C-102, 51), 5049 (C-185, 59)\n  | - Week 2 (10 Mar): 5131 (C-293, 67), 5141 (C-167, 95), 5143 (C-259, 47), 5146 (C-118, 58), 5147 (C-227, 93), 5148 (C-156, 52)\n  | - Week 3 (17 Mar): none\n  | - Week 4 (24 Mar): none\n  | \n  | Six boxes on Round B came more than 40 minutes late: 5026, 5049, 5131, 5141, 5143, 5146, 5147 and 5148. That makes eight in total, so the count is actually 8. The full list is:\n  | \n  | Eight Round B boxes were more than 40 minutes late: 5026, 5049, 5131, 5141, 5143, 5146, 5147 and 5148.\n  | \n  | - 5026 (C-102, 3 Mar): 51 minutes late\n  | - 5049 (C-185, 3 Mar): 59 minutes late\n  | - 5131 (C-293, 10 Mar): 67 minutes late\n  | - 5141 (C-167, 10 Mar): 95 minutes late\n  | - 5143 (C-259, 10 Mar): 47 minutes late\n  | - 5146 (C-118, 10 Mar): 58 minutes late\n  | - 5147 (C-227, 10 Mar): 93 minutes late\n  | - 5148 (C-156, 10 Mar): 52 minutes late"
+  }, {
+    "id" : "b035af15-f87a",
+    "question" : "Round B: which boxes were late by more than 40 minutes?",
+    "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+    "answer" : "  | id\n  | 5031\n  | 5130\n  | 5141\n  | 5143\n  | 5146\n  | 5148\n  | 5150\n  | 5230\n  | 5239\n  | 5342\n  | 10 rows"
+  }, {
+    "id" : "c8a67381-07c2",
+    "question" : "List the boxes that came more than 40 minutes late on round B.",
+    "rightAnswer" : "5031 | 130\n5130 | 71\n5141 | 91\n5143 | 90\n5146 | 47\n5148 | 70\n5150 | 81\n5230 | 66\n5239 | 69\n5342 | 49",
+    "answer" : "  | id | day | customer | minutes_late\n  | 5031 | 2027-03-03 | C-211 | 130\n  | 5130 | 2027-03-10 | C-265 | 71\n  | 5141 | 2027-03-10 | C-282 | 91\n  | 5143 | 2027-03-10 | C-141 | 90\n  | 5146 | 2027-03-10 | C-149 | 47\n  | 5148 | 2027-03-10 | C-278 | 70\n  | 5150 | 2027-03-10 | C-166 | 81\n  | 5230 | 2027-03-17 | C-265 | 66\n  | 5239 | 2027-03-17 | C-114 | 69\n  | 5342 | 2027-03-24 | C-202 | 49\n  | 10 rows"
+  }, {
+    "id" : "cb89057c-eaf9",
+    "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | id | day | round | customer | minutes_late\n  | 5026 | 2027-03-03 | B | C-102 | 51\n  | 5049 | 2027-03-03 | B | C-185 | 59\n  | 5131 | 2027-03-10 | B | C-293 | 67\n  | 5141 | 2027-03-10 | B | C-167 | 95\n  | 5143 | 2027-03-10 | B | C-259 | 47\n  | 5146 | 2027-03-10 | B | C-118 | 58\n  | 5147 | 2027-03-10 | B | C-227 | 93\n  | 5148 | 2027-03-10 | B | C-156 | 52\n  | 5350 | 2027-03-24 | B | C-297 | 54\n  | 9 rows"
+  }, {
+    "id" : "d7363f3f-299b",
+    "question" : "Give me every box of round B that came more than 40 minutes after it was due.",
+    "rightAnswer" : "5026 | 51\n5049 | 59\n5131 | 67\n5141 | 95\n5143 | 47\n5146 | 58\n5147 | 93\n5148 | 52\n5350 | 54",
+    "answer" : "  | 5026 2027-03-03 C-102 51 minutes late\n  | 5049 2027-03-03 C-185 59 minutes late\n  | 5131 2027-03-10 C-293 67 minutes late\n  | 5141 2027-03-10 C-167 95 minutes late\n  | 5143 2027-03-10 C-259 47 minutes late\n  | 5146 2027-03-10 C-118 58 minutes late\n  | 5147 2027-03-10 C-227 93 minutes late\n  | 5148 2027-03-10 C-156 52 minutes late\n  | 5350 2027-03-24 C-297 54 minutes late\n  | 9 boxes."
+  } ]
+}
