@@ -24,3 +24,14 @@ the other parts at the same time and that the budget is for all.
 7. **The swap:** the plain team's agents read all three catalogues, as `single` does. If the contradictions go away, our prompt made them.
 
 Two rounds of tuning at most. What misses its mark is dropped or written down as a miss.
+
+## Changed before SCORE was asked for the first time (2026-12-30, after three rounds on TUNE)
+
+- **`agree` as planned is out:** a model that divides rooms, hours and money got 1 of 6 on TUNE (`raw/tune-5-model-divides.jsonl`), and none of its divisions was needed: code offers what is free.
+  **`agree` is now:** one call reads the letter for what belongs to nobody alone: which parts are wanted, and which part has to be over before which other one starts. Code
+  turns both into rules, checked at every write. Then side by side, as `retry`.
+- **`retry`** stays as the version without that call. Mark 3 holds as it is: at least 2 more right of 18, or level with fewer calls.
+- **`turns`** gets the same agreement and the same rules, since it is a rival. **`single`** writes the same two things down in its one reply, and code checks them there.
+- **All versions** share one agent, which writes down needs before it chooses; code sends a choice back that breaks its own needs, and finds out by itself that nothing fits. `plain` has all of this too: what it lacks
+  is only what happens between the parts.
+- Seen while reading the keys of SCORE, before any run: a rule that held money back for every part, wanted or not, would have refused C17 without asking anybody. It now holds money back only for parts that are known to be wanted.

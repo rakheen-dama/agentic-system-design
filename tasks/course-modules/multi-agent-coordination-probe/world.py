@@ -46,10 +46,15 @@ ITEMS = [
 PARTS = ["music", "supper", "games"]
 def by_id(items=ITEMS): return {i["id"]: i for i in items}
 def cost(i, guests): return i["fee"] + i["head"] * guests
-def line(i, guests):
-    price = f"£{i['fee']}" if i["part"] != "supper" else f"£{i['head']} a head, £{i['head'] * guests} for {guests} guests"
-    sockets = " Needs a socket." if i["power"] and i["part"] == "music" else ""
-    return f"{i['id']} {i['name']}: {i['text']}. {i['hours']} hour{'s' if i['hours'] > 1 else ''}, {price}.{sockets}"
+def facts(i):
+    if i["part"] == "music": return f"{i['style']}, {'loud' if i['loud'] else 'not loud'}, {'for dancing' if i['dance'] else 'for listening'}"
+    if i["part"] == "supper": return f"{'hot' if i['hot'] else 'cold'}, {'sitting at tables' if i['seated'] else 'standing'}, {'has vegan dishes' if i['vegan'] else 'nothing vegan'}, {'no nuts' if i['nutfree'] else 'has nuts'}, {'no gluten' if i['glutenfree'] else 'has gluten'}"
+    return f"ages {i['lo']} to {i['hi']}, {'quiet' if i['quiet'] else 'noisy'}"
+def rooms_for(i, party): return [r for r in ROOMS if any(not alone(i, r, t, party) for t in range(party["opens"], party["ends"]))]
+def line(i, party):
+    """One entry as every version reads it: code has already looked which rooms can take it with this many guests."""
+    rooms = rooms_for(i, party)
+    return f"{i['id']} {i['name']} ({i['text'].split(';')[0]}): {facts(i)}; {i['hours']} hour{'s' if i['hours'] > 1 else ''}; £{cost(i, party['guests'])}; " + (f"in {' or '.join(rooms)}" if rooms else "in no room")
 def alone(i, room, start, party):
     """What is wrong with one placement by itself, in words. party: guests, opens, ends, budget."""
     r, end, out = ROOMS[room], start + i["hours"], []
