@@ -107,6 +107,7 @@ agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md
                                human-in-the-loop, mcp, a2a, gui-agent, prompt-chaining,
                                quarantined-reader, code-execution; planned:
                                multi-agent-coordination, ambient-agent, learning-from-feedback)
+frameworks/<module>/           patterns built with a framework: workflows (LangChain4j), a pilot
 articles/<area>/<module>/      blog series per module (git-ignored drafts; voice in articles/STYLE.md)
 build-logic/                   Gradle convention plugin
 ```

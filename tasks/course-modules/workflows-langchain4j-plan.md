@@ -4,6 +4,7 @@ Module F of the course ([process](HANDOVER.md), [words and tables](COURSE.md)). 
 LangChain4j's own tutorial. Gradle path `:frameworks:workflows`, package `com.agenticsystemdesign.workflows`, app on 127.0.0.1:8137 (no other use in either repository). Java only, no compose project, no key.
 The design ran as a sketch, in [`workflows-langchain4j-probe/sketch`](workflows-langchain4j-probe/sketch), with the outputs in [`raw`](workflows-langchain4j-probe/raw) and the marks that were set first in [`marks.md`](workflows-langchain4j-probe/marks.md).
 The two reviews' replacements are in the text below and go straight into the module; the sketch stays as it was probed.
+The code review of 2026-12-30 changed sections 1, 3, 4, 5, 7, 8 and 10. Tables headed "probes" show the sketch's runs, and only the module's own runs may go into the README.
 
 ## 1. Summary
 
@@ -13,7 +14,7 @@ For somebody who has LangChain4j and wants a chain, a route, parallel branches o
 
 > # Four workflows with LangChain4j, and the lines you still write
 >
-> A member of a leisure centre writes "I can't make Thursday, please cancel it." She has a swim and a studio that day. The help desk is built like LangChain4j's tutorial: a router that picks one team, and a branch for each. It **cancels the swim, and nobody asked her which one she meant.** Over five wordings, eight times each, it guessed 37 times of 40; at temperature 0, every time.
+> A member of a leisure centre writes "I can't make Thursday, please cancel it." She has a swim and a studio that day. The help desk is built like LangChain4j's tutorial: a router that picks one team, and a branch for each. It **cancels the swim, and nobody asked her which one she meant.** Over five wordings at temperature 0, eight times each, it guessed 40 times of 40.
 >
 > The router had to pick, and `UNKNOWN` meant "belongs to nobody". Spell out what is unclear here (a class or a room?) and set the temperature to 0, and it asks for four of the five wordings. Let it list every team that fits, and let code count: it asks for all five.
 >
@@ -51,7 +52,7 @@ flowchart LR
 |---|---|
 | `route`, `chain`, `parallel`, `loop` | A `...Graph` each: agents as interfaces with their prompts on the method, wired by builder. Beside it the tutorial's form (`DocumentedRoute`, ...) and the small types that a gate needs: the desk's bookings, the makers, the clauses, a notice |
 | the root | `Gate`, `TextGate`, `Failures` |
-| `metered` | `MeteredModel`, `Run`, `ModelFailure`. A later framework module copies this package |
+| `metered` | `MeteredModel`, `Run`, `ModelFailure`. A later module with LangChain4j copies this package; one with another framework copies all but `MeteredModel` and `ModelConfig` |
 | `web` | Controller, `LocalOnlyFilter`, one error advice |
 
 **A gate per agent, always.** The framework's own parser is generous: from "Either {A} or {B}" it takes the last block, and `[1]` becomes the second team. So no parser of the framework stands between a model's text and an action:
@@ -70,7 +71,11 @@ public final OutputGuardrailResult validate(OutputGuardrailRequest request) {   
 }
 ```
 
-`Gate.json(reply, type)` accepts the JSON that was asked for and nothing around it: no unknown field, no field twice, no `null`, and no number for a team (a clause given as the number 1.1 is accepted as text). Always `successWith(text, value)`: with `successWithResult(value)`, a good repair after an **empty** first reply ends in a `NullPointerException` of the framework.
+`Gate.json(reply, type)` accepts the JSON that was asked for and nothing around it: no unknown field, no field twice, no `null`, no number for a team, no 1866.7 and no `"1866"` for a year (a clause given as the number 1.1 is accepted as text). Always `successWith(text, value)`: with `successWithResult(value)`, a good repair after an **empty** first reply ends in a `NullPointerException` of the framework.
+
+**The one departure from `CLAUDE.md`'s rule on write tools** ("an approval step or a system-side policy check, never the model's word"): a desk cancels without asking. Code checks that exactly one team fits, and that the booking is the member's and of that desk's kind; which of them she meant is the model's word.
+Told "We won't need the badminton court after all", the right team cancelled her studio. The reason for leaving it: the question here is who may start. The approval is the lesson of [`human-in-the-loop`](../../agentic-patterns/human-in-the-loop), and LangChain4j has a step of its own for it (`humanInTheLoopBuilder`).
+It is said in `RouteGraph`'s comment, by `demo.sh route` and in the README's limits, and the table counts such cancellations in a column of their own.
 
 **An agent that can act is never sent back:** "answer again" would let it act again. So `TextGate`, the gate of every agent that writes to people, never repairs: a blank or cut-off reply ends the step, and the ending names what the tools did. Only the gates of agents without tools repair (`FactsGate`, the critic's).
 
@@ -85,14 +90,14 @@ try {
 ```
 
 So a mistyped model name reads as "Sorry, I couldn't finish this" with `stopped: FAILED (ModelNotFoundException)`, and never as a polite question. (The first design put an empty list in the router's place, and every member was asked "Is this about ...?" for ever.)
-`why` answers only when the model, a limit or a gate is the reason, and quotes no provider and no library. `FactsGate`'s reason names the maker that the model named: that is the model's word in an answer.
-A bug of ours outside the model call stays an exception. Inside it, it can't be told from the client's own failures: it becomes `FAILED` with its class name, and every answer shows it. A failed call is logged as an error.
+`why` answers only when the model, a limit or a gate is the reason, and quotes no provider and no library. The tutorial's forms have no gates, so there a slip of the model can end in any exception (a `null` for a section trips over our own code). `Failures.documented` runs them, and names the class: an outcome, in the demo and in the live test. `FactsGate`'s reason names the maker that the model named: that is the model's word in an answer.
+A bug of ours outside the model call stays an exception. Inside it, it can't be told from the client's own failures: it becomes `FAILED` with its class name, and every answer shows it. A failed call is logged as an error. A reply that our own limit cut off is "OK, but cut off at our limit" in the trace, so that nobody blames the model or the framework for what follows.
 
 ## 4. The four stops
 
 ### Route: exactly one, or ask
 
-The tutorial's form: an enum value with `UNKNOWN`, `==` per branch, and (ours) a branch for `UNKNOWN` that asks. What each router did with five wordings of the Thursday message:
+The tutorial's form: an enum value with `UNKNOWN`, `==` per branch, and (ours) a branch for `UNKNOWN` that asks. Its desks have the handlers for wrong tool calls that LangChain4j's page on tools recommends, as ours do. What each router did with five wordings of the Thursday message:
 
 | Router | Asked | Guessed | 18 other messages, once |
 |---|---|---|---|
@@ -108,7 +113,7 @@ Whose fault is the failure? Ours: this form runs one team, and we gave it messag
 ```java
 var router = agentBuilder(Router.class).chatModel(model.as("router", 100, 0.0))
         .outputGuardrails(new Fits.FitsGate())
-        .activationCondition(scope -> !scope.hasState("fits")).build(); // or the member has picked
+        .activationCondition(scope -> !scope.hasState("fits")).build(); // skipped if she has picked
 
 return sequenceBuilder().subAgents(router, conditionalBuilder()
                 .subAgents(only(Team.CLASS_BOOKINGS), classes)
@@ -123,7 +128,7 @@ return sequenceBuilder().subAgents(router, conditionalBuilder()
 
 ### Chain: no text from facts that nobody checked
 
-The tutorial's sequence with a record as the first result credits Thomas Varrick on the compass's label in 8 of 8 runs (he had stopped working by then), and when the reader found nobody, it writes the texts all the same. Its writers take any `Facts`. Ours take `CheckedFacts`, whose constructor is private and whose gate is the only caller:
+The tutorial's sequence with a record as the first result credits Thomas Varrick on the compass's label in most runs at the provider's temperature: 13 of 16, 8 in the probe and 5 with the module (he had stopped working by then), and when the reader found nobody, it writes the texts all the same. Its writers take any `Facts`. Ours take `CheckedFacts`, whose constructor is private and whose gate is the only caller:
 
 ```java
 return sequenceBuilder().subAgents(
@@ -144,7 +149,7 @@ The gate knows the makers' working years: a misread goes back once with the reas
 
 ### Parallel: name what didn't come back
 
-The tutorial's mapper is right on our contract at temperature 0: exactly the three planted clauses, the same in 8 runs. **At the provider's temperature it was 3 of 8, and nothing says so**, so our reviewer runs at 0. When one section's call fails, the default is loud: the whole step throws. Four sections had been read and paid for, and none comes back.
+The tutorial's mapper is right on our contract at temperature 0: exactly the three planted clauses, the same in 8 runs. **At the provider's temperature it was 5 of 16 (3 of 8 in the probe, 2 of 8 with the module), and nothing says so**, so our reviewer runs at 0. That failure is a setting's, not the form's, and our gate wouldn't catch it either. What the form itself does is the next one. When one section's call fails, the default is loud: the whole step throws. Four sections had been read and paid for, and none comes back.
 
 ```java
 return parallelMapperBuilder(Reviews.class).subAgents(reviewer)
@@ -172,7 +177,7 @@ The tutorial's loop, a scorer and an editor until 0.8 or five rounds, both told 
 So we show its counts and don't film it as a sure failure. Of the 10 false notices 4 had a passing score (one 40.25, on a scale to 1) and 6 had used up their rounds, and the caller can't tell which. Ours is a small loop of its own: code checks, a critic reads only what code found nothing in, a reviser mends.
 
 ```java
-return loopBuilder().subAgents(reviser, check, critic, judge)
+return loopBuilder().subAgents(reviser, check, critic, note)
         .maxIterations(4)
         .exitCondition(scope -> drafts.passed())
         .build();
@@ -201,7 +206,7 @@ From three notices with a planted fault it mended 17 of 24, and **said so the ot
 | Parallel | Fan-out, waiting, order | A name for a gap, the run's own threads |
 | Loop | Rounds, skipping a step | Which draft, and why it ended |
 
-**There only because of the framework**, in full: a graph per run; `public` types in agent methods; `required = true` on each field (the derived schema makes them optional); the JSON schema capability declared, or a sentence of the framework is added to our prompts; `maxRetries(0)` on the client; `successWith` with the text; the error handler on the outermost graph; two log levels: `dev.langchain4j` stays at WARN (at DEBUG its client prints requests and replies), and `dev.langchain4j.service.tool` is set to ERROR (a page of advice about tool handlers).
+**There only because of the framework**, in full: a graph per run; `public` types in agent methods; `required = true` on each field (the derived schema makes them optional); the JSON schema capability declared, or a sentence of the framework is added to our prompts; `maxRetries(0)` on the client; `successWith` with the text; the error handler on the outermost graph; one log level: `dev.langchain4j` stays at WARN (at DEBUG its client prints requests and replies). With the handlers set, its page of advice about them isn't logged.
 
 ## 5. `metered`
 
@@ -228,7 +233,7 @@ private ChatResponse send(ChatRequest request, Duration limit) {
 
 The client is `OllamaChatModel` with `think(false)`, `numCtx(8192)`, `maxRetries(0)` and the JSON schema capability declared. The shadow price is $0.10 for a million tokens read and $0.50 for a million written, Claude Haiku 5.5's; a price that isn't finite and above 0 is refused, because at 0 no budget is ever reached.
 
-The client's own timeout ends when the headers arrive: against a server that then sends nothing it still waited after 8 s with a timeout of 1 s. `limit` is the smaller of the call's limit and what is left of the run's time, so a whole review ends on time too (five hanging sections, 1 s a call, 1.5 s the run: over after 1.5 s).
+The client's own timeout is a whole run's time, so the meter's limit comes first. It ends when the headers arrive: against a server that then sends nothing it still waited after 8 s with a timeout of 1 s. `limit` is the smaller of the call's limit and what is left of the run's time, so a whole review ends on time too (five hanging sections, 1 s a call, 1.5 s the run: over after 1.5 s).
 
 | Responsibility of the gateway in `CLAUDE.md` | Here |
 |---|---|
@@ -248,7 +253,7 @@ The client's own timeout ends when the headers arrive: against a server that the
 
 ## 7. Guarantees and tests
 
-Each test was red without its guarantee, on the sketch ([`breaks.py`](workflows-langchain4j-probe/breaks.py): 29 breaks, all noticed). The builder repeats that on the module. The core tests are one class that reads as a path (`WorkflowsTest`), on `MockChatModel` and a stub on 127.0.0.1.
+Each test was red without its guarantee, on the sketch ([`breaks.py`](workflows-langchain4j-probe/breaks.py): 29 breaks, all noticed). The builder repeats that on the module, and the live test's rows, keys and graders are tested with scripted replies too. The core tests are one class that reads as a path (`WorkflowsTest`), on `MockChatModel` and a stub on 127.0.0.1.
 
 | # | Guarantee | Held by | Core test, in the order of the path | Breaks |
 |---|---|---|---|---|
@@ -296,7 +301,13 @@ The first call after `up` takes about 6 s more. Each command is timed again, alo
 
 ## 10. The measured side
 
-`liveTest`, Ollama only, about sixteen minutes by the probes' times, one test per row so that it can run in parts (for messages the router alone). It saves each result as it comes and prints one table; if Ollama doesn't answer, it fails and counts nothing. Graded by code with the originals' keys, copied as test resources.
+**How it is graded, since the code review.** The live test saves every answer whole, with the commit, a hash of the sources, the model, the settings and the date; tables are made from these files (`liveTables`), and files of different code, models or settings don't mix.
+Code decides what is plain. For a notice that is: unchanged, a missing detail, too long, no text. Whether a changed notice says something false, or still holds the planted fault, is graded by a reader who sees the request, the facts and the rules, and not which loop wrote it; a grade is tied to its text, and quotes the false words.
+Our loop's own check grades nothing: patterns had called a false notice of ours right and a true one of the tutorial's wrong. So the notices' counts in section 4 are the probe's, and aren't published.
+A slip of the model is an outcome and never ends a set; if Ollama is gone, the set ends and nothing is saved. Every row names its temperature, its runs and its date, counts the bookings that were cancelled and that nobody had named, and has the tokens of every agent. The contract is asked in the tutorial's form at both temperatures, ours at 0; the compass in both forms.
+
+
+`liveTest`, Ollama only, about eighteen minutes, one test per table so that it can run in parts. The keys are the originals', copied as test resources, and one of ours: the booking that a message names.
 
 | Cases | Versions | Probes, 2026-12-30 |
 |---|---|---|
@@ -310,7 +321,7 @@ The first call after `up` takes about 6 s more. Each command is timed again, alo
 | Three notices with a planted fault, 8 times | Ours | 17 mended, 7 reported as not done |
 
 **Tokens really sent**, read / written: 4,719 / 463 for the 18 objects, 5,207 / 156 for the 18 messages, 1,813 / 232 for the contract. The hand-written versions, run in the same way: the same three pairs. "Same answers, same tokens" is said for exactly these, at temperature 0 with the same prompts (the chain names one field `madeYear` instead of `made_year`), where it is to be expected.
-The held-out sets have been used before: they compare versions and are no new rate. Model `qwen3.5:4b`, thinking off, Ollama on an Apple M1 Pro with 32 GB, other work beside it, so seconds are rough. The notices' grader called one right notice wrong (counted as mended above, after reading), so the builder reads them too.
+The held-out sets have been used before: they compare versions and are no new rate. Model `qwen3.5:4b`, thinking off, Ollama on an Apple M1 Pro with 32 GB, other work beside it, so seconds are rough. The sketch's grader called one right notice wrong (counted as mended above, after reading).
 
 ## 11. The rule for more framework versions
 
@@ -348,7 +359,7 @@ The 12 choices come from four readers and aren't independent: 10 is a strong hin
 | A beta: builder names, guardrail results and tool defaults may change | Exact versions; tool handlers set; core tests and `theModelReadsOurWordsOnly` on every upgrade |
 | The film depends on the 4B guessing | 40 of 40 at temperature 0. The builder repeats 8 runs on the final code; under 7, another wording |
 | A viewer hears "LangChain4j is wrong" | Whose line it is, said each time |
-| Default logs: a WARN with the provider's text per retried call, a page about tool handlers | `maxRetries(0)`; the handlers are set |
+| Default logs: a WARN with the provider's text per retried call, a page about tool handlers | `maxRetries(0)`; the handlers are set, in the tutorial's form too |
 
 ## 13. Left out on purpose
 
