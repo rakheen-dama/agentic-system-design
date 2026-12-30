@@ -165,7 +165,7 @@ step_loop() {
   awk -F' [|] ' '/^[|] (the tutorial.s|ours) / {
       split($3, runs, " x "); wrong = $5 ~ /[0-9]+ wrong/ ? $5 : "0 wrong"; sub(/ wrong.*/, "", wrong); sub(/.*>/, "", wrong)
       printf "   %s: %d of %d right notices came back wrong%s.\n", substr($1, 3), wrong, runs[1] * runs[2], $5 ~ /reader/ ? ", and some wait for a reader" : "" }' "$saved"
-  note "Shown only the facts too, the tutorial's loop made none of 16 wrong, and rewrote 10. Shown the request, ours made none wrong, and called 12 not done (saved/extra-right-notices-*)."
+  note "Shown only the facts too, the tutorial's loop made 1 of 16 wrong, and rewrote 10. Shown the request, ours made none wrong, and called 12 not done (saved/extra-right-notices-*)."
 }
 
 step_down() {

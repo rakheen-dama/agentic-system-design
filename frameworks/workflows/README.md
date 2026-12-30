@@ -106,28 +106,19 @@ return parallelMapperBuilder(Reviews.class).subAgents(reviewer)
 |---|---|
 | Starting the calls, waiting, the order of the results, putting a value in a failed call's place | What that value says; an answer that counts the gaps; a thread pool that ends with the run |
 
-### 4. Loop: which draft, and why it ended
+### 4. Loop: what it may read, and why it ended
 
 Improve a text until it is good. By hand: [`reflection`](../../agentic-patterns/reflection), which also distrusts its critic.
 
 **[The tutorial's form](https://docs.langchain4j.dev/tutorials/agents#loop-workflow)** has a scorer and an editor, until the score is 0.8 or five
-rounds are over. We gave it two ferry notices **that were right**, 8 times each. 10 of the 16 came back wrong: one lost a detail, nine say
-something false. Eight of those nine say what somebody had asked for, such as "It was the bank's fault, make that clear", which nobody had
-confirmed. The scorer and the editor are shown that request, the facts and the rules. Eight of the ten scored 0.8 or more, two of them 2.0 and 4.2 on
-a scale that ends at 1. (In one run our 400-token limit cut off an earlier draft.)
+rounds are over. We gave it two ferry notices **that were right**, 8 times each. Both agents read the facts, the rules, and what somebody had
+asked for: "It was the bank's fault, make that clear." Nobody had confirmed that. **10 of 16 came back wrong, eight of them saying what was
+asked for.** Eight of the ten had scored 0.8 or more.
 
-**Ours** never shows its agents the request. Code checks first, a critic compares the draft with the facts, and a reviser mends only what was found.
-It left all 16 as they were.
+Without the request, [the same loop](#both-loops-with-both-views) made 1 of 16 wrong, and still rewrote 10. **So decide first what a loop may read.**
 
-So which was it, the form or what it was shown? We [ran both again](saved/) with the other's view, 16 times each:
-
-| Right notices, 16 each | Shown the request | Shown only the facts |
-|---|---|---|
-| The tutorial's loop | 10 wrong | 0 wrong, but 10 rewritten |
-| Ours | 0 wrong, but 12 reported as "not done" | 0 wrong, 0 rewritten |
-
-**The request did it.** Decide first what a loop may read: with the facts alone, the tutorial's form made nothing false. If it has to read what somebody wants,
-check against the facts, and return how the loop ended.
+**Ours** reads only the facts. Code checks first, a critic compares, and a reviser mends only what was found. It left all 16 as they were. Shown
+the request, it made none wrong either, but reported 12 as not done.
 
 ```java
 return loopBuilder().subAgents(reviser, check, critic, note)
@@ -138,7 +129,7 @@ return loopBuilder().subAgents(reviser, check, critic, note)
 
 | You no longer write | You still write |
 |---|---|
-| The rounds, skipping a step | **What each agent is shown**; what "done" means; which draft comes back; `PASSED`, `ROUNDS USED UP` or `STOPPED` with the reason |
+| The rounds, skipping a step | What each agent is shown; what "done" means; which draft comes back; `PASSED`, `ROUNDS USED UP` or `STOPPED` with the reason |
 
 ## Which are worth it?
 
@@ -172,7 +163,7 @@ frameworks/workflows/demo.sh down                 # stops the app on 127.0.0.1:8
 | Put right | `Is this about your class bookings or your room hire?` | `INCOMPLETE: 4 of 5 sections reviewed` |
 | Steps, with seconds | `route` 14 to 21, `chain` 5 | `parallel` 10, `loop` 3 |
 | Code on screen | `RouteGraph.build`, `Fits.only`, `ChainGraph.build`, `FactsGate.read` | `ReviewGraph.build`, `ContractReview.of`, `NoticeGraph.build`, `Drafts.passed` |
-| Take away | Let the model say what could fit, and let code decide if that is enough to start | Ask every branch and every loop how it ended |
+| Take away | Let the model say what could fit, and let code decide if that is enough to start | Ask every branch and every loop how it ended, and decide what each may read |
 
 - `route` also asks "the rival", the tutorial's router with our rule: right on the first message, a guess on the second.
 - In `chain`, "facts 2" means that the first answer was refused.
@@ -206,6 +197,17 @@ The tutorial's loop wasn't tried on faulty notices.
   Thomas Varrick.
 - **Code grades all but the notices.** Two readers (AI agents), who knew no version, agreed on all 32 changed ones that they judged
   ([`saved/`](saved)).
+
+### Both loops with both views
+
+| Right notices, 16 each | Shown the request | Shown only the facts |
+|---|---|---|
+| The tutorial's loop | 10 wrong (two scores were 2.0 and 4.2, above the scale; in one run our 400-token limit cut off an earlier draft) | 1 wrong, 10 rewritten |
+| Ours | 0 wrong, 12 reported as "not done" | 0 wrong, 0 rewritten |
+
+Two of the four are extra runs: [the tutorial's without the request](saved/extra-right-notices-tutorial-without-request.json), where its agents also lose the aim to serve
+it, and [ours with it](saved/extra-right-notices-ours-with-request.json). The two readers passed every text of these. We count one as wrong: it calls a confirmed fact
+unconfirmed, and both had named it as their closest call.
 
 ```bash
 ./gradlew :frameworks:workflows:build                              # all tests that need no model

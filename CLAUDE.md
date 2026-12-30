@@ -706,7 +706,7 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   127.0.0.1:8137, no infra, no Claude. Findings worth reusing (2026-12-30, `qwen3.5:4b`, M1 Pro):
   - Five messages that fit two teams, router at temperature 0: the tutorial's guessed on 5, with our rule in its prompt on 1, a list counted by code on 0.
   - The tutorial's scorer-editor loop made 10 of 16 right notices wrong, most of them with a passing score, while its agents read a request that asked for the
-    false claim; shown only the facts, 0 of 16 (10 rewritten). Our loop with that request: 0 wrong, 12 falsely "not done". Decide what a loop may read.
+    false claim; shown only the facts, 1 of 16 (10 rewritten). Our loop with that request: 0 wrong, 12 falsely "not done". Decide what a loop may read.
   - The contract review was right in 3 of 8 runs at the provider's temperature, and right at 0: check the setting before blaming the form.
   - A graph per run: a shared one with `chatModel(scope -> ...)` mixes up callers' models; two calls under one `@MemoryId` share a scope.
   - The Ollama client's timeout ends at the headers: put a deadline around the body. Declare the JSON schema capability, or the framework adds words to
