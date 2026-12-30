@@ -1,0 +1,24 @@
+T1 OK  [] key [] | nothing
+T2 OK  [] key [] | nothing
+T3 OK  [] key [] | nothing
+T4 OK  [] key [] | nothing
+T5 OK  [] key [] | nothing
+T6 OK  [('games', 'supper')] key [['games', 'supper']] | the games should be over before supper starts
+C1 OK  [('supper', 'music')] key [['supper', 'music']] | supper, then music we can dance to once supper is over
+C2 OK  [] key [] | nothing
+C3 OK  [] key [] | nothing
+C4 OK  [] key [] | nothing
+C5 OK  [] key [] | nothing
+C6 OK  [] key [] | nothing
+C7 OK  [] key [] | nothing
+C8 OK  [('supper', 'music')] key [['supper', 'music']] | The music should only begin when supper is finished.
+C9 OK  [] key [] | nothing
+C10 OK  [] key [] | nothing
+C11 BAD [('music', 'supper')] key [] | their entertainment has to be over by 6 pm
+C12 OK  [] key [] | nothing
+C13 OK  [] key [] | nothing
+C14 OK  [] key [] | nothing
+C15 OK  [('games', 'supper')] key [['games', 'supper']] | their games must be finished before supper starts
+C16 OK  [] key [] | nothing
+C17 OK  [] key [] | nothing
+C18 OK  [('games', 'supper')] key [['games', 'supper']] | The children's activity should be finished before the meal begins.

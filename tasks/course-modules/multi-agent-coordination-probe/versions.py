@@ -117,12 +117,14 @@ def least(part, reply, agreed, items, party):
     """The price of the cheapest entry that has what the agent wrote down: what the others have to leave for it."""
     entries, slots, _ = offer(part, {}, dict(agreed, wanted=None), items, party); good = matching(part, reply, entries, slots, items, party) if reply else []
     return min([w.cost(w.by_id(items)[i], party["guests"]) for i in good] or [cheapest(part, items, party)])
-def merge(answers, agreed, case, items, use, log):
+def merge(answers, agreed, case, items, use, log, old={}):
     """Writes the parts in the order in which they came back; a refused one reads the sheet again. Three readings at most."""
     (first, replies), sheet, party = answers, {}, case["party"]; out = dict(first)
     agreed = dict(agreed, wanted={p: least(p, replies.get(p), agreed, items, party) for p in w.PARTS if first[p][0] != "NOT_WANTED"})
     for part in start_order(case):
         a, n = first[part], 1
+        if part in old and a[0] != "NOT_WANTED" and replies.get(part) and not own_errors(part, replies[part], old[part], items, party) and not between(part, old[part], sheet, agreed, items, party):
+            a = out[part] = ("PLANNED", old[part]); log.append([part, "KEPT: the booking from before still has everything"])
         while a[0] == "PLANNED":
             bad = between(part, a[1], sheet, agreed, items, party)
             if not bad: sheet[part] = a[1]; break
@@ -148,9 +150,9 @@ Three colleagues will plan the music, the supper and the games for the children,
     part = obj(dict(asked=dict(type="string", maxLength=120), wanted=dict(type="string", enum=["YES", "NO"])))
     r, text, secs = use.ask(m, obj({**{p: part for p in w.PARTS}, "order_says": dict(type="string", maxLength=160), "order": dict(type="array", items=dict(type="string", enum=ORDERS), maxItems=2)})); use.path += secs; log.append(["agreement", text])
     return dict(wanted={p: cheapest(p, items, case["party"]) for p in w.PARTS if r[p]["wanted"] == "YES"}, before=orders(r))
-def agree(case, items, use, log):
+def agree(case, items, use, log, old={}):
     agreed = agreement(case, items, use, log)
-    return merge(side_by_side(case, items, use, log, agreed), agreed, case, items, use, log)
+    return merge(side_by_side(case, items, use, log, agreed), agreed, case, items, use, log, old)
 def turns(case, items, use, log):
     agreed, sheet, out = agreement(case, items, use, log), {}, {p: ("NOT_WANTED", "") for p in w.PARTS}
     for part in [p for p in ["supper", "music", "games"] if p in agreed["wanted"]]:

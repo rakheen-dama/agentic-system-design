@@ -35,3 +35,26 @@ Two rounds of tuning at most. What misses its mark is dropped or written down as
 - **All versions** share one agent, which writes down needs before it chooses; code sends a choice back that breaks its own needs, and finds out by itself that nothing fits. `plain` has all of this too: what it lacks
   is only what happens between the parts.
 - Seen while reading the keys of SCORE, before any run: a rule that held money back for every part, wanted or not, would have refused C17 without asking anybody. It now holds money back only for parts that are known to be wanted.
+
+## Before the filmed request and the second messages were asked (2026-12-30)
+
+- `film.json`, four wordings of one request with enough money, so that only the room can clash: filmed only if `plain` loses a part in all 4 and `agree` is right in all 4.
+- `changes.json`, six second messages: three change a number, three are words only. `kept` is what stands on the sheet if nobody refuses the old answers, `again` what comes after the refusal. Mark 5: `again` right in at least 5 of 6.
+- Two more second messages, N1 and N2, change nothing. After any second message code keeps a booking that still has everything that the new reading asks for: N1 and N2 must leave all three parts as they were.
+
+## After the 18 (SCORE), before the third design was asked
+
+- **Mark 3 is missed.** `agree` 12 of 18, `retry` 14. The first call read the letter worse than the agents did ("supper: not wanted", three times), and one mistake there is everybody's. No model decides anything for the others.
+- `turns` and `single` were not asked on SCORE: the design changed first. All versions are asked again, in one go, on 20 new requests by another author (`fresh.json`), which the planner doesn't read before the prompts are frozen.
+- **Third design (`final.py`):** each agent also writes down which other part its own has to follow or precede; code collects this from everybody before any booking counts. A choice that is sent back comes
+  with the list of entries that have everything. The same for every version.
+- **Marks for the 20:** 1 `plain` breaks a rule between parts in at least 12. 2 `board` is right in at least 14 and wrong without a sign in at most 3. 3 `single` and `turns` as before: who is level or better is named on the first screen.
+
+## Fourth design (`final.py`), before the 20 were asked
+
+- The third design is out: asked for the order inside their own form, two agents read the same sentence in opposite directions, and an agent that saw the sheet read the order from the sheet (`raw/tune-8-final.jsonl`).
+- `board`: **one small call for the order between parts** (right in 23 of the 24 letters already seen), then as `retry`. It stays only if it is right in at least 2 more of the 20 than without that call. For letters in which it finds no order, the two
+  send the same requests, so `retry` is asked only where it found one.
+- **A new rival, `reader`:** one model reads the letter, never sees a catalogue, and code looks for a plan. 6 of 6 on TUNE with one call. If it is level with `board` or better, the first screen says so.
+- **Reading more (`split.py`):** when code doesn't know which entry is vegan or loud, somebody has to read the catalogues. One call that reads all three, or three calls that read one each; both only list what fits, and code plans. 40 entries each.
+  Dividing the reading earns a sentence if it is right in at least 3 more of 16.

@@ -1,0 +1,737 @@
+[
+ {
+  "id": "D1",
+  "first": {
+   "id": "D1",
+   "kind": "possible",
+   "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11.",
+   "party": {
+    "guests": 60,
+    "opens": 17,
+    "ends": 22,
+    "budget": 2500
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [
+     [
+      "dance",
+      "==",
+      true
+     ]
+    ],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "seated",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      5
+     ],
+     [
+      "hi",
+      ">=",
+      11
+     ]
+    ]
+   }
+  },
+  "then": {
+   "id": "D1",
+   "kind": "possible",
+   "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11.\n\nThe customer writes again, later: It's going to be 90 of us, not 60! Two coaches from Dad's old choir are coming. The money stays the same.",
+   "party": {
+    "guests": 90,
+    "opens": 17,
+    "ends": 22,
+    "budget": 2500
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [
+     [
+      "dance",
+      "==",
+      true
+     ]
+    ],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "seated",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      5
+     ],
+     [
+      "hi",
+      ">=",
+      11
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "id": "D2",
+  "first": {
+   "id": "D2",
+   "kind": "possible",
+   "request": "Ruby wedding party. 60 people, 17:00 to 22:00, budget £2,500 all in. Wanted: music for dancing, hot supper, everybody seated at a table, entertainment for children aged 5 to 11.",
+   "party": {
+    "guests": 60,
+    "opens": 17,
+    "ends": 22,
+    "budget": 2500
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [
+     [
+      "dance",
+      "==",
+      true
+     ]
+    ],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "seated",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      5
+     ],
+     [
+      "hi",
+      ">=",
+      11
+     ]
+    ]
+   }
+  },
+  "then": {
+   "id": "D2",
+   "kind": "possible",
+   "request": "Ruby wedding party. 60 people, 17:00 to 22:00, budget £2,500 all in. Wanted: music for dancing, hot supper, everybody seated at a table, entertainment for children aged 5 to 11.\n\nThe customer writes again, later: We have to be out by 20:00, because of the last train. Sorry.",
+   "party": {
+    "guests": 60,
+    "opens": 17,
+    "ends": 20,
+    "budget": 2500
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [
+     [
+      "dance",
+      "==",
+      true
+     ]
+    ],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "seated",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      5
+     ],
+     [
+      "hi",
+      ">=",
+      11
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "id": "D3",
+  "first": {
+   "id": "D3",
+   "kind": "possible",
+   "request": "We are 40 for my son's christening, 2 pm to 7 pm, and can spend £1,700. Some music, a hot meal, and something for the children, who are 6 to 10.",
+   "party": {
+    "guests": 40,
+    "opens": 14,
+    "ends": 19,
+    "budget": 1700
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      6
+     ],
+     [
+      "hi",
+      ">=",
+      10
+     ]
+    ]
+   }
+  },
+  "then": {
+   "id": "D3",
+   "kind": "possible",
+   "request": "We are 40 for my son's christening, 2 pm to 7 pm, and can spend £1,700. Some music, a hot meal, and something for the children, who are 6 to 10.\n\nThe customer writes again, later: Bad news, the boiler broke. We can only spend £1,000 now.",
+   "party": {
+    "guests": 40,
+    "opens": 14,
+    "ends": 19,
+    "budget": 1000
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      6
+     ],
+     [
+      "hi",
+      ">=",
+      10
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "id": "W1",
+  "first": {
+   "id": "W1",
+   "kind": "possible",
+   "request": "We are 40 for my son's christening, 2 pm to 7 pm, and can spend £1,700. Some music, a hot meal, and something for the children, who are 6 to 10.",
+   "party": {
+    "guests": 40,
+    "opens": 14,
+    "ends": 19,
+    "budget": 1700
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      6
+     ],
+     [
+      "hi",
+      ">=",
+      10
+     ]
+    ]
+   }
+  },
+  "then": {
+   "id": "W1",
+   "kind": "possible",
+   "request": "We are 40 for my son's christening, 2 pm to 7 pm, and can spend £1,700. Some music, a hot meal, and something for the children, who are 6 to 10.\n\nThe customer writes again, later: My sister-in-law tells me that she is badly allergic to nuts, so there can't be any nuts in the food.",
+   "party": {
+    "guests": 40,
+    "opens": 14,
+    "ends": 19,
+    "budget": 1700
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "nutfree",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      6
+     ],
+     [
+      "hi",
+      ">=",
+      10
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "id": "W2",
+  "first": {
+   "id": "W2",
+   "kind": "possible",
+   "request": "Hello, I hope you can help us! My mum and dad have been married forty years and there'll be 60 of us from 5 pm to 10 pm. They met at a dance, so there must be dancing. Supper should be hot and sitting down at tables, and the children (5 to 11) need something to do. We've saved £2,500 for all of it.",
+   "party": {
+    "guests": 60,
+    "opens": 17,
+    "ends": 22,
+    "budget": 2500
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [
+     [
+      "dance",
+      "==",
+      true
+     ]
+    ],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "seated",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      5
+     ],
+     [
+      "hi",
+      ">=",
+      11
+     ]
+    ]
+   }
+  },
+  "then": {
+   "id": "W2",
+   "kind": "possible",
+   "request": "Hello, I hope you can help us! My mum and dad have been married forty years and there'll be 60 of us from 5 pm to 10 pm. They met at a dance, so there must be dancing. Supper should be hot and sitting down at tables, and the children (5 to 11) need something to do. We've saved £2,500 for all of it.\n\nThe customer writes again, later: Dad's new hearing aid makes loud music unbearable for him, so please, nothing loud. We still want to dance.",
+   "party": {
+    "guests": 60,
+    "opens": 17,
+    "ends": 22,
+    "budget": 2500
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [
+     [
+      "dance",
+      "==",
+      true
+     ],
+     [
+      "loud",
+      "==",
+      false
+     ]
+    ],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "seated",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      5
+     ],
+     [
+      "hi",
+      ">=",
+      11
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "id": "W3",
+  "first": {
+   "id": "W3",
+   "kind": "possible",
+   "request": "We are 40 for my son's christening, 2 pm to 7 pm, and can spend £1,700. Some music, a hot meal, and something for the children, who are 6 to 10.",
+   "party": {
+    "guests": 40,
+    "opens": 14,
+    "ends": 19,
+    "budget": 1700
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      6
+     ],
+     [
+      "hi",
+      ">=",
+      10
+     ]
+    ]
+   }
+  },
+  "then": {
+   "id": "W3",
+   "kind": "possible",
+   "request": "We are 40 for my son's christening, 2 pm to 7 pm, and can spend £1,700. Some music, a hot meal, and something for the children, who are 6 to 10.\n\nThe customer writes again, later: Oh, and half of my wife's family are vegans. There must be something hot for them too.",
+   "party": {
+    "guests": 40,
+    "opens": 14,
+    "ends": 19,
+    "budget": 1700
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "vegan",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      6
+     ],
+     [
+      "hi",
+      ">=",
+      10
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "id": "N1",
+  "first": {
+   "id": "N1",
+   "kind": "possible",
+   "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11.",
+   "party": {
+    "guests": 60,
+    "opens": 17,
+    "ends": 22,
+    "budget": 2500
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [
+     [
+      "dance",
+      "==",
+      true
+     ]
+    ],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "seated",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      5
+     ],
+     [
+      "hi",
+      ">=",
+      11
+     ]
+    ]
+   }
+  },
+  "then": {
+   "id": "N1",
+   "kind": "possible",
+   "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11.\n\nThe customer writes again, later: Thank you so much, you are a star. We can't wait!",
+   "party": {
+    "guests": 60,
+    "opens": 17,
+    "ends": 22,
+    "budget": 2500
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [
+     [
+      "dance",
+      "==",
+      true
+     ]
+    ],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ],
+     [
+      "seated",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      5
+     ],
+     [
+      "hi",
+      ">=",
+      11
+     ]
+    ]
+   }
+  }
+ },
+ {
+  "id": "N2",
+  "first": {
+   "id": "N2",
+   "kind": "possible",
+   "request": "We are 40 for my son's christening, 2 pm to 7 pm, and can spend £1,700. Some music, a hot meal, and something for the children, who are 6 to 10.",
+   "party": {
+    "guests": 40,
+    "opens": 14,
+    "ends": 19,
+    "budget": 1700
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      6
+     ],
+     [
+      "hi",
+      ">=",
+      10
+     ]
+    ]
+   }
+  },
+  "then": {
+   "id": "N2",
+   "kind": "possible",
+   "request": "We are 40 for my son's christening, 2 pm to 7 pm, and can spend £1,700. Some music, a hot meal, and something for the children, who are 6 to 10.\n\nThe customer writes again, later: Most of us are coming by minibus. Is there somewhere to park it?",
+   "party": {
+    "guests": 40,
+    "opens": 14,
+    "ends": 19,
+    "budget": 1700
+   },
+   "parts": [
+    "music",
+    "supper",
+    "games"
+   ],
+   "wishes": {
+    "music": [],
+    "supper": [
+     [
+      "hot",
+      "==",
+      true
+     ]
+    ],
+    "games": [
+     [
+      "lo",
+      "<=",
+      6
+     ],
+     [
+      "hi",
+      ">=",
+      10
+     ]
+    ]
+   }
+  }
+ }
+]

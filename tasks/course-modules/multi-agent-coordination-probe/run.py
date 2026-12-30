@@ -1,7 +1,8 @@
 """run.py <cases.json> <out.jsonl> version... : asks each case once per version and saves everything as it comes; carries on from the file."""
 import json, os, sys, time
 T0 = time.time()
-import world as w, versions as v
+import world as w
+v = __import__(os.environ.get('DESIGN', 'versions'))
 from ask import Use
 def grade(case, out, items, checked):
     """-> (outcome, what was wrong). `checked`: a version whose sheet refuses broken rules."""
@@ -25,7 +26,7 @@ if __name__ == "__main__":
     for name in names:
         for case in cases:
             if (case["id"], name) in done: continue
-            if time.time() - T0 > 130: sys.exit(3)          # the lock is shared: start me again and I carry on
+            if time.time() - T0 > float(os.environ.get('SECONDS_MAX', 130)): sys.exit(3)          # the lock is shared: start me again and I carry on
             use, log = Use(), []; out = v.VERSIONS[name](case, items, use, log); g = grade(case, out, items, name != "plain")
             with open(path, "a") as f: f.write(json.dumps(dict(case=case["id"], version=name, outcome=g[0], wrong=g[1], out=out, use=use.d(), log=log), ensure_ascii=False) + "\n")
             print(name, case["id"], case["kind"], g[0], g[1], use.d()["calls"], use.d()["secs"], flush=True)
