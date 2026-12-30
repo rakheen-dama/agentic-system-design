@@ -197,6 +197,8 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
   mistake of ours as the framework's.
 - **Whose fault is it?** Run the tutorial's form with our rule and at temperature 0 before calling the form wrong. For the contract it was the setting.
 - **Read the saved replies before writing the failure down.** "The reply never mentions it" was wrong: it named the swim and left out the studio.
+- **Do both versions see the same?** The loop's 10 to 0 came from a request that only the tutorial's agents read. Two reviews missed it, a viewer asked. Before a
+  comparison is written down, list what each side is shown, and swap it once.
 - **A count at the provider's temperature is one draw.** Run it twice, and say how far it moved.
 - **A failure that is only a saved table is weak on film.** Print one wrong sentence beside the counts.
 - **Read what a push says:** a hidden message made a branch that never reached GitHub look like a running CI.

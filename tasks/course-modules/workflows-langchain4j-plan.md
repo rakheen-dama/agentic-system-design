@@ -309,6 +309,8 @@ A slip of the model is an outcome and never ends a set; if Ollama is gone, the s
 **The module's run,** 2026-12-30, code 30925aba, answers and tables in [`saved/`](../../frameworks/workflows/saved): Thursday 40 of 40 guessed by the tutorial's router (39 cancelled the swim, 37 replies name it, and none mentions that she also has a studio that day), 8 of 40 by the rival (one wording), 0 of 40 by ours, all at temperature 0. The 18 messages: 15, 17, 17 right. The 18 objects: 13 right, 1 rightly stopped, 4 wrong.
 The compass: the tutorial's 0 of 8 right, ours 1 of 1 at temperature 0. The contract: the tutorial's 3 of 8 right, and right at temperature 0, with the tokens of ours. The two right notices: 10 of the tutorial's 16 came back wrong, none of ours. The three faulty ones: ours mended 18 of 24 and reported 6 as not done. Two readers, who weren't told the version, agree on all 32 changed texts.
 
+Swapped afterwards, because the viewer review asked: the tutorial's agents read the request, which asks for the false claim, and ours don't. Shown only the facts, the tutorial's loop made 0 of 16 wrong and rewrote 10; shown the request, ours made 0 wrong and called 12 "not done". So the request explains the wrong notices, not the form alone.
+
 
 `liveTest`, Ollama only, about eighteen minutes, one test per table so that it can run in parts. The keys are the originals', copied as test resources, and one of ours: the booking that a message names.
 

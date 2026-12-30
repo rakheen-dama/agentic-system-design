@@ -117,8 +117,17 @@ confirmed. The scorer and the editor are shown that request, the facts and the r
 a scale that ends at 1. (In one run our 400-token limit cut off an earlier draft.)
 
 **Ours** never shows its agents the request. Code checks first, a critic compares the draft with the facts, and a reviser mends only what was found.
-It left all 16 as they were. So the two loops differ in what they are shown, and in how they end.
-<!-- TODO: one or two sentences: the tutorial's loop without the request, and ours with it. -->
+It left all 16 as they were.
+
+So which was it, the form or what it was shown? We [ran both again](saved/) with the other's view, 16 times each:
+
+| Right notices, 16 each | Shown the request | Shown only the facts |
+|---|---|---|
+| The tutorial's loop | 10 wrong | 0 wrong, but 10 rewritten |
+| Ours | 0 wrong, but 12 reported as "not done" | 0 wrong, 0 rewritten |
+
+**The request did it.** Decide first what a loop may read: with the facts alone, the tutorial's form made nothing false. If it has to read what somebody wants,
+check against the facts, and return how the loop ended.
 
 ```java
 return loopBuilder().subAgents(reviser, check, critic, note)
@@ -129,7 +138,7 @@ return loopBuilder().subAgents(reviser, check, critic, note)
 
 | You no longer write | You still write |
 |---|---|
-| The rounds, skipping a step | What each agent is shown; what "done" means; which draft comes back; `PASSED`, `ROUNDS USED UP` or `STOPPED` with the reason |
+| The rounds, skipping a step | **What each agent is shown**; what "done" means; which draft comes back; `PASSED`, `ROUNDS USED UP` or `STOPPED` with the reason |
 
 ## Which are worth it?
 
