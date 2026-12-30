@@ -1,0 +1,7 @@
+import dev.langchain4j.agentic.*; import dev.langchain4j.agentic.agent.*; import dev.langchain4j.agentic.scope.*; import dev.langchain4j.model.chat.*; import dev.langchain4j.model.ollama.*; import java.util.*; import java.util.concurrent.*; import java.time.*;
+/** Small repro without our classes: one agent, chatModel(scope -> ...), two callers. And: does the byte bound hold; can one built graph serve two callers? */
+public class SharedModelField { public static void main(String[] a) throws Exception { try(Stub s=new Stub(b->Stub.ok("y","stop",5))){
+  Map<String,OllamaChatModel> byCaller=Map.of("A",OllamaChatModel.builder().baseUrl(s.url()).modelName("model-A").build(),"B",OllamaChatModel.builder().baseUrl(s.url()).modelName("model-B").build());
+  var agent=AgenticServices.agentBuilder(Parallel.A1.class).chatModel(sc->byCaller.get(((String)sc.readState("x")).substring(0,1))).build(); var g=AgenticServices.sequenceBuilder(Parallel.One.class).subAgents(agent).outputKey("o").build();
+  for(int callers: new int[]{1,2,10}){ s.got.clear(); try(var e=Executors.newFixedThreadPool(callers)){ for(int i=0;i<500;i++) for(String c:List.of("A","B")){ String x=c+i; e.submit(()->g.go(x)); } }
+    long wrong=s.got.stream().filter(r->r.contains("model-A")&&r.contains("x B")||r.contains("model-B")&&r.contains("x A")).count(); System.out.println(callers+" callers: "+wrong+" of "+s.got.size()+" calls went to the other caller's model"); } } System.exit(0);} }

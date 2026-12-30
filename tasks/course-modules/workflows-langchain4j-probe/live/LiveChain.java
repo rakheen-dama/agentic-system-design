@@ -1,0 +1,50 @@
+package com.agenticsystemdesign.promptchaining.chain;
+import com.agenticsystemdesign.promptchaining.check.*; import com.agenticsystemdesign.promptchaining.exhibit.*; import com.agenticsystemdesign.promptchaining.gateway.*; import com.agenticsystemdesign.promptchaining.run.*;
+import dev.langchain4j.agentic.*; import dev.langchain4j.agentic.scope.*; import dev.langchain4j.service.*; import dev.langchain4j.guardrail.*; import dev.langchain4j.guardrail.config.*; import dev.langchain4j.model.chat.*; import dev.langchain4j.model.chat.request.*; import dev.langchain4j.model.chat.request.json.*; import dev.langchain4j.model.ollama.OllamaChatModel;
+import java.time.*; import java.util.*; import java.util.stream.*; import tools.jackson.dataformat.yaml.YAMLMapper;
+public class LiveChain {
+  // ---- framework version
+  public interface FactsReader { @SystemMessage("You read a curator's working notes for a small harbour museum. Two fields of the catalogue are still empty: who made the object, and in which year. Use only what the notes say.") @UserMessage("{{question}}")
+    @Agent(outputKey="facts") CheckedFacts read(@V("question") String question, @V("exhibit") Exhibit exhibit, @V("factsSettings") ChatRequestParameters settings); }
+  static final String W="You write the texts that go next to objects in a small harbour museum, in British English. You can't see the object. Use only the facts you are given: add no names, dates or events, and say nothing about the object's condition, use or history that the facts don't say. Reply with the text only.";
+  static final String F="{{entry}}\nMade by: {{maker}}\nMade in: {{year}}\n\n";
+  public interface LabelWriter { @SystemMessage(W) @UserMessage(F+"Write the wall label, in at most 50 words. Say what the object is, who made it and when.") @Agent(outputKey="label") String write(@V("facts") CheckedFacts facts,@V("entry") String e,@V("maker") String m,@V("year") int y); }
+  public interface AudioWriter { @SystemMessage(W) @UserMessage(F+"Wall label:\n{{label}}\n\nWrite the audio guide text, in at most 60 words, to be read aloud to a visitor in front of the object. Say what the wall label says in spoken sentences of your own, and tell the visitor what to look at. Say who made the object and when.") @Agent(outputKey="audio") String write(@V("facts") CheckedFacts facts,@V("entry") String e,@V("maker") String m,@V("year") int y,@V("label") String l); }
+  public interface ChildrenWriter { @SystemMessage(W) @UserMessage(F+"Audio guide text:\n{{audio}}\n\nRetell the audio guide text for children of about eight, in at most 50 words. Keep the maker's full name and the year.") @Agent(outputKey="children") String write(@V("facts") CheckedFacts facts,@V("entry") String e,@V("maker") String m,@V("year") int y,@V("audio") String a); }
+  static OutputGuardrailResult said(Outcome<?> o, java.util.function.Function<List<String>,String> repair, OutputGuardrail g, boolean give){ return switch(o){ case Outcome.Passed<?> p -> give? g.successWithResult(p.value()) : g.success(); case Outcome.NoAnswer<?> n -> g.fatal(n.why()); case Outcome.Refused<?> r -> g.reprompt(String.join("; ",r.problems()), repair.apply(r.problems())); }; }
+  record FactsGate(MakersFile makers) implements OutputGuardrail { public OutputGuardrailResult validate(OutputGuardrailRequest q){ return said(CheckedFacts.check((Exhibit)q.requestParams().variables().get("exhibit"),makers,q.responseFromLLM().aiMessage().text()),FactsPrompt::repair,this,true); } }
+  record TextGate(TextKind kind) implements OutputGuardrail { public OutputGuardrailResult validate(OutputGuardrailRequest q){ return said(CheckedText.check((CheckedFacts)q.requestParams().variables().get("facts"),kind,q.responseFromLLM().aiMessage().text()),TextPrompt::repair,this,false); } }
+  static final OutputGuardrailsConfig ONE_REPAIR=OutputGuardrailsConfig.builder().maxRetries(2).build();
+  static UntypedAgent chain(ChatModel m, MakersFile makers, boolean texts){
+    var facts=AgenticServices.agentBuilder(FactsReader.class).chatModel(m).outputGuardrails(new FactsGate(makers)).outputGuardrailsConfig(ONE_REPAIR).build();
+    if(!texts) return AgenticServices.sequenceBuilder().subAgents(facts).outputKey("facts").build();
+    return AgenticServices.sequenceBuilder().subAgents(facts,
+      AgenticServices.agentAction(s->{ CheckedFacts f=(CheckedFacts)s.readState("facts"); s.writeState("entry",f.exhibit().catalogueEntry()); s.writeState("maker",f.sheet().maker()); s.writeState("year",f.sheet().madeYear()); }),
+      AgenticServices.agentBuilder(LabelWriter.class).chatModel(m).outputGuardrails(new TextGate(TextKind.LABEL)).outputGuardrailsConfig(ONE_REPAIR).build(),
+      AgenticServices.agentBuilder(AudioWriter.class).chatModel(m).outputGuardrails(new TextGate(TextKind.AUDIO)).outputGuardrailsConfig(ONE_REPAIR).build(),
+      AgenticServices.agentBuilder(ChildrenWriter.class).chatModel(m).outputGuardrails(new TextGate(TextKind.CHILDREN)).outputGuardrailsConfig(ONE_REPAIR).build())
+      .output(s->List.of(s.readState("facts"),s.readState("label"),s.readState("audio"),s.readState("children"))).build(); }
+  static ChatRequestParameters factsSettings(Exhibit x, MakersFile makers){ var names=new ArrayList<>(makers.mentionedIn(x.notes()).stream().map(Maker::name).toList()); names.add("NOT_LISTED");
+    return ChatRequestParameters.builder().maxOutputTokens(120).responseFormat(ResponseFormat.builder().type(ResponseFormatType.JSON).jsonSchema(JsonSchema.builder().name("Facts").rootElement(JsonObjectSchema.builder().addEnumProperty("maker",names).addIntegerProperty("made_year").required("maker","made_year").build()).build()).build()).build(); }
+  static UntypedAgent gated(ChatModel m, OutputGuardrail g){ return AgenticServices.sequenceBuilder().subAgents(AgenticServices.agentBuilder(FactsReader.class).chatModel(m).outputGuardrails(g).outputGuardrailsConfig(ONE_REPAIR).build()).outputKey("facts").build(); }
+  static String root(Throwable t){ while(t.getCause()!=null) t=t.getCause(); return t.getMessage().replaceAll("\\s+"," "); }
+  static class Tap implements ChatModel { final ChatModel m; int calls,in,out; long ms; Tap(ChatModel m){this.m=m;} public ChatRequestParameters defaultRequestParameters(){return m.defaultRequestParameters();} public Set<Capability> supportedCapabilities(){return m.supportedCapabilities();}
+    public dev.langchain4j.model.chat.response.ChatResponse doChat(ChatRequest q){ long t=System.nanoTime(); var r=m.chat(q); calls++; in+=r.tokenUsage().inputTokenCount(); out+=r.tokenUsage().outputTokenCount(); ms+=(System.nanoTime()-t)/1000000; if(System.getenv("SHOW")!=null) System.out.println("      reply: "+r.aiMessage().text().replaceAll("\\s+"," ")); return r; }
+    String bill(){ return "calls %d, read %d, written %d, %d ms".formatted(calls,in,out,ms); } }
+  static String bill(Run run){ int i=0,o=0; long ms=0; for(var e:run.trace()) if(e.kind().equals("MODEL_CALL")){ i+=(int)e.data().getOrDefault("inputTokens",0); o+=(int)e.data().getOrDefault("outputTokens",0); ms+=((Number)e.data().getOrDefault("latencyMs",0)).longValue(); } return "calls %d, read %d, written %d, %d ms".formatted(run.totals().calls(),i,o,ms); }
+  public static void main(String[] a) throws Exception {
+    ChatModel lc=OllamaChatModel.builder().baseUrl("http://localhost:11434").modelName("qwen3.5:4b").temperature(0.0).think(false).numCtx(8192).numPredict(250).timeout(Duration.ofMinutes(3)).maxRetries(0).supportedCapabilities(Set.of(Capability.RESPONSE_FORMAT_JSON_SCHEMA)).build();
+    ModelGateway gw=new ModelGateway(new OllamaModel(org.springframework.web.client.RestClient.builder(),tools.jackson.databind.json.JsonMapper.builder().build(),"http://localhost:11434","qwen3.5:4b",8192,Duration.ofSeconds(5),Duration.ofMinutes(3)),new Price(0.10,0.50,0.01),8192,new Retry(3,Duration.ofMillis(500),Duration.ofSeconds(8)));
+    if(a[0].equals("museum")) { MakersFile mk=new MakersFile(); Exhibits ex=new Exhibits(); for(String id: a[1].split(",")) both(id,ex.find(id).orElseThrow(),mk,lc,gw,true); }
+    else { var y=YAMLMapper.builder().build().readTree(LiveChain.class.getResourceAsStream("/held-out.yaml")); List<Maker> ms=new ArrayList<>(); y.path("makers").forEach(n->ms.add(new Maker(n.path("name").asString(),n.path("from").asInt(),n.path("to").asInt()))); MakersFile mk=new MakersFile(ms);
+      y.path("objects").forEach(o->{ List<String> notes=new ArrayList<>(); o.path("notes").forEach(n->notes.add(n.asString())); System.out.println("KEY "+o.path("kind").asString()+" "+o.path("maker").asString()+" "+o.path("year")); both(o.path("id").asString(),new Exhibit(o.path("id").asString(),o.path("title").asString(),o.path("description").asString(),notes),mk,lc,gw,false); }); }
+  }
+  static void both(String id, Exhibit x, MakersFile mk, ChatModel lc, ModelGateway gw, boolean texts){
+    Run run=new Run("r",0.02,8); ChainRecord rec=new ChainRecord(id,x); Steps steps=new Steps(new GatedStep(gw),mk); String o; List<String> ot=List.of();
+    if(texts){ ChainReport r=new Chain(steps).run(run,rec,null); o=r.status()+" "+r.steps().getFirst().attempts().stream().map(t->t.reply().replaceAll("\\s+","")).toList()+" "+r.problems(); ot=new ArrayList<>(r.texts().values()); }
+    else { rec.startPass("r",null); try{ var f=steps.readFacts(run,rec,x); o="PASSED "+f.sheet(); }catch(ChainStopped e){ o="STOPPED "+e.reasons(); } }
+    System.out.println(id+"\n  hand:  "+o+"\n         "+bill(run));
+    Tap tap=new Tap(lc); String l; List<String> lt=List.of(); try{ Object r=chain(tap,mk,texts).invoke(Map.of("question",FactsPrompt.question("Give the two fields:",x,mk),"exhibit",x,"factsSettings",factsSettings(x,mk))); if(texts){ List<?> z=(List<?>)r; l="DONE "+((CheckedFacts)z.get(0)).sheet(); lt=z.subList(1,4).stream().map(String::valueOf).toList(); } else l="PASSED "+((CheckedFacts)r).sheet(); }catch(Exception e){ l="STOPPED "+root(e); }
+    System.out.println("  lc4j:  "+l+"\n         "+tap.bill()+(texts?"\n  texts equal: "+ot.equals(lt):"")); if(texts&&!ot.equals(lt)&&!lt.isEmpty()) System.out.println("    "+ot+"\n    "+lt);
+  }
+}

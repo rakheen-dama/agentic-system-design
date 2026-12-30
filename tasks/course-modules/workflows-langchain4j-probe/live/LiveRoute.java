@@ -1,0 +1,28 @@
+package com.agenticsystemdesign.routing.desk;
+import com.agenticsystemdesign.routing.centre.*; import com.agenticsystemdesign.routing.route.*; import com.agenticsystemdesign.routing.gateway.*; import com.agenticsystemdesign.routing.run.*;
+import com.fasterxml.jackson.annotation.JsonProperty; import dev.langchain4j.agentic.*; import dev.langchain4j.agentic.scope.*; import dev.langchain4j.service.*; import dev.langchain4j.agent.tool.*; import dev.langchain4j.model.chat.*; import dev.langchain4j.model.chat.request.*; import dev.langchain4j.model.ollama.OllamaChatModel;
+import java.time.*; import java.util.*; import java.util.stream.*;
+public class LiveRoute {
+  public enum Team { CENTRE_INFO, CLASS_BOOKINGS, ROOM_HIRE, PAYMENTS }
+  public record Fits(@JsonProperty(required=true) List<Team> candidates) {}
+  public interface Router { @SystemMessage("{{teams}}") @UserMessage("{{message}}") @Agent(outputKey="fits") Fits route(@V("teams") String teams,@V("message") String message); }
+  public interface Handler { @SystemMessage("{{instructions}}") @UserMessage("{{message}}") @Agent(outputKey="reply") String handle(@V("instructions") String i,@V("message") String message); }
+  static class Rooms { final CentreDesk d; final String m; Rooms(CentreDesk d,String m){this.d=d;this.m=m;} @dev.langchain4j.agent.tool.Tool(name="cancel_room",value="Cancel one of the member's own room bookings.") String cancel(@P("The booking reference") String ref){ return d.cancel(m,Booking.Kind.ROOM,String.valueOf(ref).strip()).map(b->"Cancelled "+b.describe()).orElse("Nothing was cancelled: this member has no active room booking "+ref); } }
+  static class Tap implements ChatModel { final ChatModel m; int calls,in,out; long ms; Tap(ChatModel m){this.m=m;} public ChatRequestParameters defaultRequestParameters(){return m.defaultRequestParameters();} public Set<Capability> supportedCapabilities(){return m.supportedCapabilities();}
+    public dev.langchain4j.model.chat.response.ChatResponse doChat(ChatRequest q){ long t=System.nanoTime(); var r=m.chat(q); calls++; in+=r.tokenUsage().inputTokenCount(); out+=r.tokenUsage().outputTokenCount(); ms+=(System.nanoTime()-t)/1000000; return r; } String bill(){ return "calls %d, read %d, written %d, %d ms".formatted(calls,in,out,ms); } }
+  static String bill(Run run){ int i=0,o=0; long ms=0; for(var e:run.trace()) if(e.kind().equals("MODEL_CALL")){ i+=(int)e.data().getOrDefault("inputTokens",0); o+=(int)e.data().getOrDefault("outputTokens",0); ms+=((Number)e.data().getOrDefault("latencyMs",0)).longValue(); } return "calls %d, read %d, written %d, %d ms".formatted(run.totals().calls(),i,o,ms); }
+  static OllamaChatModel m(int max,Double t){ return OllamaChatModel.builder().baseUrl("http://localhost:11434").modelName("qwen3.5:4b").temperature(t).think(false).numCtx(8192).numPredict(max).timeout(Duration.ofMinutes(3)).maxRetries(0).supportedCapabilities(Set.of(Capability.RESPONSE_FORMAT_JSON_SCHEMA)).build(); }
+  public static void main(String[] a) throws Exception {
+    ModelGateway gw=new ModelGateway(new com.agenticsystemdesign.routing.gateway.OllamaModel(org.springframework.web.client.RestClient.builder(),tools.jackson.databind.json.JsonMapper.builder().build(),"http://localhost:11434","qwen3.5:4b",8192,Duration.ofSeconds(5),Duration.ofMinutes(3)),new Price(0.10,0.50,0.01),8192,new Retry(3,Duration.ofMillis(500),Duration.ofSeconds(8)));
+    CentreDesk desk=new CentreDesk(); RouteRegistry reg=new CentreRoutes().routes(desk); RoutePrompt rp=new RoutePrompt(reg); ModelRouter hand=new ModelRouter(gw,rp); Tap rt=new Tap(m(100,0.0)); Run run=new Run("r",1,1000);
+    Router router=AgenticServices.agentBuilder(Router.class).chatModel(rt).build(); UntypedAgent only=AgenticServices.sequenceBuilder().subAgents(router).outputKey("fits").build();
+    var cases=tools.jackson.databind.json.JsonMapper.builder().build().readTree(LiveRoute.class.getResourceAsStream("/report/heldout.json")); int same=0,n=0;
+    for(var c:cases){ String msg=c.path("message").asString(); if(new RouteRules(reg).claim(msg).isPresent()) continue; RouteDecision d=hand.route(run,msg,false); String h=d instanceof RouteDecision.Dispatch x?"["+x.route().id()+"]":((RouteDecision.Clarify)d).why()+((RouteDecision.Clarify)d).options().stream().map(Route::id).toList().toString();
+      Fits f=(Fits)only.invoke(Map.of("teams",rp.request(msg,false).messages().getFirst().content(),"message",msg)); n++; System.out.println("%-46s key %-15s hand %-45s lc4j %s".formatted(msg,c.path("expected").asString(),h,f.candidates())); }
+    System.out.println("router hand: "+bill(run)+"\nrouter lc4j: "+rt.bill());
+    Route room=reg.find("ROOM_HIRE").orElseThrow(); RouteHandler rh=new RouteHandler(gw);
+    for(String msg: List.of("I can't make Thursday, please cancel it.","Cancel what I've booked for the 7th.","Something came up, I have to drop Thursday's session.","Thursday doesn't work for me any more, can you take it off?","Please free up my Thursday slot, I don't need it now.")){
+      desk.reset(); Run r2=new Run("r",1,8); var hd=rh.handle(r2,"nadia",msg,room); System.out.println(msg+"\n  hand "+hd.changes()+" | "+hd.text().replaceAll("\\s+"," ")+" | "+bill(r2));
+      desk.reset(); Tap ht=new Tap(m(300,null)); var h=AgenticServices.agentBuilder(Handler.class).chatModel(ht).tools(new Rooms(desk,"nadia")).build(); Object rep=AgenticServices.sequenceBuilder().subAgents(h).outputKey("reply").build().invoke(Map.of("instructions",room.instructions()+room.facts().apply("nadia"),"message",msg)); System.out.println("  lc4j "+desk.bookings("nadia").stream().filter(b->b.status()==Booking.Status.CANCELLED).map(Booking::ref).toList()+" | "+String.valueOf(rep).replaceAll("\\s+"," ")+" | "+ht.bill()); }
+  }
+}
