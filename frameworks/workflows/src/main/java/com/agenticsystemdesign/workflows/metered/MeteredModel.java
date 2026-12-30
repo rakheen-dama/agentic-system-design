@@ -93,6 +93,9 @@ public final class MeteredModel implements ChatModel {
         try {
             ChatResponse reply = send(request, shorter(callLimit, run.timeLeft()));
             usage = reply.tokenUsage();
+            if (reply.aiMessage().hasToolExecutionRequests() && request.toolSpecifications().isEmpty()) {
+                throw new ModelFailure(Kind.FAILED, "a tool call without tools"); // the framework takes it for a bug
+            }
             return reply;
         } catch (ModelFailure failure) {
             outcome = failure.getMessage();

@@ -28,7 +28,7 @@ public record Notice(String request, String facts, List<String> mustSay, List<St
     }
 
     /** What code finds, each as an instruction for the reviser. */
-    List<String> check(String draft) {
+    public List<String> check(String draft) {
         List<String> faults = new ArrayList<>();
         for (String detail : mustSay) {
             if (!Pattern.compile("(?i)(?<!\\w)" + Pattern.quote(detail) + "(?!\\w)").matcher(draft).find()) {

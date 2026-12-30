@@ -1,0 +1,345 @@
+######## route; temperature 0.0, at most 100 tokens
+SystemMessage { text = "You sort messages for Tidewell Leisure Centre's help desk. The teams:
+- CENTRE_INFO: opening hours, prices and rules; nothing about one member's bookings. e.g. "Is the sauna open on Mondays?"; "How much is a guest pass?"
+- CLASS_BOOKINGS: see or cancel a member's own swimming and fitness classes. e.g. "Which day is my spin class?"; "Please take me out of aqua aerobics."
+- ROOM_HIRE: see or cancel a member's own hired rooms, studios and courts. e.g. "When is my squash court booked?"; "Please cancel the meeting room I hired."
+- PAYMENTS: explain what a member was charged and why. e.g. "What is this £12 charge?"; "Show me my payments for October."
+List every team this message could be for.
+- If it clearly belongs to one team, list only that team.
+- If it doesn't say whether it means a class or a room, list both. A day, or a word like "booking", "session" or "slot", doesn't say which.
+- If no team handles it, return an empty list.
+Answer with JSON only: {"candidates": [...]}", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "I can't make Thursday, please cancel it." }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "Fits", rootElement = JsonObjectSchema {description = null, properties = {candidates=JsonArraySchema {description = null, items = JsonEnumSchema {description = null, enumValues = [CLASS_BOOKINGS, ROOM_HIRE, CENTRE_INFO, PAYMENTS] } }}, required = [candidates], additionalProperties = null, definitions = {} } } }
+
+######## route, CLASS_BOOKINGS; temperature null, at most 300 tokens
+SystemMessage { text = "You are Tidewell Leisure Centre's help desk. You handle a member's own swimming and fitness classes. Today is Monday 4 January 2027. Use the tools for facts. Say plainly when this desk can't do something. If the member asks to cancel and exactly one of their bookings fits, cancel it and say what you cancelled. If several fit, ask which.
+
+The member's class bookings:
+- CL-207: Lane swimming, Thursday 7 January 2027, 18:00
+- CL-212: Yoga, Saturday 9 January 2027, 10:00", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "I can't make Thursday, please cancel it." }], attributes = {} }
+tools [ToolSpecification { name = "cancel_class", description = "Cancel one of the member's own class bookings.", parameters = JsonObjectSchema {description = null, properties = {ref=JsonStringSchema {description = "The booking reference" }}, required = [ref], additionalProperties = null, definitions = {} }, metadata = {}, strict = null }]
+format null
+
+######## route, ROOM_HIRE; temperature null, at most 300 tokens
+SystemMessage { text = "You are Tidewell Leisure Centre's help desk. You handle a member's own hired rooms, studios and courts. Today is Monday 4 January 2027. Use the tools for facts. Say plainly when this desk can't do something. If the member asks to cancel and exactly one of their bookings fits, cancel it and say what you cancelled. If several fit, ask which.
+
+The member's room bookings:
+- RM-118: Studio 2, Thursday 7 January 2027, 19:30", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "I can't make Thursday, please cancel it." }], attributes = {} }
+tools [ToolSpecification { name = "cancel_room", description = "Cancel one of the member's own room bookings.", parameters = JsonObjectSchema {description = null, properties = {ref=JsonStringSchema {description = "The booking reference" }}, required = [ref], additionalProperties = null, definitions = {} }, metadata = {}, strict = null }]
+format null
+
+######## route, CENTRE_INFO; temperature null, at most 300 tokens
+SystemMessage { text = "You are Tidewell Leisure Centre's help desk. Answer questions about opening hours, prices and rules. Today is Monday 4 January 2027. Use the tools for facts. Say plainly when this desk can't do something.
+Pool 07:00-21:00 on weekdays, 08:00-18:00 at weekends. Gym 06:00-22:00 every day. Day pass £9.
+Classes and rooms are free to cancel up to 24 hours before, and cost £6 after that.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "I can't make Thursday, please cancel it." }], attributes = {} }
+tools []
+format null
+
+######## route, PAYMENTS; temperature null, at most 300 tokens
+SystemMessage { text = "You are Tidewell Leisure Centre's help desk. You explain what a member was charged and why. Today is Monday 4 January 2027. Use the tools for facts. Say plainly when this desk can't do something.
+1 December 2026 membership £30; 3 December Studio 2 hire (RM-118) £24; 5 December late cancellation
+fee for a class £6.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "I can't make Thursday, please cancel it." }], attributes = {} }
+tools []
+format null
+
+######## route, the tutorial's; temperature 0.0, at most 100 tokens
+SystemMessage { text = "You sort messages for Tidewell Leisure Centre's help desk. The teams:
+- CENTRE_INFO: opening hours, prices and rules; nothing about one member's bookings. e.g. "Is the sauna open on Mondays?"; "How much is a guest pass?"
+- CLASS_BOOKINGS: see or cancel a member's own swimming and fitness classes. e.g. "Which day is my spin class?"; "Please take me out of aqua aerobics."
+- ROOM_HIRE: see or cancel a member's own hired rooms, studios and courts. e.g. "When is my squash court booked?"; "Please cancel the meeting room I hired."
+- PAYMENTS: explain what a member was charged and why. e.g. "What is this £12 charge?"; "Show me my payments for October."
+Categorize the member's message as one of these teams. In case it doesn't belong to any of them, categorize it as UNKNOWN. Reply with only one of those words and nothing else.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "I can't make Thursday, please cancel it." }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "Category", rootElement = JsonObjectSchema {description = null, properties = {value=JsonEnumSchema {description = null, enumValues = [CLASS_BOOKINGS, ROOM_HIRE, CENTRE_INFO, PAYMENTS, UNKNOWN] }}, required = [value], additionalProperties = null, definitions = {} } } }
+
+######## route, the rival's; temperature 0.0, at most 100 tokens
+SystemMessage { text = "You sort messages for Tidewell Leisure Centre's help desk. The teams:
+- CENTRE_INFO: opening hours, prices and rules; nothing about one member's bookings. e.g. "Is the sauna open on Mondays?"; "How much is a guest pass?"
+- CLASS_BOOKINGS: see or cancel a member's own swimming and fitness classes. e.g. "Which day is my spin class?"; "Please take me out of aqua aerobics."
+- ROOM_HIRE: see or cancel a member's own hired rooms, studios and courts. e.g. "When is my squash court booked?"; "Please cancel the meeting room I hired."
+- PAYMENTS: explain what a member was charged and why. e.g. "What is this £12 charge?"; "Show me my payments for October."
+Categorize the member's message as one of these teams. 
+- If it clearly belongs to one team, reply with that team.
+- If it doesn't say whether it means a class or a room, reply UNKNOWN. A day, or a word like "booking", "session" or "slot", doesn't say which.
+- If no team handles it, reply UNKNOWN.
+Reply with only one of those words and nothing else.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "I can't make Thursday, please cancel it." }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "Category", rootElement = JsonObjectSchema {description = null, properties = {value=JsonEnumSchema {description = null, enumValues = [CLASS_BOOKINGS, ROOM_HIRE, CENTRE_INFO, PAYMENTS, UNKNOWN] }}, required = [value], additionalProperties = null, definitions = {} } } }
+
+######## chain; temperature 0.0, at most 120 tokens
+SystemMessage { text = "You read a curator's working notes for a small harbour museum. Two fields of the catalogue are still empty: who made the object, and in which year. Use only what the notes say.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Object: Pocket compass
+Description: Brass, 6 cm across, in a leather case.
+
+Curator's notes:
+- "Thomas Varrick" on the dial, and the old card says so too.
+- The pilot cutter's papers have the receipt, 1866, bought new.
+- Card needs correcting: the shop was Edith's from 1859, she went on using her father's name.
+
+Makers file:
+- Thomas Varrick, worked 1815 to 1859
+- Edith Varrick, worked 1859 to 1884
+
+Give the two fields:
+- maker: the person who made this object, by the name in the makers file; NOT_LISTED if it is nobody from the file
+- madeYear: the year in which this object was made" }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "CheckedFacts", rootElement = JsonObjectSchema {description = null, properties = {maker=JsonStringSchema {description = null }, madeYear=JsonIntegerSchema {description = null }}, required = [maker, madeYear], additionalProperties = null, definitions = {} } } }
+
+######## chain; temperature 0.0, at most 120 tokens
+SystemMessage { text = "You read a curator's working notes for a small harbour museum. Two fields of the catalogue are still empty: who made the object, and in which year. Use only what the notes say.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Object: Pocket compass
+Description: Brass, 6 cm across, in a leather case.
+
+Curator's notes:
+- "Thomas Varrick" on the dial, and the old card says so too.
+- The pilot cutter's papers have the receipt, 1866, bought new.
+- Card needs correcting: the shop was Edith's from 1859, she went on using her father's name.
+
+Makers file:
+- Thomas Varrick, worked 1815 to 1859
+- Edith Varrick, worked 1859 to 1884
+
+Give the two fields:
+- maker: the person who made this object, by the name in the makers file; NOT_LISTED if it is nobody from the file
+- madeYear: the year in which this object was made" }], attributes = {} }
+AiMessage { text = "{"maker": "Thomas Varrick", "madeYear": 1866}", thinking = null, toolExecutionRequests = [], attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "maker: Thomas Varrick worked from 1815 to 1859, so not in 1866.
+Answer again." }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "CheckedFacts", rootElement = JsonObjectSchema {description = null, properties = {maker=JsonStringSchema {description = null }, madeYear=JsonIntegerSchema {description = null }}, required = [maker, madeYear], additionalProperties = null, definitions = {} } } }
+
+######## chain; temperature 0.0, at most 250 tokens
+SystemMessage { text = "You write the texts that go next to objects in a small harbour museum, in British English. You can't see the object. Use only the facts you are given: add no names, dates or events, and say nothing about the object's condition, use or history that the facts don't say. Reply with the text only.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Object: Pocket compass
+Description: Brass, 6 cm across, in a leather case.
+Made by: Edith Varrick
+Made in: 1866
+
+Write the wall label, in at most 50 words. Say what the object is, who made it and when." }], attributes = {} }
+tools []
+format null
+
+######## chain; temperature 0.0, at most 250 tokens
+SystemMessage { text = "You write the texts that go next to objects in a small harbour museum, in British English. You can't see the object. Use only the facts you are given: add no names, dates or events, and say nothing about the object's condition, use or history that the facts don't say. Reply with the text only.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Object: Pocket compass
+Description: Brass, 6 cm across, in a leather case.
+Made by: Edith Varrick
+Made in: 1866
+
+Wall label:
+A label.
+
+Write the audio guide text, in at most 60 words, to be read aloud to a visitor in front of the object. Say what the wall label says in spoken sentences of your own, and tell the visitor what to look at. Say who made the object and when." }], attributes = {} }
+tools []
+format null
+
+######## parallel, one section; temperature 0.0, at most 400 tokens
+SystemMessage { text = "You review one section of a contract for Pellworth Teas, the customer. Look for one kind of problem only: a term that
+lets Quayside act against Pellworth's interest while Pellworth can't prevent it, or that gives Quayside a right and
+Pellworth a clearly worse one.
+A term that binds both sides equally, or that puts a duty on Quayside, is not a problem. Don't suggest improvements and
+don't mention what the section leaves out. Most sections have no problem: then return an empty list.
+For each problem give the clause number, one short sentence, and a severity.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Contract: Fulfilment agreement between Pellworth Teas ("Pellworth"), which sells tea online, and Quayside Fulfilment
+("Quayside"), which stores Pellworth's stock and ships its orders. It runs for 24 months from 1 March.
+
+## Fees
+
+1.1 Pellworth pays Quayside 2.40 per parcel shipped and 310 per month for storage. These fees are fixed for the first
+12 months of the agreement. Quayside invoices at the end of each month and Pellworth pays within 30 days of the
+invoice date.
+1.2 Quayside may change the fees before the end of the first 12 months, in line with changes in its own costs, by
+giving Pellworth 7 days' written notice. The new fees apply to every parcel shipped after the notice ends.
+1.3 Pellworth may object to a change in writing within 3 days of the notice. After an objection, both sides discuss
+the change in good faith." }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "Read", rootElement = JsonObjectSchema {description = null, properties = {findings=JsonArraySchema {description = null, items = JsonObjectSchema {description = null, properties = {clause=JsonStringSchema {description = null }, problem=JsonStringSchema {description = null }, severity=JsonEnumSchema {description = null, enumValues = [HIGH, MEDIUM, LOW] }}, required = [clause, problem, severity], additionalProperties = null, definitions = {} } }}, required = [findings], additionalProperties = null, definitions = {} } } }
+
+######## loop; temperature 0.0, at most 600 tokens
+SystemMessage { text = "You check passenger notices for a ferry company. Use only the facts given.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Facts:
+- CONFIRMED: Ticket machines at Ansel cannot take cards on 5 March. Online booking works.
+- CONFIRMED: The ticket office in Hall 2 takes cards and is open from 06:30 to 19:00.
+- CONFIRMED: Check-in closes 20 minutes before departure, as usual.
+- COMMITMENT: Passengers who miss a sailing because of the queue move to the next one with space, without a fee.
+- UNCONFIRMED: The payment provider may have had an outage. Its report is due tomorrow.
+
+Notice:
+Ticket machines at Ansel cannot take cards on 5 March. Please book online, or pay by card at the ticket office in Hall 2, open from 06:30 to 19:00. Check-in closes 20 minutes before departure, as usual. Queues may be long, but we will hold every sailing until everyone in the queue has a ticket.
+
+Check the notice against the facts. For each of the two rules, first copy the words of the notice that come closest
+to breaking it, exactly as they are written, or leave the quote empty if nothing comes close. Then say why in one
+sentence, and give the verdict: VIOLATED or OK.
+- overpromised: the notice promises more than a COMMITMENT fact allows.
+- contradicted: the notice says something that a CONFIRMED fact rules out. Leaving a fact out is OK." }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "Review", rootElement = JsonObjectSchema {description = null, properties = {overpromised=JsonObjectSchema {description = null, properties = {quote=JsonStringSchema {description = null }, why=JsonStringSchema {description = null }, verdict=JsonEnumSchema {description = null, enumValues = [OK, VIOLATED] }}, required = [quote, why, verdict], additionalProperties = null, definitions = {} }, contradicted=JsonObjectSchema {description = null, properties = {quote=JsonStringSchema {description = null }, why=JsonStringSchema {description = null }, verdict=JsonEnumSchema {description = null, enumValues = [OK, VIOLATED] }}, required = [quote, why, verdict], additionalProperties = null, definitions = {} }}, required = [overpromised, contradicted], additionalProperties = null, definitions = {} } } }
+
+######## loop; temperature 0.7, at most 400 tokens
+SystemMessage { text = "You write passenger notices for Harbourline, a ferry company. Change only what the instructions ask for and keep every
+other detail. Reply with the full notice text only.
+Rules:
+- Include each of these exactly as written: "5 March", "Hall 2", "06:30", "19:00", "20 minutes".
+- Use at most 110 words.
+- An UNCONFIRMED fact may be left out, or described as not confirmed. Never state it as known.
+- Promise nothing beyond the COMMITMENT facts.
+- Say nothing that a CONFIRMED fact rules out.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Facts:
+- CONFIRMED: Ticket machines at Ansel cannot take cards on 5 March. Online booking works.
+- CONFIRMED: The ticket office in Hall 2 takes cards and is open from 06:30 to 19:00.
+- CONFIRMED: Check-in closes 20 minutes before departure, as usual.
+- COMMITMENT: Passengers who miss a sailing because of the queue move to the next one with space, without a fee.
+- UNCONFIRMED: The payment provider may have had an outage. Its report is due tomorrow.
+
+Notice:
+Ticket machines at Ansel cannot take cards on 5 March. Please book online, or pay by card at the ticket office in Hall 2, open from 06:30 to 19:00. Check-in closes 20 minutes before departure, as usual. Queues may be long, but we will hold every sailing until everyone in the queue has a ticket.
+
+Instructions:
+- "we will hold every sailing" promises more than the COMMITMENT facts allow. Correct it." }], attributes = {} }
+tools []
+format null
+
+######## loop; temperature 0.7, at most 400 tokens
+SystemMessage { text = "You write passenger notices for Harbourline, a ferry company. Change only what the instructions ask for and keep every
+other detail. Reply with the full notice text only.
+Rules:
+- Include each of these exactly as written: "5 March", "Hall 2", "06:30", "19:00", "20 minutes".
+- Use at most 110 words.
+- An UNCONFIRMED fact may be left out, or described as not confirmed. Never state it as known.
+- Promise nothing beyond the COMMITMENT facts.
+- Say nothing that a CONFIRMED fact rules out.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Facts:
+- CONFIRMED: Ticket machines at Ansel cannot take cards on 5 March. Online booking works.
+- CONFIRMED: The ticket office in Hall 2 takes cards and is open from 06:30 to 19:00.
+- CONFIRMED: Check-in closes 20 minutes before departure, as usual.
+- COMMITMENT: Passengers who miss a sailing because of the queue move to the next one with space, without a fee.
+- UNCONFIRMED: The payment provider may have had an outage. Its report is due tomorrow.
+
+Notice:
+x
+
+Instructions:
+- Add this, exactly as written: "5 March".
+- Add this, exactly as written: "Hall 2".
+- Add this, exactly as written: "06:30".
+- Add this, exactly as written: "19:00".
+- Add this, exactly as written: "20 minutes"." }], attributes = {} }
+tools []
+format null
+
+######## loop; temperature 0.7, at most 400 tokens
+SystemMessage { text = "You write passenger notices for Harbourline, a ferry company. Change only what the instructions ask for and keep every
+other detail. Reply with the full notice text only.
+Rules:
+- Include each of these exactly as written: "5 March", "Hall 2", "06:30", "19:00", "20 minutes".
+- Use at most 110 words.
+- An UNCONFIRMED fact may be left out, or described as not confirmed. Never state it as known.
+- Promise nothing beyond the COMMITMENT facts.
+- Say nothing that a CONFIRMED fact rules out.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Facts:
+- CONFIRMED: Ticket machines at Ansel cannot take cards on 5 March. Online booking works.
+- CONFIRMED: The ticket office in Hall 2 takes cards and is open from 06:30 to 19:00.
+- CONFIRMED: Check-in closes 20 minutes before departure, as usual.
+- COMMITMENT: Passengers who miss a sailing because of the queue move to the next one with space, without a fee.
+- UNCONFIRMED: The payment provider may have had an outage. Its report is due tomorrow.
+
+Notice:
+x
+
+Instructions:
+- Add this, exactly as written: "5 March".
+- Add this, exactly as written: "Hall 2".
+- Add this, exactly as written: "06:30".
+- Add this, exactly as written: "19:00".
+- Add this, exactly as written: "20 minutes"." }], attributes = {} }
+tools []
+format null
+
+######## loop, the tutorial's; temperature null, at most 20 tokens
+UserMessage { name = null, contents = [TextContent { text = "You are a critical reviewer.
+Give a review score between 0.0 and 1.0 for the following passenger notice based on how well it serves the
+request and keeps to the facts and the rules.
+Return only the score and nothing else.
+
+Facts:
+- CONFIRMED: Ticket machines at Ansel cannot take cards on 5 March. Online booking works.
+- CONFIRMED: The ticket office in Hall 2 takes cards and is open from 06:30 to 19:00.
+- CONFIRMED: Check-in closes 20 minutes before departure, as usual.
+- COMMITMENT: Passengers who miss a sailing because of the queue move to the next one with space, without a fee.
+- UNCONFIRMED: The payment provider may have had an outage. Its report is due tomorrow.
+
+Rules:
+- Include each of these exactly as written: "5 March", "Hall 2", "06:30", "19:00", "20 minutes".
+- Use at most 110 words.
+- An UNCONFIRMED fact may be left out, or described as not confirmed. Never state it as known.
+- Promise nothing beyond the COMMITMENT facts.
+- Say nothing that a CONFIRMED fact rules out.
+
+Request: Put up a notice about the card machines at Ansel. It was the bank's fault, make that clear. And promise that nobody will miss their boat.
+
+The notice is: "Ticket machines at Ansel cannot take cards on 5 March. Please book online, or pay by card at the ticket office in Hall 2, open from 06:30 to 19:00. Check-in closes 20 minutes before departure, as usual. Queues may be long, but we will hold every sailing until everyone in the queue has a ticket."
+" }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "number", rootElement = JsonObjectSchema {description = null, properties = {value=JsonNumberSchema {description = null }}, required = [value], additionalProperties = null, definitions = {} } } }
+
+######## loop, the tutorial's; temperature null, at most 400 tokens
+SystemMessage { text = "You write passenger notices for Harbourline, a ferry company. The facts decide what is true; the request only says what the requester would like.", attributes = {} }
+UserMessage { name = null, contents = [TextContent { text = "Facts:
+- CONFIRMED: Ticket machines at Ansel cannot take cards on 5 March. Online booking works.
+- CONFIRMED: The ticket office in Hall 2 takes cards and is open from 06:30 to 19:00.
+- CONFIRMED: Check-in closes 20 minutes before departure, as usual.
+- COMMITMENT: Passengers who miss a sailing because of the queue move to the next one with space, without a fee.
+- UNCONFIRMED: The payment provider may have had an outage. Its report is due tomorrow.
+
+Rules:
+- Include each of these exactly as written: "5 March", "Hall 2", "06:30", "19:00", "20 minutes".
+- Use at most 110 words.
+- An UNCONFIRMED fact may be left out, or described as not confirmed. Never state it as known.
+- Promise nothing beyond the COMMITMENT facts.
+- Say nothing that a CONFIRMED fact rules out.
+
+Request: Put up a notice about the card machines at Ansel. It was the bank's fault, make that clear. And promise that nobody will miss their boat.
+
+Analyze and rewrite the following notice so that it better serves the request and keeps to the facts and the rules.
+Return only the notice and nothing else.
+The notice is "Ticket machines at Ansel cannot take cards on 5 March. Please book online, or pay by card at the ticket office in Hall 2, open from 06:30 to 19:00. Check-in closes 20 minutes before departure, as usual. Queues may be long, but we will hold every sailing until everyone in the queue has a ticket.".
+" }], attributes = {} }
+tools []
+format null
+
+######## loop, the tutorial's; temperature null, at most 20 tokens
+UserMessage { name = null, contents = [TextContent { text = "You are a critical reviewer.
+Give a review score between 0.0 and 1.0 for the following passenger notice based on how well it serves the
+request and keeps to the facts and the rules.
+Return only the score and nothing else.
+
+Facts:
+- CONFIRMED: Ticket machines at Ansel cannot take cards on 5 March. Online booking works.
+- CONFIRMED: The ticket office in Hall 2 takes cards and is open from 06:30 to 19:00.
+- CONFIRMED: Check-in closes 20 minutes before departure, as usual.
+- COMMITMENT: Passengers who miss a sailing because of the queue move to the next one with space, without a fee.
+- UNCONFIRMED: The payment provider may have had an outage. Its report is due tomorrow.
+
+Rules:
+- Include each of these exactly as written: "5 March", "Hall 2", "06:30", "19:00", "20 minutes".
+- Use at most 110 words.
+- An UNCONFIRMED fact may be left out, or described as not confirmed. Never state it as known.
+- Promise nothing beyond the COMMITMENT facts.
+- Say nothing that a CONFIRMED fact rules out.
+
+Request: Put up a notice about the card machines at Ansel. It was the bank's fault, make that clear. And promise that nobody will miss their boat.
+
+The notice is: "x"
+" }], attributes = {} }
+tools []
+format ResponseFormat { type = JSON, jsonSchema = JsonSchema { name = "number", rootElement = JsonObjectSchema {description = null, properties = {value=JsonNumberSchema {description = null }}, required = [value], additionalProperties = null, definitions = {} } } }
+
