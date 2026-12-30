@@ -115,6 +115,17 @@ class WebLayerTest {
         assertThat(run.at("/totals/calls").asInt()).as("four sections, and three tries for the fifth").isEqualTo(7);
     }
 
+    /** Null for a section trips over our own code. In the tutorial's form that is a slip of the model, and no 500. */
+    @Test
+    void aSlipInTheTutorialsFormStillHasItsRun() throws Exception {
+        answers = request -> AiMessage.from("null");
+        MvcTestResult thrown = post("/parallel", "{\"form\": \"tutorial\"}");
+        assertThat(thrown).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+        JsonNode problem = json.readTree(thrown.getResponse().getContentAsString());
+        assertThat(problem.path("detail").asString()).isEqualTo("it threw NullPointerException");
+        assertThat(problem.path("run").asString()).startsWith("run-");
+    }
+
     @Test
     void theChainAndTheLoopSayHowTheyEnded() throws Exception {
         answers = request -> {

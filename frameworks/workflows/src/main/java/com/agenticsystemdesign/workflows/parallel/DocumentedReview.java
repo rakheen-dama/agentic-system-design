@@ -30,10 +30,11 @@ public final class DocumentedReview {
                 .build();
     }
 
-    public static ContractReview run(MeteredModel model, String contract) {
+    /** @param temperature null for the provider's own, as in the tutorial */
+    public static ContractReview run(MeteredModel model, String contract, Double temperature) {
         List<Section> sections = Section.of(contract);
         try (var three = Executors.newFixedThreadPool(3)) {
-            return ContractReview.of(sections, build(model.as("reviewer", 400, null), three)
+            return ContractReview.of(sections, build(model.as("reviewer", 400, temperature), three)
                     .all(sections, Section.preamble(contract)));
         }
     }

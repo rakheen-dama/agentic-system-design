@@ -48,6 +48,17 @@ tasks.named<Test>("liveTest") {
     testLogging.showStandardStreams = true
 }
 
+// Tables and the reader's sheet, from the live test's saved answers; no model is asked.
+// The published ones are in saved/; --args=build/live makes those of your own run.
+tasks.register<JavaExec>("liveTables") {
+    description = "Prints the live test's tables from its saved answers."
+    group = "verification"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.agenticsystemdesign.workflows.live.Tables"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    args("saved")
+}
+
 // Whatever the shell exports, a test reaches no model.
 tasks.withType<Test>().matching { it.name != "liveTest" }.configureEach {
     listOf("OLLAMA_BASE_URL", "OLLAMA_MODEL", "AGENT_BUDGET_USD").forEach { environment.remove(it) }

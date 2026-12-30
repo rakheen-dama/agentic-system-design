@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /** The critic's answer: for each of two rules the words that come closest to breaking it, and a verdict. */
@@ -50,10 +51,14 @@ public record Review(@JsonProperty(required = true) Answer overpromised,
         @Override
         protected Verdict<Review> read(String reply, Map<String, Object> inputs) {
             String draft = (String) inputs.get("draft");
-            return json(reply, Review.class)
-                    .filter(review -> review.approves() || !review.open(draft).isEmpty())
-                    .<Verdict<Review>>map(Verdict.Pass::new)
-                    .orElse(new Verdict.Repair<>("An accusation has to quote the notice, word for word."));
+            Optional<Review> review = json(reply, Review.class);
+            if (review.isEmpty()) {
+                return new Verdict.Repair<>("The answer isn't the JSON that was asked for.");
+            }
+            if (!review.get().approves() && review.get().open(draft).isEmpty()) {
+                return new Verdict.Repair<>("An accusation has to quote the notice, word for word.");
+            }
+            return new Verdict.Pass<>(review.get());
         }
     }
 }

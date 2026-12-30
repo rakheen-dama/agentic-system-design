@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.workflows.metered;
 
+import com.agenticsystemdesign.workflows.metered.AgentProperties.Price;
 import com.agenticsystemdesign.workflows.metered.ModelFailure.Kind;
 import dev.langchain4j.exception.InternalServerException;
 import dev.langchain4j.exception.RateLimitException;
@@ -8,6 +9,7 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.FinishReason;
 import dev.langchain4j.model.output.TokenUsage;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -23,15 +25,6 @@ import org.slf4j.event.Level;
 
 /** The framework's client, with what it leaves open: budget, deadline, cost. One per agent and run. */
 public final class MeteredModel implements ChatModel {
-
-    /** US dollars for a million tokens. A local model gets a shadow price: at 0 no budget is ever reached. */
-    public record Price(double input, double output) {
-        public Price {
-            if (!(input > 0 && output > 0) || Double.isInfinite(input + output)) {
-                throw new IllegalArgumentException("a price is a number above 0");
-            }
-        }
-    }
 
     private static final Logger LOG = LoggerFactory.getLogger(MeteredModel.class);
     private static final int ATTEMPTS = 3;
@@ -96,6 +89,9 @@ public final class MeteredModel implements ChatModel {
             if (reply.aiMessage().hasToolExecutionRequests() && request.toolSpecifications().isEmpty()) {
                 throw new ModelFailure(Kind.FAILED, "a tool call without tools"); // else it looks like a bug
             }
+            if (reply.finishReason() == FinishReason.LENGTH) {
+                outcome = OK + ", but cut off at our limit"; // what follows from it is no slip of the model
+            }
             return reply;
         } catch (ModelFailure failure) {
             outcome = failure.getMessage();
@@ -156,7 +152,7 @@ public final class MeteredModel implements ChatModel {
                 output, costUsd, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
         run.settle(worstUsd, call);
         // LangChain4j drops Ollama's count of cached tokens, so the cost is an upper bound.
-        LOG.atLevel(outcome.equals(OK) ? Level.INFO : Level.ERROR)
+        LOG.atLevel(outcome.startsWith(OK) ? Level.INFO : Level.ERROR)
                 .log("{} {}, cached tokens: not reported", run.id(), call);
     }
 
@@ -173,6 +169,7 @@ public final class MeteredModel implements ChatModel {
         return a.compareTo(b) < 0 ? a : b;
     }
 
+    /** LangChain4j merges these into every request: that is how {@link #as} reaches a call. */
     @Override
     public ChatRequestParameters defaultRequestParameters() {
         return settings;

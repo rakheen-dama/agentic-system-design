@@ -15,11 +15,11 @@ public final class Run {
         }
     }
 
-    /** @param outcome OK, or what our {@link ModelFailure} says; without a reply, the tokens are null */
+    /** @param outcome OK if a reply came, or what our {@link ModelFailure} says, and then the tokens are null */
     public record Call(Instant at, String agent, String model, int attempt, String outcome, Integer input,
                        Integer output, double costUsd, long ms) { }
 
-    public record Totals(int calls, double costUsd, double inFlightUsd) { }
+    public record Totals(int calls, double costUsd) { }
 
     private final String id;
     private final AgentProperties.Limits limits;
@@ -69,7 +69,7 @@ public final class Run {
     }
 
     public synchronized Totals totals() {
-        return new Totals(calls, costUsd, inFlightUsd);
+        return new Totals(calls, costUsd);
     }
 
     public synchronized List<Call> trace() {

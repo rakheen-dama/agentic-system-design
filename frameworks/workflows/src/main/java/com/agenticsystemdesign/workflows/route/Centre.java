@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Nadia's bookings, new for every request. The one write checks for itself what it cancels. */
+/** Nadia's bookings, new for every request. A desk cancels its own kind only; nobody checks which one she meant. */
 final class Centre {
 
     enum Kind { CLASS, ROOM }

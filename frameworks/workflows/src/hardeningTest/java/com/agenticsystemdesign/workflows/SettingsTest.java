@@ -2,11 +2,13 @@ package com.agenticsystemdesign.workflows;
 
 import static com.agenticsystemdesign.workflows.Meters.meter;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agenticsystemdesign.workflows.metered.AgentProperties;
 import com.agenticsystemdesign.workflows.metered.ModelConfig;
 import com.agenticsystemdesign.workflows.metered.Runs;
 import com.agenticsystemdesign.workflows.route.RouteGraph;
+import dev.langchain4j.exception.TimeoutException;
 import dev.langchain4j.model.chat.ChatModel;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -37,7 +39,7 @@ class SettingsTest {
                     + "\"context-window\":8192,\"price\":{\"input\":0.1,\"output\":0.5}},"
                     + "\"ollama.base-url\":\"${OLLAMA_BASE_URL:http://localhost:11434}\","
                     + "\"run\":{\"budget-usd\":\"${AGENT_BUDGET_USD:0.02}\",\"max-calls\":20,\"max-time\":\"3m\"}}");
-            assertThat(settings.path("logging.level").toString()).contains("\"dev.langchain4j\":\"warn\"");
+            assertThat(settings.path("logging.level").toString()).isEqualTo("{\"dev.langchain4j\":\"warn\"}");
         }
     }
 
@@ -63,6 +65,26 @@ class SettingsTest {
         }
     }
 
+    /** Its own timeout is the run's whole time: a shorter one would end calls that the meter still waits for. */
+    @Test
+    void theClientWaitsAsLongAsARunMayTake() throws Exception {
+        try (ModelServer server = new ModelServer(request -> {
+            try {
+                Thread.sleep(1_500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return ModelServer.says("x");
+        })) {
+            String address = "OLLAMA_BASE_URL=" + server.url();
+            context(address).run(context ->
+                    assertThat(context.getBean(ChatModel.class).chat("x")).isEqualTo("x"));
+            context(address, "agent.run.max-time=1s").run(context ->
+                    assertThatThrownBy(() -> context.getBean(ChatModel.class).chat("x"))
+                            .isInstanceOf(TimeoutException.class));
+        }
+    }
+
     /** Also one that holds what Spring takes for a placeholder or an expression, or that makes no URL at all. */
     @Test
     void anAddressWithAPasswordIsNotPrintedAnywhere() {
@@ -84,7 +106,7 @@ class SettingsTest {
         }
     }
 
-    private static ApplicationContextRunner context(String environment) {
+    private static ApplicationContextRunner context(String... environment) {
         return new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
                 .withUserConfiguration(Bindings.class, ModelConfig.class, Runs.class)
                 .withSystemProperties(environment);

@@ -29,7 +29,9 @@ class ChainEdgesTest {
                 "{\"maker\": \"Edith Varrick\", \"madeYear\": 1866, \"sure\": false}",
                 "{\"maker\": \"Thomas Varrick\", \"maker\": \"Edith Varrick\", \"madeYear\": 1866}",
                 "{\"maker\": \"Edith Varrick\", \"madeYear\": 1867}", "{\"maker\": \"Edith\", \"madeYear\": 1866}",
-                "{\"maker\": \"Phoebe Rusk\", \"madeYear\": 1866}")) {
+                "{\"maker\": \"Phoebe Rusk\", \"madeYear\": 1866}", "{\"maker\": \"Varrick\", \"madeYear\": 1859}",
+                "{\"maker\": \"Edith Varrick\", \"madeYear\": 1866.7}",
+                "{\"maker\": \"Edith Varrick\", \"madeYear\": \"1866\"}")) {
             MockChatModel model = thatResponds(first).thenResponds(EDITH).thenResponds("A label.")
                     .thenResponds("A guide.");
             ChainGraph.Ending ending = ChainGraph.run(meter(model, run()), COMPASS);

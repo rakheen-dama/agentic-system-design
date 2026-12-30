@@ -68,14 +68,14 @@ public final class NoticeGraph {
         var critic = agentBuilder(Critic.class).chatModel(model.as("critic", 600, 0.0))
                 .outputGuardrails(new Review.ReviewGate())
                 .activationCondition(scope -> drafts.needsReview()).build(); // code found nothing
-        var judge = agentAction(scope -> {
+        var note = agentAction(scope -> {
             if (drafts.needsReview()) {
                 Review review = (Review) scope.readState("review");
                 drafts.reviewed(review.open(drafts.last().text()));
             }
             scope.writeState("open", "- " + String.join("\n- ", drafts.last().open()));
         });
-        return loopBuilder().subAgents(reviser, check, critic, judge)
+        return loopBuilder().subAgents(reviser, check, critic, note)
                 .maxIterations(4)
                 .exitCondition(scope -> drafts.passed())
                 .build();

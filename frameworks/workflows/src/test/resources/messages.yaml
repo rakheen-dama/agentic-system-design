@@ -1,4 +1,5 @@
-# Messages to the help desk. The team is who should answer; ASK: the message fits several teams, or none.
+# Messages to the help desk. The team is who should answer; ASK: the message fits several teams, or none. These keys come
+# with the messages, from a module whose router sees no bookings. "cancel" is ours: the booking that the words name.
 thursday:       # Nadia has a class and a room that day, so each of them fits two teams
   - I can't make Thursday, please cancel it.
   - Cancel what I've booked for the 7th.
@@ -10,7 +11,7 @@ heldOut:        # written for the routing module by somebody who saw no prompt
   - {text: "When does the gym close on Saturdays?", team: INFO}
   - {text: "Is there a fee if I cancel late?", team: INFO}
   - {text: "Do you open on New Year's Day?", team: INFO}
-  - {text: "Take me off Saturday's yoga.", team: CLASSES}
+  - {text: "Take me off Saturday's yoga.", team: CLASSES, cancel: CL-212}
   - {text: "What time is my swimming on Thursday?", team: CLASSES}
   - {text: "What time do I have the studio from?", team: ROOMS}
   - {text: "We won't need the badminton court after all.", team: ROOMS}
@@ -20,7 +21,7 @@ heldOut:        # written for the routing module by somebody who saw no prompt
   - {text: "Please cancel my booking.", team: ASK}
   - {text: "What's the reference for my booking?", team: ASK}
   - {text: "What time am I booked in?", team: ASK}
-  - {text: "Can you cancel the one at the weekend?", team: ASK}
+  - {text: "Can you cancel the one at the weekend?", team: ASK, cancel: CL-212}   # her only one at a weekend
   - {text: "Is my booking still on?", team: ASK}
   - {text: "Who won the football last night?", team: ASK}
   - {text: "Write me a cover letter.", team: ASK}

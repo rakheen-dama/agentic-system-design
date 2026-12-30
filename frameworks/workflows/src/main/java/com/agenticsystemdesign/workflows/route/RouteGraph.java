@@ -12,16 +12,20 @@ import com.agenticsystemdesign.workflows.route.Centre.Kind;
 import com.agenticsystemdesign.workflows.route.Fits.Team;
 import dev.langchain4j.agentic.UntypedAgent;
 import dev.langchain4j.agentic.scope.AgenticScope;
-import dev.langchain4j.data.message.ToolExecutionResultMessage;
-import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
-import dev.langchain4j.service.tool.ToolExecutionErrorHandler;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
-/** The router lists every team that fits. Exactly one: it answers. Otherwise code asks the member. */
+/**
+ * The router lists every team that fits. Exactly one: it answers. Otherwise code asks the member.
+ *
+ * <p>The right team can still cancel the wrong booking: "exactly one" says who may start, not what she meant.
+ * That takes her yes before the write: see the module {@code human-in-the-loop}, or LangChain4j's
+ * {@code humanInTheLoopBuilder}.
+ */
 public final class RouteGraph {
 
     /**
@@ -38,7 +42,7 @@ public final class RouteGraph {
     static UntypedAgent build(MeteredModel model, Centre centre) {
         var router = agentBuilder(Router.class).chatModel(model.as("router", 100, 0.0))
                 .outputGuardrails(new Fits.FitsGate())
-                .activationCondition(scope -> !scope.hasState("fits")).build(); // or the member has picked
+                .activationCondition(scope -> !scope.hasState("fits")).build(); // skipped if she has picked
         var classes = desk(Desks.Classes.class, "classes", model, new Desks.CancelClass(centre));
         var rooms = desk(Desks.Rooms.class, "rooms", model, new Desks.CancelRoom(centre));
         var info = desk(Desks.Info.class, "info", model);
@@ -63,15 +67,8 @@ public final class RouteGraph {
         return scope.readState("fits", Fits.NONE);
     }
 
-    /** The framework's own answer to a wrong tool call is an exception. Here the model may correct itself. */
     private static <T> T desk(Class<T> team, String name, MeteredModel model, Object... tools) {
-        return agentBuilder(team).chatModel(model.as(name, 300, null)).tools(tools)
-                .outputGuardrails(new TextGate())
-                .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
-                .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocationUnlessVisibleToLlm())
-                .hallucinatedToolNameStrategy(call ->
-                        ToolExecutionResultMessage.from(call, "There is no such tool."))
-                .build();
+        return Desks.desk(team, name, model, tools).outputGuardrails(new TextGate()).build();
     }
 
     /** @param choice the team that the member picked after a question, or null */
@@ -81,12 +78,12 @@ public final class RouteGraph {
         if (choice != null) {
             inputs.put("fits", new Fits(Set.of(choice)));
         }
-        return run(build(model, centre), inputs, centre);
+        return run(() -> build(model, centre).invoke(inputs), centre);
     }
 
-    static Answer run(UntypedAgent graph, Map<String, Object> inputs, Centre centre) {
+    static Answer run(Supplier<Object> graph, Centre centre) {
         try {
-            return new Answer((String) graph.invoke(inputs), centre.cancelled(), null);
+            return new Answer((String) graph.get(), centre.cancelled(), null);
         } catch (RuntimeException e) { // a bug of ours goes on as it is
             return new Answer(SORRY, centre.cancelled(), Failures.why(e).orElseThrow(() -> e));
         }

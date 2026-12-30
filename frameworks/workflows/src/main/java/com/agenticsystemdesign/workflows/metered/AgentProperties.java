@@ -7,7 +7,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("agent")
 public record AgentProperties(Model model, Ollama ollama, Limits run) {
 
-    public record Model(String name, int contextWindow, MeteredModel.Price price) { }
+    public record Model(String name, int contextWindow, Price price) { }
+
+    /** US dollars for a million tokens. A local model gets a shadow price: at 0 no budget is ever reached. */
+    public record Price(double input, double output) {
+        public Price {
+            if (!(input > 0 && output > 0) || Double.isInfinite(input + output)) {
+                throw new IllegalArgumentException("a price is a number above 0");
+            }
+        }
+    }
 
     public record Ollama(String baseUrl) {
 

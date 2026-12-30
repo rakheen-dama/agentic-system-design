@@ -107,7 +107,8 @@ class WorkflowsTest {
                 + "FAILED (InvalidRequestException). Problems found in the others: 0");
 
         Run paid = run();
-        Throwable thrown = catchThrowable(() -> DocumentedReview.run(meter(server, paid), Examples.CONTRACT));
+        Throwable thrown = catchThrowable(() ->
+                DocumentedReview.run(meter(server, paid), Examples.CONTRACT, null));
         assertThat(Failures.why(thrown)).as("the tutorial's form throws").contains("FAILED (InvalidRequestException)");
         assertThat(paid.trace()).as("four sections were read and paid for")
                 .filteredOn(call -> call.outcome().equals("OK")).hasSize(4);
@@ -127,7 +128,6 @@ class WorkflowsTest {
                     ReviewGraph.run(meter(client(server.url()), run, limit), Examples.CONTRACT));
             assertThat(review.notReviewed()).containsExactly("Termination: TIMED_OUT (after 3000 ms)");
             assertThat(run.totals().calls()).isEqualTo(5);
-            assertThat(run.totals().inFlightUsd()).as("nothing is held any more").isLessThan(1e-12);
         }
         try (ModelServer server = new ModelServer(request -> ModelServer.neverEnds(100))) {
             Run run = run(1, Duration.ofSeconds(1)); // less than one call may take

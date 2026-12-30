@@ -1,10 +1,12 @@
 package com.agenticsystemdesign.workflows.route;
 
+import static com.agenticsystemdesign.workflows.route.Desks.desk;
 import static dev.langchain4j.agentic.AgenticServices.agentBuilder;
 import static dev.langchain4j.agentic.AgenticServices.conditionalBuilder;
 import static dev.langchain4j.agentic.AgenticServices.nonAiAgentBuilder;
 import static dev.langchain4j.agentic.AgenticServices.sequenceBuilder;
 
+import com.agenticsystemdesign.workflows.Failures;
 import com.agenticsystemdesign.workflows.metered.MeteredModel;
 import dev.langchain4j.agentic.Agent;
 import dev.langchain4j.agentic.UntypedAgent;
@@ -14,7 +16,10 @@ import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
 import java.util.function.Predicate;
 
-/** The tutorial's router: one enum value, UNKNOWN among them, and a condition per team. UNKNOWN asks. */
+/**
+ * The tutorial's router: one enum value, UNKNOWN among them, and a condition per team. Ours are the desks, and
+ * the branch that asks when it says UNKNOWN.
+ */
 public final class DocumentedRoute {
 
     public enum Category { CLASS_BOOKINGS, ROOM_HIRE, CENTRE_INFO, PAYMENTS, UNKNOWN }
@@ -50,12 +55,10 @@ public final class DocumentedRoute {
     private DocumentedRoute() { }
 
     static UntypedAgent build(Class<? extends OneTeam> router, MeteredModel model, Centre centre) {
-        var classes = agentBuilder(Desks.Classes.class).chatModel(model.as("classes", 300, null))
-                .tools(new Desks.CancelClass(centre)).build();
-        var rooms = agentBuilder(Desks.Rooms.class).chatModel(model.as("rooms", 300, null))
-                .tools(new Desks.CancelRoom(centre)).build();
-        var info = agentBuilder(Desks.Info.class).chatModel(model.as("info", 300, null)).build();
-        var payments = agentBuilder(Desks.Payments.class).chatModel(model.as("payments", 300, null)).build();
+        var classes = desk(Desks.Classes.class, "classes", model, new Desks.CancelClass(centre)).build();
+        var rooms = desk(Desks.Rooms.class, "rooms", model, new Desks.CancelRoom(centre)).build();
+        var info = desk(Desks.Info.class, "info", model).build();
+        var payments = desk(Desks.Payments.class, "payments", model).build();
         var ask = nonAiAgentBuilder(scope -> Fits.NONE.question())
                 .name("question").outputKey("reply").build();
         return sequenceBuilder().subAgents(
@@ -75,6 +78,7 @@ public final class DocumentedRoute {
 
     public static RouteGraph.Answer run(Class<? extends OneTeam> router, MeteredModel model, String message) {
         Centre centre = new Centre();
-        return RouteGraph.run(build(router, model, centre), RouteGraph.inputs(centre, message), centre);
+        var inputs = RouteGraph.inputs(centre, message);
+        return RouteGraph.run(() -> Failures.documented(() -> build(router, model, centre).invoke(inputs)), centre);
     }
 }

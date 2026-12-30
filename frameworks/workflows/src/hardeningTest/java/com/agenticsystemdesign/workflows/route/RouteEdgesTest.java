@@ -102,6 +102,9 @@ class RouteEdgesTest {
                     .thenResponds("Which one?");
             assertThat(ask(model)).as(arguments).isEqualTo(new Answer("Which one?", List.of(), null));
         }
+        MockChatModel small = thatResponds(ROOMS).thenCallsTool("cancel_room", Map.of("ref", " rm-118 "))
+                .thenResponds("Done.");
+        assertThat(ask(small).cancelled()).as("small letters are no other booking").hasSize(1);
         MockChatModel stranger = thatResponds(ROOMS).thenCallsTool("cancel_class", Map.of("ref", "CL-207"))
                 .thenResponds("I can't do that.");
         assertThat(ask(stranger)).as("the class desk's tool")
@@ -123,13 +126,14 @@ class RouteEdgesTest {
     @Test
     void aBugOfOursLeavesTheGraphWithItsOwnCause() {
         var tool = RouteGraph.build(meter(afterCancelling().thenResponds("Done."), run()), null);
-        assertThat(catchThrowable(() -> RouteGraph.run(tool, RouteGraph.inputs(new Centre(), "x"), new Centre())))
+        assertThat(catchThrowable(() -> RouteGraph.run(
+                () -> tool.invoke(RouteGraph.inputs(new Centre(), "x")), new Centre())))
                 .as("a tool without its bookings").hasRootCauseInstanceOf(NullPointerException.class);
 
         Map<String, Object> inputs = RouteGraph.inputs(new Centre(), "x");
         inputs.put("fits", "not what the conditions expect");
         var condition = RouteGraph.build(meter(thatResponds("x"), run()), new Centre());
-        assertThat(catchThrowable(() -> RouteGraph.run(condition, inputs, new Centre())))
+        assertThat(catchThrowable(() -> RouteGraph.run(() -> condition.invoke(inputs), new Centre())))
                 .hasStackTraceContaining("ClassCastException");
     }
 
@@ -145,7 +149,21 @@ class RouteEdgesTest {
             assertThat(DocumentedRoute.run(router, meter(thatResponds("UNKNOWN"), run()), "Cancel Thursday.").text())
                     .startsWith("Is this about ");
             assertThat(DocumentedRoute.run(router, meter(thatResponds("Both of them."), run()), "Cancel Thursday."))
-                    .isEqualTo(new Answer(RouteGraph.SORRY, List.of(), "the framework couldn't read the reply"));
+                    .isEqualTo(new Answer(RouteGraph.SORRY, List.of(), "the reply isn't in the form that was asked for"));
+        }
+    }
+
+    /** As LangChain4j's page on tools recommends. By default each of these would end the run without a reason. */
+    @Test
+    void theDocumentedFormsDesksMayCorrectAWrongToolCallToo() {
+        for (AiMessage slip : List.of(AiMessage.from(MockChatModel.toolCall("list_bookings", Map.of())),
+                AiMessage.from(MockChatModel.toolCall("cancel_room", "broken")))) {
+            MockChatModel model = thatResponds("ROOM_HIRE").thenCallsTool("cancel_room", STUDIO)
+                    .thenResponds(slip).thenResponds("Done.");
+            Answer answer = DocumentedRoute.run(DocumentedRoute.Tutorial.class, meter(model, run()), "Cancel Thursday.");
+            assertThat(answer.text()).isEqualTo("Done.");
+            assertThat(answer.stopped()).isNull();
+            assertThat(answer.cancelled()).hasSize(1);
         }
     }
 

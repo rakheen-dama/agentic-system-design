@@ -5,13 +5,28 @@ import static com.agenticsystemdesign.workflows.Meters.meter;
 import static com.agenticsystemdesign.workflows.Meters.run;
 import static dev.langchain4j.test.mock.MockChatModel.thatResponds;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.data.Offset.offset;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.agenticsystemdesign.workflows.ModelServer;
+import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.UserMessage;
+import dev.langchain4j.exception.RateLimitException;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.request.ResponseFormat;
+import dev.langchain4j.model.chat.request.ResponseFormatType;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
+import dev.langchain4j.model.chat.request.json.JsonSchema;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.FinishReason;
 import dev.langchain4j.model.output.TokenUsage;
 import dev.langchain4j.test.mock.MockChatModel;
 import java.time.Duration;
@@ -22,9 +37,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.Timeout.ThreadMode;
+import org.slf4j.LoggerFactory;
 
 class MeterEdgesTest {
 
@@ -47,9 +64,77 @@ class MeterEdgesTest {
                 });
                 assertThat(run.totals().costUsd()).isCloseTo(
                         run.trace().stream().mapToDouble(Run.Call::costUsd).sum(), offset(1e-12));
-                assertThat(run.totals().inFlightUsd()).isLessThan(1e-12);
+                for (int i = 1; i < run.trace().size(); i++) {
+                    assertThat(Duration.between(run.trace().get(i - 1).at(), run.trace().get(i).at()))
+                            .as("the pause before attempt " + (i + 1)).isGreaterThanOrEqualTo(Duration.ofMillis(500L * i));
+                }
+                assertNothingIsHeld(run);
             }
         }
+    }
+
+    /** The second pause would take a second. */
+    @Test
+    void aPauseEndsWithTheRun() {
+        Run run = run(1, Duration.ofMillis(510));
+        long start = System.nanoTime();
+        assertThatThrownBy(() -> agent(MockChatModel.thatFails(new RateLimitException("x")).thenRepeats(), run).chat("x"))
+                .hasMessage("the run's time is up");
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(1_450));
+    }
+
+    @Test
+    void aCallerWhoLeavesInAPauseIsNotKept() throws Exception {
+        MockChatModel model = MockChatModel.thatFails(new RateLimitException("x")).thenRepeats();
+        Run run = run();
+        Caller caller = new Caller(() -> agent(model, run).chat("x"));
+        while (run.trace().isEmpty()) { // the first call is settled, and what follows is the pause
+            Thread.sleep(5);
+        }
+        caller.leaves();
+        assertThat(model.requests()).hasSize(1);
+    }
+
+    @Test
+    void theClientsOwnTimeoutIsNamedAsOne() {
+        assertThatThrownBy(() -> agent(MockChatModel.thatFails(new dev.langchain4j.exception.TimeoutException("x")), run())
+                .chat("x")).hasMessage("TIMED_OUT (TimeoutException)");
+    }
+
+    /** Whatever the form then makes of half a reply, the trace says whose limit it was. */
+    @Test
+    void aReplyThatOurLimitCutOffSaysSo() {
+        Run run = run();
+        ChatResponse half = ChatResponse.builder().aiMessage(AiMessage.from("0.")).finishReason(FinishReason.LENGTH)
+                .tokenUsage(new TokenUsage(100, 10)).build();
+        assertThat(agent(thatResponds(half), run).chat("x")).isEqualTo("0.");
+        assertThat(run.trace().getFirst().outcome()).isEqualTo("OK, but cut off at our limit");
+        assertThat(run.totals().costUsd()).isCloseTo(0.000015, offset(1e-12));
+    }
+
+    @Test
+    void everyCallIsLoggedWithItsRunItsModelAndItsTime() throws Exception {
+        ListAppender<ILoggingEvent> log = new ListAppender<>();
+        Logger logger = (Logger) LoggerFactory.getLogger(MeteredModel.class);
+        Level before = logger.getLevel();
+        logger.setLevel(Level.INFO);
+        log.start();
+        logger.addAppender(log);
+        try (ModelServer server = new ModelServer(request -> {
+            pause(50);
+            return request.contains("break") ? ModelServer.fails(400, "x") : ModelServer.says("x");
+        })) {
+            MeteredModel model = agent(client(server.url()), run());
+            model.chat("x");
+            catchThrowable(() -> model.chat("break"));
+        } finally {
+            logger.detachAppender(log);
+            logger.setLevel(before);
+        }
+        assertThat(log.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO, Level.ERROR);
+        assertThat(log.list).allSatisfy(event -> assertThat(event.getFormattedMessage())
+                .startsWith("test Call[").contains("agent=a, model=qwen3.5:4b, attempt=1, outcome=", "costUsd=")
+                .containsPattern("ms=([5-9]\\d|\\d{3,})\\]"));
     }
 
     @Test
@@ -77,6 +162,17 @@ class MeterEdgesTest {
         Run longer = run();
         meter(thatResponds("x"), longer).as("a", 1_000, 0.0).chat("x");
         assertThat(longer.totals().costUsd()).as("1,000 tokens may be written").isGreaterThan(0.0005);
+
+        ChatRequest plain = ChatRequest.builder().messages(UserMessage.from("aaaaaaaaaa")).build();
+        double cost = worstCase(plain);
+        assertThat(worstCase(ChatRequest.builder().messages(UserMessage.from("ääääääääää")).build()) - cost)
+                .as("ten bytes more, not letters").isCloseTo(10 * 0.10 / 1_000_000, offset(1e-12));
+        assertThat(worstCase(plain.toBuilder().toolSpecifications(ToolSpecification.builder().name("cancel_the_booking")
+                .build()).build())).as("a tool is sent too").isGreaterThan(cost + 18 * 0.10 / 1_000_000);
+        assertThat(worstCase(plain.toBuilder().responseFormat(ResponseFormat.builder().type(ResponseFormatType.JSON)
+                .jsonSchema(JsonSchema.builder().name("a_schema_with_a_name").rootElement(
+                        JsonObjectSchema.builder().build()).build()).build()).build())).as("and so is a schema")
+                .isGreaterThan(cost + 20 * 0.10 / 1_000_000);
     }
 
     @Test
@@ -143,7 +239,7 @@ class MeterEdgesTest {
             Run run = run();
             MeteredModel model = meter(client(server.url()), run, Duration.ofMillis(500)).as("a", 10, 0.0);
             assertThatThrownBy(() -> model.chat("x")).hasMessage("TIMED_OUT (after 500 ms)");
-            assertThat(run.totals().inFlightUsd()).isLessThan(1e-12);
+            assertNothingIsHeld(run);
             for (int i = 0; i < 200 && server.hungUp.get() == 0; i++) {
                 Thread.sleep(50);
             }
@@ -164,22 +260,12 @@ class MeterEdgesTest {
             return AiMessage.from("late");
         });
         Run run = run();
-        Throwable[] thrown = new Throwable[1];
-        boolean[] stillInterrupted = new boolean[1];
-        Thread caller = Thread.ofPlatform().start(() -> {
-            thrown[0] = catchThrowable(() -> agent(model, run).chat("x"));
-            stillInterrupted[0] = Thread.currentThread().isInterrupted();
-        });
+        Caller caller = new Caller(() -> agent(model, run).chat("x"));
         assertThat(asked.await(20, TimeUnit.SECONDS)).isTrue();
-        caller.interrupt();
-        caller.join(20_000);
-        assertThat(thrown[0]).hasMessage("INTERRUPTED (the caller left)");
-        assertThat(stillInterrupted[0]).as("whoever comes next has to know").isTrue();
-        assertThat(run.totals()).satisfies(totals -> {
-            assertThat(totals.calls()).isEqualTo(1);
-            assertThat(totals.costUsd()).isGreaterThan(0);
-            assertThat(totals.inFlightUsd()).isLessThan(1e-12);
-        });
+        caller.leaves();
+        assertThat(run.totals().calls()).isEqualTo(1);
+        assertThat(run.totals().costUsd()).isGreaterThan(0);
+        assertNothingIsHeld(run);
     }
 
     @Test
@@ -194,13 +280,53 @@ class MeterEdgesTest {
     @Test
     void limitsAndPricesAreNumbersAboveZero() {
         for (double bad : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
-            assertThatThrownBy(() -> new MeteredModel.Price(bad, 1)).isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> new MeteredModel.Price(1, bad)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new AgentProperties.Price(bad, 1)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new AgentProperties.Price(1, bad)).isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> run(bad, Duration.ofSeconds(1))).isInstanceOf(IllegalArgumentException.class);
         }
         assertThatThrownBy(() -> run(1, Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Run("x", new AgentProperties.Limits(1, 0, Duration.ofSeconds(1))))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** All that isn't spent can be claimed. */
+    private static void assertNothingIsHeld(Run run) {
+        assertThatCode(() -> run.reserve(1 - run.totals().costUsd() - 1e-9)).doesNotThrowAnyException();
+    }
+
+    private static double worstCase(ChatRequest request) {
+        Run run = run();
+        agent(thatResponds("x"), run).chat(request);
+        return run.totals().costUsd();
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Somebody on a thread of their own who stops waiting. */
+    private static final class Caller {
+        private Throwable thrown;
+        private boolean stillInterrupted;
+        private final Thread thread;
+
+        Caller(ThrowingCallable call) {
+            thread = Thread.ofPlatform().start(() -> {
+                thrown = catchThrowable(call);
+                stillInterrupted = Thread.currentThread().isInterrupted();
+            });
+        }
+
+        void leaves() throws InterruptedException {
+            thread.interrupt();
+            thread.join(20_000);
+            assertThat(thrown).hasMessage("INTERRUPTED (the caller left)");
+            assertThat(stillInterrupted).as("whoever comes next has to know").isTrue();
+        }
     }
 
     private static MeteredModel agent(ChatModel client, Run run) {

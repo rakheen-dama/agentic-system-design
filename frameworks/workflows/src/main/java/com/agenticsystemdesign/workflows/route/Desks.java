@@ -1,12 +1,19 @@
 package com.agenticsystemdesign.workflows.route;
 
+import static dev.langchain4j.agentic.AgenticServices.agentBuilder;
+
+import com.agenticsystemdesign.workflows.metered.MeteredModel;
 import com.agenticsystemdesign.workflows.route.Centre.Kind;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agentic.Agent;
+import dev.langchain4j.agentic.agent.AgentBuilder;
+import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
+import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
+import dev.langchain4j.service.tool.ToolExecutionErrorHandler;
 
 /** The four teams: each has a prompt of its own, and only the two that may cancel have a tool. */
 public final class Desks {
@@ -66,6 +73,18 @@ public final class Desks {
         String cancel(@P("The booking reference") String ref) {
             return centre.cancel(Kind.ROOM, ref);
         }
+    }
+
+    /**
+     * A desk whose model may correct a wrong tool call, as LangChain4j's page on tools recommends. By default
+     * such a call ends the run. The tutorial's form gets the same.
+     */
+    static <T> AgentBuilder<T, ?> desk(Class<T> team, String name, MeteredModel model, Object... tools) {
+        return agentBuilder(team).chatModel(model.as(name, 300, null)).tools(tools)
+                .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
+                .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocationUnlessVisibleToLlm())
+                .hallucinatedToolNameStrategy(call ->
+                        ToolExecutionResultMessage.from(call, "There is no such tool."));
     }
 
     private Desks() { }

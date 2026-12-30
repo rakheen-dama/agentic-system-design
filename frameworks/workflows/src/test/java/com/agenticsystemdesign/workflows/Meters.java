@@ -10,7 +10,7 @@ import java.time.Duration;
 /** Runs and meters for tests, with the app's prices and room to spare unless a test says otherwise. */
 public final class Meters {
 
-    public static final MeteredModel.Price PRICE = new MeteredModel.Price(0.10, 0.50);
+    public static final AgentProperties.Price PRICE = new AgentProperties.Price(0.10, 0.50);
 
     private Meters() { }
 
@@ -32,6 +32,7 @@ public final class Meters {
 
     /** The app's own client, at another address. */
     public static ChatModel client(String url) {
-        return ModelConfig.ollama(url, new AgentProperties.Model("qwen3.5:4b", 8192, PRICE));
+        return ModelConfig.ollama(url, new AgentProperties.Model("qwen3.5:4b", 8192, PRICE),
+                Duration.ofMinutes(3));
     }
 }

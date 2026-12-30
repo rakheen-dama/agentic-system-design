@@ -14,16 +14,17 @@ public class ModelConfig {
 
     @Bean
     ChatModel client(AgentProperties agent) {
-        return ollama(agent.ollama().baseUrl(), agent.model());
+        return ollama(agent.ollama().baseUrl(), agent.model(), agent.run().maxTime());
     }
 
-    public static ChatModel ollama(String baseUrl, AgentProperties.Model model) {
+    /** @param timeout the client's own: a whole run's time, so that the meter's limit always comes first */
+    public static ChatModel ollama(String baseUrl, AgentProperties.Model model, Duration timeout) {
         return OllamaChatModel.builder().baseUrl(baseUrl)
                 .modelName(model.name())
                 .numCtx(model.contextWindow())
                 .think(false)
-                .timeout(Duration.ofMinutes(3)) // the meter's own limit is shorter
-                .maxRetries(0)                  // the meter tries again, and counts it
+                .timeout(timeout)
+                .maxRetries(0) // the meter tries again, and counts it
                 // Without it the framework adds a sentence about the JSON it wants to our prompt.
                 .supportedCapabilities(Set.of(Capability.RESPONSE_FORMAT_JSON_SCHEMA))
                 .build();

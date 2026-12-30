@@ -4,6 +4,7 @@ import com.agenticsystemdesign.workflows.Gate;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** What became of one section: read, or missing with the reason. */
 public sealed interface SectionResult {
@@ -24,10 +25,11 @@ public sealed interface SectionResult {
         @Override
         protected Verdict<Read> read(String reply, Map<String, Object> inputs) {
             List<String> clauses = ((Section) inputs.get("section")).clauses();
-            return json(reply, Read.class)
-                    .filter(read -> read.findings().stream().allMatch(f -> clauses.contains(f.clause())))
-                    .<Verdict<Read>>map(Verdict.Pass::new)
-                    .orElse(new Verdict.Stop<>("its answer can't be used"));
+            Optional<Read> read = json(reply, Read.class);
+            if (read.isEmpty() || !read.get().findings().stream().allMatch(f -> clauses.contains(f.clause()))) {
+                return new Verdict.Stop<>("its answer can't be used");
+            }
+            return new Verdict.Pass<>(read.get());
         }
     }
 }

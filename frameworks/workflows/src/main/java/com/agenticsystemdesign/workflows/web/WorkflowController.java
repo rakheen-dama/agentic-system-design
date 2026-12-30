@@ -90,7 +90,8 @@ class WorkflowController {
         require(asked.form() == null || asked.form() == Form.TUTORIAL, "form must be TUTORIAL, or left out");
         ChatModel server = asked.fault() == null ? client : new BrokenServer(client, asked.fault());
         return run(server, SECTION_LIMIT, model -> asked.form() == null
-                ? ReviewGraph.run(model, Examples.CONTRACT) : DocumentedReview.run(model, Examples.CONTRACT));
+                ? ReviewGraph.run(model, Examples.CONTRACT)
+                : Failures.documented(() -> DocumentedReview.run(model, Examples.CONTRACT, null)));
     }
 
     @PostMapping(path = "/loop", consumes = JSON)

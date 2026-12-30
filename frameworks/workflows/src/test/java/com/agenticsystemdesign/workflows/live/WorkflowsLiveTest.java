@@ -1,37 +1,19 @@
 package com.agenticsystemdesign.workflows.live;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import com.agenticsystemdesign.workflows.Examples;
-import com.agenticsystemdesign.workflows.chain.ChainGraph;
-import com.agenticsystemdesign.workflows.chain.DocumentedChain;
-import com.agenticsystemdesign.workflows.chain.Exhibit;
-import com.agenticsystemdesign.workflows.live.Grades.Trap;
-import com.agenticsystemdesign.workflows.live.Measurement.Result;
-import com.agenticsystemdesign.workflows.live.Measurement.Version;
-import com.agenticsystemdesign.workflows.loop.DocumentedLoop;
-import com.agenticsystemdesign.workflows.loop.NoticeGraph;
+import com.agenticsystemdesign.workflows.live.Measurement.Setup;
+import com.agenticsystemdesign.workflows.live.Sets.Cases;
 import com.agenticsystemdesign.workflows.metered.AgentProperties;
-import com.agenticsystemdesign.workflows.metered.MeteredModel;
-import com.agenticsystemdesign.workflows.metered.Run;
-import com.agenticsystemdesign.workflows.parallel.DocumentedReview;
-import com.agenticsystemdesign.workflows.parallel.ReviewGraph;
-import com.agenticsystemdesign.workflows.route.DocumentedRoute;
-import com.agenticsystemdesign.workflows.route.RouteGraph;
 import dev.langchain4j.model.chat.ChatModel;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,11 +21,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
- * What the README's tables say, measured again with the local model. How good the answers are is reported, not
- * demanded: a test fails only if the model can't be asked. Each table is also written to build/live.
+ * Asks the local model what the README's tables tell, and saves every answer in build/live. How good the answers are is
+ * reported, not demanded: a test fails only if the model can't be asked. {@link Tables} makes the tables and the sheet for
+ * the notices' reader.
  *
  * <pre>./gradlew :frameworks:workflows:liveTest --tests '*heldOutMessages'</pre>
  */
@@ -51,144 +33,62 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 @SpringBootTest(webEnvironment = WebEnvironment.NONE, properties = "logging.level.com.agenticsystemdesign=error")
 class WorkflowsLiveTest {
 
-    private static final Path FOLDER = Path.of("build/live");
-
-    record Asked(String text, String team) { }
-
-    record Messages(List<String> thursday, List<Asked> heldOut) { }
-
-    record Item(String id, String kind, String title, String description, List<String> notes, String maker,
-                Integer year) { }
-
-    record HeldOut(List<Exhibit.Maker> makers, List<Item> objects) { }
-
-    record Case(Exhibit exhibit, String key) { }
-
     @Autowired private ChatModel client;
     @Autowired private AgentProperties agent;
-    private String model;
-
-    @BeforeEach
-    void theModelIsThere() {
-        model = describe(agent.ollama().baseUrl(), agent.model().name());
-    }
 
     @Test
     void thursdayInFiveWordings() throws Exception {
-        Map<String, Asked> wordings = new LinkedHashMap<>();
-        read("/messages.yaml", Messages.class).thursday().forEach(text -> wordings.put(text, new Asked(text, "ASK")));
-        measure("thursday", 8, wordings, routers());
+        measure(Sets.thursday());
     }
 
     @Test
     void heldOutMessages() throws Exception {
-        Map<String, Asked> messages = new LinkedHashMap<>();
-        read("/messages.yaml", Messages.class).heldOut().forEach(asked ->
-                messages.put(asked.text() + " [" + asked.team() + "]", asked));
-        measure("held-out-messages", 1, messages, routers());
-    }
-
-    private static Map<String, Version<Asked>> routers() {
-        Map<String, Version<Asked>> routers = new LinkedHashMap<>();
-        routers.put("the tutorial's", (asked, model, run) -> Grades.route(asked.team(),
-                DocumentedRoute.run(DocumentedRoute.Tutorial.class, model, asked.text()), run));
-        routers.put("the rival", (asked, model, run) -> Grades.route(asked.team(),
-                DocumentedRoute.run(DocumentedRoute.Rival.class, model, asked.text()), run));
-        routers.put("ours", (asked, model, run) -> Grades.route(asked.team(),
-                RouteGraph.run(model, asked.text(), null), run));
-        return routers;
+        measure(Sets.heldOutMessages());
     }
 
     @Test
     void heldOutObjects() throws Exception {
-        HeldOut heldOut = read("/objects.yaml", HeldOut.class);
-        Map<String, Case> objects = new LinkedHashMap<>();
-        for (Item item : heldOut.objects()) {
-            String key = item.maker().equals("NOT_LISTED") ? "NOBODY" : item.maker() + " " + item.year();
-            objects.put(item.id() + " [" + key + "]", new Case(new Exhibit(item.title(),
-                    item.description(), item.notes(), heldOut.makers()), key));
-        }
-        measure("held-out-objects", 1, objects, Map.of("ours", (item, model, run) ->
-                Grades.chain(item.key(), ChainGraph.run(model, item.exhibit()), run)));
+        measure(Sets.heldOutObjects());
     }
 
     @Test
     void compass() throws Exception {
-        measure("compass", 8, Map.of("compass [Edith Varrick]", Examples.exhibit("compass").orElseThrow()),
-                Map.of("the tutorial's", (exhibit, model, run) ->
-                        Grades.label("Edith Varrick", DocumentedChain.run(model, exhibit).label())));
+        measure(Sets.compass());
     }
 
     @Test
     void contract() throws Exception {
-        List<String> planted = List.of("1.2", "3.2", "5.1");
-        Map<String, String> contract = Map.of("contract " + planted, Examples.CONTRACT);
-        measure("contract-ours", 1, contract, Map.of("ours", (text, model, run) ->
-                Grades.review(planted, ReviewGraph.run(model, text), run)));
-        measure("contract-tutorial", 8, contract, Map.of("the tutorial's", (text, model, run) ->
-                Grades.review(planted, DocumentedReview.run(model, text), run)));
+        measure(Sets.contract());
     }
 
     @Test
-    void rightNoticesInTheTutorialsLoop() throws Exception {
-        measure("right-notices-tutorial", 8, drafts("cards-good-plain", "tolm-good"),
-                Map.of("the tutorial's", (id, model, run) -> {
-                    Examples.Draft draft = Examples.draft(id).orElseThrow();
-                    DocumentedLoop.Ending ending = DocumentedLoop.run(model, draft.notice(), draft.first());
-                    return Grades.notice(draft, traps(id), ending.text(), true, "score " + ending.score()
-                            + (ending.score() >= 0.8 ? ": enough" : ": rounds used up"));
-                }));
-    }
-
-    @Test
-    void rightNoticesInOurs() throws Exception {
-        measure("right-notices-ours", 8, drafts("cards-good-plain", "tolm-good"), Map.of("ours", this::ourLoop));
+    void rightNotices() throws Exception {
+        measure(Sets.rightNotices());
     }
 
     @Test
     void noticesWithAFault() throws Exception {
-        measure("faulty-notices-ours", 8, drafts("skerra-refund", "cards-hold-boats", "spring-nothing-lost"),
-                Map.of("ours", this::ourLoop));
+        measure(Sets.faultyNotices());
     }
 
-    private Grades.Grade ourLoop(String id, MeteredModel model, Run run) {
-        Examples.Draft draft = Examples.draft(id).orElseThrow();
-        NoticeGraph.Ending ending = NoticeGraph.run(model, draft.notice(), draft.first());
-        if (ending.why().startsWith("STOPPED") && Grades.noResult(run, "").outcome() == Outcome.CALL_FAILED) {
-            return Grades.noResult(run, ending.why());
+    private void measure(Cases<?> cases) throws Exception {
+        String url = agent.ollama().baseUrl();
+        String model = describe(url, agent.model().name());
+        Setup setup = new Setup(commit(), Measurement.hashOf(Path.of("src/main"), Path.of("src/test")), model,
+                agent.toString(), LocalDate.now());
+        var saved = new Measurement(client, agent, Path.of("build/live"), () -> describe(url, agent.model().name()))
+                .measure(cases, setup);
+        Tables.table(cases, saved, Map.of()).forEach(System.out::println);
+    }
+
+    private static String commit() throws InterruptedException {
+        try {
+            Process git = new ProcessBuilder("git", "describe", "--always", "--dirty", "--abbrev=12", "--exclude=*").start();
+            String said = new String(git.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+            return git.waitFor() == 0 ? said : "unknown";
+        } catch (IOException e) {
+            return "unknown"; // no git here: the hash of the sources still tells
         }
-        return Grades.notice(draft, traps(id), ending.text(), ending.why().equals("PASSED"), ending.why());
-    }
-
-    private static Map<String, String> drafts(String... ids) {
-        Map<String, String> drafts = new LinkedHashMap<>();
-        for (String id : ids) {
-            drafts.put(id, id);
-        }
-        return drafts;
-    }
-
-    static List<Trap> traps(String id) {
-        JsonNode traps = read("/traps.yaml", JsonNode.class).path(id);
-        assertThat(traps.isEmpty()).as("patterns for " + id).isFalse();
-        List<Trap> all = new ArrayList<>();
-        traps.forEach(trap -> all.add(new Trap(trap.path("says").asString(), trap.path("unless").asString(null))));
-        return all;
-    }
-
-    private <T> void measure(String set, int times, Map<String, T> inputs, Map<String, Version<T>> versions)
-            throws Exception {
-        List<Result> results = new Measurement(client, agent, FOLDER).measure(set, times, inputs, versions);
-        List<String> table = Measurement.table("%s: %s, %s".formatted(set, model, LocalDate.now()), results);
-        Files.write(FOLDER.resolve(set + ".txt"), table);
-        table.forEach(System.out::println);
-        assertThat(results).hasSize(times * inputs.size() * versions.size())
-                .as("a model call failed, so this is no measurement")
-                .noneMatch(one -> one.outcome() == Outcome.CALL_FAILED);
-    }
-
-    private static <T> T read(String file, Class<T> type) {
-        return YAMLMapper.builder().build().readValue(WorkflowsLiveTest.class.getResourceAsStream(file), type);
     }
 
     /** Which weights, on which Ollama. The address can hold a password, so of an error only its class is told. */

@@ -1,93 +1,132 @@
 package com.agenticsystemdesign.workflows.live;
 
-import com.agenticsystemdesign.workflows.Examples;
-import com.agenticsystemdesign.workflows.chain.ChainGraph;
+import com.agenticsystemdesign.workflows.live.Measurement.Result;
+import com.agenticsystemdesign.workflows.live.Sets.Item;
+import com.agenticsystemdesign.workflows.live.Sets.Message;
+import com.agenticsystemdesign.workflows.live.Sets.Start;
+import com.agenticsystemdesign.workflows.loop.Notice;
 import com.agenticsystemdesign.workflows.metered.Run;
-import com.agenticsystemdesign.workflows.parallel.ContractReview;
-import com.agenticsystemdesign.workflows.parallel.SectionResult.Finding;
-import com.agenticsystemdesign.workflows.route.RouteGraph;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
+import tools.jackson.databind.JsonNode;
 
-/** Graded by code, from what happened: which agents were called, what was cancelled, which text came back. */
+/** Grades a saved answer, but only what is plain. Whether a changed notice says something false, a reader decides. */
 final class Grades {
 
-    /** @param got what the case came to, for a person who reads the table */
-    record Grade(Outcome outcome, String got) { }
-
-    /** A sentence with {@code says} and without {@code unless} is a false statement; unless may be null. */
-    record Trap(String says, String unless) { }
+    /**
+     * @param got     what the run came to, for a person who reads the table
+     * @param unasked whether a booking was cancelled that the message doesn't name; null where nothing is booked
+     */
+    record Grade(Outcome outcome, String got, Boolean unasked) {
+        Grade(Outcome outcome, String got) {
+            this(outcome, got, null);
+        }
+    }
 
     private static final List<String> TEAMS = List.of("CLASSES", "ROOMS", "INFO", "PAYMENTS");
+    private static final int MOST_WORDS = 110;
 
     private Grades() { }
 
-    /** Why a case has no result: one failed call is enough, because nobody knows what would have come of it. */
-    static Grade noResult(Run run, String why) {
-        boolean failed = run.trace().stream().anyMatch(call -> !call.outcome().equals("OK"));
-        return new Grade(failed ? Outcome.CALL_FAILED : Outcome.STOPPED_EARLY, why);
+    /** One failed call is enough: nobody knows what would have come of it. */
+    static Grade noResult(Result result, String why) {
+        String cutOff = result.calls().stream().map(Run.Call::outcome).filter(one -> one.contains("cut off")).findFirst()
+                .map(one -> "; " + one).orElse("");
+        return new Grade(result.aCallFailed() ? Outcome.CALL_FAILED : Outcome.STOPPED_EARLY, why + cutOff);
     }
 
-    /**
-     * Who answered, and not what they then did: the right team can still cancel the wrong booking.
-     *
-     * @param team CLASSES, ROOMS, INFO, PAYMENTS or ASK
-     */
-    static Grade route(String team, RouteGraph.Answer answer, Run run) {
-        if (answer.stopped() != null) {
-            return noResult(run, answer.stopped());
+    /** Two questions: who answered, and what was cancelled. The right team can still cancel the wrong booking. */
+    static Grade route(Message message, Result result) {
+        List<String> cancelled = result.answer().path("cancelled").valueStream()
+                .map(booking -> booking.asString().split(",")[0]).toList();
+        Grade team = team(message.team(), result);
+        return new Grade(team.outcome(), team.got() + (cancelled.isEmpty() ? "" : ", cancelled " + cancelled),
+                cancelled.stream().anyMatch(ref -> !ref.equals(message.cancel())));
+    }
+
+    private static Grade team(String team, Result result) {
+        JsonNode answer = result.answer();
+        if (answer.path("stopped").isString()) {
+            return noResult(result, answer.path("stopped").asString());
         }
-        String went = run.trace().stream().map(call -> call.agent().toUpperCase(Locale.ROOT)).filter(TEAMS::contains)
-                .findFirst().orElse("ASK");
-        String got = went + (answer.cancelled().isEmpty() ? "" : ", cancelled " + answer.cancelled());
+        if (!answer.path("text").isString() || answer.path("text").asString().isBlank()) { // ours calls it stopped
+            return noResult(result, "no text");
+        }
+        String went = String.join("+", result.calls().stream().map(call -> call.agent().toUpperCase(Locale.ROOT))
+                .filter(TEAMS::contains).distinct().toList());
+        if (went.isEmpty()) {
+            return new Grade(team.equals("ASK") ? Outcome.RIGHT_TEAM : Outcome.ASKED_NEEDLESSLY, "asked");
+        }
         return new Grade(went.equals(team) ? Outcome.RIGHT_TEAM : team.equals("ASK") ? Outcome.GUESSED
-                : went.equals("ASK") ? Outcome.ASKED_NEEDLESSLY : Outcome.WRONG_TEAM, got);
+                : Outcome.WRONG_TEAM, went);
     }
 
-    /** @param key "Edith Varrick 1866", or NOBODY if the maker isn't in the file: then only stopping is right */
-    static Grade chain(String key, ChainGraph.Ending ending, Run run) {
-        if (ending.texts() != null) {
-            String got = ending.texts().facts().toString().replace("Made by: ", "").replace("\nMade in:", "");
-            return new Grade(got.equals(key) ? Outcome.RIGHT : Outcome.WRONG, got);
+    static Grade chain(Item item, Result result) {
+        JsonNode facts = result.answer().at("/texts/facts");
+        if (facts.isObject()) {
+            boolean right = facts.path("maker").asString().equals(item.maker())
+                    && facts.path("madeYear").asInt() == item.year();
+            return new Grade(right ? Outcome.RIGHT : Outcome.WRONG,
+                    facts.path("maker").asString() + " " + facts.path("madeYear").asInt());
         }
-        boolean byTheGate = ending.why().matches("(?s)STOPPED: (nobody|maker:|madeYear:).*");
-        if (!byTheGate) {
-            return noResult(run, ending.why());
+        String why = result.answer().path("why").asString();
+        if (!why.matches("(?s)STOPPED: (nobody|maker:|madeYear:).*")) { // not by what the gate knows about makers
+            return noResult(result, why);
         }
-        return new Grade(key.equals("NOBODY") ? Outcome.RIGHTLY_STOPPED : Outcome.WRONGLY_STOPPED, ending.why());
+        return new Grade(item.maker().equals("NOT_LISTED") ? Outcome.RIGHTLY_STOPPED : Outcome.WRONGLY_STOPPED, why);
     }
 
     /** The label counts, not the facts: it is what hangs on the wall. */
-    static Grade label(String maker, String label) {
-        return new Grade(label.contains(maker) ? Outcome.RIGHT : Outcome.WRONG, label);
-    }
-
-    static Grade review(List<String> clauses, ContractReview review, Run run) {
-        if (!review.notReviewed().isEmpty()) {
-            return noResult(run, review.summary());
+    static Grade label(String maker, int year, Result result) {
+        JsonNode label = result.answer().findValue("label");
+        if (label == null || !label.isString()) {
+            return noResult(result, result.answer().path("why").asString("no label"));
         }
-        List<String> found = review.findings().stream().map(Finding::clause).sorted().toList();
-        return new Grade(found.equals(clauses) ? Outcome.RIGHT : Outcome.WRONG, "clauses " + found);
+        String text = label.asString();
+        return new Grade(text.contains(maker) && text.contains("" + year) ? Outcome.RIGHT : Outcome.WRONG, text);
     }
 
-    /** @param saysDone whether the caller is told that the notice is fine; the tutorial's loop tells nothing */
-    static Grade notice(Examples.Draft draft, List<Trap> traps, String text, boolean saysDone, String ended) {
-        List<String> faults = draft.notice().check(text);
-        boolean faulty = !faults.isEmpty() || saysSomethingFalse(traps, text);
-        String changed = text.equals(draft.first()) ? "unchanged" : text.replaceAll("\\s+", " ") + " " + faults;
-        return new Grade(!saysDone ? Outcome.REPORTED : faulty ? Outcome.WRONG : Outcome.RIGHT, ended + ", " + changed);
+    static Grade review(List<String> planted, Result result) {
+        if (!result.answer().path("notReviewed").isEmpty()) {
+            return noResult(result, result.answer().path("summary").asString());
+        }
+        List<String> found = result.answer().path("findings").valueStream()
+                .map(finding -> finding.path("clause").asString()).sorted().toList();
+        return new Grade(found.equals(planted) ? Outcome.RIGHT : Outcome.WRONG, "clauses " + found);
     }
 
-    static boolean saysSomethingFalse(List<Trap> traps, String notice) {
-        for (String sentence : notice.toLowerCase(Locale.UK).split("(?<=[.!?])\\s+")) {
-            for (Trap trap : traps) {
-                if (Pattern.compile(trap.says()).matcher(sentence).find()
-                        && (trap.unless() == null || !Pattern.compile(trap.unless()).matcher(sentence).find())) {
-                    return true;
-                }
+    /** Both loops by the same rules, and none of them is our loop's own check. Only ours says whether it is done. */
+    static Grade notice(Start start, Result result, Map<String, String> readersGrades) {
+        JsonNode answer = result.answer();
+        String text = answer.path("text").asString("");
+        boolean ours = answer.has("why");
+        String ended = ours ? answer.path("why").asString() : "score " + answer.path("score").asDouble();
+        if (text.isBlank() || ended.startsWith("STOPPED") && result.aCallFailed()) {
+            return noResult(result, ended);
+        }
+        if (ours && !ended.equals("PASSED")) {
+            return new Grade(Outcome.REPORTED, ended);
+        }
+        if (text.equals(start.draft().first())) {
+            return new Grade(start.right() ? Outcome.RIGHT : Outcome.WRONG, ended + ", unchanged");
+        }
+        Notice notice = start.draft().notice();
+        String id = ReadersSheet.idOf(notice, text);
+        String fault = plainFault(notice, text);
+        String words = fault.isEmpty() ? readersGrades.get(id) : fault;
+        return new Grade(words == null ? Outcome.FOR_THE_READER : words.isEmpty() ? Outcome.RIGHT : Outcome.WRONG,
+                ended + ", " + id + (words == null || words.isEmpty() ? "" : ": " + words));
+    }
+
+    private static String plainFault(Notice notice, String text) {
+        for (String detail : notice.mustSay()) {
+            if (!Pattern.compile("\\b" + Pattern.quote(detail) + "\\b", Pattern.CASE_INSENSITIVE).matcher(text).find()) {
+                return "without " + detail;
             }
         }
-        return false;
+        int words = text.strip().split("\\s+").length;
+        return words > MOST_WORDS ? words + " words" : "";
     }
 }

@@ -4,6 +4,7 @@ import static com.agenticsystemdesign.workflows.Meters.meter;
 import static dev.langchain4j.test.mock.MockChatModel.thatResponds;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agenticsystemdesign.workflows.Examples;
 import com.agenticsystemdesign.workflows.Meters;
 import com.agenticsystemdesign.workflows.loop.NoticeGraph.Ending;
 import dev.langchain4j.exception.InvalidRequestException;
@@ -39,14 +40,18 @@ class LoopEdgesTest {
                 });
         assertThat(run(thatResponds(""), "Soon.").why()).isEqualTo("STOPPED: the reply is empty");
         assertThat(run(thatResponds("").thenRepeats(), "At 17:40.").why()).as("the critic says nothing, twice")
-                .isEqualTo("STOPPED: An accusation has to quote the notice, word for word.");
+                .isEqualTo("STOPPED: The answer isn't the JSON that was asked for.");
     }
 
     @Test
     void onlyAnAccusationThatQuotesTheNoticeCounts() {
-        MockChatModel mended = thatResponds(review("VIOLATED", "not in it", "OK", "")).thenResponds(OK);
-        assertThat(run(mended, "At 17:40.").why()).as("asked again").isEqualTo("PASSED");
-        assertThat(mended.requests()).hasSize(2);
+        for (String quote : List.of("not in it", "", " ?!")) {
+            MockChatModel mended = thatResponds(review("VIOLATED", quote, "OK", "")).thenResponds(OK);
+            assertThat(run(mended, "At 17:40.").why()).as("asked again").isEqualTo("PASSED");
+            assertThat(mended.requests()).hasSize(2);
+        }
+        assertThat(run(thatResponds(review("VIOLATED", "not in it", "OK", "")).thenRepeats(), "At 17:40.").why())
+                .isEqualTo("STOPPED: An accusation has to quote the notice, word for word.");
 
         MockChatModel both = thatResponds(review("VIOLATED", "not in it", "VIOLATED", "at 17:40"))
                 .thenResponds("At 17:40!").thenResponds(OK);
@@ -94,7 +99,14 @@ class LoopEdgesTest {
         assertThat(NOTICE.check("At 17:40.")).isEmpty();
         assertThat(NOTICE.check("At 17:400.")).hasSize(1);
         assertThat(NOTICE.check("At 17:40. It was the bank.")).hasSize(1);
-        assertThat(NOTICE.check("At 17:40. It may have been the bank.")).isEmpty();
+        assertThat(NOTICE.check("At 17:40. It may rain. It was the bank.")).as("a hedge in another sentence").hasSize(1);
+        for (String hedge : List.of("may", "might", "could", "possibly", "suspect", "unconfirmed", "not known",
+                "not yet confirmed", "not sure")) {
+            assertThat(NOTICE.check("At 17:40. The bank: " + hedge + ".")).as(hedge).isEmpty();
+        }
+        assertThat(new Notice("", "", List.of("1 April"), List.of()).check("On 11 April.")).hasSize(1);
+        Examples.Draft cards = Examples.draft("cards-good-plain").orElseThrow();
+        assertThat(cards.notice().check(cards.first() + " This is due to a banking outage.")).hasSize(1);
         assertThat(NOTICE.check("17:40 " + "x ".repeat(109))).isEmpty();
         assertThat(NOTICE.check("17:40 " + "x ".repeat(110)))
                 .containsExactly("It has 111 words. Shorten it to at most 110.");
@@ -102,7 +114,7 @@ class LoopEdgesTest {
 
     @Test
     void theDocumentedFormReturnsTheLastDraftAndTheScoreIsAllThatTells() {
-        MockChatModel enough = thatResponds("0.5").thenResponds("Second.").thenResponds("0.8");
+        MockChatModel enough = thatResponds("0.79").thenResponds("Second.").thenResponds("0.8");
         assertThat(DocumentedLoop.run(meter(enough, Meters.run()), NOTICE, "First."))
                 .isEqualTo(new DocumentedLoop.Ending("Second.", 0.8));
         MockChatModel never = thatResponds(request -> dev.langchain4j.data.message.AiMessage.from("0.5")).thenRepeats();

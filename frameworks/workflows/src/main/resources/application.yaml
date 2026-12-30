@@ -23,4 +23,3 @@ agent:
 
 logging.level:
   dev.langchain4j: warn                        # at debug its client can print whole requests and replies
-  dev.langchain4j.service.tool: error          # it recommends error handlers for tools by the page; RouteGraph sets them

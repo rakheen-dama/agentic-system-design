@@ -7,16 +7,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.agenticsystemdesign.workflows.Examples;
+import com.agenticsystemdesign.workflows.Failures;
+import com.agenticsystemdesign.workflows.metered.MeteredModel;
 import com.agenticsystemdesign.workflows.metered.Run;
+import com.agenticsystemdesign.workflows.parallel.ReviewGraph.Reviews;
 import com.agenticsystemdesign.workflows.parallel.SectionResult.Finding;
 import com.agenticsystemdesign.workflows.parallel.SectionResult.Severity;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.test.mock.MockChatModel;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -30,6 +35,9 @@ class ReviewEdgesTest {
 
     @Test
     void anAnswerThatCantBeUsedIsAMissingSectionAndNotAnEmptyList() {
+        Run run = run();
+        ReviewGraph.run(meter(thatResponds("?").thenRepeats(), run), Examples.CONTRACT);
+        assertThat(run.totals().calls()).as("none is asked again").isEqualTo(5);
         for (String reply : List.of("", "null", "{}", "[{}]", "I couldn't read it. Expected form: " + NOTHING,
                 NOTHING + " but clause 1.2 is unfair", "{\"findings\": null}", "{\"findings\": [null]}",
                 "{\"findings\": [{}]}", "{\"findings\": [], \"error\": \"I couldn't read it\"}",
@@ -38,6 +46,28 @@ class ReviewEdgesTest {
             ContractReview review = review(request -> asksAbout("## Fees", request) ? reply : NOTHING);
             assertThat(review.notReviewed()).as(reply).containsExactly("Fees: its answer can't be used");
             assertThat(review.summary()).startsWith("INCOMPLETE: 4 of 5");
+        }
+    }
+
+    /** A section without a text: no slip of the model, so no gap in the review. */
+    @Test
+    void aBugOfOursInOneSectionIsNoMissingSection() throws Exception {
+        List<Section> sections = List.of(new Section("Fees", "1.1 x"), new Section("Broken", null));
+        try (var three = Executors.newFixedThreadPool(3)) {
+            Reviews reviews = ReviewGraph.build(meter(thatResponds(NOTHING).thenRepeats(), run()), three);
+            assertThat(catchThrowable(() -> reviews.all(sections, "x")))
+                    .hasRootCauseInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    /** Without our gate a null ends in our own code. The live test counts that, and the demo says it. */
+    @Test
+    void aSlipInTheTutorialsFormIsAnOutcomeWithItsClass() {
+        for (var slip : Map.of("null", "it threw NullPointerException", "No problems.",
+                "the reply isn't in the form that was asked for").entrySet()) {
+            Throwable thrown = catchThrowable(() -> Failures.documented(() -> DocumentedReview.run(
+                    meter(thatResponds(slip.getKey()).thenRepeats(), run()), Examples.CONTRACT, null)));
+            assertThat(Failures.why(thrown)).contains(slip.getValue());
         }
     }
 
@@ -80,24 +110,28 @@ class ReviewEdgesTest {
         assertThat(caller.isAlive()).isFalse();
         assertThat(server.requests()).hasSize(3);
         assertThat(run.totals().calls()).isEqualTo(3);
-        assertThat(run.totals().inFlightUsd()).isLessThan(1e-12);
     }
 
     /** The first three wait for each other, and then a little longer: long enough for a fourth to show up. */
     @Test
-    void threeSectionsAreReadAtATime() {
+    void threeSectionsAreReadAtATimeInBothForms() {
+        threeAtATime(model -> ReviewGraph.run(model, Examples.CONTRACT));
+        threeAtATime(model -> DocumentedReview.run(model, Examples.CONTRACT, null));
+    }
+
+    private static void threeAtATime(Function<MeteredModel, ContractReview> form) {
         CountDownLatch three = new CountDownLatch(3);
         AtomicInteger inside = new AtomicInteger();
         AtomicInteger most = new AtomicInteger();
-        ContractReview review = review(request -> {
+        MockChatModel server = thatResponds(request -> {
             most.accumulateAndGet(inside.incrementAndGet(), Math::max);
             three.countDown();
             await(three);
             pause(300);
             inside.decrementAndGet();
-            return NOTHING;
-        });
-        assertThat(review.notReviewed()).isEmpty();
+            return AiMessage.from(NOTHING);
+        }).thenRepeats();
+        assertThat(form.apply(meter(server, run())).notReviewed()).isEmpty();
         assertThat(most).hasValue(3);
     }
 
