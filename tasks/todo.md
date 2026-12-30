@@ -16,7 +16,7 @@ of $45 (at most $3 per module on average).
 | S | voice spike: [result](course-modules/voice-spike.md); whether to build a module is the user's decision | | x | | x | | no PR |
 | 3 | memory | x | x | x | x | x | merged (#40) |
 | 4 | quarantined-reader | x | x | x | x | x | merged (#41) |
-| 5 | code-execution | x | x | x | x | | |
+| 5 | code-execution | x | x | x | x | x | #46 |
 | F | workflows with LangChain4j, in `frameworks/` (pilot, after 5 and before 6; the other framework versions wait for its result) | | | | | | |
 | 6 | multi-agent-coordination | | | | | | |
 | 7 | deep-research-agent | | | | | | |

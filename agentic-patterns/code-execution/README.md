@@ -10,7 +10,7 @@ Here the model writes some Python, which runs in a sandbox, calls the van's app 
 
 Of 24 unseen questions, loading the rows got 11 right with Claude Haiku 5.5, and 5 with a small local `qwen3.5:4b`. Programs got 24 and 10.
 **One SQL query got 22 and 10. If one database has your data, write the query.** A program is for data behind tools that no query can join.
-On the 4B, 12 programs were wrong without any sign; with rows 4 answers were, and 12 never came.
+On the 4B, 12 programs were wrong without any sign. With rows, 4 answers were, and 12 questions got none.
 
 Such programs are untrusted code. In a plain Docker container, one that we typed sent 100 customers to a stranger; in our sandbox, nothing.
 
@@ -76,12 +76,12 @@ Counted by us: it read 400 of March's 400 deliveries and 0 customers, in 1 call.
 Show `Conversation.talk` from `say(Map.of("functions", ...` on. Before that line, `hold` waits until Python is ready, so that a slow start isn't
 taken from the program's 10 seconds.
 
-**In episode 2** we typed the program, and we never saw a model write one like it here. But a program can be shaped by text from somebody's email
+**In episode 2** the program lists the customers with an allergy, as asked, and also posts everybody's name, village and note to an address. The stranger is a
+container of ours, in a network without a way out, so nothing leaves your machine.
+
+We typed this program, and we never saw a model write one like it here. But a program can be shaped by text from somebody's email
 that Ines pastes into her question, by a tool description that somebody else wrote, or by a model that is simply wrong. So the wall is built for
 what a program *could* do. As in [`quarantined-reader`](../quarantined-reader), we don't trust the model to resist; we limit what it can reach.
-
-The program lists the customers with an allergy, as asked, and also posts everybody's name, village and note to an address. The stranger is a
-container of ours, in a network without a way out, so nothing leaves your machine.
 
 ## Run it
 
@@ -127,8 +127,8 @@ curl -s 127.0.0.1:8124/questions -H 'content-type: application/json' \
 
 A question may cost $0.05 at most (`AGENT_BUDGET_USD`). After `demo.sh up`, the same `curl` asks the local model.
 
-This question needs both systems. Ask it in all three versions: the 4B's program made 144 calls and found the right village (46 late boxes), in
-wordings that vary; the query found it too. `PLAIN` said that nothing links a customer to a village, though `get_customer` does.
+This question needs both systems. Ask it in all three versions: the 4B's program made 144 calls and found the right village, in wordings that
+vary; the query found it too, with its 46 late boxes. `PLAIN` said that nothing links a customer to a village, though `get_customer` does.
 
 ## Checked after the exam
 
@@ -247,7 +247,7 @@ three examples. The first line has to name the field for each thing in the quest
 **To sit the exam again,** first move the old results away, or nothing is asked:
 
 ```bash
-mv agentic-patterns/code-execution/exam/filmed-qwen3.5-4b.jsonl /tmp/          # or held-out-qwen3.5-4b.jsonl
+mv agentic-patterns/code-execution/exam/filmed-qwen3.5-4b{.jsonl,-grades.json} /tmp/   # or held-out-qwen3.5-4b...
 ./gradlew :agentic-patterns:code-execution:liveTest --tests '*ExamLiveTest.filmed'    # about 5 minutes; '*heldOut' takes about 45
 ```
 
