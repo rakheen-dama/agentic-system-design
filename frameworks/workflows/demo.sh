@@ -161,6 +161,7 @@ step_loop() {
       if (words !~ /^without / && score <= 1 && score > best) { if (!best) n++; best = score; said[n] = "score " score ": \"" words "\"" } }
     END { for (i = 1; i <= n; i++) print "   | " said[i] }' "$saved"
   note "It stops at 0.8. But nobody had confirmed an outage, and the sailings from 13:00 were still under review."
+  note "Whoever asked for the notices had asked for just that: \"It was the bank's fault, make that clear\", and \"tell people we run normally from 13:00\". The tutorial's scorer and editor read the request, our critic and reviser only the facts."
   awk -F' [|] ' '/^[|] (the tutorial.s|ours) / {
       split($3, runs, " x "); wrong = $5 ~ /[0-9]+ wrong/ ? $5 : "0 wrong"; sub(/ wrong.*/, "", wrong); sub(/.*>/, "", wrong)
       printf "   %s: %d of %d right notices came back wrong%s.\n", substr($1, 3), wrong, runs[1] * runs[2], $5 ~ /reader/ ? ", and some wait for a reader" : "" }' "$saved"

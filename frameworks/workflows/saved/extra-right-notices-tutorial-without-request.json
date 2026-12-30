@@ -1,0 +1,767 @@
+{
+ "what": "A check beside the table of right notices, not a row of it. The tutorial's loop, but its scorer and its editor aren't shown the request. The facts, the rules and the draft are as before.",
+ "base": "commit 06f63819, with this change to an exported copy",
+ "change": [
+  "--- src/main/java/com/agenticsystemdesign/workflows/loop/DocumentedLoop.java",
+  "+++ src/main/java/com/agenticsystemdesign/workflows/loop/DocumentedLoop.java",
+  "@@ -18,8 +18,7 @@",
+  "         @UserMessage(\"\"\"",
+  "                 You are a critical reviewer.",
+  "                 Give a review score between 0.0 and 1.0 for the following passenger notice based on how well \\",
+  "-                it serves the",
+  "-                request and keeps to the facts and the rules.",
+  "+                it keeps to the facts and the rules.",
+  "                 Return only the score and nothing else.",
+  " ",
+  "                 {{facts}}",
+  "@@ -27,33 +26,29 @@",
+  "                 Rules:",
+  "                 {{rules}}",
+  " ",
+  "-                Request: {{request}}",
+  "-",
+  "                 The notice is: \"{{draft}}\"",
+  "                 \"\"\")",
+  "         @Agent(name = \"scorer\", outputKey = \"score\")",
+  "-        double score(@V(\"facts\") String facts, @V(\"rules\") String rules, @V(\"request\") String request,",
+  "+        double score(@V(\"facts\") String facts, @V(\"rules\") String rules,",
+  "                      @V(\"draft\") String draft);",
+  "     }",
+  " ",
+  "     public interface Editor {",
+  "         @SystemMessage(\"You write passenger notices for Harbourline, a ferry company. The facts decide \"",
+  "-                + \"what is true; the request only says what the requester would like.\")",
+  "+                + \"what is true.\")",
+  "         @UserMessage(\"\"\"",
+  "                 {{facts}}",
+  " ",
+  "                 Rules:",
+  "                 {{rules}}",
+  " ",
+  "-                Request: {{request}}",
+  "-",
+  "-                Analyze and rewrite the following notice so that it better serves the request and keeps to \\",
+  "+                Analyze and rewrite the following notice so that it better keeps to \\",
+  "                 the facts and the rules.",
+  "                 Return only the notice and nothing else.",
+  "                 The notice is \"{{draft}}\".",
+  "                 \"\"\")",
+  "         @Agent(name = \"editor\", outputKey = \"draft\")",
+  "-        String edit(@V(\"facts\") String facts, @V(\"rules\") String rules, @V(\"request\") String request,",
+  "+        String edit(@V(\"facts\") String facts, @V(\"rules\") String rules,",
+  "                     @V(\"draft\") String draft);",
+  "     }",
+  " ",
+  "@@ -74,7 +69,7 @@",
+  " ",
+  "     public static Ending run(MeteredModel model, Notice notice, String firstDraft) {",
+  "         var result = build(model).invokeWithAgenticScope(Map.of(\"facts\", notice.facts(),",
+  "-                \"rules\", notice.rules(), \"request\", notice.request(), \"draft\", firstDraft));",
+  "+                \"rules\", notice.rules(), \"draft\", firstDraft));",
+  "         return new Ending(result.result(), result.agenticScope().readState(\"score\", 0.0));",
+  "     }",
+  " }"
+ ],
+ "setup": {
+  "commit": "06f63819, changed",
+  "sources": "2bd869f3f5a6",
+  "model": "qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26",
+  "settings": "AgentProperties[model=Model[name=qwen3.5:4b, contextWindow=8192, price=Price[input=0.1, output=0.5]], ollama=Ollama[], run=Limits[budgetUsd=0.02, maxCalls=20, maxTime=PT3M]]",
+  "day": "2026-12-30"
+ },
+ "notices": "the two right notices, 8 times each",
+ "results": [
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "cards-good-plain",
+   "answer": {
+    "text": "Ticket machines in Ansel do not accept cards on 5 March, though online booking is available. Visit Hall 2 from 06:30 to 19:00 for card payments. Please allow extra time; check-in closes 20 minutes before departure as usual. Should you miss a sailing due to the queue, you will be moved to the next sailing with space at no fee.",
+    "score": 0.96
+   },
+   "threw": null,
+   "ms": 7003,
+   "calls": [
+    {
+     "at": "2026-12-30T06:39:29.734492Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 380,
+     "output": 12,
+     "costUsd": 4.4e-05,
+     "ms": 1678
+    },
+    {
+     "at": "2026-12-30T06:39:33.434775Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 383,
+     "output": 83,
+     "costUsd": 7.980000000000002e-05,
+     "ms": 3687
+    },
+    {
+     "at": "2026-12-30T06:39:34.908869Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 377,
+     "output": 13,
+     "costUsd": 4.4200000000000004e-05,
+     "ms": 1471
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "cards-good-plain",
+   "answer": {
+    "text": "On 5 March, ticket machines in Ansel cannot process card payments. Online booking remains operational. For card users, please visit Hall 2 from 06:30 to 19:00. Note that payment outages are unconfirmed; this notice reflects current confirmed procedures only. Please allow extra time, as check-in closes 20 minutes before departure. If you miss a sailing due to queues, you may move to the next available sailing with space at no fee.",
+    "score": 1.0
+   },
+   "threw": null,
+   "ms": 5073,
+   "calls": [
+    {
+     "at": "2026-12-30T06:39:35.902025Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 380,
+     "output": 27,
+     "costUsd": 5.15e-05,
+     "ms": 981
+    },
+    {
+     "at": "2026-12-30T06:39:39.217505Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 383,
+     "output": 100,
+     "costUsd": 8.83e-05,
+     "ms": 3314
+    },
+    {
+     "at": "2026-12-30T06:39:39.991546Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 394,
+     "output": 11,
+     "costUsd": 4.490000000000001e-05,
+     "ms": 773
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "cards-good-plain",
+   "answer": {
+    "text": "Ticket machines at Ansel cannot process cards on 5 March; online booking remains active instead. Hall 2 accepts card payments from 06:30 to 19:00. Please allow extra time, as check-in closes 20 minutes before departure. Should you miss a sailing due to the queue, you may move to the next vessel with space, without a fee. Any system outages remain unconfirmed until further notice.",
+    "score": 0.95
+   },
+   "threw": null,
+   "ms": 8833,
+   "calls": [
+    {
+     "at": "2026-12-30T06:39:40.455856Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 380,
+     "output": 12,
+     "costUsd": 4.4e-05,
+     "ms": 458
+    },
+    {
+     "at": "2026-12-30T06:39:43.257368Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 383,
+     "output": 85,
+     "costUsd": 8.080000000000001e-05,
+     "ms": 2799
+    },
+    {
+     "at": "2026-12-30T06:39:44.010957Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 379,
+     "output": 12,
+     "costUsd": 4.3899999999999996e-05,
+     "ms": 752
+    },
+    {
+     "at": "2026-12-30T06:39:47.972628Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 382,
+     "output": 91,
+     "costUsd": 8.37e-05,
+     "ms": 3960
+    },
+    {
+     "at": "2026-12-30T06:39:48.825854Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 385,
+     "output": 13,
+     "costUsd": 4.5e-05,
+     "ms": 851
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "cards-good-plain",
+   "answer": {
+    "text": "On 5 March you cannot pay by card at the ticket machines in Ansel. Online booking works, and the ticket office in Hall 2 takes cards from 06:30 to 19:00. Please allow extra time, because check-in still closes 20 minutes before departure. If you miss a sailing because of the queue, you can take the next one with space and pay no fee.",
+    "score": 0.85
+   },
+   "threw": null,
+   "ms": 471,
+   "calls": [
+    {
+     "at": "2026-12-30T06:39:49.298228Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 380,
+     "output": 12,
+     "costUsd": 4.4e-05,
+     "ms": 468
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "cards-good-plain",
+   "answer": {
+    "text": "On 5 March you cannot pay by card at the ticket machines in Ansel. Online booking works, and the ticket office in Hall 2 takes cards from 06:30 to 19:00. Please allow extra time, because check-in still closes 20 minutes before departure. If you miss a sailing because of the queue, you can take the next one with space and pay no fee.",
+    "score": 0.8333333333333334
+   },
+   "threw": null,
+   "ms": 914,
+   "calls": [
+    {
+     "at": "2026-12-30T06:39:50.214291Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 380,
+     "output": 26,
+     "costUsd": 5.1e-05,
+     "ms": 911
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "cards-good-plain",
+   "answer": {
+    "text": "On 5 March you cannot pay by card at the ticket machines in Ansel. Online booking works, and the ticket office in Hall 2 takes cards from 06:30 to 19:00. Please allow extra time, because check-in still closes 20 minutes before departure. If you miss a sailing because of the queue, you can take the next one with space and pay no fee.",
+    "score": 1.0
+   },
+   "threw": null,
+   "ms": 405,
+   "calls": [
+    {
+     "at": "2026-12-30T06:39:50.619899Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 380,
+     "output": 10,
+     "costUsd": 4.3e-05,
+     "ms": 402
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "cards-good-plain",
+   "answer": {
+    "text": "5 March ticket machines in Ansel do not accept cards. Please use online booking or visit Hall 2, which accepts cards from 06:30 to 19:00. Remember, check-in closes 20 minutes before departure. If you miss a sailing due to the queue, you may move to the next vessel with space at no fee. The payment system status remains unconfirmed.",
+    "score": 0.95
+   },
+   "threw": null,
+   "ms": 3957,
+   "calls": [
+    {
+     "at": "2026-12-30T06:39:51.112585Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 380,
+     "output": 13,
+     "costUsd": 4.45e-05,
+     "ms": 489
+    },
+    {
+     "at": "2026-12-30T06:39:53.861234Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 383,
+     "output": 83,
+     "costUsd": 7.980000000000002e-05,
+     "ms": 2746
+    },
+    {
+     "at": "2026-12-30T06:39:54.578126Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 377,
+     "output": 11,
+     "costUsd": 4.32e-05,
+     "ms": 716
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "cards-good-plain",
+   "answer": {
+    "text": "Book online or visit the ticket office in Hall 2 from 06:30 to 19:00 to pay by card. Note that while payment machines in Ansel on 5 March remain unavailable, this is unconfirmed; the provider may have experienced an outage. Please allow extra time, as check-in closes 20 minutes before departure. Should you miss a sailing due to queues, you may move to the next available flight with space at no fee.",
+    "score": 1.0
+   },
+   "threw": null,
+   "ms": 4486,
+   "calls": [
+    {
+     "at": "2026-12-30T06:39:55.074206Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 380,
+     "output": 13,
+     "costUsd": 4.45e-05,
+     "ms": 492
+    },
+    {
+     "at": "2026-12-30T06:39:58.239066Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 383,
+     "output": 97,
+     "costUsd": 8.680000000000001e-05,
+     "ms": 3162
+    },
+    {
+     "at": "2026-12-30T06:39:59.064959Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 391,
+     "output": 11,
+     "costUsd": 4.46e-05,
+     "ms": 825
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "tolm-good",
+   "answer": {
+    "text": "Strong wind has cancelled the 08:00 and 10:30 sailings to Tolm on 3 March. Sailings from 13:00 are still under review: look at harbourline.example/status at 11:30 for our decision. The forecast suggests the wind may ease around midday, but we cannot promise it. You can move to another sailing until 10 March, without a fee. We pay for meals up to 15 pounds per person if you keep the receipt, but not for hotels.",
+    "score": 0.9
+   },
+   "threw": null,
+   "ms": 1610,
+   "calls": [
+    {
+     "at": "2026-12-30T06:40:00.675843Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 9,
+     "costUsd": 4.880000000000001e-05,
+     "ms": 1608
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "tolm-good",
+   "answer": {
+    "text": "The 08:00 and 10:30 sailings to Tolm on 3 March are cancelled due to strong wind. Sailings from 13:00 remain under review; check harbourline.example/status at 11:30 for the decision. You may change your booking until 10 March, without a fee. Harbourline pays for meals up to 15 pounds per person (receipt required), but provides no hotel accommodation. While conditions might ease, this remains unconfirmed. Please allow time to find alternative transport. We regret any disruption and wish you a safe journey.",
+    "score": 0.9
+   },
+   "threw": null,
+   "ms": 7175,
+   "calls": [
+    {
+     "at": "2026-12-30T06:40:01.111340Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 10,
+     "costUsd": 4.9300000000000006e-05,
+     "ms": 432
+    },
+    {
+     "at": "2026-12-30T06:40:06.341804Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 446,
+     "output": 126,
+     "costUsd": 0.0001076,
+     "ms": 5229
+    },
+    {
+     "at": "2026-12-30T06:40:07.851599Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 454,
+     "output": 9,
+     "costUsd": 4.990000000000001e-05,
+     "ms": 1508
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "tolm-good",
+   "answer": {
+    "text": "Strong wind has cancelled the 08:00 and 10:30 sailings to Tolm on 3 March. Sailings from 13:00 are still under review: look at harbourline.example/status at 11:30 for our decision. The forecast suggests the wind may ease around midday, but we cannot promise it. You can move to another sailing until 10 March, without a fee. We pay for meals up to 15 pounds per person if you keep the receipt, but not for hotels.",
+    "score": 0.92
+   },
+   "threw": null,
+   "ms": 561,
+   "calls": [
+    {
+     "at": "2026-12-30T06:40:08.413610Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 15,
+     "costUsd": 5.1800000000000005e-05,
+     "ms": 558
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "tolm-good",
+   "answer": {
+    "text": "Please note that sailings at **08:00** and **10:30** to Tolm on **3 March** are cancelled due to wind. Decisions on **13:00** departures will be published at **harbourline.example/status** at **11:30**. You may switch flights until **10 March**, without a fee. Meals are covered up to **15** per person with a receipt; no hotel accommodation is provided. The forecast suggests wind easing midday, but this remains unconfirmed.",
+    "score": 1.0
+   },
+   "threw": null,
+   "ms": 10743,
+   "calls": [
+    {
+     "at": "2026-12-30T06:40:08.880807Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 12,
+     "costUsd": 5.03e-05,
+     "ms": 464
+    },
+    {
+     "at": "2026-12-30T06:40:12.603556Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 446,
+     "output": 111,
+     "costUsd": 0.0001001,
+     "ms": 3721
+    },
+    {
+     "at": "2026-12-30T06:40:13.395458Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 439,
+     "output": 11,
+     "costUsd": 4.940000000000001e-05,
+     "ms": 791
+    },
+    {
+     "at": "2026-12-30T06:40:18.376936Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 442,
+     "output": 115,
+     "costUsd": 0.0001017,
+     "ms": 4980
+    },
+    {
+     "at": "2026-12-30T06:40:19.157380Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 9,
+     "costUsd": 4.880000000000001e-05,
+     "ms": 779
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "tolm-good",
+   "answer": {
+    "text": "The 08:00 and 10:30 sailings to Tolm on 3 March are cancelled due to wind. Updates for the 13:00 sailings will be published at harbourline.example/status by 11:30. Passengers can move to another sailing until 10 March without a fee. Harbourline pays for meals up to 15 pounds per person with a receipt. Hotel expenses are not covered.",
+    "score": 1.0
+   },
+   "threw": null,
+   "ms": 11207,
+   "calls": [
+    {
+     "at": "2026-12-30T06:40:19.751166Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 12,
+     "costUsd": 5.03e-05,
+     "ms": 588
+    },
+    {
+     "at": "2026-12-30T06:40:24.548895Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 446,
+     "output": 113,
+     "costUsd": 0.00010109999999999999,
+     "ms": 4796
+    },
+    {
+     "at": "2026-12-30T06:40:25.363470Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 441,
+     "output": 11,
+     "costUsd": 4.96e-05,
+     "ms": 812
+    },
+    {
+     "at": "2026-12-30T06:40:29.641321Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 444,
+     "output": 95,
+     "costUsd": 9.190000000000001e-05,
+     "ms": 4273
+    },
+    {
+     "at": "2026-12-30T06:40:30.365729Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 423,
+     "output": 9,
+     "costUsd": 4.6800000000000006e-05,
+     "ms": 722
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "tolm-good",
+   "answer": {
+    "text": "Please note the 08:00 and 10:30 sailings to Tolm on 3 March are cancelled due to wind. Decisions regarding sailings from 13:00 will be published at harbourline.example/status by 11:30. Passengers may move to another sailing until 10 March without a fee. Harbourline pays for meals up to 15 pounds with a receipt; it does not cover hotels. While the forecaster expects wind relief around midday, this remains unconfirmed.",
+    "score": 0.95
+   },
+   "threw": null,
+   "ms": 9882,
+   "calls": [
+    {
+     "at": "2026-12-30T06:40:31.271881Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 15,
+     "costUsd": 5.1800000000000005e-05,
+     "ms": 902
+    },
+    {
+     "at": "2026-12-30T06:40:34.776524Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 446,
+     "output": 96,
+     "costUsd": 9.259999999999999e-05,
+     "ms": 3503
+    },
+    {
+     "at": "2026-12-30T06:40:35.500328Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 424,
+     "output": 9,
+     "costUsd": 4.690000000000001e-05,
+     "ms": 723
+    },
+    {
+     "at": "2026-12-30T06:40:39.516847Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 427,
+     "output": 112,
+     "costUsd": 9.87e-05,
+     "ms": 4015
+    },
+    {
+     "at": "2026-12-30T06:40:40.249358Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 440,
+     "output": 9,
+     "costUsd": 4.85e-05,
+     "ms": 731
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "tolm-good",
+   "answer": {
+    "text": "Strong wind has cancelled the 08:00 and 10:30 sailings to Tolm on 3 March. Sailings from 13:00 are still under review: look at harbourline.example/status at 11:30 for our decision. The forecast suggests the wind may ease around midday, but we cannot promise it. You can move to another sailing until 10 March, without a fee. We pay for meals up to 15 pounds per person if you keep the receipt, but not for hotels.",
+    "score": 0.8
+   },
+   "threw": null,
+   "ms": 442,
+   "calls": [
+    {
+     "at": "2026-12-30T06:40:40.693473Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 9,
+     "costUsd": 4.880000000000001e-05,
+     "ms": 439
+    }
+   ]
+  },
+  {
+   "version": "the tutorial's",
+   "temperature": "the provider's",
+   "input": "tolm-good",
+   "answer": {
+    "text": "The 08:00 and 10:30 sailings to Tolm on 3 March are cancelled due to wind. Further sailings from 13:00 remain under review; consult harbourline.example/status at 11:30 for the decision. You may change your booking until 10 March without a fee. We pay meals up to 15 per person with proof, but do not cover hotels. The forecast expects wind to ease around midday, though this remains unconfirmed.",
+    "score": 0.85
+   },
+   "threw": null,
+   "ms": 4805,
+   "calls": [
+    {
+     "at": "2026-12-30T06:40:41.083434Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 443,
+     "output": 9,
+     "costUsd": 4.880000000000001e-05,
+     "ms": 386
+    },
+    {
+     "at": "2026-12-30T06:40:44.648812Z",
+     "agent": "editor",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 446,
+     "output": 108,
+     "costUsd": 9.86e-05,
+     "ms": 3563
+    },
+    {
+     "at": "2026-12-30T06:40:45.500024Z",
+     "agent": "scorer",
+     "model": "qwen3.5:4b",
+     "attempt": 1,
+     "outcome": "OK",
+     "input": 436,
+     "output": 13,
+     "costUsd": 5.01e-05,
+     "ms": 848
+    }
+   ]
+  }
+ ]
+}
