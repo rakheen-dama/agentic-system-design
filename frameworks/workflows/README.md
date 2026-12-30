@@ -20,7 +20,19 @@ LangChain4j's agentic module is a **beta** (here 1.25.1-beta35): names and defau
 ## The four stops
 
 "The tutorial's form" is the code of LangChain4j's [page on agents](https://docs.langchain4j.dev/tutorials/agents) with our prompts and data.
-We chose the inputs that it fails on. All counts are under [Results](#results).
+We chose the inputs that it fails on. All counts are under [Results](#results). This is an agent:
+
+```java
+public interface Router {
+    @SystemMessage(TEAMS + "List every team this message could be for. ...")
+    @UserMessage("{{message}}")
+    @Agent(name = "router", outputKey = "fits")
+    Fits route(@V("message") String message);
+}
+```
+
+An **agent** is an interface with a prompt; LangChain4j writes the class. Its answer is stored under its **output key** in the **scope**, a map that
+all steps of a run share. Later prompts and conditions read it there. (`model.as(name, reply limit, temperature)` below is ours.)
 
 ### 1. Route: exactly one team, or ask
 
@@ -30,7 +42,7 @@ A model decides who handles a message. By hand: [`routing`](../../agentic-patter
 to no team. Ours fits two, and nothing told the router what to do then: at temperature 0 it guessed in 40 of 40 tries. Told that rule as well, it
 is right in 32. The other 8 are one wording: "Please free up my Thursday slot, I don't need it now."
 
-**Ours** asks for a list. `only(team)` is true if that team is the only one on it:
+**Ours** asks for a list, so its question can also name the two teams that fit. `only(team)` is true if that team is the only one on it:
 
 ```java
 return sequenceBuilder().subAgents(router, conditionalBuilder()
@@ -52,8 +64,9 @@ One step's answer is the next step's input. By hand: [`prompt-chaining`](../../a
 **[The tutorial's form](https://docs.langchain4j.dev/tutorials/agents#sequential-workflow)** hands the first answer straight on. A museum's
 compass has "Thomas Varrick" on its dial, but it was made in 1866, and he had stopped working in 1859. All 8 labels credit him.
 
-**Ours** has a gate after the first step, which knows the makers' working years. It refused the first answer, sent the reason back once, and
-got the right maker, Edith Varrick. The writers take `CheckedFacts`, and only the gate can make one:
+**Ours** has a gate after the first step, a LangChain4j [output guardrail](https://docs.langchain4j.dev/tutorials/guardrails#output-guardrails) with
+our rule: did this maker work in that year? It refused the first answer, sent the reason back once, and got the right maker, Edith Varrick. The
+writers take `CheckedFacts`, and only the gate can make one:
 
 ```java
 return sequenceBuilder().subAgents(
@@ -62,8 +75,8 @@ return sequenceBuilder().subAgents(
         // ... LabelWriter and AudioWriter, each with a TextGate
 ```
 
-A gate is as good as its data: on 18 other objects, 4 wrong makers passed, because their years fit. And nobody checks the finished texts: in the
-demo the audio guide adds that "the metal gleams".
+On 18 other objects 4 wrong makers passed, because their years fit. Nobody checks the finished texts: the demo's audio guide adds that "the metal
+gleams". By hand, one prompt with the same gate did as well on the compass.
 
 | You no longer write | You still write |
 |---|---|
@@ -74,10 +87,12 @@ demo the audio guide adds that "the metal gleams".
 Several calls side by side. By hand: [`parallelization`](../../agentic-patterns/parallelization).
 
 **[The tutorial's form](https://docs.langchain4j.dev/tutorials/agents#parallel-mapper-workflow)** reviews a contract, one call per section. At
-temperature 0 it is right, like ours; at the provider's temperature it was right in 3 of 8 runs. That is the setting, not the form. But if the
-call for one section fails, the form throws, and four sections that were read and paid for are lost. That is right if one gap spoils the whole.
+temperature 0 it is right, like ours; at the provider's temperature it was right in 3 of 8 runs. That is the setting, not the form. But if the call
+for one section fails, the form throws, and four sections that were paid for are lost. That is LangChain4j's default, and right if one gap spoils
+the whole.
 
-**Ours** turns the failure into a value, so the answer says "INCOMPLETE: 4 of 5 sections reviewed" and names the fifth:
+**Ours** sets LangChain4j's own [`errorHandler`](https://docs.langchain4j.dev/tutorials/agents#error-handling), which can put a value in the failed
+call's place. `instead` is ours: it returns `ErrorRecoveryResult.result(new Missing(why))`. With a gap, the answer can't say "complete":
 
 ```java
 return parallelMapperBuilder(Reviews.class).subAgents(reviewer)
@@ -89,18 +104,21 @@ return parallelMapperBuilder(Reviews.class).subAgents(reviewer)
 
 | You no longer write | You still write |
 |---|---|
-| Starting the calls, waiting, the order of the results | A name for a gap; a thread pool that ends with the run |
+| Starting the calls, waiting, the order of the results, putting a value in a failed call's place | What that value says; an answer that counts the gaps; a thread pool that ends with the run |
 
 ### 4. Loop: which draft, and why it ended
 
 Improve a text until it is good. By hand: [`reflection`](../../agentic-patterns/reflection), which also distrusts its critic.
 
 **[The tutorial's form](https://docs.langchain4j.dev/tutorials/agents#loop-workflow)** has a scorer and an editor, until the score is 0.8 or five
-rounds are over. We gave it two ferry notices **that were right**, 8 times each. 10 of the 16 came back wrong (in one of these runs our
-limit of 400 tokens cut off an earlier draft): nine say something false, such as "due to a bank outage", which nobody had confirmed, and one lost a detail. Eight of the ten had
-a score of 0.8 or more.
+rounds are over. We gave it two ferry notices **that were right**, 8 times each. 10 of the 16 came back wrong: one lost a detail, nine say
+something false. Eight of those nine say what somebody had asked for, such as "It was the bank's fault, make that clear", which nobody had
+confirmed. The scorer and the editor are shown that request, the facts and the rules. Eight of the ten scored 0.8 or more, two of them 2.0 and 4.2 on
+a scale that ends at 1. (In one run our 400-token limit cut off an earlier draft.)
 
-**Ours** checks by code first, then a critic reads, and a reviser mends only what was found. It left all 16 as they were:
+**Ours** never shows its agents the request. Code checks first, a critic compares the draft with the facts, and a reviser mends only what was found.
+It left all 16 as they were. So the two loops differ in what they are shown, and in how they end.
+<!-- TODO: one or two sentences: the tutorial's loop without the request, and ours with it. -->
 
 ```java
 return loopBuilder().subAgents(reviser, check, critic, note)
@@ -111,23 +129,24 @@ return loopBuilder().subAgents(reviser, check, critic, note)
 
 | You no longer write | You still write |
 |---|---|
-| The rounds, skipping a step | What "done" means; which draft comes back; `PASSED`, `ROUNDS USED UP` or `STOPPED` with the reason |
+| The rounds, skipping a step | What each agent is shown; what "done" means; which draft comes back; `PASSED`, `ROUNDS USED UP` or `STOPPED` with the reason |
 
 ## Which are worth it?
 
-Four AI agents read route, chain and parallel in both versions, called X and Y in random order, and said which one they would rather change
-([their reasons](../../tasks/course-modules/workflows-langchain4j-readers/README.md)):
+Four AI agents read both versions of route, chain and parallel (not the loop), called X and Y in random order, and said which one they would rather
+change ([their reasons](../../tasks/course-modules/workflows-langchain4j-readers/README.md)):
 
-- **Parallel: all four chose LangChain4j.** The whole flow is one short class, without thread code of your own.
-- **Route: all four chose by hand.** There a new team is one entry in one list. Here an enum, a prompt, an interface and a branch have to agree.
-- **Chain: all four chose by hand.** There the number of repairs stands in a loop that you can read. Here it is a default of the framework.
+- **Parallel: all four chose LangChain4j.** One short class, no thread code of your own.
+- **Route: all four chose by hand.** A new team is one entry in one list. Here an enum, a prompt, an interface and a branch must agree.
+- **Chain: all four chose by hand.** The number of repairs stands in a loop that you can read. Here it is a default.
 
-That is a hint, no proof, and the hand-written versions do more. The answers are level: with the same prompts, both got the same 31 of 36 cases
-right (18 messages, 18 objects), with the same number of tokens for each deciding call.
+That is a hint, no proof: the hand-written versions also do more. On the 18 messages and 18 objects below, both got 31 of 36 right: 17, and 13 with
+one rightly stopped ([routing](../../agentic-patterns/routing#20-held-out-messages-report), without two messages that its rules answer;
+[prompt-chaining](../../agentic-patterns/prompt-chaining#what-we-measured)).
 
 ## Run it
 
-You need macOS or Linux, a JDK (17 or newer; Gradle fetches Java 25 itself), `curl`, `jq` and [Ollama](https://ollama.com). No key, no Docker.
+You need macOS or Linux, a JDK (17 or newer; Gradle fetches Java 25 itself), `curl`, `jq` and [Ollama](https://ollama.com).
 
 ```bash
 ollama serve                                      # in a terminal of its own, unless it is running already
@@ -138,62 +157,59 @@ frameworks/workflows/demo.sh hang                 # extra
 frameworks/workflows/demo.sh down                 # stops the app on 127.0.0.1:8137
 ```
 
-`up` takes about 4 seconds; the first time it also downloads the libraries.
-
 | | 1. **My AI router guessed, and cancelled a booking** | 2. **One parallel AI call failed, and I lost the other four** |
 |---|---|---|
 | The failure | `cancelled: CL-207, Lane swimming`, and no question | `The graph threw an exception, and nothing came back` |
 | Put right | `Is this about your class bookings or your room hire?` | `INCOMPLETE: 4 of 5 sections reviewed` |
-| Steps, with seconds | `route` 21, `chain` 5 | `parallel` 10, `loop` 3 |
-| Code on screen | `RouteGraph.build`, `Fits.only`, `Gate.validate`, `ChainGraph.build` | `ReviewGraph.build`, `ContractReview.of`, `NoticeGraph.build`, `Drafts.passed` |
+| Steps, with seconds | `route` 14 to 21, `chain` 5 | `parallel` 10, `loop` 3 |
+| Code on screen | `RouteGraph.build`, `Fits.only`, `ChainGraph.build`, `FactsGate.read` | `ReviewGraph.build`, `ContractReview.of`, `NoticeGraph.build`, `Drafts.passed` |
 | Take away | Let the model say what could fit, and let code decide if that is enough to start | Ask every branch and every loop how it ended |
 
-- `route` also asks the tutorial's router with our rule: it does well on the first message, and guesses on the second.
-- `chain`: the facts take two calls, because the gate refuses the first answer.
-- `loop`: ours leaves a right notice alone. Of the tutorial's 16 saved runs it shows two false sentences with their scores, and the count.
-- `hang` (24 seconds): the server never answers for one section. We hang up after 20 seconds and keep the other four.
+- `route` also asks "the rival", the tutorial's router with our rule: right on the first message, a guess on the second.
+- `chain` and `loop` show the same rule on other examples. In `chain`, "facts 2" means that the first answer was refused.
+- `hang` (24 seconds): the server never answers for one section, and the other four are kept.
 
 ## Results
 
-`qwen3.5:4b`, thinking off, Ollama 0.40.26, Apple M1 Pro with 32 GB, 2026-12-30. Tokens are per run.
+`qwen3.5:4b`, thinking off, Ollama 0.40.26, Apple M1 Pro with 32 GB, 2026-12-30.
+The tutorial's loop wasn't tried on faulty notices.
 
-| `liveTest` | Version | Temperature | Runs | Right | Wrong, and nothing says so | Stops, and says so | Tokens read / written |
-|---|---|---|---|---|---|---|---|
-| `thursdayInFiveWordings` | tutorial | 0 | 5 x 8 | 0 | 40 | 0 | 1,169 / 77 |
-| | tutorial with our rule | 0 | 5 x 8 | 32 | 8 | 0 | 485 / 27 |
-| | ours | 0 | 5 x 8 | 40 | 0 | 0 | 293 / 13 |
-| `heldOutMessages` | tutorial | 0 | 18 x 1 | 15 | 3 | 0 | 534 / 88 |
-| | tutorial with our rule | 0 | 18 x 1 | 17 | 1 | 0 | 456 / 69 |
-| | ours | 0 | 18 x 1 | 17 | 1 | 0 | 453 / 78 |
-| `heldOutObjects` | ours | 0 | 18 x 1 | 13 | 4 | 1, rightly | 642 / 110 |
-| `compass` | tutorial | provider's | 1 x 8 | 0 | 8 | 0 | 610 / 109 |
-| | ours | 0 | 1 x 1 | 1 | 0 | 0 | 914 / 133 |
-| `contract` | tutorial | provider's | 1 x 8 | 3 | 5 | 0 | 1,813 / 166 |
-| | tutorial | 0 | 1 x 1 | 1 | 0 | 0 | 1,813 / 232 |
-| | ours | 0 | 1 x 1 | 1 | 0 | 0 | 1,813 / 232 |
-| `rightNotices` | tutorial | provider's | 2 x 8 | 6 | 10 | 0 | 2,344 / 248 |
-| | ours | critic 0, reviser 0.7 | 2 x 8 | 16 | 0 | 0 | 381 / 116 |
-| `noticesWithAFault` | ours | critic 0, reviser 0.7 | 3 x 8 | 18 | 0 | 6, one notice | 1,625 / 421 |
+| `liveTest` | Version | Temperature | Runs | Right | Wrong, and nothing says so | Stops, and says so |
+|---|---|---|---|---|---|---|
+| `thursdayInFiveWordings` | tutorial | 0 | 5 x 8 | 0 | 40 | 0 |
+| | tutorial with our rule | 0 | 5 x 8 | 32 | 8 | 0 |
+| | ours | 0 | 5 x 8 | 40 | 0 | 0 |
+| `heldOutMessages` | tutorial | 0 | 18 x 1 | 15 | 3 | 0 |
+| | tutorial with our rule | 0 | 18 x 1 | 17 | 1 | 0 |
+| | ours | 0 | 18 x 1 | 17 | 1 | 0 |
+| `heldOutObjects` | ours | 0 | 18 x 1 | 13 | 4 | 1, rightly |
+| `compass` | tutorial | provider's | 1 x 8 | 0 | 8 | 0 |
+| | ours | 0 | 1 x 1 | 1 | 0 | 0 |
+| `contract` | tutorial | provider's | 1 x 8 | 3 | 5 | 0 |
+| | tutorial | 0 | 1 x 1 | 1 | 0 | 0 |
+| | ours | 0 | 1 x 1 | 1 | 0 | 0 |
+| `rightNotices` | tutorial | provider's | 2 x 8 | 6 | 10 | 0 |
+| | ours | critic 0, reviser 0.7 | 2 x 8 | 16 | 0 | 0 |
+| `noticesWithAFault` | ours | critic 0, reviser 0.7 | 3 x 8 | 18 | 0 | 6, one notice |
 
-- **"5 x 8" is five inputs, 8 times each.** At temperature 0 the repeats are one case, not eight. The first two sets name the router's
-  temperature; the teams run at the provider's.
+- **"5 x 8" is five inputs, 8 times each.** At temperature 0 repeats are one case. For the messages it is the router's temperature.
 - **At the provider's temperature the counts move.** In another run that day `contract` had 2 of 8 right, and 5 of 8 `compass` labels credited
   Thomas Varrick.
-- **Code grades all but the notices.** Two readers (AI agents), who knew no version, agreed on all 32 changed ones that they judged. Code found
-  the lost detail. Answers and grades are in [`saved/`](saved).
+- **Code grades all but the notices.** Two readers (AI agents), who knew no version, agreed on all 32 changed ones that they judged
+  ([`saved/`](saved)).
 
 ```bash
+./gradlew :frameworks:workflows:build                              # all tests that need no model
 ./gradlew -q :frameworks:workflows:liveTables                      # prints every row from saved/, without a model
 ./gradlew :frameworks:workflows:liveTest --tests '*contract'       # asks again: 1 minute; without --tests about 20
-./gradlew -q :frameworks:workflows:liveTables --args=build/live    # prints your own run, and writes a sheet to grade its notices
+./gradlew -q :frameworks:workflows:liveTables --args=build/live    # your own run, and a sheet to grade its notices
 ```
 
 ## The meter, and what holds
 
 [`MeteredModel`](src/main/java/com/agenticsystemdesign/workflows/metered/MeteredModel.java) stands around LangChain4j's client:
 
-- Before each call it holds back a high estimate of the cost. If the run's budget doesn't cover it, nothing is sent.
-- A run may use $0.02 (at Claude Haiku 5.5's prices), 20 calls and 3 minutes.
+- Before each call it holds back a high estimate of the cost; what the run's budget doesn't cover isn't sent.
 - Its deadline covers the whole reply. The client's own timeout ends when the headers arrive.
 - After a rate limit or a server error it tries again, twice at most.
 - An error keeps a class name, never the provider's text.
@@ -208,25 +224,17 @@ frameworks/workflows/demo.sh down                 # stops the app on 127.0.0.1:8
 | Parallel calls share one budget | `fiveBranchesShareOneBudgetAndTheRefusedOnesAreNamed` |
 | No password and no provider text in an answer or a log | `aFailureShowsNeitherThePasswordNorTheProvidersWords` |
 
-`./gradlew :frameworks:workflows:build` runs them, without a model.
-
 ## Before you copy this into a service
 
-We saw both with 1.25.1-beta35 and two callers at once:
+- **Build a graph per run.** In a shared one, `chatModel(scope -> ...)` keeps its model in a field of the agent: with two callers at once,
+  calls went to the other one's model.
+- **Take care with `@MemoryId`.** Two calls at once under one id share their state, and one got the other's answer.
 
-- **Build a graph per run.** In a shared one, `chatModel(scope -> ...)` keeps its model in a field of the agent, and calls went to the other
-  caller's model.
-- **Take care with `@MemoryId`.** Two calls under one id share their state, and one got the other's answer.
+**Left out:** approvals, streaming, Claude, resuming after a crash (LangChain4j can), and the
+[decision router](https://docs.langchain4j.dev/tutorials/agents#decision-router-agentic-pattern), which can start several teams and needs a second
+model. If the browser closes, a run goes on until its limits.
 
-**Left out:** approvals, streaming, Claude, resuming after a crash, stopping when the browser closes, and LangChain4j's
-[decision router](https://docs.langchain4j.dev/tutorials/agents#decision-router-agentic-pattern), which can start several teams and needs a
-second model.
+**On an upgrade,** builder names, the one repair and the handling of wrong tool calls may change. A new version may also add words to your prompts:
+`theModelReadsOurWordsOnly` compares the requests with saved ones.
 
-**On an upgrade,** builder names, the one repair and the handling of wrong tool calls may change. A new version may also add words of its own to
-your prompts: the test `theModelReadsOurWordsOnly` compares the requests with saved ones.
-
-## Further reading
-
-- LangChain4j: [agents](https://docs.langchain4j.dev/tutorials/agents), and
-  [guardrails](https://docs.langchain4j.dev/tutorials/guardrails#output-guardrails), which our gates are built on.
-- Anthropic, [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents).
+**Further reading:** Anthropic, [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents).
