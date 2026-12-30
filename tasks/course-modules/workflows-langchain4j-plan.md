@@ -330,7 +330,7 @@ The key names the file and line of each answer. Whoever writes it checks that ev
 | | Yes | No | Between |
 |---|---|---|---|
 | **A. Concise:** of the 12 choices, for the framework | 10 or more (by coin toss: 2 %) | 2 or fewer | 3 to 9 |
-| **B. Understood:** right answers of 48, framework minus original | -7 or better | -8 or worse (by chance about 3 % at 80 % right) | |
+| **B. Understood:** right answers of 48, framework minus original | -3 or better: understood | -8 or worse (by chance about 3 % at 80 % right): not understood | -4 to -7: one more look |
 | **C. Same work:** right cases of the 36 in section 10, fewer than the hand-written versions' 31 | 2 or fewer | 5 or more | 3 or 4 |
 | **D. Holds:** the breaks are all noticed, no internal class and no reflection is used | yes | no | |
 | **E. Lasts:** the next release (or 1.24.1, if there is none) goes in with changes to `metered`, `Gate`, `Failures` and the wiring only | yes | no | |
