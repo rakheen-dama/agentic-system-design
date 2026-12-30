@@ -1,0 +1,14 @@
+A saved run: qwen3.5:4b on Ollama 0.40.26, Apple M1 Pro, 2026-12-29
+The model says, not checked:
+  | The boxes on round B that were over forty minutes late in March are:
+  | 
+  | *   id 5026 (C-102) with 51 minutes late
+  | *   id 5049 (C-185) with 59 minutes late
+  | *   id 5131 (C-293) with 67 minutes late
+  | *   id 5141 (C-167) with 95 minutes late
+  | *   id 5146 (C-118) with 58 minutes late
+  | *   id 5147 (C-227) with 93 minutes late
+  | *   id 5148 (C-156) with 52 minutes late
+  | *   id 5150 (C-297) with 54 minutes late
+Counted by us: it read 375 of March's 400 deliveries and 0 customers, in 1 call, and all of it is in its context. Nothing was refused.
+The model: 2 calls, 42.5 seconds

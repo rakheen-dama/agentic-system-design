@@ -87,3 +87,48 @@ jobs:
 
       - name: WholePathTest
         run: GUI_NODE="$(command -v node)" ./gradlew :agentic-patterns:gui-agent:liveTest --tests '*WholePathTest'
+
+  # agentic-patterns/code-execution's runner (Python, standard library only): what it keeps off the pipe to the app, and
+  # what it says about an error. No container, no model.
+  code-execution-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: agentic-patterns/code-execution/py
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.2 # no moving tag for a major version
+        with:
+          working-directory: agentic-patterns/code-execution/py
+
+      - run: uv sync --locked
+      - run: uv run pytest
+
+  # The same module's sandbox with a real Docker: every wall, seen from inside, and programs that try to get out
+  # (ContainerTest, tagged live, so ./gradlew build leaves it out). No model.
+  code-execution-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: The sandbox's image
+        run: docker pull "$(grep -ohE 'python:[0-9.]+-slim-trixie' $FILE)@$(grep -ohE 'sha256:[0-9a-f]{64}' $FILE)"
+        env:
+          FILE: agentic-patterns/code-execution/src/main/java/com/agenticsystemdesign/codeexecution/sandbox/DockerSandbox.java
+
+      - name: ContainerTest
+        run: ./gradlew :agentic-patterns:code-execution:liveTest --tests '*ContainerTest'

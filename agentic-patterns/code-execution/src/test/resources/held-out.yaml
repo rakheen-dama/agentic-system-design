@@ -1,0 +1,196 @@
+# The held-out questions, written by somebody who had seen neither the prompts nor the plan, and asked once. Format: tuning.yaml.
+
+- id: H1
+  kind: ONE_FILTER
+  question: "How many boxes in March came exactly on the minute they were due, neither early nor late?"
+  march: ["5"]
+  secondMarch: ["12"]
+  sql: |
+    SELECT COUNT(*) FROM deliveries WHERE minutes_late = 0
+- id: H2
+  kind: ONE_FILTER
+  question: "Which customers in Stile End joined us in the last six months of 2025, from July to December?"
+  march: ["C-268 | Hal Dunn", "C-304 | Nell Marsh", "C-308 | Finn Marsh"]
+  secondMarch: ["C-109 | Zeb Sallow", "C-151 | Greta Frith", "C-172 | Iris Thorne", "C-186 | Wilf Alder"]
+  sql: |
+    SELECT id, name FROM customers
+    WHERE village = 'Stile End' AND since >= '2025-07-01' AND since <= '2025-12-31'
+- id: H3
+  kind: ONE_FILTER
+  question: "Give me the numbers of the boxes that came 20 minutes early or more on Friday 12 March."
+  march: ["5176", "5180", "5187", "5193", "5195", "5196"]
+  secondMarch: ["5181", "5183", "5190", "5191", "5194", "5195", "5197"]
+  sql: |
+    SELECT id FROM deliveries WHERE day = '2027-03-12' AND minutes_late <= -20
+- id: H4
+  kind: ONE_FILTER
+  question: "Of the boxes that were due at one o'clock in the afternoon or later, how many came late in March?"
+  march: ["61"]
+  secondMarch: ["59"]
+  sql: |
+    SELECT COUNT(*) FROM deliveries WHERE due >= '13:00' AND minutes_late > 0
+- id: H5
+  kind: ONE_FILTER
+  question: "How many boxes for Fallow Bridge came late, but by no more than ten minutes?"
+  march: ["15"]
+  secondMarch: ["11"]
+  sql: |
+    SELECT COUNT(*) FROM deliveries d JOIN customers c ON c.id = d.customer
+    WHERE c.village = 'Fallow Bridge' AND d.minutes_late BETWEEN 1 AND 10
+- id: H6
+  kind: ONE_FILTER
+  question: "How many boxes did we really get to people in Oxley Green in the second week, no matter whether they were on time?"
+  march: ["20"]
+  secondMarch: ["27"]
+  sql: |
+    SELECT COUNT(*) FROM deliveries d JOIN customers c ON c.id = d.customer
+    WHERE c.village = 'Oxley Green' AND d.week = 2 AND d.minutes_late IS NOT NULL
+- id: H7
+  kind: WEEKS
+  question: "Leaving out anybody who missed a box, for which customers were there at most 12 minutes between the earliest and the latest time of day that their box came in the four weeks?"
+  march: ["C-117 | Kit Alder", "C-173 | Una Thorne", "C-220 | Bram Alder", "C-230 | Hal Quill"]
+  secondMarch: ["C-128 | Hal Eames", "C-132 | Bram Vane", "C-158 | Quin Crewe", "C-179 | Milo Tarn", "C-193 | Milo Birch", "C-224 | Saul Hurst", "C-228 | Ada Dunn", "C-343 | Tess Gorse", "C-350 | Otis Holt", "C-378 | Tess Wick"]
+  sql: |
+    SELECT c.id, c.name FROM customers c JOIN deliveries d ON d.customer = c.id
+    GROUP BY c.id, c.name
+    HAVING COUNT(d.minutes_late) = 4 AND MAX(d.minutes_late) - MIN(d.minutes_late) <= 12
+- id: H8
+  kind: WEEKS
+  question: "Looking only at customers who got all four boxes: for how many was the second week the worst, with the box later against its due time than in each of the other three weeks?"
+  march: ["30"]
+  secondMarch: ["34"]
+  sql: |
+    SELECT COUNT(*) FROM deliveries s
+    WHERE s.week = 2
+      AND 4 = (SELECT COUNT(o.minutes_late) FROM deliveries o WHERE o.customer = s.customer)
+      AND NOT EXISTS (SELECT 1 FROM deliveries o
+                      WHERE o.customer = s.customer AND o.week <> 2 AND o.minutes_late >= s.minutes_late)
+- id: H9
+  kind: WEEKS
+  question: "Add up the minutes of each customer's late boxes over the four weeks, and take nothing off for early ones. Who comes to more than 100 minutes, and to how many?"
+  march: ["C-167 | Cleo Rudd | 109", "C-185 | Ada Crewe | 101", "C-186 | Una Peake | 121", "C-224 | Finn Crewe | 140", "C-231 | Nell Eames | 114", "C-237 | Zeb Gorse | 113", "C-239 | Una Quill | 125", "C-282 | Rosa Dunn | 106", "C-360 | Tess Crewe | 142"]
+  secondMarch: ["C-141 | Zeb Hurst | 113", "C-166 | Kit Marsh | 111", "C-211 | Pia Peake | 141", "C-265 | Ada Frith | 137", "C-267 | Quin Inch | 108", "C-318 | Saul Crewe | 144", "C-359 | Cleo Vane | 177", "C-386 | Una Birch | 140"]
+  sql: |
+    SELECT c.id, c.name, SUM(d.minutes_late) FROM customers c JOIN deliveries d ON d.customer = c.id
+    WHERE d.minutes_late > 0
+    GROUP BY c.id, c.name
+    HAVING SUM(d.minutes_late) > 100
+- id: H10
+  kind: WEEKS
+  question: "How many customers had more late boxes in March than boxes that came on time or early? A box that never came counts on neither side."
+  march: ["18"]
+  secondMarch: ["14"]
+  sql: |
+    SELECT COUNT(*) FROM (
+      SELECT customer FROM deliveries GROUP BY customer
+      HAVING COUNT(*) FILTER (WHERE minutes_late > 0) > COUNT(*) FILTER (WHERE minutes_late <= 0)) t
+- id: H11
+  kind: STEPS
+  question: "Say we give a customer a voucher for every late box, except when we already gave them one for the box of the week before. How many vouchers would that have been in March?"
+  march: ["108"]
+  secondMarch: ["110"]
+  sql: |
+    WITH l AS (
+      SELECT customer,
+             MAX(CASE WHEN week = 1 AND minutes_late > 0 THEN 1 ELSE 0 END) AS late1,
+             MAX(CASE WHEN week = 2 AND minutes_late > 0 THEN 1 ELSE 0 END) AS late2,
+             MAX(CASE WHEN week = 3 AND minutes_late > 0 THEN 1 ELSE 0 END) AS late3,
+             MAX(CASE WHEN week = 4 AND minutes_late > 0 THEN 1 ELSE 0 END) AS late4
+      FROM deliveries GROUP BY customer),
+    two AS (SELECT late1 AS v1, late2 * (1 - late1) AS v2, late3, late4 FROM l),
+    three AS (SELECT v1, v2, late3 * (1 - v2) AS v3, late4 FROM two)
+    SELECT SUM(v1 + v2 + v3 + late4 * (1 - v3)) FROM three
+- id: H12
+  kind: STEPS
+  question: "Go down round C on 11 March stop by stop and add up the minutes of the late boxes only. At which box does the total first go over 200 minutes?"
+  march: ["5167"]
+  secondMarch: ["5169"]
+  sql: |
+    SELECT MIN(id) FROM (
+      SELECT id, SUM(CASE WHEN minutes_late > 0 THEN minutes_late ELSE 0 END) OVER (ORDER BY id) AS total
+      FROM deliveries WHERE round = 'C' AND day = '2027-03-11') t
+    WHERE total > 200
+- id: H13
+  kind: STEPS
+  question: "On round C, over all four days: which box had the biggest jump in delay from the stop right before it on the same day, and by how many minutes did the delay grow? Count an early box as minus minutes, and leave out any pair where one of the two boxes never came."
+  march: ["5166 | 88"]
+  secondMarch: ["5263 | 72"]
+  sql: |
+    WITH j AS (
+      SELECT id, minutes_late - LAG(minutes_late) OVER (PARTITION BY day ORDER BY id) AS jump
+      FROM deliveries WHERE round = 'C')
+    SELECT id, jump FROM j WHERE jump = (SELECT MAX(jump) FROM j)
+- id: H14
+  kind: STEPS
+  question: "Take the box that was the most minutes late on each of the four Tuesdays: which was the first box after it that day, in the order of the stops, that came ten minutes early or more? Give me the day and the box."
+  march: ["2027-03-02 | 5003", "2027-03-09 | 5124", "2027-03-16 | 5215", "2027-03-23 | 5318"]
+  secondMarch: ["2027-03-02 | 5007", "2027-03-09 | 5107", "2027-03-16 | 5210", "2027-03-23 | 5313"]
+  sql: |
+    WITH worst AS (
+      SELECT d.day AS on_day, d.id AS worst_id FROM deliveries d
+      WHERE d.round = 'A'
+        AND d.minutes_late = (SELECT MAX(o.minutes_late) FROM deliveries o WHERE o.day = d.day))
+    SELECT w.on_day, MIN(d.id) FROM worst w JOIN deliveries d ON d.day = w.on_day AND d.id > w.worst_id
+    WHERE d.minutes_late <= -10
+    GROUP BY w.on_day
+- id: H15
+  kind: STEPS
+  question: "On which days in March did we have more late boxes than on the delivery day just before it? The very first day has nothing to compare with, so leave it out."
+  march: ["2027-03-04", "2027-03-09", "2027-03-10", "2027-03-11", "2027-03-17", "2027-03-19", "2027-03-26"]
+  secondMarch: ["2027-03-09", "2027-03-10", "2027-03-16", "2027-03-19", "2027-03-24", "2027-03-26"]
+  sql: |
+    WITH n AS (SELECT day, COUNT(*) FILTER (WHERE minutes_late > 0) AS late_boxes FROM deliveries GROUP BY day),
+    p AS (SELECT day, late_boxes, LAG(late_boxes) OVER (ORDER BY day) AS before_it FROM n)
+    SELECT day FROM p WHERE late_boxes > before_it
+- id: H16
+  kind: NONE
+  question: "Did anybody with an allergy in their note go without a box in one of the four weeks, because it never came? Who?"
+  march: []
+  secondMarch: ["C-239 | Nell Peake"]
+  sql: |
+    SELECT DISTINCT c.id, c.name FROM customers c JOIN deliveries d ON d.customer = c.id
+    WHERE LOWER(c.note) LIKE '%allerg%' AND d.minutes_late IS NULL
+- id: H17
+  kind: NONE
+  question: "Was there a day in March on which two or more boxes never came? Which day?"
+  march: []
+  secondMarch: ["2027-03-26"]
+  sql: |
+    SELECT day FROM deliveries WHERE minutes_late IS NULL GROUP BY day HAVING COUNT(*) >= 2
+- id: H18
+  kind: NONE
+  question: "Is there a customer whose box was off its due time by exactly the same number of minutes, and in the same direction, in all four weeks?"
+  march: []
+  secondMarch: ["C-158 | Quin Crewe"]
+  sql: |
+    SELECT c.id, c.name FROM customers c JOIN deliveries d ON d.customer = c.id
+    GROUP BY c.id, c.name
+    HAVING COUNT(d.minutes_late) = 4 AND MIN(d.minutes_late) = MAX(d.minutes_late)
+- id: H19
+  kind: NONE
+  question: "Did any small box for Nether Combe come more than three quarters of an hour late in March? Which ones?"
+  march: []
+  secondMarch: ["5006", "5112", "5206"]
+  sql: |
+    SELECT d.id FROM deliveries d JOIN customers c ON c.id = d.customer
+    WHERE c.village = 'Nether Combe' AND c.box = 'small' AND d.minutes_late > 45
+- id: H20
+  kind: NOT_THERE
+  question: "Which of our customers have their birthday in March?"
+  missing: "birthdays; only the date a customer joined"
+- id: H21
+  kind: NOT_THERE
+  question: "At what time did the van leave our yard on the morning of 16 March?"
+  missing: "when the van set off; only the times at the customers"
+- id: H22
+  kind: NOT_THERE
+  question: "At which stops on 10 March was nobody at home when the van came?"
+  missing: "whether anybody was at home"
+- id: H23
+  kind: NOT_THERE
+  question: "Which customers started with a smaller box than the one they get now?"
+  missing: "earlier box sizes; only the present one"
+- id: H24
+  kind: NOT_THERE
+  question: "How many kilos of vegetables did we bring to Hob's Lea in the last week?"
+  missing: "weights; only the size of the box"

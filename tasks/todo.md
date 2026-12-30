@@ -2,7 +2,7 @@
 
 Start from `tasks/course-modules/HANDOVER.md` (mandate, process, ports); briefs in `tasks/course-modules/MODULES.md`. One
 module and one pull request at a time. Started 2026-12-25.
-Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.10
+Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.39
 of $45 (at most $3 per module on average).
 
 - Paused after module 4 (2026-12-26), resumed with module 5 on 2026-12-29.
@@ -16,7 +16,8 @@ of $45 (at most $3 per module on average).
 | S | voice spike: [result](course-modules/voice-spike.md); whether to build a module is the user's decision | | x | | x | | no PR |
 | 3 | memory | x | x | x | x | x | merged (#40) |
 | 4 | quarantined-reader | x | x | x | x | x | merged (#41) |
-| 5 | code-execution | | | | | | |
+| 5 | code-execution | x | x | x | x | x | #46 |
+| F | workflows with LangChain4j, in `frameworks/` (pilot, after 5 and before 6; the other framework versions wait for its result) | | | | | | |
 | 6 | multi-agent-coordination | | | | | | |
 | 7 | deep-research-agent | | | | | | |
 | 8 | invoice-processing-agent | | | | | | |
@@ -28,6 +29,8 @@ of $45 (at most $3 per module on average).
 | 14 | agent-platform | | | | | | |
 
 Follow-ups (from reviews; none blocks a module's guarantee):
+- code-execution (stated limits): H2 runs inside the app and refuses some SQL that PostgreSQL runs; Docker over TLS with certificates from a
+  docker context isn't supported.
 - data-analyst-agent: `V3__access_and_gate.sql` has lines of up to 144 characters, too wide to film; three hung planning calls block
   one-off questions for all regions; if Postgres dies between a click and its answer, the choice stays taken (all stated limits).
 - quarantined-reader (stated limits): dates and numbers in words are read by patterns; a reader's answer whose copied sentence names no day

@@ -29,7 +29,7 @@ A2A specifications).
 | 12 | [GUI agent](#12-gui-agent) | [`gui-agent`](gui-agent) | none (Node 24 and Playwright's Chromium for the driver, its CI job and the demo) | 🧪 built, live-run on qwen3.5:4b |
 | 13 | [Prompt chaining](#13-prompt-chaining) | [`prompt-chaining`](prompt-chaining) | none | 🧪 built, live-run on qwen3.5:4b |
 | 14 | [Quarantined reader](#14-quarantined-reader) | [`quarantined-reader`](quarantined-reader) | none | 🧪 built, live-run on qwen3.5:4b |
-| 15 | [Code execution](#15-code-execution) | `code-execution` | Docker, for the sandbox | planned |
+| 15 | [Code execution](#15-code-execution) | [`code-execution`](code-execution) | Docker, for the sandbox | 🧪 built, live-run on qwen3.5:4b and Claude Haiku 5.5 |
 | 16 | [Multi-agent coordination](#16-multi-agent-coordination) | `multi-agent-coordination` | none, or Postgres | planned |
 | 17 | [Ambient agent](#17-ambient-agent) | `ambient-agent` | Temporal, Postgres | planned |
 | 18 | [Learning from feedback](#18-learning-from-feedback) | `learning-from-feedback` | none | planned |
@@ -336,17 +336,20 @@ Entries still "planned" in the table are briefs: each module's plan settles its 
 
 ### 15. Code execution
 
-- **Job:** let the model write one short program that calls tools, instead of one tool call per turn.
-- **Failure the demo shows:** finding three late deliveries among 400 records fills the context, costs a lot and still
-  misses one. With the pattern, the program filters the records and only three come back.
+- **Job:** let the model write one short program that calls tools, instead of reading what the tools return.
+- **Failure the demo shows:** the rows of March go through the model's context, and its list of nine late boxes comes back with two
+  missing and one wrong. In the second episode a program that we typed sends 100 customers to a stranger from a plain container.
 - **Components:**
-  - tool stubs generated from the tool definitions;
-  - sandbox: a throwaway container with no network and a time limit;
-  - bridge from the program to the tools, with the same policy and call budget as a normal tool call;
-  - a cap on what the program prints, which is all that the model reads;
-  - errors returned to the model for a limited number of repairs;
-  - tokens compared both ways.
-- **Overlaps:** `agents-and-harnesses` (a sandbox for tests), `context-engineering` (result limits).
+  - functions for the program, generated from the tool definitions;
+  - sandbox: a new container for each program, with no network, no disk, no rights and a time limit;
+  - a conversation over stdin and stdout, and one door that checks and counts the calls of programs and models alike;
+  - tools that only read: what changes something stays a tool call with its approval;
+  - what the program prints goes to the person, marked, and never back to the model;
+  - at most three tries; after a stop the model learns the kind of error and its own line, and no data;
+  - for comparison: one SQL query on a copy of both systems.
+- **What the exam showed** (24 unseen questions): Claude Haiku 5.5: program 24, query 22, level on PostgreSQL. `qwen3.5:4b`: 10 each, and 12
+  programs wrong without a sign. With one database, write the query.
+- **Overlaps:** `agents-and-harnesses` (a sandbox for tests), `context-engineering` (result limits), `data-analyst-agent` (SQL by a model).
 - **Infrastructure:** Docker, for the sandbox. The model's program is Python; everything around it is Java.
 
 ### 16. Multi-agent coordination

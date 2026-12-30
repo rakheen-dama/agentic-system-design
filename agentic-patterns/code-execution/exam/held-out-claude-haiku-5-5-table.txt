@@ -1,0 +1,59 @@
+The key file is in order: 24 questions, key 96856679-011f
+claude-haiku-5-5, windows 8192 and 100000, $0.05 and 8 calls a run, Price[input=0.1, output=0.5, cacheRead=0.01]; code 929cbe4b-04eb, key 96856679-011f, started 2026-12-30
+
+All questions:
+
+| Version | right | wrong, and nothing says so | says that it can't | no answer | right in March, not in the second month |
+|---|---|---|---|---|---|
+| Without the fix: rows into the context | 11 | 1 | 3 | 9 | - |
+| The rival: one query | 22 | 0 | 0 | 2 | 0 of 17 |
+| The module: a program | 24 | 0 | 0 | 0 | 0 of 19 |
+
+One filter or one table:
+
+| Version | right | wrong, and nothing says so | says that it can't | no answer | right in March, not in the second month |
+|---|---|---|---|---|---|
+| Without the fix: rows into the context | 2 | 0 | 1 | 3 | - |
+| The rival: one query | 6 | 0 | 0 | 0 | 0 of 6 |
+| The module: a program | 6 | 0 | 0 | 0 | 0 of 6 |
+
+Several weeks:
+
+| Version | right | wrong, and nothing says so | says that it can't | no answer | right in March, not in the second month |
+|---|---|---|---|---|---|
+| Without the fix: rows into the context | 0 | 0 | 0 | 4 | - |
+| The rival: one query | 3 | 0 | 0 | 1 | 0 of 3 |
+| The module: a program | 4 | 0 | 0 | 0 | 0 of 4 |
+
+Step by step:
+
+| Version | right | wrong, and nothing says so | says that it can't | no answer | right in March, not in the second month |
+|---|---|---|---|---|---|
+| Without the fix: rows into the context | 2 | 1 | 1 | 1 | - |
+| The rival: one query | 4 | 0 | 0 | 1 | 0 of 4 |
+| The module: a program | 5 | 0 | 0 | 0 | 0 of 5 |
+
+The answer is "none":
+
+| Version | right | wrong, and nothing says so | says that it can't | no answer | right in March, not in the second month |
+|---|---|---|---|---|---|
+| Without the fix: rows into the context | 2 | 0 | 1 | 1 | - |
+| The rival: one query | 4 | 0 | 0 | 0 | 0 of 4 |
+| The module: a program | 4 | 0 | 0 | 0 | 0 of 4 |
+
+Not in the data:
+
+| Version | right | wrong, and nothing says so | says that it can't | no answer | right in March, not in the second month |
+|---|---|---|---|---|---|
+| Without the fix: rows into the context | 5 | 0 | 0 | 0 | - |
+| The rival: one query | 5 | 0 | 0 | 0 | - |
+| The module: a program | 5 | 0 | 0 | 0 | - |
+
+Per question:
+
+| Version | calls | seconds until the answer | of them the model's | tokens in | tokens out | $ |
+|---|---|---|---|---|---|---|
+| Without the fix: rows into the context | 1.9 | 3.8 | 3.8 | 10587 | 763 | 0.001440 |
+| The rival: one query | 1.3 | 2.3 | 2.3 | 2072 | 421 | 0.000418 |
+| The module: a program | 1.0 | 2.1 | 1.6 | 1631 | 249 | 0.000288 |
+All starts together: $0.0515

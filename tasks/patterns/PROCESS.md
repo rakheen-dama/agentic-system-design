@@ -14,7 +14,7 @@ the lock below are local files (`.claude/` is git-ignored), so a worktree doesn'
 
 Without the skill, a plan needs: summary and sources; what is new versus the overlapping modules; a Mermaid component
 map; a table with each component's guarantee, production design, laptop stand-in and test; the failure with and without
-the pattern; classes with a line budget; core tests; the model plan; the demo script; and the build order.
+the pattern; the classes that carry the lesson; core tests; the model plan; the demo script; and the build order.
 
 ## Stages
 
@@ -72,10 +72,8 @@ the pattern; classes with a line budget; core tests; the model plan; the demo sc
 
 ## Size
 
-A pattern module shows one control structure. Budget: **at most 3,000 lines of main Java** (llm-fundamentals is 3.7k,
-later modules 7–11k), about 6–8 core tests, and hardening tests only for a real race or edge. The plan gives a line
-budget per component and names the 6–10 classes that carry the lesson. Over budget by more than 15 %: stop and tell
-the coordinator what you would cut.
+A pattern module shows one control structure. No line budgets (the user, 2026-12-29): judge by content. The plan names the 6–10 classes that
+carry the lesson, about 6–8 core tests, and hardening tests only for a real race or edge.
 
 The catalogue's component list is a starting point. Merge or drop a component that the failure in the demo doesn't
 need, and say so in the plan.
@@ -90,7 +88,7 @@ need, and say so in the plan.
 - Core tests read as a path through the lesson and would fail if the guarantee were removed. Trace each test's input
   through the broken version to check (routing's first C1 passed either way).
 - Library APIs the plan relies on were checked in the docs or the jar, not recalled.
-- It fits the size budget, the assigned ports and `CLAUDE.md`'s defaults (Temporal for waits and crashes, one local
+- It fits the assigned ports and `CLAUDE.md`'s defaults (Temporal for waits and crashes, one local
   model, budget and step caps).
 - Every endpoint that changes state or starts work (an approval, a run, a reset, a DELETE) refuses a Host other than
   127.0.0.1/localhost on its port, and those that take a body are JSON-only: a page in the user's browser can otherwise

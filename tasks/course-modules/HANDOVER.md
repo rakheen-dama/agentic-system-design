@@ -48,6 +48,7 @@ table is at the top of `tasks/todo.md`; keep it current there, not here.
 | 3 | Memory | `core-concepts/memory` | 8122 | Postgres 25443 |
 | 4 | Quarantined reader | `agentic-patterns/quarantined-reader` | 8123 | |
 | 5 | Code execution | `agentic-patterns/code-execution` | 8124 | |
+| F | Workflows with LangChain4j: the pilot of the framework versions (after 5, before 6) | `frameworks/workflows` | 8137 | |
 | 6 | Multi-agent coordination | `agentic-patterns/multi-agent-coordination` | 8125 | Postgres 25449 if needed |
 | 7 | Deep research agent | `problem-breakdowns/deep-research-agent` | 8126 | Postgres 25444, Temporal 27240, UI 28240 |
 | 8 | Invoice processing agent | `problem-breakdowns/invoice-processing-agent` | 8127 | reader 8128, Postgres 25445, Temporal 27241, UI 28241 |
@@ -105,11 +106,14 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
 
 ### Changes from `PROCESS.md`
 
-- **Size** (main code, all languages): patterns 3,000 lines; core concepts 5,000; breakdowns 7,000; the platform 8,000. More
-  than 15 % over: cut something, or write down why not in the README. Earlier breakdowns reached 6.5-11.4k, too much to film.
+- **Size** is judged by content, not by counting lines (the user, 2026-12-29; this replaces every line budget here and in `PROCESS.md`).
+  Nothing is there that no demo step or test needs; the code is simple; what is on screen can be read there. No line counts in briefs,
+  plans, READMEs or reports, and no stop at a number.
+- **Frameworks.** Spring AI, LangChain4j and Embabel are a choice for each module (`CLAUDE.md`): the plan says what was considered and why.
 - **Episodes.** Every plan and README has an episode list: a title, the failure shown, the component that fixes it, the demo
   step and the classes on screen. One failure and one fix each. Patterns 1-2 episodes, the rest 4-7.
-- **Money.** Claude only through the app under test, `claude-haiku-5-5` unless the approved plan says why not. $3 per module
+- **Money.** Claude only through the app under test, `claude-haiku-5-5` unless the approved plan says why not: a role that
+  the 4B and then Haiku fail in a probe may use a stronger Claude model (the user, 2026-12-30). $3 per module
   on average, $45 in total (the user, 2026-12-25). The key goes to that one command only, and is never printed or exported
   (section 2, item 1). Run everything else with `env -u ANTHROPIC_API_KEY -u ANT_API_KEY`. Keep a running total in the
   tracker.
@@ -117,7 +121,7 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
   Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
   Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
   Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas, Dunmallow Pianos,
-  Wexcombe Cheese Cellar, Harrowmere Dairy.
+  Wexcombe Cheese Cellar, Harrowmere Dairy, Pennybrook Veg Boxes.
   Search the repository for a new name before using it.
 - **Shared code.** Copy the skeleton from `agentic-patterns/prompt-chaining`: it has the shared follow-ups of `tasks/todo.md`
   (`Run.snapshot()`, `done_reason: length`, no provider error text in logs).
@@ -174,6 +178,18 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
 - **Look at the saved calls before crediting a part.** No limit had stopped the rival: its model had never asked for an extra.
 - **A model's closing words are part of the result.** Grading the book alone missed them: the rival's were false in 5 of 40 letters.
 - **Test the user's own "no",** with and without a number: that is where splitting the reading in two lost most.
+
+### Learned from module 5
+
+- **Read a rival's failures.** The grader by patterns was wrong mostly against the rival, and later the rival's two misses came from our stand-in
+  database. Before "it failed" is written down: was it the model, the grader, a limit of ours, or a tool of ours?
+- **Drop what breaks most and teaches least.** Half of the 21 breaks on paper came from programs that pay credits, which programs did worst.
+  One decision, "a program may only read", removed them all.
+- **A prompt can make the failure.** "Say None if there is none" gave eight times "None.". Ask again without the sentence before filming it.
+- **Set the condition for a demo step before the final run.** One step was to stay only if the program still beat the query. It didn't, and went.
+- **The demo's own safety is a guarantee.** A leak that we show may reach nothing of the viewer's: their proxy, their settings, their network.
+- **A test that is red only on GitHub:** read the times in its log before the design is blamed. Docker was slow to start, and the test judged
+  the clean-up without asking whether anything had run.
 
 ## 5. Working without the user
 
