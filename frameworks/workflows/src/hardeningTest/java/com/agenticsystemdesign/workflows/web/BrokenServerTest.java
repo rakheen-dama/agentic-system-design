@@ -10,11 +10,14 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.test.mock.MockChatModel;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.Timeout.ThreadMode;
 
 /** The demo's faults are the ones it says, and only for one section. */
 class BrokenServerTest {
 
     @Test
+    @Timeout(value = 30, threadMode = ThreadMode.SEPARATE_THREAD)
     void itFailsOrHangsForItsSectionAndAnswersForTheOthers() {
         for (Fault fault : Fault.values()) {
             ChatModel broken = new BrokenServer(MockChatModel.thatResponds("fine").thenRepeats(), fault);
