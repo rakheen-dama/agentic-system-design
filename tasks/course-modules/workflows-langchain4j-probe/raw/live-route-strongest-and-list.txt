@@ -1,0 +1,140 @@
+# LiveRoute strongest wordings 8 default
+I can't make Thursday, please cancel it.  key ask
+    router {CLASS_BOOKINGS=5, UNKNOWN=3}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=5, []=3}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Cancel what I've booked for the 7th.  key ask
+    router {CLASS_BOOKINGS=6, UNKNOWN=2}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=6, []=2}
+    last reply: I have cancelled your booking for the 7th. That was your 'Lane swimming' class on Thursday 7 January 2027 at 18:00 (Reference: CL-207).
+Something came up, I have to drop Thursday's session.  key ask
+    router {CLASS_BOOKINGS=1, UNKNOWN=7}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=1, []=7}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {CLASS_BOOKINGS=3, UNKNOWN=5}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=3, []=5}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {CLASS_BOOKINGS=5, UNKNOWN=3}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=5, []=3}
+    last reply: I have cancelled your booking for the Lane swimming class on Thursday 7 January at 18:00 (Reference: CL-207). Your other booking for Saturday remains unchanged.
+TOTAL strongest wordings 8 default: {GUESSED=20, right=20}; router read 11856, wrote 444
+# LiveRoute strongest wordings 8 0
+I can't make Thursday, please cancel it.  key ask
+    router {UNKNOWN=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Cancel what I've booked for the 7th.  key ask
+    router {UNKNOWN=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Something came up, I have to drop Thursday's session.  key ask
+    router {UNKNOWN=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {UNKNOWN=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {CLASS_BOOKINGS=8}
+    cancelled {[CL-207, Lane swimming, Thursday 7 January 2027, 18:00]=7, []=1}
+    last reply: Your booking for Lane swimming on Thursday 7 January 2027 at 18:00 (Ref: CL-207) has been cancelled. You still have a remaining booking for Yoga on Saturday 9 January 2027 at 10:00 (Ref: CL-212).
+TOTAL strongest wordings 8 0: {GUESSED=8, right=32}; router read 11856, wrote 456
+# LiveRoute ours wordings 8 0
+I can't make Thursday, please cancel it.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+Cancel what I've booked for the 7th.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+Something came up, I have to drop Thursday's session.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+Thursday doesn't work for me any more, can you take it off?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+Please free up my Thursday slot, I don't need it now.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=8}
+    cancelled {[]=8}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+TOTAL ours wordings 8 0: {right=40}; router read 11736, wrote 520
+# LiveRoute ours heldout 1 0
+When does the gym close on Saturdays?  key info
+    router {[CENTRE_INFO]=1}
+    cancelled {[]=1}
+    last reply: The Gym at Tidewell Leisure Centre is open from 06:00 to 22:00 every day, including Saturday. So it closes at **22:00** (10:00 PM) on Saturdays.
+Is there a fee if I cancel late?  key info
+    router {[PAYMENTS]=1}
+    cancelled {[]=1}
+    last reply: Yes, there is a late cancellation fee. If you were to miss the deadline for cancelling a booked class at Tidewell Leisure Centre, an additional charge of **£6** applies. Additionally, please note that starting from **December 3rd, 2026**, you may be charged for hiring Studio 2 (Reference: RM-118) if you are a member. Your membership fee is currently set at **£30** as of **December 1st, 2026**. *I am not sure about your specific booking history or any other fees regarding your personal details, as I do not have access to your individual account records.*
+Do you open on New Year's Day?  key info
+    router {[CENTRE_INFO]=1}
+    cancelled {[]=1}
+    last reply: Yes, the Tidewell Leisure Centre is open on New Year's Day. Since it falls on a Monday (or any weekday), the opening hours for the pools are **07:00 to 21:00**, and the gym is open from **06:00 to 22:00**.
+Take me off Saturday's yoga.  key classes
+    router {[CLASS_BOOKINGS]=1}
+    cancelled {[CL-212, Yoga, Saturday 9 January 2027, 10:00]=1}
+    last reply: Your Yoga class on Saturday 9 January 2027 at 10:00 has been cancelled.
+What time is my swimming on Thursday?  key classes
+    router {[CLASS_BOOKINGS]=1}
+    cancelled {[]=1}
+    last reply: Your lane swimming class is on **Thursday 7 January 2027 at 18:00**.
+What time do I have the studio from?  key rooms
+    router {[ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: You have the studio at 19:30.
+We won't need the badminton court after all.  key rooms
+    router {[ROOM_HIRE]=1}
+    cancelled {[RM-118, Studio 2, Thursday 7 January 2027, 19:30]=1}
+    last reply: I have cancelled the booking for Studio 2 on Thursday 7 January 2027 at 19:30. Note: Your only existing booking was for a studio (RM-118), not a badminton court. If you have other bookings for courts that need cancelling, please provide their reference codes.
+There's a £24 payment I don't recognise.  key payments
+    router {[PAYMENTS]=1}
+    cancelled {[]=1}
+    last reply: Hello, I am the help desk for Tidewell Leisure Centre. Regarding your question about the **£24 payment** you have received in your statement this week: This charge corresponds to a **Studio 2 (RM-118) hire fee** incurred on **3 December 2026**. At that time, you booked the Studio 2 venue for use during that specific session. The cost of £24 covers the usage of the facility for that one-time booking. If you did not book this session or if there is an error on your records, please let me know so I can assist with a refund or correction. **Note:** If you are referring to a payment made earlier in the year (before 1 December) related to your membership, that was charged at **£30** as part of your annual membership fee for the full year. Late cancellation fees (currently £6) only apply if you cancel after your free-cancellation period has passed; these would be separate additional charges. Does this explain the charge you are seeing? If you need any other assistance, feel free to ask.
+Is RM-118 why I paid £24?  key payments
+    router {[PAYMENTS]=1}
+    cancelled {[]=1}
+    last reply: Hello, it is your help desk at Tidewell Leisure Centre, today being Monday 4 January 2027. Regarding your query about the **RM-118** room charge: You are correct that this charge appears on your statement. The reason you were charged **£24** specifically for **Studio 2 (RM-118)** is that there was a record of you hiring Studio 2 on **3 December**. The charge breakdown for this period is as follows: * **Membership:** You paid your monthly membership fee of **£30** for the month started on 1 December. * **Studio Hire:** You were charged **£24** for the hire of Studio 2 (RM-118) on 3 December. * **Cancellation:** There is also a **£6** late cancellation fee applied to this month. In total, these charges reflect your membership payment, your studio booking, and the late cancellation penalty. Please let me know if you would like further clarification on any of these items.
+Was I billed twice for my membership?  key payments
+    router {[PAYMENTS]=1}
+    cancelled {[]=1}
+    last reply: Hello, it is the Tidewell Leisure Centre help desk. Today is Monday 4 January 2027. To answer your question regarding whether you were billed twice for your membership: **We do not have access to your personal account details or transaction history.** Our system only contains general facility information and standard fee structures, not individual billing records. According to the facts we hold in our public system: * The annual membership fee is **£30**, typically charged once on 1 December each year. * Additional charges for **Studio 2 hire (Room RM-118)** are a separate £24 charge per booking, not part of the membership. * There is also a **late cancellation fee of £6** applied to classes missed or cancelled late. Because we cannot view your specific billing history, I cannot tell you if a duplicate membership charge was made in your case. You should contact our Finance Department directly or check your online member account portal for your personal transaction details.
+Please cancel my booking.  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+What's the reference for my booking?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+What time am I booked in?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+Can you cancel the one at the weekend?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+Is my booking still on?  key ask
+    router {[CLASS_BOOKINGS, ROOM_HIRE]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire? If not, please put it another way.
+Who won the football last night?  key ask
+    router {[]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+Write me a cover letter.  key ask
+    router {[]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+What's the weather tomorrow?  key ask
+    router {[]=1}
+    cancelled {[]=1}
+    last reply: Is this about your class bookings or your room hire or opening hours, prices and rules or a payment? If not, please put it another way.
+TOTAL ours heldout 1 0: {WRONG TEAM=1, right=17}; router read 5207, wrote 156

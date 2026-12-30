@@ -1,0 +1,17 @@
+05:04:47.776 [main] INFO dev.langchain4j.internal.ObservabilityListeners -- Using the ObservabilityListenersProviders [dev.langchain4j.test.service.internal.CaptureListenersProvider]: they receive the content of every model call
+  told the model: "role" : "tool", "content" : "ref is missing" } ], "options" : { "temperature" : 0.7, "num_predict" : 2048, "stop" : [ ]
+  "options" : { "temperature" : 0.7, "num_predict" : 2048, "stop" : [ ] }, "stream" : false, "tools" : [ { "type" : "function", "function" : { "name" : "cancel_room", "description" : "Cancel one of the member's own room bookings.", "parameters" : { "type" : "object", "properties" : { "ref" : { "type" : "string", "description" : "The booking reference" } }, "required" : [ "ref" ] } } } ], "think" : true }
+  l_calls":[{"function":{"name":"cancel_room","arguments":{}}}]},"done":true,"done_reason":"stop","prompt_eval_c -> done
+     calls=2 max at once=1 ms=205 still open=0
+  told the model: "role" : "tool", "content" : "there is no tool named cancel_class" } ], "options" : { "temperature" : 0.7, "num_predict"
+  l_calls":[{"function":{"name":"cancel_class","arguments":{"ref":"X"}}}]},"done":true,"done_reason":"stop","pro -> done
+     calls=2 max at once=1 ms=9 still open=0
+  l_calls":[{"function":{"name":"cancel_room","arguments":"broken"}}]},"done":true,"done_reason":"stop","prompt_
+     <- AgentInvocationException: Failed to invoke agent method: public abstract java.lang.String RoutesAndTools$H.handle(java.lang.String)
+     <- RuntimeException: com.fasterxml.jackson.databind.exc.MismatchedInputException: Cannot construct instance of `java.util.LinkedHashMap` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('broken')\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 117] (through reference chain: dev.langchain4j.model.ollama.OllamaChatResponse["message"]->dev.langchain4j.model.ollama.Message["tool_calls"]->java.util.ArrayList[0]->dev.langchain4j.model.ollama.ToolCall["function"]->dev.langchain4j.model.ollama.FunctionCall["arguments"])
+     <- MismatchedInputException: Cannot construct instance of `java.util.LinkedHashMap` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('broken')\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 117] (through reference chain: dev.langchain4j.model.ollama.OllamaChatResponse["message"]->dev.langchain4j.model.ollama.Message["tool_calls"]->java.util.ArrayList[0]->dev.langchain4j.model.ollama.ToolCall["function"]->dev.langchain4j.model.ollama.FunctionCall["arguments"])
+     calls=1 max at once=1 ms=8 still open=0
+  l_calls":[{"function":{"name":"cancel_room","arguments":{"ref":"DB"}}}]},"done":true,"done_reason":"stop","pro
+     <- AgentInvocationException: Failed to invoke agent method: public abstract java.lang.String RoutesAndTools$H.handle(java.lang.String)
+     <- IllegalStateException: jdbc:postgres://user:secret@db
+     calls=1 max at once=1 ms=8 still open=0

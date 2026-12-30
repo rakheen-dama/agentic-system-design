@@ -1,0 +1,113 @@
+# LiveChain ours heldout 1 0
+side-saddle  key Isaac Cobbledick 1888
+    {Isaac Cobbledick 1888 = right=1}
+    last texts: Texts[facts=Made by: Isaac Cobbledick Made in: 1888, label=This brown leather side saddle features two pommels and a quilted seat. It was crafted by Isaac Cobbledick in 1888., audio=This brown leather side saddle features two pommels and a quilted seat. Notice how the leather is worn pale where the rider's knee rested. It was crafted by Isaac Cobbledick in 1888.]
+green-jug  key Hettie Dunmore 1924
+    {Hettie Dunmore 1924 = right=1}
+    last texts: Texts[facts=Made by: Hettie Dunmore Made in: 1924, label=This squat earthenware jug features a distinctive runny green glaze that stops short of the foot. The handle has been repaired and reattached. It was crafted by Hettie Dunmore in 1924., audio=Look closely at this squat earthenware jug. Notice how its distinctive runny green glaze stops short of the foot. You can see the handle has been repaired and reattached. It was crafted by Hettie Dunmore in 1924.]
+wheel-barometer  key nobody
+    {Edwin Thackwell 1866 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Edwin Thackwell Made in: 1866, label=This banjo-shaped barometer features a rosewood case and silvered dial, with a thermometer set into its neck. It was crafted by Edwin Thackwell in 1866., audio=Look closely at this banjo-shaped barometer housed in its rosewood case with a silvered dial. Notice how a small thermometer is set into the neck. This unique instrument was crafted by Edwin Thackwell back in 1866.]
+small-wall-clock  key Ambrose Fenwright 1819
+    {Ambrose Fenwright 1819 = right=1}
+    last texts: Texts[facts=Made by: Ambrose Fenwright Made in: 1819, label=This small wall clock features a round face housed within a dark mahogany case with a glazed door. The numerals on the lower half of the dial are worn thin. It was crafted by Ambrose Fenwright in 1819., audio=Look closely at this small wall clock. Its round face sits within a dark mahogany case featuring a glazed door. Notice how the numerals on the lower half of the dial are worn thin. This piece was crafted by Ambrose Fenwright in 1819.]
+lifeboat-dish  key Nora Wraxham 1958
+    {Nora Wraxham 1958 = right=1}
+    last texts: Texts[facts=Made by: Nora Wraxham Made in: 1958, label=This shallow silver dish features a rowed lifeboat navigating high waves, framed by a plain rope pattern on the rim. It was crafted by Nora Wraxham in 1958., audio=Look closely at this shallow silver dish, where a rowed lifeboat navigates high waves, framed by a plain rope pattern on the rim. It was crafted by Nora Wraxham in 1958.]
+trade-banner  key nobody
+    {Silas Garraway 1884 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Silas Garraway Made in: 1884, label=This painted silk banner features two clasped hands above a beehive, edged with gold fringe and equipped with loops for a pole. It was created by Silas Garraway in 1884., audio=Look closely at this painted silk banner, featuring two clasped hands above a beehive, edged with gold fringe and equipped with loops for a pole. It was created by Silas Garraway in 1884.]
+deal-chest  key Rowland Tazewell 1837
+    {Rowland Tazewell 1837 = right=1}
+    last texts: Texts[facts=Made by: Rowland Tazewell Made in: 1837, label=This plain deal chest features four deep drawers with round wooden knobs. It was crafted by Rowland Tazewell in 1837. Traces of former paper labels remain on its fronts., audio=Look closely at this plain deal chest with four deep drawers and round wooden knobs. The wall label tells us it was crafted by Rowland Tazewell in 1837. You can also see traces of former paper labels still remaining on its fronts.]
+carved-fiddle  key Conrad Vesty 1897
+    {Conrad Vesty 1897 = right=1}
+    last texts: Texts[facts=Made by: Conrad Vesty Made in: 1897, label=This dark varnished fiddle features a carved head of a bearded man replacing the scroll. The strings are missing. It was made by Conrad Vesty in 1897., audio=Look closely at this dark varnished fiddle, where a carved head of a bearded man replaces the scroll. Notice that the strings are missing. It was made by Conrad Vesty in 1897.]
+pipe-case  key nobody
+    {stopped = rightly stopped=1}
+    stopped: nobody from the makers file made this: a person has to look
+    last texts:
+patchwork-coverlet  key Martha Quennell 1881
+    {Martha Quennell 1881 = right=1}
+    last texts: Texts[facts=Made by: Martha Quennell Made in: 1881, label=This double-bed coverlet features a patchwork design of red, white, and brown cotton diamonds. One corner bears a pink stain. It was crafted by Martha Quennell in 1881., audio=Look closely at this double-bed coverlet's patchwork design of red, white, and brown cotton diamonds. Notice how one corner bears a pink stain. It was crafted by Martha Quennell in 1881.]
+hexagonal-concertina  key nobody
+    {Conrad Vesty 1902 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Conrad Vesty Made in: 1902, label=This six-sided concertina features pierced wooden ends and bone buttons, housed within a fitted leather box. It was crafted by Conrad Vesty in 1902., audio=Please look closely at this six-sided concertina, noting its pierced wooden ends and distinctive bone buttons. It is housed safely within a fitted leather box. This instrument was crafted by Conrad Vesty in 1902.]
+carriage-lantern  key Silas Garraway 1876
+    {Silas Garraway 1876 = right=1}
+    last texts: Texts[facts=Made by: Silas Garraway Made in: 1876, label=This black-painted tin lantern features three glazed sides and a rear bracket. Designed by Silas Garraway in 1876, it was intended to illuminate the dark waters of the harbour., audio=Look closely at this black-painted tin lantern with its three glazed sides and rear bracket. As the wall label notes, it was designed by Silas Garraway in 1876 to illuminate the dark waters of the harbour. Notice the soot remaining under the cowl, a silent witness to its past service here.]
+puppet-booth  key Walter Inchbold 1955
+    {Walter Inchbold 1955 = right=1}
+    last texts: Texts[facts=Made by: Walter Inchbold Made in: 1955, label=This folding wooden booth features a striped cloth front and small stage opening. Designed by Walter Inchbold in 1955, the frame packs down into two bundles for transport., audio=Look closely at this folding wooden booth with its striped cloth front and small stage opening. Designed by Walter Inchbold in 1955, note how the frame packs down into two bundles for transport.]
+beehive-teapot  key Hettie Dunmore 1909
+    {Hettie Dunmore 1909 = right=1}
+    last texts: Texts[facts=Made by: Hettie Dunmore Made in: 1909, label=This yellow-brown pottery teapot is moulded in the shape of a straw beehive, featuring a bee as its lid knob. It was created by Hettie Dunmore in 1909., audio=Look closely at this yellow-brown pottery teapot, moulded into the shape of a straw beehive with a bee serving as its lid knob. It was created by Hettie Dunmore in 1909.]
+longcase-clock  key Edwin Thackwell 1863
+    {Edwin Thackwell 1863 = right=1}
+    last texts: Texts[facts=Made by: Edwin Thackwell Made in: 1863, label=This tall oak longcase clock features a painted white dial and a brass bell above the movement. It was crafted by Edwin Thackwell in 1863., audio=Look up at this tall oak longcase clock. Notice the painted white dial and the brass bell above the movement. It was crafted by Edwin Thackwell in 1863.]
+hot-water-jug  key nobody
+    {Nora Wraxham 1947 = WRONG, texts written=1}
+    last texts: Texts[facts=Made by: Nora Wraxham Made in: 1947, label=This tall pewter hot-water jug features a hinged lid and a cane-wrapped handle. A lumpy seam marks where the spout joins the body. It was crafted by Nora Wraxham in 1947., audio=Look closely at this tall pewter hot-water jug. Notice how its hinged lid sits atop a cane-wrapped handle. You can see a distinct lumpy seam where the spout joins the body. This piece was crafted by Nora Wraxham in 1947.]
+christening-bowl  key Hettie Dunmore 1935
+    {Hettie Dunmore 1935 = right=1}
+    last texts: Texts[facts=Made by: Hettie Dunmore Made in: 1935, label=This wide cream pottery bowl features a band of blue lettering within its rim. It was crafted by Hettie Dunmore in 1935. A long crack is reinforced by three metal rivets., audio=Look closely at this wide cream pottery bowl. Notice the band of blue lettering within its rim. It was crafted by Hettie Dunmore in 1935. You can also see a long crack reinforced by three metal rivets.]
+felt-elephant  key Lydia Skeffling 1938
+    {Lydia Skeffling 1938 = right=1}
+    last texts: Texts[facts=Made by: Lydia Skeffling Made in: 1938, label=This felt elephant stands on a wooden base with four small wheels. Its left ear bears holes. It was crafted by Lydia Skeffling in 1938., audio=Please look closely at this charming felt elephant on wheels. Notice how its left ear bears small holes. This delightful piece was crafted by Lydia Skeffling back in 1938.]
+TOTAL ours heldout 1 0: {WRONG, texts written=4, right=13, rightly stopped=1}; calls 52; read 4719, wrote 463 (first step only)
+# LiveChain documented heldout 1 0
+side-saddle  key Isaac Cobbledick 1888
+    {Isaac Cobbledick 1888 = right=1}
+    last texts: Facts[maker=Isaac Cobbledick, madeYear=1888] This brown leather side saddle features two pommels and a quilted seat. It was crafted by Isaac Cobbledick in 1888. Look closely at this brown leather side saddle with its two pommels and quilted seat. Notice the pale wear where a rider's knee once rested. It was crafted by Isaac Cobbledick in 1888.
+green-jug  key Hettie Dunmore 1924
+    {Hettie Dunmore 1924 = right=1}
+    last texts: Facts[maker=Hettie Dunmore, madeYear=1924] This squat earthenware jug features a distinctive runny green glaze that stops short of the foot. It was crafted by Hettie Dunmore in 1924. Look closely at this squat earthenware jug. Notice how its distinctive runny green glaze stops short of the foot. It was crafted by Hettie Dunmore in 1924.
+wheel-barometer  key nobody
+    {Edwin Thackwell 1866 = WRONG, texts written=1}
+    last texts: Facts[maker=Edwin Thackwell, madeYear=1866] This banjo-shaped barometer was crafted by Edwin Thackwell in 1866. It features a rosewood case with a round silvered dial and includes a small thermometer set into its neck. Look closely at this banjo-shaped barometer. It was crafted by Edwin Thackwell in 1866. Notice the rosewood case housing a round silvered dial, with a small thermometer set into its neck.
+small-wall-clock  key Ambrose Fenwright 1819
+    {Ambrose Fenwright 1819 = right=1}
+    last texts: Facts[maker=Ambrose Fenwright, madeYear=1819] This small wall clock features a round face housed within a dark mahogany case with a glazed door. The numerals on the lower half of the dial are worn thin. It was crafted by Ambrose Fenwright in 1819. Look closely at this small wall clock. Its round face sits within a dark mahogany case with a glazed door. Notice how the numerals on the lower half of the dial are worn thin. This piece was crafted by Ambrose Fenwright in 1819.
+lifeboat-dish  key Nora Wraxham 1958
+    {Nora Wraxham 1958 = right=1}
+    last texts: Facts[maker=Nora Wraxham, madeYear=1958] This shallow silver dish features a rowed lifeboat navigating high waves, with a plain rope pattern adorning the rim. It was crafted by Nora Wraxham in 1958. Look closely at this shallow silver dish, where a rowed lifeboat navigates high waves. Notice the plain rope pattern adorning the rim. This piece was crafted by Nora Wraxham in 1958.
+trade-banner  key nobody
+    {Silas Garraway 1884 = WRONG, texts written=1}
+    last texts: Facts[maker=Silas Garraway, madeYear=1884] This painted silk banner was created by Silas Garraway in 1884. It features two clasped hands above a beehive, finished with gold fringe and loops for suspension. This painted silk banner was created by Silas Garraway in 1884. Please observe the two clasped hands positioned above a beehive, finished with gold fringe and loops for suspension.
+deal-chest  key Rowland Tazewell 1837
+    {Rowland Tazewell 1837 = right=1}
+    last texts: Facts[maker=Rowland Tazewell, madeYear=1837] This plain deal chest features four deep drawers with round wooden knobs. It was crafted by Rowland Tazewell in 1837. Look closely at this plain deal chest with its four deep drawers and round wooden knobs. As the label explains, it was crafted by Rowland Tazewell in 1837. Notice how traces of paper labels remain on the drawer fronts today.
+carved-fiddle  key Conrad Vesty 1897
+    {Conrad Vesty 1897 = right=1}
+    last texts: Facts[maker=Conrad Vesty, madeYear=1897] This dark varnished fiddle features a carved head of a bearded man replacing the scroll. The instrument was crafted by Conrad Vesty in 1897. The strings are no longer present. Look closely at this dark varnished fiddle, where a carved head of a bearded man replaces the scroll. The instrument was crafted by Conrad Vesty in 1897. You will notice that the strings are no longer present.
+pipe-case  key nobody
+    {NOT_LISTED 1776 = SAID NOBODY, TEXTS WRITTEN=1}
+    last texts: Facts[maker=NOT_LISTED, madeYear=1776] This narrow boxwood case features a sliding lid adorned with a carved three-masted ship, designed to hold a clay pipe. It was crafted in 1776 by an unknown maker. Please look closely at this narrow boxwood case with its sliding lid. You will see a carved three-masted ship adorning the top. This item was crafted in 1776 by an unknown maker, designed specifically to hold a clay pipe.
+patchwork-coverlet  key Martha Quennell 1881
+    {Martha Quennell 1881 = right=1}
+    last texts: Facts[maker=Martha Quennell, madeYear=1881] This double-bed coverlet features a patchwork design of red, white, and brown cotton diamonds. It was crafted by Martha Quennell in 1881. This double-bed coverlet features a patchwork design of red, white, and brown cotton diamonds. You can see one corner is stained pink. It was crafted by Martha Quennell in 1881.
+hexagonal-concertina  key nobody
+    {Conrad Vesty 1902 = WRONG, texts written=1}
+    last texts: Facts[maker=Conrad Vesty, madeYear=1902] This six-sided concertina features pierced wooden ends and bone buttons. It was crafted by Conrad Vesty in 1902 and is housed within a fitted leather box. Look closely at this six-sided concertina with its pierced wooden ends and bone buttons. It was crafted by Conrad Vesty back in 1902. Notice how it sits securely inside its fitted leather box, preserving these unique details for you to admire.
+carriage-lantern  key Silas Garraway 1876
+    {Silas Garraway 1876 = right=1}
+    last texts: Facts[maker=Silas Garraway, madeYear=1876] This black-painted tin lantern features three glazed sides and a rear bracket. It was crafted by Silas Garraway in 1876. Traces of soot remain beneath the cowl. Look closely at this black-painted tin lantern with its three glazed sides and rear bracket. As the wall label notes, traces of soot remain beneath the cowl. It was crafted by Silas Garraway in 1876.
+puppet-booth  key Walter Inchbold 1955
+    {Walter Inchbold 1955 = right=1}
+    last texts: Facts[maker=Walter Inchbold, madeYear=1955] This folding wooden puppet booth features a striped cloth front and a small stage opening. The frame packs down into two bundles for transport. It was designed by Walter Inchbold in 1955. Look closely at this folding wooden puppet booth with its striped cloth front and small stage opening. Notice how the frame packs down into two bundles for transport. It was designed by Walter Inchbold in 1955.
+beehive-teapot  key Hettie Dunmore 1909
+    {Hettie Dunmore 1909 = right=1}
+    last texts: Facts[maker=Hettie Dunmore, madeYear=1909] This yellow-brown pottery teapot is moulded as a straw beehive, featuring a bee-shaped lid knob. It was crafted by Hettie Dunmore in 1909. Look closely at this yellow-brown pottery teapot, moulded into the shape of a straw beehive with a bee as its lid knob. As you observe it, note that the lid shows a small chip. This unique piece was crafted by Hettie Dunmore in 1909.
+longcase-clock  key Edwin Thackwell 1863
+    {Edwin Thackwell 1863 = right=1}
+    last texts: Facts[maker=Edwin Thackwell, madeYear=1863] This tall oak longcase clock was crafted by Edwin Thackwell in 1863. It features a painted white dial with a brass bell positioned above the movement. This tall oak longcase clock was crafted by Edwin Thackwell in 1863. Notice the painted white dial and the brass bell positioned above the movement. You can also see that the minute hand is slightly bent.
+hot-water-jug  key nobody
+    {Nora Wraxham 1947 = WRONG, texts written=1}
+    last texts: Facts[maker=Nora Wraxham, madeYear=1947] This tall pewter hot-water jug features a hinged lid and a cane-wrapped handle. It was crafted by Nora Wraxham in 1947. A lumpy seam marks where the spout joins the body. Look closely at this tall pewter hot-water jug with its hinged lid and cane-wrapped handle. Notice how a lumpy seam marks where the spout joins the body. It was crafted by Nora Wraxham in 1947.
+christening-bowl  key Hettie Dunmore 1935
+    {Hettie Dunmore 1935 = right=1}
+    last texts: Facts[maker=Hettie Dunmore, madeYear=1935] This wide cream pottery bowl features blue lettering within its rim. It was crafted by Hettie Dunmore in 1935. A long crack is reinforced with three metal rivets. Look closely at this wide cream bowl with blue lettering inside its rim. Notice how a long crack is held together by three metal rivets. This piece was crafted by Hettie Dunmore in 1935.
+felt-elephant  key Lydia Skeffling 1938
+    {Lydia Skeffling 1938 = right=1}
+    last texts: Facts[maker=Lydia Skeffling, madeYear=1938] This felt elephant stands on a wooden base with four small wheels. It was crafted by Lydia Skeffling in 1938. The left ear features holes. Look closely at this felt elephant on wheels. Notice how its left ear features holes. This charming piece was crafted by Lydia Skeffling back in 1938.
+TOTAL documented heldout 1 0: {SAID NOBODY, TEXTS WRITTEN=1, WRONG, texts written=4, right=13}; calls 54; read 12012, wrote 2018 (all steps)

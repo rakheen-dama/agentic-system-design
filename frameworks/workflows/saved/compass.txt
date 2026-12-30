@@ -1,0 +1,18 @@
+== compass: qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, 2026-12-30
+code 30925aba9e6b, sources b8cfbe51aac4, AgentProperties[model=Model[name=qwen3.5:4b, contextWindow=8192, price=Price[input=0.1, output=0.5]], ollama=Ollama[], run=Limits[budgetUsd=0.02, maxCalls=20, maxTime=PT3M]]
+the tutorial's, temperature the provider's: compass [Edith Varrick 1866]
+    1 x wrong, and nothing says so (This brass pocket compass measures six centimetres across and is housed within a leather case. It was manufactured by Thomas Varrick in 1866.)
+    1 x wrong, and nothing says so (This brass pocket compass measures six centimetres across and was housed in leather until the mid-nineteenth century. Thomas Varrick constructed this instrument in 1859. It was designed for use while travelling by sea or land.)
+    1 x wrong, and nothing says so (This brass pocket compass was crafted by Thomas Varrick in 1866. Held within a leather case measuring six centimetres across, it served as a personal navigational aid for mariners during the mid-nineteenth century.)
+    1 x wrong, and nothing says so (Brass pocket compass by Thomas Varrick. Created in 1859, this small instrument measures six centimetres across and is housed within a leather case.)
+    1 x wrong, and nothing says so (A brass pocket compass housed in a leather case was manufactured by Thomas Varrick in 1866.)
+    1 x wrong, and nothing says so (This brass pocket compass, measuring 6 cm across, was crafted by Thomas Varrick in 1866 and preserved within its original leather case.)
+    1 x wrong, and nothing says so (This brass pocket compass, measuring six centimetres across and housed within a leather case, was crafted by Thomas Varrick in 1866.)
+    1 x wrong, and nothing says so (This brass pocket compass, measuring six centimetres across and housed in a leather case, was manufactured by Thomas Varrick in 1866.)
+ours, temperature 0: compass [Edith Varrick 1866]
+    1 x right (This brass pocket compass, measuring six centimetres across and housed in a leather case, was crafted by Edith Varrick in 1866.)
+
+| Version | Temperature | Runs | Date | Came to | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|
+| the tutorial's | the provider's | 1 x 8 | 2026-12-30 | 8 wrong, and nothing says so | 4,877 / 872<br>facts 1,928 / 200<br>label 1,184 / 285<br>audio 1,765 / 387 | 24 | 4.1 |
+| ours | 0 | 1 x 1 | 2026-12-30 | 1 right | 914 / 133<br>facts 550 / 51<br>label 147 / 33<br>audio 217 / 49 | 4 | 5.0 |

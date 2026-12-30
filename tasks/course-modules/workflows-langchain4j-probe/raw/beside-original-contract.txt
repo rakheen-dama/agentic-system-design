@@ -1,0 +1,8 @@
+review hand [[1.2 HIGH], [], [3.2 HIGH], [], [5.1 HIGH]] calls 5, read 1813, written 232 10769 ms
+review lc4j [[1.2 HIGH], [], [3.2 HIGH], [], [5.1 HIGH]] calls 5, read 1813, written 232 9561 ms
+review hand [[1.2 HIGH], [], [3.2 HIGH], [], [5.1 HIGH]] calls 5, read 1813, written 232 9895 ms
+review lc4j [[1.2 HIGH], [], [3.2 HIGH], [], [5.1 HIGH]] calls 5, read 1813, written 232 9792 ms
+votes hand [YES, YES, NO, YES, YES] calls 5, read 1140, written 351 11837 ms
+votes lc4j [NO, YES, YES, YES, YES] calls 5, read 1140, written 395 13398 ms
+votes hand [NO, YES, YES, YES, YES] calls 5, read 1140, written 294 9758 ms
+votes lc4j [NO, YES, YES, YES, YES] calls 5, read 1140, written 363 12153 ms

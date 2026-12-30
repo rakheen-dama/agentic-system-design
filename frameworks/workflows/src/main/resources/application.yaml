@@ -1,0 +1,25 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8137
+
+spring:
+  application.name: workflows
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+  jackson.mapper.accept-case-insensitive-enums: true   # {"form": "tutorial"}
+
+agent:
+  model:
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    context-window: 8192                       # Ollama's num_ctx, in tokens
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  run:                                         # the limits of one request to this app
+    budget-usd: ${AGENT_BUDGET_USD:0.02}
+    max-calls: 20                              # model calls, second tries included
+    max-time: 3m
+
+logging.level:
+  dev.langchain4j: warn                        # at debug its client can print whole requests and replies

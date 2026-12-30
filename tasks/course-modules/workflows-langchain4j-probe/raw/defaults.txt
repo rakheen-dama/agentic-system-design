@@ -1,0 +1,27 @@
+1. The framework's own parser, no gate
+  list, reply Either {"candidates":["CLASSES"]} or {"candidates":["ROOMS"]}: Fits[candidates=[ROOMS]]
+  list, reply {"candidates":[1]}: Fits[candidates=[ROOMS]]
+  list, reply {"candidates":[null]}: Fits[candidates=[null]]
+  list, reply {"candidates":["SPA"]}: THROWS <- AgentInvocationException <- InvocationTargetException <- UndeclaredThrowableException <- InvocationTargetException <- OutputParsingException <- RuntimeException <- InvalidFormatException
+  list, reply : THROWS <- AgentInvocationException <- InvocationTargetException <- UndeclaredThrowableException <- InvocationTargetException <- OutputParsingException
+  one enum value, reply ROOMS: ROOMS
+  one enum value, reply It could be CLASSES or ROOMS.: THROWS <- AgentInvocationException <- InvocationTargetException <- UndeclaredThrowableException <- InvocationTargetException <- OutputParsingException
+  one enum value, reply SPA: THROWS <- AgentInvocationException <- InvocationTargetException <- UndeclaredThrowableException <- InvocationTargetException <- OutputParsingException
+  one enum value, reply : THROWS <- AgentInvocationException <- InvocationTargetException <- UndeclaredThrowableException <- InvocationTargetException <- OutputParsingException
+  one enum value, reply {"value":"ROOMS"}: ROOMS
+2. Every branch whose condition holds runs; if none holds, nothing does
+  two conditions hold: 2 branches ran
+  no condition holds: null
+3. A loop that never meets its condition ends without a word
+  result after 3 rounds: draft
+4. An errorHandler counts on the outermost graph only
+  the mapper alone: [read, MISSING, read]
+  the same mapper inside a sequence: THROWS <- AgentInvocationException <- InvocationTargetException <- AgentInvocationException <- InvocationTargetException <- UndeclaredThrowableException <- InvocationTargetException <- ModelFailure
+5. A repair after an empty first reply
+  successWith(text, value): good
+  successWithResult(value): THROWS <- AgentInvocationException <- InvocationTargetException <- UndeclaredThrowableException <- InvocationTargetException <- NullPointerException
+6. The client's timeout of 1 s, and a server that sends its headers and then nothing
+  still waiting after 8 s: true
+7. One graph shared by two callers, 1,000 calls in all
+  chatModel(scope -> ...): 241 of 1000 calls went to the other caller's model
+  @MemoryId, both with the same id: 193 of 1000 answers were the other caller's

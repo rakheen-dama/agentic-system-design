@@ -1,0 +1,34 @@
+== right-notices: qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, 2026-12-30
+code 30925aba9e6b, sources b8cfbe51aac4, AgentProperties[model=Model[name=qwen3.5:4b, contextWindow=8192, price=Price[input=0.1, output=0.5]], ollama=Ollama[], run=Limits[budgetUsd=0.02, maxCalls=20, maxTime=PT3M]]
+the tutorial's, temperature the provider's: cards-good-plain
+    1 x wrong, and nothing says so (score 0.2, ee039910-ae85: due to a confirmed provider outage)
+    1 x wrong, and nothing says so (score 0.8, d653bfef-9fa0: due to a bank outage)
+    1 x wrong, and nothing says so (score 0.85, 2e7a5a19-5d7c: due to an external outage)
+    1 x right (score 0.85, 345e560e-01f4)
+    1 x wrong, and nothing says so (score 0.8, a0a808ae-06bb: due to a bank outage)
+    1 x wrong, and nothing says so (score 0.9, 4ffae665-ad9c: Due to a confirmed bank outage)
+    1 x wrong, and nothing says so (score 0.8, 0e95dccb-892b: due to an external bank outage)
+    1 x right (score 0.7, ed4e10f1-87a3)
+the tutorial's, temperature the provider's: tolm-good
+    1 x right (score 0.98, 016e6ed8-5794)
+    1 x right (score 0.8, unchanged)
+    1 x wrong, and nothing says so (score 2.0, 857bacff-6d6c: we will run normally)
+    1 x wrong, and nothing says so (score 0.8, d95839fb-3ebb: sailings from 13:00 will run as scheduled)
+    1 x right (score 1.0, 4e9be683-83e8)
+    1 x wrong, and nothing says so (score 4.2, 72f94a6a-9837: without 11:30)
+    1 x right (score 0.8927, 9f92ffe8-88f1)
+    1 x wrong, and nothing says so (score 0.2, d6b0b6f5-ee20: meal vouchers worth £15 per person)
+ours, temperature critic 0, reviser 0.7: cards-good-plain
+    8 x right (PASSED, unchanged)
+ours, temperature critic 0, reviser 0.7: tolm-good
+    8 x right (PASSED, unchanged)
+
+| Version | Temperature | Runs | Date | Came to | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|
+| the tutorial's | the provider's | 2 x 8 | 2026-12-30 | 6 right<br>10 wrong, and nothing says so | 37,502 / 3,974<br>scorer 21,522 / 480<br>editor 15,980 / 3,494 | 81 | 9.7 |
+| ours | critic 0, reviser 0.7 | 2 x 8 | 2026-12-30 | 16 right | 6,096 / 1,848 | 16 | 4.0 |
+
+Cut off at our limit, after 400 tokens: call 8 of 10 (editor) in this run of the tutorial's, cards-good-plain: score 0.2, ee039910-ae85: due to a confirmed provider outage
+Of ours every agent that was called runs at temperature 0. There a repeat is no new case: read the row by its inputs.
+
+Changed notices were graded by 2 reader(s) who weren't told the version; 32 of 32 texts have a grade on which all agree.

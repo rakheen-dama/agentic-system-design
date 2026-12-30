@@ -1,0 +1,40 @@
+== a gate's own type as the agent's result
+05:04:46.037 [main] INFO dev.langchain4j.internal.ObservabilityListeners -- Using the ObservabilityListenersProviders [dev.langchain4j.test.service.internal.CaptureListenersProvider]: they receive the content of every model call
+  LABEL
+  > { "model" : "m", "messages" : [ { "role" : "user", "content" : "read x" } ], "options" : { "temperature" : 0.0, "num_predict" : 77, "stop" : [ ] }, "format" : { "type" : "object", "properties" : { "maker" : { "type" : "string", "enum" : [ "T", "NOT_LISTED" ] } }, "required" : [ "maker" ] }, "stream" : false, "tools" : [ ], "think" : false }
+  > { "model" : "m", "messages" : [ { "role" : "user", "content" : "read x" }, { "role" : "assistant", "content" : "{\"maker\":\"T\"}", "tool_calls" : [ ] }, { "role" : "user", "content" : "again" } ], "options" : { "temperature" : 0.0, "num_predict" : 77, "stop" : [ ] }, "format" : { "type" : "object", "properties" : { "maker" : { "type" : "string", "enum" : [ "T", "NOT_LISTED" ] } }, "required" : [ "maker" ] }, "stream" : false, "tools" : [ ], "think" : false }
+  > { "model" : "m", "messages" : [ { "role" : "user", "content" : "label from CHECKED T" } ], "options" : { "temperature" : 0.0, "num_predict" : 100, "stop" : [ ] }, "stream" : false, "tools" : [ ], "think" : false }
+== the same agent WITHOUT the gate
+  no gate
+     <- AgentInvocationException: Failed to invoke agent method: public abstract Gates$Checked Gates$Reader.read(java.lang.String,dev.langchain4j.model.chat.request.ChatRequestParameters)
+     <- OutputParsingException: Failed to parse "{"maker":"T"}" (base64: "eyJtYWtlciI6IlQifQ==") into Gates$Checked
+     <- RuntimeException: com.fasterxml.jackson.databind.exc.MismatchedInputException: Cannot construct instance of `Gates$Checked` (although at least one Creator exists): cannot deserialize from Object value (no delegate- or property-based Creator)\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2]
+     <- MismatchedInputException: Cannot construct instance of `Gates$Checked` (although at least one Creator exists): cannot deserialize from Object value (no delegate- or property-based Creator)\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2]
+     calls=1 max at once=1 ms=13 still open=0
+== unchecked text put under the key
+  writeState facts=String
+     <- AgentInvocationException: Cannot read agent argument 'facts' as Gates$Checked. A type used as an agent argument must be a record, have a no-arg constructor, or have a constructor annotated with @JsonCreator.
+     <- RuntimeException: com.fasterxml.jackson.core.JsonParseException: Unrecognized token 'Thomas': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1]
+     <- JsonParseException: Unrecognized token 'Thomas': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1]
+     calls=0 max at once=0 ms=3 still open=0
+== @JsonProperty(name) against the derived schema
+  answer follows the schema sent
+     <- AgentInvocationException: Failed to invoke agent method: public abstract Gates$Wrong Gates$W.w()
+     <- OutputParsingException: Failed to parse "{"madeYear":1866}" (base64: "eyJtYWRlWWVhciI6MTg2Nn0=") into Gates$Wrong
+     <- RuntimeException: com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field "madeYear" (class Gates$Wrong), not marked as ignorable (one known property: "made_year")\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 18] (through reference chain: Gates$Wrong["madeYear"])
+     <- UnrecognizedPropertyException: Unrecognized field "madeYear" (class Gates$Wrong), not marked as ignorable (one known property: "made_year")\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 18] (through reference chain: Gates$Wrong["madeYear"])
+     calls=1 max at once=1 ms=12 still open=0
+== a listener that refuses (throws)
+05:04:46.382 [main] WARN dev.langchain4j.model.chat.ChatModelListenerUtils -- An exception occurred during the invocation of the chat model listener. This exception has been ignored.
+java.lang.IllegalStateException: budget is used up
+  listener -> sent anyway
+     calls=1 max at once=1 ms=4 still open=0
+== a skipped agent leaves its old answer
+  round 0 score=score1
+05:04:46.395 [main] INFO dev.langchain4j.agentic.internal.AgentExecutor -- Skipping agent 's': activation condition is false: <unknown>
+  round 1 score=score1
+== monitor: what it keeps
+  calls sent 3
+  AgentInvocation{agent=Sequential, startTime=2026-12-30T05:04:46.400926, finishTime=2026-12-30T05:04:46.408736, duration=7 ms, tokens=0, inputs={q=x, settings=DefaultChatRequ...}, output=LABEL}
+|=> AgentInvocation{agent=read, startTime=2026-12-30T05:04:46.401014, finishTime=2026-12-30T05:04:46.406094, duration=5 ms, tokens=220, inputs={q=x, settings=DefaultChatRequ...}, output=CHECKED T}
+|=> AgentInvocation{agent=write, startTime=2026-12-30T05:04:46.406245, finishTime=2026-12-30T05:04:46.408634, duration=2 ms, tokens=110, inputs={facts=CHECKED T}, output=LABEL}

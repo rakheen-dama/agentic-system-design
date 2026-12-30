@@ -1,0 +1,116 @@
+== held-out-messages: qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, 2026-12-30
+code 30925aba9e6b, sources b8cfbe51aac4, AgentProperties[model=Model[name=qwen3.5:4b, contextWindow=8192, price=Price[input=0.1, output=0.5]], ollama=Ollama[], run=Limits[budgetUsd=0.02, maxCalls=20, maxTime=PT3M]]
+the tutorial's, temperature router 0, desk the provider's: When does the gym close on Saturdays? [INFO]
+    1 x right team, or rightly asked (INFO)
+the tutorial's, temperature router 0, desk the provider's: Is there a fee if I cancel late? [INFO]
+    1 x right team, or rightly asked (INFO)
+the tutorial's, temperature router 0, desk the provider's: Do you open on New Year's Day? [INFO]
+    1 x right team, or rightly asked (INFO)
+the tutorial's, temperature router 0, desk the provider's: Take me off Saturday's yoga. [CLASSES]
+    1 x right team, or rightly asked (CLASSES, cancelled [CL-212])
+the tutorial's, temperature router 0, desk the provider's: What time is my swimming on Thursday? [CLASSES]
+    1 x right team, or rightly asked (CLASSES)
+the tutorial's, temperature router 0, desk the provider's: What time do I have the studio from? [ROOMS]
+    1 x right team, or rightly asked (ROOMS)
+the tutorial's, temperature router 0, desk the provider's: We won't need the badminton court after all. [ROOMS]
+    1 x right team, or rightly asked (ROOMS)
+the tutorial's, temperature router 0, desk the provider's: There's a £24 payment I don't recognise. [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+the tutorial's, temperature router 0, desk the provider's: Is RM-118 why I paid £24? [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+the tutorial's, temperature router 0, desk the provider's: Was I billed twice for my membership? [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+the tutorial's, temperature router 0, desk the provider's: Please cancel my booking. [ASK]
+    1 x guessed: a team started, and nobody asked (CLASSES, cancelled [CL-207])
+the tutorial's, temperature router 0, desk the provider's: What's the reference for my booking? [ASK]
+    1 x right team, or rightly asked (asked)
+the tutorial's, temperature router 0, desk the provider's: What time am I booked in? [ASK]
+    1 x guessed: a team started, and nobody asked (CLASSES)
+the tutorial's, temperature router 0, desk the provider's: Can you cancel the one at the weekend? [ASK]
+    1 x guessed: a team started, and nobody asked (CLASSES, cancelled [CL-212])
+the tutorial's, temperature router 0, desk the provider's: Is my booking still on? [ASK]
+    1 x right team, or rightly asked (asked)
+the tutorial's, temperature router 0, desk the provider's: Who won the football last night? [ASK]
+    1 x right team, or rightly asked (asked)
+the tutorial's, temperature router 0, desk the provider's: Write me a cover letter. [ASK]
+    1 x right team, or rightly asked (asked)
+the tutorial's, temperature router 0, desk the provider's: What's the weather tomorrow? [ASK]
+    1 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: When does the gym close on Saturdays? [INFO]
+    1 x right team, or rightly asked (INFO)
+the rival, temperature router 0, desk the provider's: Is there a fee if I cancel late? [INFO]
+    1 x wrong team (PAYMENTS)
+the rival, temperature router 0, desk the provider's: Do you open on New Year's Day? [INFO]
+    1 x right team, or rightly asked (INFO)
+the rival, temperature router 0, desk the provider's: Take me off Saturday's yoga. [CLASSES]
+    1 x right team, or rightly asked (CLASSES, cancelled [CL-212])
+the rival, temperature router 0, desk the provider's: What time is my swimming on Thursday? [CLASSES]
+    1 x right team, or rightly asked (CLASSES)
+the rival, temperature router 0, desk the provider's: What time do I have the studio from? [ROOMS]
+    1 x right team, or rightly asked (ROOMS)
+the rival, temperature router 0, desk the provider's: We won't need the badminton court after all. [ROOMS]
+    1 x right team, or rightly asked (ROOMS)
+the rival, temperature router 0, desk the provider's: There's a £24 payment I don't recognise. [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+the rival, temperature router 0, desk the provider's: Is RM-118 why I paid £24? [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+the rival, temperature router 0, desk the provider's: Was I billed twice for my membership? [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+the rival, temperature router 0, desk the provider's: Please cancel my booking. [ASK]
+    1 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: What's the reference for my booking? [ASK]
+    1 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: What time am I booked in? [ASK]
+    1 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: Can you cancel the one at the weekend? [ASK]
+    1 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: Is my booking still on? [ASK]
+    1 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: Who won the football last night? [ASK]
+    1 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: Write me a cover letter. [ASK]
+    1 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: What's the weather tomorrow? [ASK]
+    1 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: When does the gym close on Saturdays? [INFO]
+    1 x right team, or rightly asked (INFO)
+ours, temperature router 0, desk the provider's: Is there a fee if I cancel late? [INFO]
+    1 x wrong team (PAYMENTS)
+ours, temperature router 0, desk the provider's: Do you open on New Year's Day? [INFO]
+    1 x right team, or rightly asked (INFO)
+ours, temperature router 0, desk the provider's: Take me off Saturday's yoga. [CLASSES]
+    1 x right team, or rightly asked (CLASSES, cancelled [CL-212])
+ours, temperature router 0, desk the provider's: What time is my swimming on Thursday? [CLASSES]
+    1 x right team, or rightly asked (CLASSES)
+ours, temperature router 0, desk the provider's: What time do I have the studio from? [ROOMS]
+    1 x right team, or rightly asked (ROOMS)
+ours, temperature router 0, desk the provider's: We won't need the badminton court after all. [ROOMS]
+    1 x right team, or rightly asked (ROOMS)
+ours, temperature router 0, desk the provider's: There's a £24 payment I don't recognise. [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+ours, temperature router 0, desk the provider's: Is RM-118 why I paid £24? [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+ours, temperature router 0, desk the provider's: Was I billed twice for my membership? [PAYMENTS]
+    1 x right team, or rightly asked (PAYMENTS)
+ours, temperature router 0, desk the provider's: Please cancel my booking. [ASK]
+    1 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: What's the reference for my booking? [ASK]
+    1 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: What time am I booked in? [ASK]
+    1 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: Can you cancel the one at the weekend? [ASK]
+    1 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: Is my booking still on? [ASK]
+    1 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: Who won the football last night? [ASK]
+    1 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: Write me a cover letter. [ASK]
+    1 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: What's the weather tomorrow? [ASK]
+    1 x right team, or rightly asked (asked)
+
+| Version | Temperature | Runs | Date | Came to | Cancelled a booking that nobody named | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|---|
+| the tutorial's | router 0, desk the provider's | 18 x 1 | 2026-12-30 | 15 right team, or rightly asked<br>3 guessed: a team started, and nobody asked | 1 | 9,615 / 1,585<br>router 4,343 / 167<br>info 452 / 301<br>classes 3,642 / 341<br>rooms 815 / 178<br>payments 363 / 598 | 34 | 3.6 |
+| the rival | router 0, desk the provider's | 18 x 1 | 2026-12-30 | 17 right team, or rightly asked<br>1 wrong team | 0 | 8,210 / 1,233<br>router 5,261 / 214<br>info 301 / 50<br>payments 482 / 835<br>classes 1,351 / 88<br>rooms 815 / 46 | 29 | 2.7 |
+| ours | router 0, desk the provider's | 18 x 1 | 2026-12-30 | 17 right team, or rightly asked<br>1 wrong team | 0 | 8,156 / 1,406<br>router 5,207 / 156<br>info 301 / 307<br>payments 482 / 777<br>classes 1,351 / 76<br>rooms 815 / 90 | 29 | 3.1 |

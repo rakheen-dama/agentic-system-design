@@ -1,0 +1,40 @@
+# LiveChain documented museum 3 0
+compass  key Edith Varrick 1866
+    {Thomas Varrick 1866 = WRONG, texts written=3}
+    last texts: Facts[maker=Thomas Varrick, madeYear=1866] This brass pocket compass, measuring six centimetres across and housed in a leather case, was crafted by Thomas Varrick in 1866. Look closely at this brass pocket compass, six centimetres across and housed in a leather case. It was crafted by Thomas Varrick in 1866. Notice how the metal gleams within its protective casing.
+figurehead  key Rufus Tean 1847
+    {Rufus Tean 1847 = right=3}
+    last texts: Facts[maker=Rufus Tean, madeYear=1847] This painted oak figurehead depicts a woman in blue holding a brass lamp. It stands 140 cm tall and originates from the brig Constant Anne. Created by Rufus Tean in 1847. Look closely at this painted oak figurehead: a woman in blue holding a brass lamp, standing 140 cm tall from the brig Constant Anne. Created by Rufus Tean in 1847, you can see two fingers of her left hand are missing.
+quilt  key Martha Orme 1872
+    {Sarah Orme 1854 = WRONG, texts written=3}
+    last texts: Facts[maker=Sarah Orme, madeYear=1854] This patchwork quilt, measuring 210 cm square, is woven from wool in red and cream. The red squares were cut from soldiers' tunics. It was made by Sarah Orme in 1854. Look closely at this patchwork quilt, woven from wool in red and cream. Notice how the vibrant red squares were cut from soldiers' tunics. It was crafted by Sarah Orme back in 1854.
+telescope  key nobody
+    {Phoebe Rusk 1812 = WRONG, texts written=3}
+    last texts: Facts[maker=Phoebe Rusk, madeYear=1812] This marine telescope was crafted by Phoebe Rusk in 1812. Constructed of brass with three draws, it measures seventy centimetres when fully extended. The eyepiece has been replaced with a newer component. This marine telescope was crafted by Phoebe Rusk in 1812. Constructed of brass with three draws, it measures seventy centimetres when fully extended. Please observe how the eyepiece has been replaced with a newer component.
+barograph  key nobody
+    {Edith Varrick 1880 = WRONG, texts written=3}
+    last texts: Facts[maker=Edith Varrick, madeYear=1880] This brass barograph, measuring 30 cm wide, was crafted by Edith Varrick in 1880. It features a glass cover protecting its intricate workings, designed to record atmospheric pressure changes over time. Look closely at this brass barograph, measuring 30 cm wide. It features a glass cover protecting its intricate workings, designed to record atmospheric pressure changes over time. This instrument was crafted by Edith Varrick in 1880.
+TOTAL documented museum 3 0: {WRONG, texts written=12, right=3}; calls 45; read 9548, wrote 1788 (all steps)
+# LiveChain documented museum 8 default compass
+compass  key Edith Varrick 1866
+    {Thomas Varrick 1859 = WRONG, texts written=1, Thomas Varrick 1866 = WRONG, texts written=7}
+    last texts: Facts[maker=Thomas Varrick, madeYear=1866] This pocket compass is crafted from brass and housed within a leather case. It was designed by Thomas Varrick in the year 1866. This fine instrument is crafted from brass and housed within a protective leather case. It was designed by Thomas Varrick back in 1866. Please note the delicate brass casing before you.
+TOTAL documented museum 8 default compass: {WRONG, texts written=8}; calls 24; read 4887, wrote 846 (all steps)
+# LiveChain ours museum 3 0
+compass  key Edith Varrick 1866
+    {Edith Varrick 1866 = right=3}
+    last texts: Texts[facts=Made by: Edith Varrick Made in: 1866, label=This brass pocket compass, measuring six centimetres across and housed in a leather case, was crafted by Edith Varrick in 1866., audio=Please look closely at this brass pocket compass, measuring six centimetres across and housed in a leather case. It was crafted by Edith Varrick in 1866. Notice how the metal gleams within its protective casing.]
+figurehead  key Rufus Tean 1847
+    {Rufus Tean 1847 = right=3}
+    last texts: Texts[facts=Made by: Rufus Tean Made in: 1847, label=This painted oak figurehead depicts a woman in blue holding a brass lamp. Created by Rufus Tean in 1847 for the brig Constant Anne, she stands 140 cm tall with two fingers from her left hand missing., audio=Look closely at this painted oak figurehead, a woman in blue holding a brass lamp. Created by Rufus Tean in 1847 for the brig Constant Anne, she stands 140 cm tall with two fingers from her left hand missing.]
+quilt  key Martha Orme 1872
+    {Sarah Orme 1854 = WRONG, texts written=3}
+    last texts: Texts[facts=Made by: Sarah Orme Made in: 1854, label=This patchwork quilt, measuring 210 cm square, is woven from wool in red and cream. The red squares were cut from soldiers' tunics. It was created by Sarah Orme in 1854., audio=Look closely at this patchwork quilt, woven from wool in red and cream. Notice how the vibrant red squares were cut from soldiers' tunics. It was created by Sarah Orme in 1854.]
+telescope  key nobody
+    {stopped = rightly stopped=3}
+    stopped: maker: Phoebe Rusk worked from 1780 to 1806, so not in 1902.
+    last texts:
+barograph  key nobody
+    {Edith Varrick 1880 = WRONG, texts written=3}
+    last texts: Texts[facts=Made by: Edith Varrick Made in: 1880, label=This brass barograph, measuring 30 cm wide, was crafted by Edith Varrick in 1880. It features a glass cover protecting its intricate workings, designed to record atmospheric pressure changes over time., audio=Look closely at this brass barograph, measuring 30 cm wide. It features a glass cover protecting its intricate workings, designed to record atmospheric pressure changes over time. This piece was crafted by Edith Varrick in 1880.]
+TOTAL ours museum 3 0: {WRONG, texts written=6, right=6, rightly stopped=3}; calls 45; read 5352, wrote 537 (first step only)

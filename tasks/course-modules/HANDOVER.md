@@ -191,6 +191,18 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
 - **A test that is red only on GitHub:** read the times in its log before the design is blamed. Docker was slow to start, and the test judged
   the clean-up without asking whether anything had run.
 
+### Learned from the pilot with a framework
+
+- **Start from the framework's own tutorial,** not from our module: its form on our input shows what is still missing. The first plan filmed a
+  mistake of ours as the framework's.
+- **Whose fault is it?** Run the tutorial's form with our rule and at temperature 0 before calling the form wrong. For the contract it was the setting.
+- **Read the saved replies before writing the failure down.** "The reply never mentions it" was wrong: it named the swim and left out the studio.
+- **Do both versions see the same?** The loop's 10 to 0 came from a request that only the tutorial's agents read. Two reviews missed it, a viewer asked. Before a
+  comparison is written down, list what each side is shown, and swap it once.
+- **A count at the provider's temperature is one draw.** Run it twice, and say how far it moved.
+- **A failure that is only a saved table is weak on film.** Print one wrong sentence beside the counts.
+- **Read what a push says:** a hidden message made a branch that never reached GitHub look like a running CI.
+
 ## 5. Working without the user
 
 - **Decide and write it down.** Take the plan's recommended answer to a question and record it in the plan. Wait for the user

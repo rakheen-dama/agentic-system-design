@@ -1,0 +1,390 @@
+=== 1a no capability declared: what is sent
+05:04:13.533 [main] INFO dev.langchain4j.internal.ObservabilityListeners -- Using the ObservabilityListenersProviders [dev.langchain4j.test.service.internal.CaptureListenersProvider]: they receive the content of every model call
+  result label text
+  > {
+  "model" : "m",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "SYS"
+  }, {
+    "role" : "user",
+    "content" : "Notes: n {{facts}} {{it}}\nYou must answer strictly in the following JSON format: {\n\"maker\": (type: string),\n\"madeYear\": (type: integer)\n}"
+  } ],
+  "options" : {
+    "temperature" : 0.0,
+    "num_predict" : 120,
+    "num_ctx" : 8192,
+    "stop" : [ ]
+  },
+  "stream" : false,
+  "tools" : [ ],
+  "think" : false
+}
+  > {
+  "model" : "m",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "SYS2"
+  }, {
+    "role" : "user",
+    "content" : "Write a label for Facts[maker=T, madeYear=1866]"
+  } ],
+  "options" : {
+    "temperature" : 0.0,
+    "num_predict" : 120,
+    "num_ctx" : 8192,
+    "stop" : [ ]
+  },
+  "stream" : false,
+  "tools" : [ ],
+  "think" : false
+}
+
+=== 1b RESPONSE_FORMAT_JSON_SCHEMA declared
+  > {
+  "model" : "m",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "SYS"
+  }, {
+    "role" : "user",
+    "content" : "Notes: n"
+  } ],
+  "options" : {
+    "temperature" : 0.0,
+    "num_predict" : 120,
+    "num_ctx" : 8192,
+    "stop" : [ ]
+  },
+  "format" : {
+    "type" : "object",
+    "properties" : {
+      "maker" : {
+        "type" : "string"
+      },
+      "madeYear" : {
+        "type" : "integer"
+      }
+    },
+    "required" : [ "maker" ]
+  },
+  "stream" : false,
+  "tools" : [ ],
+  "think" : false
+}
+  > {
+  "model" : "m",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "SYS2"
+  }, {
+    "role" : "user",
+    "content" : "Write a label for Facts[maker=T, madeYear=1866]"
+  } ],
+  "options" : {
+    "temperature" : 0.0,
+    "num_predict" : 120,
+    "num_ctx" : 8192,
+    "stop" : [ ]
+  },
+  "stream" : false,
+  "tools" : [ ],
+  "think" : false
+}
+
+=== 2 malformed answers
+  [{"maker":"T","made_ye] calls=1
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.service.output.OutputParsingException: Failed to parse "{"maker":"T","made_ye" (base64: "eyJtYWtlciI6IlQiLCJtYWRlX3ll") into Failures$Facts
+     <- java.lang.RuntimeException: com.fasterxml.jackson.core.io.JsonEOFException: Unexpected end-of-input in field name\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 22]
+     <- com.fasterxml.jackson.core.io.JsonEOFException: Unexpected end-of-input in field name\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 22]
+  [I think Thomas.] calls=1
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.service.output.OutputParsingException: Failed to parse "I think Thomas." (base64: "SSB0aGluayBUaG9tYXMu") into Failures$Facts
+     <- java.lang.RuntimeException: com.fasterxml.jackson.core.JsonParseException: Unrecognized token 'I': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1]
+     <- com.fasterxml.jackson.core.JsonParseException: Unrecognized token 'I': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 1]
+  [{}] calls=1
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.service.output.OutputParsingException: Failed to parse "{}" (base64: "e30=") into Failures$Facts
+     <- java.lang.RuntimeException: com.fasterxml.jackson.databind.exc.MismatchedInputException: Missing required creator property 'maker' (index 0)\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] (through reference chain: Failures$Facts["maker"])
+     <- com.fasterxml.jackson.databind.exc.MismatchedInputException: Missing required creator property 'maker' (index 0)\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 2] (through reference chain: Failures$Facts["maker"])
+  [] calls=1
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.service.output.OutputParsingException: Failed to parse null (base64: null) into Failures$Facts
+  [{"maker":"T","made_year":"abc"}] calls=1
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.service.output.OutputParsingException: Failed to parse "{"maker":"T","made_year":"abc"}" (base64: "eyJtYWtlciI6IlQiLCJtYWRlX3llYXIiOiJhYmMifQ==") into Failures$Facts
+     <- java.lang.RuntimeException: com.fasterxml.jackson.databind.exc.InvalidFormatException: Cannot deserialize value of type `java.lang.Integer` from String "abc": not a valid `java.lang.Integer` value\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 26] (through reference chain: Failures$Facts["made_year"])
+     <- com.fasterxml.jackson.databind.exc.InvalidFormatException: Cannot deserialize value of type `java.lang.Integer` from String "abc": not a valid `java.lang.Integer` value\n at [Source: REDACTED (`StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` disabled); line: 1, column: 26] (through reference chain: Failures$Facts["made_year"])
+
+=== 2b text cut at its limit
+  -> half a lab
+
+=== 3 guardrail with reprompt; maxRetries 1, 2, default
+  maxRetries=1 memory=false calls=1
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.guardrail.OutputGuardrailException: Output validation failed. The guardrails have reached the maximum number of retries.\nGuardrail messages:\n\nbad year\n
+  maxRetries=1 memory=true calls=1
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.guardrail.OutputGuardrailException: Output validation failed. The guardrails have reached the maximum number of retries.\nGuardrail messages:\n\nbad year\n
+  maxRetries=2 memory=false calls=2
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.guardrail.OutputGuardrailException: Output validation failed. The guardrails have reached the maximum number of retries.\nGuardrail messages:\n\nbad year\n
+  second request > {
+  "model" : "m",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "SYS"
+  }, {
+    "role" : "user",
+    "content" : "Notes: n"
+  }, {
+    "role" : "assistant",
+    "content" : "{\"maker\":\"T\",\"made_year\":1866}",
+    "tool_calls" : [ ]
+  }, {
+    "role" : "user",
+    "content" : "WHY: bad year, read again"
+  } ],
+  "options" : {
+    "temperature" : 0.0,
+    "num_predict" : 120,
+    "num_ctx" : 8192,
+    "stop" : [ ]
+  },
+  "format" : {
+    "type" : "object",
+    "properties" : {
+      "maker" : {
+        "type" : "string"
+      },
+      "madeYear" : {
+        "type" : "integer"
+      }
+    },
+    "required" : [ "maker" ]
+  },
+  "stream" : false,
+  "tools" : [ ],
+  "think" : false
+}
+  maxRetries=2 memory=true calls=2
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.guardrail.OutputGuardrailException: Output validation failed. The guardrails have reached the maximum number of retries.\nGuardrail messages:\n\nbad year\n
+  second request > {
+  "model" : "m",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "SYS"
+  }, {
+    "role" : "user",
+    "content" : "Notes: n"
+  }, {
+    "role" : "assistant",
+    "content" : "{\"maker\":\"T\",\"made_year\":1866}",
+    "tool_calls" : [ ]
+  }, {
+    "role" : "user",
+    "content" : "WHY: bad year, read again"
+  } ],
+  "options" : {
+    "temperature" : 0.0,
+    "num_predict" : 120,
+    "num_ctx" : 8192,
+    "stop" : [ ]
+  },
+  "format" : {
+    "type" : "object",
+    "properties" : {
+      "maker" : {
+        "type" : "string"
+      },
+      "madeYear" : {
+        "type" : "integer"
+      }
+    },
+    "required" : [ "maker" ]
+  },
+  "stream" : false,
+  "tools" : [ ],
+  "think" : false
+}
+  maxRetries=null memory=false calls=2
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.guardrail.OutputGuardrailException: Output validation failed. The guardrails have reached the maximum number of retries.\nGuardrail messages:\n\nbad year\n
+  second request > {
+  "model" : "m",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "SYS"
+  }, {
+    "role" : "user",
+    "content" : "Notes: n"
+  }, {
+    "role" : "assistant",
+    "content" : "{\"maker\":\"T\",\"made_year\":1866}",
+    "tool_calls" : [ ]
+  }, {
+    "role" : "user",
+    "content" : "WHY: bad year, read again"
+  } ],
+  "options" : {
+    "temperature" : 0.0,
+    "num_predict" : 120,
+    "num_ctx" : 8192,
+    "stop" : [ ]
+  },
+  "format" : {
+    "type" : "object",
+    "properties" : {
+      "maker" : {
+        "type" : "string"
+      },
+      "madeYear" : {
+        "type" : "integer"
+      }
+    },
+    "required" : [ "maker" ]
+  },
+  "stream" : false,
+  "tools" : [ ],
+  "think" : false
+}
+  maxRetries=null memory=true calls=2
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.guardrail.OutputGuardrailException: Output validation failed. The guardrails have reached the maximum number of retries.\nGuardrail messages:\n\nbad year\n
+  second request > {
+  "model" : "m",
+  "messages" : [ {
+    "role" : "system",
+    "content" : "SYS"
+  }, {
+    "role" : "user",
+    "content" : "Notes: n"
+  }, {
+    "role" : "assistant",
+    "content" : "{\"maker\":\"T\",\"made_year\":1866}",
+    "tool_calls" : [ ]
+  }, {
+    "role" : "user",
+    "content" : "WHY: bad year, read again"
+  } ],
+  "options" : {
+    "temperature" : 0.0,
+    "num_predict" : 120,
+    "num_ctx" : 8192,
+    "stop" : [ ]
+  },
+  "format" : {
+    "type" : "object",
+    "properties" : {
+      "maker" : {
+        "type" : "string"
+      },
+      "madeYear" : {
+        "type" : "integer"
+      }
+    },
+    "required" : [ "maker" ]
+  },
+  "stream" : false,
+  "tools" : [ ],
+  "think" : false
+}
+
+=== 3b fatal
+  fatal calls=1
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.guardrail.OutputGuardrailException: The guardrail Failures$2 failed with this message: nobody in the file
+
+=== 4 failures, default retries (logs go to stderr)
+05:04:13.989 [main] WARN dev.langchain4j.internal.RetryUtils -- A retriable exception occurred. Remaining retries: 2 of 2
+dev.langchain4j.exception.InternalServerException: {"error":"boom sk-made-up-123456"}
+Caused by: dev.langchain4j.exception.HttpException: {"error":"boom sk-made-up-123456"}
+	... 37 common frames omitted
+05:04:14.599 [main] WARN dev.langchain4j.internal.RetryUtils -- A retriable exception occurred. Remaining retries: 1 of 2
+dev.langchain4j.exception.InternalServerException: {"error":"boom sk-made-up-123456"}
+Caused by: dev.langchain4j.exception.HttpException: {"error":"boom sk-made-up-123456"}
+	... 37 common frames omitted
+  500 calls=3 ms=1499
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.exception.InternalServerException: {"error":"boom sk-made-up-123456"}
+     <- dev.langchain4j.exception.HttpException: {"error":"boom sk-made-up-123456"}
+  401 calls=1 ms=7
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.exception.AuthenticationException: {"error":"bad key sk-made-up-123456"}
+     <- dev.langchain4j.exception.HttpException: {"error":"bad key sk-made-up-123456"}
+05:04:15.500 [main] WARN dev.langchain4j.internal.RetryUtils -- A retriable exception occurred. Remaining retries: 2 of 2
+dev.langchain4j.exception.RateLimitException: slow sk-made-up-123456
+Caused by: dev.langchain4j.exception.HttpException: slow sk-made-up-123456
+	... 37 common frames omitted
+05:04:16.095 [main] WARN dev.langchain4j.internal.RetryUtils -- A retriable exception occurred. Remaining retries: 1 of 2
+dev.langchain4j.exception.RateLimitException: slow sk-made-up-123456
+Caused by: dev.langchain4j.exception.HttpException: slow sk-made-up-123456
+	... 37 common frames omitted
+  429 calls=3 ms=1385
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.exception.RateLimitException: slow sk-made-up-123456
+     <- dev.langchain4j.exception.HttpException: slow sk-made-up-123456
+  400 calls=1 ms=7
+     <- dev.langchain4j.agentic.agent.AgentInvocationException: Failed to invoke agent method: public abstract Failures$Facts Failures$Reader.read(java.lang.String)
+     <- java.lang.reflect.InvocationTargetException: null
+     <- java.lang.reflect.UndeclaredThrowableException: null
+     <- java.lang.reflect.InvocationTargetException: null
+     <- dev.langchain4j.exception.InvalidRequestException: no sk-made-up-123456
+     <- dev.langchain4j.exception.HttpException: no sk-made-up-123456
+
+=== 4b hang, timeout 1 s
+05:04:17.889 [main] WARN dev.langchain4j.internal.RetryUtils -- A retriable exception occurred. Remaining retries: 2 of 2
+dev.langchain4j.exception.TimeoutException: request timed out
+Caused by: java.net.http.HttpTimeoutException: request timed out
+	... 13 common frames omitted
+05:04:19.497 [main] WARN dev.langchain4j.internal.RetryUtils -- A retriable exception occurred. Remaining retries: 1 of 2
+dev.langchain4j.exception.TimeoutException: request timed out
+Caused by: java.net.http.HttpTimeoutException: request timed out
+	... 13 common frames omitted

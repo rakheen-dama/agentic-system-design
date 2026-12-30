@@ -39,6 +39,14 @@ java-diff-utils = "4.18"
 # lifts Jackson 2 (com.fasterxml; Boot's BOM says 2.21.8) by a minor version for the whole rag module; Boot runs on
 # Jackson 3 and the Anthropic SDK (built on 2.19.4) is exercised by the build and the opt-in live run.
 langchain4j-in-process = "1.25.0-beta35"
+# langchain4j, langchain4j-agentic (frameworks/workflows): the chat client for Ollama, and the workflow builders, which are
+# still a beta: builder names and defaults may change, so both are pinned, and theModelReadsOurWordsOnly compares every
+# request with a saved one. Checked 2026-12-30: 1.25.1 and 1.25.1-beta35 (2026-12-28) are the latest on Maven Central.
+# Built for Java 17, run on the Java 25 toolchain. No Spring in them, so a Boot upgrade can't break them. They use Jackson 2,
+# beside Boot 4.2.0's Jackson 3; a Boot jar with agents starts and answers.
+# Not used: langchain4j-spring-boot4-starter builds model beans that would go around the module's meter.
+langchain4j = "1.25.1"
+langchain4j-agentic = "1.25.1-beta35"
 # jsoup: personal-assistant's browser parses fake sites' HTML into numbered elements (not a model-access library).
 # Checked 2026-12-14: 1.24.1 is the latest org.jsoup:jsoup on Maven Central (maven-metadata lastUpdated 2026-11-03).
 # No runtime dependencies (its pom has only test-scoped JUnit, Gson and Netty); built for Java 8 bytecode with a
@@ -72,6 +80,9 @@ temporal-testing = { module = "io.temporal:temporal-testing", version.ref = "tem
 java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
 langchain4j-embeddings-bge-small = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15", version.ref = "langchain4j-in-process" }
 langchain4j-onnx-scoring = { module = "dev.langchain4j:langchain4j-onnx-scoring", version.ref = "langchain4j-in-process" }
+langchain4j-ollama = { module = "dev.langchain4j:langchain4j-ollama", version.ref = "langchain4j" }
+langchain4j-agentic = { module = "dev.langchain4j:langchain4j-agentic", version.ref = "langchain4j-agentic" }
+langchain4j-test = { module = "dev.langchain4j:langchain4j-test", version.ref = "langchain4j-agentic" }
 jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 mcp = { module = "io.modelcontextprotocol.sdk:mcp", version.ref = "mcp" }

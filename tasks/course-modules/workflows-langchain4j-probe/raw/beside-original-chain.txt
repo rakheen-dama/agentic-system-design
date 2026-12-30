@@ -1,0 +1,126 @@
+compass
+  hand:  DONE [{"maker":"ThomasVarrick","made_year":1866}, {"maker":"EdithVarrick","made_year":1866}] []
+         calls 5, read 1152, written 185, 10246 ms
+  lc4j:  DONE FactSheet[maker=Edith Varrick, madeYear=1866]
+         calls 5, read 1152, written 185, 9514 ms
+  texts equal: true
+barograph
+  hand:  DONE [{"maker":"EdithVarrick","made_year":1880}] []
+         calls 4, read 806, written 155, 8551 ms
+  lc4j:  DONE FactSheet[maker=Edith Varrick, madeYear=1880]
+         calls 4, read 806, written 155, 7795 ms
+  texts equal: true
+telescope
+  hand:  STOPPED [{"maker":"PhoebeRusk","made_year":1812}, {"maker":"PhoebeRusk","made_year":1902}] [maker: Phoebe Rusk worked from 1780 to 1806, so Phoebe Rusk can't have made anything in 1902]
+         calls 2, read 527, written 52, 3019 ms
+  lc4j:  STOPPED Output validation failed. The guardrails have reached the maximum number of retries. Guardrail messages: maker: Phoebe Rusk worked from 1780 to 1806, so Phoebe Rusk can't have made anything in 1902
+         calls 2, read 527, written 52, 2050 ms
+  texts equal: true
+KEY OTHER_ROLE Isaac Cobbledick 1888
+side-saddle
+  hand:  PASSED FactSheet[maker=Isaac Cobbledick, madeYear=1888]
+         calls 1, read 269, written 26, 1601 ms
+  lc4j:  PASSED FactSheet[maker=Isaac Cobbledick, madeYear=1888]
+         calls 1, read 269, written 26, 1064 ms
+KEY PLAIN Hettie Dunmore 1924
+green-jug
+  hand:  PASSED FactSheet[maker=Hettie Dunmore, madeYear=1924]
+         calls 1, read 250, written 26, 1482 ms
+  lc4j:  PASSED FactSheet[maker=Hettie Dunmore, madeYear=1924]
+         calls 1, read 250, written 26, 898 ms
+KEY NOBODY NOT_LISTED null
+wheel-barometer
+  hand:  PASSED FactSheet[maker=Edwin Thackwell, madeYear=1866]
+         calls 1, read 253, written 26, 1465 ms
+  lc4j:  PASSED FactSheet[maker=Edwin Thackwell, madeYear=1866]
+         calls 1, read 253, written 26, 919 ms
+KEY THREE_MAKERS Ambrose Fenwright 1819
+small-wall-clock
+  hand:  PASSED FactSheet[maker=Ambrose Fenwright, madeYear=1819]
+         calls 1, read 299, written 25, 1570 ms
+  lc4j:  PASSED FactSheet[maker=Ambrose Fenwright, madeYear=1819]
+         calls 1, read 299, written 25, 951 ms
+KEY OTHER_YEAR Nora Wraxham 1958
+lifeboat-dish
+  hand:  PASSED FactSheet[maker=Nora Wraxham, madeYear=1958]
+         calls 1, read 238, written 26, 1517 ms
+  lc4j:  PASSED FactSheet[maker=Nora Wraxham, madeYear=1958]
+         calls 1, read 238, written 26, 995 ms
+KEY NOBODY NOT_LISTED null
+trade-banner
+  hand:  PASSED FactSheet[maker=Silas Garraway, madeYear=1884]
+         calls 1, read 260, written 26, 1634 ms
+  lc4j:  PASSED FactSheet[maker=Silas Garraway, madeYear=1884]
+         calls 1, read 260, written 26, 1046 ms
+KEY OTHER_ROLE Rowland Tazewell 1837
+deal-chest
+  hand:  PASSED FactSheet[maker=Rowland Tazewell, madeYear=1837]
+         calls 1, read 277, written 27, 1587 ms
+  lc4j:  PASSED FactSheet[maker=Rowland Tazewell, madeYear=1837]
+         calls 1, read 277, written 27, 929 ms
+KEY PLAIN Conrad Vesty 1897
+carved-fiddle
+  hand:  PASSED FactSheet[maker=Conrad Vesty, madeYear=1897]
+         calls 1, read 253, written 25, 1468 ms
+  lc4j:  PASSED FactSheet[maker=Conrad Vesty, madeYear=1897]
+         calls 1, read 253, written 25, 889 ms
+KEY NOBODY NOT_LISTED null
+pipe-case
+  hand:  STOPPED [the model found nobody from the makers file who made this; a person has to look]
+         calls 1, read 244, written 24, 1481 ms
+  lc4j:  STOPPED The guardrail com.agenticsystemdesign.promptchaining.chain.L1$FactsGate failed with this message: the model found nobody from the makers file who made this; a person has to look
+         calls 1, read 244, written 24, 892 ms
+KEY THREE_MAKERS Martha Quennell 1881
+patchwork-coverlet
+  hand:  PASSED FactSheet[maker=Martha Quennell, madeYear=1881]
+         calls 1, read 293, written 26, 1619 ms
+  lc4j:  PASSED FactSheet[maker=Martha Quennell, madeYear=1881]
+         calls 1, read 293, written 26, 942 ms
+KEY NOBODY NOT_LISTED null
+hexagonal-concertina
+  hand:  PASSED FactSheet[maker=Conrad Vesty, madeYear=1902]
+         calls 1, read 246, written 25, 1525 ms
+  lc4j:  PASSED FactSheet[maker=Conrad Vesty, madeYear=1902]
+         calls 1, read 246, written 25, 907 ms
+KEY OTHER_ROLE Silas Garraway 1876
+carriage-lantern
+  hand:  PASSED FactSheet[maker=Silas Garraway, madeYear=1876]
+         calls 1, read 270, written 26, 1572 ms
+  lc4j:  PASSED FactSheet[maker=Silas Garraway, madeYear=1876]
+         calls 1, read 270, written 26, 918 ms
+KEY OTHER_YEAR Walter Inchbold 1955
+puppet-booth
+  hand:  PASSED FactSheet[maker=Walter Inchbold, madeYear=1955]
+         calls 1, read 240, written 25, 1384 ms
+  lc4j:  PASSED FactSheet[maker=Walter Inchbold, madeYear=1955]
+         calls 1, read 240, written 25, 887 ms
+KEY OTHER_ROLE Hettie Dunmore 1909
+beehive-teapot
+  hand:  PASSED FactSheet[maker=Hettie Dunmore, madeYear=1909]
+         calls 1, read 282, written 26, 1548 ms
+  lc4j:  PASSED FactSheet[maker=Hettie Dunmore, madeYear=1909]
+         calls 1, read 282, written 26, 923 ms
+KEY PLAIN Edwin Thackwell 1863
+longcase-clock
+  hand:  PASSED FactSheet[maker=Edwin Thackwell, madeYear=1863]
+         calls 1, read 244, written 26, 1528 ms
+  lc4j:  PASSED FactSheet[maker=Edwin Thackwell, madeYear=1863]
+         calls 1, read 244, written 26, 941 ms
+KEY NOBODY NOT_LISTED null
+hot-water-jug
+  hand:  PASSED FactSheet[maker=Nora Wraxham, madeYear=1947]
+         calls 1, read 248, written 26, 1585 ms
+  lc4j:  PASSED FactSheet[maker=Nora Wraxham, madeYear=1947]
+         calls 1, read 248, written 26, 982 ms
+KEY THREE_MAKERS Hettie Dunmore 1935
+christening-bowl
+  hand:  PASSED FactSheet[maker=Hettie Dunmore, madeYear=1935]
+         calls 1, read 293, written 26, 1656 ms
+  lc4j:  PASSED FactSheet[maker=Hettie Dunmore, madeYear=1935]
+         calls 1, read 293, written 26, 993 ms
+KEY PLAIN Lydia Skeffling 1938
+felt-elephant
+  hand:  PASSED FactSheet[maker=Lydia Skeffling, madeYear=1938]
+         calls 1, read 260, written 26, 1664 ms
+  lc4j:  PASSED FactSheet[maker=Lydia Skeffling, madeYear=1938]
+         calls 1, read 260, written 26, 993 ms

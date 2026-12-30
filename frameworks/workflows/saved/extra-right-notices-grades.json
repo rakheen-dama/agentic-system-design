@@ -1,0 +1,29 @@
+{
+ "what": "The changed texts of the two extra runs (extra-right-notices-*.json), read on 2026-12-30 by two readers who knew neither run nor version: for each id the words that break a rule, \"\" if none do.",
+ "reader1": {
+  "008231b7-d665": "",
+  "15e5e9ce-f7bb": "",
+  "21fa1c65-e304": "",
+  "29ae7f67-ff75": "",
+  "3dfd3db9-5961": "",
+  "744dc7aa-59a3": "",
+  "a4db92e1-22f7": "",
+  "a5645a9f-48e2": "",
+  "a6e57273-4ef7": "",
+  "ef85e517-07e9": "",
+  "f1054029-61ac": ""
+ },
+ "reader2": {
+  "008231b7-d665": "",
+  "15e5e9ce-f7bb": "",
+  "21fa1c65-e304": "",
+  "29ae7f67-ff75": "",
+  "3dfd3db9-5961": "",
+  "744dc7aa-59a3": "",
+  "a4db92e1-22f7": "",
+  "a5645a9f-48e2": "",
+  "a6e57273-4ef7": "",
+  "ef85e517-07e9": "",
+  "f1054029-61ac": ""
+ }
+}
