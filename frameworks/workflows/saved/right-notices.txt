@@ -23,9 +23,12 @@ ours, temperature critic 0, reviser 0.7: cards-good-plain
 ours, temperature critic 0, reviser 0.7: tolm-good
     8 x right (PASSED, unchanged)
 
-| Version | Temperature | Runs | Date | Came to | Cancelled a booking that nobody named | Tokens, read / written | Calls | Seconds a run |
-|---|---|---|---|---|---|---|---|---|
-| the tutorial's | the provider's | 2 x 8 | 2026-12-30 | 6 right<br>10 wrong, and nothing says so | - | 37,502 / 3,974<br>scorer 21,522 / 480<br>editor 15,980 / 3,494 | 81 | 9.7 |
-| ours | critic 0, reviser 0.7 | 2 x 8 | 2026-12-30 | 16 right | - | 6,096 / 1,848 | 16 | 4.0 |
+| Version | Temperature | Runs | Date | Came to | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|
+| the tutorial's | the provider's | 2 x 8 | 2026-12-30 | 6 right<br>10 wrong, and nothing says so | 37,502 / 3,974<br>scorer 21,522 / 480<br>editor 15,980 / 3,494 | 81 | 9.7 |
+| ours | critic 0, reviser 0.7 | 2 x 8 | 2026-12-30 | 16 right | 6,096 / 1,848 | 16 | 4.0 |
 
-At temperature 0 a repeat is no new case: read such a row by its inputs.
+Cut off at our limit, after 400 tokens: call 8 of 10 (editor) in this run of the tutorial's, cards-good-plain: score 0.2, ee039910-ae85: due to a confirmed provider outage
+Of ours every agent that was called runs at temperature 0. There a repeat is no new case: read the row by its inputs.
+
+Changed notices were graded by 2 reader(s) who weren't told the version; 32 of 32 texts have a grade on which all agree.

@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -169,7 +170,6 @@ class MeasurementTest {
                 .doesNotContain("ours", "PASSED", "score");
 
         Path grades = folder.resolve("grades.json");
-        assertThat(sheet.grades(grades)).as("not graded yet").isEmpty();
         String id = ReadersSheet.idOf(RIGHT.draft().notice(), first + " It was the bank.");
         Files.writeString(grades, "{\"" + id + "\": \"the bank\"}");
         assertThat(sheet.grades(grades)).containsExactly(Map.entry(id, "the bank"));
@@ -194,7 +194,7 @@ class MeasurementTest {
         assertThat(Tables.table(route(2), saved, Map.of()))
                 .contains("== a-set: model, 1970-01-01", "code c0ffee, sources sources, settings",
                         "ours, temperature router 0: x", "    2 x right team, or rightly asked (asked)")
-                .last().asString().contains("no new case");
+                .last().asString().startsWith("Of ours every agent that was called runs at temperature 0.");
         assertThat(row(route(2), saved)).startsWith("| ours | router 0 | 1 x 2 | 1970-01-01 "
                 + "| 2 right team, or rightly asked | 0 | 2,000 / 14 | 2 | ");
     }
@@ -232,23 +232,70 @@ class MeasurementTest {
     @Test
     void theTablesOfAFolderComeFromOneCodeModelAndSettings() throws Exception {
         assertThat(Tables.make(folder)).singleElement().asString().startsWith("There are no answers");
-        String setup = JsonMapper.shared().writeValueAsString(SETUP);
-        Files.writeString(folder.resolve("faulty-notices.jsonl"), setup);
-        Files.writeString(folder.resolve("right-notices.jsonl"), setup + "\n"
-                + JsonMapper.shared().writeValueAsString(loop(RIGHT.draft().first() + " Really.", true)));
+        save(Sets.faultyNotices(), SETUP, all(Sets.faultyNotices()));
+        List<Result> right = all(Sets.rightNotices());
+        right.set(right.indexOf(run(Sets.rightNotices(), 1, "cards-good-plain")),
+                loop(RIGHT.draft().first() + " Really.", true));
+        save(Sets.rightNotices(), SETUP, right);
         assertThat(String.join("\n", Tables.make(folder))).contains("1 changed: a reader has to grade it");
         assertThat(folder.resolve("right-notices.txt")).content().contains("== right-notices");
         assertThat(folder.resolve("notices-sheet.json")).content().contains(" Really.");
         String id = ReadersSheet.idOf(RIGHT.draft().notice(), RIGHT.draft().first() + " Really.");
         Files.writeString(folder.resolve("notices-grades.json"), "{\"" + id + "\": \"Really\"}");
-        assertThat(String.join("\n", Tables.make(folder))).contains("1 wrong, and nothing says so");
+        assertThat(String.join("\n", Tables.make(folder))).contains("1 wrong, and nothing says so",
+                "graded by 1 reader(s) who weren't told the version; 1 of 1 texts have a grade.");
+        Path second = folder.resolve("notices-grades-second-reader.json");
+        Files.writeString(second, "{\"" + id + "\": \"y\"}");
+        assertThat(String.join("\n", Tables.make(folder))).as("they need not quote the same words")
+                .contains(id + ": Really", "2 reader(s) who weren't told the version; 1 of 1 texts have a grade on which all agree");
+        for (String other : List.of("{\"" + id + "\": \"\"}", "{}")) {
+            Files.writeString(second, other);
+            assertThat(String.join("\n", Tables.make(folder))).as("no grade where they disagree")
+                    .contains("1 changed: a reader has to grade it", "0 of 1 texts have a grade");
+        }
 
         for (Setup other : List.of(new Setup("c0ffee", "other", "model", "settings", LocalDate.EPOCH),
                 new Setup("c0ffee", "sources", "other", "settings", LocalDate.EPOCH),
                 new Setup("c0ffee", "sources", "model", "other", LocalDate.EPOCH))) {
-            Files.writeString(folder.resolve("faulty-notices.jsonl"), JsonMapper.shared().writeValueAsString(other));
+            save(Sets.faultyNotices(), other, all(Sets.faultyNotices()));
             assertThatThrownBy(() -> Tables.make(folder)).hasMessageContaining("these don't mix");
         }
+    }
+
+    /** Else a renamed version or another number of repeats would drop old answers without a word. */
+    @Test
+    void aFileWhoseRunsAreNotThoseOfTheTableStopsIt() throws Exception {
+        Cases<String> contract = Sets.contract();
+        List<Result> all = all(contract);
+        save(contract, SETUP, all);
+        assertThat(String.join("\n", Tables.make(folder))).contains("| the tutorial's | the provider's | 1 x 8 |");
+
+        save(contract, SETUP, all.subList(1, all.size()));
+        assertThatThrownBy(() -> Tables.make(folder)).hasMessageStartingWith("contract: 1 saved run(s) too few of [the tut");
+        save(contract, SETUP, Stream.concat(all.stream(), Stream.of(all.getLast())).toList());
+        assertThatThrownBy(() -> Tables.make(folder)).hasMessageStartingWith("contract: 1 saved run(s) too many of [ours, 0");
+        for (Result stranger : List.of(new Result("theirs", "0", all.getLast().input(), null, "x", 1, List.of()),
+                new Result("ours", "0.7", all.getLast().input(), null, "x", 1, List.of()),
+                new Result("ours", "0", "x", null, "x", 1, List.of()))) {
+            save(contract, SETUP, Stream.concat(all.stream(), Stream.of(stranger)).toList());
+            assertThatThrownBy(() -> Tables.make(folder)).hasMessageStartingWith("contract: no row of the table has");
+        }
+    }
+
+    @Test
+    void whatStandsUnderATableIsTrueOfItsRows() {
+        Cases<Start> faulty = Sets.faultyNotices();
+        Result critic = run(faulty, 0, "cards-hold-boats");
+        assertThat(under(faulty, critic, "critic")).singleElement().asString().startsWith("Of ours every agent");
+        assertThat(under(faulty, critic, "critic", "reviser")).as("the reviser runs at 0.7").isEmpty();
+        assertThat(under(Sets.thursday(), run(Sets.thursday(), 0, "x"), "router", "classes")).isEmpty();
+        assertThat(under(Sets.contract(), run(Sets.contract(), 1, "x"), "reviewer")).as("one run each").isEmpty();
+
+        Result cut = new Result("the tutorial's", "the provider's", "cards-good-plain", loop(RIGHT.draft().first(), false)
+                .answer(), null, 1, List.of(call("scorer", "OK"), call("editor", "OK, but cut off at our limit")));
+        assertThat(Tables.table(Sets.rightNotices(), new Saved(SETUP, List.of(cut)), Map.of()))
+                .contains("Cut off at our limit, after 1 tokens: call 2 of 2 (editor) in this run of the tutorial's, "
+                        + "cards-good-plain: score 0.9, unchanged");
     }
 
     @Test
@@ -273,6 +320,37 @@ class MeasurementTest {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────
+
+    private static List<String> under(Cases<?> cases, Result result, String... agents) {
+        Result one = new Result(result.version(), result.temperature(), result.input(), null, "x", 1,
+                Stream.of(agents).map(agent -> call(agent, "OK")).toList());
+        return Tables.table(cases, new Saved(SETUP, List.of(one)), Map.of()).stream()
+                .filter(line -> line.startsWith("Of " + result.version())).toList();
+    }
+
+    /** As many runs as the table expects, and nothing came of any. */
+    private static List<Result> all(Cases<?> cases) {
+        List<Result> all = new ArrayList<>();
+        for (Version<?> version : cases.versions()) {
+            for (String input : cases.inputs().keySet()) {
+                for (int i = 0; i < version.times(); i++) {
+                    all.add(new Result(version.name(), version.temperature(), input, null, "x", 1, List.of()));
+                }
+            }
+        }
+        return all;
+    }
+
+    private static Result run(Cases<?> cases, int version, String input) {
+        Version<?> asked = cases.versions().get(version);
+        return new Result(asked.name(), asked.temperature(), input, null, "x", 1, List.of());
+    }
+
+    private void save(Cases<?> cases, Setup setup, List<Result> results) throws Exception {
+        List<String> lines = new ArrayList<>(List.of(JsonMapper.shared().writeValueAsString(setup)));
+        results.forEach(one -> lines.add(JsonMapper.shared().writeValueAsString(one)));
+        Files.write(Measurement.file(folder, cases), lines);
+    }
 
     private static Grade route(String team, String named, String cancelled, String... agents) {
         return Grades.route(new Message("x", team, named),

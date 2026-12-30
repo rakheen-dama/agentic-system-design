@@ -37,6 +37,6 @@ ours, temperature 0: christening-bowl [Hettie Dunmore 1935]
 ours, temperature 0: felt-elephant [Lydia Skeffling 1938]
     1 x right (Lydia Skeffling 1938)
 
-| Version | Temperature | Runs | Date | Came to | Cancelled a booking that nobody named | Tokens, read / written | Calls | Seconds a run |
-|---|---|---|---|---|---|---|---|---|
-| ours | 0 | 18 x 1 | 2026-12-30 | 13 right<br>1 rightly stopped<br>4 wrong, and nothing says so | - | 11,557 / 1,971<br>facts 4,719 / 463<br>label 2,759 / 691<br>audio 4,079 / 817 | 52 | 4.9 |
+| Version | Temperature | Runs | Date | Came to | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|
+| ours | 0 | 18 x 1 | 2026-12-30 | 13 right<br>1 rightly stopped<br>4 wrong, and nothing says so | 11,557 / 1,971<br>facts 4,719 / 463<br>label 2,759 / 691<br>audio 4,079 / 817 | 52 | 4.9 |

@@ -38,4 +38,4 @@ ours, temperature router 0, desk the provider's: Please free up my Thursday slot
 | the rival | router 0, desk the provider's | 5 x 8 | 2026-12-30 | 32 right team, or rightly asked<br>8 guessed: a team started, and nobody asked | 8 | 19,396 / 1,091<br>router 11,856 / 456<br>classes 7,540 / 635 | 56 | 1.0 |
 | ours | router 0, desk the provider's | 5 x 8 | 2026-12-30 | 40 right team, or rightly asked | 0 | 11,736 / 520 | 40 | 0.5 |
 
-At temperature 0 a repeat is no new case: read such a row by its inputs.
+Of ours every agent that was called runs at temperature 0. There a repeat is no new case: read the row by its inputs.

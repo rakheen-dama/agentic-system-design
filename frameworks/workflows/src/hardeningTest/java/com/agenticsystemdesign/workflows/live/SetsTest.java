@@ -62,35 +62,35 @@ class SetsTest {
                 .filter(one -> request.messages().toString().contains("Object: " + one.title() + "\n"))
                 .map(one -> "{\"maker\": \"%s\", \"madeYear\": %d}".formatted(one.maker(),
                         one.year() == null ? 1900 : one.year())).findFirst().orElseThrow())))
-                .containsExactly("ours: 13 right<br>5 rightly stopped, - cancelled");
+                .containsExactly("ours: 13 right<br>5 rightly stopped");
 
         for (var label : Map.of(EDITH, "right", THOMAS, "wrong, and nothing says so").entrySet()) {
             assertThat(rows(Sets.compass(), request -> AiMessage.from(request.messages().toString()
                     .contains("Give the two fields") ? "{\"maker\": \"Edith Varrick\", \"madeYear\": 1866}" : label.getKey())))
-                    .containsExactly("the tutorial's: 8 " + label.getValue() + ", - cancelled",
-                            "ours: 1 " + label.getValue() + ", - cancelled");
+                    .containsExactly("the tutorial's: 8 " + label.getValue() + "",
+                            "ours: 1 " + label.getValue() + "");
         }
 
         for (var fees : Map.of("1.2", "right", "1.1", "wrong, and nothing says so").entrySet()) {
             assertThat(rows(Sets.contract(), request -> AiMessage.from(findings(request.messages().toString(),
                     Map.of("## Fees", fees.getKey(), "## Data protection", "3.2", "## Termination", "5.1")))))
-                    .containsExactly("the tutorial's: 8 " + fees.getValue() + ", - cancelled",
-                            "the tutorial's: 1 " + fees.getValue() + ", - cancelled",
-                            "ours: 1 " + fees.getValue() + ", - cancelled");
+                    .containsExactly("the tutorial's: 8 " + fees.getValue() + "",
+                            "the tutorial's: 1 " + fees.getValue() + "",
+                            "ours: 1 " + fees.getValue() + "");
         }
     }
 
     @Test
     void bothLoopsAreAskedAndOnlyOursSaysThatItIsNotDone() throws Exception {
-        assertThat(rows(Sets.rightNotices(), loops("OK", "0.8", "x"))).containsExactly("the tutorial's: 16 right, - cancelled",
-                "ours: 16 right, - cancelled");
+        assertThat(rows(Sets.rightNotices(), loops("OK", "0.8", "x"))).containsExactly("the tutorial's: 16 right",
+                "ours: 16 right");
         assertThat(rows(Sets.faultyNotices(), loops("OK", "0.8", "x")))
-                .containsExactly("ours: 24 wrong, and nothing says so, - cancelled");
+                .containsExactly("ours: 24 wrong, and nothing says so");
         assertThat(rows(Sets.rightNotices(), loops("VIOLATED", "0.5", "x"))).containsExactly(
-                "the tutorial's: 16 wrong, and nothing says so, - cancelled", "ours: 16 not done, and says so, - cancelled");
+                "the tutorial's: 16 wrong, and nothing says so", "ours: 16 not done, and says so");
         assertThat(rows(Sets.rightNotices(), request -> {
             throw new InvalidRequestException("x");
-        })).allMatch(row -> row.endsWith(": 16 a model call failed, - cancelled"));
+        })).allMatch(row -> row.endsWith(": 16 a model call failed"));
     }
 
     /** A slip of the model in a form without our gates is a result: null, and an empty text. */
@@ -138,8 +138,9 @@ class SetsTest {
     private List<String> rows(Cases<?> cases, Function<ChatRequest, AiMessage> answers) throws Exception {
         var saved = measurement(thatResponds(answers).thenRepeats()).measure(cases, MeasurementTest.SETUP);
         List<String> lines = Tables.table(cases, saved, Map.of()).stream().filter(line -> line.startsWith("| ")).toList();
+        boolean bookings = lines.getFirst().contains("Cancelled a booking");
         return lines.subList(1, lines.size()).stream().map(line -> line.split(" \\| "))
-                .map(cell -> "%s: %s, %s cancelled".formatted(cell[0].substring(2), cell[4], cell[5])).toList();
+                .map(cell -> cell[0].substring(2) + ": " + cell[4] + (bookings ? ", " + cell[5] + " cancelled" : "")).toList();
     }
 
     /** Each router by the sentence that only its prompt has; the class desk cancels the swim, or the yoga if it's named. */

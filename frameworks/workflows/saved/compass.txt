@@ -12,7 +12,7 @@ the tutorial's, temperature the provider's: compass [Edith Varrick 1866]
 ours, temperature 0: compass [Edith Varrick 1866]
     1 x right (This brass pocket compass, measuring six centimetres across and housed in a leather case, was crafted by Edith Varrick in 1866.)
 
-| Version | Temperature | Runs | Date | Came to | Cancelled a booking that nobody named | Tokens, read / written | Calls | Seconds a run |
-|---|---|---|---|---|---|---|---|---|
-| the tutorial's | the provider's | 1 x 8 | 2026-12-30 | 8 wrong, and nothing says so | - | 4,877 / 872<br>facts 1,928 / 200<br>label 1,184 / 285<br>audio 1,765 / 387 | 24 | 4.1 |
-| ours | 0 | 1 x 1 | 2026-12-30 | 1 right | - | 914 / 133<br>facts 550 / 51<br>label 147 / 33<br>audio 217 / 49 | 4 | 5.0 |
+| Version | Temperature | Runs | Date | Came to | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|
+| the tutorial's | the provider's | 1 x 8 | 2026-12-30 | 8 wrong, and nothing says so | 4,877 / 872<br>facts 1,928 / 200<br>label 1,184 / 285<br>audio 1,765 / 387 | 24 | 4.1 |
+| ours | 0 | 1 x 1 | 2026-12-30 | 1 right | 914 / 133<br>facts 550 / 51<br>label 147 / 33<br>audio 217 / 49 | 4 | 5.0 |

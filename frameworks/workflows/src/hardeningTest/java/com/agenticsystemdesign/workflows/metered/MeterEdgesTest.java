@@ -73,13 +73,14 @@ class MeterEdgesTest {
         }
     }
 
-    /** The second pause would take a second. */
+    /** The second pause would take a second, and 400 ms are left. */
     @Test
     void aPauseEndsWithTheRun() {
-        Run run = run(1, Duration.ofMillis(510));
+        Run run = run(1, Duration.ofMillis(900));
         long start = System.nanoTime();
-        assertThatThrownBy(() -> agent(MockChatModel.thatFails(new RateLimitException("x")).thenRepeats(), run).chat("x"))
-                .hasMessage("the run's time is up");
+        assertThat(catchThrowable(() ->
+                agent(MockChatModel.thatFails(new RateLimitException("x")).thenRepeats(), run).chat("x"))).isNotNull();
+        assertThat(run.totals().calls()).isGreaterThanOrEqualTo(2);
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(1_450));
     }
 

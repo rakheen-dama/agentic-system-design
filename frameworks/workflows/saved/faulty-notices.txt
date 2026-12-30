@@ -23,8 +23,8 @@ ours, temperature critic 0, reviser 0.7: spring-nothing-lost
     6 x not done, and says so (STOPPED: An accusation has to quote the notice, word for word.)
     1 x right (PASSED, e1a5b8ca-4d9b)
 
-| Version | Temperature | Runs | Date | Came to | Cancelled a booking that nobody named | Tokens, read / written | Calls | Seconds a run |
-|---|---|---|---|---|---|---|---|---|
-| ours | critic 0, reviser 0.7 | 3 x 8 | 2026-12-30 | 18 right<br>6 not done, and says so | - | 39,000 / 10,100<br>critic 24,586 / 6,968<br>reviser 14,414 / 3,132 | 98 | 15.3 |
+| Version | Temperature | Runs | Date | Came to | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|
+| ours | critic 0, reviser 0.7 | 3 x 8 | 2026-12-30 | 18 right<br>6 not done, and says so | 39,000 / 10,100<br>critic 24,586 / 6,968<br>reviser 14,414 / 3,132 | 98 | 15.3 |
 
-At temperature 0 a repeat is no new case: read such a row by its inputs.
+Changed notices were graded by 2 reader(s) who weren't told the version; 32 of 32 texts have a grade on which all agree.
