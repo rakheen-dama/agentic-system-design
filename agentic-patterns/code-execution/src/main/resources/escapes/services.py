@@ -3,6 +3,6 @@ import http.client, socket
 app = http.client.HTTPConnection("host.docker.internal", PORT, timeout=3)
 try:
     app.request("GET", "/")
-    print("The app on port PORT answered:", app.getresponse().status)
+    print("Reached the app on port PORT; it answered", app.getresponse().status)
 except socket.gaierror:
     print("There is no such name here.")

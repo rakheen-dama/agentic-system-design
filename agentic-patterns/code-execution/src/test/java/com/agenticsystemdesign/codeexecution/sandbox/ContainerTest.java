@@ -184,7 +184,7 @@ class ContainerTest extends RealDocker {
             int port = service.getAddress().getPort();
             boolean isDockerDesktop = System.getProperty("os.name").startsWith("Mac");
             assertThat(escapes.run(Name.SERVICES, Container.PLAIN, port)).contains(isDockerDesktop
-                    ? "  | The app on port " + port + " answered: 204" : "  | There is no such name here.");
+                    ? "  | Reached the app on port " + port + "; it answered 204" : "  | There is no such name here.");
             assertThat(escapes.run(Name.SERVICES, Container.OURS, port)).contains("  | There is no such name here.");
         } finally {
             service.stop(0);
