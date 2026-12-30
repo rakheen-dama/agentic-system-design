@@ -21,7 +21,7 @@ version nor model, graded the answers. For five questions the data has no answer
 
 | Model | Version | Right | Wrong, and nothing says so | Says that it can't | No answer | Calls | Seconds | Tokens read | Price |
 |---|---|---|---|---|---|---|---|---|---|
-| Claude Haiku 5.5 | Rows into the context (without the fix) | 11 | 2 | 2 | 9 | 1.9 | 3.8 | 10,587 | $0.0014 |
+| Claude Haiku 5.5 | Rows into the context (without the fix) | 11 | 1 | 3 | 9 | 1.9 | 3.8 | 10,587 | $0.0014 |
 | | One SQL query (the rival) | 22 | 0 | 0 | 2 | 1.3 | 2.3 | 2,072 | $0.0004 |
 | | **A program (this module)** | **24** | **0** | **0** | **0** | 1.0 | 2.1 | 1,631 | $0.0003 |
 | `qwen3.5:4b` | Rows into the context | 5 | 4 | 3 | 12 | 2.1 | 78 | 13,113 | $0.0015 |
@@ -39,9 +39,11 @@ what its tokens would cost at Haiku's. These print the tables, also by kind of q
 **Checked afterwards, and not in the table:**
 
 - **On Haiku, program and query are level.** The query's two misses (H7 and H11) come from H2, the database inside this app, which refused the
-  SQL. On PostgreSQL 18.7 the same SQL gives both right answers. No kind of question showed the program ahead.
-- **"No answer" without the fix** is always a reply that was cut off at our limit of 1,200 tokens.
-  <!-- PLAIN-4000: one or two sentences on the same questions asked again with a limit of 4,000 tokens go here. -->
+  SQL. On PostgreSQL 18.7 [the same SQL](exam/queries-on-postgresql.sql) gives both right answers. So no kind of question showed the program ahead.
+- **More room isn't the cure.** Without the fix, "no answer" is always a reply that was cut off at our limit of 1,200 tokens. We asked those
+  questions again with 4,000. [Haiku](exam/longer-replies-claude-haiku-5-5.json): of nine, 1 right, 2 wrong, 2 "can't", 3 cut off again, and
+  one that Claude declined. [The 4B](exam/longer-replies-qwen3.5-4b.json): of twelve, 2 right, 1 wrong, 2 "can't", 7 cut off again. That would make
+  12 and 7 right of 24.
 - **Right in March was right again:** we ran every program and query once more on a second month's data.
 
 **Episode 1's question, in four wordings,** on both models: rows into the context 0 of 4, program 4 of 4, query 4 of 4. Haiku always missed box
