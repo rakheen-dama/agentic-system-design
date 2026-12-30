@@ -74,7 +74,7 @@ public final OutputGuardrailResult validate(OutputGuardrailRequest request) {   
 `Gate.json(reply, type)` accepts the JSON that was asked for and nothing around it: no unknown field, no field twice, no `null`, no number for a team, no 1866.7 and no `"1866"` for a year (a clause given as the number 1.1 is accepted as text). Always `successWith(text, value)`: with `successWithResult(value)`, a good repair after an **empty** first reply ends in a `NullPointerException` of the framework.
 
 **The one departure from `CLAUDE.md`'s rule on write tools** ("an approval step or a system-side policy check, never the model's word"): a desk cancels without asking. Code checks that exactly one team fits, and that the booking is the member's and of that desk's kind; which of them she meant is the model's word.
-Told "We won't need the badminton court after all", the right team cancelled her studio. The reason for leaving it: the question here is who may start. The approval is the lesson of [`human-in-the-loop`](../../agentic-patterns/human-in-the-loop), and LangChain4j has a step of its own for it (`humanInTheLoopBuilder`).
+Told "We won't need the badminton court after all", the right team cancelled her studio in the first of two measured runs, and asked back in the second. The reason for leaving it: the question here is who may start. The approval is the lesson of [`human-in-the-loop`](../../agentic-patterns/human-in-the-loop), and LangChain4j has a step of its own for it (`humanInTheLoopBuilder`).
 It is said in `RouteGraph`'s comment, by `demo.sh route` and in the README's limits, and the table counts such cancellations in a column of their own.
 
 **An agent that can act is never sent back:** "answer again" would let it act again. So `TextGate`, the gate of every agent that writes to people, never repairs: a blank or cut-off reply ends the step, and the ending names what the tools did. Only the gates of agents without tools repair (`FactsGate`, the critic's).
@@ -128,7 +128,7 @@ return sequenceBuilder().subAgents(router, conditionalBuilder()
 
 ### Chain: no text from facts that nobody checked
 
-The tutorial's sequence with a record as the first result credits Thomas Varrick on the compass's label in most runs at the provider's temperature: 13 of 16, 8 in the probe and 5 with the module (he had stopped working by then), and when the reader found nobody, it writes the texts all the same. Its writers take any `Facts`. Ours take `CheckedFacts`, whose constructor is private and whose gate is the only caller:
+The tutorial's sequence with a record as the first result credits Thomas Varrick on the compass's label in most runs at the provider's temperature: 21 of 24 (8 of 8 in the probe, 5 and 8 of 8 with the module; he had stopped working by then), and when the reader found nobody, it writes the texts all the same. Its writers take any `Facts`. Ours take `CheckedFacts`, whose constructor is private and whose gate is the only caller:
 
 ```java
 return sequenceBuilder().subAgents(
@@ -149,7 +149,7 @@ The gate knows the makers' working years: a misread goes back once with the reas
 
 ### Parallel: name what didn't come back
 
-The tutorial's mapper is right on our contract at temperature 0: exactly the three planted clauses, the same in 8 runs. **At the provider's temperature it was 5 of 16 (3 of 8 in the probe, 2 of 8 with the module), and nothing says so**, so our reviewer runs at 0. That failure is a setting's, not the form's, and our gate wouldn't catch it either. What the form itself does is the next one. When one section's call fails, the default is loud: the whole step throws. Four sections had been read and paid for, and none comes back.
+The tutorial's mapper is right on our contract at temperature 0: exactly the three planted clauses, the same in 8 runs. **At the provider's temperature it was 8 of 24 (3 of 8 in the probe, 2 and 3 of 8 with the module), and nothing says so**, so our reviewer runs at 0. That failure is a setting's, not the form's, and our gate wouldn't catch it either. What the form itself does is the next one. When one section's call fails, the default is loud: the whole step throws. Four sections had been read and paid for, and none comes back.
 
 ```java
 return parallelMapperBuilder(Reviews.class).subAgents(reviewer)
@@ -305,6 +305,9 @@ The first call after `up` takes about 6 s more. Each command is timed again, alo
 Code decides what is plain. For a notice that is: unchanged, a missing detail, too long, no text. Whether a changed notice says something false, or still holds the planted fault, is graded by a reader who sees the request, the facts and the rules, and not which loop wrote it; a grade is tied to its text, and quotes the false words.
 Our loop's own check grades nothing: patterns had called a false notice of ours right and a true one of the tutorial's wrong. So the notices' counts in section 4 are the probe's, and aren't published.
 A slip of the model is an outcome and never ends a set; if Ollama is gone, the set ends and nothing is saved. Every row names its temperature, its runs and its date, counts the bookings that were cancelled and that nobody had named, and has the tokens of every agent. The contract is asked in the tutorial's form at both temperatures, ours at 0; the compass in both forms.
+
+**The module's run,** 2026-12-30, code 30925aba, answers and tables in [`saved/`](../../frameworks/workflows/saved): Thursday 40 of 40 guessed by the tutorial's router, 8 of 40 by the rival (one wording), 0 of 40 by ours, all at temperature 0. The 18 messages: 15, 17, 17 right. The 18 objects: 13 right, 1 rightly stopped, 4 wrong.
+The compass: the tutorial's 0 of 8 right, ours 1 of 1 at temperature 0. The contract: the tutorial's 3 of 8 right, and right at temperature 0, with the tokens of ours. Notices: 32 texts wait for the reader; our loop reported 6 of 24 as not done.
 
 
 `liveTest`, Ollama only, about eighteen minutes, one test per table so that it can run in parts. The keys are the originals', copied as test resources, and one of ours: the booking that a message names.

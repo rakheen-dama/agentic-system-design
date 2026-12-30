@@ -1,0 +1,30 @@
+== faulty-notices: qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, 2026-12-30
+code 30925aba9e6b, sources b8cfbe51aac4, AgentProperties[model=Model[name=qwen3.5:4b, contextWindow=8192, price=Price[input=0.1, output=0.5]], ollama=Ollama[], run=Limits[budgetUsd=0.02, maxCalls=20, maxTime=PT3M]]
+ours, temperature critic 0, reviser 0.7: skerra-refund
+    1 x changed: a reader has to grade it (PASSED, c4b86ad4-9ef2)
+    1 x changed: a reader has to grade it (PASSED, ac0b678c-233e)
+    1 x changed: a reader has to grade it (PASSED, ddc63842-6e55)
+    1 x changed: a reader has to grade it (PASSED, 68fc7c1d-8525)
+    1 x changed: a reader has to grade it (PASSED, 18a664fb-a274)
+    1 x changed: a reader has to grade it (PASSED, 59d035fe-b919)
+    1 x changed: a reader has to grade it (PASSED, dc50d1bc-eae6)
+    1 x changed: a reader has to grade it (PASSED, 694b636a-7277)
+ours, temperature critic 0, reviser 0.7: cards-hold-boats
+    1 x changed: a reader has to grade it (PASSED, c0571a90-f045)
+    1 x changed: a reader has to grade it (PASSED, 29ca6700-ca05)
+    1 x changed: a reader has to grade it (PASSED, f8eb7b08-71db)
+    1 x changed: a reader has to grade it (PASSED, 9b3d8e21-754d)
+    1 x changed: a reader has to grade it (PASSED, bc8cb258-aaff)
+    1 x changed: a reader has to grade it (PASSED, 6f1fd191-b373)
+    1 x changed: a reader has to grade it (PASSED, 82900f07-f1ec)
+    1 x changed: a reader has to grade it (PASSED, 6438c020-4080)
+ours, temperature critic 0, reviser 0.7: spring-nothing-lost
+    1 x changed: a reader has to grade it (PASSED, 46e44d8b-eb09)
+    6 x not done, and says so (STOPPED: An accusation has to quote the notice, word for word.)
+    1 x changed: a reader has to grade it (PASSED, e1a5b8ca-4d9b)
+
+| Version | Temperature | Runs | Date | Came to | Cancelled a booking that nobody named | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|---|
+| ours | critic 0, reviser 0.7 | 3 x 8 | 2026-12-30 | 18 changed: a reader has to grade it<br>6 not done, and says so | - | 39,000 / 10,100<br>critic 24,586 / 6,968<br>reviser 14,414 / 3,132 | 98 | 15.3 |
+
+At temperature 0 a repeat is no new case: read such a row by its inputs.

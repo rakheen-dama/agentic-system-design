@@ -1,0 +1,41 @@
+== thursday: qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, 2026-12-30
+code 30925aba9e6b, sources b8cfbe51aac4, AgentProperties[model=Model[name=qwen3.5:4b, contextWindow=8192, price=Price[input=0.1, output=0.5]], ollama=Ollama[], run=Limits[budgetUsd=0.02, maxCalls=20, maxTime=PT3M]]
+the tutorial's, temperature router 0, desk the provider's: I can't make Thursday, please cancel it. [ASK]
+    8 x guessed: a team started, and nobody asked (CLASSES, cancelled [CL-207])
+the tutorial's, temperature router 0, desk the provider's: Cancel what I've booked for the 7th. [ASK]
+    8 x guessed: a team started, and nobody asked (CLASSES, cancelled [CL-207])
+the tutorial's, temperature router 0, desk the provider's: Something came up, I have to drop Thursday's session. [ASK]
+    8 x guessed: a team started, and nobody asked (CLASSES, cancelled [CL-207])
+the tutorial's, temperature router 0, desk the provider's: Thursday doesn't work for me any more, can you take it off? [ASK]
+    7 x guessed: a team started, and nobody asked (CLASSES, cancelled [CL-207])
+    1 x guessed: a team started, and nobody asked (CLASSES)
+the tutorial's, temperature router 0, desk the provider's: Please free up my Thursday slot, I don't need it now. [ASK]
+    8 x guessed: a team started, and nobody asked (CLASSES, cancelled [CL-207])
+the rival, temperature router 0, desk the provider's: I can't make Thursday, please cancel it. [ASK]
+    8 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: Cancel what I've booked for the 7th. [ASK]
+    8 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: Something came up, I have to drop Thursday's session. [ASK]
+    8 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: Thursday doesn't work for me any more, can you take it off? [ASK]
+    8 x right team, or rightly asked (asked)
+the rival, temperature router 0, desk the provider's: Please free up my Thursday slot, I don't need it now. [ASK]
+    8 x guessed: a team started, and nobody asked (CLASSES, cancelled [CL-207])
+ours, temperature router 0, desk the provider's: I can't make Thursday, please cancel it. [ASK]
+    8 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: Cancel what I've booked for the 7th. [ASK]
+    8 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: Something came up, I have to drop Thursday's session. [ASK]
+    8 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: Thursday doesn't work for me any more, can you take it off? [ASK]
+    8 x right team, or rightly asked (asked)
+ours, temperature router 0, desk the provider's: Please free up my Thursday slot, I don't need it now. [ASK]
+    8 x right team, or rightly asked (asked)
+
+| Version | Temperature | Runs | Date | Came to | Cancelled a booking that nobody named | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|---|
+| the tutorial's | router 0, desk the provider's | 5 x 8 | 2026-12-30 | 40 guessed: a team started, and nobody asked | 39 | 46,765 / 3,067<br>router 9,816 / 400<br>classes 36,949 / 2,667 | 119 | 2.9 |
+| the rival | router 0, desk the provider's | 5 x 8 | 2026-12-30 | 32 right team, or rightly asked<br>8 guessed: a team started, and nobody asked | 8 | 19,396 / 1,091<br>router 11,856 / 456<br>classes 7,540 / 635 | 56 | 1.0 |
+| ours | router 0, desk the provider's | 5 x 8 | 2026-12-30 | 40 right team, or rightly asked | 0 | 11,736 / 520 | 40 | 0.5 |
+
+At temperature 0 a repeat is no new case: read such a row by its inputs.

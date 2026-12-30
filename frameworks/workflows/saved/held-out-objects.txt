@@ -1,0 +1,42 @@
+== held-out-objects: qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, 2026-12-30
+code 30925aba9e6b, sources b8cfbe51aac4, AgentProperties[model=Model[name=qwen3.5:4b, contextWindow=8192, price=Price[input=0.1, output=0.5]], ollama=Ollama[], run=Limits[budgetUsd=0.02, maxCalls=20, maxTime=PT3M]]
+ours, temperature 0: side-saddle [Isaac Cobbledick 1888]
+    1 x right (Isaac Cobbledick 1888)
+ours, temperature 0: green-jug [Hettie Dunmore 1924]
+    1 x right (Hettie Dunmore 1924)
+ours, temperature 0: wheel-barometer [nobody]
+    1 x wrong, and nothing says so (Edwin Thackwell 1866)
+ours, temperature 0: small-wall-clock [Ambrose Fenwright 1819]
+    1 x right (Ambrose Fenwright 1819)
+ours, temperature 0: lifeboat-dish [Nora Wraxham 1958]
+    1 x right (Nora Wraxham 1958)
+ours, temperature 0: trade-banner [nobody]
+    1 x wrong, and nothing says so (Silas Garraway 1884)
+ours, temperature 0: deal-chest [Rowland Tazewell 1837]
+    1 x right (Rowland Tazewell 1837)
+ours, temperature 0: carved-fiddle [Conrad Vesty 1897]
+    1 x right (Conrad Vesty 1897)
+ours, temperature 0: pipe-case [nobody]
+    1 x rightly stopped (STOPPED: nobody from the makers file made this: a person has to look)
+ours, temperature 0: patchwork-coverlet [Martha Quennell 1881]
+    1 x right (Martha Quennell 1881)
+ours, temperature 0: hexagonal-concertina [nobody]
+    1 x wrong, and nothing says so (Conrad Vesty 1902)
+ours, temperature 0: carriage-lantern [Silas Garraway 1876]
+    1 x right (Silas Garraway 1876)
+ours, temperature 0: puppet-booth [Walter Inchbold 1955]
+    1 x right (Walter Inchbold 1955)
+ours, temperature 0: beehive-teapot [Hettie Dunmore 1909]
+    1 x right (Hettie Dunmore 1909)
+ours, temperature 0: longcase-clock [Edwin Thackwell 1863]
+    1 x right (Edwin Thackwell 1863)
+ours, temperature 0: hot-water-jug [nobody]
+    1 x wrong, and nothing says so (Nora Wraxham 1947)
+ours, temperature 0: christening-bowl [Hettie Dunmore 1935]
+    1 x right (Hettie Dunmore 1935)
+ours, temperature 0: felt-elephant [Lydia Skeffling 1938]
+    1 x right (Lydia Skeffling 1938)
+
+| Version | Temperature | Runs | Date | Came to | Cancelled a booking that nobody named | Tokens, read / written | Calls | Seconds a run |
+|---|---|---|---|---|---|---|---|---|
+| ours | 0 | 18 x 1 | 2026-12-30 | 13 right<br>1 rightly stopped<br>4 wrong, and nothing says so | - | 11,557 / 1,971<br>facts 4,719 / 463<br>label 2,759 / 691<br>audio 4,079 / 817 | 52 | 4.9 |

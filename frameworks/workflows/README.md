@@ -8,7 +8,7 @@ To run it you need [Ollama](https://ollama.com) with `qwen3.5:4b`, a JDK, `curl`
 `./gradlew :frameworks:workflows:liveTables` prints the tables from the answers in `saved/`; with `--args=build/live`, from your own.
 
 Limits: exactly one team is no proof that it cancels the right thing. Told "We won't need the badminton court after all", the
-right team cancelled her studio, in a measured run. That takes her yes before the write, which is the lesson of
-[`human-in-the-loop`](../../agentic-patterns/human-in-the-loop); LangChain4j has a step for it, `humanInTheLoopBuilder`.
+right team cancelled her studio in one measured run, and asked back in the next, which is the saved one. That takes her yes
+before the write, which is the lesson of [`human-in-the-loop`](../../agentic-patterns/human-in-the-loop); LangChain4j has a step for it, `humanInTheLoopBuilder`.
 The chain's gate is as good as the museum's file: a wrong name that fits the years passes. An empty label or revision ends its chain or loop, because no agent that writes a text is sent back. Closing the browser
 stops nothing; the run's own limits do.
