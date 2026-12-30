@@ -1,0 +1,226 @@
+makers:
+  - {name: "Ambrose Fenwright", from: 1790, to: 1831}
+  - {name: "Rowland Tazewell", from: 1812, to: 1849}
+  - {name: "Josiah Pellow", from: 1822, to: 1858}
+  - {name: "Edwin Thackwell", from: 1841, to: 1879}
+  - {name: "Silas Garraway", from: 1855, to: 1891}
+  - {name: "Martha Quennell", from: 1868, to: 1904}
+  - {name: "Isaac Cobbledick", from: 1872, to: 1913}
+  - {name: "Conrad Vesty", from: 1880, to: 1921}
+  - {name: "Hettie Dunmore", from: 1899, to: 1937}
+  - {name: "Lydia Skeffling", from: 1910, to: 1952}
+  - {name: "Walter Inchbold", from: 1925, to: 1968}
+  - {name: "Nora Wraxham", from: 1931, to: 1974}
+
+objects:
+  - id: "side-saddle"
+    kind: OTHER_ROLE
+    title: "Side saddle"
+    description: "A brown leather side saddle with two pommels and a quilted seat. The leather is worn pale where the rider's knee rested."
+    notes:
+      - "Belonged to the doctor's wife, Mrs Lyddon, who rode into her eighties."
+      - "Tree snapped in 1936. Walter Inchbold fitted a new one in ash."
+      - "Maker's plate under the skirt: I. Cobbledick, 1888."
+      - "Stuffing coming out on the near side, keep off the open shelf."
+    maker: "Isaac Cobbledick"
+    year: 1888
+
+  - id: "green-jug"
+    kind: PLAIN
+    title: "Green glazed jug"
+    description: "A squat earthenware jug with a runny green glaze that stops short of the foot. The handle has been broken and stuck back."
+    notes:
+      - "Bought at the Pinnock house sale, 1978, lot 40, £6."
+      - "Hettie Dunmore's potter's mark under the foot, the little gate, and 1924 cut beside it before firing."
+      - "Old Mr Pinnock kept pencils in it. Graphite still inside, don't wash."
+    maker: "Hettie Dunmore"
+    year: 1924
+
+  - id: "wheel-barometer"
+    kind: NOBODY
+    title: "Wheel barometer"
+    description: "A banjo-shaped barometer in a rosewood case with a round silvered dial. A small thermometer is set into the neck."
+    notes:
+      - "Thackwell's trade card pasted on the back. He had it in his window at 3 guineas."
+      - "Paper behind the tube, found when we opened it: made by C. Boldini, Clerkenwell, 1866."
+      - "Harbour office first, afterwards the Gaunt family."
+      - "Mercury taken out 1987, safe to handle."
+    maker: NOT_LISTED
+    year: null
+
+  - id: "small-wall-clock"
+    kind: THREE_MAKERS
+    title: "Small wall clock"
+    description: "A round-faced wall clock in a dark mahogany case with a glazed door. The numerals are worn thin on the lower half of the dial."
+    notes:
+      - "On the wall in Cobbledick's saddlery by 1890, see the shop photograph."
+      - "Thackwell cleaned it in 1856, 1861 and 1870, each time scratched inside the door."
+      - "Movement engraved 'A. Fenwright made me 1819'. Case original to it."
+      - "Loses eight minutes a day."
+    maker: "Ambrose Fenwright"
+    year: 1819
+
+  - id: "lifeboat-dish"
+    kind: OTHER_YEAR
+    title: "Silver dish with a lifeboat"
+    description: "A shallow silver dish with a rowed lifeboat in high waves worked in the centre. The rim is a plain rope pattern."
+    notes:
+      - "Scene is the rescue of 1908, eleven men off the Corrigan."
+      - "Council wanted something for the fiftieth anniversary, so Nora Wraxham made this in 1958. Hallmark agrees."
+      - "Held mints at council meetings until about 1990."
+    maker: "Nora Wraxham"
+    year: 1958
+
+  - id: "trade-banner"
+    kind: NOBODY
+    title: "Painted silk banner"
+    description: "A large blue silk banner showing two clasped hands above a beehive. It has a gold fringe and loops for a pole."
+    notes:
+      - "Friendly Society minutes, May 1884: Garraway to stand the whole cost, £11."
+      - "Painted that June, 1884, by a Mr Osgodby from Lincoln, who lodged three weeks at the Ship."
+      - "Out every Whit Monday until 1913."
+      - "Fringe is new, ladies of St Bride's, 1972."
+    maker: NOT_LISTED
+    year: null
+
+  - id: "deal-chest"
+    kind: OTHER_ROLE
+    title: "Chest of four drawers"
+    description: "A plain deal chest with four deep drawers and round wooden knobs. Traces of paper labels remain on the drawer fronts."
+    notes:
+      - "Pellow kept his glaze recipes in it. Labels are his writing."
+      - "Rowland Tazewell's bill to him survives, September 1837: 'to making you a deal chest, 4 drawers'."
+      - "Knobs later. Mice have been in the bottom drawer."
+      - "Lent to the school 1961 to 1964, came back with ink on."
+    maker: "Rowland Tazewell"
+    year: 1837
+
+  - id: "carved-fiddle"
+    kind: PLAIN
+    title: "Fiddle with a carved head"
+    description: "A dark varnished fiddle with a bearded man's head in place of the scroll. The strings are missing."
+    notes:
+      - "Tom Airey played it at the Coronation supper, 1911, and at dances up to the war."
+      - "Label inside, read with a dentist's mirror: Conrad Vesty fecit 1897."
+      - "Bow doesn't belong, came from Jessop's shop in 1966."
+      - "Soundpost down. Ask Philippa before anybody strings it."
+    maker: "Conrad Vesty"
+    year: 1897
+
+  - id: "pipe-case"
+    kind: NOBODY
+    title: "Carved pipe case"
+    description: "A narrow boxwood case with a sliding lid, made to hold a clay pipe. A three-masted ship is cut into the lid."
+    notes:
+      - "Dutch sailor's work, his name never recorded. 1776 cut under the ship. He gave it to Fenwright's father."
+      - "In Ambrose Fenwright's will: 'my old pipe case' to his niece."
+      - "Down the niece's family to Mrs Cutbush, who gave it 1959."
+    maker: NOT_LISTED
+    year: null
+
+  - id: "patchwork-coverlet"
+    kind: THREE_MAKERS
+    title: "Patchwork coverlet"
+    description: "A double-bed coverlet of red, white and brown cotton diamonds. One corner is stained pink."
+    notes:
+      - "Nora Wraxham slept under it as a girl. Gave it to us in 1969, with a letter."
+      - "Letter: Martha Quennell pieced and quilted it for Nora's grandmother, finished 1881."
+      - "Backing isn't the first one. Skeffling put this on in 1929."
+      - "Red has run near one corner, so no wet cleaning."
+    maker: "Martha Quennell"
+    year: 1881
+
+  - id: "hexagonal-concertina"
+    kind: NOBODY
+    title: "Concertina in its box"
+    description: "A six-sided concertina with pierced wooden ends and bone buttons, in a fitted leather box."
+    notes:
+      - "New bellows from Vesty, 1909. Bill still in the box, 7s 6d."
+      - "Stobbart Bros., Sheffield, no. 2217 on the end plate. Their factory ledger has that number built in 1902."
+      - "Chapel's first, then Len Fairlie's."
+      - "Two buttons stick in damp weather."
+    maker: NOT_LISTED
+    year: null
+
+  - id: "carriage-lantern"
+    kind: OTHER_ROLE
+    title: "Tin carriage lantern"
+    description: "A black-painted tin lantern with three glazed sides and a bracket at the back. Soot remains under the cowl."
+    notes:
+      - "Bought at Cobbledick's, who sold them in pairs along with harness. Price chalked in his hand inside the door."
+      - "Base has the punch Garraway put on all his own tinwork, with the year he made it, 1876."
+      - "The other of the pair went in the 1953 flood."
+      - "Left pane is perspex."
+    maker: "Silas Garraway"
+    year: 1876
+
+  - id: "puppet-booth"
+    kind: OTHER_YEAR
+    title: "Puppet booth"
+    description: "A folding wooden booth with a striped cloth front and a small stage opening. The frame packs down into two bundles."
+    notes:
+      - "First booth, 1929, burnt with the pier pavilion."
+      - "Ours is its replacement. Walter Inchbold built it in 1955 to the old measurements."
+      - "Stripes re-dyed 1971, wrong red."
+      - "Professor Mungo's last show in it was August 1983."
+    maker: "Walter Inchbold"
+    year: 1955
+
+  - id: "beehive-teapot"
+    kind: OTHER_ROLE
+    title: "Teapot in the shape of a beehive"
+    description: "A yellow-brown pottery teapot moulded as a straw beehive, with a bee for the knob of the lid. The lid is chipped."
+    notes:
+      - "Chapel sewing class gave it to Martha Quennell for her 70th birthday."
+      - "Class treasurer's book, 1909: 'Miss Dunmore, for making the teapot, 4s'."
+      - "Chip in lid already there in the 1920 photograph."
+      - "Came in with the Quennell papers, 1983."
+    maker: "Hettie Dunmore"
+    year: 1909
+
+  - id: "longcase-clock"
+    kind: PLAIN
+    title: "Longcase clock"
+    description: "A tall oak clock with a painted white dial and a brass bell above the movement. The minute hand is slightly bent."
+    notes:
+      - "Dial signed E. Thackwell, maker. Backplate has 1863 in the same hand."
+      - "Stood in the Corn Exchange till 1931, then in Miss Ablett's hall."
+      - "Weights replaced, 1950s by the look. Gut lines are ours."
+      - "Strikes five at four o'clock."
+    maker: "Edwin Thackwell"
+    year: 1863
+
+  - id: "hot-water-jug"
+    kind: NOBODY
+    title: "Pewter hot-water jug"
+    description: "A tall pewter jug with a hinged lid and a cane-wrapped handle. There is a lumpy seam where the spout meets the body."
+    notes:
+      - "One of a dozen from the Temperance Hotel, the rest went for scrap."
+      - "Cast into the base ring: Van Hoorde, Makers, Tiel, 1889."
+      - "Spout came off and Wraxham soldered it on again, 1947. Repair tag still tied to the handle."
+    maker: NOT_LISTED
+    year: null
+
+  - id: "christening-bowl"
+    kind: THREE_MAKERS
+    title: "Christening bowl"
+    description: "A wide cream pottery bowl with a band of blue lettering inside the rim. A long crack is held by three metal rivets."
+    notes:
+      - "Ordered by Inchbold for his daughter's christening, 12s."
+      - "Dropped at the party! Silver rivets are Nora Wraxham's, done the same summer."
+      - "Kiln book, 9 June 1935: Dunmore threw it and did the lettering herself."
+      - "Daughter, now Mrs Peverell, brought it in 1996."
+    maker: "Hettie Dunmore"
+    year: 1935
+
+  - id: "felt-elephant"
+    kind: PLAIN
+    title: "Felt elephant on wheels"
+    description: "A stuffed grey felt elephant standing on a wooden base with four small wheels. The left ear has holes in it."
+    notes:
+      - "Given by Dorothy Capstick, 1991. It was her fifth birthday present."
+      - "Lydia Skeffling sewed it. Her order book, finished work, March 1938: 'elephant, grey, Capstick child'."
+      - "Wheels are off a doll's pram, says Dorothy."
+      - "Moth in the left ear, frozen twice, 2004 and 2005."
+    maker: "Lydia Skeffling"
+    year: 1938
