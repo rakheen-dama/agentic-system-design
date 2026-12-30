@@ -701,5 +701,16 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       `docker start --attach` before the `rm`: with a flood in its pipes, 4 of 65 removals hung.
     - Ollama 0.40.26 keeps prompt caches on disk, across restarts: for a first-time measurement, start a server with an empty
       `OLLAMA_KV_CACHE_DIR` (`plain`: 55 s new, 17-21 s repeated).
+- `frameworks/workflows`: route, chain, parallel and loop with LangChain4j (`langchain4j` 1.25.1, `langchain4j-agentic` 1.25.1-beta35), the pilot of the
+  framework versions; the tutorial's form stands beside ours. `metered/` is the gateway: a `ChatModel` around the framework's client. App on
+  127.0.0.1:8137, no infra, no Claude. Findings worth reusing (2026-12-30, `qwen3.5:4b`, M1 Pro):
+  - Five messages that fit two teams, router at temperature 0: the tutorial's guessed on 5, with our rule in its prompt on 1, a list counted by code on 0.
+  - The tutorial's scorer-editor loop made 10 of 16 right notices wrong, most of them with a passing score. Check first, leave right work alone, and return
+    the reason with the draft.
+  - The contract review was right in 3 of 8 runs at the provider's temperature, and right at 0: check the setting before blaming the form.
+  - A graph per run: a shared one with `chatModel(scope -> ...)` mixes up callers' models; two calls under one `@MemoryId` share a scope.
+  - The Ollama client's timeout ends at the headers: put a deadline around the body. Declare the JSON schema capability, or the framework adds words to
+    the prompt. Use `successWith(text, value)` in a guardrail. An agent with tools never gets a "repair".
+  - Four AI readers would rather change parallel in LangChain4j (4 of 4), route and chain by hand (4 of 4 each). Right answers were level: 31 of 36.
 - Next: the 14 modules of the YouTube course, one at a time. Mandate, process, order and ports:
   `tasks/course-modules/HANDOVER.md`; briefs: `tasks/course-modules/MODULES.md`; progress and follow-ups: `tasks/todo.md`.

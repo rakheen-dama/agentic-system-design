@@ -96,8 +96,8 @@ return parallelMapperBuilder(Reviews.class).subAgents(reviewer)
 Improve a text until it is good. By hand: [`reflection`](../../agentic-patterns/reflection), which also distrusts its critic.
 
 **[The tutorial's form](https://docs.langchain4j.dev/tutorials/agents#loop-workflow)** has a scorer and an editor, until the score is 0.8 or five
-rounds are over. We gave it two ferry notices **that were right**, 8 times each. 10 of the 16 came back wrong (one of them cut off at our limit
-of 400 tokens): nine say something false, such as "due to a bank outage", which nobody had confirmed, and one lost a detail. Eight of the ten had
+rounds are over. We gave it two ferry notices **that were right**, 8 times each. 10 of the 16 came back wrong (in one of these runs our
+limit of 400 tokens cut off an earlier draft): nine say something false, such as "due to a bank outage", which nobody had confirmed, and one lost a detail. Eight of the ten had
 a score of 0.8 or more.
 
 **Ours** checks by code first, then a critic reads, and a reviser mends only what was found. It left all 16 as they were:
