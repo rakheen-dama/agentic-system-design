@@ -23,6 +23,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.Timeout.ThreadMode;
 
 class MeterEdgesTest {
 
@@ -135,6 +137,7 @@ class MeterEdgesTest {
 
     /** A blank every 50 ms for ever: the client's own timeout never sees the end. */
     @Test
+    @Timeout(value = 30, threadMode = ThreadMode.SEPARATE_THREAD)
     void aServerThatDripsIsHungUpOn() throws Exception {
         try (ModelServer server = new ModelServer(request -> ModelServer.neverEnds(50))) {
             Run run = run();
