@@ -159,6 +159,27 @@ class MeasurementTest {
         assertThat(asked).containsExactly("Coats?", "Coats?");
     }
 
+    /** Also when the sides came out differently: without all five runs nothing is counted. */
+    @Test
+    void aStopAmongTheFiveMoreRunsIsCarriedOn() throws IOException {
+        Function<ChatRequest, AiMessage> stops = request -> {
+            gone = asked.size() == 10;
+            if (gone) {
+                throw new InvalidRequestException("x");
+            }
+            return asked.size() == 1 ? refund(32) : good(request);
+        };
+        assertThatThrownBy(() -> measure(stops, List.of(TWO))).hasMessage("gone");
+        assertThatThrownBy(() -> Tables.table("known", Measurement.read(file())))
+                .hasMessageStartingWith("run 5 of two, ours, isn't there");
+        gone = false;
+        asked.clear();
+        Saved saved = measure(MeasurementTest::good, List.of(TWO));
+        assertThat(asked).hasSize(3);
+        assertThat(saved.results()).hasSize(12);
+        assertThat(Tables.right(saved, "ours", TWO)).isTrue();
+    }
+
     @Test
     void aStopInTheFirstLineStartsAnew() throws IOException {
         Files.writeString(file(), "{\"commit\":\"ab");

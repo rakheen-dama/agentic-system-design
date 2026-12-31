@@ -44,6 +44,7 @@ class ApprovalsTest {
                 assertThat(card.order()).as("with its version").isEqualTo(theatre.order());
                 assertThat(card.letter()).isEqualTo(MESSAGE);
                 assertThat(answer.draft()).as("nobody writes while a card waits").isNull();
+                assertThat(answer.money()).isEqualTo("This letter moved no money. Refunded so far: £0.");
                 assertThat(theatre.order().refunded()).isZero();
             }
         }
@@ -113,8 +114,8 @@ class ApprovalsTest {
             var came = theatre.collide("update cards set asks = asks",
                     () -> theatre.yes(card, 1).result(), () -> theatre.yes(card, 1).result());
 
-            assertThat(came.getFirst()).as("two clicks at the same moment").isEqualTo(PAID);
-            assertThat(came.getLast()).isInstanceOf(Conflict.class);
+            assertThat(came).as("two clicks at the same moment").hasSize(2).containsOnlyOnce(PAID)
+                    .hasAtLeastOneElementOfType(Conflict.class);
             assertThatThrownBy(() -> theatre.yes(card, theatre.order().version())).as("and again later")
                     .hasMessage("this card was answered before: look at the order");
             assertThat(theatre.order().refunded()).isEqualTo(64);

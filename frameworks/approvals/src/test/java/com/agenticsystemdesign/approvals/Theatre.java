@@ -130,8 +130,8 @@ public class Theatre implements AutoCloseable {
     }
 
     /**
-     * Holds a row until all the others wait for it, and then lets go: the collision is forced, not hoped for. They
-     * arrive in the order given. Each one's answer comes back, or the exception that it got.
+     * Holds a row until all the others wait for it, and then lets go: the collision is forced, not hoped for. Who gets
+     * the row first is up to H2. Each one's answer comes back, in the order given, or the exception that it got.
      */
     public List<Object> collide(String hold, Callable<?>... others) throws Exception {
         List<Future<Object>> all = new ArrayList<>();
@@ -165,7 +165,7 @@ public class Theatre implements AutoCloseable {
     }
 
     public void awaitWaiting(int sessions) throws InterruptedException {
-        for (int i = 0; i < 1_000; i++) {
+        for (int i = 0; i < 6_000; i++) { // a minute: the others may still have to start a process
             if (jdbc.sql("select count(*) from information_schema.sessions where blocker_id is not null")
                     .query(Integer.class).single() == sessions) {
                 return;
