@@ -29,12 +29,14 @@ mkdir -p "$DEMO"
 
 say()  { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 note() { printf '%s\n' "$*" | fold -s -w 100 | sed 's/^/   /'; }
-show() { jq -r "$1" "$REPLY" | fold -s -w 100 | sed 's/^/   | /'; }
+# The model's words are in some of these lines: nothing in them may steer the terminal or start a line of its own.
+PLAIN='gsub("[\\p{Cc}\\p{Cf}]"; "?")'
+show() { jq -r "($1) | $PLAIN" "$REPLY" | fold -s -w 100 | sed 's/^/   | /'; }
 
 post() { # path body: the answer is in $REPLY
   local code
   code=$(curl -sS -o "$REPLY" -w '%{http_code}' -X POST "$BASE$1" -H 'content-type: application/json' -d "$2")
-  [[ $code == 200 ]] || { note "The app says $code: $(jq -r '.detail // .error // .' "$REPLY")"; return 1; }
+  [[ $code == 200 ]] || { note "The app says $code: $(jq -r "(.detail // .error // tojson) | $PLAIN" "$REPLY")"; return 1; }
 }
 
 cost='"\(.used.calls) model call(s), \(.used.ms / 100 | round / 10) s, tokens read \(.used.tokensRead), written \(.used.tokensWritten)"'

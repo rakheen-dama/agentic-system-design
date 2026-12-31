@@ -23,7 +23,12 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** The web example of LangChain4j's page on tool approval, with our prompt and a refund for its transfer. */
+/**
+ * The web example of LangChain4j's page on tool approval, with our prompt and a refund for its transfer. It is kept as
+ * it is to show the failure: don't copy it, copy {@link com.agenticsystemdesign.approvals.Desk}. It pays on a yes to an
+ * order that has changed since, and its card shows whatever arguments the model wrote. The page's own security notes
+ * say to show only what the person who approves needs; its example doesn't.
+ */
 @Component("page")
 public class Page implements Approvals {
 

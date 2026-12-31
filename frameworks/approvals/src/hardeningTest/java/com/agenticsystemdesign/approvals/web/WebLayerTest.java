@@ -160,6 +160,18 @@ class WebLayerTest {
         }
     }
 
+    /** With the page's form the model's arguments stand on the card as they came. They leave the app as JSON. */
+    @Test
+    void whatTheModelWroteOnThePagesCardIsOnlyText() throws Exception {
+        String words = "{\"amount\": 64, \"note\": \"<script>x</script> \u001b[2J agreed\"}";
+        model = asksFor(words);
+        ok(post("/letters", "{\"form\": \"page\", \"message\": \"x\"}"));
+        MvcTestResult cards = http.get().uri("/cards").header("Host", SELF).exchange();
+        assertThat(ok(cards).get(0).path("asks").asString()).isEqualTo("refund " + words);
+        assertThat(cards).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+        assertThat(cards.getResponse().getContentAsString()).contains("\\u001").doesNotContain("\u001b");
+    }
+
     private String card(String form) throws Exception {
         model = asksFor(64);
         String card = ok(post("/letters", "{\"form\": \"" + form + "\", \"message\": \"x\"}")).path("card").asString();
