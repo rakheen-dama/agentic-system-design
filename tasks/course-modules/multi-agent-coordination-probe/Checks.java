@@ -103,6 +103,9 @@ public class Checks {
         for (boolean side : BOTH) check(how(side) + "the games would like £300 of it at first, and take back their wish when they are refused: the other two still get the money", () -> { world(entry("M", M, 1000, 1), entry("S", S, 1000, 1), entry("G", G, 300, 1)); var games = new AtomicInteger();
             var end = plan(sheet(10, 2100), side, (part, read, kept) -> { if (part == G) { if (side && games.get() == 0) Thread.sleep(80); return games.incrementAndGet() == 1 ? take(read, Sketch.CATALOGUE.get("G"), LOFT, 17) : Sketch.Answer.notWanted(); } if (side && part == S) Thread.sleep(30); return first(read, kept, List.of(MILL, YARD), Sketch.CATALOGUE.get(part == M ? "M" : "S")); });
             return side ? end.bookings().size() == 2 : end.bookings().size() >= 2; });
+        check("one after the other, £500: the supper asks for more than it needs, and waits. Its money isn't spent by the band meanwhile: at its second turn it takes the plain one, and all three are booked", () -> { world(entry("S350", S, 350, 1), entry("S225", S, 225, 1), entry("G", G, 80, 1), entry("M390", M, 390, 1), entry("M150", M, 150, 1)); var calls = new Count(); var c = Sketch.CATALOGUE;
+            var end = plan(sheet(60, 500), false, (part, read, kept) -> part == S ? calls.add(part) == 1 ? take(read, c.get("S350"), MILL, 17) : first(read, kept, List.of(MILL), c.get("S350"), c.get("S225")) : part == G ? first(read, kept, List.of(YARD), c.get("G")) : first(read, kept, List.of(MILL, YARD), c.get("M390"), c.get("M150")));
+            return end.bookings().size() == 3; });
         check("side by side: refused for a room, and then nothing suits for the money that isn't kept: it comes back when everybody has had a turn", () -> { world(entry("M", M, 400, 1), entry("S", S, 300, 2), entry("G", G, 500, 1), entry("Gcheap", G, 100, 1)); var calls = new Count();
             var end = plan(sheet(60, 1000), true, (part, read, kept) -> { int n = calls.add(part); if (part == G) { Thread.sleep(60); return first(read, kept, List.of(YARD), Sketch.CATALOGUE.get("Gcheap")); } if (part == M) { Thread.sleep(30); return n == 1 ? Sketch.Answer.chosen(book(read, Sketch.CATALOGUE.get("M"), MILL, 17), 400) : first(read, kept + (kept > 0 ? 300 : 0), List.of(MILL), Sketch.CATALOGUE.get("M")); } return first(read, kept, List.of(MILL), Sketch.CATALOGUE.get("S")); });
             return end.bookings().size() == 3; });
@@ -342,7 +345,7 @@ public class Checks {
     }
 
     public static void main(String[] args) throws Exception {
-        long t = System.nanoTime(); sheetAndRules(); team(); rival(); page(); worst(); histories(args.length > 0 ? Integer.parseInt(args[0]) : 3_000);
+        long t = System.nanoTime(); sheetAndRules(); team(); rival(); page(); worst(); histories(args.length > 0 ? Integer.parseInt(args[0]) : 6_000);
         System.out.printf(Locale.ROOT, "%s: %d checks, %d red, %.0f s%n", failed == 0 ? "ALL GREEN" : "RED", checked, failed, (System.nanoTime() - t) / 1e9);
         System.exit(failed == 0 ? 0 : 1);
     }

@@ -135,3 +135,8 @@ By that grade the runs before this change were: `qwen3.5:4b` plain 1 right of 20
 
 **The rule that may go** (`raw/rule-four.jsonl`): 2 of the 4 right with it (E2, E6), 2 without it (E1, E6). A tie, so it goes. Without it E2 and E11 end with open parts, and say so; with it E11 broke the order that the letter names, and nothing said so.
 Seen in the same replies, before anything else was asked: the 4B now writes `for_dancing: NO` also where the letter says nothing about dancing. The marks for the 20 decide whether that costs more than it brings.
+
+**The loop changed once more, before the 20 had been asked on the 4B.** On Haiku (team and one after the other, `raw/haiku-2/`, asked in part) four plans ended open because a part that waited lost its money to the next one (E6 twice, E11, E18). Now money stays kept while its part waits. With that the rule for needs that are too much together has something to do again,
+so the same four letters are asked again, with and without it, by the same mark: it stays only if more of the four are right with it. `raw/rule-four.jsonl` holds these new runs. Then everything else as marked above.
+
+**The four letters again** (`raw/rule-four.jsonl`): 3 of 4 right with the rule and 3 without it, the same three. A tie again, so it goes. The loops are settled now; what follows runs on them.

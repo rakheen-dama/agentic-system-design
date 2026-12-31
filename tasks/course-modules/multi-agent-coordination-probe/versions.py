@@ -130,7 +130,9 @@ def turn(part, a, sheet, keep, case, items, use, log):
     return a
 def round_of(case, items, use, log, last, order):
     sheet, party = {}, case["party"]; keep = keep_for(last, items, party)
-    for p in order: keep.pop(p, None); last[p] = last[p] if last[p] and last[p]["end"][0] != "PLANNED" else turn(p, last[p], sheet, keep, case, items, use, log)
+    for p in order:
+        own = keep.pop(p, None); last[p] = last[p] if last[p] and last[p]["end"][0] != "PLANNED" else turn(p, last[p], sheet, keep, case, items, use, log)
+        if last[p]["waits"]: keep[p] = own
     for p in order:
         if last[p]["waits"]: last[p] = turn(p, last[p], sheet, {}, case, items, use, log)
     return {p: ("PLANNED", sheet[p]) if p in sheet else last[p]["end"] for p in w.PARTS}

@@ -190,14 +190,17 @@ public class Sketch {
             }
         }
 
-        /** A round belongs to one letter. Money is kept for those who haven't had their turn; whoever had to wait for it gets a second one. */
+        /** A round belongs to one letter. Money is kept for a part until it is booked, not wanted or given up. Whoever had to wait gets a second turn, with nothing kept. */
         private Map<Part, Answer> round(Snapshot before, Sheet sheet) {
             Map<Part, Answer> last = sideBySide ? askAll(before) : new LinkedHashMap<>();
             if (!sideBySide) before.open().forEach(part -> last.put(part, null));  // each is asked when its turn comes
             Map<Part, Integer> keep = keepFor(last, before.letter().party());
             last.replaceAll((part, first) -> {
-                keep.remove(part);
-                return first != null && first.booking() == null ? first : turn(part, first, before.letter(), keep, sheet);
+                Integer own = keep.remove(part);
+                boolean over = first != null && first.booking() == null;        // not wanted, or no answer
+                Answer end = over ? first : turn(part, first, before.letter(), keep, sheet);
+                if (end.waits()) keep.put(part, own);
+                return end;
             });
             last.replaceAll((part, answer) -> answer.waits() ? turn(part, answer, before.letter(), Map.of(), sheet) : answer);
             return last;
@@ -212,20 +215,16 @@ public class Sketch {
                     return Answer.none("not looked at any more");              // she wrote, or it is booked
                 }
                 if (answer == null || answer.booking() == null) {
-                    boolean first = answer == null;
-                    answer = ask(() -> agent.answer(part, now, first ? 0 : kept), Answer::none); // at first everything: the others may not be wanted
-                    if (!first && !answer.wanted()) {
-                        answer = Answer.none("nothing that is left suits her"); // she did want it a moment ago
-                    }
+                    answer = consult(part, now, answer, kept);
                     if (answer.booking() == null) {
-                        return !first && kept > 0 ? answer.waiting() : answer; // it didn't see everything that there is money for
+                        return answer;
                     }
                 }
                 int free = sheet.read().left() - kept;
                 if (kept > 0 && answer.booking().price() > free) {             // only an estimate says no: never for good
                     onTheWay.accept(whyItWaits(part, answer.booking(), free + kept, keep));
                     if (answer.atLeast() > free || look == 3) {
-                        return answer.waiting();                                // nothing cheaper would do
+                        return answer.waiting();                                // until everybody has had a turn
                     }
                     answer = Answer.none("too dear for now");
                     continue;
@@ -238,6 +237,18 @@ public class Sketch {
                 answer = Answer.none(String.join("; ", no));
             }
             return answer;
+        }
+
+        /** At first an agent is offered everything, since the others may not be wanted. After that, not the money that is kept for them. */
+        private Answer consult(Part part, Snapshot now, Answer before, int kept) {
+            if (before == null) {
+                return ask(() -> agent.answer(part, now, 0), Answer::none);
+            }
+            Answer answer = ask(() -> agent.answer(part, now, kept), Answer::none);
+            if (!answer.wanted()) {
+                answer = Answer.none("nothing that is left suits her");         // she did want it a moment ago
+            }
+            return answer.booking() == null && kept > 0 ? answer.waiting() : answer;
         }
         private static String whyItWaits(Part part, Booking booking, int left, Map<Part, Integer> keep) {
             String others = keep.keySet().stream().map(Sketch::name).collect(Collectors.joining(" and "));
@@ -255,7 +266,7 @@ public class Sketch {
             return answers;
         }
 
-        /** An estimate: the cheapest entry that has what the agent wrote down; if it wasn't asked yet, the cheapest of its catalogue. */
+        /** An estimate: the cheapest entry that has what the agent wrote down. If it wasn't asked yet: the cheapest of its catalogue. */
         private static Map<Part, Integer> keepFor(Map<Part, Answer> answers, Party party) {
             var keep = new EnumMap<Part, Integer>(Part.class);
             answers.forEach((part, answer) -> {
