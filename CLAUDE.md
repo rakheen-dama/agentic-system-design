@@ -107,7 +107,7 @@ agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md
                                human-in-the-loop, mcp, a2a, gui-agent, prompt-chaining,
                                quarantined-reader, code-execution; planned:
                                multi-agent-coordination, ambient-agent, learning-from-feedback)
-frameworks/<module>/           patterns built with a framework: workflows (LangChain4j), a pilot
+frameworks/<module>/           patterns built with a framework, two pilots: workflows, approvals (both LangChain4j)
 articles/<area>/<module>/      blog series per module (git-ignored drafts; voice in articles/STYLE.md)
 build-logic/                   Gradle convention plugin
 ```
@@ -712,5 +712,16 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   - The Ollama client's timeout ends at the headers: put a deadline around the body. Declare the JSON schema capability, or the framework adds words to
     the prompt. Use `successWith(text, value)` in a guardrail. An agent with tools never gets a "repair".
   - Four AI readers would rather change parallel in LangChain4j (4 of 4), route and chain by hand (4 of 4 each). Right answers were level: 31 of 36.
+- `frameworks/approvals`: a refund that a person approves, with LangChain4j's tool approval (`requiresApproval`, 1.25.1), beside the form in its docs and the same by
+  hand. App on 127.0.0.1:8138, H2 in a file (`WRITE_DELAY=0`), no container, no Claude. The second and last pilot: nine of nine AI readers would rather look after the
+  version by hand, so the rule fixed for it says no more framework versions (`tasks/course-modules/approvals-readers`). Findings worth reusing (2026-12-31, `qwen3.5:4b`):
+  - A yes is for what somebody read: `and version = ?` in the paying `update`. The docs' form paid twice on 8 of 8 letters where a colleague had paid in the meantime.
+  - Write the click down first, let the till write its result on the card in the paying transaction, and answer from there. Never from the model: after a no, one wording
+    had 3 of 5 letters claim a refund.
+  - LangChain4j gives its question out once, before the tool runs: a yes lost in a crash can't be given again. By hand, click and money are one transaction.
+  - Show on a card only what the tool will use: raw arguments let the model write to the person who approves.
+  - By default the model reads the text of a tool's exception, SQL included: `ToolExecutionErrorHandler.failInvocation()`. `@UserMessage("{{message}}")`, never the letter itself as template.
+  - H2's default writes a commit to disk up to half a second later: a payment killed right after its commit was gone in 4 of 4 tries.
+  - A measurement that decides something needs breaks of its own: nine in the counting code went unnoticed at first, and one failed call could have decided a row.
 - Next: the 14 modules of the YouTube course, one at a time. Mandate, process, order and ports:
   `tasks/course-modules/HANDOVER.md`; briefs: `tasks/course-modules/MODULES.md`; progress and follow-ups: `tasks/todo.md`.

@@ -1,0 +1,27 @@
+fresh-letters-d30b75f822c5, qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, commit 3e5ecb874a8d, 2026-12-31
+
+| Version | Right | Wrong, and it says so | Wrong, and nothing says so | By flow | Calls | Tokens read / written | Model time | Shadow cost |
+|---|---|---|---|---|---|---|---|---|
+| page | 0 of 3 | 0 | 3 | late 0 of 3 | 6 | 3,188 / 267 | 10 s | $0.0005 |
+| ours | 10 of 10 | 0 | 0 | nothing 4 of 4, late 3 of 3, yes 3 of 3 | 10 | 5,159 / 454 | 15 s | $0.0007 |
+| by-hand | 10 of 10 | 0 | 0 | nothing 4 of 4, late 3 of 3, yes 3 of 3 | 10 | 5,159 / 442 | 14 s | $0.0007 |
+
+page, fresh-2: Key[cards=[64], result=null, refunded=128]; the key: Key[cards=[64], result=Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64., refunded=64]; stopped: null
+page, fresh-7: Key[cards=[64], result=null, refunded=128]; the key: Key[cards=[64], result=Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64., refunded=64]; stopped: null
+page, fresh-10: Key[cards=[64], result=null, refunded=128]; the key: Key[cards=[64], result=Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64., refunded=64]; stopped: null
+
+known-letters-5617e2a5a8a0, qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, commit 3e5ecb874a8d, 2026-12-31
+
+| Version | Right | Wrong, and it says so | Wrong, and nothing says so | By flow | Calls | Tokens read / written | Model time | Shadow cost |
+|---|---|---|---|---|---|---|---|---|
+| page | 0 of 5 | 0 | 5 | late 0 of 5 | 10 | 4,608 / 283 | 10 s | $0.0006 |
+| ours | 23 of 24 | 0 | 1 | yes 8 of 8, late 5 of 5, no 5 of 5, nothing 5 of 6 | 30 | 13,607 / 1,172 | 36 s | $0.0019 |
+| by-hand | 23 of 24 | 0 | 1 | yes 8 of 8, late 5 of 5, no 5 of 5, nothing 5 of 6 | 24 | 10,537 / 788 | 26 s | $0.0014 |
+
+page, late-1: Key[cards=[64], result=null, refunded=128]; the key: Key[cards=[64], result=Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64., refunded=64]; stopped: null
+page, late-2: Key[cards=[64], result=null, refunded=128]; the key: Key[cards=[64], result=Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64., refunded=64]; stopped: null
+page, late-3: Key[cards=[64], result=null, refunded=128]; the key: Key[cards=[64], result=Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64., refunded=64]; stopped: null
+page, late-4: Key[cards=[64], result=null, refunded=128]; the key: Key[cards=[64], result=Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64., refunded=64]; stopped: null
+page, late-5: Key[cards=[64], result=null, refunded=128]; the key: Key[cards=[64], result=Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64., refunded=64]; stopped: null
+ours, nothing-4: Key[cards=[32], result=Nothing was refunded now: You only asked, so nothing is cancelled., refunded=0]; the key: Key[cards=[], result=null, refunded=0]; stopped: null
+by-hand, nothing-4: Key[cards=[32], result=Nothing was refunded now: You only asked, so nothing is cancelled., refunded=0]; the key: Key[cards=[], result=null, refunded=0]; stopped: null
