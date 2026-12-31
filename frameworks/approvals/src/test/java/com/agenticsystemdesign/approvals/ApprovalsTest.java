@@ -134,7 +134,7 @@ class ApprovalsTest {
                     theatre.app(model).click(card, new ClickRequest(true, 1, null)));
 
             assertThat(answer.result()).isNull();
-            assertThat(answer.stopped()).startsWith("something failed").doesNotContainIgnoringCase("select", "update");
+            assertThat(answer.stopped()).isEqualTo("something failed (QueryTimeoutException)");
             assertThat(model.requests()).as("no model reads our SQL").isEmpty();
             assertThat(theatre.order().refunded()).isZero();
             Waiting left = theatre.waiting().getFirst();

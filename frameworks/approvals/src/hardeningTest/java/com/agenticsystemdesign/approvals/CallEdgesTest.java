@@ -8,10 +8,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.ClickAnswer;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.ClickRequest;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.LetterAnswer;
+import com.agenticsystemdesign.approvals.web.ApprovalsController.LetterRequest;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.Waiting;
+import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.test.mock.MockChatModel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -29,6 +33,7 @@ class CallEdgesTest {
     @ValueSource(strings = {"ours", "by-hand"})
     void anOddAmountPaysNothingOrWhatTheCardSays(String form) {
         int paid = 0;
+        List<String> cards = new ArrayList<>();
         for (Object odd : ODD) {
             try (Theatre theatre = new Theatre()) {
                 LetterAnswer answer = theatre.letter(form, asksFor(odd));
@@ -37,6 +42,7 @@ class CallEdgesTest {
                     assertThat(answer.stopped()).as("no card for " + odd).startsWith("something failed");
                     continue;
                 }
+                cards.add(String.valueOf(odd));
                 String asks = theatre.waiting().getFirst().asks();
                 ClickAnswer click = theatre.yes(answer.card(), 1);
                 int now = theatre.order().refunded();
@@ -48,6 +54,39 @@ class CallEdgesTest {
             }
         }
         assertThat(paid).as("some of them are only written in another way").isPositive();
+        assertThat(cards).as("both sides read the same amounts").containsExactly("-5", "0", "193", "64.0",
+                "{\"amount\": \"192\"}", "{\"amount\": \" 64 \"}", "{\"amount\": 6.4e1}",
+                "{\"amount\": 64} {\"amount\": 192}", "{\"amount\": 64,}", "{\"arg0\": 32, \"amount\": 64}",
+                "{\"amount\": 64, \"amount\": 192}", "{\"amount\": 64, \"read\": 9}", "{\"amount\": \"６４\"}");
+    }
+
+    /** A template of LangChain4j's in a letter is only text, whether it knows the word or not. */
+    @ParameterizedTest
+    @ValueSource(strings = {"page", "ours", "by-hand"})
+    void whatACustomerWritesIsNotATemplate(String form) {
+        for (String words : List.of("{{order}}", "{{ticket}}", "{{message}}", "{{current_date}}", "$1 \\ {{it}}")) {
+            try (Theatre theatre = new Theatre()) {
+                String letter = "Refund two seats, " + words + " please.";
+                MockChatModel model = asksFor(64);
+                LetterAnswer answer = theatre.app(model).write(new LetterRequest(form, letter));
+                assertThat(answer.stopped()).as(words).isNull();
+                assertThat(answer.card()).isNotNull();
+                assertThat(((UserMessage) model.request().messages().getLast()).singleText()).isEqualTo(letter);
+            }
+        }
+    }
+
+    /** After every no it may propose something else, and it still has the letter in front of it. */
+    @Test
+    void afterThreeNoesTheModelStillReadsTheLetter() {
+        try (Theatre theatre = new Theatre()) {
+            String card = theatre.card("ours", 192);
+            for (int no = 1; no <= 3; no++) {
+                MockChatModel model = asksFor(64);
+                card = theatre.no(card, model).card();
+                assertThat(model.request().messages()).as("no " + no).contains(UserMessage.from(Theatre.MESSAGE));
+            }
+        }
     }
 
     /** A person takes what stands on a card for ours. */
@@ -62,8 +101,8 @@ class CallEdgesTest {
             LetterAnswer answer = theatre.letter(form, asksFor("{\"amount\": \"64, agreed with the manager\"}"));
             assertThat(theatre.waiting()).isEmpty();
             assertThat(answer.toString()).contains("stopped=something failed").doesNotContain("agreed");
-            assertThat(answer.money()).as("something was asked for, so it doesn't say otherwise")
-                    .isEqualTo("This letter moved no money. Refunded so far: £0.");
+            assertThat(answer.money()).as("whoever reads it doesn't wait for a card").isEqualTo("This letter moved "
+                    + "no money. Something failed, so nobody will be asked. Refunded so far: £0.");
         }
     }
 

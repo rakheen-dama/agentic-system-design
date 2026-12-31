@@ -12,7 +12,6 @@ import com.agenticsystemdesign.approvals.metered.AgentProperties;
 import com.agenticsystemdesign.approvals.metered.MeteredModel;
 import com.agenticsystemdesign.approvals.metered.Run;
 import dev.langchain4j.model.chat.ChatModel;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,7 +33,6 @@ public class ApprovalsController {
 
     private static final String JSON = MediaType.APPLICATION_JSON_VALUE;
     private static final String ORDER = "BW-3107"; // the customer who writes has one order
-    private static final Duration CALL_LIMIT = Duration.ofSeconds(90);
 
     public record LetterRequest(String form, String message) { }
 
@@ -138,8 +136,9 @@ public class ApprovalsController {
         return new Run("run-" + UUID.randomUUID(), agent.run());
     }
 
+    /** A call may take what is left of the run's time. */
     private MeteredModel meter(Run run) {
-        return new MeteredModel(client, run, agent.model().price(), CALL_LIMIT);
+        return new MeteredModel(client, run, agent.model().price(), agent.run().maxTime());
     }
 
     private static Used used(Run run) {

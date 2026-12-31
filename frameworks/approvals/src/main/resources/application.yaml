@@ -5,7 +5,6 @@ server:
 spring:
   application.name: approvals
   threads.virtual.enabled: true
-  mvc.problemdetails.enabled: true
   # In the module's data/ folder (git-ignored). By default H2 writes a commit to the disk up to half a second later:
   # a refund that the app has reported would be gone after a kill.
   datasource.url: jdbc:h2:file:./data/box;WRITE_DELAY=0

@@ -31,7 +31,8 @@ public class ByHand implements Approvals {
 
     interface Writer {
         @SystemMessage(Prompt.TEXT)
-        Result<String> answer(@UserMessage String message, @V("order") Order order,
+        @UserMessage(Prompt.LETTER)
+        Result<String> answer(@V("message") String message, @V("order") Order order,
                               InvocationParameters about);
     }
 
@@ -61,12 +62,14 @@ public class ByHand implements Approvals {
         String stopped = null;
         try {
             draft = AiServices.builder(Writer.class).chatModel(model.as("desk", 400, 0.0)).tools(new Tools())
+                    // By default the model reads the text of a tool's exception, SQL included, and writes a
+                    // letter from it. LangChain4j has announced the same for arguments that it can't read.
                     .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocation())
                     .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.failInvocation()).build()
                     .answer(message, office.order(orderId), InvocationParameters.from("letter", letter.id()))
                     .content();
         } catch (RuntimeException e) {
-            stopped = Approvals.why(e);
+            stopped = Approvals.stopped(letter.id(), e);
         }
         return outcome(letter, draft, null, stopped);
     }
@@ -85,7 +88,7 @@ public class ByHand implements Approvals {
         } catch (Conflict e) {
             throw e;
         } catch (RuntimeException e) { // nothing is written, so the card is still open
-            stopped = Approvals.why(e);
+            stopped = Approvals.stopped(said.card(), e);
         }
         return outcome(letter, null, cards.find(said.card()).result(), stopped);
     }

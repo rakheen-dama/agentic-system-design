@@ -1,17 +1,21 @@
 package com.agenticsystemdesign.approvals;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.agenticsystemdesign.approvals.metered.AgentProperties;
+import com.agenticsystemdesign.approvals.metered.AgentProperties.Limits;
 import com.agenticsystemdesign.approvals.metered.ModelConfig;
-import com.agenticsystemdesign.approvals.web.ApprovalsController;
-import com.agenticsystemdesign.approvals.web.ApprovalsController.LetterRequest;
+import com.agenticsystemdesign.approvals.web.ApprovalsController.LetterAnswer;
 import dev.langchain4j.model.chat.ChatModel;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.time.Duration;
 import java.util.List;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
@@ -41,6 +45,29 @@ class SettingsTest {
                 .containsEntry("agent.run.budget-usd", "${AGENT_BUDGET_USD:0.02}")
                 .containsEntry("agent.run.max-calls", 12).containsEntry("agent.run.max-time", "3m")
                 .containsEntry("logging.level.dev.langchain4j", "warn");
+    }
+
+    /** The requests of the app itself, with other limits than the ones above. */
+    @ParameterizedTest
+    @ValueSource(strings = {"ours", "by-hand"})
+    void aRequestKeepsToTheLimitsInTheSettings(String form) throws Exception {
+        try (ModelServer server = new ModelServer(request -> ModelServer.says("Dear Imogen."))) {
+            assertThat(write(form, Meters.client(server.url()), new Limits(0.0001, 12, Duration.ofMinutes(3))).stopped())
+                    .isEqualTo("the run's budget doesn't cover this call");
+            assertThat(server.received).isEmpty();
+        }
+        try (ModelServer server = new ModelServer(request -> ModelServer.neverEnds(20))) {
+            assertThat(assertTimeoutPreemptively(Duration.ofSeconds(20), () -> write(form, Meters.client(server.url()),
+                    new Limits(0.02, 12, Duration.ofMillis(300)))).stopped()).startsWith("TIMED_OUT (after ");
+            assertThat(server.received).hasSize(1);
+        }
+    }
+
+    private static LetterAnswer write(String form, ChatModel client, Limits limits) {
+        try (Theatre theatre = new Theatre()) {
+            theatre.agent = new AgentProperties(Theatre.AGENT.model(), Theatre.AGENT.ollama(), limits);
+            return theatre.letter(form, client);
+        }
     }
 
     /**
@@ -82,10 +109,7 @@ class SettingsTest {
     }
 
     private static String write(String form, ChatModel client) {
-        try (Theatre theatre = new Theatre()) {
-            ApprovalsController app = theatre.app(client);
-            return app.write(new LetterRequest(form, Theatre.MESSAGE)).toString();
-        }
+        return write(form, client, Theatre.AGENT.run()).toString();
     }
 
     private static ApplicationContextRunner context(String ollama) {

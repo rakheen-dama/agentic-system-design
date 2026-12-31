@@ -3,6 +3,9 @@ package com.agenticsystemdesign.approvals;
 /** The same for every form. */
 public interface Prompt {
 
+    /** The letter goes in here. Were it the template itself, LangChain4j would fill in a customer's {{...}}. */
+    String LETTER = "{{message}}";
+
     String TEXT = """
             You answer letters for the Bellwether Theatre's box office.
 

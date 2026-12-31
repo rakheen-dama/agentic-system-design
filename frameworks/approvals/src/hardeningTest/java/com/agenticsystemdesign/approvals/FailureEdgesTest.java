@@ -3,15 +3,21 @@ package com.agenticsystemdesign.approvals;
 import static com.agenticsystemdesign.approvals.Theatre.PAID;
 import static com.agenticsystemdesign.approvals.Theatre.asksFor;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.ClickAnswer;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.ClickRequest;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.LetterAnswer;
+import com.agenticsystemdesign.approvals.web.ApprovalsController.Waiting;
 import dev.langchain4j.exception.AuthenticationException;
 import dev.langchain4j.test.mock.MockChatModel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 
 /** Something breaks around a card. The answer stays true, and nobody reads the error's own text. */
 class FailureEdgesTest {
@@ -27,6 +33,44 @@ class FailureEdgesTest {
             assertThat(answer.draft()).isNull();
             assertThat(answer + "" + model.requests()).doesNotContainIgnoringCase("secret");
             assertThat(theatre.order().refunded()).isZero();
+        }
+    }
+
+    /** For whoever runs the app: one line, with the letter or the card, and nothing that the model or H2 wrote. */
+    @ParameterizedTest
+    @ValueSource(strings = {"ours", "by-hand"})
+    void whatStoppedIsInTheLogInOurWords(String form) throws Exception {
+        ListAppender<ILoggingEvent> log = new ListAppender<>();
+        Logger ours = (Logger) LoggerFactory.getLogger(Approvals.class);
+        ours.addAppender(log);
+        log.start();
+        try (Theatre theatre = new Theatre("jdbc:h2:mem:logged-" + form + ";LOCK_TIMEOUT=300")) {
+            theatre.letter(form, asksFor("{\"amount\": \"64, agreed with the manager\"}"));
+            String letter = theatre.jdbc.sql("select id from letters").query(String.class).single();
+            String card = theatre.card(form, 64);
+            theatre.whileTheOrderIsLocked(() -> theatre.yes(card, 1));
+            assertThat(log.list).extracting(ILoggingEvent::getFormattedMessage).satisfiesExactly(
+                    line -> assertThat(line).matches(letter + " stopped: something failed \\(\\w+\\)"),
+                    line -> assertThat(line).isEqualTo(card + " stopped: something failed (QueryTimeoutException)"));
+            assertThat(log.list).extracting(ILoggingEvent::getThrowableProxy).containsOnlyNulls();
+        } finally {
+            ours.detachAppender(log);
+        }
+    }
+
+    /** With the page's form a model that fails after the payment leaves an error, and a card that looks open. */
+    @Test
+    void thePagesFormHidesAPaymentIfTheModelFailsAfterIt() {
+        try (Theatre theatre = new Theatre()) {
+            String card = theatre.card("page", 64);
+            assertThatThrownBy(() -> theatre.app(MockChatModel.thatFails(new AuthenticationException("x")).thenRepeats())
+                    .click(card, new ClickRequest(true, 1, null))).hasMessage("FAILED (AuthenticationException)");
+            assertThat(theatre.order().refunded()).isEqualTo(64);
+            assertThat(theatre.waiting()).singleElement().extracting(Waiting::said).isNull();
+
+            String second = theatre.card("page", 64);
+            theatre.yes(second, 2);
+            assertThat(theatre.cards.find(second).result()).as("it keeps no result").isEqualTo("(not recorded)");
         }
     }
 

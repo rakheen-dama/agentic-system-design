@@ -14,11 +14,14 @@ import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -128,6 +131,30 @@ class WebLayerTest {
         assertThat(waiting.at("/order/refunded").asInt(-1)).isZero();
     }
 
+    @Test
+    void aBodyThatCantBeReadIsRefusedInOurWords() {
+        for (String bad : new String[] {"", "{\"form\": ", "{\"message\": [1]}", "{\"other\": 1}"}) {
+            assertThat(post("/letters", bad)).as(bad).hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
+                    .extractingPath("$.detail").isEqualTo("this body can't be read: see the README for its fields");
+        }
+    }
+
+    /** What no form catches: the caller gets our words, and whoever runs the app finds the rest in the log. */
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void aFailureOutsideTheFormsIsA500InOurWords(CapturedOutput log) throws Exception {
+        MvcTestResult failed;
+        try (Connection somebody = data.getConnection()) {
+            somebody.setAutoCommit(false);
+            somebody.createStatement().execute("update orders set seats = seats");
+            failed = post("/counter", "{\"pounds\": 64}");
+            somebody.rollback();
+        }
+        assertThat(failed).hasStatus(HttpStatus.INTERNAL_SERVER_ERROR).bodyJson().extractingPath("$.detail")
+                .isEqualTo("something failed (QueryTimeoutException)");
+        assertThat(log.getOut()).contains("a request failed", "QueryTimeoutException");
+    }
+
     /** Somebody holds the card's row for longer than the database waits. Then the till is never reached. */
     @ParameterizedTest
     @ValueSource(strings = {"ours", "by-hand"})
@@ -141,16 +168,18 @@ class WebLayerTest {
             failed = post("/cards/" + card, yes);
             somebody.rollback();
         }
-        assertThat(failed).hasStatus(form.equals("ours") ? HttpStatus.INTERNAL_SERVER_ERROR : HttpStatus.OK);
-        JsonNode said = json.readTree(failed.getResponse().getContentAsString());
-        assertThat(said.path(form.equals("ours") ? "detail" : "stopped").asString()).startsWith("something failed (");
+        JsonNode said = ok(failed);
+        assertThat(said.path("stopped").asString()).startsWith("something failed (");
         assertThat(said.toString()).doesNotContainIgnoringCase("select", "update", "timeout trying", "org.h2", "trace");
+        assertThat(ok(http.get().uri("/cards").header("Host", SELF).exchange()).get(0).path("said").isNull())
+                .as("the click isn't written, so the card is still open").isTrue();
         assertThat(ok(post("/cards/" + card, yes)).path("result").asString()).isEqualTo(PAID);
     }
 
     /** The page's form lets every failure through, and the advice is the last who could repeat a provider's words. */
     @Test
-    void aProvidersWordsStayInside() throws Exception {
+    @ExtendWith(OutputCaptureExtension.class)
+    void aProvidersWordsStayInside(CapturedOutput log) throws Exception {
         for (String form : List.of("page", "ours", "by-hand")) {
             model = MockChatModel.thatFails(new AuthenticationException("secret words")).thenRepeats();
             MvcTestResult failed = post("/letters", "{\"form\": \"" + form + "\", \"message\": \"x\"}");
@@ -158,6 +187,8 @@ class WebLayerTest {
             assertThat(failed.getResponse().getContentAsString()).contains("FAILED (AuthenticationException)")
                     .doesNotContain("secret", "\\tat ");
         }
+        assertThat(log.getOut()).contains(" stopped: FAILED (AuthenticationException)")
+                .doesNotContain("secret");
     }
 
     /** With the page's form the model's arguments stand on the card as they came. They leave the app as JSON. */

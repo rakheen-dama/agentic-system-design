@@ -10,13 +10,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agenticsystemdesign.approvals.metered.MeteredModel;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.ClickAnswer;
+import com.agenticsystemdesign.approvals.web.ApprovalsController.LetterAnswer;
+import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.test.mock.MockChatModel;
+import java.sql.Connection;
 import java.util.List;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.QueryTimeoutException;
 
 /** The money, under collisions and odd clicks. */
 class TillEdgesTest {
@@ -114,7 +119,47 @@ class TillEdgesTest {
             }
         }
         try (Theatre theatre = new Theatre()) {
-            assertThatThrownBy(() -> theatre.office.counter(IMOGEN, 193)).isInstanceOf(Conflict.class);
+            for (int pounds : new int[] {193, 0, -5}) {
+                assertThatThrownBy(() -> theatre.office.counter(IMOGEN, pounds)).isInstanceOf(Conflict.class);
+            }
+            assertThatThrownBy(() -> theatre.jdbc.sql("update orders set refunded = 193").update())
+                    .as("whoever else writes to the table").isInstanceOf(DataIntegrityViolationException.class);
+        }
+    }
+
+    @Test
+    void aNoWithABlankReasonIsNone() {
+        assertThatThrownBy(() -> new Decision("card", false, 1, " \n")).hasMessageStartingWith("a no needs a reason");
+    }
+
+    /** All or nothing: a card without its letter would be a question that nobody can read. */
+    @Test
+    void aResetThatFailsHalfwayLeavesEverythingAsItWas() throws Exception {
+        try (Theatre theatre = new Theatre("jdbc:h2:mem:reset;LOCK_TIMEOUT=300")) {
+            theatre.office.counter(IMOGEN, 32);
+            theatre.card("ours", 64);
+            Order before = theatre.order();
+            try (Connection somebody = theatre.hold(HOLD_CARDS)) {
+                assertThatThrownBy(theatre.office::reset).isInstanceOf(QueryTimeoutException.class);
+                somebody.rollback();
+            }
+            assertThat(theatre.order()).isEqualTo(before);
+            theatre.office.reset();
+            assertThat(theatre.waiting()).isEmpty();
+            assertThat(theatre.jdbc.sql("select count(*) from letters").query(Integer.class).single()).isZero();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ours", "by-hand"})
+    void aResetWhileTheModelReadsLeavesNoCard(String form) {
+        try (Theatre theatre = new Theatre()) {
+            LetterAnswer answer = theatre.letter(form, MockChatModel.thatResponds(request -> {
+                theatre.office.reset();
+                return AiMessage.from(MockChatModel.toolCall("refund", "{\"amount\": 64}"));
+            }));
+            assertThat(answer.stopped()).startsWith("something failed");
+            assertThat(theatre.cards.waiting()).isEmpty();
         }
     }
 

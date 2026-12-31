@@ -15,7 +15,8 @@ class LocalOnlyTest {
         for (String host : new String[] {"127.0.0.1:8138", "localhost:8138"}) {
             assertThat(status(host)).as(host).isEqualTo(200);
         }
-        for (String host : new String[] {"rebound.example:8138", "127.0.0.1:9999", "localhost", "", null}) {
+        for (String host : new String[] {"rebound.example:8138", "rebound.localhost:8138",
+                "rebound-127.0.0.1:8138", "127.0.0.1:9999", "localhost", "", null}) {
             assertThat(status(host)).as(String.valueOf(host)).isEqualTo(403);
         }
     }

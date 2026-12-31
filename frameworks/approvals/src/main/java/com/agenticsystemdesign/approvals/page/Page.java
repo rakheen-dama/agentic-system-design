@@ -24,10 +24,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * The web example of LangChain4j's page on tool approval, with our prompt and a refund for its transfer. It is kept as
- * it is to show the failure: don't copy it, copy {@link com.agenticsystemdesign.approvals.Desk}. It pays on a yes to an
- * order that has changed since, and its card shows whatever arguments the model wrote. The page's own security notes
- * say to show only what the person who approves needs; its example doesn't.
+ * The web example of LangChain4j's page on tool approval, with our prompt and a refund for its transfer. It
+ * is kept as it is to show the failure: don't copy it, copy
+ * {@link com.agenticsystemdesign.approvals.Desk}. It pays on a yes to an order that has changed since. If the
+ * model fails after the payment, the answer is an error and the card still looks open. And its card shows
+ * whatever arguments the model wrote: the page's own security notes say to show only what the person who
+ * approves needs, but its example doesn't.
  */
 @Component("page")
 public class Page implements Approvals {

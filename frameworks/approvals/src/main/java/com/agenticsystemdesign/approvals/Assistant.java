@@ -12,7 +12,8 @@ import dev.langchain4j.service.tool.policy.ToolApprovalResponse;
 public interface Assistant {
 
     @SystemMessage(Prompt.TEXT)
-    Result<String> answer(@MemoryId String letter, @UserMessage String message, @V("order") Order order,
+    @UserMessage(Prompt.LETTER)
+    Result<String> answer(@MemoryId String letter, @V("message") String message, @V("order") Order order,
                           InvocationParameters about);
 
     Result<String> resume(@MemoryId String letter, ToolApprovalResponse decision, InvocationParameters about);

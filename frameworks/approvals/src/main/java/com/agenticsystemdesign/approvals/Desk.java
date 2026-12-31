@@ -49,7 +49,8 @@ public class Desk implements Approvals {
                 .chatMemoryProvider(id -> MessageWindowChatMemory.builder()
                         .id(id).maxMessages(40).chatMemoryStore(conversations).build())
                 .tools(new Tools())
-                // By default the model reads an exception's text, SQL included, and writes a letter from it.
+                // By default the model reads the text of a tool's exception, SQL included, and writes a
+                // letter from it. LangChain4j has announced the same for arguments that it can't read.
                 .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocation())
                 .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.failInvocation())
                 .build();
@@ -58,26 +59,27 @@ public class Desk implements Approvals {
     @Override
     public Outcome answer(String orderId, String message, MeteredModel model) {
         Letter letter = letters.add("ours", orderId, message);
-        return run(letter, () -> assistant(model).answer(letter.id(), message, office.order(orderId),
-                InvocationParameters.from("order", orderId)));
+        return run(letter, letter.id(), () -> assistant(model).answer(letter.id(), message,
+                office.order(orderId), InvocationParameters.from("order", orderId)));
     }
 
     @Override
     public Outcome decide(Decision said, MeteredModel model) {
-        Card card = cards.answer(said); // first: LangChain4j gives its question out only once
-        Letter letter = letters.find(card.letter());
-        Outcome after = run(letter, () -> {
+        Letter letter = letters.find(cards.find(said.card()).letter());
+        Outcome after = run(letter, said.card(), () -> {
+            Card card = cards.answer(said); // first: LangChain4j gives its question out only once
             ToolApprovalRequest question = ToolApprovalRequest.fromJson(card.request());
             return assistant(model).resume(letter.id(),
                     said.yes() ? question.approveAll() : question.rejectAll(card.result()),
                     InvocationParameters.from(
                             Map.of("order", letter.orderId(), "card", card.id(), "read", said.read())));
         });
-        String result = cards.find(card.id()).result(); // what the till wrote; the model's words aren't used
+        String result = cards.find(said.card()).result(); // what the till wrote, never the model's words
         return new Outcome(null, result, after.card(), after.order(), after.stopped());
     }
 
-    private Outcome run(Letter letter, Supplier<Result<String>> call) {
+    /** @param what the letter or the card, for the log */
+    private Outcome run(Letter letter, String what, Supplier<Result<String>> call) {
         String draft = null;
         String card = null;
         String stopped = null;
@@ -89,8 +91,10 @@ public class Desk implements Approvals {
                 card = cards.add(letter.id(), question.pendingToolCalls().stream()
                         .map(Desk::asks).collect(Collectors.joining(", ")), question.toJson());
             }
+        } catch (Conflict e) {
+            throw e;
         } catch (RuntimeException e) {
-            stopped = Approvals.why(e);
+            stopped = Approvals.stopped(what, e);
         }
         return new Outcome(draft, null, card, office.order(letter.orderId()), stopped);
     }
@@ -100,7 +104,7 @@ public class Desk implements Approvals {
      * LangChain4j also asks about calls that can never run. Here such a call makes no card.
      */
     private static String asks(PendingToolCall call) {
-        Object amount = call.toolArgumentsAsMap().get("amount");
-        return call.toolName() + " {amount=" + new BigDecimal(String.valueOf(amount)).intValueExact() + "}";
+        String amount = String.valueOf(call.toolArgumentsAsMap().get("amount")).trim();
+        return call.toolName() + " {amount=" + new BigDecimal(amount).intValueExact() + "}";
     }
 }
