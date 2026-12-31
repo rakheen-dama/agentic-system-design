@@ -51,7 +51,7 @@ tasks.named<Test>("liveTest") {
 }
 
 // Tables and the reader's sheet, from the live test's saved answers; no model is asked.
-// The published ones are in saved/; --args=build/live makes those of your own run.
+// Without --args it reads saved/, where the published run goes; --args=build/live makes those of your own run.
 tasks.register<JavaExec>("liveTables") {
     description = "Prints the live test's tables from its saved answers."
     group = "verification"

@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -52,15 +53,17 @@ class ApprovalsLiveTest {
     private void measure(String set) throws Exception {
         Path letters = Path.of("src/test/resources", set + ".json");
         Assumptions.assumeTrue(Files.exists(letters), () -> letters + " isn't written yet");
+        List<Case> cases;
+        try (var file = Files.newInputStream(letters)) {
+            cases = Case.read(file);
+        }
         String url = agent.ollama().baseUrl();
         Setup setup = new Setup(commit(), Measurement.hashOf(Path.of("src/main"), Path.of("src/test/java"), letters),
-                describe(url, agent.model().name()), agent.toString(), LocalDate.now());
-        try (var file = Files.newInputStream(letters)) {
-            var cases = Case.read(file);
-            var saved = new Measurement(client, agent, () -> describe(url, agent.model().name()))
-                    .measure(cases, setup, Path.of("build/live", set + "-" + setup.sources() + ".jsonl"));
-            Tables.table(set, cases, saved).forEach(System.out::println);
-        }
+                cases, describe(url, agent.model().name()), agent.toString(), LocalDate.now());
+        String name = set + "-" + setup.sources();
+        var saved = new Measurement(client, agent, () -> describe(url, agent.model().name()))
+                .measure(setup, Path.of("build/live", name + ".jsonl"));
+        Tables.table(name, saved).forEach(System.out::println);
     }
 
     private static String commit() throws InterruptedException {

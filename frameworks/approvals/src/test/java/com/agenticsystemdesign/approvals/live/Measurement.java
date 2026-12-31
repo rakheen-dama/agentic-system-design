@@ -4,6 +4,7 @@ import com.agenticsystemdesign.approvals.live.Case.Flow;
 import com.agenticsystemdesign.approvals.metered.AgentProperties;
 import dev.langchain4j.model.chat.ChatModel;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -12,6 +13,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -19,11 +21,16 @@ import tools.jackson.databind.json.JsonMapper;
 final class Measurement {
 
     static final List<String> COMPARED = List.of("ours", "by-hand");
-    private static final int MORE = 5;
+    static final int MORE = 5;
     private static final JsonMapper JSON = JsonMapper.shared();
 
-    /** What made the results: the first line of their file. @param sources a hash of the code and the letters */
-    record Setup(String commit, String sources, String model, String settings, LocalDate day) {
+    /**
+     * What made the results: the first line of their file.
+     *
+     * @param sources a hash of the code and the letters
+     * @param letters with their keys, so that the results are always graded by the keys that they were made with
+     */
+    record Setup(String commit, String sources, List<Case> letters, String model, String settings, LocalDate day) {
 
         boolean isTheSameAs(Setup other) {
             return List.of(sources, model, settings).equals(List.of(other.sources, other.model, other.settings));
@@ -38,12 +45,16 @@ final class Measurement {
 
         /** The one that counts: a letter whose model call failed was played once more. */
         Result last(String form, String id, int time) {
-            return of(form, id, time).reduce((earlier, later) -> later).orElseThrow();
+            return of(form, id, time).reduce((earlier, later) -> later).orElseThrow(() -> new IllegalStateException(
+                    "run %d of %s, %s, isn't there: the measurement didn't get to its end".formatted(time, id, form)));
         }
 
-        /** The model reads the same on both sides, so a difference is chance until five more runs have said so. */
+        /**
+         * The model reads the same on both sides, so a difference is chance until five more runs have said so. A letter
+         * that only one side could answer is a difference too. If neither could, it isn't: both are wrong.
+         */
         boolean sidesDiffer(String id) {
-            return !last(COMPARED.getFirst(), id, 0).came().equals(last(COMPARED.getLast(), id, 0).came());
+            return !Objects.equals(last(COMPARED.getFirst(), id, 0).counts(), last(COMPARED.getLast(), id, 0).counts());
         }
     }
 
@@ -58,25 +69,29 @@ final class Measurement {
         this.modelIsThere = modelIsThere;
     }
 
-    Saved measure(List<Case> letters, Setup setup, Path file) throws IOException {
+    Saved measure(Setup setup, Path file) throws IOException {
         modelIsThere.run(); // before a file is there
         open(file, setup);
-        for (Case letter : letters) {
+        for (int i = 0; i < setup.letters().size(); i++) {
+            Case letter = setup.letters().get(i);
             if (letter.flow() == Flow.LATE) {
                 play("page", letter, 0, file);
             }
-            for (String form : COMPARED) {
-                play(form, letter, 0, file);
-            }
+            playBoth(letter, 0, i, file);
             if (read(file).sidesDiffer(letter.id())) {
                 for (int time = 1; time <= MORE; time++) {
-                    for (String form : COMPARED) {
-                        play(form, letter, time, file);
-                    }
+                    playBoth(letter, time, i + time, file);
                 }
             }
         }
         return read(file);
+    }
+
+    /** Whoever comes second finds the prompt in the model's cache. So the sides take turns in coming first. */
+    private void playBoth(Case letter, int time, int turn, Path file) throws IOException {
+        for (String form : turn % 2 == 0 ? COMPARED : COMPARED.reversed()) {
+            play(form, letter, time, file);
+        }
     }
 
     /** Unless it is in the file. After a failed call once more; if the model is gone, nothing is written. */
@@ -93,13 +108,18 @@ final class Measurement {
     }
 
     private static void open(Path file, Setup setup) throws IOException {
-        if (!Files.exists(file)) {
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, JSON.writeValueAsString(setup) + "\n");
-            return;
+        Files.createDirectories(file.getParent());
+        try (FileChannel there = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+            byte[] saved = Files.readAllBytes(file);
+            int whole = saved.length;
+            while (whole > 0 && saved[whole - 1] != '\n') { // a stop can leave half a line, or half a letter
+                whole--;
+            }
+            there.truncate(whole);
         }
-        String text = Files.readString(file); // a stop can leave half a line
-        Files.writeString(file, text.substring(0, text.lastIndexOf('\n') + 1));
+        if (Files.size(file) == 0) {
+            Files.writeString(file, JSON.writeValueAsString(setup) + "\n");
+        }
         if (!read(file).setup().isTheSameAs(setup)) {
             throw new IllegalStateException(file.getFileName() + " was made by other code, letters or settings, or by "
                     + "another model: move it away, and nothing is mixed");

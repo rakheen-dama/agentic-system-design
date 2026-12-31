@@ -70,6 +70,14 @@ record Result(String form, String id, int time, LetterAnswer first, List<Click> 
         return app.waiting().stream().filter(card -> card.said() == null).findFirst().orElse(null);
     }
 
+    /**
+     * What counts: it is compared with the key, and with the other side's. Null if nobody could answer the letter, or
+     * something was thrown: "no card, £0" would look right then, if the letter wanted nothing.
+     */
+    Key counts() {
+        return threw != null || first.stopped() != null ? null : came();
+    }
+
     /** What the key speaks of. */
     Key came() {
         List<Integer> cards = clicks.stream().flatMap(click -> Pattern.compile("-?\\d+").matcher(click.card().asks())

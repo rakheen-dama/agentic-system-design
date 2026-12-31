@@ -4,7 +4,6 @@ import com.agenticsystemdesign.approvals.live.Case.Flow;
 import com.agenticsystemdesign.approvals.live.Measurement.Saved;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.Used;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -25,25 +24,29 @@ final class Tables {
 
     private Tables() { }
 
-    /** Each file in the folder: known-letters or fresh-letters, and the hash of what made it. */
+    /** Each file in the folder. A sheet that is there already may hold its readers' marks, so it stays as it is. */
     public static void main(String[] args) throws IOException {
         Path folder = Path.of(args[0]);
         try (Stream<Path> files = Files.list(folder)) {
             for (Path file : files.filter(one -> one.toString().endsWith(".jsonl")).sorted().toList()) {
-                String set = file.getFileName().toString().replaceFirst("-[0-9a-f]{12}\\.jsonl", "");
-                try (InputStream letters = Tables.class.getResourceAsStream("/" + set + ".json")) {
-                    List<Case> cases = Case.read(letters);
-                    Saved saved = Measurement.read(file);
-                    table(set, cases, saved).forEach(System.out::println);
-                    Files.writeString(folder.resolve(set + "-drafts.json"), JsonMapper.builder()
-                            .enable(SerializationFeature.INDENT_OUTPUT).build().writeValueAsString(drafts(cases, saved)));
+                String name = file.getFileName().toString().replace(".jsonl", "");
+                Saved saved = Measurement.read(file);
+                table(name, saved).forEach(System.out::println);
+                Path sheet = folder.resolve(name + "-drafts.json");
+                if (Files.exists(sheet)) {
+                    System.out.println(sheet + " was there already, and stays as it is");
+                } else {
+                    Files.writeString(sheet, JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build()
+                            .writeValueAsString(drafts(saved)));
                 }
             }
         }
     }
 
-    static List<String> table(String set, List<Case> cases, Saved saved) {
-        List<String> lines = new ArrayList<>(List.of("", "%s, %s, commit %s, %s".formatted(set, saved.setup().model(),
+    /** Calls, tokens, time and cost are those of each letter's first run, on every side. */
+    static List<String> table(String name, Saved saved) {
+        List<Case> cases = saved.setup().letters();
+        List<String> lines = new ArrayList<>(List.of("", "%s, %s, commit %s, %s".formatted(name, saved.setup().model(),
                 saved.setup().commit(), saved.setup().day()), "",
                 "| Version | Right | Wrong, and it says so | Wrong, and nothing says so | By flow | Calls | "
                         + "Tokens read / written | Model time | Shadow cost |", "|---|---|---|---|---|---|---|---|---|"));
@@ -55,15 +58,21 @@ final class Tables {
             Map<Flow, int[]> flows = new LinkedHashMap<>();
             for (Case letter : played) {
                 boolean good = right(saved, form, letter);
-                Result first = saved.last(form, letter.id(), 0);
+                List<Result> counted = counted(saved, form, letter);
                 right += good ? 1 : 0;
-                saysSo += !good && first.stopped() != null ? 1 : 0;
+                // Of five, one that is wrong and says nothing is enough for the worse column.
+                saysSo += !good && counted.stream().allMatch(one -> isRight(one, letter) || one.stopped() != null)
+                        ? 1 : 0;
                 int[] flow = flows.computeIfAbsent(letter.flow(), any -> new int[2]);
                 flow[0] += good ? 1 : 0;
                 flow[1]++;
-                if (!good || saved.of(form, letter.id(), 1).findAny().isPresent()) {
+                if (!good || counted.size() > 1) {
+                    Result first = saved.last(form, letter.id(), 0);
                     wrong.add("%s, %s: %s; the key: %s; stopped: %s%s".formatted(form, letter.id(), first.came(),
-                            letter.key(), first.stopped(), good ? "; right in most of five more runs" : ""));
+                            letter.key(), first.stopped(), counted.size() == 1 ? ""
+                                    : "; of the five more runs that count, %d right and %d stopped".formatted(
+                                            counted.stream().filter(one -> isRight(one, letter)).count(),
+                                            counted.stream().filter(one -> one.stopped() != null).count())));
                 }
             }
             List<Used> used = played.stream().flatMap(one -> saved.last(form, one.id(), 0).used()).toList();
@@ -81,24 +90,29 @@ final class Tables {
         return lines;
     }
 
-    /** By the key alone. If the two sides came out differently, the majority of their five more runs decides. */
+    /** By the key alone: most of the runs that count. */
     static boolean right(Saved saved, String form, Case letter) {
-        if (saved.of(form, letter.id(), 1).findAny().isEmpty()) {
-            return isRight(saved.last(form, letter.id(), 0), letter);
+        List<Result> counted = counted(saved, form, letter);
+        return counted.stream().filter(one -> isRight(one, letter)).count() * 2 > counted.size();
+    }
+
+    /** The first run, or if the two sides came out differently, the five that followed, without the first. */
+    private static List<Result> counted(Saved saved, String form, Case letter) {
+        if (!saved.sidesDiffer(letter.id()) || form.equals("page")) {
+            return List.of(saved.last(form, letter.id(), 0));
         }
-        return IntStream.rangeClosed(1, 5).filter(time -> isRight(saved.last(form, letter.id(), time), letter))
-                .count() >= 3;
+        return IntStream.rangeClosed(1, Measurement.MORE).mapToObj(time -> saved.last(form, letter.id(), time)).toList();
     }
 
-    /** A letter that nobody could answer looks like one that wants nothing: no card, no money. It isn't right. */
     private static boolean isRight(Result result, Case letter) {
-        return result.first() != null && result.first().stopped() == null && result.came().equals(letter.key());
+        return letter.key().equals(result.counts());
     }
 
-    /** The letters that got no card: only a person can say whether their drafts are true. */
-    static List<Draft> drafts(List<Case> cases, Saved saved) {
-        return cases.stream().flatMap(letter -> saved.results().stream()
-                .filter(one -> one.id().equals(letter.id()) && one.clicks().isEmpty() && one.first() != null)
+    /** The letters that got an answer and no card: only a person can say whether the drafts are true. */
+    static List<Draft> drafts(Saved saved) {
+        return saved.setup().letters().stream().flatMap(letter -> saved.results().stream()
+                .filter(one -> one.id().equals(letter.id()) && one.clicks().isEmpty() && one.first() != null
+                        && one.first().draft() != null)
                 .map(one -> new Draft(letter.message(), one.first().draft(), null))).distinct().toList();
     }
 }
