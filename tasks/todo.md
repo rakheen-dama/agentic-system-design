@@ -18,7 +18,7 @@ of $45 (at most $3 per module on average).
 | 4 | quarantined-reader | x | x | x | x | x | merged (#41) |
 | 5 | code-execution | x | x | x | x | x | #46 |
 | F | workflows with LangChain4j, in `frameworks/` (pilot; [result](course-modules/workflows-langchain4j-readers/README.md): one more pilot with `human-in-the-loop`, the user decides) | x | x | x | x | x | #47 |
-| F2 | approvals with LangChain4j, in `frameworks/` (second pilot; [result](course-modules/approvals-readers/README.md): the rule says no more framework versions, the user decides) | x | x | x | x | | |
+| F2 | approvals with LangChain4j, in `frameworks/` (second pilot; [result](course-modules/approvals-readers/README.md): the rule says no more framework versions, the user decides) | x | x | x | x | x | #48 |
 | 6 | multi-agent-coordination | | | | | | |
 | 7 | deep-research-agent | | | | | | |
 | 8 | invoice-processing-agent | | | | | | |

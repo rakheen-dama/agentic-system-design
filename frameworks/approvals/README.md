@@ -54,10 +54,12 @@ mention that the order can change while a card waits, so that is yours to close.
 | | What came of the click, written where the money is | `theSameYesPaysOnce` |
 | | Handlers for a tool that fails; by default the model reads the exception's text, SQL included | `ifTheTillFailsTheAnswerSaysSoAndNothingIsPaid` |
 
-**The model doesn't write after a yes.** LangChain4j would let it go on by itself. In earlier trials with another prompt, 3 of 5 letters after a
-no said that the money had been refunded ([the replies](../../tasks/course-modules/approvals-probe/raw/round-2/live-ours.txt)). So the tool has
-`ReturnBehavior.IMMEDIATE`, and nobody writes to the customer after a click. If your agent has more to do after the yes, leave it out, and still
-take the answer to the click from the card.
+**The model doesn't write after a yes.** LangChain4j would let it go on by itself, and when the yes had paid, that went well: in earlier trials with
+other prompts its letter was right about the money 16 of 16 times. It went wrong when nothing was paid: after a no, 3 of 5 letters with one prompt
+said that the money had been refunded (the replies: [first](../../tasks/course-modules/approvals-probe/raw/round-1/live-ours.txt),
+[second](../../tasks/course-modules/approvals-probe/raw/round-2/live-ours.txt)). A yes can end in nothing paid too, so the tool has
+`ReturnBehavior.IMMEDIATE`. The price: nobody writes to the customer after a click. If your agent has more to do after the yes, leave it out, and
+still take the answer to the click from the card.
 
 **With Spring AI** (2.1 and later; not part of this module) a tool is marked in the same way: `@Tool(requiresConfirmation = true)`. The framework
 keeps nothing while it waits: the paused reply has to be in your store or chat memory, and you run the decided calls yourself. A yes used twice
