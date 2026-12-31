@@ -43,6 +43,6 @@ if __name__ == "__main__":
         for case in cases:
             if (case["id"], name) in done: continue
             if time.time() - T0 > float(os.environ.get("SECONDS_MAX", 130)): sys.exit(3)
-            use, log = Use(), []; out, listed = answer(name, case, use, log); g = run.grade(case, out, items, True)
+            use, log = Use(), []; out, listed = answer(name, case, use, log); g = run.grade(case, out, items)
             with open(path, "a") as f: f.write(json.dumps(dict(case=case["id"], version=name, outcome=g[0], wrong=g[1], listed_and_wrong=listed, out=out, use=use.d(), log=log), ensure_ascii=False) + "\n")
             print(name, case["id"], case["kind"], g[0], g[1], listed, use.d()["secs"], flush=True)

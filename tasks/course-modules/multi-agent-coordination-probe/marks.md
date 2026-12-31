@@ -118,3 +118,17 @@ The example stays, and no prompt changes any more. What changes is only what cod
 - **`changes.json` with the sheet cleared** (`raw/change-cleared.jsonl`): 5 of the 6 real changes right (D1 says "can't"), both that change nothing right. Met. After the thank-you one booking of three was another one. The old answers would have been wrong in 4 of 6.
 - **"At most 3 wrong without a sign" stays missed:** 5 of 20 on the 4B (Haiku: 1). The mark isn't moved.
 - Removed as no longer referred to: the first prompts and their runs (`tune-1` to `tune-9`, but for the two named above), `film.jsonl`, `film-fourth.jsonl`, `change.jsonl`, `split-tune.jsonl`, and the drafts of the plan. The branch's history has them.
+
+## 2026-12-31, evening: after a review and an attack on the plan. Written before any of these runs
+
+What changed: money that is kept for others is an estimate, and whoever had to wait for it gets a second turn; a "not wanted" after a "yes" isn't believed; a round belongs to one letter; the one reader plans the rest when a part can't be had, and calls nothing "not wanted" that she wants;
+`for_dancing` can be NO, in every version; one after the other always goes supper, games, music. The first requests are the old ones word for word but for that one value (`try_versions.py`). The grader calls a mistake in what is booked "wrong" also when another part is open; `tab.py` grades every saved run again.
+By that grade the runs before this change were: `qwen3.5:4b` plain 1 right of 20, reader 15, one after the other 12, team 14, single 7; Haiku 4, 17, 19, 17, 16.
+
+- **First, a rule that may go:** if the needs together are over the budget, only the cheapest entry of each part was kept. It was put in because the others got nothing for ever; now they get a second turn. The four letters where it was used (E1, E2, E6, E11), team, with and without it: it stays only if more of the four are right with it. A tie: it goes.
+- **The filmed letter,** each wording alone on a fresh server: without the fix a room clash in 4 of 4; team, one after the other and reader right in 4 of 4 each.
+- **Episode 2, both steps,** each wording alone on a fresh server: the plan from the first letter (`stale`) has gluten in 4 of 4, the one after reading again (`again`) is right in 4 of 4.
+- **The 20 used letters:** `team` right in at least 13, `reader` in at least 14: neither loses more than one. One after the other has no mark. "Wrong, and nothing says so at most 3 times" stays the mark for the team; it was missed with 5.
+- **Three letters that want fewer parts** (`fewer.json`, written now; W1 is the attacker's supper for £1,200): right in 3 of 3 for team, one after the other and reader.
+- **Haiku, at most $0.08 for this round:** on E8 and E11 neither team nor reader writes `for_dancing: YES`. If one does, the old form stays.
+- If a mark for filming is missed, the plan says so. No sentence of a prompt is changed after this.
