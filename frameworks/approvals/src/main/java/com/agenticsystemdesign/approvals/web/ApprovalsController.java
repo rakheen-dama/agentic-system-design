@@ -26,8 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Letters in, cards out, clicks back. Nobody checks here who clicks: put Spring Security in front of {@code /cards}.
- * Every POST is JSON-only, so a form on another page can't send one.
+ * Letters in, cards out, clicks back. Nobody checks who clicks: put Spring Security in front of
+ * {@code /cards}. Every POST is JSON-only, so a form on another page can't send one.
  */
 @RestController
 public class ApprovalsController {
@@ -44,10 +44,12 @@ public class ApprovalsController {
     public record CounterRequest(Integer pounds) { }
 
     /** @param draft the model's words, unchecked. @param money what code knows about the money */
-    public record LetterAnswer(String draft, String money, String card, Order order, String stopped, Used used) { }
+    public record LetterAnswer(String draft, String money, String card, Order order, String stopped,
+                               Used used) { }
 
     /** @param draft with the page's form only. @param result what the till wrote on the card */
-    public record ClickAnswer(String draft, String result, String card, Order order, String stopped, Used used) { }
+    public record ClickAnswer(String draft, String result, String card, Order order, String stopped,
+                              Used used) { }
 
     /** What the person reads. The letter is a field of its own, so that it can't pass for a card. */
     public record Waiting(String card, String form, String asks, String said, Order order, String letter) { }
@@ -80,7 +82,8 @@ public class ApprovalsController {
                 "message must have 1 to 1,000 characters, and not only blanks");
         Run run = start();
         Outcome came = forms.get(asked.form()).answer(ORDER, message, meter(run));
-        return new LetterAnswer(came.draft(), came.money(), came.card(), came.order(), came.stopped(), used(run));
+        return new LetterAnswer(came.draft(), came.money(), came.card(), came.order(), came.stopped(),
+                used(run));
     }
 
     @GetMapping("/cards")
@@ -95,10 +98,11 @@ public class ApprovalsController {
     @PostMapping(path = "/cards/{id}", consumes = JSON)
     public ClickAnswer click(@PathVariable String id, @RequestBody ClickRequest click) {
         Decision said = decision(id, click);
-        Approvals form = forms.get(letters.find(cards.find(id).letter()).form()); // never the client's word for it
+        Approvals form = forms.get(letters.find(cards.find(id).letter()).form()); // not the client's word
         Run run = start();
         Outcome came = form.decide(said, meter(run));
-        return new ClickAnswer(came.draft(), came.result(), came.card(), came.order(), came.stopped(), used(run));
+        return new ClickAnswer(came.draft(), came.result(), came.card(), came.order(), came.stopped(),
+                used(run));
     }
 
     /** A colleague refunds something at the counter. */

@@ -33,7 +33,8 @@ public class Page implements Approvals {
     private final Cards cards;
     private final Conversations conversations;
 
-    public Page(JdbcClient jdbc, BoxOffice office, Letters letters, Cards cards, Conversations conversations) {
+    public Page(JdbcClient jdbc, BoxOffice office, Letters letters, Cards cards,
+                Conversations conversations) {
         this.jdbc = jdbc;
         this.office = office;
         this.letters = letters;
@@ -86,8 +87,12 @@ public class Page implements Approvals {
 
     private Outcome outcome(Letter letter, Result<String> result) {
         ToolApprovalRequest question = result.toolApprovalRequest();
-        String card = question == null ? null : cards.add(letter.id(), question.pendingToolCalls().stream()
-                .map(c -> c.toolName() + " " + c.toolArguments()).collect(Collectors.joining(", ")), question.toJson());
+        String card = null;
+        if (question != null) {
+            card = cards.add(letter.id(), question.pendingToolCalls().stream()
+                    .map(c -> c.toolName() + " " + c.toolArguments()).collect(Collectors.joining(", ")),
+                    question.toJson());
+        }
         return new Outcome(result.content(), null, card, office.order(letter.orderId()), null);
     }
 }

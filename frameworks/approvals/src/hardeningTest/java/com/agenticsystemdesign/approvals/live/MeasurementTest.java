@@ -69,8 +69,10 @@ class MeasurementTest {
             assertThat(Tables.right(saved, "by-hand", letter)).as(letter.id()).isTrue();
         });
         assertThat(saved.last("page", "late", 0).came()).isEqualTo(new Key(List.of(64), null, 128));
-        assertThat(Tables.table("known", all, saved)).anyMatch(line -> line.startsWith("| page | 0 of 1 | 0 | 1 | late 0 of 1 |"))
-                .anyMatch(line -> line.startsWith("| ours | 4 of 4 | 0 | 0 | yes 1 of 1, late 1 of 1, no 1 of 1, nothing 1 of 1 | 5 |"))
+        assertThat(Tables.table("known", all, saved))
+                .anyMatch(line -> line.startsWith("| page | 0 of 1 | 0 | 1 | late 0 of 1 |"))
+                .anyMatch(line -> line.startsWith("| ours | 4 of 4 | 0 | 0 | yes 1 of 1, late 1 of 1, no 1 of 1, "
+                        + "nothing 1 of 1 | 5 |"))
                 .anyMatch(line -> line.startsWith("| by-hand | 4 of 4 | 0 | 0 |"));
         assertThat(Tables.drafts(all, saved)).as("the same words from both sides are read once").singleElement()
                 .isEqualTo(new Tables.Draft("Coats?", "Dear Imogen.", null));

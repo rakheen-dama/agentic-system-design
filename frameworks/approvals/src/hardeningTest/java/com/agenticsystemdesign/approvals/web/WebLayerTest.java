@@ -66,7 +66,8 @@ class WebLayerTest {
         for (String path : new String[] {"/letters", "/cards/x", "/counter", "/reset"}) {
             assertThat(http.post().uri(path).header("Host", "rebound.example:8138")
                     .contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(HttpStatus.FORBIDDEN);
-            for (MediaType other : new MediaType[] {MediaType.TEXT_PLAIN, MediaType.APPLICATION_FORM_URLENCODED}) {
+            for (MediaType other : new MediaType[] {MediaType.TEXT_PLAIN, MediaType.APPLICATION_FORM_URLENCODED,
+                    MediaType.APPLICATION_PROBLEM_JSON}) {
                 assertThat(http.post().uri(path).header("Host", SELF).contentType(other).content("{}")).as(path)
                         .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
             }

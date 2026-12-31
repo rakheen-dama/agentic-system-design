@@ -96,8 +96,8 @@ public class Desk implements Approvals {
     }
 
     /**
-     * Only what the tool will use, as the tool will read it. Else the model could write to the person on the card,
-     * and LangChain4j asks about calls that can never run: here such a call makes no card.
+     * Only what the tool will use, as the tool will read it: the model can't write to the person on the card.
+     * LangChain4j also asks about calls that can never run. Here such a call makes no card.
      */
     private static String asks(PendingToolCall call) {
         Object amount = call.toolArgumentsAsMap().get("amount");
