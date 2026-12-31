@@ -140,3 +140,6 @@ Seen in the same replies, before anything else was asked: the 4B now writes `for
 so the same four letters are asked again, with and without it, by the same mark: it stays only if more of the four are right with it. `raw/rule-four.jsonl` holds these new runs. Then everything else as marked above.
 
 **The four letters again** (`raw/rule-four.jsonl`): 3 of 4 right with the rule and 3 without it, the same three. A tie again, so it goes. The loops are settled now; what follows runs on them.
+
+**And once more, with nine of the 20 asked for the team on the 4B (7 right) and all of Haiku's.** On Haiku a supper that had waited took £448 of £450 (E18, one after the other), though music had turned out unwanted by then and a cheaper supper and the games would both have fitted: in the second turn nothing was kept for anybody. Now turns go on as long as an estimate has been taken back;
+only when nobody gets any further is nothing kept. It is one loop instead of two passes, and the saved nine were thrown away. Haiku's replies are kept by their request, so its plans are worked out again and only new requests are asked. The marks stay as they are.

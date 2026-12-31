@@ -163,9 +163,10 @@ public class Sketch {
 
     // ── The team: side by side, or one after the other ────────────────
 
-    /** What an agent came back with: a booking, and what its part needs at least; or none, and why. {@code waits}: only money that is kept for others stood in the way. */
+    /** What an agent came back with: a booking, and what its part needs at least; or none, and why. {@code waits}: its turn isn't over, or only money that is kept for others stood in the way. */
     record Answer(boolean wanted, Booking booking, int atLeast, String reason, boolean waits) {
-        static Answer chosen(Booking booking, int atLeast) { return new Answer(true, booking, atLeast, null, false); }
+        static final Answer NOT_ASKED = new Answer(true, null, 0, "not asked yet", true);
+        static Answer chosen(Booking booking, int atLeast) { return new Answer(true, booking, atLeast, "not handed in yet", true); }
         static Answer none(String reason) { return new Answer(true, null, 0, reason, false); }
         static Answer notWanted() { return new Answer(false, null, 0, "not wanted", false); }
         Answer waiting() { return new Answer(wanted, booking, atLeast, reason, true); }
@@ -190,19 +191,22 @@ public class Sketch {
             }
         }
 
-        /** A round belongs to one letter. Money is kept for a part until it is booked, not wanted or given up. Whoever had to wait gets a second turn, with nothing kept. */
+        /** A round belongs to one letter. Money is kept for a part until it is booked, not wanted or given up; whoever had to wait gets another turn. */
         private Map<Part, Answer> round(Snapshot before, Sheet sheet) {
             Map<Part, Answer> last = sideBySide ? askAll(before) : new LinkedHashMap<>();
-            if (!sideBySide) before.open().forEach(part -> last.put(part, null));  // each is asked when its turn comes
+            if (!sideBySide) before.open().forEach(part -> last.put(part, Answer.NOT_ASKED));
             Map<Part, Integer> keep = keepFor(last, before.letter().party());
-            last.replaceAll((part, first) -> {
-                Integer own = keep.remove(part);
-                boolean over = first != null && first.booking() == null;        // not wanted, or no answer
-                Answer end = over ? first : turn(part, first, before.letter(), keep, sheet);
-                if (end.waits()) keep.put(part, own);
-                return end;
-            });
-            last.replaceAll((part, answer) -> answer.waits() ? turn(part, answer, before.letter(), Map.of(), sheet) : answer);
+            while (last.values().stream().anyMatch(Answer::waits)) {
+                int estimates = keep.size();
+                last.replaceAll((part, answer) -> {
+                    if (!answer.waits()) return answer;
+                    Integer own = keep.remove(part);
+                    Answer end = turn(part, answer, before.letter(), keep, sheet);
+                    if (end.waits() && own != null) keep.put(part, own);
+                    return end;
+                });
+                if (keep.size() == estimates) keep.clear();                     // nobody got any further: from now on nothing is kept
+            }
             return last;
         }
 
@@ -214,7 +218,7 @@ public class Sketch {
                 if (now.letter() != letter || now.has(part)) {
                     return Answer.none("not looked at any more");              // she wrote, or it is booked
                 }
-                if (answer == null || answer.booking() == null) {
+                if (answer.booking() == null) {
                     answer = consult(part, now, answer, kept);
                     if (answer.booking() == null) {
                         return answer;
@@ -231,7 +235,7 @@ public class Sketch {
                 }
                 List<String> no = sheet.write(answer.booking());
                 if (no.isEmpty()) {
-                    return answer;
+                    return Answer.none("booked");
                 }
                 onTheWay.accept("%s refused: %s".formatted(name(part), String.join("; ", no)));
                 answer = Answer.none(String.join("; ", no));
@@ -241,7 +245,7 @@ public class Sketch {
 
         /** At first an agent is offered everything, since the others may not be wanted. After that, not the money that is kept for them. */
         private Answer consult(Part part, Snapshot now, Answer before, int kept) {
-            if (before == null) {
+            if (before == Answer.NOT_ASKED) {
                 return ask(() -> agent.answer(part, now, 0), Answer::none);
             }
             Answer answer = ask(() -> agent.answer(part, now, kept), Answer::none);
@@ -270,8 +274,8 @@ public class Sketch {
         private static Map<Part, Integer> keepFor(Map<Part, Answer> answers, Party party) {
             var keep = new EnumMap<Part, Integer>(Part.class);
             answers.forEach((part, answer) -> {
-                if (answer == null) keep.put(part, cheapest(part, party));
-                else if (answer.booking() != null) keep.put(part, answer.atLeast());
+                if (answer == Answer.NOT_ASKED) keep.put(part, cheapest(part, party));
+                else if (answer.waits()) keep.put(part, answer.atLeast());
             });
             return keep;
         }
@@ -375,8 +379,8 @@ public class Sketch {
         Collection<Booking> diary() { return Set.copyOf(diary.values()); }
     }
     /** One reader without the check: when it books, its letter may be an old one. */
-    static void staleReader(SharedMap map, Letter letter, Reader model) throws Exception {
-        Needs needs = model.read(letter);                                       // seconds: she may write again meanwhile
+    static void staleReader(SharedMap map, Letter letter, Reader model) {
+        Needs needs = ask(() -> model.read(letter), why -> Needs.unread(letter, why)); // seconds: she may write again meanwhile
         for (Booking booking : PlanSearch.around(List.of(), needs).bookings()) map.book(booking);
     }
 

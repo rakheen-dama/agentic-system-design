@@ -125,16 +125,18 @@ def turn(part, a, sheet, keep, case, items, use, log):
             if a["least"] > free or look == 2: return dict(a, waits=True)
             a = dict(a, end=("CANT", "too dear for now")); continue
         bad = w.together({**sheet, part: choice}, party, items)
-        if not bad: sheet[part] = choice; return a
+        if not bad: sheet[part] = choice; return dict(a, waits=False)
         log.append([part, "REFUSED: " + "; ".join(bad)]); a = dict(a, end=("CANT", "refused: " + "; ".join(bad)))
     return a
 def round_of(case, items, use, log, last, order):
-    sheet, party = {}, case["party"]; keep = keep_for(last, items, party)
-    for p in order:
-        own = keep.pop(p, None); last[p] = last[p] if last[p] and last[p]["end"][0] != "PLANNED" else turn(p, last[p], sheet, keep, case, items, use, log)
-        if last[p]["waits"]: keep[p] = own
-    for p in order:
-        if last[p]["waits"]: last[p] = turn(p, last[p], sheet, {}, case, items, use, log)
+    sheet, party = {}, case["party"]; keep = keep_for(last, items, party); turns = [p for p in order if last[p] is None or last[p]["end"][0] == "PLANNED"]
+    while turns:
+        estimates = len(keep)
+        for p in turns:
+            own = keep.pop(p, None); last[p] = turn(p, last[p], sheet, keep, case, items, use, log)
+            if last[p]["waits"] and own is not None: keep[p] = own
+        if len(keep) == estimates: keep = {}      # nobody got any further: from now on nothing is kept
+        turns = [p for p in turns if last[p]["waits"]]
     return {p: ("PLANNED", sheet[p]) if p in sheet else last[p]["end"] for p in w.PARTS}
 def team(case, items, use, log): return round_of(case, items, use, log, side_by_side(case, items, use, log), start_order(case))
 def relay(case, items, use, log): return round_of(case, items, use, log, {p: None for p in IN_TURN}, IN_TURN)
