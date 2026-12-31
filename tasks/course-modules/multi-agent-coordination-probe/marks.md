@@ -132,3 +132,6 @@ By that grade the runs before this change were: `qwen3.5:4b` plain 1 right of 20
 - **Three letters that want fewer parts** (`fewer.json`, written now; W1 is the attacker's supper for £1,200): right in 3 of 3 for team, one after the other and reader.
 - **Haiku, at most $0.08 for this round:** on E8 and E11 neither team nor reader writes `for_dancing: YES`. If one does, the old form stays.
 - If a mark for filming is missed, the plan says so. No sentence of a prompt is changed after this.
+
+**The rule that may go** (`raw/rule-four.jsonl`): 2 of the 4 right with it (E2, E6), 2 without it (E1, E6). A tie, so it goes. Without it E2 and E11 end with open parts, and say so; with it E11 broke the order that the letter names, and nothing said so.
+Seen in the same replies, before anything else was asked: the 4B now writes `for_dancing: NO` also where the letter says nothing about dancing. The marks for the 20 decide whether that costs more than it brings.

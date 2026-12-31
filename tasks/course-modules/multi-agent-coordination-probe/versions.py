@@ -110,28 +110,26 @@ IN_TURN = ["supper", "games", "music"]                                          
 def side_by_side(case, items, use, log, **kw):
     got = {p: answer(p, case, {}, 0, items, use, log, **kw) for p in w.PARTS}; use.path += max(g[1] for g in got.values()); return {p: g[0] for p, g in got.items()}
 def plain(case, items, use, log, **kw): return {p: a["end"] for p, a in side_by_side(case, items, use, log, **kw).items()}
-def keep_for(last, sheet, items, party):
-    keep = {p: cheapest(p, items, party) if a is None else a["least"] for p, a in last.items() if a is None or a["end"][0] == "PLANNED"}
-    return {p: cheapest(p, items, party) for p in keep} if sum(keep.values()) > left(sheet, items, party) else keep
+def keep_for(last, items, party): return {p: cheapest(p, items, party) if a is None else a["least"] for p, a in last.items() if a is None or a["end"][0] == "PLANNED"}
 def turn(part, a, sheet, keep, case, items, use, log):
     """One part's turn: at most three looks at the sheet. It ends booked, or open with a reason, or it waits for money that is kept for others."""
-    kept, waits, party = sum(keep.values()), None, case["party"]
+    kept, party = sum(keep.values()), case["party"]
     for look in range(3):
         if a is None or a["end"][0] != "PLANNED":
             first = a is None; a, secs = answer(part, case, sheet, 0 if first else kept, items, use, log); use.path += secs
             if not first and a["end"][0] == "NOT_WANTED": log.append([part, "NOT BELIEVED: not wanted, after a yes"]); a = dict(a, end=("CANT", "nothing that is left suits her"))
-            if a["end"][0] != "PLANNED": return waits or (dict(a, waits=True) if not first and kept else a)
+            if a["end"][0] != "PLANNED": return dict(a, waits=True) if not first and kept else a
         choice = a["end"][1]; price, free = w.cost(w.by_id(items)[choice[0]], party["guests"]), left(sheet, items, party) - kept
         if kept and price > free:
-            log.append([part, f"WAITS: it costs £{price}; £{free + kept} is left, and £{kept} of it is kept for {' and '.join(keep)}"]); waits = dict(a, waits=True)
-            if a["least"] > free: return waits
+            log.append([part, f"WAITS: it costs £{price}; £{free + kept} is left, and £{kept} of it is kept for {' and '.join(keep)}"]);
+            if a["least"] > free or look == 2: return dict(a, waits=True)
             a = dict(a, end=("CANT", "too dear for now")); continue
         bad = w.together({**sheet, part: choice}, party, items)
         if not bad: sheet[part] = choice; return a
         log.append([part, "REFUSED: " + "; ".join(bad)]); a = dict(a, end=("CANT", "refused: " + "; ".join(bad)))
-    return waits or a
+    return a
 def round_of(case, items, use, log, last, order):
-    sheet, party = {}, case["party"]; keep = keep_for(last, sheet, items, party)
+    sheet, party = {}, case["party"]; keep = keep_for(last, items, party)
     for p in order: keep.pop(p, None); last[p] = last[p] if last[p] and last[p]["end"][0] != "PLANNED" else turn(p, last[p], sheet, keep, case, items, use, log)
     for p in order:
         if last[p]["waits"]: last[p] = turn(p, last[p], sheet, {}, case, items, use, log)

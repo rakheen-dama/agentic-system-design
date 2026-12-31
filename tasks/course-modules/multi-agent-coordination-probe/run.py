@@ -1,4 +1,4 @@
-"""run.py <cases.json> <out.jsonl> version... : asks each case once per version and saves everything as it comes; carries on from the file."""
+"""run.py <cases.json> <out.jsonl> version... : asks each case once per version and saves everything as it comes; carries on from the file. ONLY=E8,E11 asks only those."""
 import json, os, sys, time
 T0 = time.time()
 import world as w
@@ -25,7 +25,7 @@ if __name__ == "__main__":
     items = items_for(path); done = {(r["case"], r["version"]) for r in map(json.loads, open(path))} if os.path.exists(path) else set()
     for name in names:
         for case in cases:
-            if (case["id"], name) in done: continue
+            if (case["id"], name) in done or case["id"] not in os.environ.get("ONLY", case["id"]).split(","): continue
             if time.time() - T0 > float(os.environ.get('SECONDS_MAX', 130)): sys.exit(3)          # the lock is shared: start me again and I carry on
             use, log = Use(), []; out = v.VERSIONS[name](case, items, use, log); g = grade(case, out, items)
             with open(path, "a") as f: f.write(json.dumps(dict(case=case["id"], version=name, outcome=g[0], wrong=g[1], out=out, use=use.d(), log=log), ensure_ascii=False) + "\n")

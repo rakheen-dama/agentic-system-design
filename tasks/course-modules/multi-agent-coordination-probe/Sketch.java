@@ -194,7 +194,7 @@ public class Sketch {
         private Map<Part, Answer> round(Snapshot before, Sheet sheet) {
             Map<Part, Answer> last = sideBySide ? askAll(before) : new LinkedHashMap<>();
             if (!sideBySide) before.open().forEach(part -> last.put(part, null));  // each is asked when its turn comes
-            Map<Part, Integer> keep = keepFor(last, sheet.read());
+            Map<Part, Integer> keep = keepFor(last, before.letter().party());
             last.replaceAll((part, first) -> {
                 keep.remove(part);
                 return first != null && first.booking() == null ? first : turn(part, first, before.letter(), keep, sheet);
@@ -206,7 +206,6 @@ public class Sketch {
         /** One part's turn: at most three looks at the sheet. It ends booked, or open with a reason, or it waits for money that is kept for others. */
         private Answer turn(Part part, Answer answer, Letter letter, Map<Part, Integer> keep, Sheet sheet) {
             int kept = sum(keep);
-            Answer waits = null;
             for (int look = 1; look <= 3; look++) {
                 Snapshot now = sheet.read();
                 if (now.letter() != letter || now.has(part)) {
@@ -219,15 +218,14 @@ public class Sketch {
                         answer = Answer.none("nothing that is left suits her"); // she did want it a moment ago
                     }
                     if (answer.booking() == null) {
-                        return waits != null ? waits : !first && kept > 0 ? answer.waiting() : answer;
+                        return !first && kept > 0 ? answer.waiting() : answer; // it didn't see everything that there is money for
                     }
                 }
                 int free = sheet.read().left() - kept;
                 if (kept > 0 && answer.booking().price() > free) {             // only an estimate says no: never for good
                     onTheWay.accept(whyItWaits(part, answer.booking(), free + kept, keep));
-                    waits = answer.waiting();
-                    if (answer.atLeast() > free) {
-                        return waits;                                           // nothing cheaper would do
+                    if (answer.atLeast() > free || look == 3) {
+                        return answer.waiting();                                // nothing cheaper would do
                     }
                     answer = Answer.none("too dear for now");
                     continue;
@@ -239,7 +237,7 @@ public class Sketch {
                 onTheWay.accept("%s refused: %s".formatted(name(part), String.join("; ", no)));
                 answer = Answer.none(String.join("; ", no));
             }
-            return waits != null ? waits : answer;
+            return answer;
         }
         private static String whyItWaits(Part part, Booking booking, int left, Map<Part, Integer> keep) {
             String others = keep.keySet().stream().map(Sketch::name).collect(Collectors.joining(" and "));
@@ -257,14 +255,13 @@ public class Sketch {
             return answers;
         }
 
-        /** An estimate: the cheapest entry that has what the agent wrote down. If nobody was asked yet, or if it is too much together: the cheapest of the catalogue. */
-        private static Map<Part, Integer> keepFor(Map<Part, Answer> answers, Snapshot now) {
-            Party party = now.letter().party();
+        /** An estimate: the cheapest entry that has what the agent wrote down; if it wasn't asked yet, the cheapest of its catalogue. */
+        private static Map<Part, Integer> keepFor(Map<Part, Answer> answers, Party party) {
             var keep = new EnumMap<Part, Integer>(Part.class);
             answers.forEach((part, answer) -> {
-                if (!now.has(part) && (answer == null || answer.booking() != null)) keep.put(part, answer == null ? cheapest(part, party) : answer.atLeast());
+                if (answer == null) keep.put(part, cheapest(part, party));
+                else if (answer.booking() != null) keep.put(part, answer.atLeast());
             });
-            if (sum(keep) > now.left()) keep.replaceAll((part, tooMuch) -> cheapest(part, party));
             return keep;
         }
         private static int sum(Map<Part, Integer> keep) { return keep.values().stream().mapToInt(Integer::intValue).sum(); }
