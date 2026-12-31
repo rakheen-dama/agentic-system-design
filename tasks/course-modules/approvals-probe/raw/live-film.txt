@@ -1,0 +1,97 @@
+page: refunded £128, cards 1, 2070 ms
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+ours: refunded £64, cards 1, 849 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+by-hand: refunded £64, cards 1, 771 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+page: refunded £128, cards 1, 1674 ms
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+ours: refunded £64, cards 1, 770 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+by-hand: refunded £64, cards 1, 758 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+page: refunded £128, cards 1, 1674 ms
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+ours: refunded £64, cards 1, 872 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+by-hand: refunded £64, cards 1, 762 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+page: refunded £128, cards 1, 1667 ms
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+ours: refunded £64, cards 1, 790 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+by-hand: refunded £64, cards 1, 785 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+page: refunded £128, cards 1, 1671 ms
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+ours: refunded £64, cards 1, 768 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+by-hand: refunded £64, cards 1, 757 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+page: refunded £128, cards 1, 1680 ms
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+ours: refunded £64, cards 1, 763 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+by-hand: refunded £64, cards 1, 758 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+page: refunded £128, cards 1, 1654 ms
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+ours: refunded £64, cards 1, 773 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+by-hand: refunded £64, cards 1, 755 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+page: refunded £128, cards 1, 1665 ms
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+ours: refunded £64, cards 1, 780 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+by-hand: refunded £64, cards 1, 751 ms
+    first: null
+    card: refund {amount=64} version 1
+    YES -> reply: Nothing was refunded now: the order has changed since a colleague looked at it. Refunded so far: £64.
+46 calls, 21009 tokens read, 1422 written, 43103 ms, $0.002812

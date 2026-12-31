@@ -1,0 +1,80 @@
+package com.agenticsystemdesign.approvals;
+
+import com.agenticsystemdesign.approvals.Cards.Card;
+import com.agenticsystemdesign.approvals.Letters.Letter;
+import com.agenticsystemdesign.approvals.metered.MeteredModel;
+import dev.langchain4j.agent.tool.P;
+import dev.langchain4j.agent.tool.Tool;
+import dev.langchain4j.invocation.InvocationParameters;
+import dev.langchain4j.memory.chat.MessageWindowChatMemory;
+import dev.langchain4j.service.AiServices;
+import dev.langchain4j.service.Result;
+import dev.langchain4j.service.tool.policy.ToolApprovalRequest;
+import dev.langchain4j.service.tool.policy.ToolApprovalStateException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/** The web example of LangChain4j's page on tool approval, with our prompt and a refund for its transfer. */
+public class Page implements Approvals {
+
+    private final JdbcClient jdbc;
+    private final BoxOffice office;
+    private final Letters letters;
+    private final Cards cards;
+
+    public Page(JdbcClient jdbc, BoxOffice office, Letters letters, Cards cards) {
+        this.jdbc = jdbc;
+        this.office = office;
+        this.letters = letters;
+        this.cards = cards;
+    }
+
+    public class Tools {
+        @Tool(value = "Refund money on the customer's order", requiresApproval = true)
+        public String refund(@P("the whole amount, in pounds") int amount, InvocationParameters about) {
+            return jdbc.sql("""
+                    update orders set refunded = refunded + ?, version = version + 1
+                    where id = ? and ? between 1 and paid - refunded""")
+                    .params(amount, about.get("order"), amount).update() == 1
+                    ? "£" + amount + " was refunded."
+                    : "Nothing was refunded now: that is more than is left.";
+        }
+    }
+
+    private Assistant assistant(MeteredModel model) {
+        return AiServices.builder(Assistant.class).chatModel(model.as("desk", 400, 0.0))
+                .chatMemoryProvider(id -> MessageWindowChatMemory.builder()
+                        .id(id).maxMessages(40).chatMemoryStore(letters).build())
+                .tools(new Tools()).build();
+    }
+
+    @Override
+    public Outcome answer(String orderId, String message, MeteredModel model) {
+        Letter letter = letters.add("page", orderId, message);
+        return outcome(letter, assistant(model).answer(letter.id(), message, office.order(orderId),
+                InvocationParameters.from("order", orderId)));
+    }
+
+    @Override
+    public Outcome decide(Decision said, MeteredModel model) {
+        Card card = cards.find(said.card());
+        Letter letter = letters.find(card.letter());
+        ToolApprovalRequest question = ToolApprovalRequest.fromJson(card.request());
+        try {
+            Result<String> result = assistant(model).resume(letter.id(),
+                    said.yes() ? question.approveAll() : question.rejectAll(said.reason()),
+                    InvocationParameters.from("order", letter.orderId()));
+            cards.answer(said);
+            cards.result(card.id(), "(not recorded)");
+            return outcome(letter, result);
+        } catch (ToolApprovalStateException e) {
+            throw new Conflict("this approval is no longer valid"); // as the page does it
+        }
+    }
+
+    private Outcome outcome(Letter letter, Result<String> result) {
+        ToolApprovalRequest question = result.toolApprovalRequest();
+        String card = question == null ? null : cards.add(letter.id(), question.pendingToolCalls().stream()
+                .map(c -> c.toolName() + " " + c.toolArguments()).toList().toString(), question.toJson());
+        return new Outcome(result.content(), card, office.order(letter.orderId()), null);
+    }
+}

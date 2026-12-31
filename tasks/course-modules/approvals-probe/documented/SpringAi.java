@@ -61,7 +61,7 @@ public class SpringAi {
         ChatResponse next = client(script(calls("call_1", "128")), MANAGER, new Tools()).prompt().user("Four seats").call().chatResponse();
         say("   an old yes and a new question with the same id", run(() -> results(MANAGER.executeToolCalls(prompt(), next, yes))));
         refunded.set(0);
-        say("3. The yes", run(() -> results(MANAGER.executeToolCalls(prompt(), paused, yes))));
+        say("3. The yes, and the whole history sent on, as the page does", run(() -> { var r = MANAGER.executeToolCalls(prompt(), paused, yes); return results(r) + ", then " + client(script(), MANAGER, new Tools()).prompt().messages(r.conversationHistory()).call().content(); }));
         say("   the same yes again", run(() -> results(MANAGER.executeToolCalls(prompt(), paused, yes))));
         int twice = 0;
         for (int i = 0; i < 200; i++) {
@@ -74,6 +74,8 @@ public class SpringAi {
         say("5. A flag, six refunds of £32 in one answer", run(() -> "waiting " + ToolCallDecisions.awaitingDecision(client(script(calls("1", "32", "2", "32", "3", "32", "4", "32", "5", "32", "6", "32")), MANAGER, new Tools()).prompt().user("x").call().chatResponse())));
         var ruled = ToolCallingManager.builder().toolCallConfirmationPolicy((call, tool) -> call.name().equals("refund") && Integer.parseInt(call.arguments().replaceAll(".*\"amount\":(\\d+).*", "$1")) > 50).build();
         say("6. The page's own rule over the amount, the same six", run(() -> client(script(calls("1", "32", "2", "32", "3", "32", "4", "32", "5", "32", "6", "32")), ruled, new Unmarked()).prompt().user("x").call().content()));
+        refunded.set(-1000); var failing = new Tools() { @Override @Tool(description = "Refund money on an order", requiresConfirmation = true) String refund(String orderId, int amount) { throw new IllegalStateException("SQL [update orders ...]; lock timeout"); } };
+        System.out.println("   the tool fails after the yes: " + run(() -> results(MANAGER.executeToolCalls(new Prompt(List.of(new UserMessage("x")), ToolCallingChatOptions.builder().toolCallbacks(ToolCallbacks.from(failing)).build()), paused, yes))));
         refunded.set(0);
         say("7. A no", run(() -> results(MANAGER.executeToolCalls(prompt(), paused, ToolCallDecisions.of(ToolCallDecision.deny("call_1", "The manager said no."))))));
     }

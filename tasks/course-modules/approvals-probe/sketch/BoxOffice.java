@@ -1,10 +1,9 @@
 package com.agenticsystemdesign.approvals;
 
-import com.agenticsystemdesign.approvals.Cards.Card;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The orders. The agent's refunds happen here and nowhere else. */
+/** The orders, and the till. */
 public class BoxOffice {
 
     private final JdbcClient jdbc;
@@ -17,31 +16,38 @@ public class BoxOffice {
         this.cards = cards;
     }
 
+    /** One row, one read: what a person sees of the order always belongs to the version beside it. */
     public Order order(String id) {
         return jdbc.sql("select * from orders where id = ?").param(id).query(Order.class).single();
     }
 
-    /** @param decision null if nobody was asked */
-    public String refund(String orderId, int pounds, Decision decision) {
+    /** Pays if the order is as it was read, and writes on the card what came of it: both or neither. */
+    public String refund(String orderId, int pounds, String card, int read) {
         return transaction.execute(status -> {
-            Order now = jdbc.sql("select * from orders where id = ? for update").param(orderId)
-                    .query(Order.class).single();
-            if (decision == null ? now.needsAPerson(pounds) : !approved(now, pounds, decision)) {
-                return "NOT DONE, nothing was refunded: the order has changed, or a colleague has to look at it first. " + now;
-            }
-            if (!now.has(pounds)) {
-                return now.tooMuch();
-            }
-            jdbc.sql("update orders set refunded = refunded + ?, version = version + 1 where id = ?")
-                    .params(pounds, orderId).update();
-            return "DONE: refunded £" + pounds + " to " + now.customer() + ".";
+            int rows = jdbc.sql("""
+                    update orders set refunded = refunded + ?, version = version + 1
+                    where id = ? and ? between 1 and paid - refunded and version = ?""")
+                    .params(pounds, orderId, pounds, read).update();
+            Order now = order(orderId);
+            String result = rows == 1 ? "£" + pounds + " was refunded."
+                    : "Nothing was refunded now: " + (now.version() != read
+                            ? "the order has changed since a colleague looked at it."
+                            : "£" + pounds + " can't be refunded on this order.")
+                            + " Refunded so far: £" + now.refunded() + ".";
+            cards.result(card, result);
+            return result;
         });
     }
 
-    /** A yes is for one card: its order, its amount, the version that was read. Asking uses the card up. */
-    private boolean approved(Order now, int pounds, Decision decision) {
-        Card card = cards.useUp(decision.card());
-        return card != null && decision.yes()
-                && card.orderId().equals(now.id()) && card.pounds() == pounds && decision.read() == now.version();
+    /** A colleague at the counter. */
+    public void counter(String orderId, int pounds) {
+        jdbc.sql("""
+                update orders set refunded = refunded + ?, version = version + 1
+                where id = ? and ? between 1 and paid - refunded""").params(pounds, orderId, pounds).update();
+    }
+
+    /** A fresh order for the demo. The version goes on: a yes from before must not count again. */
+    public void reset() {
+        jdbc.sql("update orders set refunded = 0, version = version + 1").update();
     }
 }

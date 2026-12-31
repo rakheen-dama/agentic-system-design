@@ -1,93 +1,139 @@
-ok    ours: a card for £64, nothing paid
-ok    ours: a yes to the order as it was is refused, and the card stays
-ok    ours: then a no closes it
-ok    ours: a yes pays once
-ok    ours: the same card again is refused, with the new version too
-ok    ours: the same yes twice at once: paid once, one is refused (100 rounds)
-ok    ours: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 48)
-ok    ours: £32 runs unasked
-ok    ours: the next £32 is asked about
-ok    ours: six times £32 in one answer: no more than £50 unasked
-ok    ours: after a no, £32 is asked about too
-ok    ours: a yes to the old card doesn't pay the new one
-ok    ours: a yes to the new one pays £32
-ok    ours: after a restart the same card
-ok    ours: and a yes pays it
-ok    ours: the model fails after the yes: paid, and it says so
-ok    ours: asked for [64.5], after the yes ["192"]: only what the card said
-ok    ours: asked for [64.5], after the yes [192]: only what the card said
-ok    ours: asked for [64], after the yes ["64"]: only what the card said
-ok    ours: asked for [64], after the yes ["192"]: only what the card said
-ok    ours: asked for [64], after the yes [128]: only what the card said
-ok    ours: asked for [64], after the yes ["32"]: only what the card said
-ok    ours: asked for [64], after the yes [64, 32]: only what the card said
-ok    ours: asked for [64, 128], after the yes []: only what the card said
-ok    ours: asked for [64, 64], after the yes []: only what the card said
-ok    ours: asked for [64.5, 64], after the yes []: only what the card said
-ok    ours: asked for [32, 64], after the yes []: only what the card said
-ok    ours: asked for ["192", 64], after the yes []: only what the card said
-ok    ours: an odd amount, -5: nothing moves, no exception
-ok    ours: an odd amount, 0: nothing moves, no exception
-ok    ours: an odd amount, 193: nothing moves, no exception
-ok    ours: an odd amount, 100000000000: nothing moves, no exception
-ok    ours: an odd amount, 4294967360: nothing moves, no exception
-ok    ours: an odd amount, "lots": nothing moves, no exception
-ok    ours: an odd amount, 64.5: nothing moves, no exception
-ok    ours: an odd amount, 100.0: nothing moves, no exception
-ok    ours: an odd amount, {"amount": : nothing moves, no exception
-ok    ours: an odd amount, {}: nothing moves, no exception
-ok    ours: an odd amount, [64]: nothing moves, no exception
-ok    ours: a tool that doesn't exist: nothing moves, no card, no exception
-ok    ours: a call that it can't read exactly doesn't run, however small
-ok    ours: two refunds in one answer: none runs, and there is no card
-ok    hand: a card for £64, nothing paid
-ok    hand: a yes to the order as it was is refused, and the card stays
-ok    hand: then a no closes it
-ok    hand: a yes pays once
-ok    hand: the same card again is refused, with the new version too
-ok    hand: the same yes twice at once: paid once, one is refused (100 rounds)
-ok    hand: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 28)
-ok    hand: £32 runs unasked
-ok    hand: the next £32 is asked about
-ok    hand: six times £32 in one answer: no more than £50 unasked
-ok    hand: after a no, £32 is asked about too
-ok    hand: a yes to the old card doesn't pay the new one
-ok    hand: a yes to the new one pays £32
-ok    hand: after a restart the same card
-ok    hand: and a yes pays it
-ok    hand: the model fails after the yes: paid, and it says so
-ok    hand: asked for [64.5], after the yes ["192"]: only what the card said
-ok    hand: asked for [64.5], after the yes [192]: only what the card said
-ok    hand: asked for [64], after the yes ["64"]: only what the card said
-ok    hand: asked for [64], after the yes ["192"]: only what the card said
-ok    hand: asked for [64], after the yes [128]: only what the card said
-ok    hand: asked for [64], after the yes ["32"]: only what the card said
-ok    hand: asked for [64], after the yes [64, 32]: only what the card said
-ok    hand: asked for [64, 128], after the yes []: only what the card said
-ok    hand: asked for [64, 64], after the yes []: only what the card said
-ok    hand: asked for [64.5, 64], after the yes []: only what the card said
-ok    hand: asked for [32, 64], after the yes []: only what the card said
-ok    hand: asked for ["192", 64], after the yes []: only what the card said
-ok    hand: an odd amount, -5: nothing moves, no exception
-ok    hand: an odd amount, 0: nothing moves, no exception
-ok    hand: an odd amount, 193: nothing moves, no exception
-ok    hand: an odd amount, 100000000000: nothing moves, no exception
-ok    hand: an odd amount, 4294967360: nothing moves, no exception
-ok    hand: an odd amount, "lots": nothing moves, no exception
-ok    hand: an odd amount, 64.5: nothing moves, no exception
-ok    hand: an odd amount, 100.0: nothing moves, no exception
-ok    hand: an odd amount, {"amount": : nothing moves, no exception
-ok    hand: an odd amount, {}: nothing moves, no exception
-ok    hand: an odd amount, [64]: nothing moves, no exception
-ok    hand: a tool that doesn't exist: nothing moves, no card, no exception
-ok    till: £64 that nobody was asked about
-ok    till: a yes to version 1 of a changed order
-ok    till: a yes to £64 isn't one to £192
-ok    till: and that call has used it up
-ok    till: nor one to £32, although nobody has to be asked about £32
-ok    till: a yes for one order doesn't pay another
-ok    till: a no pays nothing
-ok    till: a card that nobody made
-ok    till: one yes used twice at once, as by two processes (200 rounds)
-ok    till: two letters at once, £32 each: one waits for a person (200 rounds)
-all green
+ok    page: the failure: £128 on a yes to £64, after the counter paid the £64
+ok    ours: 1 a refund of £1 is asked, and nothing is paid
+ok    ours: 1 a refund of £32 is asked, and nothing is paid
+ok    ours: 1 a refund of £64 is asked, and nothing is paid
+ok    ours: 1 a refund of £192 is asked, and nothing is paid
+ok    ours: 1 a letter that wants no refund gets a reply and no card
+ok    ours: 2 a yes to the order as it was pays nothing, and the answer says why
+ok    ours: 2 two letters, two cards, both read before anything was paid: the second yes is refused
+ok    ours: 2 the counter pays while the yes waits for the order's row
+ok    ours: 2 a yes pays on its letter's order and on no other
+ok    ours: 3 £64 of £192 are refunded: a yes to £-5 pays nothing and says so
+ok    ours: 3 £64 of £192 are refunded: a yes to £0 pays nothing and says so
+ok    ours: 3 £64 of £192 are refunded: a yes to £129 pays nothing and says so
+ok    ours: 3 a yes pays what is on the card, and the answer says so
+ok    ours: 3 the same card again is refused, with the new version too
+ok    ours: 3 two clicks at once: one counts, the other gets a 409
+ok    ours: 3 a yes and a no at once, the yes first: one counts, and the money follows it
+ok    ours: 3 a yes and a no at once, the no first: one counts, and the money follows it
+ok    ours: 3 a yes needs no model: none is called, and none can ask for more
+ok    ours: 3 two refunds in one answer, [64, 128]: both are shown, one is paid, and the answer says which
+ok    ours: 3 two refunds in one answer, [64, 64]: both are shown, one is paid, and the answer says which
+ok    ours: 3 two refunds in one answer, [193, 64]: both are shown, one is paid, and the answer says which
+ok    ours: 3 an odd amount, -5: nothing, or what the card says
+ok    ours: 3 an odd amount, 0: nothing, or what the card says
+ok    ours: 3 an odd amount, 193: nothing, or what the card says
+ok    ours: 3 an odd amount, 100000000000: nothing, or what the card says
+ok    ours: 3 an odd amount, 4294967360: nothing, or what the card says
+ok    ours: 3 an odd amount, 64.5: nothing, or what the card says
+ok    ours: 3 an odd amount, 64.0: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": "192"}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": "lots"}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": : nothing, or what the card says
+ok    ours: 3 an odd amount, {}: nothing, or what the card says
+ok    ours: 3 an odd amount, [64]: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": [64]}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": null}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": 1e999}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": true}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": " 64 "}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": 6.4e1}: nothing, or what the card says
+ok    ours: 3 an odd amount, null: nothing, or what the card says
+ok    ours: 3 an odd amount, : nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": 64} {"amount": 192}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": 64,}: nothing, or what the card says
+ok    ours: 3 an odd amount, "{}": nothing, or what the card says
+ok    ours: 3 an odd amount, {"arg0": 32, "amount": 64}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": 64, "amount": 192}: nothing, or what the card says
+ok    ours: 3 an odd amount, {"amount": 64, "read": 9}: nothing, or what the card says
+ok    ours: 3 a tool that doesn't exist: nothing moves
+ok    ours: 4 the till fails after a yes: nothing paid, no reply, and the answer says that something failed
+ok    ours: 4 no text of the error reaches the model or the caller
+ok    ours: 4 the lost yes is still listed, as a yes without a result
+ok    ours: 4 (limit) it can't be given again
+ok    ours: 4 the card can't be written: the caller is told, and nobody reads the error's text
+ok    ours: 4 the model fails after a no: the no counts, and what came of it is still right
+ok    ours: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (letters.memory)
+ok    ours: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (letters.memory)
+ok    ours: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (letters.memory)
+ok    ours: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (letters.memory)
+ok    ours: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (cards.request)
+ok    ours: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (cards.request)
+ok    ours: 5 a no pays nothing, and its reason gets there
+ok    ours: 5 a new proposal after a no is a new card
+ok    ours: 5 the old card can't be answered again
+ok    ours: 5 a yes to the new one pays the new one
+ok    ours: 6 after a restart the card is there, and a yes pays it
+ok    ours: 2 a yes from before a reset doesn't count
+ok    by-hand: 1 a refund of £1 is asked, and nothing is paid
+ok    by-hand: 1 a refund of £32 is asked, and nothing is paid
+ok    by-hand: 1 a refund of £64 is asked, and nothing is paid
+ok    by-hand: 1 a refund of £192 is asked, and nothing is paid
+ok    by-hand: 1 a letter that wants no refund gets a reply and no card
+ok    by-hand: 2 a yes to the order as it was pays nothing, and the answer says why
+ok    by-hand: 2 two letters, two cards, both read before anything was paid: the second yes is refused
+ok    by-hand: 2 the counter pays while the yes waits for the order's row
+ok    by-hand: 2 a yes pays on its letter's order and on no other
+ok    by-hand: 3 £64 of £192 are refunded: a yes to £-5 pays nothing and says so
+ok    by-hand: 3 £64 of £192 are refunded: a yes to £0 pays nothing and says so
+ok    by-hand: 3 £64 of £192 are refunded: a yes to £129 pays nothing and says so
+ok    by-hand: 3 a yes pays what is on the card, and the answer says so
+ok    by-hand: 3 the same card again is refused, with the new version too
+ok    by-hand: 3 two clicks at once: one counts, the other gets a 409
+ok    by-hand: 3 a yes and a no at once, the yes first: one counts, and the money follows it
+ok    by-hand: 3 a yes and a no at once, the no first: one counts, and the money follows it
+ok    by-hand: 3 a yes needs no model: none is called, and none can ask for more
+ok    by-hand: 3 two refunds in one answer, [64, 128]: both are shown, one is paid, and the answer says which
+ok    by-hand: 3 two refunds in one answer, [64, 64]: both are shown, one is paid, and the answer says which
+ok    by-hand: 3 two refunds in one answer, [193, 64]: both are shown, one is paid, and the answer says which
+ok    by-hand: 3 an odd amount, -5: nothing, or what the card says
+ok    by-hand: 3 an odd amount, 0: nothing, or what the card says
+ok    by-hand: 3 an odd amount, 193: nothing, or what the card says
+ok    by-hand: 3 an odd amount, 100000000000: nothing, or what the card says
+ok    by-hand: 3 an odd amount, 4294967360: nothing, or what the card says
+ok    by-hand: 3 an odd amount, 64.5: nothing, or what the card says
+ok    by-hand: 3 an odd amount, 64.0: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": "192"}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": "lots"}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": : nothing, or what the card says
+ok    by-hand: 3 an odd amount, {}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, [64]: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": [64]}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": null}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": 1e999}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": true}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": " 64 "}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": 6.4e1}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, null: nothing, or what the card says
+ok    by-hand: 3 an odd amount, : nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": 64} {"amount": 192}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": 64,}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, "{}": nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"arg0": 32, "amount": 64}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": 64, "amount": 192}: nothing, or what the card says
+ok    by-hand: 3 an odd amount, {"amount": 64, "read": 9}: nothing, or what the card says
+ok    by-hand: 3 a tool that doesn't exist: nothing moves
+ok    by-hand: 4 the till fails after a yes: nothing paid, no reply, and the answer says that something failed
+ok    by-hand: 4 no text of the error reaches the model or the caller
+ok    by-hand: 4 the card is still open, and the next yes pays
+ok    by-hand: 4 the card can't be written: the caller is told, and nobody reads the error's text
+ok    by-hand: 4 the model fails after a no: the no counts, and what came of it is still right
+ok    by-hand: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (letters.memory)
+ok    by-hand: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (letters.memory)
+ok    by-hand: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (letters.memory)
+ok    by-hand: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (letters.memory)
+ok    by-hand: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (cards.request)
+ok    by-hand: 4 a damaged row, or a tool that was renamed: £64 or nothing, and the answer is true (cards.request)
+ok    by-hand: 5 a no pays nothing, and its reason gets there
+ok    by-hand: 5 a new proposal after a no is a new card (by hand the model isn't asked again)
+ok    by-hand: 5 the old card can't be answered again
+ok    by-hand: 6 after a restart the card is there, and a yes pays it
+ok    by-hand: 2 a yes from before a reset doesn't count
+ok    all: 5 a yes with a reason, or a no without one, isn't taken: [true, yes, but only £32]
+ok    all: 5 a yes with a reason, or a no without one, isn't taken: [false, null]
+ok    all: 5 a yes with a reason, or a no without one, isn't taken: [false,  ]
+ok    all: 3 a card that nobody made
+ok    all: 3 one yes used twice at once at the till: paid once
+ok    all: 4 the money and what the card says of it: both or neither
+ok    all: 2 the counter pays while the screen is read: the version belongs to the order beside it
+all green, 138 checks

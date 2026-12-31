@@ -1,31 +1,43 @@
 package com.agenticsystemdesign.approvals;
 
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.test.mock.MockChatModel;
+import static com.agenticsystemdesign.approvals.Checks.*;
+import static com.agenticsystemdesign.approvals.World.ORDER;
+import dev.langchain4j.data.message.AiMessage;
 import java.nio.file.*;
 import java.util.*;
 
-/** Kill ours|hand: the process dies after the yes and before the money. What is left, and what does a second yes do? */
+/** The process is killed at a named point, on the module's URL and pool. What is left, and what does the yes do when it is given again? */
 public class Kill {
-    static MockChatModel says() { return MockChatModel.thatResponds("Dear Imogen.").thenRepeats(); }
-    static Approvals form(World w, boolean ours, BoxOffice office) { return ours ? new Desk(office, w.letters, w.cards) : new ByHand(office, w.letters, w.cards, w.tx); }
-    static String decide(World w, boolean ours, String card, BoxOffice office) {
-        try { return form(w, ours, office).decide(new Decision(card, true, 1, ""), World.metered(says())).toString(); }
-        catch (Conflict e) { return "409 " + e.getMessage(); }
+    static void die() { Runtime.getRuntime().halt(9); }
+    /** The same box office, with a stop in it. */
+    static void stop(World w, String at) {
+        w.office = new BoxOffice(w.jdbc, w.tx, w.cards) { @Override public String refund(String o, int p, String c, int r) {
+            if (at.equals("before the money")) die(); String s = super.refund(o, p, c, r); if (at.equals("after the money") && !org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) die(); return s; } };
     }
     public static void main(String[] a) throws Exception {
-        boolean ours = a[0].equals("ours");
-        if (a.length > 1) { World w = new World(a[1]); decide(w, ours, a[2], new BoxOffice(w.jdbc, w.tx, w.cards) { @Override public String refund(String o, int p, Decision d) { System.out.println("yes received"); try { Thread.sleep(60_000); } catch (InterruptedException e) { } return super.refund(o, p, d); } }); return; }
-        String url = "jdbc:h2:file:" + Files.createTempDirectory("h2") + "/box"; World w = new World(url);
-        var model = MockChatModel.thatCallsTool("refund", Map.of("amount", 64)).thenResponds("Dear Imogen.");
-        String card = form(w, ours, w.office).answer("BW-3107", "Two seats", World.metered(model)).card();
-        Thread.sleep(500);
-        Process p = new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp", System.getProperty("java.class.path"), "com.agenticsystemdesign.approvals.Kill", a[0], url, card).redirectErrorStream(true).start();
-        var out = p.inputReader(); String line; while ((line = out.readLine()) != null && !line.contains("yes received")) System.out.println("  child: " + line);
-        p.destroyForcibly().waitFor(); Thread.sleep(1500);
-        World later = new World(url);
-        System.out.println(a[0] + ": killed after the yes. refunded £" + later.refunded() + ", cards " + later.cards.open().size());
-        System.out.println(a[0] + ": the yes again: " + decide(later, ours, card, later.office));
-        System.out.println(a[0] + ": refunded £" + later.refunded() + ", cards " + later.cards.open().size());
+        if (a.length > 3) { try (World w = new World(a[1])) { String card = w.cards.waiting().getFirst().id(); w.version(); while (System.currentTimeMillis() < Long.parseLong(a[3])) Thread.onSpinWait(); System.out.println(said(() -> w.click(yes(card, 1), World.metered(Scripted.of())))); } return; }
+        if (a.length > 1) { try (World w = new World(a[1])) { form = a[0]; stop(w, a[2]); boolean no = a[2].startsWith("in a no"); String card = w.screen().getFirst().card();
+            w.click(no ? no(card) : yes(card, 1), World.metered(new Scripted(i -> { if (a[2].contains("letter")) die(); return AiMessage.from("Dear Imogen."); }))); if (form.equals("by-hand")) die(); } return; }
+        for (String[] c : new String[][] {{"ours", "before the money"}, {"ours", "after the money"}, {"ours", "in a no, while the letter is written"}, {"by-hand", "before the money"}, {"by-hand", "after the money"}}) {
+            String url = World.file(Files.createTempDirectory("h2")); form = c[0]; List<dev.langchain4j.data.message.ChatMessage> before; String letter;
+            try (World w = new World(url)) { write(w, 64); letter = w.cards.waiting().getFirst().letter(); before = w.letters.getMessages(letter); }
+            int code = new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp", System.getProperty("java.class.path"), Kill.class.getName(), c[0], url, c[1]).inheritIO().start().waitFor();
+            try (World later = new World(url)) { boolean ours = form.equals("ours"), before2 = c[1].startsWith("before"), money = c[1].startsWith("after");
+                var card = later.jdbc.sql("select * from cards").query(Cards.Card.class).single(); String left = "£" + later.refunded() + ", said " + card.said() + ", result: " + card.result() + ", listed " + later.screen().size(), name = "killed " + c[1] + ": ";
+                check(name + left, code == 9 && later.refunded() == (money ? 64 : 0) && (before2 ? card.result() == null && later.screen().size() == 1 && Objects.equals(ours ? "YES" : null, card.said()) : card.result() != null && later.screen().isEmpty()), "");
+                String again = said(() -> click(later, yes(card.id(), later.version())));
+                check(name + "the yes again: " + (again.startsWith("409") ? "409" : "it counts") + ", £" + later.refunded(), later.refunded() == (money || before2 && !ours ? 64 : 0) && again.startsWith("409") == (ours || !before2), again);
+                if (ours && before2) { // what giving it again would take: the conversation as it was when it asked, and the click taken back
+                    later.letters.updateMessages(letter, before); later.jdbc.sql("update cards set said = null").update();
+                    System.out.println("      with both rows put back as they were: " + said(() -> click(later, yes(card.id(), 1)).reply())); }
+            }
+        }
+        for (String f : new String[] {"page", "ours", "by-hand"}) { form = f; List<Integer> paid = new ArrayList<>(); List<Long> counted = new ArrayList<>();
+            for (int i = 0; i < 5; i++) { Path dir = Files.createTempDirectory("h2"); String url = World.file(dir) + ";AUTO_SERVER=TRUE"; try (World w = new World(url)) { write(w, 64); String at = "" + (System.currentTimeMillis() + 2500); List<Process> two = new ArrayList<>();
+                for (int k = 0; k < 2; k++) two.add(new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp", System.getProperty("java.class.path"), Kill.class.getName(), f, url, "two", at).redirectErrorStream(true).start());
+                long n = 0; for (Process p : two) { if (new String(p.getInputStream().readAllBytes()).contains("Outcome[")) n++; p.waitFor(); } counted.add(n); paid.add(w.refunded()); } }
+            boolean once = paid.stream().allMatch(p -> p == 64) && counted.stream().allMatch(n -> n == 1); if (f.equals("page")) System.out.println("      page: two processes click yes on one card, 5 times: paid " + paid + ", clicks that counted " + counted);
+            else check("two processes click yes on one card, 5 times: paid " + paid + ", clicks that counted " + counted, once, ""); }
+        System.out.println(red == 0 ? "all green, " + all + " checks" : red + " red"); System.exit(red == 0 ? 0 : 1);
     }
 }

@@ -77,7 +77,7 @@ public class LcTools {
         say("1. The till refunds £64 for the two seats; then the yes", run(() -> app(after, store, t0).resume("b", small.approveAll())));
         fresh(); Tools t = new Tools(till, 0);
         var card = app(refunds(64), store, t).chat("a", "x").toolApprovalRequest();
-        say("2. The amount in the request edited to £6", run(() -> app(after, store, t).resume("a", ToolApprovalRequest.fromJson(card.toJson().replace("64", "6")).approveAll())));
+        say("2. The amount in the request edited to £6", run(() -> app(after, store, t).resume("a", ToolApprovalRequest.fromJson(card.toJson().replace("\\\"amount\\\":64", "\\\"amount\\\":6")).approveAll())));
         say("   the request of another conversation", run(() -> app(after, store, t).resume("z", card.approveAll())));
         say("3. A new AI Service on the same store, ten days later", run(() -> app(after, store, t).resume("a", card.approveAll())));
         say("   the same yes again", run(() -> app(after, store, t).resume("a", card.approveAll())));
@@ -110,6 +110,11 @@ public class LcTools {
         say("5. Killed between the yes and the money; the yes again", run(() -> app(after, store, w).resume("a", again.approveAll())));
         say("   a new message in that conversation", run(() -> app(after, store, w).chat("a", "Where is my money?")));
         System.out.println("   the store holds: " + store.getMessages("a").stream().map(m -> m.type().toString()).toList());
+        fresh(); var waits = app(refunds(64), store, new Tools(till, 0)); waits.chat("a", "x");
+        say("   a new message while the question waits", run(() -> waits.chat("a", "And another thing")));
+        fresh(); Tools bad = new Tools(till, 0) { @Override @Tool(description = "Refund money on an order", requiresApproval = true) String refund(@P(name = "orderId", value = "the order") String o, @P(name = "amount", value = "pounds") int a) { throw new IllegalStateException("SQL [update orders ...]; lock timeout"); } };
+        var ask = app(refunds(64), store, bad).chat("a", "x").toolApprovalRequest(); var reads = MockChatModel.thatResponds("Done.").thenRepeats();
+        say("   the tool fails after the yes", run(() -> app(reads, store, bad).resume("a", ask.approveAll())) + "; the model was given: " + ((dev.langchain4j.data.message.ToolExecutionResultMessage) store.getMessages("a").get(2)).text());
         fresh(); Tools s = new Tools(till, 0);
         var call = MockChatModel.toolCall("refund", Map.of("orderId", "BW-3107", "amount", 32));
         var note = MockChatModel.toolCall("note", Map.of("text", "x"));
