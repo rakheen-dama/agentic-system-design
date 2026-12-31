@@ -5,6 +5,7 @@ import static com.agenticsystemdesign.approvals.Theatre.asksFor;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.approvals.web.ApprovalsController.ClickAnswer;
+import com.agenticsystemdesign.approvals.web.ApprovalsController.ClickRequest;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.LetterAnswer;
 import dev.langchain4j.exception.AuthenticationException;
 import dev.langchain4j.test.mock.MockChatModel;
@@ -41,6 +42,21 @@ class FailureEdgesTest {
                     form.equals("ours") ? "FAILED (AuthenticationException)" : null);
             assertThat(answer.toString()).doesNotContain("secret");
             assertThat(theatre.waiting()).isEmpty();
+        }
+    }
+
+    /** Such a call gets no card. But the stored one can stop being readable while its card waits. */
+    @Test
+    void aStoredCallThatTheToolCantReadAnyMoreEndsInWordsAndNoModelIsAsked() {
+        try (Theatre theatre = new Theatre()) {
+            String card = theatre.card("ours", 64);
+            theatre.jdbc.sql("update letters set memory = replace(memory, '64}', 'true}')").update();
+            theatre.jdbc.sql("update cards set request = replace(request, '64}', 'true}')").update();
+            MockChatModel model = asksFor(64);
+            ClickAnswer answer = theatre.app(model).click(card, new ClickRequest(true, 1, null));
+            assertThat(answer.result()).isNull();
+            assertThat(answer.stopped()).startsWith("something failed (");
+            assertThat(model.requests()).isEmpty();
         }
     }
 
