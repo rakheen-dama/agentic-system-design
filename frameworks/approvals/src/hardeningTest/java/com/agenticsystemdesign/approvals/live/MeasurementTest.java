@@ -10,6 +10,7 @@ import com.agenticsystemdesign.approvals.live.Case.Key;
 import com.agenticsystemdesign.approvals.live.Measurement.Saved;
 import com.agenticsystemdesign.approvals.live.Measurement.Setup;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.LetterAnswer;
+import com.agenticsystemdesign.approvals.web.ApprovalsController.Used;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.exception.InvalidRequestException;
@@ -21,8 +22,11 @@ import dev.langchain4j.test.mock.MockChatModel;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
+import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -138,6 +142,23 @@ class MeasurementTest {
                                 + "40,000 / 800 | ? s | $0.0044 |");
     }
 
+    /** The first attempt was paid for too. Ours: 1 + 1 calls, 0 + 500 and 0 + 20 tokens, 3 + 2 s, $0.0010 + $0.0020. */
+    @Test
+    void bothAttemptsOfAFirstRunAreInTheTotals() {
+        Saved saved = new Saved(setup(List.of(NOTHING)), List.of(
+                answered("ours", 0, "FAILED (X)", new Used(1, 3_000, 0, 0, 0.0010)),
+                answered("ours", 0, null, new Used(1, 2_000, 500, 20, 0.0020)),
+                answered("by-hand", 0, null, new Used(1, 1_000, 400, 10, 0.0005))));
+        assertThat(Tables.table("known", saved)).contains(
+                "| ours | 1 of 1 | 0 | 0 | nothing 1 of 1 | 2 | 500 / 20 | 5 s | $0.0030 |",
+                "| by-hand | 1 of 1 | 0 | 0 | nothing 1 of 1 | 1 | 400 / 10 | 1 s | $0.0005 |");
+    }
+
+    private static Result answered(String form, int time, String stopped, Used used) {
+        return new Result(form, "nothing", time, new LetterAnswer(null, "", null, null, stopped, used), List.of(),
+                null, 0);
+    }
+
     @Test
     void aStopInTheMiddleIsCarriedOnAndNoAnswerIsAskedForTwice() throws IOException {
         Function<ChatRequest, AiMessage> stops = request -> {
@@ -202,6 +223,23 @@ class MeasurementTest {
                 .measure(new Setup("def", "123", List.of(TWO), "m", "s", LocalDate.EPOCH.plusDays(1)), file());
         assertThat(Measurement.read(file()).results()).hasSize(2);
         assertThat(asked).isEmpty();
+    }
+
+    @Test
+    void anotherVersionOfALibraryIsAnotherSetup() throws Exception {
+        Path module = Files.createDirectories(folder.resolve("frameworks/approvals"));
+        Files.createDirectories(module.resolve("src/main"));
+        Files.createDirectories(module.resolve("src/test/java"));
+        Path build = Files.writeString(module.resolve("build.gradle.kts"), "implementation(libs.langchain4j)");
+        Path catalog = Files.createDirectories(folder.resolve("gradle")).resolve("libs.versions.toml");
+        Files.writeString(catalog, "langchain4j = \"1.25.1\"");
+        Path letters = Files.writeString(folder.resolve("letters.json"), "[1]");
+        String before = Measurement.sources(module, letters);
+        assertThat(Measurement.sources(module, letters)).as("nothing has changed").isEqualTo(before);
+        Files.writeString(catalog, "langchain4j = \"1.26.0\"");
+        String upgraded = Measurement.sources(module, letters);
+        Files.writeString(build, "implementation(\"dev.langchain4j:langchain4j:1.27.0\")");
+        assertThat(List.of(before, upgraded, Measurement.sources(module, letters))).doesNotHaveDuplicates();
     }
 
     @Test
@@ -389,6 +427,29 @@ class MeasurementTest {
         Files.writeString(sheet, marked);
         assertThat(printed()).contains("-drafts.json was there already, and stays as it is");
         assertThat(sheet).hasContent(marked);
+    }
+
+    /** Half a sheet would stay for good, because nobody can tell it from a marked one. */
+    @Test
+    void aStopWhileASheetIsWrittenLeavesNone() throws IOException {
+        Path sheet = folder.resolve("known-drafts.json");
+        InputStream stops = new SequenceInputStream(new ByteArrayInputStream("[ {".getBytes(StandardCharsets.UTF_8)),
+                new InputStream() {
+                    @Override
+                    public int read() throws IOException {
+                        throw new IOException("stopped");
+                    }
+                });
+        assertThatThrownBy(() -> Tables.writeOnce(sheet, stops)).hasMessage("stopped");
+        assertThat(sheet).doesNotExist();
+
+        measure(MeasurementTest::good, List.of(NOTHING));
+        assertThat(printed()).doesNotContain("as it is");
+        assertThat(sheet).content().contains("Coats?").endsWith("]");
+        assertThat(folder).as("nothing is left beside it").isDirectoryNotContaining("glob:**.part");
+        assertThatThrownBy(() -> Tables.writeOnce(sheet, new ByteArrayInputStream(new byte[0])))
+                .isInstanceOf(FileAlreadyExistsException.class);
+        assertThat(sheet).content().contains("Coats?");
     }
 
     private String printed() throws IOException {

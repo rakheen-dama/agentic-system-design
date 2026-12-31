@@ -27,7 +27,7 @@ final class Measurement {
     /**
      * What made the results: the first line of their file.
      *
-     * @param sources a hash of the code and the letters
+     * @param sources a hash of the code, the libraries' versions and the letters
      * @param letters with their keys, so that the results are always graded by the keys that they were made with
      */
     record Setup(String commit, String sources, List<Case> letters, String model, String settings, LocalDate day) {
@@ -121,8 +121,8 @@ final class Measurement {
             Files.writeString(file, JSON.writeValueAsString(setup) + "\n");
         }
         if (!read(file).setup().isTheSameAs(setup)) {
-            throw new IllegalStateException(file.getFileName() + " was made by other code, letters or settings, or by "
-                    + "another model: move it away, and nothing is mixed");
+            throw new IllegalStateException(file.getFileName() + " was made by other code, versions, letters or settings, "
+                    + "or by another model: move it away, and nothing is mixed");
         }
     }
 
@@ -130,6 +130,12 @@ final class Measurement {
         List<String> lines = Files.readAllLines(file);
         return new Saved(JSON.readValue(lines.getFirst(), Setup.class),
                 lines.stream().skip(1).map(line -> JSON.readValue(line, Result.class)).toList());
+    }
+
+    /** The build file names the libraries, and the catalog their versions. LangChain4j's decides what a form does. */
+    static String sources(Path module, Path letters) throws Exception {
+        return hashOf(module.resolve("src/main"), module.resolve("src/test/java"), module.resolve("build.gradle.kts"),
+                module.resolve("../../gradle/libs.versions.toml"), letters);
     }
 
     static String hashOf(Path... places) throws Exception {

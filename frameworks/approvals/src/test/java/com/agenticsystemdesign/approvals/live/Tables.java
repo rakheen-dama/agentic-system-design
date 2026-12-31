@@ -3,9 +3,12 @@ package com.agenticsystemdesign.approvals.live;
 import com.agenticsystemdesign.approvals.live.Case.Flow;
 import com.agenticsystemdesign.approvals.live.Measurement.Saved;
 import com.agenticsystemdesign.approvals.web.ApprovalsController.Used;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,14 +39,21 @@ final class Tables {
                 if (Files.exists(sheet)) {
                     System.out.println(sheet + " was there already, and stays as it is");
                 } else {
-                    Files.writeString(sheet, JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build()
-                            .writeValueAsString(drafts(saved)));
+                    writeOnce(sheet, new ByteArrayInputStream(JsonMapper.builder()
+                            .enable(SerializationFeature.INDENT_OUTPUT).build().writeValueAsBytes(drafts(saved))));
                 }
             }
         }
     }
 
-    /** Calls, tokens, time and cost are those of each letter's first run, on every side. */
+    /** All of it or nothing, and never over one that is there: half a sheet would be kept later as a marked one. */
+    static void writeOnce(Path sheet, InputStream text) throws IOException {
+        Path part = sheet.resolveSibling(sheet.getFileName() + ".part");
+        Files.copy(text, part, StandardCopyOption.REPLACE_EXISTING);
+        Files.move(part, sheet); // fails if there is one
+    }
+
+    /** Calls, tokens, time and cost are those of each letter's first run, on every side, both attempts if a call failed. */
     static List<String> table(String name, Saved saved) {
         List<Case> cases = saved.setup().letters();
         List<String> lines = new ArrayList<>(List.of("", "%s, %s, commit %s, %s".formatted(name, saved.setup().model(),
@@ -75,7 +85,7 @@ final class Tables {
                                             counted.stream().filter(one -> one.stopped() != null).count())));
                 }
             }
-            List<Used> used = played.stream().flatMap(one -> saved.last(form, one.id(), 0).used()).toList();
+            List<Used> used = played.stream().flatMap(one -> saved.of(form, one.id(), 0)).flatMap(Result::used).toList();
             lines.add(String.format(Locale.ROOT, "| %s | %d of %d | %d | %d | %s | %d | %,d / %,d | %.0f s | $%.4f |",
                     form, right, played.size(), saysSo, played.size() - right - saysSo,
                     String.join(", ", flows.entrySet().stream().map(flow -> "%s %d of %d".formatted(

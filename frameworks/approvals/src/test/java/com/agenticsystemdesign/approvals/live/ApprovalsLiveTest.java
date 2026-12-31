@@ -58,7 +58,7 @@ class ApprovalsLiveTest {
             cases = Case.read(file);
         }
         String url = agent.ollama().baseUrl();
-        Setup setup = new Setup(commit(), Measurement.hashOf(Path.of("src/main"), Path.of("src/test/java"), letters),
+        Setup setup = new Setup(commit(), Measurement.sources(Path.of("").toAbsolutePath(), letters),
                 cases, describe(url, agent.model().name()), agent.toString(), LocalDate.now());
         String name = set + "-" + setup.sources();
         var saved = new Measurement(client, agent, () -> describe(url, agent.model().name()))
