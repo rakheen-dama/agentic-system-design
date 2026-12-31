@@ -8,13 +8,13 @@ class Use:
         body = dict(model="qwen3.5:4b", stream=False, think=False, messages=messages, format=schema, options=dict(num_ctx=16384, num_predict=n, temperature=0))
         t = time.time()
         for i in range(0 if HAIKU else 3):
-            try: r = json.load(urllib.request.urlopen(urllib.request.Request("http://localhost:11434/api/chat", json.dumps(body).encode(), {"content-type": "application/json"}), timeout=170)); break
+            try: r = json.load(urllib.request.urlopen(urllib.request.Request(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/chat", json.dumps(body).encode(), {"content-type": "application/json"}), timeout=170)); break
             except urllib.error.HTTPError as e: time.sleep(1)
             except OSError as e: sys.exit(f"Ollama is away: {type(e).__name__}")
         else:
             if not HAIKU: sys.exit("Ollama failed three times")
             r = ask_haiku.call(messages, schema, n)
-        secs = time.time() - t
+        secs = r.get("secs", time.time() - t)      # a saved reply of Claude's keeps the time that it took
         s.calls += 1; s.inp += r.get("prompt_eval_count", 0); s.cached += r.get("prompt_eval_cached_count") or 0; s.out += r.get("eval_count", 0); s.secs += secs
         text = r["message"]["content"]
         try: return json.loads(text), text, secs

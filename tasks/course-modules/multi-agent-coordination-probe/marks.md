@@ -91,3 +91,6 @@ The example stays, and no prompt changes any more. What changes is only what cod
 - **A second letter clears the sheet** (it kept what still had everything before). `changes.json` again: right in at least 5 of the 6 real changes, and in both that change nothing.
 - **The filmed letter,** each wording and version by itself on a model server that was just started with an empty cache: without the pattern a room clash in 4 of 4, with it right in 4 of 4, the one reader right in 4 of 4.
 - **Haiku** is asked once, after the design has settled, for the same requests. No mark: it says which sentences hold for a better model.
+- **Before `cheapest` and `relay` had run:** both write as a desk really would. Nobody waits for the others' first answers; until a part is booked, or its agent has said "not wanted", the price of its cheapest entry is left for it. The first reading offers whatever the money
+  on the sheet still pays for. `none` got no such rule.
+- **`again.py`, one reader alone,** four second messages in which no number changes (gluten), written before any was asked: the plan from the first letter is wrong in 4 of 4, the plan after reading again right in 4 of 4. Else it isn't a demo step.

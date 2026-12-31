@@ -3,6 +3,6 @@
 cd "$(dirname "$0")" || exit 1
 MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
 while :; do
-  env -u ANTHROPIC_API_KEY -u ANT_API_KEY "$MAIN/.claude/tools/machine-lock.py" probe -- /opt/homebrew/bin/python3 ${SCRIPT:-run.py} "$@"
+  env -u ANTHROPIC_API_KEY -u ANT_API_KEY "$MAIN/.claude/tools/machine-lock.py" probe -- ${RUN:-/opt/homebrew/bin/python3 -B ${SCRIPT:-run.py}} "$@"
   [ $? -eq 3 ] || break
 done
