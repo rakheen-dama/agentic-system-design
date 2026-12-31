@@ -27,7 +27,7 @@ public class BoxOffice {
             Order now = jdbc.sql("select * from orders where id = ? for update").param(orderId)
                     .query(Order.class).single();
             if (decision == null ? now.needsAPerson(pounds) : !approved(now, pounds, decision)) {
-                return "NOT DONE, nothing was refunded: nobody has said yes to this on the order as it is now. " + now;
+                return "NOT DONE, nothing was refunded: the order has changed, or a colleague has to look at it first. " + now;
             }
             if (!now.has(pounds)) {
                 return now.tooMuch();

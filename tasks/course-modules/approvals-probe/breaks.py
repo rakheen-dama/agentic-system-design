@@ -35,6 +35,17 @@ BREAKS = [
  ("by hand: a no leaves the card open", [(H, "            cards.useUp(card.id());\n", "")]),
 ]
 
+# The hole of the first sketch: a yes to 64.50 whose call fails, then "192" as text (raw/repro-before.txt).
+OLD_POLICY = [(D, "instanceof Integer pounds ? pounds : null", "instanceof Number n ? (Integer) n.intValue() : null"),
+              (D, "Integer pounds = pounds(call);", "Integer pounds = pounds(call);\n        if (pounds == null && call.tool() != null) return ToolCallPolicyDecision.allow();"),
+              (D, " || request.toolCalls().size() > 1", ""), (D, " || cards.asked(letter.id())", ""),
+              (D, '(Integer) asks.pendingToolCalls().getFirst().toolArgumentsAsMap().get("amount")', '((Number) asks.pendingToolCalls().getFirst().toolArgumentsAsMap().get("amount")).intValue()'),
+              (D, ".toolCallPolicy(", ".toolArgumentsErrorHandler(dev.langchain4j.service.tool.ToolArgumentsErrorHandler.sendExceptionMessageToLlm())\n                .toolCallPolicy(")]
+BREAKS += [
+ ("the first sketch's policy, the till as it is", OLD_POLICY),
+ ("the first sketch's policy and its till: only a yes and the version", OLD_POLICY + [(T, "return card != null && decision.yes()", "return decision.yes()"), (T, "&& card.orderId().equals(now.id()) && card.pounds() == pounds ", "")]),
+]
+
 def run(edits, name):
     shutil.rmtree(WORK / "b", ignore_errors=True); shutil.copytree(S / "sketch", WORK / "b/src")
     for file, old, new in edits:
@@ -54,5 +65,5 @@ def run(edits, name):
 for n in [int(a) for a in sys.argv[1:]] or range(len(BREAKS) + 1):
     if n == 0: print("0  as it is:", run([], "") or "all green", flush=True); continue
     name, edits = BREAKS[n - 1]; red = run(edits, name)
-    print(f"{n}  {name}: " + (f"{len(red)} red: " + " | ".join(r.split("   <-")[0][6:].strip() for r in red[:3]) if red else "GREEN, NOBODY NOTICED"), flush=True)
+    print(f"{n}  {name}: " + (f"{len(red)} red: " + " | ".join((r[6:] if "first sketch" in name else r.split("   <-")[0][6:].strip()) for r in ([r for r in red if "192" in r] if "first sketch" in name else red)[:3]) if red else "GREEN, NOBODY NOTICED"), flush=True)
 shutil.rmtree(WORK)

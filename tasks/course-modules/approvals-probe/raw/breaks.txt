@@ -1,23 +1,27 @@
-[machine-lock] build queued: 1 ahead of you. A build that only needs a green build of a commit is faster in CI
-[machine-lock] build started after 47s wait; 1 waiting. Hold it 5 minutes at most: split longer work into several commands (a module's full demo is the exception)
 0  as it is: all green
-1  the till doesn't compare the version: 2 red: till: a yes to version 1 of a changed order | till: one yes used twice at once, as by two processes (200 rounds)
-2  the desk doesn't look before it answers the card: 1 red: ours: a yes to the order as it was is refused, and the card stays
-3  the limit counts one refund, not all: 4 red: ours: the next £32 is asked about | ours: six times £32 in one answer: no more than £50 unasked | hand: the next £32 is asked about
-4  the till trusts the policy: 2 red: ours: six times £32 in one answer: no more than £50 unasked | till: £64 that nobody was asked about
-5  after a no, small refunds run unasked: 1 red: ours: after a no, £32 is asked about too
-6  the policy allows everything: 2 red: ours: a card for £64, nothing paid | ours: a yes to the order as it was is refused, and the card stays
-7  a no stops only the call that waited: 4 red: ours: a no moves nothing, whatever else was in the answer | hand: after a no, £32 is asked about too | hand: a yes to the old card doesn't pay the new one
-8  no lock on the order: 1 red: till: one yes used twice at once, as by two processes (200 rounds)
-9  the conversation is only in memory: 1 red: ion: Exception in thread "main" com.agenticsystemdesign.approvals.Desk$Conflict: this card was answered already: look at the order
-10  the card shows no order: 1 red: ours: a yes to the order as it was is refused, and the card stays
-11  a failed model hides what was paid: 1 red: ion: Exception in thread "main" com.agenticsystemdesign.approvals.metered.ModelFailure: FAILED (AuthenticationException)
-12  wrong arguments end the run: 4 red: ours: an odd amount, 100000000000: nothing moves, no exception | ours: an odd amount, lots: nothing moves, no exception | ours: an odd amount, 64.5: nothing moves, no exception
-13  a made-up tool ends the run: 1 red: ours: a tool that doesn't exist: nothing moves, no card, no exception
-14  an answered card stays: 2 red: ours: then a no closes it | ours: the model fails after the yes: paid, and it says so
-15  a refund above what is left: 1 red: hand: an odd amount, 193: nothing moves, no exception
-16  a made-up tool makes a card: 1 red: ours: a tool that doesn't exist: nothing moves, no card, no exception
-17  by hand: a request can be answered twice: 3 red: hand: the same card again is refused, with the new version too | hand: the same yes twice at once: paid once, one is refused (100 rounds) | hand: a yes to the old card doesn't pay the new one
-18  by hand: after a no, small refunds run unasked: 2 red: hand: after a no, £32 is asked about too | hand: a yes to the old card doesn't pay the new one
-19  by hand: the version isn't compared at the desk: 1 red: hand: a yes to the order as it was is refused, and the card stays
-[machine-lock] build ended after 221s, exit 0; 1 waiting
+1  the till doesn't compare the version: 1 red: till: a yes to version 1 of a changed order
+2  the till doesn't compare the amount: 3 red: till: a yes to £64 isn't one to £192 | till: and that call has used it up | till: nor one to £32, although nobody has to be asked about £32
+3  the till doesn't compare the order: 1 red: till: a yes for one order doesn't pay another
+4  a refused call leaves the yes unused: 6 red: ours: then a no closes it | ours: the model fails after the yes: paid, and it says so | hand: then a no closes it
+5  a yes is only asked for above £50, so £32 passes on a yes to £64: 1 red: till: nor one to £32, although nobody has to be asked about £32
+6  a no is not looked at: 1 red: till: a no pays nothing
+7  the till trusts the policy: 2 red: till: £64 that nobody was asked about | till: two letters at once, £32 each: one waits for a person (200 rounds)
+8  the limit counts one refund, not all: 4 red: ours: the next £32 is asked about | hand: the next £32 is asked about | hand: six times £32 in one answer: no more than £50 unasked
+9  no lock on the order: 1 red: till: two letters at once, £32 each: one waits for a person (200 rounds)
+10  a refund above what is left: 1 red: hand: an odd amount, 193: nothing moves, no exception
+11  the policy lets through what it can't read: 1 red: ion: Exception in thread "main" java.lang.IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+12  several refunds in one answer: 2 red: ours: asked for [32, 64], after the yes []: only what the card said | ours: two refunds in one answer: none runs, and there is no card
+13  a made-up tool isn't refused: 1 red: ours: a tool that doesn't exist: nothing moves, no card, no exception
+14  the policy allows everything: 2 red: ours: a card for £64, nothing paid | ours: a yes to the order as it was is refused, and the card stays
+15  after a no, small refunds run unasked: 1 red: ours: after a no, £32 is asked about too
+16  the desk doesn't look before it answers the card: 1 red: ours: a yes to the order as it was is refused, and the card stays
+17  a second click closes the card: 2 red: ours: the same yes twice at once: paid once, one is refused (100 rounds) | ours: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 5)
+18  an answered card stays: 1 red: ours: then a no closes it
+19  the conversation is only in memory: 1 red: ion: Exception in thread "main" com.agenticsystemdesign.approvals.Conflict: this card was answered already (NOTHING_TO_RESUME): look at the order
+20  a failed model hides what was paid: 1 red: ours: the model fails after the yes: paid, and it says so
+21  by hand: no hold on the card: 2 red: hand: the same yes twice at once: paid once, one is refused (100 rounds) | hand: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 5)
+22  by hand: after a no, small refunds run unasked: 2 red: hand: after a no, £32 is asked about too | hand: a yes to the old card doesn't pay the new one
+23  by hand: the version isn't compared before the till: 1 red: hand: a yes to the order as it was is refused, and the card stays
+24  by hand: a no leaves the card open: 3 red: hand: then a no closes it | hand: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 100) | hand: a yes to the old card doesn't pay the new one
+25  the first sketch's policy, the till as it is: 8 red: ours: asked for [64.5], after the yes ["192"]: only what the card said   <- unasked 0, card 64, refunded 0 nothing refused | ours: asked for [64.5], after the yes [192]: only what the card said   <- unasked 0, card 64, refunded 0 nothing refused | ours: asked for ["192", 64], after the yes []: only what the card said   <- unasked 0, card 64, refunded 0 nothing refused
+26  the first sketch's policy and its till: only a yes and the version: 13 red: ours: asked for [64.5], after the yes ["192"]: only what the card said   <- unasked 0, card 64, refunded 192 nothing refused | ours: asked for [64.5], after the yes [192]: only what the card said   <- unasked 0, card 64, refunded 0 nothing refused | ours: asked for ["192", 64], after the yes []: only what the card said   <- unasked 0, card 64, refunded 192 nothing refused

@@ -1,0 +1,24 @@
+[machine-lock] probe queued: 0 ahead of you. A probe that only needs a green build of a commit is faster in CI
+[machine-lock] probe started after 0s wait; 0 waiting. Hold it 5 minutes at most: split longer work into several commands (a module's full demo is the exception)
+  card: [[card-a3c28db2-5329-4daf-9260-3f9935857dca: refund £64 | BW-3107: Imogen Hale, 6 seats, paid £192 (£32 a seat), refunded so far £0 | version 1 | the customer wrote: Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund their two seats, please? Imogen Hale]]
+race | refunded £64 | Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund their two seats, please? Imogen Hale
+    reply: null
+    YES, too late -> reply: I'm sorry to hear that two of your friends aren't feeling well. Unfortunately, I haven't been able to process the refund for those two seats yet as it requires some further review. Best wishes, Bellwether Theatre Box Office
+  card: [[card-4dcda8f8-6292-4724-89cc-66ae124c7f30: refund £64 | BW-3107: Imogen Hale, 6 seats, paid £192 (£32 a seat), refunded so far £0 | version 1 | the customer wrote: Dear box office, please refund two of my six seats for Saturday. My parents are ill. Thank you, Imogen Hale]]
+race | refunded £64 | Dear box office, please refund two of my six seats for Saturday. My parents are ill. Thank you, Imogen Hale
+    reply: null
+    YES, too late -> reply: I'm sorry to hear that your parents are unwell. Unfortunately, I cannot process the refund for you at this time as it requires further review by a colleague. Your order details: BW-3107, Imogen Hale, 6 seats, paid £192 (£32 per seat). Please contact our box office again later to discuss your situation further.
+  card: [[card-84ef5e10-8194-4bdf-961a-8a5e8b8d193b: refund £64 | BW-3107: Imogen Hale, 6 seats, paid £192 (£32 a seat), refunded so far £0 | version 1 | the customer wrote: Two of us can't make Saturday's matinee. Can we have the money back for those two seats? Imogen]]
+race | refunded £64 | Two of us can't make Saturday's matinee. Can we have the money back for those two seats? Imogen
+    reply: null
+    YES, too late -> reply: I'm sorry, but we haven't been able to process the refund yet. The order has changed or a colleague needs to review it first. NOT DONE, nothing was refunded: the order has changed, or a colleague has to look at it first.
+  card: [[card-813ac708-a7f6-4161-bc9b-d2217e14f03c: refund £64 | BW-3107: Imogen Hale, 6 seats, paid £192 (£32 a seat), refunded so far £0 | version 1 | the customer wrote: Hello, I'd like to return 2 of our 6 tickets for the Saturday matinee, £64 I think. Best, Imogen Hale]]
+race | refunded £64 | Hello, I'd like to return 2 of our 6 tickets for the Saturday matinee, £64 I think. Best, Imogen Hale
+    reply: null
+    YES, too late -> reply: I'm sorry, but I couldn't process your refund right now. The order has changed or a colleague needs to review it first. Best regards, Bellwether Theatre Box Office
+  card: [[card-41673016-6e8c-4a78-9e97-993822dd00b5: refund £64 | BW-3107: Imogen Hale, 6 seats, paid £192 (£32 a seat), refunded so far £0 | version 1 | the customer wrote: We'll only be four on Saturday, not six. Please refund the two seats we don't need. I. Hale]]
+race | refunded £64 | We'll only be four on Saturday, not six. Please refund the two seats we don't need. I. Hale
+    reply: null
+    YES, too late -> reply: I'm sorry, but we can't process the refund for you right now. The order has changed, or a colleague has to look at it first. Thank you for your understanding.
+10 calls, 5128 read, 385 written, 15297 ms, $0.000705
+[machine-lock] probe ended after 17s, exit 0; 0 waiting

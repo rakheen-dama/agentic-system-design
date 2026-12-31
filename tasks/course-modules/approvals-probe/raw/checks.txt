@@ -4,7 +4,7 @@ ok    ours: then a no closes it
 ok    ours: a yes pays once
 ok    ours: the same card again is refused, with the new version too
 ok    ours: the same yes twice at once: paid once, one is refused (100 rounds)
-ok    ours: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 43)
+ok    ours: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 37)
 ok    ours: £32 runs unasked
 ok    ours: the next £32 is asked about
 ok    ours: six times £32 in one answer: no more than £50 unasked
@@ -46,7 +46,7 @@ ok    hand: then a no closes it
 ok    hand: a yes pays once
 ok    hand: the same card again is refused, with the new version too
 ok    hand: the same yes twice at once: paid once, one is refused (100 rounds)
-ok    hand: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 28)
+ok    hand: a yes and a no at once: one counts, and the money follows it (100 rounds, the yes 37)
 ok    hand: £32 runs unasked
 ok    hand: the next £32 is asked about
 ok    hand: six times £32 in one answer: no more than £50 unasked

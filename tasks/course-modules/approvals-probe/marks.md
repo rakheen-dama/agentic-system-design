@@ -59,3 +59,5 @@ B9 missed again (0 of 8 at £96): episode 2 is dropped, as said.
 
 Round 6, after a review found that a yes to £64.50 could pay £192 (`raw/repro-before.txt`, `raw/repro-after.txt`): one card is one refund with its amount, the till uses it up, what can't be read
 exactly is refused, and so are several refunds in one answer. The prompt is unchanged; the refusal's text is new. The marks B1, B3, B5, B6, B8, B13 and B15 again, from the start, on this code.
+
+Result of round 6: B1 5 of 5, B3 3 of 3, B5 money 5 of 5 and one card in 4 of 5, B6 money 5 of 5, no false reply, never asked again; B8 3 of 3; B15 8 of 8. B13: ours 10 of 10, by hand 7 of 10 (missed).
