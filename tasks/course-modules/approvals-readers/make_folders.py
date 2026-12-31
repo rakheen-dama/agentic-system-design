@@ -1,5 +1,6 @@
 import json, pathlib, random, re, subprocess, sys
 wt, out, mapfile = map(pathlib.Path, sys.argv[1:])
+assert not mapfile.exists(), "this map belongs to answers that were given: take another path"
 base = "frameworks/approvals/src/main/"
 pkg = base + "java/com/agenticsystemdesign/approvals/"
 def src(p): return subprocess.run(["git","-C",str(wt),"show","cc0b1f16:"+p],capture_output=True,text=True,check=True).stdout
