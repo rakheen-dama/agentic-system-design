@@ -338,6 +338,12 @@ The letters were in use while the prompt was written, so these are no rates. The
 
 **How it is graded.** A case is right if code finds what a key says that was written before the run: the cards (how many, and what each one asks), the answer to the click, and the money in the order. The drafts for letters without a card are read by two readers who don't know the version, and every false word about money is reported beside the table.
 
+**Settled while building, before any measured run** (`live/Measurement`, `live/Tables`):
+- A letter that nobody could answer is wrong, also if it wanted nothing: with a dead model "no card, £0" would look right. A no counts as right if the model fails after it, because the card, the answer and the money are there.
+- After a failed model call the letter is played once more, and both runs are saved. If the model is gone, the test stops and that letter isn't counted. A second start carries on from the file.
+- If the two sides come out differently, five more runs on each side follow by themselves, and the majority of those five counts (with the first one there could be a tie).
+- The keys stand beside the letters: `known-letters.json` (the 24) and `fresh-letters.json`, which the blind author writes. The two cases with a lost yes need no model: they are `KillTest` and `ifTheTillFailsTheAnswerSaysSoAndNothingIsPaid`.
+
 ## 10. The rule: will there be more framework versions?
 
 The user decides; this is what we will advise.

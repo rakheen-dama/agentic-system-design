@@ -29,9 +29,15 @@ mkdir -p "$DEMO"
 
 say()  { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 note() { printf '%s\n' "$*" | fold -s -w 100 | sed 's/^/   /'; }
-# The model's words are in some of these lines: nothing in them may steer the terminal or start a line of its own.
+# The model's words, or the customer's, are in some of these lines: they can't steer the terminal, and a line that goes
+# on is indented, so that it doesn't look like one of ours.
 PLAIN='gsub("[\\p{Cc}\\p{Cf}]"; "?")'
-show() { jq -r "($1) | $PLAIN" "$REPLY" | fold -s -w 100 | sed 's/^/   | /'; }
+show() {
+  local line
+  jq -r "($1) | $PLAIN" "$REPLY" | while IFS= read -r line; do
+    printf '%s\n' "$line" | fold -s -w 98 | sed -e '1s/^/   | /' -e '2,$s/^/   |   /'
+  done
+}
 
 post() { # path body: the answer is in $REPLY
   local code
