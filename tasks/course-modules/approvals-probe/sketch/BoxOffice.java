@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.approvals;
 
+import com.agenticsystemdesign.approvals.Cards.Card;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -8,33 +9,25 @@ public class BoxOffice {
 
     private final JdbcClient jdbc;
     private final TransactionTemplate transaction;
+    private final Cards cards;
 
-    public BoxOffice(JdbcClient jdbc, TransactionTemplate transaction) {
+    public BoxOffice(JdbcClient jdbc, TransactionTemplate transaction, Cards cards) {
         this.jdbc = jdbc;
         this.transaction = transaction;
+        this.cards = cards;
     }
 
     public Order order(String id) {
         return jdbc.sql("select * from orders where id = ?").param(id).query(Order.class).single();
     }
 
-    static String no(Decision decision) {
-        return "NOT DONE, nothing was refunded. Tell the customer why: " + decision.reason();
-    }
-
-    /** @param decision null if nobody was asked. A yes counts for the version that was read, so it pays once. */
+    /** @param decision null if nobody was asked */
     public String refund(String orderId, int pounds, Decision decision) {
         return transaction.execute(status -> {
             Order now = jdbc.sql("select * from orders where id = ? for update").param(orderId)
                     .query(Order.class).single();
-            if (decision == null && now.needsAPerson(pounds)) {
-                return "NOT DONE, nothing was refunded: somebody at the box office has to say yes first.";
-            }
-            if (decision != null && !decision.yes()) {
-                return no(decision);
-            }
-            if (decision != null && decision.read() != now.version()) {
-                return "NOT DONE, nothing was refunded: the order has changed in the meantime. " + now;
+            if (decision == null ? now.needsAPerson(pounds) : !approved(now, pounds, decision)) {
+                return "NOT DONE, nothing was refunded: nobody has said yes to this on the order as it is now. " + now;
             }
             if (!now.has(pounds)) {
                 return now.tooMuch();
@@ -43,5 +36,12 @@ public class BoxOffice {
                     .params(pounds, orderId).update();
             return "DONE: refunded £" + pounds + " to " + now.customer() + ".";
         });
+    }
+
+    /** A yes is for one card: its order, its amount, the version that was read. Asking uses the card up. */
+    private boolean approved(Order now, int pounds, Decision decision) {
+        Card card = cards.useUp(decision.card());
+        return card != null && decision.yes()
+                && card.orderId().equals(now.id()) && card.pounds() == pounds && decision.read() == now.version();
     }
 }

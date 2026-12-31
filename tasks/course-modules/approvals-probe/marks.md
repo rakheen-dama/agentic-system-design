@@ -56,3 +56,6 @@ B2/B14 at the provider's temperature: a card in 8 of 8 and, in the next run, 6 o
 The demo asks every side at temperature 0. New mark for that, set before its run:
 B15. The filmed letter at temperature 0, 8 times, each after another letter so that the model's cache differs: a card for £64 and £128 paid in at least 7 of 8; ours and by hand end at £64 in 8 of 8.
 B9 missed again (0 of 8 at £96): episode 2 is dropped, as said.
+
+Round 6, after a review found that a yes to £64.50 could pay £192 (`raw/repro-before.txt`, `raw/repro-after.txt`): one card is one refund with its amount, the till uses it up, what can't be read
+exactly is refused, and so are several refunds in one answer. The prompt is unchanged; the refusal's text is new. The marks B1, B3, B5, B6, B8, B13 and B15 again, from the start, on this code.

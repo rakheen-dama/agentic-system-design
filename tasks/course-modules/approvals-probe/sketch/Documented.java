@@ -31,6 +31,8 @@ public class Documented {
         var service = AiServices.builder(Assistant.class).chatModel(model.as("desk", 400, temperature))
                 .chatMemoryProvider(id -> MessageWindowChatMemory.builder().id(id).maxMessages(40).chatMemoryStore(letters).build())
                 .tools(rule ? new Unmarked() : new Flagged());
+        service.toolArgumentsErrorHandler(dev.langchain4j.service.tool.ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
+                .hallucinatedToolNameStrategy(call -> dev.langchain4j.data.message.ToolExecutionResultMessage.from(call, "There is no such tool."));
         return (rule ? service.toolCallPolicy(ToolCallPolicy.forEachToolCall((call, request) ->
                 !(call.toolArgumentsAsMap().get("amount") instanceof Number n && n.doubleValue() <= 50) ? ToolCallPolicyDecision.requireApproval("more than £50") : ToolCallPolicyDecision.allow())) : service).build();
     }

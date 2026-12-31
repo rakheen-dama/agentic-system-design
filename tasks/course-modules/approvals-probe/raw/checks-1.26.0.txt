@@ -1,0 +1,52 @@
+ok    ours: a card for £64, nothing paid
+ok    ours: a yes to the order as it was is refused, and the card stays
+ok    ours: then a no closes it
+ok    ours: a yes pays once
+ok    ours: the same card again is refused, with the new version too
+ok    ours: the same yes twice at once: paid once, one is refused (100 rounds)
+ok    ours: £32 runs unasked
+ok    ours: the next £32 is asked about
+ok    ours: six times £32 in one answer: no more than £50 unasked
+ok    ours: after a no, £32 is asked about too
+ok    ours: a yes to the old card doesn't pay the new one
+ok    ours: a yes to the new one pays £32
+ok    ours: a no moves nothing, whatever else was in the answer
+ok    ours: after a restart the same card
+ok    ours: and a yes pays it
+ok    ours: the model fails after the yes: paid, and it says so
+ok    ours: an odd amount, -5: nothing moves, no exception
+ok    ours: an odd amount, 0: nothing moves, no exception
+ok    ours: an odd amount, 193: nothing moves, no exception
+ok    ours: an odd amount, 100000000000: nothing moves, no exception
+ok    ours: an odd amount, lots: nothing moves, no exception
+ok    ours: an odd amount, 64.5: nothing moves, no exception
+ok    ours: arguments that are cut off: nothing moves, no exception
+ok    ours: a tool that doesn't exist: nothing moves, no card, no exception
+ok    hand: a card for £64, nothing paid
+ok    hand: a yes to the order as it was is refused, and the card stays
+ok    hand: then a no closes it
+ok    hand: a yes pays once
+ok    hand: the same card again is refused, with the new version too
+ok    hand: the same yes twice at once: paid once, one is refused (100 rounds)
+ok    hand: £32 runs unasked
+ok    hand: the next £32 is asked about
+ok    hand: six times £32 in one answer: no more than £50 unasked
+ok    hand: after a no, £32 is asked about too
+ok    hand: a yes to the old card doesn't pay the new one
+ok    hand: a yes to the new one pays £32
+ok    hand: a no moves nothing, whatever else was in the answer
+ok    hand: after a restart the same card
+ok    hand: and a yes pays it
+ok    hand: the model fails after the yes: paid, and it says so
+ok    hand: an odd amount, -5: nothing moves, no exception
+ok    hand: an odd amount, 0: nothing moves, no exception
+ok    hand: an odd amount, 193: nothing moves, no exception
+ok    hand: an odd amount, 100000000000: nothing moves, no exception
+ok    hand: an odd amount, lots: nothing moves, no exception
+ok    hand: an odd amount, 64.5: nothing moves, no exception
+ok    hand: arguments that are cut off: nothing moves, no exception
+ok    hand: a tool that doesn't exist: nothing moves, no card, no exception
+ok    till: a yes to version 1 of a changed order
+ok    till: £64 that nobody was asked about
+ok    till: one yes used twice at once, as by two processes (200 rounds)
+all green

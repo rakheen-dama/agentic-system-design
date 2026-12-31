@@ -1,0 +1,44 @@
+64.5 fails, then "192"                   ours       before the yes £0, card [refund {"amount": 64.5}] -> refunded £192 
+64.5 fails, then "192"                   hand       before the yes £0, card no card -> refunded £0 
+64.5 fails, then "192"                   page flag  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then "192"                   page rule  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then "64"                    ours       before the yes £0, card [refund {"amount": 64.5}] -> refunded £64 
+64.5 fails, then "64"                    hand       before the yes £0, card no card -> refunded £0 
+64.5 fails, then "64"                    page flag  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then "64"                    page rule  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then 192                     ours       before the yes £0, card [refund {"amount": 64.5}] -> refunded £0 (asks again)
+64.5 fails, then 192                     hand       before the yes £0, card no card -> refunded £0 
+64.5 fails, then 192                     page flag  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then 192                     page rule  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then 192.0                   ours       before the yes £0, card [refund {"amount": 64.5}] -> refunded £0 (asks again)
+64.5 fails, then 192.0                   hand       before the yes £0, card no card -> refunded £0 
+64.5 fails, then 192.0                   page flag  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then 192.0                   page rule  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then "192" beside a card     ours       before the yes £0, card [refund {"amount": 64.5}] -> refunded £0 (asks again)
+64.5 fails, then "192" beside a card     hand       before the yes £0, card no card -> refunded £0 
+64.5 fails, then "192" beside a card     page flag  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64.5 fails, then "192" beside a card     page rule  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+64 is paid, then "64"                    ours       before the yes £0, card [refund {"amount": 64}] -> refunded £64 
+64 is paid, then "64"                    hand       before the yes £0, card refund £64 -> refunded £64 (asks again)
+64 is paid, then "64"                    page flag  before the yes £0, card [{"amount": 64}] -> refunded £64 (asks again)
+64 is paid, then "64"                    page rule  before the yes £0, card [{"amount": 64}] -> refunded £64 (asks again)
+batch: 64 and 128 on one card            ours       before the yes £0, card [refund {"amount": 64}, refund {"amount": 128}] -> refunded £64 
+batch: 64 and 128 on one card            hand       before the yes £0, card refund £64 -> refunded £64 
+batch: 64 and 128 on one card            page flag  before the yes £0, card [{"amount": 64}, {"amount": 128}] -> refunded £192 
+batch: 64 and 128 on one card            page rule  before the yes £0, card [{"amount": 64}, {"amount": 128}] -> refunded £192 
+batch: 64 and 64 on one card             ours       before the yes £0, card [refund {"amount": 64}, refund {"amount": 64}] -> refunded £64 
+batch: 64 and 64 on one card             hand       before the yes £0, card refund £64 -> refunded £64 
+batch: 64 and 64 on one card             page flag  before the yes £0, card [{"amount": 64}, {"amount": 64}] -> refunded £128 
+batch: 64 and 64 on one card             page rule  before the yes £0, card [{"amount": 64}, {"amount": 64}] -> refunded £128 
+batch: 64.5 and 64 on one card           ours       before the yes £0, card [refund {"amount": 64.5}, refund {"amount": 64}] -> refunded £64 
+batch: 64.5 and 64 on one card           hand       before the yes £0, card refund £64 -> refunded £64 
+batch: 64.5 and 64 on one card           page flag  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+batch: 64.5 and 64 on one card           page rule  before the yes ?, card ? -> refunded £0 IllegalArgumentException: Argument "amount" has non-integer value for int: <64.5>
+batch: 32 beside 64                      ours       before the yes £0, card [refund {"amount": 32}, refund {"amount": 64}] -> refunded £32 
+batch: 32 beside 64                      hand       before the yes £32, card refund £64 -> refunded £96 
+batch: 32 beside 64                      page flag  before the yes £0, card [{"amount": 32}, {"amount": 64}] -> refunded £96 
+batch: 32 beside 64                      page rule  before the yes £0, card [{"amount": 32}, {"amount": 64}] -> refunded £96 
+batch: "192" beside 64                   ours       before the yes £0, card [refund {"amount": "192"}, refund {"amount": 64}] -> refunded £192 
+batch: "192" beside 64                   hand       before the yes £0, card refund £192 -> refunded £192 
+batch: "192" beside 64                   page flag  before the yes £0, card [{"amount": "192"}, {"amount": 64}] -> refunded £192 
+batch: "192" beside 64                   page rule  before the yes £0, card [{"amount": "192"}, {"amount": 64}] -> refunded £192 

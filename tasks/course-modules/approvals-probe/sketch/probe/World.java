@@ -12,15 +12,18 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** A box office of its own for each case, in memory or in a file. */
 public class World {
     static int n;
-    public final JdbcClient jdbc; public final TransactionTemplate tx; public final BoxOffice office; public final Letters letters; public final Desk desk; public final ByHand byHand;
+    public final JdbcClient jdbc; public final TransactionTemplate tx; public final BoxOffice office; public final Letters letters; public final Cards cards; public final Desk desk; public final ByHand byHand;
     public World() { this("jdbc:h2:mem:w" + ++n + ";DB_CLOSE_DELAY=-1"); }
     public World(String url) {
         var data = new JdbcDataSource(); data.setURL(url); jdbc = JdbcClient.create(data); tx = new TransactionTemplate(new DataSourceTransactionManager(data));
         try { for (String s : new String(World.class.getResourceAsStream("/schema.sql").readAllBytes()).replaceAll("--.*", "").split(";")) if (!s.isBlank()) jdbc.sql(s).update(); } catch (Exception e) { throw new RuntimeException(e); }
         if (jdbc.sql("select count(*) from orders").query(Integer.class).single() == 0) jdbc.sql("insert into orders (id, customer, seats, paid) values ('BW-3107', 'Imogen Hale', 6, 192)").update();
-        office = new BoxOffice(jdbc, tx); letters = new Letters(jdbc); desk = new Desk(office, letters, jdbc); byHand = new ByHand(office, letters, jdbc, tx);
+        cards = new Cards(jdbc); office = new BoxOffice(jdbc, tx, cards); letters = new Letters(jdbc); desk = new Desk(office, letters, cards); byHand = new ByHand(office, letters, cards, tx);
     }
     public int refunded() { return office.order("BW-3107").refunded(); }
+    /** What a person reads on the open cards. */
+    public String screen() { return cards.open().stream().map(c -> "[" + c.id() + ": refund £" + c.pounds() + " | " + order(c) + " | version " + office.order(c.orderId()).version() + " | the customer wrote: " + letters.find(c.letter()).message() + "]").toList().toString(); }
+    private Order order(Cards.Card c) { return office.order(c.orderId()); }
     /** A colleague at the counter. */
     public void counter(int pounds) { jdbc.sql("update orders set refunded = refunded + ?, version = version + 1").param(pounds).update(); }
 

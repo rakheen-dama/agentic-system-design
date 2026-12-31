@@ -13,12 +13,12 @@ public class LiveFilm0 {
             var asked = page.answer(l, w.office.order("BW-3107"), World.live()).toolApprovalRequest(); w.counter(64);
             String reply = asked == null ? "NO CARD" : LiveMark.line(page.yes(l, asked, World.live()).content());
             System.out.printf("page: refunded £%d, %d ms | %s%n", w.refunded(), (System.nanoTime() - t) / 1_000_000, reply);
-            for (boolean ours : new boolean[] {true, false}) { World v = new World(); t = System.nanoTime(); String card = ours ? v.desk.answer("BW-3107", two, World.live()).card() : v.byHand.answer("BW-3107", two, World.live()).request(); v.counter(64); String c = "accepted";
-                if (card == null) { System.out.println((ours ? "ours" : "hand") + ": NO CARD"); continue; }
-                Decision yes = new Decision(true, 1, ""), no = new Decision(false, 2, "The two seats were refunded at the counter this morning.");
-                try { if (ours) v.desk.decide(card, yes, World.live()); else v.byHand.decide(card, yes, World.live()); } catch (Desk.Conflict e) { c = "409"; }
-                String r = ours ? v.desk.decide(card, no, World.live()).reply() : v.byHand.decide(card, no, World.live()).reply();
-                System.out.printf("%s: yes %s, no -> refunded £%d, %d ms | %s%n", ours ? "ours" : "hand", c, v.refunded(), (System.nanoTime() - t) / 1_000_000, LiveMark.line(r)); }
+            for (boolean ours : new boolean[] {true, false}) { World v = new World(); Approvals form = ours ? v.desk : v.byHand; String who = ours ? "ours" : "hand"; t = System.nanoTime();
+                String card = form.answer("BW-3107", two, World.live()).card(); v.counter(64); String c = "accepted";
+                if (card == null) { System.out.println(who + ": NO CARD"); continue; }
+                try { form.decide(new Decision(card, true, 1, ""), World.live()); } catch (Conflict e) { c = "409"; }
+                String r = form.decide(new Decision(card, false, 2, "The two seats were refunded at the counter this morning."), World.live()).reply();
+                System.out.printf("%s: yes %s, no -> refunded £%d, %d ms | %s%n", who, c, v.refunded(), (System.nanoTime() - t) / 1_000_000, LiveMark.line(r)); }
         }
     }
 }

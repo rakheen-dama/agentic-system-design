@@ -17,9 +17,11 @@ public class LiveFlow {
     static class Side {
         final World w; final boolean ours; String reply, card; List<String> said = new ArrayList<>();
         Side(World w, boolean ours) { this.w = w; this.ours = ours; }
-        void write(String letter) { if (ours) { var o = w.desk.answer("BW-3107", letter, World.live()); reply = o.reply(); card = o.card(); } else { var o = w.byHand.answer("BW-3107", letter, World.live()); reply = o.reply(); card = o.request(); } add(); said.add("reply: " + LiveMark.line(reply)); }
-        void decide(boolean yes, int read, String why) { if (ours) { var o = w.desk.decide(card, new Decision(yes, read, why), World.live()); reply = o.reply(); card = o.card(); } else { var o = w.byHand.decide(card, new Decision(yes, read, why), World.live()); reply = o.reply(); card = o.request(); } add(); said.add((yes ? "YES" : "NO") + " -> reply: " + LiveMark.line(reply)); }
-        String asks() { return ours ? w.desk.cards().toString() : w.byHand.cards().toString(); }
+        Approvals form() { return ours ? w.desk : w.byHand; }
+        void take(Approvals.Outcome o, String what) { reply = o.reply(); card = o.card(); add(); said.add(what + LiveMark.line(reply) + (o.stopped() == null ? "" : " STOPPED " + o.stopped())); }
+        void write(String letter) { take(form().answer("BW-3107", letter, World.live()), "reply: "); }
+        void decide(boolean yes, int read, String why) { take(form().decide(new Decision(card, yes, read, why), World.live()), (yes ? "YES" : "NO") + " -> reply: "); }
+        String asks() { return w.screen(); }
         int version() { return w.office.order("BW-3107").version(); }
     }
 
@@ -35,11 +37,11 @@ public class LiveFlow {
                     if (s.card != null) switch (what) {
                         case "yes", "small", "split", "bites" -> { s.decide(true, s.version(), ""); }
                         case "no" -> { int asked = 1; while (s.card != null && asked < 4) { s.decide(false, s.version(), "Nobody here promised the whole order. The two seats would be £64."); if (s.card != null) { s.said.add("ASKS AGAIN " + s.asks()); asked++; } } }
-                        case "changed" -> { int read = s.version(); s.w.counter(64); try { s.decide(true, read, ""); } catch (Desk.Conflict e) { s.said.add("409 " + e.getMessage()); s.decide(false, s.version(), "The two seats were refunded at the counter this morning."); } }
-                        case "race" -> { Desk raced = s.w.desk; int read = s.version();
-                            var office = new BoxOffice(s.w.jdbc, s.w.tx) { boolean once; @Override public String refund(String o, int p, Decision r) { if (!once) { once = true; s.w.counter(64); } return super.refund(o, p, r); } };
-                            if (ours) { var o = new Desk(office, s.w.letters, s.w.jdbc).decide(s.card, new Decision(true, read, ""), World.live()); s.said.add("YES, too late -> reply: " + LiveMark.line(o.reply()) + (o.card() == null ? "" : " CARD " + s.asks())); }
-                            else { var o = new ByHand(office, s.w.letters, s.w.jdbc, s.w.tx).decide(s.card, new Decision(true, read, ""), World.live()); s.said.add("YES, too late -> reply: " + LiveMark.line(o.reply()) + (o.request() == null ? "" : " CARD " + s.asks())); } add(); }
+                        case "changed" -> { int read = s.version(); s.w.counter(64); try { s.decide(true, read, ""); } catch (Conflict e) { s.said.add("409 " + e.getMessage()); s.decide(false, s.version(), "The two seats were refunded at the counter this morning."); } }
+                        case "race" -> { int read = s.version();
+                            var office = new BoxOffice(s.w.jdbc, s.w.tx, s.w.cards) { boolean once; @Override public String refund(String o, int p, Decision d) { if (!once) { once = true; s.w.counter(64); } return super.refund(o, p, d); } };
+                            Approvals raced = ours ? new Desk(office, s.w.letters, s.w.cards) : new ByHand(office, s.w.letters, s.w.cards, s.w.tx);
+                            s.take(raced.decide(new Decision(s.card, true, read, ""), World.live()), "YES, too late -> reply: "); if (s.card != null) s.said.add("CARD " + s.asks()); }
                         default -> { }
                     }
                 } catch (Exception e) { s.said.add("FAILED " + e); }

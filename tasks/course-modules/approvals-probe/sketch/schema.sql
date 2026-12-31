@@ -12,15 +12,11 @@ create table if not exists letters (
     message  varchar not null,
     memory   varchar                      -- the conversation as LangChain4j's JSON; a call that waits is in it
 );
-create table if not exists cards (
-    id      varchar primary key,
-    letter  varchar not null references letters,
-    request varchar not null              -- LangChain4j's ToolApprovalRequest, kept as it came
-);
--- by hand only
-create table if not exists refund_requests (
-    id      varchar primary key,
-    letter  varchar not null references letters,
-    pounds  integer not null,
-    status  varchar not null default 'OPEN' check (status in ('OPEN', 'YES', 'NO'))
+create table if not exists cards (        -- one card, one refund: a yes is for this amount on this order
+    id       varchar primary key,
+    letter   varchar not null references letters,
+    order_id varchar not null references orders,
+    pounds   integer not null,
+    open     boolean not null default true,
+    request  varchar                      -- LangChain4j's ToolApprovalRequest as it came; null by hand
 );

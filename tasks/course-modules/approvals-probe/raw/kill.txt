@@ -1,6 +1,6 @@
 ours: killed after the yes. refunded £0, cards 1
-ours: the yes again: 409 this card was answered already: look at the order
-ours: refunded £0, cards 0
+ours: the yes again: 409 this card was answered already (NOTHING_TO_RESUME): look at the order
+ours: refunded £0, cards 1
 hand: killed after the yes. refunded £0, cards 1
-hand: the yes again: Outcome[letter=letter-76304375-f4ef-429f-b472-e31cb06d6e14, reply=Dear Imogen., request=null, order=BW-3107: Imogen Hale, 6 seats, paid £192 (£32 a seat), refunded so far £64, stopped=null]
+hand: the yes again: Outcome[letter=letter-b43da5ed-cbe2-42c9-9afb-b81fa531a9a7, reply=Dear Imogen., card=null, order=BW-3107: Imogen Hale, 6 seats, paid £192 (£32 a seat), refunded so far £64, stopped=null]
 hand: refunded £64, cards 0

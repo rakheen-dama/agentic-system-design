@@ -4,27 +4,35 @@ import os, pathlib, shutil, subprocess, sys, tempfile
 S = pathlib.Path(__file__).resolve().parent
 CP = (S / "classpath/build/langchain4j.txt").read_text().strip()  # run.sh makes it
 WORK = pathlib.Path(tempfile.mkdtemp())
-T, D, O, H = "BoxOffice.java", "Desk.java", "Order.java", "ByHand.java"
+T, D, O, H, C = "BoxOffice.java", "Desk.java", "Order.java", "ByHand.java", "Cards.java"
 BREAKS = [
- ("the till doesn't compare the version", [(T, "decision != null && decision.read() != now.version()", "false")]),
- ("the desk doesn't look before it answers the card", [(D, "decision.yes() && office.order(letter.orderId()).version() != decision.read()", "false")]),
+ # the till
+ ("the till doesn't compare the version", [(T, " && decision.read() == now.version()", "")]),
+ ("the till doesn't compare the amount", [(T, " && card.pounds() == pounds", "")]),
+ ("the till doesn't compare the order", [(T, "&& card.orderId().equals(now.id())", "")]),
+ ("a refused call leaves the yes unused", [(C, 'return jdbc.sql("update cards set open = false where id = ? and open").param(id).update() == 1\n                ? jdbc.sql("select * from cards where id = ?")', 'return true ? jdbc.sql("select * from cards where id = ? and open")'), (C, ".param(id).query(Card.class).single() : null;", ".param(id).query(Card.class).optional().orElse(null) : null;")]),
+ ("a yes is only asked for above £50, so £32 passes on a yes to £64", [(T, "decision == null ? now.needsAPerson(pounds) : !approved(now, pounds, decision)", "now.needsAPerson(pounds) && (decision == null || !approved(now, pounds, decision))")]),
+ ("a no is not looked at", [(T, "decision.yes()\n", "true\n")]),
+ ("the till trusts the policy", [(T, "decision == null ? now.needsAPerson(pounds) :", "decision != null &&")]),
  ("the limit counts one refund, not all", [(O, "UNASKED - refunded", "UNASKED")]),
- ("the till trusts the policy", [(T, "decision == null && now.needsAPerson(pounds)", "false")]),
- ("after a no, small refunds run unasked", [(D, "about.containsKey(DECISION) || order", "order")]),
- ("the policy allows everything", [(D, 'ToolCallPolicyDecision.requireApproval("more than £50 in all, or a person was asked before")', "ToolCallPolicyDecision.allow()")]),
- ("a no stops only the call that waited", [(T, "decision != null && !decision.yes()", "false")]),
  ("no lock on the order", [(T, " for update", "")]),
- ("the conversation is only in memory", [(D, ".chatMemoryStore(letters)", "")]),
- ("the card shows no order", [(D, "office.order(letter.orderId()), letter.message());", "null, letter.message());")]),
- ("a failed model hides what was paid", [(D, "catch (ModelFailure | Run.LimitReached e)", "catch (java.util.ConcurrentModificationException e)")]),
- ("wrong arguments end the run", [(D, "\n                .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())", "")]),
- ("a made-up tool ends the run", [(D, '\n                .hallucinatedToolNameStrategy(call -> ToolExecutionResultMessage.from(call, "There is no such tool."))', "")]),
- ("an answered card stays", [(D, 'jdbc.sql("delete from cards where id = ?").param(cardId).update();', "")]),
  ("a refund above what is left", [(O, "pounds >= 1 && pounds <= paid - refunded", "true")]),
- ("a made-up tool makes a card", [(D, "call.tool() == null || ", "")]),
- ("by hand: a request can be answered twice", [(H, " where id = ? and status = 'OPEN'\")\n                    .params(decision.yes()", " where id = ?\")\n                    .params(decision.yes()")]),
- ("by hand: after a no, small refunds run unasked", [(H, "asked.isEmpty() && ", "")]),
- ("by hand: the version isn't compared at the desk", [(H, "decision.yes() && office.order(letter.orderId()).version() != decision.read()", "false")]),
+ # the desk
+ ("the policy lets through what it can't read", [(D, "return ToolCallPolicyDecision.deny(\"NOT DONE. Call", "if (pounds == null && call.tool() != null) return ToolCallPolicyDecision.allow();\n            return ToolCallPolicyDecision.deny(\"NOT DONE. Call")]),
+ ("several refunds in one answer", [(D, " || request.toolCalls().size() > 1", "")]),
+ ("a made-up tool isn't refused", [(D, "call.tool() == null || ", "")]),
+ ("the policy allows everything", [(D, 'ToolCallPolicyDecision.requireApproval("more than £50 in all, or a person was asked before")', "ToolCallPolicyDecision.allow()")]),
+ ("after a no, small refunds run unasked", [(D, " || cards.asked(letter.id())", "")]),
+ ("the desk doesn't look before it answers the card", [(D, "decision.yes() && office.order(card.orderId()).version() != decision.read()", "false")]),
+ ("a second click closes the card", [(D, "throw new Conflict(\"this card was answered already", "cards.useUp(card.id());\n            throw new Conflict(\"this card was answered already")]),
+ ("an answered card stays", [(D, "cards.useUp(card.id()); // after a no", "// after a no")]),
+ ("the conversation is only in memory", [(D, ".chatMemoryStore(letters)", "")]),
+ ("a failed model hides what was paid", [(D, "catch (ModelFailure | Run.LimitReached e)", "catch (java.util.ConcurrentModificationException e)")]),
+ # by hand
+ ("by hand: no hold on the card", [(H, "cards.hold(decision.card())", "cards.open(decision.card())")]),
+ ("by hand: after a no, small refunds run unasked", [(H, " && !cards.asked(letter.id())", "")]),
+ ("by hand: the version isn't compared before the till", [(H, "decision.yes() && office.order(card.orderId()).version() != decision.read()", "false")]),
+ ("by hand: a no leaves the card open", [(H, "            cards.useUp(card.id());\n", "")]),
 ]
 
 def run(edits, name):
@@ -46,5 +54,5 @@ def run(edits, name):
 for n in [int(a) for a in sys.argv[1:]] or range(len(BREAKS) + 1):
     if n == 0: print("0  as it is:", run([], "") or "all green", flush=True); continue
     name, edits = BREAKS[n - 1]; red = run(edits, name)
-    print(f"{n}  {name}: " + (f"{len(red)} red: " + " | ".join(r.split("   <-")[0][6:] for r in red[:3]) if red else "GREEN, NOBODY NOTICED"), flush=True)
+    print(f"{n}  {name}: " + (f"{len(red)} red: " + " | ".join(r.split("   <-")[0][6:].strip() for r in red[:3]) if red else "GREEN, NOBODY NOTICED"), flush=True)
 shutil.rmtree(WORK)

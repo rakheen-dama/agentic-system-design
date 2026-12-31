@@ -48,7 +48,7 @@ public class LiveSmall {
         for (String letter : ONE_MORE) {
             String came; try {
                 if (a[1].equals("rule")) { var r = form.answer(w.letters.add("BW-3107", letter), w.office.order("BW-3107"), World.live()); came = r.toolApprovalRequest() == null ? r.content() : "CARD " + r.toolApprovalRequest().pendingToolCalls().getFirst().toolArguments(); }
-                else { var o = w.desk.answer("BW-3107", letter, World.live()); came = o.card() == null ? o.reply() : "CARD " + w.desk.cards().getLast(); }
+                else { var o = w.desk.answer("BW-3107", letter, World.live()); came = o.card() == null ? o.reply() : "CARD " + w.screen(); }
             } catch (Exception e) { came = "FAILED " + e; }
             System.out.printf("%s%n   -> refunded £%d in all | %s%n", letter, w.refunded(), LiveMark.line(came));
         }
