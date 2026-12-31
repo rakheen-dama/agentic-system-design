@@ -103,3 +103,10 @@ The example stays, and no prompt changes any more. What changes is only what cod
   It is `team` in `versions.py` now, word for word the `sheet` of `raw/fresh-mended.jsonl`: 14 right, 5 wrong without a sign, 1 "can't". A script sent 1,089 made-up replies through both and got the same requests and the same plans.
 - **One after the other (`relay`): 12,** 3 and 5, with 4.2 calls instead of 5.5. The same as side by side under the same money rule, 2 below design 5's. So the module can do both, and the README says it first.
 - Dropped versions are in `older/versions-7-money.py`.
+
+## The filmed letters, each alone from a fresh server (`raw/film-alone.jsonl`, `raw/order-alone.jsonl`, `raw/haiku-*.jsonl`)
+
+- **Episode 1's mark is met:** without the fix a room clash in 4 of 4, the team right in 4 of 4, the one reader in 4 of 4. (Haiku: a clash in 3 of 4; team 4, reader 4. The episode is filmed on the 4B.)
+- **`order.json` misses its mark:** the team breaks the order in 2 of 4 (mark: 3), stops once and is right once; the reader is right in 4 of 4. So it isn't filmed: episode 2 shows the counts and the price. On Haiku the team breaks it in 1 of 4.
+- Haiku on the 20, $0.103431 in all: `plain` 5 right and 15 wrong without a sign, `team` 17 and 1, `relay` 19 and 0, `single` 17 and 0, `reader` 18 and 2.
+- **Before it is asked:** `relay` on the filmed letter, each wording alone: a demo step only if it is right in 4 of 4.
