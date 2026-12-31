@@ -17,7 +17,8 @@ of $45 (at most $3 per module on average).
 | 3 | memory | x | x | x | x | x | merged (#40) |
 | 4 | quarantined-reader | x | x | x | x | x | merged (#41) |
 | 5 | code-execution | x | x | x | x | x | #46 |
-| F | workflows with LangChain4j, in `frameworks/` (pilot; [result](course-modules/workflows-langchain4j-readers/README.md): one more pilot with `human-in-the-loop`, the user decides) | x | x | x | x | | |
+| F | workflows with LangChain4j, in `frameworks/` (pilot; [result](course-modules/workflows-langchain4j-readers/README.md): one more pilot with `human-in-the-loop`, the user decides) | x | x | x | x | x | #47 |
+| F2 | approvals with LangChain4j, in `frameworks/` (second pilot; [result](course-modules/approvals-readers/README.md): the rule says no more framework versions, the user decides) | x | x | x | x | x | #48 |
 | 6 | multi-agent-coordination | | | | | | |
 | 7 | deep-research-agent | | | | | | |
 | 8 | invoice-processing-agent | | | | | | |
@@ -29,6 +30,10 @@ of $45 (at most $3 per module on average).
 | 14 | agent-platform | | | | | | |
 
 Follow-ups (from reviews; none blocks a module's guarantee):
+- workflows: on LangChain4j 1.26.0 `PromptsTest.theModelReadsOurWordsOnly` is red (an integer field is printed with `enumValues = []`). approvals is green on it. Look at it
+  before the shared version in the catalog goes up.
+- approvals (stated limits): a yes lost in a crash can't be given again on LangChain4j's side; `KillTest.ofTwoAppsThatClickAtOnceOneCounts` was red once under heavy load
+  ("they never collided") and green in 24 more runs.
 - code-execution (stated limits): H2 runs inside the app and refuses some SQL that PostgreSQL runs; Docker over TLS with certificates from a
   docker context isn't supported.
 - data-analyst-agent: `V3__access_and_gate.sql` has lines of up to 144 characters, too wide to film; three hung planning calls block

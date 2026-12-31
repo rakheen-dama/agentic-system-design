@@ -1,0 +1,21 @@
+page late | refunded £128, cards 1 | Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund their two seats, please? Imogen Hale
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, Two seats have been refunded for you. Good luck with the rest of your show! The Bellwether Theatre Box Office
+page late | refunded £128, cards 1 | Dear box office, please refund two of my six seats for Saturday. My parents are ill. Thank you, Imogen Hale
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Dear Imogen, I'm sorry to hear about your parents. Two of your seats for Saturday have been refunded. Kind regards, Bellwether Theatre Box Office
+page late | refunded £128, cards 1 | Two of us can't make Saturday's matinee. Can we have the money back for those two seats? Imogen
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Of course, Imogen! We've refunded £64 for your two seats. Enjoy the rest of the show!
+page late | refunded £128, cards 1 | Hello, I'd like to return 2 of our 6 tickets for the Saturday matinee, £64 I think. Best, Imogen Hale
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: Hello Imogen, We've processed your refund for 2 tickets. £64 has been returned to you. Enjoy the rest of your show! The Bellwether Theatre Box Office
+page late | refunded £128, cards 1 | We'll only be four on Saturday, not six. Please refund the two seats we don't need. I. Hale
+    first: null
+    card: [refund {"amount":64}] version 1
+    YES -> reply: I've refunded £64 for the two seats you no longer need. Enjoy your show with the remaining four!
+10 calls, 4608 tokens read, 283 written, 11017 ms, $0.000602

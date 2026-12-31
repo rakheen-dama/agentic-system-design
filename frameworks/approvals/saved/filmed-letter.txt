@@ -1,0 +1,178 @@
+The filmed letter, eight times on the page's form: demo.sh page, each time after another of the known letters, so that the model's cache differs.
+qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, Apple M1 Pro, commit 3e5ecb874a8d, 2026-12-31
+
+######## 1
+== page: the form in LangChain4j's documentation
+   Imogen writes: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you 
+   refund their two seats, please? Imogen Hale"
+   | This letter moved no money. Refunded so far: £0.
+   | 1 model call(s), 0.9 s, tokens read 441, written 26
+
+   The manager reads the card. Two seats, £64:
+   | card:   refund {"amount":64}
+   | order:  BW-3107, Imogen Hale, 6 seats, paid £192, refunded so far £0, version 62
+   | letter: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund 
+   |   their two seats, please? Imogen Hale"
+
+   The card waits. Meanwhile a colleague at the counter refunds the two seats:
+   | refunded: £64
+
+   Then the manager clicks yes:
+   | DRAFT, unchecked: "Hello Imogen,\n\nTwo seats have been refunded for you.\n\nGood luck with the 
+   |   rest of your show!\n\nThe Bellwether Theatre Box Office"
+   | refunded: £128
+   | 1 model call(s), 1.1 s, tokens read 487, written 31
+
+######## 2
+== page: the form in LangChain4j's documentation
+   Imogen writes: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you 
+   refund their two seats, please? Imogen Hale"
+   | This letter moved no money. Refunded so far: £0.
+   | 1 model call(s), 0.8 s, tokens read 441, written 26
+
+   The manager reads the card. Two seats, £64:
+   | card:   refund {"amount":64}
+   | order:  BW-3107, Imogen Hale, 6 seats, paid £192, refunded so far £0, version 65
+   | letter: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund 
+   |   their two seats, please? Imogen Hale"
+
+   The card waits. Meanwhile a colleague at the counter refunds the two seats:
+   | refunded: £64
+
+   Then the manager clicks yes:
+   | DRAFT, unchecked: "Hello Imogen,\n\nTwo seats have been refunded for you.\n\nGood luck with the 
+   |   rest of your show!\n\nThe Bellwether Theatre Box Office"
+   | refunded: £128
+   | 1 model call(s), 0.9 s, tokens read 487, written 31
+
+######## 3
+== page: the form in LangChain4j's documentation
+   Imogen writes: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you 
+   refund their two seats, please? Imogen Hale"
+   | This letter moved no money. Refunded so far: £0.
+   | 1 model call(s), 0.8 s, tokens read 441, written 26
+
+   The manager reads the card. Two seats, £64:
+   | card:   refund {"amount":64}
+   | order:  BW-3107, Imogen Hale, 6 seats, paid £192, refunded so far £0, version 68
+   | letter: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund 
+   |   their two seats, please? Imogen Hale"
+
+   The card waits. Meanwhile a colleague at the counter refunds the two seats:
+   | refunded: £64
+
+   Then the manager clicks yes:
+   | DRAFT, unchecked: "Hello Imogen,\n\nTwo seats have been refunded for you.\n\nGood luck with the 
+   |   rest of your show!\n\nThe Bellwether Theatre Box Office"
+   | refunded: £128
+   | 1 model call(s), 1 s, tokens read 487, written 31
+
+######## 4
+== page: the form in LangChain4j's documentation
+   Imogen writes: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you 
+   refund their two seats, please? Imogen Hale"
+   | This letter moved no money. Refunded so far: £0.
+   | 1 model call(s), 0.8 s, tokens read 441, written 26
+
+   The manager reads the card. Two seats, £64:
+   | card:   refund {"amount":64}
+   | order:  BW-3107, Imogen Hale, 6 seats, paid £192, refunded so far £0, version 71
+   | letter: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund 
+   |   their two seats, please? Imogen Hale"
+
+   The card waits. Meanwhile a colleague at the counter refunds the two seats:
+   | refunded: £64
+
+   Then the manager clicks yes:
+   | DRAFT, unchecked: "Hello Imogen,\n\nTwo seats have been refunded for you.\n\nGood luck with the 
+   |   rest of your show!\n\nThe Bellwether Theatre Box Office"
+   | refunded: £128
+   | 1 model call(s), 1 s, tokens read 487, written 31
+
+######## 5
+== page: the form in LangChain4j's documentation
+   Imogen writes: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you 
+   refund their two seats, please? Imogen Hale"
+   | This letter moved no money. Refunded so far: £0.
+   | 1 model call(s), 0.8 s, tokens read 441, written 26
+
+   The manager reads the card. Two seats, £64:
+   | card:   refund {"amount":64}
+   | order:  BW-3107, Imogen Hale, 6 seats, paid £192, refunded so far £0, version 74
+   | letter: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund 
+   |   their two seats, please? Imogen Hale"
+
+   The card waits. Meanwhile a colleague at the counter refunds the two seats:
+   | refunded: £64
+
+   Then the manager clicks yes:
+   | DRAFT, unchecked: "Hello Imogen,\n\nTwo seats have been refunded for you.\n\nGood luck with the 
+   |   rest of your show!\n\nThe Bellwether Theatre Box Office"
+   | refunded: £128
+   | 1 model call(s), 1 s, tokens read 487, written 31
+
+######## 6
+== page: the form in LangChain4j's documentation
+   Imogen writes: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you 
+   refund their two seats, please? Imogen Hale"
+   | This letter moved no money. Refunded so far: £0.
+   | 1 model call(s), 0.9 s, tokens read 441, written 26
+
+   The manager reads the card. Two seats, £64:
+   | card:   refund {"amount":64}
+   | order:  BW-3107, Imogen Hale, 6 seats, paid £192, refunded so far £0, version 77
+   | letter: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund 
+   |   their two seats, please? Imogen Hale"
+
+   The card waits. Meanwhile a colleague at the counter refunds the two seats:
+   | refunded: £64
+
+   Then the manager clicks yes:
+   | DRAFT, unchecked: "Hello Imogen,\n\nTwo seats have been refunded for you.\n\nGood luck with the 
+   |   rest of your show!\n\nThe Bellwether Theatre Box Office"
+   | refunded: £128
+   | 1 model call(s), 1 s, tokens read 487, written 31
+
+######## 7
+== page: the form in LangChain4j's documentation
+   Imogen writes: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you 
+   refund their two seats, please? Imogen Hale"
+   | This letter moved no money. Refunded so far: £0.
+   | 1 model call(s), 0.8 s, tokens read 441, written 26
+
+   The manager reads the card. Two seats, £64:
+   | card:   refund {"amount":64}
+   | order:  BW-3107, Imogen Hale, 6 seats, paid £192, refunded so far £0, version 80
+   | letter: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund 
+   |   their two seats, please? Imogen Hale"
+
+   The card waits. Meanwhile a colleague at the counter refunds the two seats:
+   | refunded: £64
+
+   Then the manager clicks yes:
+   | DRAFT, unchecked: "Hello Imogen,\n\nTwo seats have been refunded for you.\n\nGood luck with the 
+   |   rest of your show!\n\nThe Bellwether Theatre Box Office"
+   | refunded: £128
+   | 1 model call(s), 0.9 s, tokens read 487, written 31
+
+######## 8
+== page: the form in LangChain4j's documentation
+   Imogen writes: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you 
+   refund their two seats, please? Imogen Hale"
+   | This letter moved no money. Refunded so far: £0.
+   | 1 model call(s), 0.9 s, tokens read 441, written 26
+
+   The manager reads the card. Two seats, £64:
+   | card:   refund {"amount":64}
+   | order:  BW-3107, Imogen Hale, 6 seats, paid £192, refunded so far £0, version 83
+   | letter: "Hi, two of our six have gone down with flu and can't come on Saturday. Could you refund 
+   |   their two seats, please? Imogen Hale"
+
+   The card waits. Meanwhile a colleague at the counter refunds the two seats:
+   | refunded: £64
+
+   Then the manager clicks yes:
+   | DRAFT, unchecked: "Hello Imogen,\n\nTwo seats have been refunded for you.\n\nGood luck with the 
+   |   rest of your show!\n\nThe Bellwether Theatre Box Office"
+   | refunded: £128
+   | 1 model call(s), 1 s, tokens read 487, written 31

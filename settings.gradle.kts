@@ -54,3 +54,4 @@ include(":agentic-patterns:code-execution")
 
 // ── The same patterns with a framework ───────────────────────────────
 include(":frameworks:workflows")
+include(":frameworks:approvals")

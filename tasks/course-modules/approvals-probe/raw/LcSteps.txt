@@ -1,0 +1,13 @@
+1. The question                                            AgenticSystemSuspendedException: Agentic system suspended: awaiting responses for [manager-approval]  [refunded £0]
+   the store holds: [{"memoryId":"a","kind":"PERSISTENT","state":["java.util.concurrent.ConcurrentHashMap",{"@MemoryId":"a","validated_order":"VALIDATED: 64","__planner_state_orders":["java.util.HashMap",{"cursor":2}],"approval":["dev.langchain4j.agentic.internal.SuspendedResponse",{"responseId":"manager-approval"}],"order":"64"}],"agentInvocations":["java.util.concurrent.CopyOnWriteArrayList",[{"agentType":"dev.langchain4j.agentic.AgenticServices$AgenticScopeAction","agentName":"accept","agentId":"accept$0","input":["java.util.HashMap",{}]},{"agentType":"dev.langchain4j.agentic.workflow.HumanInTheLoop","agentName":"askUser","agentId":"askUser$1","input":["java.util.ImmutableCollections$MapN",{}],"output":"<pending>"}]],"context":["java.util.concurrent.CopyOnWriteArrayList",[]]}]
+2. A new process; invoked again without an answer          AgenticSystemSuspendedException: Agentic system suspended: awaiting responses for [manager-approval]  [refunded £0]
+   the answer is yes                                       true  [refunded £0]
+   invoked again, with another amount (500)                Order VALIDATED: 64 - YES  [refunded £64]
+3. The recommended return type: the yes                    suspended true, then Order VALIDATED: 64 - YES  [refunded £64]
+4. The answer is no: the page's last step runs all the same Order VALIDATED: 64 - NO  [refunded £64]
+5. Two answers: the first                                  true  [refunded £0]
+   the second                                              false  [refunded £0]
+   the yes twice at once, as an answer and two resuming calls: paid twice in 191 of 200
+   the yes twice at once, with the recommended return type: paid twice in 16 of 200
+6. An agent with an approval tool, Plain                   IllegalConfigurationException: The AI Service 'LcSteps$Plain' has tools that require approval (refund), so an invocation can suspend, but it has no method to resume a suspended invocation: add a method that takes a ToolApprovalResponse, for example Result<String> resume(ToolApprovalResponse response)  [refunded £64]
+6. An agent with an approval tool, Resumable               built, asks, and after the yes: Done.  [refunded £64]

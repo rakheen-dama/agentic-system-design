@@ -1,0 +1,12 @@
+What the application gets                                  waiting [call_1] [ToolCall[id=call_1, type=function, name=refund, arguments={"orderId":"BW-3107","amount":64}]]  [refunded £0]
+1. The till refunds £64 for the two seats; then the yes    ["Refunded 64"]  [refunded £128]
+2. The same yes with a reply that says £192                ["Refunded 192"]  [refunded £192]
+   a yes for another call id                               REFUSED IllegalArgumentException: No tool call has the key 'call_2'; the reply's tool call keys: [call_1]  [refunded £0]
+   an old yes and a new question with the same id          ["Refunded 128"]  [refunded £128]
+3. The yes, and the whole history sent on, as the page does ["Refunded 64"], then Done.  [refunded £64]
+   the same yes again                                      ["Refunded 64"]  [refunded £128]
+4. The same yes twice at once: paid twice in 200 of 200
+5. A flag, six refunds of £32 in one answer                waiting [1, 2, 3, 4, 5, 6]  [refunded £0]
+6. The page's own rule over the amount, the same six       Done.  [refunded £192]
+   the tool fails after the yes: [SQL [update orders ...]; lock timeout]
+7. A no                                                    [The manager said no.]  [refunded £0]

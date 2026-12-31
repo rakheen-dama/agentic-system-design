@@ -1,0 +1,4 @@
+page, 500 days: 750 payments by the agent, 112 without a yes to what was read; 2897 clicks, 1376 refused; two at once: both counted 0, one or none 564 (the first thread 142); days on which the cards said something else than was paid 401; exceptions {IllegalArgumentException=116, ModelFailure=304}
+ours, 500 days: 484 payments by the agent, 0 without a yes to what was read; 2786 clicks, 1696 refused; two at once: both counted 0, one or none 546 (the first thread 87); days on which the cards said something else than was paid 0; exceptions {}
+by-hand, 500 days: 538 payments by the agent, 0 without a yes to what was read; 2798 clicks, 1691 refused; two at once: both counted 0, one or none 548 (the first thread 103); days on which the cards said something else than was paid 0; exceptions {}
+all green

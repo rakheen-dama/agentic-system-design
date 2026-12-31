@@ -1,0 +1,30 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8138
+
+spring:
+  application.name: approvals
+  threads.virtual.enabled: true
+  # In the module's data/ folder (git-ignored). By default H2 writes a commit to the disk up to half a second later:
+  # a refund that the app has reported would be gone after a kill.
+  datasource.url: jdbc:h2:file:./data/box;WRITE_DELAY=0
+  sql.init.mode: always         # schema.sql and data.sql: they add only what isn't there
+  jackson:                      # a click means what it says: no "yes": 1, no "read": 1.9, no misspelt "reason"
+    mapper.allow-coercion-of-scalars: false
+    deserialization: {accept-float-as-int: false, fail-on-unknown-properties: true}
+
+agent:
+  model:
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    context-window: 8192                       # Ollama's num_ctx, in tokens
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-12 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  run:                                         # the limits of one request to this app
+    budget-usd: ${AGENT_BUDGET_USD:0.02}
+    max-calls: 12                              # model calls, second tries included
+    max-time: 3m
+
+logging.level:
+  dev.langchain4j: warn                        # at debug its client can print whole requests and replies

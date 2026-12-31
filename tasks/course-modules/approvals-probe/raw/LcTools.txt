@@ -1,0 +1,17 @@
+What the person's screen gets: {"version":1,"suspendedMethodKey":"LcTools$Assistant#chat(java.lang.String,java.lang.String)","suspensionId":"df3da64b-e9d5-4dfd-9fe9-939506865ecc","toolCalls":[{"toolExecutionRequest":{"id":"tool_call_1","name":"refund","arguments":"{\"amount\":192,\"orderId\":\"BW-3107\"}"},"status":"APPROVAL_REQUIRED","toolSource":"local:LcTools$Tools#refund(java.lang.String,int)"}]}
+1. The till refunds £64 for the two seats; then the yes    answer: Done.  [refunded £128]
+2. The amount in the request edited to £6                  REFUSED RESPONSE_DOES_NOT_MATCH  [refunded £0]
+   the request of another conversation                     REFUSED NOTHING_TO_RESUME  [refunded £0]
+3. A new AI Service on the same store, ten days later      answer: Done.  [refunded £64]
+   the same yes again                                      REFUSED NOTHING_TO_RESUME  [refunded £64]
+4. The same yes twice at once, in one process: paid twice in 0 of 200
+   a yes and a no at once: both accepted in 0 of 200, the yes won 86
+   the same yes twice at once, in two processes on one store: paid twice in 5 of 5
+5. Killed between the yes and the money; the yes again     REFUSED NOTHING_TO_RESUME  [refunded £0]
+   a new message in that conversation                      answer: Done.  [refunded £0]
+   the store holds: [USER, AI, USER, AI]
+   a new message while the question waits                  REFUSED CALLS_WAIT_FOR_APPROVAL  [refunded £0]
+   the tool fails after the yes                            answer: Done.; the model was given: SQL [update orders ...]; lock timeout  [refunded £0]
+6. A flag, six refunds of £32 and a note in one answer     asks: [refund{"amount":32,"orderId":"BW-3107"}, refund{"amount":32,"orderId":"BW-3107"}, refund{"amount":32,"orderId":"BW-3107"}, refund{"amount":32,"orderId":"BW-3107"}, refund{"amount":32,"orderId":"BW-3107"}, refund{"amount":32,"orderId":"BW-3107"}]  [refunded £0]
+7. The page's own rule over the amount, the same six       answer: Done.  [refunded £192]
+8. A no, and the model asks again for £191                 asks: [refund{"amount":191,"orderId":"BW-3107"}]  [refunded £0]

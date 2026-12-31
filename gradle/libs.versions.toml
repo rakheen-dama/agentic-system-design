@@ -44,6 +44,9 @@ langchain4j-in-process = "1.25.0-beta35"
 # request with a saved one. Checked 2026-12-30: 1.25.1 and 1.25.1-beta35 (2026-12-28) are the latest on Maven Central.
 # Built for Java 17, run on the Java 25 toolchain. No Spring in them, so a Boot upgrade can't break them. They use Jackson 2,
 # beside Boot 4.2.0's Jackson 3; a Boot jar with agents starts and answers.
+# frameworks/approvals takes the main module `langchain4j` for AI Services and tool approval (@Experimental since 1.25).
+# Checked 2026-12-31: 1.26.0 came out on 2026-12-30. Both modules stay on 1.25.1 to share a version; the approvals sketch
+# passes its checks on 1.26.0 without a change.
 # Not used: langchain4j-spring-boot4-starter builds model beans that would go around the module's meter.
 langchain4j = "1.25.1"
 langchain4j-agentic = "1.25.1-beta35"
@@ -80,6 +83,7 @@ temporal-testing = { module = "io.temporal:temporal-testing", version.ref = "tem
 java-diff-utils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "java-diff-utils" }
 langchain4j-embeddings-bge-small = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15", version.ref = "langchain4j-in-process" }
 langchain4j-onnx-scoring = { module = "dev.langchain4j:langchain4j-onnx-scoring", version.ref = "langchain4j-in-process" }
+langchain4j = { module = "dev.langchain4j:langchain4j", version.ref = "langchain4j" }
 langchain4j-ollama = { module = "dev.langchain4j:langchain4j-ollama", version.ref = "langchain4j" }
 langchain4j-agentic = { module = "dev.langchain4j:langchain4j-agentic", version.ref = "langchain4j-agentic" }
 langchain4j-test = { module = "dev.langchain4j:langchain4j-test", version.ref = "langchain4j-agentic" }

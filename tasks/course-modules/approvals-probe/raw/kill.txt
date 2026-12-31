@@ -1,0 +1,16 @@
+ok    ours: killed before the money: £0, said YES, result: null, listed 1
+ok    ours: killed before the money: the yes again: 409, £0
+      with both rows put back as they were: £64 was refunded.
+ok    ours: killed after the money: £64, said YES, result: £64 was refunded., listed 0
+ok    ours: killed after the money: the yes again: 409, £64
+ok    ours: killed in a no, while the letter is written: £0, said NO, result: Nothing was refunded now: Two seats would be £64., listed 0
+ok    ours: killed in a no, while the letter is written: the yes again: 409, £0
+ok    by-hand: killed before the money: £0, said null, result: null, listed 1
+ok    by-hand: killed before the money: the yes again: it counts, £64
+ok    by-hand: killed after the money: £64, said YES, result: £64 was refunded., listed 0
+ok    by-hand: killed after the money: the yes again: 409, £64
+ok    all: a second process can't open the module's file while the app runs: refused: The file is locked: box.mv.db 7]
+      page: two processes click yes on one card, 5 times: paid [128, 128, 128, 128, 128], clicks that counted [1, 1, 1, 1, 1]
+ok    ours: two processes click yes on one card, 5 times: paid [64, 64, 64, 64, 64], clicks that counted [1, 1, 1, 1, 1]
+ok    by-hand: two processes click yes on one card, 5 times: paid [64, 64, 64, 64, 64], clicks that counted [1, 1, 1, 1, 1]
+all green, 13 checks
