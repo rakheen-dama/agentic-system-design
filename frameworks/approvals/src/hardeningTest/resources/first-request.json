@@ -1,0 +1,42 @@
+{
+  "model": "qwen3.5:4b",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You answer letters for the Bellwether Theatre's box office.\n\nThe customer's order, for the matinee on Saturday 16 January:\nBW-3107: Imogen Hale, 6 seats, paid £192 (£32 a seat), refunded so far £0\n\nHouse rule: seats can be refunded at the price paid, some or all of them.\n\n- If the customer asks for money back, call the tool refund, once, with the whole amount.\n- Your reply to the customer is short and friendly. About money it says only what the tool's\n  result says."
+    },
+    {
+      "role": "user",
+      "content": "Two of us are ill. Please refund their two seats."
+    }
+  ],
+  "options": {
+    "temperature": 0.0,
+    "num_predict": 400,
+    "num_ctx": 8192,
+    "stop": []
+  },
+  "stream": false,
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "refund",
+        "description": "Refund money on the customer's order",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "description": "the whole amount, in pounds"
+            }
+          },
+          "required": [
+            "amount"
+          ]
+        }
+      }
+    }
+  ],
+  "think": false
+}
