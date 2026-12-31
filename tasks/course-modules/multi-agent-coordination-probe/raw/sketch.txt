@@ -1,0 +1,66 @@
+== none
+  ok   two agents, one room at 17:00, music back first: one stands, the other hears why: [MILL_FLOOR is taken: The Tin Larks (music), MILL_FLOOR, 17:00 to 19:00]
+  ok   two agents, one room at 17:00, supper back first: one stands, the other hears why: [MILL_FLOOR is taken: Roast and Co (supper), MILL_FLOOR, 17:00 to 19:00]
+  ok   18:00 to 19:00 inside 17:00 to 19:00 is refused, 19:00 isn't
+  ok   a second supper is refused, and the first one stands
+  ok   two good bookings, together too dear: the second is refused
+  ok   a supper that leaves nothing for the other two is refused, and stands when nobody wants them: [it costs £1320, and £1120 is left for it, with enough for the parts that aren't booked yet]
+  ok   she writes while the agent thinks, and no number changes: refused; after reading again it stands
+  ok   she writes between the last booking and the end: it doesn't close, and the old supper is gone
+  ok   after the end nobody books, and she is told that it's too late
+  ok   60, then 90, then 60 again: the first reading is still an old one
+  ok   the last pound may be spent
+  ok   "not wanted", read from the first letter, doesn't count for the second: money stays for the games
+  ok   one agent wants the same impossible room every time: three readings, the other two stand, and the plan ends
+  ok   the supper's model is away, side by side: supper is open, the other two stand
+  ok   the supper's model is away, one after the other: supper is open, the other two stand
+  ok   side by side: 4 calls, three bookings, no room twice
+  ok   one after the other: 3 calls, three bookings, no room twice
+  ok   she writes while the third agent thinks: the two that were booked are planned again from both messages
+  ok   two threads at the same moment, 5,000 times: exactly one is booked (0 times not)
+  ok   one reader, and she writes while it reads: it reads twice, and the old supper isn't booked
+  ok   a person at the counter books the band while it reads: one call, and supper and games go around it
+  ok   the search finds a plan exactly when there is one: 300 random needs, 154 without a plan, 0 wrong
+  12000 histories: 174427 refusals, 3322 complete plans, in 7608 she wrote again in time, in 438 too late; wrong: nothing
+  all green
+== overwrite
+  RED  a second supper is refused, and the first one stands
+  2000 histories: 28698 refusals, 530 complete plans, in 1279 she wrote again in time, in 59 too late; wrong: {somebody was told "booked", and it isn't there=70}
+  red: 2
+== outside-lock
+  RED  two threads at the same moment, 5,000 times: exactly one is booked (2396 times not)
+  2000 histories: 28899 refusals, 547 complete plans, in 1266 she wrote again in time, in 74 too late; wrong: {a part is open, and there is no money for any of its entries=28, nobody looked at her last words for one of the parts=55, planned by somebody who hadn't read her last words=57, she would pay more than she has=34, somebody was told "booked", and it isn't there=4, something where or when it can't be=2, two things in one room at one hour=45}
+  red: 2
+== equal-hours
+  RED  18:00 to 19:00 inside 17:00 to 19:00 is refused, 19:00 isn't
+  RED  the search finds a plan exactly when there is one: 300 random needs, 154 without a plan, 2 wrong
+  2000 histories: 27646 refusals, 694 complete plans, in 1257 she wrote again in time, in 80 too late; wrong: {two things in one room at one hour=301}
+  red: 3
+== no-budget
+  RED  two good bookings, together too dear: the second is refused
+  RED  a supper that leaves nothing for the other two is refused, and stands when nobody wants them: []
+  RED  "not wanted", read from the first letter, doesn't count for the second: money stays for the games
+  RED  the search finds a plan exactly when there is one: 300 random needs, 154 without a plan, 144 wrong
+  2000 histories: 22843 refusals, 1134 complete plans, in 1211 she wrote again in time, in 141 too late; wrong: {a part is open, and there is no money for any of its entries=287, she would pay more than she has=876}
+  red: 5
+== nothing-left
+  RED  a supper that leaves nothing for the other two is refused, and stands when nobody wants them: []
+  RED  "not wanted", read from the first letter, doesn't count for the second: money stays for the games
+  2000 histories: 27130 refusals, 530 complete plans, in 1256 she wrote again in time, in 80 too late; wrong: {a part is open, and there is no money for any of its entries=416}
+  red: 3
+== no-version
+  RED  she writes while the agent thinks, and no number changes: refused; after reading again it stands
+  RED  she writes between the last booking and the end: it doesn't close, and the old supper is gone
+  RED  60, then 90, then 60 again: the first reading is still an old one
+  RED  she writes while the third agent thinks: the two that were booked are planned again from both messages
+  2000 histories: 24350 refusals, 717 complete plans, in 1285 she wrote again in time, in 90 too late; wrong: {a part is open, and there is no money for any of its entries=281, nobody looked at her last words for one of the parts=1169, planned by somebody who hadn't read her last words=1210, she would pay more than she has=119, something where or when it can't be=125}
+  red: 5
+== blind-close
+  RED  she writes between the last booking and the end: it doesn't close, and the old supper is gone
+  RED  she writes while the third agent thinks: the two that were booked are planned again from both messages
+  2000 histories: 17992 refusals, 262 complete plans, in 1275 she wrote again in time, in 217 too late; wrong: {nobody looked at her last words for one of the parts=1013}
+  red: 3
+== open-end
+  RED  after the end nobody books, and she is told that it's too late
+  2000 histories: 28698 refusals, 588 complete plans, in 1254 she wrote again in time, in 85 too late; wrong: {changed after the end=222}
+  red: 2

@@ -110,3 +110,11 @@ The example stays, and no prompt changes any more. What changes is only what cod
 - **`order.json` misses its mark:** the team breaks the order in 2 of 4 (mark: 3), stops once and is right once; the reader is right in 4 of 4. So it isn't filmed: episode 2 shows the counts and the price. On Haiku the team breaks it in 1 of 4.
 - Haiku on the 20, $0.103431 in all: `plain` 5 right and 15 wrong without a sign, `team` 17 and 1, `relay` 19 and 0, `single` 17 and 0, `reader` 18 and 2.
 - **Before it is asked:** `relay` on the filmed letter, each wording alone: a demo step only if it is right in 4 of 4.
+
+## The rest of 2026-12-31
+
+- **`relay` on the filmed letter:** right in 4 of 4, so it is a demo step.
+- **`again.py`:** the plan from the first letter wrong in 4 of 4, after reading again right in 4 of 4, on the 4B and on Haiku. Met.
+- **`changes.json` with the sheet cleared** (`raw/change-cleared.jsonl`): 5 of the 6 real changes right (D1 says "can't"), both that change nothing right. Met. After the thank-you one booking of three was another one. The old answers would have been wrong in 4 of 6.
+- **"At most 3 wrong without a sign" stays missed:** 5 of 20 on the 4B (Haiku: 1). The mark isn't moved.
+- Removed as no longer referred to: the first prompts and their runs (`tune-1` to `tune-9`, but for the two named above), `film.jsonl`, `film-fourth.jsonl`, `change.jsonl`, `split-tune.jsonl`, and the drafts of the plan. The branch's history has them.

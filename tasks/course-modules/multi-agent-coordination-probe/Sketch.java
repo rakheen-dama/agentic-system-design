@@ -37,11 +37,12 @@ public class Sketch {
     /** One party's plan. Every write goes through {@link #write}, whoever writes. The lock is never held while a model thinks. */
     static final class Sheet {
         private final Map<Part, Booking> bookings = new EnumMap<>(Part.class);
-        private final Set<Part> open = EnumSet.allOf(Part.class);      // neither booked nor declined: some money stays for them
+        private final Map<Part, Integer> open = new EnumMap<>(Part.class);      // neither booked nor declined: this much money stays for it
         private Letter letter;
         private boolean closed;
 
-        Sheet(Letter letter) { this.letter = letter; }
+        Sheet(Letter letter) { this.letter = letter; allOpen(); }
+        private void allOpen() { for (Part p : Part.values()) open.put(p, cheapest(p, letter.party)); }
 
         /** What somebody read, and when. Only {@link #read} makes one. */
         static final class Snapshot {
@@ -74,6 +75,13 @@ public class Sketch {
             return Rules.against(booking, bookings.values(), open, letter.party);
         }
 
+        /** What each agent says that its part needs at least. If all that is too much together, the cheapest entry of each part has to do. */
+        synchronized void leaveFor(Snapshot basedOn, Map<Part, Integer> needed) {
+            if (basedOn.letter.version != letter.version) return;
+            int sum = 0; for (Part p : open.keySet()) sum += needed.getOrDefault(p, open.get(p));
+            if (sum <= letter.party.budget) open.replaceAll((p, cheapest) -> needed.getOrDefault(p, cheapest));
+        }
+
         /** She doesn't want this part: nothing has to be left for it. */
         synchronized void notWanted(Snapshot basedOn, Part part) { if (basedOn.letter.version == letter.version) open.remove(part); }
 
@@ -81,7 +89,7 @@ public class Sketch {
         synchronized void customerWrites(String text, Party party) {
             if (closed) throw new IllegalStateException("the plan is closed");
             letter = new Letter(letter.version + 1, letter.text + "\n\nThe customer writes again, later: " + text, party);
-            if (!broken("no-version")) { bookings.clear(); open.addAll(EnumSet.allOf(Part.class)); }
+            if (!broken("no-version")) { bookings.clear(); allOpen(); }
         }
 
         /** The end, unless she has written since {@code basedOn} was read. */
@@ -93,7 +101,7 @@ public class Sketch {
 
     /** Pure code, and all of it looks at what stands there now. */
     static final class Rules {
-        static List<String> against(Booking b, Collection<Booking> standing, Set<Part> open, Party party) {
+        static List<String> against(Booking b, Collection<Booking> standing, Map<Part, Integer> open, Party party) {
             var no = new ArrayList<String>();
             int left = party.budget;
             for (Booking other : standing) {
@@ -102,7 +110,7 @@ public class Sketch {
                 if (b.clashesWith(other)) no.add("%s is taken: %s".formatted(b.room, other.text()));
                 left -= other.entry.price(party);
             }
-            for (Part part : open) if (part != b.entry.part && !broken("nothing-left")) left -= cheapest(part, party);
+            for (Part part : open.keySet()) if (part != b.entry.part && !broken("nothing-left")) left -= open.get(part);
             if (b.entry.price(party) > left && !broken("no-budget")) no.add("it costs £%d, and £%d is left for it%s".formatted(b.entry.price(party), left, open.size() > 1 ? ", with enough for the parts that aren't booked yet" : ""));
             if (b.start < party.opens || b.end() > party.ends) no.add("the party is from %d:00 to %d:00".formatted(party.opens, party.ends));
             if (b.end() > b.room.closes) no.add("%s closes at %d:00".formatted(b.room, b.room.closes));
@@ -118,29 +126,47 @@ public class Sketch {
     // ── Who writes ────────────────────────────────────────────────────
 
     static final int READINGS = 3;
-    /** Stands in for a model: picks something for its part from what it was shown. */
-    interface Agent { Optional<Booking> choose(Part part, Sheet.Snapshot read) throws Exception; }
+    /** What an agent came back with: nothing, if she doesn't want the part or nothing on offer has what she needs. */
+    record Answer(boolean wanted, int needsAtLeast, Booking booking) { }
+    static final Answer NO_ANSWER = new Answer(true, 0, null);                 // the call failed or took too long: this part stays open, the others go on
+    /** Stands in for a model: one part, one reading of the sheet. */
+    interface Agent { Answer answer(Part part, Sheet.Snapshot read) throws Exception; }
 
-    /** The team: every part that isn't booked gets its agent, side by side, until the plan is closed for the letter that is valid. */
-    static Sheet.Snapshot plan(Sheet sheet, Agent agent, int rounds) throws Exception {
-        for (int round = 1; ; round++) {
+    /** Side by side, every agent reads the same sheet first; one after the other, each reads what the ones before it have booked. The writing is the same. */
+    static Sheet.Snapshot plan(Sheet sheet, Agent agent, boolean sideBySide) throws Exception {
+        while (true) {                                                        // every round asks a model, or closes: the run's step cap ends it
             Sheet.Snapshot before = sheet.read();
-            try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-                for (Part part : Part.values()) if (before.bookings().stream().noneMatch(b -> b.entry.part == part)) pool.submit(() -> untilItStands(part, sheet, agent));
-            }
-            if (sheet.close(before) || round == rounds) return sheet.read();
+            List<Part> open = Arrays.stream(Part.values()).filter(part -> before.bookings().stream().noneMatch(b -> b.entry.part == part)).toList();
+            Map<Part, Answer> first = sideBySide ? askAll(open, before, agent) : Map.of();
+            sheet.leaveFor(before, needs(first));
+            for (Part part : sideBySide ? first.keySet() : open) untilItStands(part, before, first.get(part), sheet, agent);
+            if (sheet.close(before)) return sheet.read();
         }
     }
-    static List<String> untilItStands(Part part, Sheet sheet, Agent agent) throws Exception {
-        List<String> no = List.of();
-        for (int reading = 1; reading <= READINGS; reading++) {
-            Sheet.Snapshot read = sheet.read();
-            Optional<Booking> choice = agent.choose(part, read);
-            if (choice.isEmpty()) return List.of("nothing fits");
-            no = sheet.write(read, choice.get());
-            if (no.isEmpty()) return no;
+
+    /** In the order in which they come back. */
+    static Map<Part, Answer> askAll(List<Part> parts, Sheet.Snapshot read, Agent agent) throws Exception {
+        var answers = Collections.synchronizedMap(new LinkedHashMap<Part, Answer>());
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (Part part : parts) pool.submit(() -> { try { answers.put(part, agent.answer(part, read)); } catch (Exception e) { answers.put(part, NO_ANSWER); } });
         }
-        return no;
+        return answers;
+    }
+    static Map<Part, Integer> needs(Map<Part, Answer> answers) {
+        var needs = new EnumMap<Part, Integer>(Part.class); answers.forEach((part, a) -> needs.put(part, a.wanted ? a.needsAtLeast : 0)); return needs;
+    }
+
+    static List<String> untilItStands(Part part, Sheet.Snapshot read, Answer answer, Sheet sheet, Agent agent) throws Exception {
+        List<String> refused = List.of();
+        for (int reading = 1; reading <= READINGS; reading++) {
+            if (answer == null) { read = sheet.read(); try { answer = agent.answer(part, read); } catch (Exception e) { answer = NO_ANSWER; } }
+            if (!answer.wanted) { sheet.notWanted(read, part); return List.of("not wanted"); }
+            if (answer.booking == null) return List.of("nothing on offer has all that she needs");
+            refused = sheet.write(read, answer.booking);
+            if (refused.isEmpty()) return refused;
+            answer = null;                                                    // look again
+        }
+        return refused;
     }
 
     // ── The rival: one model reads the letter, code does the choosing ──
@@ -152,9 +178,11 @@ public class Sketch {
         while (true) {
             Sheet.Snapshot read = sheet.read();
             Needs needs = model.apply(read.letter());                         // the only call: seconds
-            Optional<List<Booking>> plan = search(needs.wanted(), List.of(), needs, read.letter().party());
+            List<Booking> standing = sheet.read().bookings();                 // looked at after the model has answered: whatever others booked meanwhile
+            List<Part> left = needs.wanted().stream().filter(part -> standing.stream().noneMatch(b -> b.entry.part == part)).toList();
+            Optional<List<Booking>> plan = search(left, standing, needs, read.letter().party());
             for (Part part : Part.values()) if (!needs.wanted().contains(part)) sheet.notWanted(read, part);
-            boolean stands = plan.orElse(List.of()).stream().allMatch(booking -> sheet.write(read, booking).isEmpty());
+            boolean stands = plan.orElse(standing).stream().filter(b -> !standing.contains(b)).allMatch(b -> sheet.write(read, b).isEmpty());
             if (stands && sheet.close(read)) return sheet.read();
         }
     }
@@ -165,7 +193,7 @@ public class Sketch {
         for (Booking next : placesFor(left.getFirst(), party)) {
             var plan = new ArrayList<>(chosen);
             plan.add(next);
-            if (!needs.fits().test(next) || !Rules.against(next, chosen, Set.of(), party).isEmpty() || !inOrder(plan, needs)) continue;
+            if (!needs.fits().test(next) || !Rules.against(next, chosen, Map.of(), party).isEmpty() || !inOrder(plan, needs)) continue;
             var found = search(left.subList(1, left.size()), plan, needs, party);
             if (found.isPresent()) return found;
         }
@@ -190,6 +218,9 @@ public class Sketch {
             return new Needs(List.of(Part.SUPPER, Part.MUSIC, Part.GAMES), b -> !gluten || !b.entry.name.equals("Hob and Ladle"), List.of());
         });
         check("one reader, and she writes while it reads: it reads twice, and the old supper isn't booked", reads.equals(List.of(1, 2)) && end.bookings().size() == 3 && end.bookings().stream().noneMatch(b -> b.entry == HOB));
+        var walts = new Booking(TIN_LARKS, Room.MILL_FLOOR, 17); var calls = new AtomicInteger(); var second = new Sheet(new Letter(1, "sixty", SIXTY));
+        var around = oneReader(second, letter -> { calls.incrementAndGet(); second.write(second.read(), walts); return new Needs(List.of(Part.SUPPER, Part.MUSIC, Part.GAMES), b -> true, List.of()); });
+        check("a person at the counter books the band while it reads: one call, and supper and games go around it", calls.get() == 1 && around.bookings().size() == 3 && around.bookings().contains(walts));
         var r = new Random(5); int wrong = 0, none = 0;                       // the search against every combination there is
         for (int i = 0; i < 300; i++) {
             var party = new Party(20 + r.nextInt(110), 17, 19 + r.nextInt(4), 400 + r.nextInt(2000)); long salt = r.nextLong();
@@ -279,8 +310,32 @@ public class Sketch {
         }
         {
             var sheet = new Sheet(new Letter(1, "sixty", SIXTY)); var calls = new AtomicInteger();
-            var end = plan(sheet, (part, read) -> { calls.incrementAndGet(); return part == Part.GAMES ? Optional.of(new Booking(LANTERNS, Room.LOFT, 17)) : Optional.of(new Booking(part == Part.MUSIC ? TIN_LARKS : HOB, part == Part.MUSIC ? Room.MILL_FLOOR : Room.YARD, 17)); }, 3);
+            Agent stubborn = (part, read) -> { calls.incrementAndGet(); return new Answer(true, 100, part == Part.GAMES ? new Booking(LANTERNS, Room.LOFT, 17) : new Booking(part == Part.MUSIC ? TIN_LARKS : HOB, part == Part.MUSIC ? Room.MILL_FLOOR : Room.YARD, 17)); };
+            var end = plan(sheet, stubborn, true);
             check("one agent wants the same impossible room every time: three readings, the other two stand, and the plan ends", calls.get() == 5 && end.bookings().size() == 2);
+        }
+        for (boolean sideBySide : new boolean[] {true, false}) {
+            var sheet = new Sheet(new Letter(1, "sixty", SIXTY));
+            var end = plan(sheet, (part, read) -> { if (part == Part.SUPPER) throw new java.io.IOException("away"); return new Answer(true, 100, new Booking(part == Part.MUSIC ? TIN_LARKS : LANTERNS, part == Part.MUSIC ? Room.MILL_FLOOR : Room.YARD, 17)); }, sideBySide);
+            check("the supper's model is away, " + (sideBySide ? "side by side" : "one after the other") + ": supper is open, the other two stand", end.bookings().size() == 2);
+        }
+        for (boolean sideBySide : new boolean[] {true, false}) {              // the filmed letter: band and supper like the big room at five, and take the next free place when told
+            var sheet = new Sheet(new Letter(1, "sixty", SIXTY)); var calls = new AtomicInteger();
+            Agent likesTheBigRoom = (part, read) -> {
+                calls.incrementAndGet(); Entry e = part == Part.MUSIC ? TIN_LARKS : part == Part.SUPPER ? ROAST : LANTERNS;
+                for (int h = 17; h < 21; h++) for (Room room : part == Part.GAMES ? List.of(Room.YARD) : List.of(Room.MILL_FLOOR, Room.YARD)) { var b = new Booking(e, room, h); if (Rules.against(b, read.bookings(), Map.of(), read.letter().party()).isEmpty()) return new Answer(true, e.price(SIXTY), b); }
+                return new Answer(true, 0, null);
+            };
+            var end = plan(sheet, likesTheBigRoom, sideBySide);
+            check((sideBySide ? "side by side: " : "one after the other: ") + calls + " calls, three bookings, no room twice", end.bookings().size() == 3 && calls.get() == (sideBySide ? 4 : 3));
+        }
+        {
+            var sheet = new Sheet(new Letter(1, "sixty", SIXTY)); var wrote = new AtomicBoolean();
+            var end = plan(sheet, (part, read) -> {
+                if (part == Part.GAMES && wrote.compareAndSet(false, true)) sheet.customerWrites("no games after all", SIXTY);   // while the last agent thinks
+                if (part == Part.GAMES && read.letter().version() == 2) return new Answer(false, 0, null);
+                return new Answer(true, 100, new Booking(part == Part.MUSIC ? TIN_LARKS : part == Part.SUPPER ? HOB : LANTERNS, part == Part.MUSIC ? Room.MILL_FLOOR : Room.YARD, 17 + 2 * part.ordinal() % 4)); }, false);
+            check("she writes while the third agent thinks: the two that were booked are planned again from both messages", end.letter().version() == 2 && end.bookings().size() == 2);
         }
         int bothStood = 0;
         for (int i = 0; i < 5_000; i++) {                                     // two real threads, let go together
@@ -321,12 +376,12 @@ public class Sketch {
             Agent random = (part, read) -> {
                 var r = ThreadLocalRandom.current(); Thread.sleep(0, r.nextInt(300_000));
                 var mine = ALL.stream().filter(e -> e.part == part).toList();
-                return Optional.of(new Booking(mine.get(r.nextInt(mine.size())), Room.values()[r.nextInt(3)], 17 + r.nextInt(5)));
+                return new Answer(true, 0, new Booking(mine.get(r.nextInt(mine.size())), Room.values()[r.nextInt(3)], 17 + r.nextInt(5)));
             };
             var looked = ConcurrentHashMap.<String>newKeySet();
             Thread walt = Thread.startVirtualThread(() -> {                   // a person at the counter, whom nobody planned with
                 if (seed % 4 < 2) return;
-                try { var read = sheet.read(); var b = random.choose(Part.values()[seed % 3], read).get(); var note = new Told(b, read.letter().text()); told.add(note); looked.add(b.entry.part + note.wordsRead); if (!sheet.write(read, b).isEmpty()) told.remove(note); } catch (Exception e) { }
+                try { var read = sheet.read(); var b = random.answer(Part.values()[seed % 3], read).booking; var note = new Told(b, read.letter().text()); told.add(note); looked.add(b.entry.part + note.wordsRead); if (!sheet.write(read, b).isEmpty()) told.remove(note); } catch (Exception e) { }
             });
             Thread customer = Thread.startVirtualThread(() -> {
                 try { for (int k = 0; k < seed % 3; k++) {
@@ -336,11 +391,11 @@ public class Sketch {
                 } catch (IllegalStateException closed) { late.set(true); } catch (InterruptedException e) { }
             });
             Sheet.Snapshot end = null;
-            for (int round = 0; end == null; round++) {                       // plan(), with a note of who was told what
+            for (int round = 0; end == null; round++) {                       // harder than plan(): all of them write at once, with a note of who was told what
                 Sheet.Snapshot before = sheet.read();
                 try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
                     for (Part part : Part.values()) if (before.bookings().stream().noneMatch(b -> b.entry.part == part)) pool.submit(() -> {
-                        for (int i = 0; i < 6; i++) { var read = sheet.read(); var b = random.choose(part, read).get(); var note = new Told(b, read.letter().text()); told.add(note); looked.add(part + note.wordsRead); if (sheet.write(read, b).isEmpty()) return null; told.remove(note); refused.incrementAndGet(); }
+                        for (int i = 0; i < 6; i++) { var read = sheet.read(); var b = random.answer(part, read).booking; var note = new Told(b, read.letter().text()); told.add(note); looked.add(part + note.wordsRead); if (sheet.write(read, b).isEmpty()) return null; told.remove(note); refused.incrementAndGet(); }
                         return null; });
                 }
                 if (sheet.close(before)) end = sheet.read();
