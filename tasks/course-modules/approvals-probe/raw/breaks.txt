@@ -1,0 +1,23 @@
+[machine-lock] build queued: 1 ahead of you. A build that only needs a green build of a commit is faster in CI
+[machine-lock] build started after 47s wait; 1 waiting. Hold it 5 minutes at most: split longer work into several commands (a module's full demo is the exception)
+0  as it is: all green
+1  the till doesn't compare the version: 2 red: till: a yes to version 1 of a changed order | till: one yes used twice at once, as by two processes (200 rounds)
+2  the desk doesn't look before it answers the card: 1 red: ours: a yes to the order as it was is refused, and the card stays
+3  the limit counts one refund, not all: 4 red: ours: the next £32 is asked about | ours: six times £32 in one answer: no more than £50 unasked | hand: the next £32 is asked about
+4  the till trusts the policy: 2 red: ours: six times £32 in one answer: no more than £50 unasked | till: £64 that nobody was asked about
+5  after a no, small refunds run unasked: 1 red: ours: after a no, £32 is asked about too
+6  the policy allows everything: 2 red: ours: a card for £64, nothing paid | ours: a yes to the order as it was is refused, and the card stays
+7  a no stops only the call that waited: 4 red: ours: a no moves nothing, whatever else was in the answer | hand: after a no, £32 is asked about too | hand: a yes to the old card doesn't pay the new one
+8  no lock on the order: 1 red: till: one yes used twice at once, as by two processes (200 rounds)
+9  the conversation is only in memory: 1 red: ion: Exception in thread "main" com.agenticsystemdesign.approvals.Desk$Conflict: this card was answered already: look at the order
+10  the card shows no order: 1 red: ours: a yes to the order as it was is refused, and the card stays
+11  a failed model hides what was paid: 1 red: ion: Exception in thread "main" com.agenticsystemdesign.approvals.metered.ModelFailure: FAILED (AuthenticationException)
+12  wrong arguments end the run: 4 red: ours: an odd amount, 100000000000: nothing moves, no exception | ours: an odd amount, lots: nothing moves, no exception | ours: an odd amount, 64.5: nothing moves, no exception
+13  a made-up tool ends the run: 1 red: ours: a tool that doesn't exist: nothing moves, no card, no exception
+14  an answered card stays: 2 red: ours: then a no closes it | ours: the model fails after the yes: paid, and it says so
+15  a refund above what is left: 1 red: hand: an odd amount, 193: nothing moves, no exception
+16  a made-up tool makes a card: 1 red: ours: a tool that doesn't exist: nothing moves, no card, no exception
+17  by hand: a request can be answered twice: 3 red: hand: the same card again is refused, with the new version too | hand: the same yes twice at once: paid once, one is refused (100 rounds) | hand: a yes to the old card doesn't pay the new one
+18  by hand: after a no, small refunds run unasked: 2 red: hand: after a no, £32 is asked about too | hand: a yes to the old card doesn't pay the new one
+19  by hand: the version isn't compared at the desk: 1 red: hand: a yes to the order as it was is refused, and the card stays
+[machine-lock] build ended after 221s, exit 0; 1 waiting

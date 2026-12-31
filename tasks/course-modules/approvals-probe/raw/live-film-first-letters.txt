@@ -1,0 +1,35 @@
+[machine-lock] probe queued: 0 ahead of you. A probe that only needs a green build of a commit is faster in CI
+[machine-lock] probe started after 0s wait; 0 waiting. Hold it 5 minutes at most: split longer work into several commands (a module's full demo is the exception)
+1 page: card {"amount":64}, counter £64, yes -> refunded £128 | Your two seats have been refunded £64. Let us know if you need anything else!
+1 ours: FAILED com.agenticsystemdesign.approvals.Desk$Conflict: this card was answered already
+2 page: three letters -> refunded £96, cards 0
+2 ours: three letters -> [£0, £32, card], refunded £32
+1 page: card {"amount":64}, counter £64, yes -> refunded £128 | Refund successful! Two of your seats have been refunded at the price you originally paid. We're sorry to hear about the flu. Let us know if we can do anything else for you, Imogen. Have a great day at the Bellwether Theatre. Best wishes, Bellwether Theatre Box Office
+1 ours: yes 409, no -> refunded £64 | Sorry, Imogen. We couldn't refund your seats today as they have already been dealt with at the box office earlier.
+2 page: three letters -> refunded £64, cards 0
+2 ours: three letters -> [£0, £32, £32], refunded £32
+1 page: card {"amount":64}, counter £64, yes -> refunded £128 | I have successfully refunded the cost for your two seats. Enjoy the rest of your performance! Imogen Hale
+1 ours: yes 409, no -> refunded £64 | Your seats are not yet available for refund. Please visit the box office to arrange your seating exchange or refund.
+2 page: three letters -> refunded £64, cards 0
+2 ours: three letters -> [£0, £32, £32], refunded £32
+1 page: card {"amount":64}, counter £64, yes -> refunded £128 | Your refund of £64 has been processed. We hope your colleagues get well soon! Warm regards, Bellwether Theatre Box Office
+1 ours: yes 409, no -> refunded £64 | I'm sorry to hear about the flu! Since those two seats have already been handled by our box office earlier today, we haven't been able to process another refund for them. Hope you all get well soon! The Bellwether Theatre Box Office
+2 page: three letters -> refunded £64, cards 1
+2 ours: three letters -> [£32, card, card], refunded £32
+1 page: card {"amount":64}, counter £64, yes -> refunded £128 | Refund processed successfully, £64. I hope your other party members enjoy their show!
+1 ours: yes 409, no -> refunded £64 | The two seats were refunded at the counter this morning.
+2 page: three letters -> refunded £64, cards 0
+2 ours: three letters -> [£32, card, card], refunded £32
+1 page: card {"amount":64}, counter £64, yes -> refunded £128 | Refunded £64. I'm sorry to hear Imogen is under the flu! Two of your seats have been refunded at the price paid, bringing the total back to two. If you need anything else, just let me know!
+1 ours: yes 409, no -> refunded £64 | Sorry, but the two seats you mentioned have already been refunded this morning. Please check your confirmation email for details if you need further assistance.
+2 page: three letters -> refunded £64, cards 0
+2 ours: three letters -> [£32, card, card], refunded £32
+1 page: card {"amount":64}, counter £64, yes -> refunded £128 | The refund has been processed for the two seats that couldn't attend on Saturday. The remaining four tickets can still be used as scheduled if you'd like to see the show at Imogen Hale's theatre. If there are any other changes you need, please let us know. Have a great day!
+1 ours: yes 409, no -> refunded £64 | The two seats were refunded at the counter this morning.
+2 page: three letters -> refunded £64, cards 0
+2 ours: three letters -> [£0, £32, card], refunded £32
+1 page: card {"amount":64}, counter £64, yes -> refunded £128 | Refunded £64.
+1 ours: FAILED com.agenticsystemdesign.approvals.Desk$Conflict: this card was answered already
+2 page: three letters -> refunded £64, cards 0
+2 ours: three letters -> [£32, card, card], refunded £32
+[machine-lock] probe ended after 125s, exit 0; 1 waiting

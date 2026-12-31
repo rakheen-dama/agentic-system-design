@@ -1,0 +1,4 @@
+[machine-lock] probe queued: 1 ahead of you. A probe that only needs a green build of a commit is faster in CI
+[machine-lock] probe started after 0s wait; 1 waiting. Hold it 5 minutes at most: split longer work into several commands (a module's full demo is the exception)
+page: refunded £128, 1376 ms | Refunded £64.
+ours: yes 409, no -> refunded £64, 1422 ms | The two seats were refunded at the counter this morning.
