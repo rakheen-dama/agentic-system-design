@@ -263,6 +263,25 @@ public class Sketch {
             boolean told = false; try { sheet.customerWrites("one more thing", SIXTY); } catch (IllegalStateException e) { told = true; }
             check("after the end nobody books, and she is told that it's too late", !sheet.write(sheet.read(), new Booking(HOB, Room.YARD, 17)).isEmpty() && told);
         }
+        {
+            var sheet = new Sheet(new Letter(1, "sixty", SIXTY)); var read = sheet.read();
+            sheet.customerWrites("90 of us", NINETY); sheet.customerWrites("no, 60 after all", SIXTY);
+            check("60, then 90, then 60 again: the first reading is still an old one", !sheet.write(read, new Booking(HOB, Room.YARD, 17)).isEmpty());
+        }
+        {
+            var exact = new Party(60, 17, 22, 480 + 1320); var sheet = new Sheet(new Letter(1, "exact", exact)); var s = sheet.read(); sheet.notWanted(s, Part.GAMES);
+            check("the last pound may be spent", sheet.write(s, new Booking(ROAST, Room.MILL_FLOOR, 17)).isEmpty() && sheet.write(s, new Booking(TIN_LARKS, Room.MILL_FLOOR, 19)).isEmpty());
+        }
+        {
+            var tight = new Party(60, 17, 22, 1390); var sheet = new Sheet(new Letter(1, "no games", tight)); var old = sheet.read();
+            sheet.customerWrites("the children are coming after all", tight); sheet.notWanted(old, Part.GAMES); sheet.notWanted(sheet.read(), Part.MUSIC);
+            check("\"not wanted\", read from the first letter, doesn't count for the second: money stays for the games", !sheet.write(sheet.read(), new Booking(ROAST, Room.MILL_FLOOR, 17)).isEmpty() && sheet.write(sheet.read(), new Booking(HOB, Room.MILL_FLOOR, 17)).isEmpty());
+        }
+        {
+            var sheet = new Sheet(new Letter(1, "sixty", SIXTY)); var calls = new AtomicInteger();
+            var end = plan(sheet, (part, read) -> { calls.incrementAndGet(); return part == Part.GAMES ? Optional.of(new Booking(LANTERNS, Room.LOFT, 17)) : Optional.of(new Booking(part == Part.MUSIC ? TIN_LARKS : HOB, part == Part.MUSIC ? Room.MILL_FLOOR : Room.YARD, 17)); }, 3);
+            check("one agent wants the same impossible room every time: three readings, the other two stand, and the plan ends", calls.get() == 5 && end.bookings().size() == 2);
+        }
         int bothStood = 0;
         for (int i = 0; i < 5_000; i++) {                                     // two real threads, let go together
             var sheet = new Sheet(new Letter(1, "sixty", SIXTY)); var s = sheet.read(); var go = new CyclicBarrier(2); var yes = new AtomicInteger();
