@@ -113,7 +113,7 @@ def between(part, c, sheet, agreed, items, party):
     rest, i = {p: v for p, v in sheet.items() if p != part}, w.by_id(items)[c[0]]; out = w.together({**rest, part: c}, party, items)
     lo, hi = window(part, sheet, agreed["before"], items, party, agreed["wanted"]); m, price = money_for(part, sheet, agreed["wanted"], items, party), w.cost(i, party["guests"])
     if c[2] < lo or c[2] + i["hours"] > hi: out.append(f"{part} must be between {lo}:00 and {hi}:00: " + ", ".join(f"{a} is over before {b} starts" for a, b in agreed["before"] if part in (a, b)))
-    return out or ([f"it costs £{price}, and £{m} is left for it: " + ", ".join(f"{p} needs at least £{x}" for p, x in agreed["wanted"].items() if p != part and p not in sheet)] if price > m else [])
+    return out or ([f"it costs £{price}, and £{m} is left for it: " + ", ".join(f"{p} needs at least £{x}" for p, x in agreed["wanted"].items() if x and p != part and p not in sheet)] if price > m else [])
 def start_order(case): k = int(case["id"][1:]) % 3; return w.PARTS[k:] + w.PARTS[:k]   # who comes back first differs from case to case
 def side_by_side(case, items, use, log, agreed=NOTHING, **kw):
     parts = w.PARTS if agreed["wanted"] is None else list(agreed["wanted"])
@@ -124,6 +124,34 @@ def least(part, reply, agreed, items, party):
     """The price of the cheapest entry that has what the agent wrote down: what the others have to leave for it."""
     entries, slots, _ = offer(part, {}, dict(agreed, wanted=None), items, party); good = matching(part, reply, entries, slots, items, party) if reply else []
     return min([w.cost(w.by_id(items)[i], party["guests"]) for i in good] or [cheapest(part, items, party)])
+def held(hold, first, replies, agreed, items, party):
+    """What is held back for each wanted part that isn't booked yet: design 5's rule, the cheapest entry, or nothing."""
+    wanted = [p for p in w.PARTS if first[p][0] != "NOT_WANTED"]
+    if hold == "none": return {p: 0 for p in wanted}
+    if hold == "cheapest": return {p: cheapest(p, items, party) for p in wanted}
+    least_ = {p: least(p, replies.get(p), agreed, items, party) for p in wanted}
+    return least_ if sum(least_.values()) <= party["budget"] else {p: cheapest(p, items, party) for p in wanted}
+def book(part, first, sheet, agreed, case, items, use, log):
+    """One part, until it stands on the sheet: a refused agent reads the sheet again, three readings in all."""
+    a, n, party = first, 1, case["party"]
+    if a is None: a, secs, _ = agent(part, case, sheet, agreed, items, use, log); use.path += secs
+    while a[0] == "PLANNED":
+        bad = between(part, a[1], sheet, agreed, items, party)
+        if not bad: sheet[part] = a[1]; return a
+        log.append([part, "REFUSED: " + "; ".join(bad)])
+        if n == 3: return "CANT", "refused three times: " + "; ".join(bad)
+        n += 1; a, secs, _ = agent(part, case, sheet, agreed, items, use, log); use.path += secs
+    return a
+def side(hold):
+    def run(case, items, use, log, old=None):
+        first, replies = side_by_side(case, items, use, log); sheet = {}; agreed = dict(NOTHING, wanted=held(hold, first, replies, NOTHING, items, case["party"]))
+        return {**first, **{p: book(p, first[p], sheet, agreed, case, items, use, log) for p in start_order(case)}}
+    return run
+def relay(case, items, use, log, old=None):
+    """The same agents one after the other: each reads what the ones before it have booked."""
+    sheet, out = {}, {}
+    for part in start_order(case): out[part] = book(part, None, sheet, NOTHING, case, items, use, log)
+    return out
 def merge(answers, agreed, case, items, use, log, old={}):
     """Writes the parts in the order in which they came back; a refused one reads the sheet again. Three readings at most."""
     (first, replies), sheet, party = answers, {}, case["party"]; out = dict(first)
@@ -227,4 +255,4 @@ Then for each of the three:
     plan = search({}, parts, party["budget"])
     if not plan: return {**out, **{p: ("CANT", "no plan keeps all of it") for p in parts}}
     return {**out, **{p: ("PLANNED", c) for p, c in plan.items()}}
-VERSIONS = dict(plain=plain, sheet=sheet, board=board, turns=turns, single=single, reader=reader, plainall=lambda *a: plain(*a, everything=True))
+VERSIONS = dict(none=side('none'), cheapest=side('cheapest'), relay=relay, plain=plain, sheet=sheet, board=board, turns=turns, single=single, reader=reader, plainall=lambda *a: plain(*a, everything=True))

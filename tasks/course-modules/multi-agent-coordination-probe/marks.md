@@ -80,3 +80,14 @@ Two rounds of tuning at most. What misses its mark is dropped or written down as
 - **Mark 7, the swap** (`raw/swap.jsonl`): shown all three catalogues, the plain team still breaks a rule between parts in 15 of 16. So our prompt doesn't make the failure by hiding catalogues.
 - `reader` ran once on the 20, in the fourth design's run (`raw/fresh-fourth.jsonl`); its prompt hasn't changed since.
 - Haiku was never asked. No plan was written or reviewed.
+
+## 2026-12-31, a new planner: marks written before the runs that they judge
+
+The example stays, and no prompt changes any more. What changes is only what code does between the parts. The 20 requests of `fresh.json` are tuning cases now.
+
+- **`none`:** `sheet` without any money held back: the sum of what is booked may not pass the budget, and that is all. **`cheapest`:** for each wanted part that isn't booked, the price of the cheapest entry of its catalogue is held back, whatever
+  its agent wrote down. Holding back stays only if `cheapest` is right in at least 2 more of the 20 than `none`. If both are more than 1 below design 5 (14), design 5's rule stays.
+- **`relay`:** the same agents, the same sheet, the same refusals, one after the other. If it is right as often as side by side, the README says "one after the other" before it says anything about versions, and the module can do both.
+- **A second letter clears the sheet** (it kept what still had everything before). `changes.json` again: right in at least 5 of the 6 real changes, and in both that change nothing.
+- **The filmed letter,** each wording and version by itself on a model server that was just started with an empty cache: without the pattern a room clash in 4 of 4, with it right in 4 of 4, the one reader right in 4 of 4.
+- **Haiku** is asked once, after the design has settled, for the same requests. No mark: it says which sentences hold for a better model.
