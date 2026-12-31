@@ -1,4 +1,4 @@
-"""The final design (fifth). Every word that a model reads is here. Each entry says when it can start, where; no first call for the order.
+"""The final design. Every word that a model reads is here. `plain`: without the fix. `team`: the module (called `sheet` in the runs of 2026-12-30). `relay`: the same agents one after the other. `reader`: the rival. `single`: one agent with everything in one prompt.
 All versions use the same agent for a part: it writes down what the customer needs, then picks from what can still be booked, and code sends it back (twice at most) when
 its choice breaks its own needs or doesn't fit the slot. What differs is only what happens between the parts."""
 import itertools
@@ -124,11 +124,6 @@ def least(part, reply, agreed, items, party):
     """The price of the cheapest entry that has what the agent wrote down: what the others have to leave for it."""
     entries, slots, _ = offer(part, {}, dict(agreed, wanted=None), items, party); good = matching(part, reply, entries, slots, items, party) if reply else []
     return min([w.cost(w.by_id(items)[i], party["guests"]) for i in good] or [cheapest(part, items, party)])
-def held(hold, first, replies, agreed, items, party):
-    """What is held back for each wanted part that isn't booked yet: design 5's rule, the cheapest entry, or nothing."""
-    wanted = [p for p in w.PARTS if first[p][0] != "NOT_WANTED"]
-    least_ = {p: least(p, replies.get(p), agreed, items, party) for p in wanted}
-    return least_ if sum(least_.values()) <= party["budget"] else {p: cheapest(p, items, party) for p in wanted}
 def book(part, first, sheet, agreed, case, items, use, log, n=1):
     """One part, until it stands on the sheet: a refused agent reads the sheet again, three readings in all."""
     a, party = first, case["party"]
@@ -140,23 +135,15 @@ def book(part, first, sheet, agreed, case, items, use, log, n=1):
         if n == 3: return "CANT", "refused three times: " + "; ".join(bad)
         n += 1; a, secs, _ = agent(part, case, sheet, agreed, items, use, log); use.path += secs
     return a
-def side(hold):
-    def run(case, items, use, log, old=None):
-        first, replies = side_by_side(case, items, use, log); sheet = {}; agreed = NOTHING if hold == "none" else dict(NOTHING, wanted=held(hold, first, replies, NOTHING, items, case["party"]))
-        return {**first, **{p: book(p, first[p], sheet, agreed, case, items, use, log) for p in start_order(case)}}
-    return run
-def cheapest_held(case, items, use, log, old=None):
-    """Nobody waits for the others' first answers: each is written as it comes back. Until a part is booked, or its agent has said that it isn't wanted, the price of its cheapest entry is left for it."""
-    first, _ = side_by_side(case, items, use, log); out, sheet, again, party = dict(first), {}, [], case["party"]; held = {p: cheapest(p, items, party) for p in w.PARTS}
-    for part in start_order(case):
-        if first[part][0] == "NOT_WANTED": held.pop(part)
-        if first[part][0] != "PLANNED": continue
-        bad = between(part, first[part][1], sheet, dict(NOTHING, held=held), items, party)
-        if bad: log.append([part, "REFUSED: " + "; ".join(bad)]); again.append(part)
-        else: sheet[part] = first[part][1]
-    for part in again: out[part] = book(part, None, sheet, dict(NOTHING, held=held), case, items, use, log, 2)
-    return out
-def relay(case, items, use, log, old=None):
+def team(case, items, use, log):
+    """Side by side: three agents read the empty sheet. Then their answers are written, in the order in which they came back; a refused one reads the sheet again.
+    What stays in the purse for a part that isn't booked yet: the price of the cheapest entry that has what its agent wrote down, or of its cheapest entry of all if that is too much for the budget together."""
+    first, replies = side_by_side(case, items, use, log); party = case["party"]; wanted = [p for p in w.PARTS if first[p][0] != "NOT_WANTED"]
+    leave = {p: least(p, replies.get(p), NOTHING, items, party) for p in wanted}
+    if sum(leave.values()) > party["budget"]: leave = {p: cheapest(p, items, party) for p in wanted}; log.append(["sheet", "the needs together are over the budget"])
+    sheet, agreed = {}, dict(NOTHING, wanted=leave)
+    return {**first, **{p: book(p, first[p], sheet, agreed, case, items, use, log) for p in start_order(case)}}
+def relay(case, items, use, log):
     """The same agents one after the other, through the same door: each reads what the ones before it have booked."""
     sheet, out, party = {}, {}, case["party"]; held = {p: cheapest(p, items, party) for p in w.PARTS}
     for part in start_order(case):
@@ -164,53 +151,11 @@ def relay(case, items, use, log, old=None):
         if a[0] == "NOT_WANTED": held.pop(part)
         out[part] = book(part, a, sheet, dict(NOTHING, held=held), case, items, use, log)
     return out
-def merge(answers, agreed, case, items, use, log, old={}):
-    """Writes the parts in the order in which they came back; a refused one reads the sheet again. Three readings at most."""
-    (first, replies), sheet, party = answers, {}, case["party"]; out = dict(first)
-    agreed = dict(agreed, wanted={p: least(p, replies.get(p), agreed, items, party) for p in w.PARTS if first[p][0] != "NOT_WANTED"})
-    if sum(agreed["wanted"].values()) > party["budget"]:      # what they all wrote down doesn't fit together, and somebody may have written down too much: hold back the cheapest entry of each part only
-        agreed["wanted"] = {p: cheapest(p, items, party) for p in agreed["wanted"]}; log.append(["sheet", "the needs together are over the budget"])
-    for part in start_order(case):
-        a, n = first[part], 1
-        if part in old and a[0] != "NOT_WANTED" and replies.get(part) and not own_errors(part, replies[part], old[part], items, party) and not between(part, old[part], sheet, agreed, items, party):
-            a = out[part] = ("PLANNED", old[part]); log.append([part, "KEPT: the booking from before still has everything"])
-        while a[0] == "PLANNED":
-            bad = between(part, a[1], sheet, agreed, items, party)
-            if not bad: sheet[part] = a[1]; break
-            log.append([part, "REFUSED: " + "; ".join(bad)])
-            if n == 3: a = ("CANT", "refused three times: " + "; ".join(bad)); break
-            n += 1; a, secs, _ = agent(part, case, sheet, agreed, items, use, log); use.path += secs
-        out[part] = a
-    return out
-def sheet(case, items, use, log, old={}): return merge(side_by_side(case, items, use, log), NOTHING, case, items, use, log, old)
 ORDERS = [f"{a} before {b}" for a in w.PARTS for b in w.PARTS if a != b]
 def orders(r):
     """An order counts only between parts that are wanted."""
     pairs = [tuple(o.split(" before ")) for o in dict.fromkeys(r["order"])]
     return [(a, b) for a, b in pairs if r[a]["wanted"] == r[b]["wanted"] == "YES"]
-def order_of(case, use, log):
-    """One small call before anybody starts, for the one thing that belongs to no part alone: has one part to be over before another one starts?"""
-    m = [dict(role="system", content="""You read a customer's letter to Sedgeholt Mill, which plans parties. A party can have music, a supper (the meal, the food) and games (the activity or entertainment for the children).
-
-Does the letter say that one of the three has to be over before another one starts?
-- order_says: the customer's own words for that, copied; "nothing" if the letter doesn't say it. That a letter names one part first is no order.
-- order: the parts in that order; empty if order_says is "nothing"."""), dict(role="user", content=f"The customer writes: {case['request']}")]
-    r, text, secs = use.ask(m, obj({"order_says": dict(type="string", maxLength=160), "order": dict(type="array", items=dict(type="string", enum=ORDERS), maxItems=1)})); use.path += secs; log.append(["order", text])
-    return [tuple(o.split(" before ")) for o in r["order"]] if r else []
-def board(case, items, use, log, old={}):
-    agreed = dict(wanted=None, before=order_of(case, use, log))
-    return merge(side_by_side(case, items, use, log, agreed), agreed, case, items, use, log, old)
-def turns(case, items, use, log):
-    before, sheet, out, party = [], {}, {}, case["party"]
-    for part in ["supper", "music", "games"]:
-        left = {p: cheapest(p, items, party) for p in w.PARTS if p not in out}
-        if sum(left.values()) + sum(w.cost(w.by_id(items)[c[0]], party["guests"]) for c in sheet.values()) > party["budget"]: left = None     # somebody brings a part along, or it can't be done: ask first
-        a, secs, _ = agent(part, case, sheet, dict(wanted=left, before=before), items, use, log); use.path += secs; out[part] = a
-        if a[0] == "PLANNED":
-            bad = between(part, a[1], sheet, dict(wanted={}, before=before), items, party)
-            if bad: out[part] = ("CANT", "; ".join(bad)); log.append([part, "REFUSED: " + "; ".join(bad)])
-            else: sheet[part] = a[1]
-    return out
 def single(case, items, use, log):
     party = case["party"]; offers = {p: offer(p, {}, NOTHING, items, party) for p in w.PARTS}
     if any(not offers[p][0] for p in w.PARTS): return {p: ("PLANNED", None) if offers[p][0] else ("CANT", "nothing to book for the money") for p in w.PARTS}
@@ -267,4 +212,4 @@ Then for each of the three:
     plan = search({}, parts, party["budget"])
     if not plan: return {**out, **{p: ("CANT", "no plan keeps all of it") for p in parts}}
     return {**out, **{p: ("PLANNED", c) for p, c in plan.items()}}
-VERSIONS = dict(none=side('none'), cheapest=cheapest_held, relay=relay, plain=plain, sheet=sheet, board=board, turns=turns, single=single, reader=reader, plainall=lambda *a: plain(*a, everything=True))
+VERSIONS = dict(plain=plain, team=team, relay=relay, single=single, reader=reader, plainall=lambda *a: plain(*a, everything=True))

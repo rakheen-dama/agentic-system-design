@@ -94,3 +94,12 @@ The example stays, and no prompt changes any more. What changes is only what cod
 - **Before `cheapest` and `relay` had run:** both write as a desk really would. Nobody waits for the others' first answers; until a part is booked, or its agent has said "not wanted", the price of its cheapest entry is left for it. The first reading offers whatever the money
   on the sheet still pays for. `none` got no such rule.
 - **`again.py`, one reader alone,** four second messages in which no number changes (gluten), written before any was asked: the plan from the first letter is wrong in 4 of 4, the plan after reading again right in 4 of 4. Else it isn't a demo step.
+- **`order.json`, for episode 2,** the filmed letter with one more sentence, in four wordings, written before any was asked: the games are over before supper starts. That sentence belongs to two parts, so to no agent. It is filmed only if the team breaks that order in at least 3 of 4 and the one reader is
+  right in 4 of 4. Otherwise episode 2 shows the counts and the price only. On letters by others both kept such orders badly (3 of 6 each), and the plan has to say that beside it.
+
+## What the first runs of 2026-12-31 say (`raw/fresh-hold.jsonl`, the 20 again)
+
+- **No money held back: 8 right,** 2 wrong without a sign, 10 "can't" though it can. Whoever writes first spends it. **The cheapest entry of each open part held back: 12,** 4 and 4. So holding back stays (mark: 2 more; it is 4 more). But 12 is more than 1 below design 5's 14, so by the mark design 5's rule stays: hold back what each agent says that it needs.
+  It is `team` in `versions.py` now, word for word the `sheet` of `raw/fresh-mended.jsonl`: 14 right, 5 wrong without a sign, 1 "can't". A script sent 1,089 made-up replies through both and got the same requests and the same plans.
+- **One after the other (`relay`): 12,** 3 and 5, with 4.2 calls instead of 5.5. The same as side by side under the same money rule, 2 below design 5's. So the module can do both, and the README says it first.
+- Dropped versions are in `older/versions-7-money.py`.

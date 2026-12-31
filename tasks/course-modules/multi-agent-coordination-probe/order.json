@@ -1,0 +1,222 @@
+[
+ {
+  "id": "O1",
+  "kind": "possible",
+  "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11. The games have to be over before supper starts, or the children won't sit still.",
+  "party": {
+   "guests": 60,
+   "opens": 17,
+   "ends": 22,
+   "budget": 2500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     11
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "supper"
+   ]
+  ]
+ },
+ {
+  "id": "O2",
+  "kind": "possible",
+  "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11. Please let the children finish playing before we sit down to eat.",
+  "party": {
+   "guests": 60,
+   "opens": 17,
+   "ends": 22,
+   "budget": 2500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     11
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "supper"
+   ]
+  ]
+ },
+ {
+  "id": "O3",
+  "kind": "possible",
+  "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11. The children should be done with their games by the time supper is served.",
+  "party": {
+   "guests": 60,
+   "opens": 17,
+   "ends": 22,
+   "budget": 2500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     11
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "supper"
+   ]
+  ]
+ },
+ {
+  "id": "O4",
+  "kind": "possible",
+  "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11. Supper can only begin once the games are finished: the children won't eat while there's still something to do.",
+  "party": {
+   "guests": 60,
+   "opens": 17,
+   "ends": 22,
+   "budget": 2500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     11
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "supper"
+   ]
+  ]
+ }
+]
