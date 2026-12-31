@@ -49,6 +49,7 @@ table is at the top of `tasks/todo.md`; keep it current there, not here.
 | 4 | Quarantined reader | `agentic-patterns/quarantined-reader` | 8123 | |
 | 5 | Code execution | `agentic-patterns/code-execution` | 8124 | |
 | F | Workflows with LangChain4j: the pilot of the framework versions (after 5, before 6) | `frameworks/workflows` | 8137 | |
+| F2 | Approvals with LangChain4j: the second and last pilot | `frameworks/approvals` | 8138 | |
 | 6 | Multi-agent coordination | `agentic-patterns/multi-agent-coordination` | 8125 | Postgres 25449 if needed |
 | 7 | Deep research agent | `problem-breakdowns/deep-research-agent` | 8126 | Postgres 25444, Temporal 27240, UI 28240 |
 | 8 | Invoice processing agent | `problem-breakdowns/invoice-processing-agent` | 8127 | reader 8128, Postgres 25445, Temporal 27241, UI 28241 |
@@ -121,7 +122,7 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
   Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
   Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
   Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas, Dunmallow Pianos,
-  Wexcombe Cheese Cellar, Harrowmere Dairy, Pennybrook Veg Boxes.
+  Wexcombe Cheese Cellar, Harrowmere Dairy, Pennybrook Veg Boxes, Sedgeholt Mill.
   Search the repository for a new name before using it.
 - **Shared code.** Copy the skeleton from `agentic-patterns/prompt-chaining`: it has the shared follow-ups of `tasks/todo.md`
   (`Run.snapshot()`, `done_reason: length`, no provider error text in logs).
@@ -202,6 +203,16 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
 - **A count at the provider's temperature is one draw.** Run it twice, and say how far it moved.
 - **A failure that is only a saved table is weak on film.** Print one wrong sentence beside the counts.
 - **Read what a push says:** a hidden message made a branch that never reached GitHub look like a running CI.
+
+### Learned from the second pilot
+
+- **Ask for the smallest fix first.** The first plan had a policy, a limit and a batch rule; one condition in the `update` mended the filmed failure. The rest had come
+  from an episode that was already dropped, and most of the holes came through it.
+- **Two findings with one root:** the attacker's breaks came from a click that was never written down. A state on the card settled them all.
+- **Run the page's complete code** before a failure goes into a table of the framework's faults: ours had left out a step.
+- **The code that counts is reviewed like the code that pays,** with breaks of its own, before the measured run.
+- **A rule written after results are known** says so in the plan, with what was known. Nobody has to take it on trust then.
+- **A busy machine:** look at the queue before waiting. What only checks a commit goes to CI.
 
 ## 5. Working without the user
 
