@@ -18,17 +18,17 @@ public class World implements AutoCloseable {
     /** The module's URL. Without the setting H2 writes a commit to the disk up to half a second later. */
     static String file(java.nio.file.Path dir) { return "jdbc:h2:file:" + dir + "/box;WRITE_DELAY=0"; }
     static int n;
-    public final DataSource data; public final JdbcClient jdbc; public final TransactionTemplate tx; public final Cards cards; public final Letters letters; public BoxOffice office;
+    public final DataSource data; public final JdbcClient jdbc; public final TransactionTemplate tx; public final Cards cards; public final Letters letters; public final Conversations talk; public BoxOffice office;
     public World() { this("jdbc:h2:mem:w" + ++n + ";LOCK_TIMEOUT=300"); }
     public World(String url) {
         var pool = new HikariDataSource(); pool.setJdbcUrl(url); pool.setMinimumIdle(1); data = pool; jdbc = JdbcClient.create(data); tx = new TransactionTemplate(new DataSourceTransactionManager(data));
         try { for (String s : new String(World.class.getResourceAsStream("/schema.sql").readAllBytes()).replaceAll("--.*", "").split(";")) if (!s.isBlank()) jdbc.sql(s).update(); } catch (java.io.IOException e) { throw new RuntimeException(e); }
         if (jdbc.sql("select count(*) from orders").query(Integer.class).single() == 0) jdbc.sql("insert into orders (id, customer, seats, paid) values ('BW-3107', 'Imogen Hale', 6, 192), ('BW-1', 'Someone Else', 6, 192)").update();
-        cards = new Cards(jdbc); letters = new Letters(jdbc); office = new BoxOffice(jdbc, tx, cards);
+        cards = new Cards(jdbc); letters = new Letters(jdbc); talk = new Conversations(jdbc); office = new BoxOffice(jdbc, tx, cards);
     }
     @Override public void close() { ((HikariDataSource) data).close(); }
 
-    Map<String, Approvals> forms() { return Map.of("page", new Page(jdbc, office, letters, cards), "ours", new Desk(office, letters, cards), "by-hand", new ByHand(office, letters, cards, tx)); }
+    Map<String, Approvals> forms() { return Map.of("page", new Page(jdbc, office, letters, cards, talk), "ours", new Desk(office, letters, cards, talk), "by-hand", new ByHand(office, letters, cards, tx)); }
     /** As the controller: the caller names the form for a letter; for a card the letter's row does. */
     Outcome write(String form, String order, String message, MeteredModel model) { return forms().get(form).answer(order, message, model); }
     Outcome click(Decision said, MeteredModel model) { return forms().get(letters.find(cards.find(said.card()).letter()).form()).decide(said, model); }

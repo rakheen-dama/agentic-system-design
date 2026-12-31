@@ -8,13 +8,21 @@ import com.agenticsystemdesign.approvals.metered.Run;
 public interface Approvals {
 
     /**
-     * @param reply   to a letter: the model's draft, or null while a card waits; to a click: what came of it,
-     *                as it stands on the card, and null after a yes means that nothing was paid
+     * @param draft   the model's words, unchecked, or null
+     * @param result  what came of a click, as it stands on the card; null after a yes: nothing was paid
      * @param card    a question that waits for a person, or null
      * @param order   as it is now
      * @param stopped what failed, or null
      */
-    record Outcome(String reply, String card, Order order, String stopped) { }
+    record Outcome(String draft, String result, String card, Order order, String stopped) {
+
+        /** Stands above every draft, which may claim a refund. A letter can only ask for one. */
+        public String money() {
+            return "This letter moved no money. "
+                    + (card == null && stopped == null ? "No refund was asked for. " : "")
+                    + "Refunded so far: £" + order.refunded() + ".";
+        }
+    }
 
     Outcome answer(String orderId, String message, MeteredModel model);
 

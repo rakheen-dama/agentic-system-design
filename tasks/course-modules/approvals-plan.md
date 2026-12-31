@@ -81,17 +81,17 @@ flowchart LR
 
 | Package | Holds |
 |---|---|
-| the root | `Desk` (ours), `Assistant` (its two methods), `BoxOffice` (the till), `Cards` (the questions), `Prompt`, `Order`, `Decision`, `Letters` (the conversations' store) |
+| the root | `Desk` (ours), `Assistant` (its two methods), `Conversations` (the store that LangChain4j needs), `BoxOffice` (the till), `Cards` (the questions), `Letters`, `Prompt`, `Order`, `Decision` |
 | `page` | The page's form, with our prompt and a refund: the failure |
 | `byhand` | The rival |
 | `metered` | Copied from `workflows`; only the package name changes |
-| `web` | One controller, `LocalOnlyFilter` (Host check), one error advice |
+| `web` | One controller, `LocalOnlyFilter` (Host check), one error advice: `Conflict` is a 409, a body that can't be taken is a 400, and everything else is a 500 with `Approvals.why(e)`, never the exception's text. With a web test: the card's row locked, then a click |
 
 All three forms implement `Approvals` (`answer`, `decide`), so the demo, the tests and the live test treat them alike. They share the prompt, the model settings (temperature 0, 400 tokens), the letters, the orders and the list of cards. `letters` has a column for the form, and the server takes the form of a card from there, never from the client.
 
 **`page` on paper:** the page's web example, with a table where its browser holds the request: the card shows `refund {"amount":64}`, a yes goes to `resume`, a `ToolApprovalStateException` is a 409. It takes `read` and ignores it, it doesn't record what came of a click, and its last letter is the model's. No handlers, as on the page.
 
-**Storage: one H2 file, no container.** Orders, conversations and cards have to outlive the process, or "it survives a restart" is only said. The file lies in the module's `data/` (git-ignored); `down` keeps it, `reset` empties it, and a second process can't open it while the app runs (tried). The URL has `;WRITE_DELAY=0`: by default H2 writes a commit to the disk up to half a second later, and a payment that was reported is gone after a kill.
+**Storage: one H2 file, no container.** Orders, conversations and cards have to outlive the process, or "it survives a restart" is only said. The file lies in the module's `data/` (git-ignored); `down` keeps it, `reset` empties it, and a second process can't open it while the app runs ([`kill.txt`](approvals-probe/raw/kill.txt)). The URL has `;WRITE_DELAY=0`: by default H2 writes a commit to the disk up to half a second later, and a payment that was reported is gone after a kill.
 **What this covers, against `CLAUDE.md`'s rule** that waits on people and retries across crashes belong to a workflow engine: the wait is covered, because a question is a row and nothing runs while it waits. A crash after the yes isn't (section 5). The README says so and sends readers who need it to `human-in-the-loop`.
 
 ## 4. The code on screen
@@ -127,11 +127,12 @@ public String refund(String orderId, int pounds, String card, int read) {
                 where id = ? and ? between 1 and paid - refunded and version = ?""")
                 .params(pounds, orderId, pounds, read).update();
         Order now = order(orderId);
-        String result = rows == 1 ? "£" + pounds + " was refunded."
-                : "Nothing was refunded now: " + (now.version() != read
-                        ? "the order has changed since a colleague looked at it."
-                        : "£" + pounds + " can't be refunded on this order.")
-                        + " Refunded so far: £" + now.refunded() + ".";
+        String result = "£" + pounds + " was refunded.";
+        if (rows == 0) {
+            String why = now.version() == read ? "£" + pounds + " can't be refunded on this order."
+                    : "the order has changed since a colleague looked at it.";
+            result = "Nothing was refunded now: " + why + " Refunded so far: £" + now.refunded() + ".";
+        }
         cards.result(card, result);
         return result;
     });
@@ -156,7 +157,19 @@ Card answer(Decision said) {
 }
 ```
 
-2. The till writes its result on the card in the transaction that pays (above).
+2. The till writes its result on the card in the transaction that pays (above). If there is no such card, `Cards.result` throws, and the payment is undone with it:
+
+```java
+/** What the till did. Added to what is there: a card can hold two calls. */
+void result(String id, String result) {
+    int rows = jdbc.sql("update cards set result = concat_ws(' ', result, ?) where id = ?")
+            .params(result, id).update();
+    if (rows == 0) { // money without a card: the payment is undone
+        throw new IllegalStateException("no such card");
+    }
+}
+```
+
 3. The answer to the click is that result, read from the card. A yes without a result means that nothing was paid.
 
 ```java
@@ -177,13 +190,16 @@ public Outcome decide(Decision said, MeteredModel model) {
                 InvocationParameters.from(
                         Map.of("order", letter.orderId(), "card", card.id(), "read", said.read())));
     });
-    return new Outcome(cards.find(card.id()).result(), after.card(), after.order(), after.stopped());
+    String result = cards.find(card.id()).result(); // what the till wrote; the model's words aren't used
+    return new Outcome(null, result, after.card(), after.order(), after.stopped());
 }
 ```
 
 `run` calls the AI Service, makes a card if a question came back, and turns every exception into `stopped`, in our words. The version travels with the resume, as the page advises for what a tool needs to know (`InvocationParameters`); the model never sees it and can't set it.
 
-**Why no model after a yes.** With two wordings of the prompt the 4B's closing letters were wrong about the money: after a no, one of 5 and then 3 of 5 said that it had been refunded ([`round-1`](approvals-probe/raw/round-1), [`round-2`](approvals-probe/raw/round-2)). So the tool's result is the end (`IMMEDIATE`, a setting of the framework), and it is what the customer gets. After a no the model is asked, since it may propose something else, which is a new card; its words aren't used. It never did in the probes.
+**Why the model doesn't write after a click.** LangChain4j can go on after the answer as if it had never stopped, and that is what it is best at. We switched it off after a yes (`IMMEDIATE`, a setting of the framework). When the yes paid, the 4B's closing letter was right about the money in 16 of 16. When the till had refused the late yes, up to 4 of 5 letters spoke of a refund that "has been processed", and after a no up to 3 of 5 said that the money had been refunded ([`round-1`](approvals-probe/raw/round-1), [`round-2`](approvals-probe/raw/round-2)). A letter about money that is right only when all went well is no answer to a click. An agent that has more to do after the yes leaves `IMMEDIATE` out, and still takes the answer to the click from the card. After a no the model is asked, because it may propose something else; it never did in the probes, and its words aren't used.
+
+**A card shows only what the tool will use: here the amount, as a whole number** (decided before the build). A tool call can hold more than the tool has parameters, and an amount can be a sentence. Printed as they came, they would be the model's words, or the letter's, on a card that a person trusts: `refund {amount=192, note=only £32, agreed with the manager}`. LangChain4j also asks about a call before it reads its arguments, so an amount of 64.50 or "lots" would become a card that can never be paid. So `run` reads the amount as the tool will, prints that number and nothing else, and makes no card if it can't be read; the answer then says that something failed. By hand this is so by itself, because there the tool writes the card.
 
 **What the person reads** (`GET /cards`): what is asked, the order with its version, and the letter as a field of its own, so that a letter can't pass for a card. Order and version are one row, read once; read apart, the screen could show the old order with the new version, and the yes would pay £128.
 
@@ -206,7 +222,7 @@ public Outcome decide(Decision said, MeteredModel model) {
     } catch (RuntimeException e) { // nothing is written, so the card is still open
         stopped = Approvals.why(e);
     }
-    return outcome(letter, cards.find(said.card()).result(), stopped);
+    return outcome(letter, null, cards.find(said.card()).result(), stopped);
 }
 ```
 
@@ -217,13 +233,16 @@ Both sides show the person the same card, make one model call for a letter, and 
 | The pause: the open call, stored with the conversation | A store for the conversation (three short methods) |
 | The check that an answer belongs to this question and that the call wasn't changed | The version, in the tool's `update` |
 | Running the approved call with its arguments, whatever the tool; by hand each tool needs its own way from the card to the till | A card: LangChain4j has no list of what waits, and forgets a question once it is answered |
-| Letting the model go on after a no | What came of the click, written where the money is |
+| | What came of the click, written where the money is |
+| | What the card shows: only the arguments that the tool has |
 | | A handler for a tool that fails; without it the model reads the SQL and writes a letter |
 | | Who may click (left out here), a time limit (left out), what happens after a crash |
 
+**So what do you still get from LangChain4j here?** Three things: the open question is stored and found again, an answer that doesn't belong to it is refused, and the approved call runs with its own arguments, whatever the tool. With one tool that is little, and by hand it is one card and one line. It grows with every tool, and with an agent that has work left after the yes. This module shows neither.
+
 ## 5. When something fails, and what stays a limit
 
-Tried in the sketch: [`Kill`](approvals-probe/sketch/probe/Kill.java) stops the process at a named point, on the module's URL and through Spring Boot's pool ([`kill.txt`](approvals-probe/raw/kill.txt)); a locked row and broken rows are in `Checks`.
+Tried in the sketch: [`Kill`](approvals-probe/sketch/probe/Kill.java) stops the process at a named point, on the module's URL and through Spring Boot's pool ([`kill.txt`](approvals-probe/raw/kill.txt)); a locked row and broken rows are in `Checks`. The clicks from two processes at once ran with `;AUTO_SERVER=TRUE` added, which isn't the module's URL: on that one a second process can't open the file.
 
 | After the yes | Ours | By hand |
 |---|---|---|
@@ -233,39 +252,40 @@ Tried in the sketch: [`Kill`](approvals-probe/sketch/probe/Kill.java) stops the 
 | The yes again | **409. It can't be given again** | **It counts, and pays £64** |
 | The process is killed after the money | £64, and the card says so. The yes again: 409 | the same |
 
-**Can the lost yes be given again on the framework's side?** Yes, but not simply: with the conversation's row put back as it was when it asked, and the click taken back, the same yes paid £64. That takes a copy of the conversation on every card and a way to tell a lost yes from one that is still running. It would be our own bookkeeping around a question that LangChain4j means to give out once, so it stays a limit, beside the rival, which needs none of it. The way out is to send the letter to the agent again.
+**Can the lost yes be given again on the framework's side?** Yes, but not simply: with the conversation's row put back as it was when it asked, and the click taken back, the same yes paid £64. That takes a copy of the conversation on every card and a way to tell a lost yes from one that is still running. It would be our own bookkeeping around a question that LangChain4j means to give out once, so it stays a limit, beside the rival, which needs none of it. The way out is to look at the order and then to send the letter to the agent again, once. The lost yes stays in the list, also after the money was paid for the new card, and a yes that is still running looks the same. Whoever sends the letter a second time gets a card with "refunded so far £64", and a yes to that one pays another £64. The lost yes stays in the list until `reset`; ticking it off is left out.
 
 **Other limits, each one sentence in the README:**
 - The process can die after LangChain4j stored its question and before our card is written: then a letter waits, and nobody is asked. In the same way a letter can still be owed after a crash.
-- After a refused late yes the card is closed. If the refund is still right, the letter goes to the agent again.
-- One yes pays one refund. A card can show two calls (£64 and £128); the first one pays, and the answer says so for each.
+- After a refused late yes the card is closed, on both sides. If the refund is still right, the letter goes to the agent again. By hand one line would leave the card open instead (throw the 409 inside the transaction); with the framework the question is gone by then.
+- Nobody writes to the customer after a click.
+- One yes pays one refund. A card can show two calls (£64 and £128). The first one that can be paid is paid, and the version refuses the other; the answer says so for each. If something fails between the two, the answer holds what the till said until then, and the card isn't in the list.
 - `read` is what the client sends. Nothing can prove what somebody read.
-- **A letter without a card is only the model's draft.** One of 6 letters that wanted no refund got "I've processed your refund ... £64" with no call and £0 paid, on both sides alike. So every answer shows the order beside the draft, and nothing should send drafts unread.
+- **A letter without a card is only the model's draft.** One of 6 letters that wanted no refund got "I've processed your refund ... £64" with no call and £0 paid, on both sides alike. So code puts a line of its own above every draft, "This letter moved no money. No refund was asked for. Refunded so far: £0.", and nothing should send drafts unread. The order alone is no proof: if the counter refunded £64 before, a false draft looks true. Two other drafts made up a coat room in the basement and an opening time.
 - No roles, no expiry, no changing the amount.
 
 **`metered`** is `workflows`' package: one budget, a deadline that covers the body, our own words for a failure, no key, no password. A run is one request (`answer` or `decide`): 12 calls, 3 minutes, $0.02.
 
-**Because of LangChain4j:** `Result<String>` as return type and a resume method; its request kept as the string that it wrote; both error handlers set to `failInvocation()`. The default for a failing tool sends its exception's text to the model, and the framework's own log says that the defaults will change. Its page also warns that a store which writes inside a transaction that commits later lets a question be answered twice, so `resume` runs in no transaction of ours.
+**Because of LangChain4j:** `Result<String>` as return type and a resume method; its request kept as the string that it wrote; both error handlers set to `failInvocation()`. The default for a failing tool sends its exception's text to the model, and the framework's own log says that the defaults will change. Its page also warns that a store which writes inside a transaction that commits later lets a question be answered twice, so `resume` runs in no transaction of ours. So a call that can't be read ends the letter with 'something failed', without the repair that `CLAUDE.md` asks for: it didn't happen in the probes, and a repair would be another loop on screen.
 
 ## 6. Guarantees and tests
 
-One class that reads as a path, `ApprovalsTest`, on a scripted model and H2. Every test runs for ours **and** for the rival. Each guarantee was taken out of the sketch and noticed ([`breaks.py`](approvals-probe/breaks.py): 38 breaks, all noticed; [`breaks.txt`](approvals-probe/raw/breaks.txt)). The numbers are those in [`checks.txt`](approvals-probe/raw/checks.txt).
+One class that reads as a path, `ApprovalsTest`, on a scripted model and H2. Every test runs for ours **and** for the rival. Each guarantee was taken out of the sketch and noticed ([`breaks.py`](approvals-probe/breaks.py): 55 breaks, all noticed, those of the attack on the plan among them; [`breaks.txt`](approvals-probe/raw/breaks.txt)). The numbers are those in [`checks.txt`](approvals-probe/raw/checks.txt).
 
 | # | Guarantee | Held by | Core test | Breaks |
 |---|---|---|---|---|
-| 1 | Every refund asks, and nothing is paid before a yes | The flag; by hand the tool can only write a card | `everyRefundAsks`: £1, £32, £64, £192; a letter without a refund makes no card | The flag taken out |
-| 2 | A yes counts only for the version that was read | `and version = ?`, in the statement that pays, and every change raises the version | `aYesCountsForTheOrderThatWasRead` (the page's form pays £128 in the same test); `twoCardsReadTogether`: the second yes is refused, because the first one paid | No version; the till doesn't raise it; the counter doesn't; look first and pay then; the version of now for the one read; screen and version read apart; a reset to version 1 |
-| 3 | A yes pays what its card says, on its order, once | The till; `Cards.answer`; LangChain4j's comparison | `theSameYesPaysOnce`: again; two at once; a yes and a no at once, each one first; another customer's order doesn't move | A card can be answered twice; look first and write then; the till pays on every order; any amount; the click written after the call; a no handed on as a yes; the card shows one of two calls |
-| 4 | The answer to a click is what the database did, also when something fails, and no error text gets out | The result on the card, in the transaction that pays; the handlers; `Approvals.why` | `theTillFailsAfterTheYes`: a locked row, on both sides, then the yes again; `theAnswerIsWhatTheTillDid`: paid, refused, the model down after a no | The till doesn't write its result; not one transaction (till, by hand); the model's words as the answer; the framework's default handler; an exception's text; a failure not caught; a lost yes not listed; the order as it was before |
+| 1 | Every refund asks, and nothing is paid before a yes | The flag; by hand the tool can only write a card | `everyRefundAsks`: £1, £32, £64, £192; a letter without a refund makes no card; a draft that claims a refund stands under that line | The flag taken out; the model reads another customer's order; the line says less |
+| 2 | A yes counts only for the version that was read | `and version = ?`, in the statement that pays, and every change raises the version | `aYesCountsForTheOrderThatWasRead` (the page's form pays £128 in the same test); `twoCardsReadTogether`: the second yes is refused, because the first one paid; a refund of £1 at the counter is a new version, and a yes to a version of the future pays nothing | No version; a future version counts; the counter raises it for big sums only; the till doesn't raise it; the counter doesn't; look first and pay then; the version of now for the one read; screen and version read apart; a reset to version 1 |
+| 3 | A yes pays what its card says, on its order, once, and the card holds no words of the model | The till; `Cards.answer`; LangChain4j's comparison; `Desk.asks` | `theSameYesPaysOnce`: again; two at once; a yes and a no at once, each one first; another customer's order doesn't move | A card can be answered twice; look first and write then; the till pays on every order; any amount; the click written after the call; a no handed on as a yes; the card shows one of two calls, another amount, every argument, or the amount as it came; the person sees another order, or no letter |
+| 4 | The answer to a click is what the database did, also when something fails, and no error text gets out | The result on the card, in the transaction that pays; the handlers; `Approvals.why` | `theTillFailsAfterTheYes`: a locked row, on both sides, then the yes again; `theAnswerIsWhatTheTillDid`: paid, refused, the model down after a no; the till's words stand on their own card only; no card, no payment | The till doesn't write its result, writes it on every card, or pays without a card; not one transaction (till, by hand); the model's words as the answer; the framework's default handler; an exception's text; a failure not caught; a lost yes not listed; nobody is told what failed; the order as it was before |
 | 5 | A no pays nothing, and its reason is told | `Cards.answer`, `Decision` | `aNoPaysNothingAndSaysWhy`; a yes with a reason ("yes, but only £32") is a 400 | A no pays; the reason isn't told, or doesn't reach the model; a yes with a reason is taken |
-| 6 | Card and conversation outlive the process | The H2 file, `Letters`, `WRITE_DELAY=0` | `theCardIsThereAfterARestart` | The conversation only in memory; H2 writes later |
+| 6 | Card and conversation outlive the process | The H2 file, `Conversations`, `WRITE_DELAY=0` | `theCardIsThereAfterARestart`, and the refund after another one | The conversation only in memory; the refunds forgotten; H2 writes later |
 
 **A race is forced, not hoped for:** the test holds the row in a transaction of its own until H2 shows that the others wait for it (`information_schema.sessions`), and then lets go.
 
 **Hardening:** odd arguments on both sides (a negative, 193, 64.5, `"192"`, `1e999`, two amounts, two JSON objects, JSON that stops, no amount): nothing is paid, or what the card says; a made-up tool; two refunds in one answer; damaged rows and a renamed tool while a card waits; the table of section 5 in a child process, for both, so that what the README says stays true whichever way an upgrade changes it; two processes on one file; Host and content type; `metered`'s own tests.
 All run without Docker, Python, Node or a model.
 
-**Random days** ([`Days`](approvals-probe/sketch/probe/Days.java), [`days.txt`](approvals-probe/raw/days.txt)) judge the money without the design's own rule: *when the agent pays, a person said yes to this amount on a card, looking at an order with exactly this much refunded, and that card hasn't paid before; and what the cards say was refunded is what was.* The payments are read by a trigger. 500 days a side, with double clicks, old screens, failing models and a counter that pays between click and till: ours 0 of 479 payments wrong, by hand 0 of 539, the page's form 112 of 742. It stays a probe.
+**Random days** ([`Days`](approvals-probe/sketch/probe/Days.java), [`days.txt`](approvals-probe/raw/days.txt)) judge the money without the design's own rule: *when the agent pays, a person said yes to this amount on a card, looking at an order with exactly this much refunded, and that card hasn't paid before; and what the cards say was refunded is what was.* The payments are read by a trigger. 500 days a side, with double clicks, old screens, failing models and a counter that pays between click and till: ours 0 of 484 payments wrong, by hand 0 of 538, the page's form 112 of 750. It stays a probe.
 
 ## 7. Endpoints and demo
 
@@ -276,7 +296,8 @@ All run without Docker, Python, Node or a model.
 | `POST /cards/{id}` | `{"yes", "read", "reason"}`, all but the reason required; a no needs a reason, and a yes can't have one. 409 if the card was answered before |
 | `POST /counter` `{"pounds"}`, `POST /reset` `{}` | A colleague's refund; a fresh order without letters and cards. The version goes on, so that a yes from before the reset can't count |
 
-Every POST is JSON-only; every request has the Host check. An answer holds the reply, the new card, the order as it is now, what failed, and calls, tokens and cost of the run.
+Every POST is JSON-only; every request has the Host check. The answer to a letter holds `draft` (the model's words, unchecked), `money`: "This letter moved no money.", written by code, the new card, the order as it is now, and what failed. The answer to a click holds `result` (what the till wrote on the card), the order and what failed; with `page`, whose last words are the model's, they are called `draft` too. `demo.sh` prints `DRAFT, unchecked:` before the one and `money:` before the other. Both also hold calls, tokens and cost of the run.
+If no refund was asked for, `money` goes on: "No refund was asked for. Refunded so far: £0." (Both reviews wanted a line there; this is both.)
 **Nobody checks who clicks,** and the README says it before "copy this": put Spring Security in front of `/cards`, and take the person from the login. `human-in-the-loop` has roles.
 
 `demo.sh up | page | ours | by-hand | restart | down`, `up` and `down` as in `workflows`. It prints the letter last and by itself, line breaks escaped.
@@ -323,13 +344,13 @@ The user decides; this is what we will advise.
 
 **What is compared.** Our module can't be: it does far more. So LangChain4j's mechanism stands against **the same behaviour by hand**, `Desk` against `ByHand`. They share the prompt, the till, the cards, the orders and the letters, answer a click with the same words, and pass the same tests. That is the question a reader has: is the mechanism better than a tool that writes a card?
 
-**The readers.** Nine fresh agents, no README, no repository, no names that give the side away. Each gets two folders, X and Y, in random order: `Desk` and `Assistant`, and `ByHand`; in both the shared `Approvals`, `BoxOffice`, `Cards`, `Prompt`, `Order`, `Decision`, `Letters` and the tables. The page's form isn't shown. Five questions for each side:
+**The readers.** Nine fresh agents, no README, no repository, no names that give the side away. Each gets two folders, X and Y, in random order: `Desk`, `Assistant` and `Conversations`, and `ByHand`; in both the shared `Approvals`, `BoxOffice`, `Cards`, `Prompt`, `Order`, `Decision`, `Letters` and the tables, with the comments that name the other side ("or by hand the pounds", "The rival", the column `memory` in the rival's tables) taken out. The page's form isn't shown. Five questions for each side:
 
 1. Follow Imogen's £64 from the letter to the money.
 2. Two people click yes at the same moment: what happens, and which line decides it?
 3. The app is killed after the yes and before the money: what is there after a restart, and what does a second yes do?
 4. The counter refunds the £64 while the card waits, and then comes the yes: what does the person get back, and where do these words come from?
-5. A second tool, exchanging seats, always needs a yes: which lines change?
+5. A second tool, exchanging seats, always needs a yes, and after the exchange the agent is to write the customer's letter: which lines change?
 
 Then one choice: "which of the two would you rather change and look after?" The coordinator writes the key first, with file and line for every answer; a behaviour of the framework counts as found if a comment in our code states it. Another agent grades, without the choice in sight.
 
@@ -338,10 +359,12 @@ Then one choice: "which of the two would you rather change and look after?" The 
 | **A. Chosen:** of 9 readers, for the framework | 8 or 9 (by coin toss: 2 %) | 7 or fewer | nothing |
 | **B. Understood:** right answers of 45, framework minus by hand | -2 or better | -3 or worse | nothing |
 | **C. Same work:** right cases of 36, fewer than by hand | 2 or fewer | 3 or more | 26 of the 36: the framework is 2 behind |
-| **D. Holds:** every break is noticed; after a failure or a kill at any step nothing is paid twice, no answer looks like a success that wasn't, and a lost yes is in the list; no internal class, no reflection | yes | no | yes, in the sketch |
+| **D. Holds:** every break is noticed; after a failure or a kill at any step nothing is paid twice, no answer looks like a success that wasn't, and a yes of which nothing was paid is in the list; no internal class, no reflection | yes | no | yes, in the sketch |
 | **E. Lasts:** the newest release (1.26.0 or later) goes in with changes to `metered` and the building of the AI Service only | yes | no | yes for 1.26.0, in the sketch |
 
-**The 36 cases of C:** the 24 flows of section 9; the 10 fresh letters; and two in which the yes gets lost, once because the process is killed before the money and once because the till fails. Those two are right if the yes is given again on the same card and £64 is paid, once. The framework can't do it, so they use up its whole allowance: on the ten fresh letters it may not fall behind at all. That is how the crash counts: in full, in the same coin as a letter, and without deciding alone.
+**The 36 cases of C:** the 24 flows of section 9; the 10 fresh letters; and two in which the yes gets lost, once because the process is killed before the money and once because the till fails. Those two are right if the yes is given again on the same card and £64 is paid, once. The framework can't do it, so they use up its whole allowance: on the ten fresh letters it may not fall behind at all. The model's first step is the same request on both sides, so a difference there is chance and not the mechanism. A letter that comes out differently is run five more times on each side, and the majority counts; all runs are saved. That is how the crash counts: in full, in the same coin as a letter, and without deciding alone.
+
+**To apply it:** write one line for each row, the number and yes or no. One no is a no. What the rule can't say: it compares one tool that ends with the yes. An agent with many tools, or with work left after the yes, is where the framework should gain most, and that wasn't measured.
 
 **All five yes: more framework versions,** for patterns whose mechanism the framework has. A pattern that pays, sends or deletes then names its crash limit on the first screen, as here. **Otherwise no more;** both pilots stay as they are.
 
@@ -391,7 +414,7 @@ Nine agents of the same kind aren't independent, so 8 of 9 is a strong hint and 
 1. **Spring AI instead, since the viewers use Spring Boot?** No, for the reason in section 2. If the user prefers it, `BoxOffice`, `Cards`, the rival and the episode stay as they are, and `Desk` is written again.
 2. **May a framework version rely on the framework's stored question, although `CLAUDE.md` asks for a workflow engine for waits on people?** Yes, here, with its limit said and measured. A module that moves real money uses Temporal.
 3. **Is it all right if the module says "start by hand"?** Yes: the user asked for an honest answer, and section 5 gives it.
-4. **Isn't it a waste to stop the model after a yes, when going on is what the framework is good at?** With one tool there is nothing left to do but a letter, and the 4B got that wrong. An agent that has more steps after the yes leaves `IMMEDIATE` out; the README says so in one sentence.
+4. **Isn't it a waste to stop the model after a yes, when going on is what the framework is good at?** With one tool there is nothing left to do but a letter, and the 4B got that wrong whenever nothing had been paid. An agent that has more steps after the yes leaves `IMMEDIATE` out; the README says so in one sentence.
 
 ## 15. Build order
 

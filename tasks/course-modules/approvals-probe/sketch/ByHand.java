@@ -47,10 +47,10 @@ public class ByHand implements Approvals {
     @Override
     public Outcome answer(String orderId, String message, MeteredModel model) {
         Letter letter = letters.add("by-hand", orderId, message);
-        String reply = null;
+        String draft = null;
         String stopped = null;
         try {
-            reply = AiServices.builder(Writer.class).chatModel(model.as("desk", 400, 0.0)).tools(new Tools())
+            draft = AiServices.builder(Writer.class).chatModel(model.as("desk", 400, 0.0)).tools(new Tools())
                     .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocation())
                     .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.failInvocation()).build()
                     .answer(message, office.order(orderId), InvocationParameters.from("letter", letter.id()))
@@ -58,7 +58,7 @@ public class ByHand implements Approvals {
         } catch (RuntimeException e) {
             stopped = Approvals.why(e);
         }
-        return outcome(letter, reply, stopped);
+        return outcome(letter, draft, null, stopped);
     }
 
     @Override
@@ -77,12 +77,12 @@ public class ByHand implements Approvals {
         } catch (RuntimeException e) { // nothing is written, so the card is still open
             stopped = Approvals.why(e);
         }
-        return outcome(letter, cards.find(said.card()).result(), stopped);
+        return outcome(letter, null, cards.find(said.card()).result(), stopped);
     }
 
-    private Outcome outcome(Letter letter, String reply, String stopped) {
+    private Outcome outcome(Letter letter, String draft, String result, String stopped) {
         String card = cards.waiting().stream().filter(c -> c.letter().equals(letter.id()))
                 .map(Card::id).findFirst().orElse(null);
-        return new Outcome(reply, card, office.order(letter.orderId()), stopped);
+        return new Outcome(draft, result, card, office.order(letter.orderId()), stopped);
     }
 }

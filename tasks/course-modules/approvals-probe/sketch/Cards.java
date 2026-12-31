@@ -37,8 +37,11 @@ public class Cards {
 
     /** What the till did. Added to what is there: a card can hold two calls. */
     void result(String id, String result) {
-        jdbc.sql("update cards set result = concat_ws(' ', result, ?) where id = ?")
+        int rows = jdbc.sql("update cards set result = concat_ws(' ', result, ?) where id = ?")
                 .params(result, id).update();
+        if (rows == 0) { // money without a card: the payment is undone
+            throw new IllegalStateException("no such card");
+        }
     }
 
     Card find(String id) {

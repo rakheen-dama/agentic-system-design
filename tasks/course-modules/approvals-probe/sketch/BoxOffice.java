@@ -29,11 +29,12 @@ public class BoxOffice {
                     where id = ? and ? between 1 and paid - refunded and version = ?""")
                     .params(pounds, orderId, pounds, read).update();
             Order now = order(orderId);
-            String result = rows == 1 ? "£" + pounds + " was refunded."
-                    : "Nothing was refunded now: " + (now.version() != read
-                            ? "the order has changed since a colleague looked at it."
-                            : "£" + pounds + " can't be refunded on this order.")
-                            + " Refunded so far: £" + now.refunded() + ".";
+            String result = "£" + pounds + " was refunded.";
+            if (rows == 0) {
+                String why = now.version() == read ? "£" + pounds + " can't be refunded on this order."
+                        : "the order has changed since a colleague looked at it.";
+                result = "Nothing was refunded now: " + why + " Refunded so far: £" + now.refunded() + ".";
+            }
             cards.result(card, result);
             return result;
         });

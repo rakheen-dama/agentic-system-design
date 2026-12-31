@@ -20,12 +20,14 @@ public class Page implements Approvals {
     private final BoxOffice office;
     private final Letters letters;
     private final Cards cards;
+    private final Conversations conversations;
 
-    public Page(JdbcClient jdbc, BoxOffice office, Letters letters, Cards cards) {
+    public Page(JdbcClient jdbc, BoxOffice office, Letters letters, Cards cards, Conversations conversations) {
         this.jdbc = jdbc;
         this.office = office;
         this.letters = letters;
         this.cards = cards;
+        this.conversations = conversations;
     }
 
     public class Tools {
@@ -43,7 +45,7 @@ public class Page implements Approvals {
     private Assistant assistant(MeteredModel model) {
         return AiServices.builder(Assistant.class).chatModel(model.as("desk", 400, 0.0))
                 .chatMemoryProvider(id -> MessageWindowChatMemory.builder()
-                        .id(id).maxMessages(40).chatMemoryStore(letters).build())
+                        .id(id).maxMessages(40).chatMemoryStore(conversations).build())
                 .tools(new Tools()).build();
     }
 
@@ -75,6 +77,6 @@ public class Page implements Approvals {
         ToolApprovalRequest question = result.toolApprovalRequest();
         String card = question == null ? null : cards.add(letter.id(), question.pendingToolCalls().stream()
                 .map(c -> c.toolName() + " " + c.toolArguments()).toList().toString(), question.toJson());
-        return new Outcome(result.content(), card, office.order(letter.orderId()), null);
+        return new Outcome(result.content(), null, card, office.order(letter.orderId()), null);
     }
 }

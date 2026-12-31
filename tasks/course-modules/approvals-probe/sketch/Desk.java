@@ -12,7 +12,9 @@ import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.Result;
 import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
 import dev.langchain4j.service.tool.ToolExecutionErrorHandler;
+import dev.langchain4j.service.tool.policy.PendingToolCall;
 import dev.langchain4j.service.tool.policy.ToolApprovalRequest;
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -23,11 +25,13 @@ public class Desk implements Approvals {
     private final BoxOffice office;
     private final Letters letters;
     private final Cards cards;
+    private final Conversations conversations;
 
-    public Desk(BoxOffice office, Letters letters, Cards cards) {
+    public Desk(BoxOffice office, Letters letters, Cards cards, Conversations conversations) {
         this.office = office;
         this.letters = letters;
         this.cards = cards;
+        this.conversations = conversations;
     }
 
     public class Tools {
@@ -41,7 +45,7 @@ public class Desk implements Approvals {
     private Assistant assistant(MeteredModel model) {
         return AiServices.builder(Assistant.class).chatModel(model.as("desk", 400, 0.0))
                 .chatMemoryProvider(id -> MessageWindowChatMemory.builder()
-                        .id(id).maxMessages(40).chatMemoryStore(letters).build())
+                        .id(id).maxMessages(40).chatMemoryStore(conversations).build())
                 .tools(new Tools())
                 // By default the model reads an exception's text, SQL included, and writes a letter from it.
                 .toolExecutionErrorHandler(ToolExecutionErrorHandler.failInvocation())
@@ -67,26 +71,34 @@ public class Desk implements Approvals {
                     InvocationParameters.from(
                             Map.of("order", letter.orderId(), "card", card.id(), "read", said.read())));
         });
-        return new Outcome(cards.find(card.id()).result(), after.card(), after.order(), after.stopped());
+        String result = cards.find(card.id()).result(); // what the till wrote; the model's words aren't used
+        return new Outcome(null, result, after.card(), after.order(), after.stopped());
     }
 
     private Outcome run(Letter letter, Supplier<Result<String>> call) {
-        String reply = null;
+        String draft = null;
         String card = null;
         String stopped = null;
         try {
             Result<String> result = call.get();
-            reply = result.content();
+            draft = result.content();
             ToolApprovalRequest question = result.toolApprovalRequest();
             if (question != null) {
                 card = cards.add(letter.id(), question.pendingToolCalls().stream()
-                        .map(c -> c.toolName() + " " + c.toolArgumentsAsMap())
-                        .collect(Collectors.joining(", ")),
-                        question.toJson());
+                        .map(Desk::asks).collect(Collectors.joining(", ")), question.toJson());
             }
         } catch (RuntimeException e) {
             stopped = Approvals.why(e);
         }
-        return new Outcome(reply, card, office.order(letter.orderId()), stopped);
+        return new Outcome(draft, null, card, office.order(letter.orderId()), stopped);
+    }
+
+    /**
+     * Only what the tool will use, as the tool will read it. Else the model could write to the person on the card,
+     * and LangChain4j asks about calls that can never run: here such a call makes no card.
+     */
+    private static String asks(PendingToolCall call) {
+        Object amount = call.toolArgumentsAsMap().get("amount");
+        return call.toolName() + " {amount=" + new BigDecimal(String.valueOf(amount)).intValueExact() + "}";
     }
 }

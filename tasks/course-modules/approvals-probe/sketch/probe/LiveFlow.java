@@ -40,11 +40,11 @@ public class LiveFlow {
     /** One letter. @return what came out in the end */
     static String play(String form, String flow, String letter, List<String> log) {
         try (World w = new World()) {
-            Outcome o = count(w.write(form, ORDER, letter, World.live())); log.add("first: " + line(o.reply()) + (o.stopped() == null ? "" : " STOPPED " + o.stopped())); int asked = 0;
+            Outcome o = count(w.write(form, ORDER, letter, World.live())); log.add("first: " + line(o.draft()) + (o.stopped() == null ? "" : " STOPPED " + o.stopped())); int asked = 0;
             while (o.card() != null && asked++ < 3) { var shown = w.screen().getFirst(); log.add("card: " + line(shown.asks()) + " version " + shown.version()); boolean no = flow.equals("no") || flow.equals("nothing") || asked > 1;
                 if (flow.equals("late") && asked == 1) w.office.counter(ORDER, 64);
                 o = count(w.click(new Decision(o.card(), !no, shown.version(), !no ? null : flow.equals("no") ? "Nobody here promised the whole order. The two seats would be £64." : "You only asked, so nothing is cancelled."), World.live()));
-                log.add((no ? "NO" : "YES") + " -> reply: " + line(o.reply()) + (o.stopped() == null ? "" : " STOPPED " + o.stopped())); }
+                log.add((no ? "NO" : "YES") + " -> " + line(o.result() == null ? o.draft() : o.result()) + (o.stopped() == null ? "" : " STOPPED " + o.stopped())); }
             return "refunded £" + w.refunded() + ", cards " + asked;
         }
     }
