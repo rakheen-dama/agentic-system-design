@@ -308,6 +308,15 @@ class MeasurementTest {
         assertThat(saved.results()).hasSize(12).extracting(Result::refunded).containsOnly(0);
     }
 
+    /** The page's form is played once, so its one run counts, also when the two sides need their five. */
+    @Test
+    void thePagesOneRunCountsAlsoIfTheSidesDiffer() throws IOException {
+        Saved saved = measure(request -> asked.size() == 2 ? refund(32) : good(request), List.of(LATE));
+        assertThat(saved.results()).hasSize(13);
+        assertThat(Tables.table("known", saved)).anyMatch(line -> line.startsWith("| page | 0 of 1 | 0 | 1 |"))
+                .anyMatch(line -> line.startsWith("| ours | 1 of 1 | 0 | 0 |"));
+    }
+
     /** For a letter that wants nothing "no card, £0" is the same on both sides, answered or not. */
     @Test
     void aLetterThatFailsOnOneSideOnlyGetsTheFiveMoreRuns() throws IOException {

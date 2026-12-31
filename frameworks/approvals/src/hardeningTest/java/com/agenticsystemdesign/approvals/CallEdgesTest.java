@@ -123,6 +123,17 @@ class CallEdgesTest {
         }
     }
 
+    /** By hand the first call has its card before the second one fails. So somebody will be asked. */
+    @Test
+    void ifOnlyTheSecondCallCantBeReadTheFirstOneStillWaitsByHand() {
+        try (Theatre theatre = new Theatre()) {
+            LetterAnswer answer = theatre.letter("by-hand", asksFor(64, "{\"amount\": \"lots\"}"));
+            assertThat(answer.stopped()).startsWith("something failed");
+            assertThat(answer.money()).isEqualTo("This letter moved no money. Refunded so far: £0.");
+            assertThat(theatre.waiting()).singleElement().extracting(Waiting::card).isEqualTo(answer.card());
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"ours", "by-hand"})
     void aToolThatDoesntExistPaysNothing(String form) {

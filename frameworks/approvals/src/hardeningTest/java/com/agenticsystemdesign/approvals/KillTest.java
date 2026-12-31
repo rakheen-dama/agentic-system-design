@@ -82,10 +82,10 @@ class KillTest {
     void ofTwoAppsThatClickAtOnceOneCounts(String form) throws Exception {
         String name = "mem:" + UUID.randomUUID();
         Server server = Server.createTcpServer("-tcpPort", "0").start();
+        List<Process> two = new ArrayList<>();
         try (Theatre theatre = new Theatre("jdbc:h2:" + name + ";DB_CLOSE_DELAY=-1")) {
             String card = theatre.card(form, 64);
             String url = "jdbc:h2:tcp://127.0.0.1:" + server.getPort() + "/" + name + ";LOCK_TIMEOUT=60000";
-            List<Process> two = new ArrayList<>();
             try (Connection row = theatre.hold("update cards set asks = asks")) {
                 for (int i = 1; i <= 2; i++) {
                     two.add(otherApp(url, card, "NEVER"));
@@ -98,6 +98,7 @@ class KillTest {
             assertThat(came).filteredOn(text -> text.contains("this card was answered before")).hasSize(1);
             assertThat(theatre.order().refunded()).isEqualTo(64);
         } finally {
+            two.forEach(Process::destroyForcibly); // if the test fails, they would wait for ever
             server.stop();
         }
     }
