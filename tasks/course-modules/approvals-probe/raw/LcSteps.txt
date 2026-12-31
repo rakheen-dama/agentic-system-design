@@ -1,0 +1,11 @@
+1. The question                                            AgenticSystemSuspendedException: Agentic system suspended: awaiting responses for [manager-approval]  [refunded £0]
+   the store holds: [{"memoryId":"a","kind":"PERSISTENT","state":["java.util.concurrent.ConcurrentHashMap",{"@MemoryId":"a","amount":"192","approval":["dev.langchain4j.agentic.internal.SuspendedResponse",{"responseId":"manager-approval"}],"__planner_state_desk":["java.util.HashMap",{"cursor":1}]}],"agentInvocations":["java.util.concurrent.CopyOnWriteArrayList",[{"agentType":"dev.langchain4j.agentic.workflow.HumanInTheLoop","agentName":"askUser","agentId":"askUser$0","input":["java.util.ImmutableCollections$MapN",{}],"output":"<pending>"}]],"context":["java.util.concurrent.CopyOnWriteArrayList",[]]}]
+2. A new process; invoked again without an answer          AgenticSystemSuspendedException: Agentic system suspended: awaiting responses for [manager-approval]  [refunded £0]
+   the answer is no                                        true  [refunded £0]
+   invoked again: the page's last step doesn't look        Refunded 192 - NO  [refunded £192]
+   the same call again                                     AgenticSystemSuspendedException: Agentic system suspended: awaiting responses for [manager-approval]  [refunded £192]
+3. After the yes, invoked with another amount (500)        Refunded 500 - YES  [refunded £500]
+4. Two answers: the first                                  true  [refunded £0]
+   the second                                              false  [refunded £0]
+   the resuming call twice at once: paid twice in 170 of 200
+5. An agent with a tool marked requiresApproval            IllegalConfigurationException: The AI Service 'LcSteps$A' has tools that require approval (refund), so an invocation can suspend: configure a chat memory, which keeps the suspended invocation until it is resumed  [refunded £64]
