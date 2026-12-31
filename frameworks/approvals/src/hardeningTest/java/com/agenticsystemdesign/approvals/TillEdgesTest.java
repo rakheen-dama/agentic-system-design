@@ -94,6 +94,7 @@ class TillEdgesTest {
             assertThat(theatre.waiting()).isEmpty();
             assertThatThrownBy(() -> theatre.yes(before, read)).hasMessage("there is no such card");
             assertThat(theatre.order().refunded()).isZero();
+            theatre.office.counter(IMOGEN, 1); // the second change since, as on the old screen
             String card = theatre.card(form, 64);
             assertThat(theatre.yes(card, read).result()).as("the number of a screen from before the reset")
                     .startsWith("Nothing was refunded now: the order has changed");

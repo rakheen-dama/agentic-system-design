@@ -145,6 +145,30 @@ class MeasurementTest {
         assertThat(measure(MeasurementTest::good, List.of(TWO)).results()).as("and that is that").hasSize(3);
     }
 
+    @Test
+    void aLetterThatNobodyCouldAnswerIsWrongAlsoIfItWantedNothing() throws IOException {
+        Saved saved = measure(request -> {
+            throw new InvalidRequestException("x");
+        }, List.of(NOTHING));
+        assertThat(Tables.right(saved, "ours", NOTHING)).isFalse();
+        assertThat(Tables.table("known", List.of(NOTHING), saved))
+                .anyMatch(line -> line.startsWith("| ours | 0 of 1 | 1 | 0 |"))
+                .anyMatch(line -> line.startsWith("| by-hand | 0 of 1 | 1 | 0 |"));
+    }
+
+    /** The key asks for the card, the answer to the click and the money. All three are there. */
+    @Test
+    void aNoIsRightAlsoIfTheModelFailsAfterIt() throws IOException {
+        Saved saved = measure(request -> {
+            if (request.messages().getLast() instanceof UserMessage) {
+                return good(request);
+            }
+            throw new InvalidRequestException("x");
+        }, List.of(CLAIM));
+        assertThat(saved.last("ours", "claim", 0).stopped()).startsWith("FAILED");
+        assertThat(Tables.right(saved, "ours", CLAIM)).isTrue();
+    }
+
     /** Both read the same request, so a difference is chance. The first answer is wrong here, and by hand comes second. */
     @Test
     void ifTheSidesDifferTheMajorityOfFiveMoreRunsCounts() throws IOException {

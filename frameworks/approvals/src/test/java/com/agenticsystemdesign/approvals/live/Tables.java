@@ -90,8 +90,9 @@ final class Tables {
                 .count() >= 3;
     }
 
+    /** A letter that nobody could answer looks like one that wants nothing: no card, no money. It isn't right. */
     private static boolean isRight(Result result, Case letter) {
-        return result.stopped() == null && result.came().equals(letter.key());
+        return result.first() != null && result.first().stopped() == null && result.came().equals(letter.key());
     }
 
     /** The letters that got no card: only a person can say whether their drafts are true. */
