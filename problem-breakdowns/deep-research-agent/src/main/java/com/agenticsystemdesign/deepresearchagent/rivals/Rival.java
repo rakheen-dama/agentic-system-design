@@ -6,8 +6,9 @@ import com.agenticsystemdesign.deepresearchagent.run.Run;
 import java.util.Optional;
 
 /**
- * A simpler version, to compare this module with. Nothing in the module's path knows it: only the endpoint calls it. Its
- * run pays for its calls, and keeps its searches and its pages. A refused call or an outage is thrown, not answered.
+ * A simpler version, to compare this module with. Nothing in the module's path knows it: only the endpoint
+ * calls it. Its run pays for its calls, and keeps its searches and its pages. A refused call or an outage is
+ * thrown, not answered.
  */
 public interface Rival {
 

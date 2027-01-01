@@ -114,6 +114,11 @@ class RivalEdgesTest {
             throw new ModelException(ModelException.Kind.REJECTED, "no", null);
         });
         assertThatThrownBy(() -> careful(LAMPS, new Run("r", 1, 30))).isInstanceOf(ModelException.class);
+        model.reset();
+        model.enqueueFailure(new ModelException(ModelException.Kind.REJECTED, "no", null)).respondWith(request ->
+                ScriptedModel.reply(form("\"YES\"", 1)));
+        assertThatThrownBy(() -> careful(LAMPS, new Run("r", 1, 30))).as("the model is back for the next call")
+                .isInstanceOf(ModelException.class);
     }
 
     /** Cut off by our limit, it isn't a mistake of the model's. Whole in spite of it, it is an answer. */

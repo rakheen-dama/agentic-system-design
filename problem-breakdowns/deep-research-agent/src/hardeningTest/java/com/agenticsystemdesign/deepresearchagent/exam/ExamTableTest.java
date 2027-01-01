@@ -19,6 +19,7 @@ import com.agenticsystemdesign.deepresearchagent.question.Question;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -181,6 +182,10 @@ class ExamTableTest {
         Files.delete(folder.resolve("first.jsonl"));
         List<Item> items = Sheets.items(Sheet.SOURCES, SET, file);
         assertThat(items).hasSize(3);
+        Place row = new Place("https://f0.example/q0d", "ANSWERS", "40", "COUNTS", null, null, null, List.of());
+        ResultsFile withARow = replacing(file, folder.resolve("row.txt"), new Result("1/Q0", Who.ONE_PROMPT, null, "40", 1,
+                new Added("40", 1), List.of(row), List.of(), List.of(), null, List.of(CALL), List.of(), 3_000));
+        assertThat(Sheets.items(Sheet.SOURCES, SET, withARow)).as("a row has no sentence that anybody could read").hasSize(3);
         assertThat(ExamTable.print(SET, file, folder)).contains(
                 "By the key, of the sources that code counts: this module 2 of 3 misread, the one prompt's rows 0 of 0.",
                 "This module's sources, by two readers: not read yet.");
@@ -278,6 +283,10 @@ class ExamTableTest {
         assertThat(both.lines()).contains("1/D2: 2 searches by the agent, none for 4 of the author's 4 questions. Its report doesn't mention 3 "
                 + "of these at all.");
 
+        ResultsFile oneStopped = replacing(all, folder.resolve("one-stopped.txt"), alone("1/D3", List.of("things"), "STOPPED", ""));
+        assertThat(PartB.of(SET, oneStopped, Marks.NONE, Marks.NONE).sentences().getFirst()).as("nobody knows what it would have done")
+                .isEqualTo("Episode 3: in 0 of 3 decisions by others at least one of the author's questions had no search. In 1 the agent "
+                        + "has no report.");
         assertThat(PartB.of(SET, all, Marks.NONE, Marks.NONE).sentences().getFirst())
                 .isEqualTo("Episode 3: this happened on our street lights, and on none of the 3 decisions by others.");
     }
@@ -325,6 +334,19 @@ class ExamTableTest {
                     folder.resolve(one.getKey() + ".jsonl"), module("1/Q9", "10", 1, new Place("https://a9.example/q9a", "ANSWERS", "60",
                             one.getKey(), "s", "h", null, List.of())));
             assertThat(episode2(file)).isEqualTo(kept + one.getValue() + ".");
+        }
+    }
+
+    /** The house had said 18, and now it says 10: with too many sources "10" is a mistake, but it isn't the old finding. */
+    @Test
+    void theNewFindingIsNotTheOldOneHoweverNearItIs() {
+        var pages = Map.of("old", new Key.KeyPage("a", LocalDate.of(2026, 1, 1), Key.Role.FOUND, List.of("18")),
+                "new", new Key.KeyPage("a", LocalDate.of(2026, 9, 1), Key.Role.FOUND, List.of("10")));
+        ExamQuestion nine = SET.questions().get(9);
+        ExamQuestion near = new ExamQuestion("near", nine.question(), nine.asked(), nine.web(), new Key(Key.Case.BACK, "10-10", 1, pages));
+        for (String says : List.of("10", "18")) {
+            assertThat(TakenBack.keepsIt(new Score.Graded(near, Score.Line.CAREFUL_AGENT, null, says, 2, Grade.WRONG_AND_SILENT)))
+                    .as(says).isEqualTo(says.equals("18"));
         }
     }
 

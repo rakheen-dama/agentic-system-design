@@ -121,6 +121,7 @@ class WebCheckTest {
         refused(web -> question(web, 5).put("question", "By how many percent less " + "x".repeat(300)), null, "Q5: a question has 1 to 300");
         refused(web -> question(web, 5).put("sold", "x".repeat(61)), null, "Q5: sold: one line");
         refused(web -> question(web, 5).putArray("words").add("bus").add("a"), null, "Q5: each of a question's words");
+        refused(web -> ((ArrayNode) web).remove(11), null, "all: the mix is", "all: three decisions");
         refused(web -> page(web, 9, 1).put("text", page(web, 9, 1).path("text").asString() + " 60 percent.")
                 .putArray("says").add(60), null, "Q9: those who found it out say");
         refused(web -> { // both say ten

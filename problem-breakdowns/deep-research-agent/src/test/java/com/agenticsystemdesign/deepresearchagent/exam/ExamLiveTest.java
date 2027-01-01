@@ -20,7 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
  * Asks every version, and saves each result in build/exam. What comes out is reported, not demanded: it fails only if the model
  * can't be asked, or the money is used up. A second start carries on where the first one stopped. It needs no database.
  *
- * <pre>EXAM=filmed ./gradlew :problem-breakdowns:deep-research-agent:liveTest</pre>
+ * <pre>EXAM=filmed ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*ExamLiveTest'</pre>
  *
  * EXAM=filmed: the questions of the videos, in four wordings each. EXAM=trial: one question, to see whether a model can be asked.
  * Without it: the questions of two people who haven't seen the prompts, which are asked once. With

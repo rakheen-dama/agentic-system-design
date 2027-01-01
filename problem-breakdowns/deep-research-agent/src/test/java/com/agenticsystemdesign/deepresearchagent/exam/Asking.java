@@ -123,7 +123,7 @@ record Asking(ModelGateway reader, ModelGateway wide, Run run) {
 
     private Said proposer(Decision decision) {
         try {
-            String proposals = new Proposer(wide).propose(decision.asked().asks(), run).stream()
+            String proposals = new Proposer(reader).propose(decision.asked().asks(), run).stream()
                     .map(Proposer.Proposal::text).collect(Collectors.joining("\n"));
             return new Said(null, "PROPOSALS", 0, null, List.of(), List.of(), List.of(), proposals);
         } catch (UnreadableReplyException e) {

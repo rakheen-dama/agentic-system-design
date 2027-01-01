@@ -28,8 +28,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * One prompt with every page that this module reads, and all its rules. The model fills in a row for each page, and then
- * it adds them up. Code adds the same rows up once more, with this module's own {@link Sources}.
+ * One prompt with every page that this module reads, and all its rules. The model fills in a row for each
+ * page, and then it adds them up. Code adds the same rows up once more, with this module's own {@link
+ * Sources}.
  */
 public final class OnePrompt implements Rival {
 
@@ -103,15 +104,16 @@ public final class OnePrompt implements Rival {
         return """
                 First go through the pages, one row for each page that says something to the question:
                 page: its name.
-                says: what this page says to the question: %s. The publishers' own result, not somebody else's that \
-                they mention.
-                who_found_out: THIS_PAGE if whoever publishes it measured, counted or asked people themselves, or it \
-                comes from records that they keep; SOMEBODY_ELSE if it passes on what others found out; NOT_SAID if it \
-                doesn't tell how anybody knows.
+                says: what this page says to the question: %s. The publishers' own result, not somebody \
+                else's that they mention.
+                who_found_out: THIS_PAGE if whoever publishes it measured, counted or asked people \
+                themselves, or it comes from records that they keep; SOMEBODY_ELSE if it passes on what \
+                others found out; NOT_SAID if it doesn't tell how anybody knows.
                 publisher_sells: YES if whoever publishes it sells %s, else NO.
                 taken_back: YES if the same people take it back on another page, else NO.
                 Then fill in the rest from your rows.
-                """.formatted(kind == Kind.PERCENT ? "the number of percent" : "YES or NO (NO also for no effect)", sold);
+                """.formatted(kind == Kind.PERCENT ? "the number of percent"
+                        : "YES or NO (NO also for no effect)", sold);
     }
 
     private static ObjectNode form(Kind kind, List<String> names) {
@@ -123,8 +125,8 @@ public final class OnePrompt implements Rival {
     }
 
     /**
-     * A row is a {@link Reading} without sentences, so of two pages only their words can be compared. The first row of a
-     * page stands.
+     * A row is a {@link Reading} without sentences, so of two pages only their words can be compared: "we" stands for the one that would tell how. The
+     * first row of a page stands.
      *
      * @throws UnreadableReplyException if a row isn't as the form asks for it
      */
@@ -134,8 +136,8 @@ public final class OnePrompt implements Rival {
         Map<String, Reading> byPage = new LinkedHashMap<>();
         for (JsonNode row : rows) {
             String name = Form.text(row, "page");
-            Found found = Form.oneOf(Found.class, row, "who_found_out");
-            Reading reading = new Reading(pages.get(name), says(row, kind), "", found == Found.NOT_SAID ? "" : "we", found,
+            Reading reading = new Reading(pages.get(name), says(row, kind), "", "we",
+                    Form.oneOf(Found.class, row, "who_found_out"),
                     isYes(row, "publisher_sells"), isYes(row, "taken_back"));
             if (reading.page() == null) throw new UnreadableReplyException();
             if (!reading.answer().isEmpty()) byPage.putIfAbsent(name, reading);
@@ -162,8 +164,8 @@ public final class OnePrompt implements Rival {
 
     private static Twice twice(Map<String, Page> pages, List<Judged> rows, Filled byModel, Filled byCode) {
         List<String> lines = new ArrayList<>();
-        lines.add("One prompt with the " + pages.size() + " pages of two searches that hold one of the question's words."
-                + " Its rows:");
+        lines.add("One prompt with the " + pages.size() + " pages of two searches that hold one of the"
+                + " question's words. Its rows:");
         rows.forEach(row -> lines.add(Screen.cut(inWords(row.reading()))));
         lines.add("It adds them up:");
         lines.addAll(byModel.lines());

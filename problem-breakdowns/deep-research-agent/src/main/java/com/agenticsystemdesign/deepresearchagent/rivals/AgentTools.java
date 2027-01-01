@@ -16,15 +16,15 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * What one agent can do: search, and open a page that a search has named. What it asks for is checked, and noted in its
- * run. A page is text for the model and nothing else: no address on it is ever opened.
+ * What one agent can do: search, and open a page that a search has named. What it asks for is checked, and
+ * noted in its run. A page is text for the model and nothing else: no address on it is ever opened.
  */
 final class AgentTools {
 
     /** It says ten, also to the agent that gets five: told "five", the small model did worse. */
     static final List<ToolDefinition> TOOLS = List.of(
-            new ToolDefinition("search", "Searches the web. Gives the ten best pages: number, title, site, date and the"
-                    + " beginning of the text.", Form.object("query", Form.text())),
+            new ToolDefinition("search", "Searches the web. Gives the ten best pages: number, title, site,"
+                    + " date and the beginning of the text.", Form.object("query", Form.text())),
             new ToolDefinition("open_page", "Gives the whole text of a page.", Form.object("page",
                     described("the page's number, such as S3"))));
 
@@ -67,10 +67,10 @@ final class AgentTools {
         List<String> lines = new ArrayList<>();
         for (Web.Hit hit : hits) {
             String title = OneLine.of(hit.title());
-            lines.add("[" + nameOf(hit.url()) + "] " + title + ". " + hit.site() + ", " + Told.date(hit.published())
-                    + ". " + Told.paragraphs(hit.beginning() + "..."));
-            log.add(Screen.cut("     " + nameOf(hit.url()) + " " + hit.site() + ", " + Told.date(hit.published())
-                    + " \"" + title + "\""));
+            String from = hit.site() + ", " + Told.date(hit.published());
+            lines.add("[" + nameOf(hit.url()) + "] " + title + ". " + from + ". "
+                    + Told.paragraphs(hit.beginning() + "..."));
+            log.add(Screen.cut("     " + nameOf(hit.url()) + " " + from + " \"" + title + "\""));
         }
         return lines.isEmpty() ? "Nothing found." : String.join("\n", lines);
     }
@@ -79,13 +79,14 @@ final class AgentTools {
         Page page = web.open(url);
         opened.put(url, page);
         run.record("OPEN", Map.of("page", url));
-        log.add(Screen.cut("  opened:   " + nameOf(url) + " " + page.site() + " \"" + OneLine.of(page.title()) + "\""));
+        log.add(Screen.cut("  opened:   " + nameOf(url) + " " + page.site() + " \"" + OneLine.of(page.title())
+                + "\""));
         return Told.page(page);
     }
 
     private String nameOf(String url) {
-        return names.entrySet().stream().filter(one -> one.getValue().equals(url)).map(Map.Entry::getKey).findFirst()
-                .orElseGet(() -> {
+        return names.entrySet().stream().filter(one -> one.getValue().equals(url)).map(Map.Entry::getKey)
+                .findFirst().orElseGet(() -> {
                     String name = "S" + (names.size() + 1);
                     names.put(name, url);
                     return name;

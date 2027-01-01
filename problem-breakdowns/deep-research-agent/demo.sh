@@ -272,7 +272,7 @@ step_table() {
   say "table: questions and pages that nobody here had seen, answered by every version"
   local tables; tables=("$MODULE"/exam/*-table.txt)
   [[ -e ${tables[0]} ]] || { note "The exam hasn't been sat yet."; return; }
-  cat "${tables[@]}"
+  awk '/^exam: /{on=1} /^Right, by kind/{on=0} on' "${tables[@]}" # below it: every answer that wasn't right
 }
 
 # shellcheck disable=SC2086 # the list is meant to be split into words

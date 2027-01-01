@@ -151,6 +151,12 @@ class OutcomesTest {
                 + "(a limit of ours, or a model that didn't answer): not right, and no mistake either.");
     }
 
+    @Test
+    void anAnswerThatTheModelNeverGaveIsNotCountedEither() {
+        Map<Grade, Integer> grades = Map.of(Grade.STOPPED_BY_US, 2, Grade.NO_ANSWER, 3, Grade.NO_USABLE_REPLY, 4);
+        assertThat(new Score(24, grades, 0, 0, new Cost(1, 1, 1, 1, 1, 1)).notCounted()).isEqualTo(5);
+    }
+
     /** What the plan says that these lines say about our own web. The small model's numbers, of 22, and Haiku's, of 11. */
     @Test
     void onOurOwnWebTheySpeakForEitherSide() {

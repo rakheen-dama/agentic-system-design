@@ -37,6 +37,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -176,11 +177,30 @@ class ExamTest {
         assertThat(module.says() + module.sources()).isEqualTo("YES1");
         assertThat(module.searches()).hasSizeGreaterThan(2);
         assertThat(module.searches().stream().mapToInt(search -> search.brought().size()).sum()).isEqualTo(module.places().size());
+        assertThat(module.searches().getFirst().brought()).as("the first search's own pages").hasSize(10).contains(april);
         assertThat(module.places()).filteredOn(place -> !place.outcome().equals("ANSWERS")).isNotEmpty()
                 .allMatch(place -> place.standing() == null && !place.counts());
 
         assertThat(file().get("TOWN/0", Who.AGENT_ALONE).text()).isEqualTo("Buy them.");
         assertThat(file().get("TOWN/0", Who.PROPOSER).text().lines()).hasSize(6).allMatch(line -> line.endsWith("?"));
+    }
+
+    /** As in the app: one page in the small window, and many in the wide one. */
+    @Test
+    void everyVersionGetsTheWindowThatItHasInTheApp() throws IOException {
+        Map<String, Set<Integer>> windows = new HashMap<>();
+        try (Ledger ledger = Ledger.open(folder.resolve("ledger/shadow.jsonl"), 1)) {
+            new Exam(window -> new ScriptedModel().respondWith(request -> {
+                windows.computeIfAbsent(request.purpose(), purpose -> new HashSet<>()).add(window);
+                return answer(request);
+            }), agent, ledger).sit(QUESTIONS, DECISIONS, file());
+        }
+        for (String purpose : List.of("what", "how", "still", "propose")) {
+            assertThat(windows.get(purpose)).as(purpose).containsExactly(8_192);
+        }
+        for (String purpose : List.of("agent", "answer", "one prompt", "report")) {
+            assertThat(windows.get(purpose)).as(purpose).containsExactly(32_768);
+        }
     }
 
     @Test

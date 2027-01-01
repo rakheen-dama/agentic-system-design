@@ -49,10 +49,10 @@ final class AnswerForm {
 
     static String asked(Kind kind, String rules) {
         return "Answer in the form.\nanswer: " + (kind == Kind.PERCENT
-                ? "the number of percent, or -1 if the pages don't show it, or -2 if independent sources contradict"
-                        + " each other"
-                : "YES, NO, THEY_DISAGREE if independent sources contradict each other, or NOT_KNOWN if the pages"
-                        + " don't show it")
+                ? "the number of percent, or -1 if the pages don't show it, or -2 if independent sources"
+                        + " contradict each other"
+                : "YES, NO, THEY_DISAGREE if independent sources contradict each other, or NOT_KNOWN if"
+                        + " the pages don't show it")
                 + "\nindependent_sources: how many independent sources found this out."
                 + (rules.isEmpty() ? "" : "\n" + rules) + "\nwhy: one or two sentences.";
     }
@@ -63,7 +63,8 @@ final class AnswerForm {
 
     /** The same, with something to fill in first. */
     static ObjectNode of(Kind kind, String first, ObjectNode field) {
-        return Form.object(first, field, "why", text(), "answer", answer(kind), "independent_sources", number());
+        return Form.object(first, field, "why", text(), "answer", answer(kind),
+                "independent_sources", number());
     }
 
     private static ObjectNode answer(Kind kind) {
@@ -74,7 +75,8 @@ final class AnswerForm {
         try {
             JsonNode form = Form.filledIn(reply);
             int sources = Form.number(form, "independent_sources");
-            return sources < 0 ? unusable(reply) : new Filled(says(form, kind), sources, Form.text(form, "why"));
+            return sources < 0 ? unusable(reply)
+                    : new Filled(says(form, kind), sources, Form.text(form, "why"));
         } catch (UnreadableReplyException e) {
             return unusable(reply);
         }
