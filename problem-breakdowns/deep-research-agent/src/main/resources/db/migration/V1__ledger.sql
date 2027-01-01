@@ -1,5 +1,5 @@
--- Code judges; the ledger keeps what it judged, and can't be changed. LedgerTest and AttackTest show what it refuses.
-create table page (                                    -- one row each time a page is fetched
+-- Code judges; the ledger keeps what it judged, and can't be changed. AttemptsTest shows what it refuses.
+create table page (                                    -- one row each time a page is fetched for a question
     id        int  generated always as identity primary key,
     url       text not null,
     site      text not null,                           -- whose page it is: code takes it from the address
