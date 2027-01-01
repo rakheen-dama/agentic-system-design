@@ -55,7 +55,7 @@ public final class PlanReport {
             return withWords("  %-7s %s".formatted(part, why), missing.understood());
         }
         Booking booking = plan.bookings().stream().filter(one -> one.part() == part).findAny().orElseThrow();
-        return withWords("  %-7s %-24s %-10s %d:00 to %d:00  £%-5d".formatted(part, booking.entry().name(),
+        return withWords("  %-7s %-20s %-10s %d:00 to %d:00  £%-5d".formatted(part, booking.entry().name(),
                 booking.room(), booking.start(), booking.end(), booking.price()), booking.understood());
     }
 

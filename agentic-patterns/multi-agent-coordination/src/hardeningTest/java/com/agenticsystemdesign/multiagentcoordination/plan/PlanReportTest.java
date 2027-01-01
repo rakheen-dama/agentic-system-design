@@ -67,11 +67,11 @@ class PlanReportTest {
     void theTeamsReportIsTheOneInTheReadme() throws Exception {
         assertThat(report(Version.TEAM, filmed())).isEqualTo("""
                 Letter 1: 60 guests, 17:00 to 22:00, £2500. 4 calls, n tokens read, n written, n s
-                  supper  Roast and Co             MILL_FLOOR 17:00 to 19:00  £1320  understood: hot, at tables
+                  supper  Roast and Co         MILL_FLOOR 17:00 to 19:00  £1320  understood: hot, at tables
                           in its words: "A hot supper at proper tables for a ruby wedding."
-                  games   Lantern Workshop         YARD       17:00 to 19:00  £210   understood: ages 5 to 11
+                  games   Lantern Workshop     YARD       17:00 to 19:00  £210   understood: ages 5 to 11
                           in its words: "Something for the children, who are 5 to 11."
-                  music   The Tin Larks            MILL_FLOOR 19:00 to 21:00  £480   understood: for dancing, indoors
+                  music   The Tin Larks        MILL_FLOOR 19:00 to 21:00  £480   understood: for dancing, indoors
                           in its words: "Music for dancing at a ruby wedding with 60 guests."
                 On the way:
                   music refused: MILL_FLOOR is taken: Roast and Co (supper), 17:00 to 19:00
@@ -122,7 +122,7 @@ class PlanReportTest {
                 "games.youngest", "2", "games.oldest", "15");
         assertThat(report(Version.ONE_READER, new Evening().readerSays(reply))).isEqualTo("""
                 Letter 1: 60 guests, 17:00 to 22:00, £2500. 1 call, n tokens read, n written, n s
-                  supper  Hob and Ladle            MILL_FLOOR 17:00 to 19:00  £840   understood: hot, at tables, indoors
+                  supper  Hob and Ladle        MILL_FLOOR 17:00 to 19:00  £840   understood: hot, at tables, indoors
                           in its words: "a hot supper at proper tables"
                   games   OPEN: nothing in the catalogue has all of this. understood: ages 2 to 15, in the open air
                           in its words: "something for the children, who are 5 to 11"
@@ -155,6 +155,6 @@ class PlanReportTest {
     void aBookingByHandIsNobodysUnderstanding() throws Exception {
         Evening evening = new Evening().readerSays(needs());
         assertThat(report(Version.ONE_READER, evening, sheet -> sheet.write(evening.booking(sheet.read().letter(), "M4",
-                MILL_FLOOR, 17)))).contains("  music   Night Bus                MILL_FLOOR 17:00 to 19:00  £650   booked by hand");
+                MILL_FLOOR, 17)))).contains("  music   Night Bus            MILL_FLOOR 17:00 to 19:00  £650   booked by hand");
     }
 }

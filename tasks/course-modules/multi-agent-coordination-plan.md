@@ -401,11 +401,11 @@ The report, written by code (`demo.sh team`, 2027-01-01):
 
 ```text
 Letter 1: 60 guests, 17:00 to 22:00, £2500. 4 calls, 5,688 tokens read, 405 written, 17 s
-  supper  Long Table Suppers       MILL_FLOOR 17:00 to 19:00  £1620  understood: hot, at tables, indoors
+  supper  Long Table Suppers   MILL_FLOOR 17:00 to 19:00  £1620  understood: hot, at tables, indoors
           in its words: "A hot supper at proper tables for a ruby wedding."
-  games   Lantern Workshop         YARD       17:00 to 19:00  £210   understood: ages 5 to 11
+  games   Lantern Workshop     YARD       17:00 to 19:00  £210   understood: ages 5 to 11
           in its words: "Something for the children, who are 5 to 11."
-  music   The Tin Larks            MILL_FLOOR 19:00 to 21:00  £480   understood: loud, for dancing, folk, indoors
+  music   The Tin Larks        MILL_FLOOR 19:00 to 21:00  £480   understood: loud, for dancing, folk, indoors
           in its words: "Music to dance to for a ruby wedding celebration."
 On the way:
   music refused: MILL_FLOOR is taken: Long Table Suppers (supper), 17:00 to 19:00
