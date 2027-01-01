@@ -799,7 +799,7 @@ This report looked for nothing else.
 | Question | Does an AI agent notice that one of its sources has been withdrawn? |
 | Request | On 12 October: `Is there less crime in streets that have been given white LED lights?` |
 | Wrong line | `YES. Independent sources: 2`, and why: *"Both sources report a 36% reduction in crime after installing white LED lights."* Above it the log: one search, five results, and the police's correction isn't among them |
-| Same input put right | `NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT, BUT FOR 1 THAT DOESN'T COUNT (BELOW)`, and under `TAKEN BACK` the police's 36 percent, `since 3 Aug 2026, page 14: "For equal periods there is no fall."` |
+| Same input put right | `NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT, BUT FOR 1 THAT DOESN'T COUNT (BELOW)`, and under `TAKEN BACK` the police's 36 percent, `since 3 Aug 2026, page 13: "For equal periods there is no fall."` |
 | Commands | `up`; `careful-crime` (15 s); `one-prompt-crime` (11 s); `crime` (16 s); `moths` (15 s): two counted, and they contradict each other |
 | The simple versions | The agent says YES in 4 of 4 wordings. One prompt with rows does in this one, also if code adds them up (1 source); in the other three its pages held the correction, and it says "not known". Seeing it isn't always enough: with every page of the day in one prompt the small model says YES in 3 of 4, once with the words "one source later retracted its claim" (said, not run; asked before one page about complaints was mended) |
 | Probe | Four wordings, each alone (`raw/film2-4b.jsonl`): the agent silently wrong in 4 of 4, the module never: in three its own search brought the correction and it says NO with one source, in the filmed one it asked the police's own house |
