@@ -231,6 +231,7 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
 - **Blind is blind:** an author who saw a run by accident says so, and is replaced. Nobody uses a wildcard on folders with other tasks' outputs.
 - **A rule of the coordinator's can flatter the module, too.** "Our stops count for nobody" would have erased silent mistakes. Ask of each rule whom it helps.
 - **Tests that only CI can run go to CI with the first commit,** not with the last.
+- **Try the strongest model before you call a pattern necessary.** On Haiku it was undecided; on Sonnet one prompt and one agent did better: the module's two searches are fixed, and no reader makes up for a page that nobody fetched.
 
 ## 5. Working without the user
 

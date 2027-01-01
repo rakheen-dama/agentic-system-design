@@ -2,7 +2,7 @@
 # three and four for the same (Grade.byCount), so the first number of each line is examTable's "right". From the repository's root:
 #   D=problem-breakdowns/deep-research-agent
 #   jq -nr -f $D/exam/exact-count.jq --slurpfile one $D/src/test/resources/exam/web-1.json \
-#     --slurpfile two $D/src/test/resources/exam/web-2.json $D/exam/exam-*.jsonl
+#     --slurpfile two $D/src/test/resources/exam/web-2.json $D/exam/exam-*.jsonl $D/exam/sonnet/exam-*.jsonl
 def few: [., 2] | min;
 
 def answer_is_right($key; $says):
@@ -27,5 +27,6 @@ def answer_is_right($key; $says):
 | .model as $model | .graded | group_by(.file)[]
 | "\($model[.[0].file]): right / right with the exact number of sources",
   (. as $all | $names | to_entries[] | .key as $who | [$all[] | select(.who == $who and .right)] as $right
-    | "  \(.value): \($right | length) / \([$right[] | select(.sources == .there)] | length)"
-      + ([$right[] | select(.sources != .there) | "\(.of) says \(.sources) of \(.there)"] | if length == 0 then "" else "   (" + join(", ") + ")" end))
+    | if all($all[]; .who != $who) then "  \(.value): not asked on this model" else
+   "  \(.value): \($right | length) / \([$right[] | select(.sources == .there)] | length)"
+      + ([$right[] | select(.sources != .there) | "\(.of) says \(.sources) of \(.there)"] | if length == 0 then "" else "   (" + join(", ") + ")" end) end)

@@ -3,26 +3,28 @@
 How much electricity would new street lights save? A small local model read ten pages, was told that copies don't count, and said: *"72 percent.
 Independent sources: 3"*. **All three repeat the seller's press release.** (Invented.)
 
-> **Ask each page how it knows. Let code count who says that they found it out, and say how far somebody looked.**
+> **Ask each page how it knows. Count only who found it out.**
 
-Then the count is zero. On 24 questions by others:
+This module reads each page alone, and code counts. On 24 questions by others:
 
-- **With the small model it isn't good enough:** 10 right, 4 wrong and nothing says so. A simple version had 6 and 6: no less safe. This module
-  misread 13 of the 33 sources it counted.
-- **With Claude Haiku 5.5** it misread 2 of 25, and had 16 right, 1 silently wrong, for 15 calls a question. One prompt had 12 and 2, for one.
-  [Undecided](#why-haikus-result-is-undecided).
+- **Small model (`qwen3.5:4b`): nobody is good enough.** 10 right, 4 wrong with no sign of it; the others at most 8, at least 6.
+- **Claude Haiku 5.5:** 16 and 1, one prompt 12 and 2: [undecided](#why-haikus-result-is-undecided).
+- **Claude Sonnet 5.6:** 16 and 1 again. **[One prompt did better](#why-this-module-falls-behind-on-sonnet): 19 and 0, for one call, not 15.**
+  One careful agent, too: 20 and 1.
 
-**The reading is the weak step.** Give it a stronger model, and read the sentence beside each answer.
+**With a strong model, don't build this.** Put the rule into one prompt, with a row for each page, or let one agent search. From Haiku to Sonnet both
+got better, this module didn't.
 
-**Limits:** the web is saved pages, two fixed searches a question. Nine pages that lie about measuring count as nine. No agents side by side, no
-prose: a list with quotes. A person settles the questions.
+**What it still has** is built in, no rate: each quote is a sentence of a saved page, a finished report can't be changed and says what wasn't read.
+
+**Limits:** two fixed searches. Nine pages that lie count as nine.
 
 ## What to expect from it
 
 Two AI agents each wrote 12 questions, a small web of 68 invented pages around them, and the key. They had seen neither our prompts nor the design,
-only general notes about this repository. The questions are about a cemetery meadow, a library without staff, brine on roads. Each version answered
-each question once. Code compared the answer with the key, and the number of independent sources: none, one, or more than one. **Two, three or four
-are the same there;** the column "With the exact number" is stricter.
+only general notes about this repository. Each version answered each question once. Code compared the answer with the key, and the number of
+independent sources: none, one, or more than one. **Two, three or four are the same there;** the column "With the exact number" is
+[stricter](#where-the-other-numbers-come-from).
 
 | Model | Version | Right, of 24 | With the exact number | **Wrong, and nothing says so** | Says "they disagree", wrongly | Too careful | Misread, of the sources counted | Calls | Seconds | Price |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -36,60 +38,75 @@ are the same there;** the column "With the exact number" is stricter.
 | | One prompt (the rival) | 12 | 10 | **2** | 0 | 10 | | 1.0 | 3 | $0.00071 |
 | | Its rows, added up by code | 10 | 7 | **3** | 6 | 5 | 19 of 39 | 1.0 | 3 | $0.00071 |
 | | **This module** | 16 | 13 | **1** | 0 | 7 | 2 of 25 | 15.0 | 12 | $0.00180 |
+| Claude Sonnet 5.6 | One careful agent | 20 | 16 | **1** | 0 | 3 | | 5.9 | 13 | $0.06172 |
+| | One prompt (the rival) | 19 | 15 | **0** | 0 | 5 | | 1.0 | 6 | $0.01683 |
+| | Its rows, added up by code | 18 | 14 | **1** | 0 | 5 | 1 of 25 | 1.0 | 6 | $0.01683 |
+| | **This module** | 16 | 13 | **1** | 0 | 7 | 0 of 23 | 14.7 | 19 | $0.04155 |
 
-One run, 2027-01-01, thinking off, Apple M1 Pro with 32 GB, Ollama 0.40.26. Calls, seconds and price are for one question; the 4B's price is Haiku's
-for its tokens. None of our limits stopped an answer, and no call failed. The careful agent's 24 on the 4B include four replies that couldn't be
-used. This prints the table from [the saved results](exam) without a model, and every answer that wasn't right. The exact numbers are [further
-down](#where-the-other-numbers-come-from).
+One run each. The first two on 2027-01-01, thinking off; the 4B on an Apple M1 Pro with 32 GB, Ollama 0.40.26, its price Haiku's for its tokens.
+**Sonnet a day later, when we knew the questions and the other results.** Prompts and counting were the same, but Sonnet always thinks before it
+answers (here at the lowest effort). Calls, seconds and price are for one question. None of our limits stopped an answer, and no call failed. The
+careful agent's 24 on the 4B include four replies that couldn't be used.
+
+This prints the table from [the saved results](exam) without a model, and every answer that wasn't right:
 
 ```bash
-./gradlew -q :problem-breakdowns:deep-research-agent:examTable
+./gradlew -q :problem-breakdowns:deep-research-agent:examTable                       # the 4B and Haiku
+./gradlew -q :problem-breakdowns:deep-research-agent:examTable --args=exam/sonnet    # Sonnet
 ```
 
 - **The plain agent** has search and open. **The careful agent** is also told every rule that our code knows.
-- **One prompt** gets the pages of this module's two searches and the same rules, fills in a row for each page, and adds them up. In the next line,
-  this module's code adds up the same rows.
+- **One prompt** gets the pages of this module's two searches and the same rules, fills in a row for each page, and adds them up.
 - **Too careful:** "not known" where there is an answer, or too few sources.
-- **Fewer than three questions apart is no difference.** We wrote that down before the run.
+- **Fewer than three questions apart is no difference.** We wrote that down before the runs.
 
 ### On the small model: not solved
 
-Four silent mistakes against six is no safer. The module has the most right answers, but nobody should build on 10 of 24, and the lead isn't safe:
+Four silent mistakes against six is no safer. With the exact number of sources the lead in right answers is gone, too: 7, and the plain agent 8.
+**Here the reading is the weak step:** this module misread 13 of the 33 sources that it counted.
 
-- with the exact number of sources it has 7, and the plain agent 8;
-- graded as kindly as [Haiku's one prompt below](#why-haikus-result-is-undecided), the careful agent has 7. With the [replies that we
-  lost](#where-the-other-numbers-come-from) it has 9 to 11.
-
-**Does the printed sentence help?** Look at the four silent mistakes. Asked whether brine means fewer crashes, the report says YES, and quotes:
-*"The stock books of the two say 36 percent less for the north"*. That is salt. In a second one the quote is about something else, too, and in a
-third the contradicting count stands further down, under `PASS IT ON`. In the last you can't see it.
+**Does the printed sentence help?** In three of the four silent mistakes. Asked whether brine means fewer crashes, the report says YES, and quotes:
+*"The stock books of the two say 36 percent less for the north"*. That is salt.
 
 ### Why Haiku's result is undecided
 
-16 against 12 would be a lead. But twice, where nobody knows the answer, the one prompt said "not known" and named one source. Code grades that as
-too careful, and we hadn't written down whether that is fair. Counted as right, it makes 14. And once it took our words "at least three of four
-independent sources agree" for "three are needed": that makes 15. With the exact number it is 13 against 10, or 12 if the two "not known" count.
+Twice, where nobody knows the answer, the one prompt said "not known" and named one source (1/Q7, 2/Q7). Code grades that as too careful, and we
+hadn't written down whether that is fair. Counted as right, it has 14 against our 16. And once it took our words "at least three of four independent
+sources agree" for "three are needed" (1/Q8): 15. **We called it undecided after we had seen the results,** against our own module. The command
+above still prints the sentence that we had prepared: "Worth its 15 calls".
 
-**We decided to call it undecided after we had seen the results,** against our own module. The command above still prints the sentence that we had
-prepared: "Worth its 15 calls". Your own questions have to show whether $0.0018 is better spent than $0.0007. If a silent mistake is what you fear,
-look at the careful agent: none in 24, but only 10 right.
+### Why this module falls behind on Sonnet
 
-**A hint at a stronger reader:** two Claude agents that got only each question's pages and a plain instruction, and no search, had [all 24
-right](exam/keyless), answer and exact number.
+"With a strong model, don't": that is what we had written down for such a result. Three questions apart is the least that we count. The one prompt is
+just that far ahead, and with the exact number only two; the agent is four ahead, and three.
+
+**It isn't the reading, it is the search.** By the key, this module misread none of the 23 sources that it counted. Its eight misses are the same
+eight questions as on Haiku, and in each of them a page by somebody who found it out never came up. There are 40 such pages in all. Our two searches
+are fixed, and bring 26 of them, whatever the model.
+
+- **The agent words its own searches,** six a question. They brought 33 of the 40, and so it got six of our eight right. Its own four misses: twice
+  it never found the second source, once it had it in its results and didn't open it, and once it counted a council that only passes a count on.
+- **The one prompt gets our pages,** and misses five of the eight as we do. The other three it has right:
+  - *Our rule.* One library found no more books missing. That a county did stood only in a newspaper and a magazine, and who passes something on never
+    counts here. So our report says NO, with the county under `PASS IT ON`: its one silent mistake. The one prompt said "they disagree".
+  - *Our code.* It doesn't dare to read the number in "were made in the hours without staff, or 19 percent", because of the "without".
+  - *Luck.* It took a newspaper that doesn't say how it knows for the one who found it out.
+
+So the next thing to try here is more searches, worded by the model. We haven't.
 
 ### When to use it
 
-**Use it when**
+**With a strong model start with the one prompt,** for 40 % of this module's price, or with the careful agent, for half as much again on Sonnet.
 
-- somebody acts on "three independent sources", and would read the sentences first;
-- the questions can be answered with yes, no or a percentage;
-- you can give the reading to a model at least as good as Haiku.
+**Use this module when**
 
-**Start simpler:** on such a model, take one prompt with a row for each page, for 40 % of the price. Go on if you need a sentence under every
-answer, or if its rows are wrong too often: 19 of 39 were, of the sources that code counted from them.
+- the record matters more than a few right answers: somebody has to find each sentence again on the page as it was read, and see what wasn't read;
+- the questions can be answered with yes, no or a percentage, and somebody reads the sentences;
+- the model is at least as good as Haiku.
 
 **Don't when**
 
+- you only want the right answer, and may use a strong model;
 - only a small model is allowed, and nobody checks;
 - somebody gains by planting pages;
 - you want an overview in prose, or an answer to "why";
@@ -106,8 +123,7 @@ Hollinmere, an invented town, thinks about LED street lights. Its web is 43 page
 | 2. **The police took it back in August. In October my AI agent still says yes** | `YES. Independent sources: 2` | `TAKEN BACK`, and `since 3 Aug 2026: "For equal periods there is no fall."` | `careful-crime` 10, `one-prompt-crime` 7, `crime` 14, `moths` 14 | `Research.newerOfItsHouse`, `Reader.STILL`, `Sources.newerFinding` | Before you count a finding, look for what its own publisher has said since |
 | 3. **What did my AI research agent never look for? Its report doesn't say** | `offences   0` in its log, and no word of it in its report | The list comes first, and says what was searched, found and read | `alone` 25, `propose` 8, `list` 28 to its first answer, 121 in all | `OneAgent.LOOK_FOR_EVERYTHING`, `Proposer.propose`, `Report.list` | Settle the questions before anybody searches, and take "how far did you look" from the log |
 
-Seconds: in the episode's command below, with an empty prompt cache. `list` shows each answer as soon as it is there, after 28, 58, 102 and 118
-seconds. On film: show question 1, cut to the finished list, then read one wrong answer, question 2.
+Seconds: in the episode's command below, with an empty prompt cache. `list` shows each answer as soon as it is there.
 
 ### Episode 1
 
@@ -125,7 +141,7 @@ NOT KNOWN. Independent sources: 0
 
 Only one of the three, Streetworks Monthly, is a finder in its own rows, and code sees that the seller had the same words first. **If code adds up
 the same rows, this mistake is gone,** here and in the three other wordings that we tried, for one call. It is no cure in general: on the 24
-questions these sums were silently wrong 6 times instead of 7, and on Haiku 3 times instead of 2.
+questions code's sums were silently wrong 6 times and the model's own 7 times, on Haiku 3 and 2, on Sonnet 1 and 0.
 
 This module also reads each page alone, asks it two short questions, and keeps its sentences:
 
@@ -149,7 +165,7 @@ measured" (on its page, not in the report). But it has the seller's 41 lamps, an
 on: "Report after report says the same".
 
 **How often?** We chose this wording. In three others the one prompt said "they disagree"; in an earlier run it was silently wrong in three of the
-four. On the 24 questions by others it was wrong without a word 7 times. Haiku's one prompt fell for this wording, too: 72 percent, 1 source.
+four. On the 24 questions by others it was wrong without a word 7 times. Haiku's fell for this wording, too: 72 percent, 1 source.
 
 ### Episode 2
 
@@ -206,10 +222,9 @@ This report looked for nothing else.
 ```
 
 **Now read the sentences. By our own key only question 1 is right.** Question 2 ends in `THEY DISAGREE`, three against two, but all five found that
-people mind the warm light less: under one NO stands *"In 79 of them the lights were cold white, in 9 warm white"*. Question 3 says it, too, because
-of a page that measured 49 percent at full strength and is down with its 70, for dimmed lights. Question 4 finds nobody, though two towns went
-through their repair books and say no. One was read, and taken for somebody who doesn't say how they know. The other never came up in the two
-searches. **The list says how far somebody looked, not what they missed.**
+people mind the warm light less: under one NO stands *"In 79 of them the lights were cold white, in 9 warm white"*. Question 3 is wrong in the same
+way. Question 4 finds nobody, though two towns looked into their repair books and say no: one was misread, the other never came up. **The list says
+how far somebody looked, not what they missed.**
 
 **How often?** The authors also wrote six decisions, with four questions each that the agent didn't get. In every one that it finished, at least one
 question had no search of its own: 5 of 5 on the 4B, 6 of 6 on Haiku. But the silence is the small model's: its reports left out 11 of 20 questions
@@ -306,11 +321,10 @@ Two rarer ones, for doubtful cases, are in `Sources.judge`.
 If three of four that count agree, that is the answer: of percentages within ten points, the middle one. Else they disagree.
 
 **Why not just remove the copies?** A good rewrite doesn't look like one. In [Zhou et al.](https://aclanthology.org/2026.emnlp-main.509.pdf) a
-detector that compares the pages missed 11 of 17 groups completely, once every page was written afresh. Here a page that passes something on counts
-for nothing, alike or not.
+detector that compares the pages missed 11 of 17 groups completely, once every page was written afresh.
 
 **No workflow engine:** a report takes minutes, and changes nothing outside. If the app dies, finished questions stay, and the report says `BROKEN
-OFF`. A run that must survive belongs in Temporal, as in [`incident-investigation-agent`](../incident-investigation-agent).
+OFF`. What must survive belongs in Temporal, as in [`incident-investigation-agent`](../incident-investigation-agent).
 
 ## Guarantees
 
@@ -339,7 +353,7 @@ The lesson as tests: [`DeepResearchTest`](src/test/java/com/agenticsystemdesign/
 - The reader can point at the wrong sentence, take a repeater for a finder, or miss an answer. Only the printed sentence shows it.
 - Code knows the common ways to write a percentage, not all. "The remaining use is 59 percent" is taken for a saving of 59.
 - A percentage that the sentence doesn't state ("from 120 to 80 megawatt hours") is left to you.
-- Only English, and only yes, no or a percentage. What else a page is good for is lost.
+- Only English. What else a page is good for is lost.
 
 **Counting**
 
@@ -354,17 +368,18 @@ The lesson as tests: [`DeepResearchTest`](src/test/java/com/agenticsystemdesign/
 
 **Searching**
 
-- Two searches find what they find, and enough pages in the question's own words push the others out.
+- Two searches find what they find: of the 40 pages by somebody who found it out [they missed 14](#why-this-module-falls-behind-on-sonnet). And
+  enough pages in the question's own words push the others out.
 - A page over 12,000 characters isn't read, and is named.
 - The agent's searches are counted by words: one search can count for four questions, and "burglaries" isn't "burglar".
 
 **In production** a search provider and a fetcher take the place of the files, and sites that belong together need a list. LangChain4j's
-[`WebSearchEngine`](https://docs.langchain4j.dev/apidocs/dev/langchain4j/web/search/WebSearchEngine.html) has adapters for three providers. It could
-go behind `Web`, if it can search one site for newer pages; we haven't tried it.
+[`WebSearchEngine`](https://docs.langchain4j.dev/apidocs/dev/langchain4j/web/search/WebSearchEngine.html) could go behind `Web`, if it can search one
+site for newer pages; we haven't tried it.
 
 ## Where the other numbers come from
 
-**The filmed questions,** in four wordings each, on both models. The second command prints the one prompt's earlier run:
+**The filmed questions,** in four wordings each, on the 4B and Haiku. The second command prints the one prompt's earlier run:
 
 ```bash
 ./gradlew -q :problem-breakdowns:deep-research-agent:examTable --args=exam/filmed
@@ -372,44 +387,31 @@ jq -r 'select(.version == "rows") | [.q, .answer, .count, .grade] | @tsv' \
   tasks/course-modules/deep-research-agent-probe/raw/film1-4b.jsonl
 ```
 
-**The exact number of sources,** for all five versions on both models, with each answer that it costs. The first number is the table's "right":
+**The exact number of sources,** with each answer that it costs; the first number is the table's "right". With `found-by-search.jq` instead of
+`exact-count.jq`: which of those 40 pages the searches brought.
 
 ```bash
 D=problem-breakdowns/deep-research-agent
 jq -nr -f $D/exam/exact-count.jq --slurpfile one $D/src/test/resources/exam/web-1.json \
-  --slurpfile two $D/src/test/resources/exam/web-2.json $D/exam/exam-*.jsonl
+  --slurpfile two $D/src/test/resources/exam/web-2.json $D/exam/exam-*.jsonl $D/exam/sonnet/exam-*.jsonl
 ```
 
 **Every source that this module counted on the 4B, with its sentence.** Two agents without the key read them, too: 15 of the 33 don't show what
-stands beside them, and on Haiku 2 of 25.
+stands beside them, and on Haiku 2 of 25. Sonnet's 23 were only compared with the key.
 
 ```bash
 tail -n +2 problem-breakdowns/deep-research-agent/exam/exam-qwen*.jsonl | jq -r 'select(.who == "MODULE") | .of as $q
   | .places[] | select(.standing == "COUNTS") | [$q, .answer, .sentence] | @tsv'
 ```
 
-**The four replies that we lost:** our form let the careful agent write "-1 sources" or "-2". Two of them name the right number, two a wrong one.
-Then where Haiku's one prompt says "not known", with its reasons: 1/Q7, 2/Q7 and 1/Q8 make 14 and 15.
-
-```bash
-tail -n +2 problem-breakdowns/deep-research-agent/exam/exam-qwen*.jsonl \
-  | jq -r 'select(.who == "CAREFUL_AGENT" and .says == "NO_USABLE_REPLY") | .of, .calls[-1].reply'
-tail -n +2 problem-breakdowns/deep-research-agent/exam/exam-claude*.jsonl \
-  | jq -r 'select(.who == "ONE_PROMPT" and .says == "NOT_KNOWN") | "\(.of), sources \(.sources): \(.text)"'
-```
-
 **To ask the 4B again:** 11 minutes for the filmed questions, 40 for [the 24](src/test/resources/exam). A changed prompt needs new ones.
 
 ```bash
-EXAM=filmed ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*ExamLiveTest'
-EXAM=exam ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*ExamLiveTest'
+EXAM=filmed ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*ExamLiveTest'    # or EXAM=exam
 ```
 
 **This costs real money if your shell exports `AGENT_MODEL_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`:** about $0.14 for the 24, and at most $0.40
-for all starts together.
-`AGENT_CLAUDE_MODEL=claude-sonnet-5-6` with them asks Claude Sonnet 5.6 instead, at twenty times the price: three versions, no decisions, and a
-ledger of its own that stops at $3.00. There `EXAM_ASKED=MODULE,ONE_PROMPT` leaves the agent for later, and `EXAM_FIRST=1` asks the first question only:
-the next start carries on. `examTable --args="build/exam/exam-claude-sonnet-5-6 MODULE,ONE_PROMPT"` prints what those two have reached.
+for all starts together. With `AGENT_CLAUDE_MODEL=claude-sonnet-5-6` as well it asks Sonnet, for about $2.90 and at most $3.00.
 
 ## Further reading
 

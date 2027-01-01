@@ -8,18 +8,18 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
-/** The saved results of both models print the tables that stand beside them, letter for letter. */
+/** The saved results of every model print the tables that stand beside them, letter for letter. */
 class SavedTablesTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"exam", "exam/filmed"})
-    void whatWasPrintedIsPrintedAgain(String place) throws IOException {
+    @CsvSource({"exam, 2", "exam/filmed, 2", "exam/sonnet, 1"})
+    void whatWasPrintedIsPrintedAgain(String place, int models) throws IOException {
         Path folder = Path.of(place);
         Assumptions.assumeTrue(Files.exists(folder), "started outside this module's folder");
         List<ResultsFile> files = ExamTable.results(folder);
-        assertThat(files).hasSizeGreaterThanOrEqualTo(2);
+        assertThat(files).hasSizeGreaterThanOrEqualTo(models);
         for (ResultsFile file : files) {
             String name = file.setup().set() + "-" + file.setup().model().replaceFirst(" .*", "").replace(':', '-') + "-table.txt";
             assertThat(String.join("\n", ExamTable.print(ExamTable.setOf(file, Path.of("").toAbsolutePath()), file, folder)).strip())
