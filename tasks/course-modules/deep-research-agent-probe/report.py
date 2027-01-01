@@ -35,7 +35,7 @@ def report(r):
     near = lambda low: sorted(int(x) for x in a if 0 <= int(x) - low <= 10); most = max((near(int(x)) for x in sorted(a)), key=len) if numbers else []
     says = (f"{len(most)} agree, {most[0]} to {most[-1]} percent" if len(most) > 1 else f"{most[0]} percent") + (f"; {len(a) - len(most)} OTHER" if len(a) > len(most) else "") if numbers else ", ".join(f"{a.count(x)} SAY{'S' if a.count(x) == 1 else ''} {x}" for x in ("YES", "NO") if x in a)
     out = [x for l in out for x in lines(l)]
-    out.append(""); out.append(f"SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: {len(counts)}. {says}" + (". THEY DISAGREE" if r["answer"] == "DISAGREE" else "") if counts else "NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT" + (f", BUT FOR {len(other)} THAT DO{'ES' if len(other) == 1 else ''}N'T COUNT (BELOW)" if other else ""))
+    out.append(""); out.append(f"INDEPENDENT SOURCES: {len(counts)}. {says}" + (". THEY DISAGREE" if r["answer"] == "DISAGREE" else "") if counts else "INDEPENDENT SOURCES: 0. NOT KNOWN" + (f". {len(other)} SAY{'S' if len(other) == 1 else ''} THAT THEY FOUND IT OUT, BUT DO{'ES' if len(other) == 1 else ''}N'T COUNT (BELOW)" if other else ""))
     for i in counts:
         line(i, how(i))
         if pages[i]["paid"]: below("about who paid: " + quoted(pages[i]["paid"]))

@@ -2,7 +2,7 @@
 
 Start from `tasks/course-modules/HANDOVER.md` (mandate, process, ports); briefs in `tasks/course-modules/MODULES.md`. One
 module and one pull request at a time. Started 2026-12-25.
-Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.70
+Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $1.24
 of $45 (at most $3 per module on average).
 
 - Paused after module 4 (2026-12-26), resumed with module 5 on 2026-12-29.
@@ -20,7 +20,7 @@ of $45 (at most $3 per module on average).
 | F | workflows with LangChain4j, in `frameworks/` (pilot; [result](course-modules/workflows-langchain4j-readers/README.md): one more pilot with `human-in-the-loop`, the user decides) | x | x | x | x | x | #47 |
 | F2 | approvals with LangChain4j, in `frameworks/` (second pilot; [result](course-modules/approvals-readers/README.md): the rule says no more framework versions, the user decides) | x | x | x | x | x | #48 |
 | 6 | multi-agent-coordination | x | x | x | x | x | #49 |
-| 7 | deep-research-agent | | | | | | |
+| 7 | deep-research-agent | x | x | x | x | x | |
 | 8 | invoice-processing-agent | | | | | | |
 | 9 | ambient-agent | | | | | | |
 | 10 | model-serving | | | | | | |
@@ -30,6 +30,9 @@ of $45 (at most $3 per module on average).
 | 14 | agent-platform | | | | | | |
 
 Follow-ups (from reviews; none blocks a module's guarantee):
+- deep-research-agent (stated limits): pages that lie about having measured count; the two fixed searches brought 26 of 40 pages that mattered; `Percent` leaves a number open after "without".
+- multi-agent-coordination: Jackson probably takes a number where text belongs (`allow-coercion-of-scalars: false` doesn't stop it); deep-research-agent's `StrictJson` does. Not checked there.
+- gui-agent: the driver's test T2 wants some of 200 presses to get through on a page that changes all the time; on a slow runner none did (run 53160259374). The guarantee held.
 - multi-agent-coordination (stated limits): the one reader keeps one order between parts, a second one vanishes; no field for an hour, a price of one part or a cold meal; a plan whose
   model never answers can last half an hour; finished plans stay in memory.
 - workflows: on LangChain4j 1.26.0 `PromptsTest.theModelReadsOurWordsOnly` is red (an integer field is printed with `enumValues = []`). approvals is green on it. Look at it

@@ -172,9 +172,12 @@ final class Section {
             int others = with(READ_IT_YOURSELF, SAID_BEFORE, COULD_BE_THE_SAME, NEWER_FINDING, TAKEN_BACK,
                     IN_DOUBT).size();
             long unread = result.rows().stream().filter(row -> row.outcome() == Outcome.NOT_READ).count();
-            say(soFar + "NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT" + (others == 0 ? ""
-                    : ", BUT FOR " + others + " THAT " + (others == 1 ? "DOESN'T" : "DON'T") + " COUNT (BELOW)")
-                    + (unread == 0 ? "" : ". " + count(unread, "PAGE WASN'T", "PAGES WEREN'T") + " READ"));
+            boolean nothingRead = result.rows().stream().noneMatch(row -> READ.contains(row.outcome()));
+            say(soFar + "INDEPENDENT SOURCES: 0. NOT KNOWN" + (nothingRead ? ": NO PAGE WAS READ" : "")
+                    + (others == 0 ? "" : ". " + others + (others == 1 ? " SAYS THAT THEY FOUND IT OUT, BUT DOESN'T"
+                            : " SAY THAT THEY FOUND IT OUT, BUT DON'T") + " COUNT (BELOW)")
+                    + (unread == 0 || nothingRead ? ""
+                            : ". " + count(unread, "PAGE WASN'T", "PAGES WEREN'T") + " READ"));
             return;
         }
         long findings = result.rows().stream().filter(Row::isAFinding).count();
@@ -182,7 +185,7 @@ final class Section {
                 || counted.stream().anyMatch(this::couldBeACopyOfAPageThatNobodyKnows)
                 || counted.stream().flatMap(row -> row.askedAgain().stream())
                         .anyMatch(one -> UNASKED.contains(one.word()));
-        say("%sSAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: %d%s. %s%s".formatted(soFar, counted.size(),
+        say("%sINDEPENDENT SOURCES: %d%s. %s%s".formatted(soFar, counted.size(),
                 unchecked ? ", NOT ALL OF THEM CHECKED" : "",
                 Together.inWords(counted.stream().map(row -> row.reading().answer()).toList()),
                 result.answer().equals("THEY_DISAGREE") ? ". THEY DISAGREE" : ""));

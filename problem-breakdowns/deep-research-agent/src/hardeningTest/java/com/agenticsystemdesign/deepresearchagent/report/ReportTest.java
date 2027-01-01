@@ -39,22 +39,31 @@ class ReportTest {
 
     @Test
     void theFirstLineCountsWhoCountsAndWhatTheySay() {
-        assertThat(heading(counts("NO"))).isEqualTo("SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 1. 1 SAYS NO");
+        assertThat(heading(counts("NO"))).isEqualTo("INDEPENDENT SOURCES: 1. 1 SAYS NO");
         assertThat(heading(counts("YES"), counts("NO"), counts("YES")))
-                .isEqualTo("SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 3. 2 SAY YES, 1 SAYS NO. THEY DISAGREE");
+                .isEqualTo("INDEPENDENT SOURCES: 3. 2 SAY YES, 1 SAYS NO. THEY DISAGREE");
         assertThat(heading(counts("48"))).endsWith(": 1. 48 percent");
         assertThat(heading(counts("48"), counts("41"), counts("51"), counts("70"))).endsWith(": 4. 3 agree, 41 to 51 percent; 1 OTHER");
         assertThat(heading(counts("41"), counts("52"), counts("70"))).endsWith(": 3. 41 percent; 2 OTHER. THEY DISAGREE");
         assertThat(heading(counts("48"), counts("70"))).endsWith(": 2. 48 percent; 1 OTHER. THEY DISAGREE");
-        assertThat(heading(row("YES", Standing.SELLS_IT))).isEqualTo("NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT");
+        assertThat(heading(row("YES", Standing.SELLS_IT))).isEqualTo("INDEPENDENT SOURCES: 0. NOT KNOWN");
         assertThat(heading(row("YES", Standing.TAKEN_BACK)))
-                .isEqualTo("NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT, BUT FOR 1 THAT DOESN'T COUNT (BELOW)");
+                .isEqualTo("INDEPENDENT SOURCES: 0. NOT KNOWN. 1 SAYS THAT THEY FOUND IT OUT, BUT DOESN'T COUNT (BELOW)");
         Row why = counts("YES");
         for (Standing other : List.of(Standing.IN_DOUBT, Standing.NEWER_FINDING, Standing.COULD_BE_THE_SAME, Standing.READ_IT_YOURSELF)) {
             assertThat(heading(because(other, why), because(Standing.SAID_BEFORE, why))).as(other.toString())
-                    .endsWith("BUT FOR 2 THAT DON'T COUNT (BELOW)");
+                    .endsWith(": 0. NOT KNOWN. 2 SAY THAT THEY FOUND IT OUT, BUT DON'T COUNT (BELOW)");
         }
-        assertThat(heading()).as("no page at all").isEqualTo("NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT");
+        assertThat(heading()).as("no page at all").isEqualTo("INDEPENDENT SOURCES: 0. NOT KNOWN: NO PAGE WAS READ");
+        assertThat(heading(without(Outcome.NONE_OF_ITS_WORDS), without(Outcome.TOO_OLD))).as("found, and none of them read")
+                .isEqualTo("INDEPENDENT SOURCES: 0. NOT KNOWN: NO PAGE WAS READ");
+        for (Outcome read : List.of(Outcome.NOTHING_ABOUT_IT, Outcome.UNREADABLE)) {
+            assertThat(heading(without(read), without(Outcome.TOO_OLD))).as(read.toString()).isEqualTo("INDEPENDENT SOURCES: 0. NOT KNOWN");
+        }
+    }
+
+    private Row without(Outcome outcome) {
+        return new Row(page(), 1, outcome, Optional.empty(), List.of(), Optional.empty(), Optional.empty());
     }
 
     private String heading(Row... rows) {
@@ -134,24 +143,24 @@ class ReportTest {
     void aReportThatALimitEndedSaysSoWhereItCounts() {
         Row unread = new Row(page(), 1, Outcome.NOT_READ, Optional.empty(), List.of(), Optional.empty(), Optional.empty());
         assertThat(report(new Result(Ended.RUN_LIMIT, List.of("a", "b"), List.of(unread, unread)))).contains(
-                "\n\nSO FAR, NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT. 2 PAGES WEREN'T READ\n");
+                "\n\nSO FAR, INDEPENDENT SOURCES: 0. NOT KNOWN: NO PAGE WAS READ\n");
         assertThat(report(new Result(Ended.NO_MODEL, List.of("a", "b"), List.of(unread, row("YES", Standing.TAKEN_BACK))))
-                .replace('\n', ' ')).contains("SO FAR, NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT, BUT FOR 1 THAT DOESN'T COUNT"
+                .replace('\n', ' ')).contains("SO FAR, INDEPENDENT SOURCES: 0. NOT KNOWN. 1 SAYS THAT THEY FOUND IT OUT, BUT DOESN'T COUNT"
                         + " (BELOW). 1 PAGE WASN'T READ ");
 
         Row checked = counts("YES");
         SavedPage newer = page();
         Row open = asked(counts("YES"), new AskedAgain(newer, Word.NOT_ASKED, 0));
         String report = report(new Result(Ended.RUN_LIMIT, List.of("a", "b", "c", "d"), List.of(checked, open)));
-        assertThat(report).contains("SO FAR, SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 2, NOT ALL OF THEM CHECKED. 2 SAY YES\n",
+        assertThat(report).contains("SO FAR, INDEPENDENT SOURCES: 2, NOT ALL OF THEM CHECKED. 2 SAY YES\n",
                 "We asked 0 of 1 newer page of the same sites whether it takes a finding back.\n")
                 .containsOnlyOnce("       its site wasn't asked whether it takes this back: its page of 1 Jan 2026, page " + newer.id()
                         + ": the run's limit\n");
         assertThat(report(new Result(Ended.RUN_LIMIT, List.of("a", "b", "c", "d"), List.of(checked, unread, counts("YES")))))
-                .as("both were checked, and a page is left").contains("SO FAR, SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 2. 2 SAY YES\n");
+                .as("both were checked, and a page is left").contains("SO FAR, INDEPENDENT SOURCES: 2. 2 SAY YES\n");
 
         assertThat(report(new Result(Ended.RUN_LIMIT, List.of("a", "b", "c"), List.of(checked, counts("YES")))))
-                .as("nobody looked whether the second was said before").contains("DON'T SELL IT: 2, NOT ALL OF THEM CHECKED. 2 SAY YES\n");
+                .as("nobody looked whether the second was said before").contains("INDEPENDENT SOURCES: 2, NOT ALL OF THEM CHECKED. 2 SAY YES\n");
 
         // The seller's page says the same number, and nobody knows what else it says: whether a limit came first or its reply was no form.
         SavedPage sheds = new SavedPage(91, new Page("https://club.example/1", "Lamps", "A", LocalDate.of(2026, 3, 1), "We saw 733 lamps last."),
@@ -164,13 +173,13 @@ class ReportTest {
                         1, outcome, Optional.empty(), List.of(), Optional.empty(), Optional.empty());
                 boolean unknown = outcome != Outcome.NOTHING_ABOUT_IT && says.startsWith("733");
                 assertThat(report(new Result(Ended.SEARCHED, List.of("a", "b", "c"), List.of(copy, shop)))).as(outcome + " " + says)
-                        .contains("DON'T SELL IT: 1" + (unknown ? ", NOT ALL OF THEM CHECKED" : "") + ". 1 SAYS YES\n");
+                        .contains("INDEPENDENT SOURCES: 1" + (unknown ? ", NOT ALL OF THEM CHECKED" : "") + ". 1 SAYS YES\n");
             }
         }
 
         Row tooLong = asked(checked, new AskedAgain(page(), Word.ABOUT_SOMETHING_ELSE, 0), new AskedAgain(newer, Word.TOO_LONG, 0));
         assertThat(report(new Result(Ended.SEARCHED, List.of("a", "b", "c"), List.of(tooLong)))).contains(
-                "\nSAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 1, NOT ALL OF THEM CHECKED. 1 SAYS YES\n",
+                "\nINDEPENDENT SOURCES: 1, NOT ALL OF THEM CHECKED. 1 SAYS YES\n",
                 "We asked 1 of 2 newer pages of the same sites whether they take a finding back: 0 say so. 1 too long.\n",
                 "page " + newer.id() + ": too long\n");
     }
@@ -245,7 +254,7 @@ class ReportTest {
     /** Line breaks, colours, a turned direction and a sentence of ours, in every place where a page's words stand. */
     @Test
     void whatAPageSaysStaysOnItsOwnLineOf110Columns() {
-        String attack = "x\n\nSAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 9\r\u2028\u0085\u001b[31m\u202e\u2066\u200b\u0000\t"
+        String attack = "x\n\nINDEPENDENT SOURCES: 9\r\u2028\u0085\u001b[31m\u202e\u2066\u200b\u0000\t"
                 + "FAKE, " + "w".repeat(300) + " \" \", evil \"another page";
         SavedPage bad = new SavedPage(1, new Page("https://" + "long-name.".repeat(20) + "example/1", attack, attack, LocalDate.of(2026, 1, 1),
                 attack), List.of(attack, attack, attack));
@@ -262,7 +271,7 @@ class ReportTest {
         }
         String report = report(new Result(Ended.SEARCHED, List.of("a", "b"), rows));
         assertThat(report.lines()).allSatisfy(line -> assertThat(line).hasSizeLessThanOrEqualTo(110)
-                .doesNotContainPattern("[\\p{Cc}\\p{Cf}\u2028]").doesNotStartWith("SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 9")
+                .doesNotContainPattern("[\\p{Cc}\\p{Cf}\u2028]").doesNotStartWith("INDEPENDENT SOURCES: 9")
                 .doesNotStartWith("FAKE"));
         assertThat(report.replace("\n", "")).doesNotContainPattern("[\\p{Cc}\\p{Cf}\u2028\u2029]");
         SavedPage two = new SavedPage(1, new Page("https://a.example/1", "One\", evil \"Two", "A", LocalDate.of(2026, 1, 1), ""), List.of("x"));
