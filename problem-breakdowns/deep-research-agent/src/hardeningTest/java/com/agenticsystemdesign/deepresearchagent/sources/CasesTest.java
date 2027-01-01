@@ -56,6 +56,39 @@ class CasesTest {
         assertThat(List.of(CASES.path("cases").size(), few, many)).containsExactly(88, 19, 8);
     }
 
+    /** Of two reasons the first that fits is given, and a reason needs what it says. */
+    @Test
+    void whatIsSaidAboutAPageIsTheFirstReasonThatFits() {
+        Reading town = found("town", "2026-01-01", "41", "We read the meters of 318 lights.");
+        Reading shop = new Reading(page("1", "shop", "2026-02-01", "41"), "41", "41", "The town read them.",
+                Found.SOMEBODY_ELSE, true, false);
+        assertThat(standing(shop, town, shop)).as("it passes something on, and sells").isEqualTo("SELLS_IT");
+
+        Reading copy = found("paper", "2026-02-01", "41", "318 lights were read.");
+        Reading own = found("paper", "2026-03-01", "44", "We read the meters of 733 lights.");
+        assertThat(standing(copy, town, copy, own)).as("somebody said it before, and the paper has a newer finding")
+                .isEqualTo("SAID_BEFORE town");
+
+        Reading first = found("paper", "2025-01-01", "44", "We read the meters of 733 lights.");
+        assertThat(standing(first, town, first, copy)).as("a newer copy doesn't speak for its house").isEqualTo("COUNTS");
+
+        Reading bare = found("blog", "2026-02-01", "90", "A trial has shown that.");
+        assertThat(standing(bare, town, bare)).as("nothing to compare, and nobody had said that").isEqualTo("COUNTS");
+        Reading bareAgain = found("paper", "2026-02-01", "41", "A trial has shown that.");
+        assertThat(standing(bareAgain, town, bareAgain, own)).as("nothing to compare, and a newer finding of its own")
+                .isEqualTo("COULD_BE_THE_SAME town");
+    }
+
+    private static Reading found(String site, String date, String answer, String how) {
+        return new Reading(page(date, site, date, how), answer, answer + " percent", how, Found.THIS_PAGE, false, false);
+    }
+
+    private static String standing(Reading of, Reading... all) {
+        return new Sources("How much less?", List.of(all)).judge().stream().filter(j -> j.reading() == of)
+                .map(j -> (j.standing() + " " + j.because().map(r -> r.page().site()).orElse("")).strip())
+                .findFirst().orElseThrow();
+    }
+
     @Test
     void threeOfFourHaveToAgreeAndOfNumbersTheMiddleOneSpeaks() {
         for (JsonNode one : CASES.path("together")) {

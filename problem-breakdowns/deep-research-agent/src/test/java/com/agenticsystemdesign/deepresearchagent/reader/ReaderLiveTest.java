@@ -35,6 +35,7 @@ class ReaderLiveTest {
         new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
                 .withUserConfiguration(GatewayConfig.class).withBean(RestClient.Builder.class, RestClient::builder)
                 .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
+                .withPropertyValues("agent.model.provider=ollama") // never Claude: only the exam counts what that costs
                 .run(context -> readAll(context.getBean("gateway", ModelGateway.class)));
     }
 
