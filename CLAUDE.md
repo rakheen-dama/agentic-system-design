@@ -487,9 +487,11 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
   points at numbered sentences; `Sources` (code) counts who says that they found it out; the report starts with the list and says what was searched, read and only found. Frozen webs, two fixed
   searches, no prose, no Temporal. App on 127.0.0.1:8126; compose project `asd-deep-research-agent` (Postgres 18.7 on 127.0.0.1:25444; the app's login reads and adds only). Findings worth
   reusing (2027-01-01 and -02, M1 Pro, 24 questions by others, unseen but for Sonnet's run, one run a model; `exam/` has results, tables and keys):
-  - With a strong model, don't build it. Right / silently wrong on Sonnet 5.6: careful agent 20 / 1, one prompt with a row for each page 19 / 0 (one call, 40 % of the price), module 16 / 1.
-  - It was the search, not the reading: the module misread 0 of 23 there, and missed the same eight questions as on Haiku. Its two fixed searches bring 26 of the 40 pages that count, whatever
-    the model; the agent's own brought 22 (4B), 24 (Haiku) and 33 (Sonnet). Look at what was fetched before blaming the reader, and try the strongest model before calling a pattern necessary.
+  - With a model like Sonnet 5.6, don't build it. Right / silently wrong there: careful agent 20 / 1, one prompt with a row for each page 19 / 0 (one call, 40 % of the price), module 16 / 1.
+    The one prompt's lead is narrow: three is the least that counts, with the exact number it is two, and one of the three was luck.
+  - The module's misses begin with the search, not with the reading: it misread 0 of 23 there, and missed the same eight questions as on Haiku. Its two fixed
+    searches bring 26 of the 40 pages that count, whatever the model; the agent's own brought 22 (4B), 24 (Haiku) and 33 (Sonnet). The one prompt gets the same 26: its lead came from a rule of
+    ours, our percentage reader, and luck. Look at what was fetched before blaming the reader, and try the strongest model before calling a pattern necessary.
   - Right / silently wrong, 4B: module 10 / 4, plain agent 8 / 6, one prompt 4 / 7. Haiku 5.5: module 16 / 1, one prompt 12 / 2, careful agent 10 / 0: undecided, because one kind of answer had no
     grade written down. With the exact number of sources the module has 7, 13 and on Sonnet 13, the one prompt there 15.
   - Told that copies don't count, the 4B still says "three independent sources" for one press release. Reading is the weak step on the 4B: 13 of 33 counted sources misread (Haiku 2 of 25).
