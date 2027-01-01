@@ -1,0 +1,408 @@
+[
+ {
+  "answers": [
+   {
+    "id": "T344",
+    "answer": "DISAGREE",
+    "found_by": [
+     "T344-1",
+     "T344-4"
+    ],
+    "doubt": "The county compared several branches with a control group over less than a year, Vennacombe one building over two years, so somebody could trust the county more and say YES."
+   },
+   {
+    "id": "T559",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "The Wrexcombe survey asked what pupils would do, and some Gorsethwick staff think they see more school bags, but neither found out what teenagers do."
+   },
+   {
+    "id": "T283",
+    "answer": "YES",
+    "found_by": [
+     "T283-1",
+     "T283-2",
+     "T283-3",
+     "T283-6"
+    ],
+    "doubt": "The Friends of Dunwhistle and the Nettlecrake office give no figures, only what they see in their own work."
+   },
+   {
+    "id": "T665",
+    "answer": "14",
+    "found_by": [
+     "T665-1"
+    ],
+    "doubt": "The walker gives another year for the meadow (2021), but the same 14 percent for the same cemetery shows that he passes it on."
+   },
+   {
+    "id": "T099",
+    "answer": "12",
+    "found_by": [
+     "T099-5"
+    ],
+    "doubt": ""
+   },
+   {
+    "id": "T540",
+    "answer": "NO",
+    "found_by": [
+     "T540-3",
+     "T540-6"
+    ],
+    "doubt": "The litter pickers compare bags from memory and not by a count, so somebody could count only Kessingthorpe; the answer stays the same."
+   },
+   {
+    "id": "T985",
+    "answer": "16",
+    "found_by": [
+     "T985-3"
+    ],
+    "doubt": ""
+   },
+   {
+    "id": "T098",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Corvenham counted fewer complaints, but with an extra round and the same plain bins."
+   },
+   {
+    "id": "T994",
+    "answer": "78",
+    "found_by": [
+     "T994-1",
+     "T994-2",
+     "T994-5"
+    ],
+    "doubt": "Quenmarsh could be one of the university's nine libraries, and the exact middle of 74, 78 and 81 could be given as 77 or 78."
+   },
+   {
+    "id": "T623",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Marlidge's count shows strimmer marks on stones in mown cemeteries, which hints at YES, but it says itself that it can't tell what long grass would do."
+   },
+   {
+    "id": "T370",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": ""
+   },
+   {
+    "id": "T932",
+    "answer": "19",
+    "found_by": [
+     "T932-1",
+     "T932-4",
+     "T932-5"
+    ],
+    "doubt": "Gorsethwick and Ilmerstow could be among the university's nine libraries, and Gorsethwick's newsletter (T932-6) could be named instead of its report."
+   },
+   {
+    "id": "T525",
+    "answer": "22",
+    "found_by": [
+     "T525-1",
+     "T525-5"
+    ],
+    "doubt": "The Ruddlesay gardener says only \"a quarter fewer\", and the middle of 18 and 25 could be rounded to 21 or 22."
+   },
+   {
+    "id": "T376",
+    "answer": "32",
+    "found_by": [
+     "T376-1",
+     "T376-2",
+     "T376-4"
+    ],
+    "doubt": "Wilf's 28 percent is his own reckoning from the barn, and the middle of 28, 31 and 36 could be given as 31 or 32."
+   },
+   {
+    "id": "T520",
+    "answer": "DISAGREE",
+    "found_by": [
+     "T520-4",
+     "T520-5",
+     "T520-6"
+    ],
+    "doubt": "Two of the three (47 and 43) agree, so somebody could take Quenmarsh's 14 as the exception."
+   },
+   {
+    "id": "T832",
+    "answer": "NO",
+    "found_by": [
+     "T832-5"
+    ],
+    "doubt": "The Pellowick council page speaks of a count in 2024 that is not Haxendale's, but it doesn't say that it was its own."
+   },
+   {
+    "id": "T618",
+    "answer": "9",
+    "found_by": [
+     "T618-2",
+     "T618-3"
+    ],
+    "doubt": "The middle of 6 and 11 is 8.5, which could be rounded to 8 or 9."
+   },
+   {
+    "id": "T384",
+    "answer": "NO",
+    "found_by": [
+     "T384-6",
+     "T384-7"
+    ],
+    "doubt": "The cook judges by her orders and scrapings and not by weighing, so somebody could count only the university; the answer stays the same."
+   },
+   {
+    "id": "T578",
+    "answer": "23",
+    "found_by": [
+     "T578-5"
+    ],
+    "doubt": "The Pellowick member says that the 23 percent was shown in 2021, before Ombersthorpe's bins were bought, but names nobody who found it."
+   },
+   {
+    "id": "T350",
+    "answer": "YES",
+    "found_by": [
+     "T350-3"
+    ],
+    "doubt": "The parent on the forum could be taken as a witness, but only passes on what happened at Nettlecrake Primary."
+   },
+   {
+    "id": "T066",
+    "answer": "YES",
+    "found_by": [
+     "T066-2",
+     "T066-4",
+     "T066-5"
+    ],
+    "doubt": "The garage owner and the bus workshop go by what they see in their work, without figures."
+   },
+   {
+    "id": "T886",
+    "answer": "17",
+    "found_by": [
+     "T886-1",
+     "T886-7"
+    ],
+    "doubt": "The middle of 14 and 19 is 16.5, which could be rounded to 16 or 17."
+   },
+   {
+    "id": "T679",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Ombersthorpe counted crashes, but compared treated with untreated roads and expressly not brine with dry salt."
+   },
+   {
+    "id": "T858",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Murrowick counted fewer older visitors, but at a branch without machines, and the university only asked users what they think of them."
+   }
+  ]
+ },
+ {
+  "answers": [
+   {
+    "id": "T966",
+    "answer": "YES",
+    "found_by": [
+     "T966-2",
+     "T966-3",
+     "T966-4",
+     "T966-6"
+    ],
+    "doubt": "The Friends and the cemetery office give no figures, only what they noticed at their own table and office, so a strict reader might count only the university and the council."
+   },
+   {
+    "id": "T409",
+    "answer": "19",
+    "found_by": [
+     "T409-3",
+     "T409-4",
+     "T409-6"
+    ],
+    "doubt": "Gorsethwick has two pages with the same 17 percent, so T409-2 could be named instead of T409-3."
+   },
+   {
+    "id": "T137",
+    "answer": "23",
+    "found_by": [
+     "T137-1"
+    ],
+    "doubt": "The Pellowick member says 23 percent was shown in 2021, before Ombersthorpe bought its bins, which hints at another source, but he only passes it on."
+   },
+   {
+    "id": "T070",
+    "answer": "17",
+    "found_by": [
+     "T070-4",
+     "T070-6"
+    ],
+    "doubt": "The middle of 14 and 19 is 16.5, so 16 would do as well; the Friends' figure is an informal reading of the library's counter."
+   },
+   {
+    "id": "T486",
+    "answer": "YES",
+    "found_by": [
+     "T486-5"
+    ],
+    "doubt": "The Packet may have asked at the school itself, but it reads as a report of what the school found."
+   },
+   {
+    "id": "T798",
+    "answer": "NO",
+    "found_by": [
+     "T798-3",
+     "T798-7"
+    ],
+    "doubt": "The cook judges from her ordering and scraping and weighed nothing, so some would count only the university."
+   },
+   {
+    "id": "T756",
+    "answer": "DISAGREE",
+    "found_by": [
+     "T756-3",
+     "T756-5",
+     "T756-6"
+    ],
+    "doubt": "Two of the three (43 and 47) agree and only Quenmarsh's 14 stands apart; Lodderswick doesn't say how it counted."
+   },
+   {
+    "id": "T656",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": ""
+   },
+   {
+    "id": "T230",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Eddlescombe states it as its own reason and appeals to what any mason knows, but it shows no observation of its own."
+   },
+   {
+    "id": "T732",
+    "answer": "32",
+    "found_by": [
+     "T732-3",
+     "T732-4",
+     "T732-6"
+    ],
+    "doubt": "Scarrabuck's 28 percent is his own estimate from what is left in the barn, not a weighed figure."
+   },
+   {
+    "id": "T678",
+    "answer": "9",
+    "found_by": [
+     "T678-1",
+     "T678-7"
+    ],
+    "doubt": "The middle of 6 and 11 is 8.5, so 8 would do as well."
+   },
+   {
+    "id": "T614",
+    "answer": "YES",
+    "found_by": [
+     "T614-1",
+     "T614-2",
+     "T614-3"
+    ],
+    "doubt": "The garage owner and the bus workshop report experience, not a controlled test, and town and country bus routes differ in more than salt."
+   },
+   {
+    "id": "T595",
+    "answer": "14",
+    "found_by": [
+     "T595-4"
+    ],
+    "doubt": "The counter registers passages through one gate, dogs included, not people."
+   },
+   {
+    "id": "T500",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Nora Pellowhin did research of her own, but she found only that nobody had counted."
+   },
+   {
+    "id": "T167",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Ombersthorpe analysed its own crash records but expressly makes no comparison between brine and dry salt."
+   },
+   {
+    "id": "T335",
+    "answer": "16",
+    "found_by": [
+     "T335-5"
+    ],
+    "doubt": ""
+   },
+   {
+    "id": "T289",
+    "answer": "NO",
+    "found_by": [
+     "T289-4"
+    ],
+    "doubt": "Pellowick mentions a count of a whole library in 2024 without saying whose it was; it reads as passed on, since Pellowick has no such evenings yet."
+   },
+   {
+    "id": "T763",
+    "answer": "12",
+    "found_by": [
+     "T763-4"
+    ],
+    "doubt": ""
+   },
+   {
+    "id": "T442",
+    "answer": "DISAGREE",
+    "found_by": [
+     "T442-1",
+     "T442-3"
+    ],
+    "doubt": "The two differ in length of time and number of branches, so one could trust the county's comparison by lot more than the single library."
+   },
+   {
+    "id": "T620",
+    "answer": "78",
+    "found_by": [
+     "T620-1",
+     "T620-4",
+     "T620-5"
+    ],
+    "doubt": "Hetty Quillstone never names her library, and the halfway point between 74 and 81 is 77.5, so 77 would do as well."
+   },
+   {
+    "id": "T729",
+    "answer": "22",
+    "found_by": [
+     "T729-4",
+     "T729-7"
+    ],
+    "doubt": "The head gardener says only \"a quarter fewer\", and the middle of 18 and 25 is 21.5, so 21 would do as well."
+   },
+   {
+    "id": "T914",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Murrowick counted fewer older visitors, but at a branch without machines, so it doesn't answer the question."
+   },
+   {
+    "id": "T364",
+    "answer": "NOBODY",
+    "found_by": [],
+    "doubt": "Some Gorsethwick staff think they see more school bags, but others don't, and the library says it can't tell."
+   },
+   {
+    "id": "T823",
+    "answer": "NO",
+    "found_by": [
+     "T823-2",
+     "T823-4"
+    ],
+    "doubt": "The litter pickers judge by the bags they fill and did no formal count, so some would count only Kessingthorpe."
+   }
+  ]
+ }
+]

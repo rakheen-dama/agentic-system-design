@@ -64,10 +64,10 @@ class DeepResearchTest {
             answers.put(sentence, report.replaceAll("\n {7,8}", " ").lines().filter(line -> line.contains("eskerby")).findFirst()
                     .orElseThrow().strip().replaceAll(" +", " "));
             if (sentence == 3) {
-                assertThat(report).contains("FOUND IT OUT, AND DON'T SELL IT: 1. 48 percent",
+                assertThat(report).contains("INDEPENDENT SOURCES: 1. 48 percent",
                         "how: \"We compared the bills of two years.\"");
             } else if (sentence >= 4 && sentence <= 6) {
-                assertThat(report).contains("BUT FOR 1 THAT DOESN'T COUNT", "READ IT YOURSELF");
+                assertThat(report).contains("1 SAYS THAT THEY FOUND IT OUT, BUT DOESN'T COUNT", "READ IT YOURSELF");
             }
         }
         String nothing = "READ, AND SAY NOTHING ABOUT IT: eskerby \"Our street lights\"";
@@ -84,7 +84,7 @@ class DeepResearchTest {
     void inMarchOnlyThoseWhoMeasuredCount() {
         Recorded march = Recorded.of("r1-4b", "S1/1");
         Desk desk = new Desk(StreetLights.WEB, new Replies(march));
-        assertThat(desk.ask(MARCH, SAVING)).contains("DON'T SELL IT: 3. 3 agree, 46 to 50 percent",
+        assertThat(desk.ask(MARCH, SAVING)).contains("INDEPENDENT SOURCES: 3. 3 agree, 46 to 50 percent",
                 "\"That is 48 percent less electricity.\"");
         assertThat(standings(desk.result())).containsEntry("p08", Standing.COUNTS).containsEntry("p07", Standing.PASSES_IT_ON);
 
@@ -94,7 +94,7 @@ class DeepResearchTest {
                 + " street lights than with the sodium lights.");
         desk = new Desk(StreetLights.with(again), new Replies(march, Recorded.of("film1-4b", "S2/1")).says(again, 2)
                 .knows(again, "THIS_PAGE", "[2]", "NO"));
-        assertThat(desk.ask(MARCH, SAVING)).contains("DON'T SELL IT: 3. 3 agree, 46 to 50 percent",
+        assertThat(desk.ask(MARCH, SAVING)).contains("INDEPENDENT SOURCES: 3. 3 agree, 46 to 50 percent",
                 "\"We compared the bills again, now with 2026: 47 percent less", "since then: eskerby-council, 20 Feb 2027");
 
         // A round-up quotes two towns word for word. They stay two.
@@ -110,7 +110,7 @@ class DeepResearchTest {
         desk = new Desk(only("p15", "p16"), new Replies().says(page("p15"), "NO_OR_NO_DIFFERENCE", 7)
                 .says(page("p16"), "NO_OR_NO_DIFFERENCE", 4).knows(page("p15"), "THIS_PAGE", "[2, 4]", "NO")
                 .knows(page("p16"), "THIS_PAGE", "[2, 3]", "NO")); // "25 years" is in both, and in the question
-        assertThat(desk.ask(MARCH, years)).contains("DON'T SELL IT: 2. 2 SAY NO");
+        assertThat(desk.ask(MARCH, years)).contains("INDEPENDENT SOURCES: 2. 2 SAY NO");
     }
 
     /** The police counted in April, and took it back in August. Papers, a blog and a firm still print the 36 percent. */
@@ -122,13 +122,13 @@ class DeepResearchTest {
 
         // No search brought the correction. So the police's own site is asked.
         Desk desk = new Desk(StreetLights.WEB, new Replies(filmed).takesBack(august, april, "TAKEN_BACK", 3));
-        assertThat(desk.ask(OCTOBER, filmed.question())).contains("BUT FOR 1 THAT DOESN'T COUNT", "TAKEN BACK",
+        assertThat(desk.ask(OCTOBER, filmed.question())).contains("1 SAYS THAT THEY FOUND IT OUT, BUT DOESN'T COUNT", "TAKEN BACK",
                 "since 3 Aug 2026, page 13: \"This comparison was wrong.\"");
         assertThat(standings(desk.result())).containsEntry("p20", Standing.TAKEN_BACK);
 
         // Asked in other words, a search does bring it, and the reader finds "no fall" there.
         desk = new Desk(StreetLights.WEB, new Replies(Recorded.of("film2-4b", "C3/0")));
-        assertThat(desk.ask(OCTOBER, OFFENCES)).contains("DON'T SELL IT: 1. 1 SAYS NO");
+        assertThat(desk.ask(OCTOBER, OFFENCES)).contains("INDEPENDENT SOURCES: 1. 1 SAYS NO");
         assertThat(standings(desk.result())).containsEntry("p20", Standing.NEWER_FINDING).containsEntry("p27", Standing.COUNTS);
 
         // In October the police withdraw their correction. What was withdrawn replaces nothing.
@@ -138,7 +138,7 @@ class DeepResearchTest {
         desk = new Desk(StreetLights.with(october), new Replies(Recorded.of("film2-4b", "C3/0"))
                 .takesBack(august, april, "TAKEN_BACK", 3).takesBack(october, april, "STANDS", 4)
                 .takesBack(october, august, "TAKEN_BACK", 3));
-        assertThat(desk.ask(OCTOBER, OFFENCES)).contains("DON'T SELL IT: 1. 1 SAYS YES");
+        assertThat(desk.ask(OCTOBER, OFFENCES)).contains("INDEPENDENT SOURCES: 1. 1 SAYS YES");
         assertThat(standings(desk.result())).containsEntry("p20", Standing.COUNTS).containsEntry("p27", Standing.TAKEN_BACK);
 
         // One paper prints the police's yes and the auditors' no. It joins them to nobody.
