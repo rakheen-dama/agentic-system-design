@@ -28,6 +28,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.io.Writer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -363,8 +364,32 @@ class ExamTest {
             assertThat(ledger.spentUsd()).isCloseTo(0.35, within(1e-12));
             assertThat(ledger.reserve("C", 0.10)).isEqualTo(3);
         }
-        assertThat(Files.readString(path)).startsWith(whole).hasLineCount(4);
+        assertThat(Files.readString(path)).startsWith(whole + "{\"call\":3,");
         assertThat(Exam.BUDGET_USD).isEqualTo(0.15);
+    }
+
+    /** Another terminal: a program of its own, which ends when it is told to. */
+    @Test
+    void twoExamsInTwoTerminalsAreOneTooMany() throws Exception {
+        Path path = folder.resolve("ledger/billed.jsonl");
+        Process other = new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp",
+                System.getProperty("java.class.path"), OtherTerminal.class.getName(), path.toString()).redirectErrorStream(true).start();
+        try (Writer end = other.outputWriter()) {
+            assertThat(other.inputReader().lines().filter(line -> line.equals("open")).findFirst()).isPresent();
+            assertThatIllegalStateException().isThrownBy(() -> Ledger.open(path, 1)).withMessageStartingWith("another exam is running");
+            end.write('\n');
+        }
+        assertThat(other.waitFor(20, TimeUnit.SECONDS)).isTrue();
+        Ledger.open(path, 1).close();
+    }
+
+    static final class OtherTerminal {
+        public static void main(String[] args) throws IOException {
+            try (Ledger ledger = Ledger.open(Path.of(args[0]), 1)) {
+                System.out.println("open");
+                System.in.read();
+            }
+        }
     }
 
     /** Without token counts nobody knows what it cost, so the most that it can have cost stays. */

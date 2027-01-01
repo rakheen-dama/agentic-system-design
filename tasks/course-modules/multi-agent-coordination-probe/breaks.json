@@ -265,15 +265,15 @@
  },
  {
   "name": "R8 a later \"not wanted\" is believed",
-  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Team.java",
-  "old": "if (!answer.wanted()) {\n            answer",
-  "new": "if (false) {\n            answer"
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Answer.java",
+  "old": "        if (!wanted) {\n",
+  "new": "        if (false) {\n"
  },
  {
   "name": "N6 a later failed call is reported as her no",
-  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Team.java",
-  "old": "if (!answer.wanted()) {\n            answer",
-  "new": "if (answer.booking() == null) {\n            answer"
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Answer.java",
+  "old": "        if (!wanted) {\n",
+  "new": "        if (booking == null) {\n"
  },
  {
   "name": "R18 thirty looks instead of three",
@@ -386,8 +386,8 @@
  {
   "name": "P5 the step cap is called the model's failure",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/Calls.java",
-  "old": "failed.apply(\"the run's steps or its budget are used up\")",
-  "new": "failed.apply(\"no answer from the model\")"
+  "old": ": \"the run's steps or its budget are used up\"",
+  "new": ": \"no answer from the model\""
  },
  {
   "name": "R23 the reason of a failed call is lost",
@@ -564,22 +564,16 @@
   "new": "if (false) {"
  },
  {
-  "name": "an id in the wrong case counts",
-  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/AgentPrompt.java",
-  "old": ".equals(entry.id())",
-  "new": ".equalsIgnoreCase(entry.id())"
- },
- {
   "name": "half past five is five",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/AgentPrompt.java",
-  "old": ".equals(slot.toString())",
-  "new": ".startsWith(slot.toString().substring(0, slot.toString().length() - 2))"
+  "old": "slot.toString().equals(place)",
+  "new": "place != null && place.startsWith(slot.toString().substring(0, slot.toString().length() - 2))"
  },
  {
   "name": "a value outside the form counts",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/NeedsForm.java",
-  "old": "if (!fits || allowed.isArray() && allowed.valueStream().noneMatch(said::equals)) {",
-  "new": "if (!fits) {"
+  "old": "value = meant == null ? NODES.missingNode() : NODES.stringNode(meant);",
+  "new": "value = meant == null ? value : NODES.stringNode(meant);"
  },
  {
   "name": "ages the wrong way round count",
@@ -614,8 +608,8 @@
  {
   "name": "the order counts for a part that nobody wants",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/LetterReader.java",
-  "old": "order(reply, wanted)",
-  "new": "order(reply, EnumSet.allOf(Part.class))"
+  "old": ".asString(\"\"), wanted)",
+  "new": ".asString(\"\"), EnumSet.allOf(Part.class))"
  },
  {
   "name": "half a reply of the reader's is believed",
@@ -650,26 +644,26 @@
  {
   "name": "R24 words may break a line",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
-  "old": "\"[\\\\p{C}\\\\p{Z}\\\\s]+\"",
-  "new": "\"\\t\""
+  "old": "words.replaceAll(BLANKS, \" \")",
+  "new": "words"
  },
  {
   "name": "R25 words may close their quotes",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
-  "old": ".replaceAll(\"[\\\"\\\\p{Pi}\\\\p{Pf}\\u201e\\uff02]\", \"'\")",
+  "old": ".replaceAll(QUOTES, \"'\")",
   "new": ""
  },
  {
   "name": "P11 words of any length",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
-  "old": "line.codePointCount(0, line.length()) > longest",
+  "old": "width > columns",
   "new": "false"
  },
  {
   "name": "an emoji is cut in two",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
-  "old": "line.offsetByCodePoints(0, longest)",
-  "new": "longest + 1"
+  "old": ".strip().codePoints()",
+  "new": ".strip().chars()"
  },
  {
   "name": "nobody says that nothing was checked",
@@ -926,26 +920,26 @@
  {
   "name": "an outage is counted",
   "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
-  "old": "if (!failures.isEmpty()) {",
+  "old": "if (plain.stop() != null) {",
   "new": "if (false) {"
  },
  {
   "name": "a mistake of ours is counted",
   "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
-  "old": "if (plan.missing().values().stream().anyMatch(missing -> missing.reason().contains(\"a mistake in the program\"))) {",
-  "new": "if (false) {"
+  "old": "!mistakes.isEmpty() ? new",
+  "new": "false ? new"
  },
  {
   "name": "no budget for the whole exam",
-  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
-  "old": "if (!(spentUsd + agent.budgetUsd() <= budgetUsd)) {",
-  "new": "if (false) {"
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "full = full || !(spentUsd() + worstUsd <= capUsd);",
+  "new": ""
  },
  {
   "name": "what earlier starts spent is forgotten",
-  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
-  "old": "        spentUsd = file.results().stream().flatMap(result -> result.calls().stream()).mapToDouble(Call::usd).sum();\n",
-  "new": ""
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": ".forEach(ledger::count);",
+  "new": ".forEach(line -> { });"
  },
  {
   "name": "a letter is asked again after a stop",
@@ -1022,13 +1016,889 @@
  {
   "name": "letters with an order are counted among those without",
   "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
-  "old": "one -> !one.letter().namesAnOrderOrAnHour()",
+  "old": "one -> !one.letter().namesAnOrderAnHourOrAPrice()",
   "new": "one -> true"
  },
  {
   "name": "an hour isn't an hour",
   "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
-  "old": "return !order.isEmpty() || namesAnHour();",
-  "new": "return !order.isEmpty();"
+  "old": "return !order.isEmpty() || namesAnHour() ||",
+  "new": "return !order.isEmpty() ||"
+ },
+ {
+  "name": "review A: A1 read without the lock",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Sheet.java",
+  "old": "public synchronized Snapshot read()",
+  "new": "public Snapshot read()"
+ },
+ {
+  "name": "review A: A2 customerWrites without the lock",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Sheet.java",
+  "old": "public synchronized void customerWrites",
+  "new": "public void customerWrites"
+ },
+ {
+  "name": "review A: A3 close without the lock",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Sheet.java",
+  "old": "public synchronized boolean close",
+  "new": "public boolean close"
+ },
+ {
+  "name": "review A: A4 a refused form empties the sheet",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Sheet.java",
+  "old": "        letter = letter.followedBy(text, changes.apply(letter.party()));\n        bookings.clear();",
+  "new": "        bookings.clear();\n        letter = letter.followedBy(text, changes.apply(letter.party()));"
+ },
+ {
+  "name": "review A: A5 the exact sum is too dear",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Rules.java",
+  "old": "if (booking.price() > left) {",
+  "new": "if (booking.price() >= left) {"
+ },
+ {
+  "name": "review A: A6 clashes in the yard are not seen",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Booking.java",
+  "old": "return room == other.room &&",
+  "new": "return room == other.room && room != Room.YARD &&"
+ },
+ {
+  "name": "review A: A7 a letter in the middle goes unmentioned",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Team.java",
+  "old": "            onTheWay.accept(\"she has written again: everything is planned anew\");\n",
+  "new": ""
+ },
+ {
+  "name": "review A: A8 start without the lock",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/Plans.java",
+  "old": "public synchronized OnePlan start",
+  "new": "public OnePlan start"
+ },
+ {
+  "name": "review A: A9 words of an agent are printed raw",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "quoted(understood.words(), 80)",
+  "new": "\"\\\"\" + understood.words() + \"\\\"\""
+ },
+ {
+  "name": "review A: A10 the copied order is printed raw",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "quoted(plan.order().words(), 60)",
+  "new": "\"\\\"\" + plan.order().words() + \"\\\"\""
+ },
+ {
+  "name": "review A: A11 stale reader: the plan never closes",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/naive/StaleReader.java",
+  "old": "        sheet.end();\n",
+  "new": ""
+ },
+ {
+  "name": "review A: A12 map team: the plan never closes",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/naive/SharedMapTeam.java",
+  "old": "        sheet.end();\n",
+  "new": ""
+ },
+ {
+  "name": "review A: A13 a changed budget is lost",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/web/PlanController.java",
+  "old": "or(more.budget(), form.budget())",
+  "new": "form.budget()"
+ },
+ {
+  "name": "review A: A14 a changed end is lost",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/web/PlanController.java",
+  "old": "or(more.ends(), form.ends())",
+  "new": "form.ends()"
+ },
+ {
+  "name": "review A: A15 third letter: last message is all later ones",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Letter.java",
+  "old": "text.lastIndexOf(AGAIN)",
+  "new": "text.indexOf(AGAIN)"
+ },
+ {
+  "name": "review A: A16 a room holds one fewer",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Booking.java",
+  "old": "if (party.guests() > room.guests()) {",
+  "new": "if (party.guests() >= room.guests()) {"
+ },
+ {
+  "name": "review A: A17 the full room is not offered",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Offer.java",
+  "old": "room.guests() >= party.guests()",
+  "new": "room.guests() > party.guests()"
+ },
+ {
+  "name": "review A: A18 not loud is forgotten",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/Wish.java",
+  "old": "check(loudness.equals(\"NOT_LOUD\") && has.loud(), \"is loud\", entry, no);",
+  "new": ""
+ },
+ {
+  "name": "review A: A19 nuts are forgotten",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/Wish.java",
+  "old": "check(noNuts && !has.nutFree(), \"has nuts\", entry, no);",
+  "new": ""
+ },
+ {
+  "name": "review A: A20 quiet is forgotten",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/Wish.java",
+  "old": "check(quiet && !has.quiet(), \"is noisy\", entry, no);",
+  "new": ""
+ },
+ {
+  "name": "review A: A21 the lock is held while a round thinks",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Team.java",
+  "old": "Map<Part, Answer> last = round(before, sheet);",
+  "new": "Map<Part, Answer> last;\n            synchronized (sheet) { last = round(before, sheet); }"
+ },
+ {
+  "name": "review A: A22 the lock is held while the reader thinks",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/OneReader.java",
+  "old": "Needs needs = ask(() -> model.read(letter), why -> Needs.unread(letter, why));",
+  "new": "Needs needs;\n            synchronized (sheet) { needs = ask(() -> model.read(letter), why -> Needs.unread(letter, why)); }"
+ },
+ {
+  "name": "review A: A23 the trail of the map says booked when it is not wanted",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/naive/SharedMapTeam.java",
+  "old": "if (answer.booking() != null) {",
+  "new": "onTheWay.accept(part + \": Booked.\");\n            if (answer.booking() != null) {"
+ },
+ {
+  "name": "review A: A24 the reader looks at the order in its own plan only",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/PlanSearch.java",
+  "old": "!needs.order().allows(plan, next)",
+  "new": "!needs.order().allows(plan.stream().filter(one -> one.understood() != Understood.BY_HAND).toList(), next)"
+ },
+ {
+  "name": "review A: A25 the search does not plan around the bill of others",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/PlanSearch.java",
+  "old": "rules.against(booking, standing, needs.letter().party()).isEmpty()",
+  "new": "booking.whatThePlaceForbids().isEmpty()"
+ },
+ {
+  "name": "review A: A27 open air reads as indoors",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/PartNeeds.java",
+  "old": "if (place != Place.ANYWHERE && (place == Place.INDOORS) != booking.room().indoors()) {",
+  "new": "if (place == Place.INDOORS && !booking.room().indoors()) {"
+ },
+ {
+  "name": "review A: A28 seated is forgotten",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/Wish.java",
+  "old": "check(atTables && !has.seated(), \"is eaten standing\", entry, no);",
+  "new": ""
+ },
+ {
+  "name": "review A: A29 the report says steps are fine",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/PartNeeds.java",
+  "old": "fields.add(withoutSteps ? \"no steps\" : \"\");",
+  "new": ""
+ },
+ {
+  "name": "review A: A30 a used-up run ends the whole plan as a mistake",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/Calls.java",
+  "old": "catch (LimitException refused) { // nothing was sent\n",
+  "new": "catch (LimitException refused) {\n            if (true) { throw refused; }\n"
+ },
+ {
+  "name": "review A: A31 who has waited is told nothing",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Team.java",
+  "old": "                onTheWay.accept(whyItWaits(answer.booking(), free + kept, keep));\n",
+  "new": ""
+ },
+ {
+  "name": "review A: A32 an old form: the new numbers are not in the price",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Booking.java",
+  "old": "return entry.price(letter.party());",
+  "new": "return entry.price(new Party(Math.min(60, letter.party().guests()), letter.party().opens(), letter.party().ends(), letter.party().budget()));"
+ },
+ {
+  "name": "review A: A33 a refused write leaves the plan for the next search out of date",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/OneReader.java",
+  "old": "search.around(sheet.read().bookings(), needs)",
+  "new": "search.around(List.of(), needs)"
+ },
+ {
+  "name": "review A: A34 a dead customer letter after the end changes nothing but is accepted",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Sheet.java",
+  "old": "            throw new IllegalStateException(\"the plan is closed: start a new one\");",
+  "new": "            return;"
+ },
+ {
+  "name": "review B: grade: a fewer-letter's needless stop is right",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Grade.java",
+  "old": "!letter.kind().equals(\"impossible\")",
+  "new": "letter.kind().equals(\"possible\")"
+ },
+ {
+  "name": "review B: grade: unreadable only counts if she wants the part",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Grade.java",
+  "old": "if (result.open().values().stream().map(Open::reason)",
+  "new": "if (result.open().entrySet().stream().filter(one -> letter.wants(one.getKey())).map(one -> one.getValue().reason())"
+ },
+ {
+  "name": "review B: grade: an entry's hour and room aren't graded",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Grade.java",
+  "old": "            wrong.addAll(world.impossible(letter.party(), one));\n",
+  "new": ""
+ },
+ {
+  "name": "review B: grade: an unreadable plan never has a broken rule",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Grade.java",
+  "old": "List.of(NeedsForm.UNREADABLE), broken)",
+  "new": "List.of(NeedsForm.UNREADABLE), false)"
+ },
+ {
+  "name": "review B: world: closing of the yard forgotten",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "(yard ? 21 : 23)",
+  "new": "23"
+ },
+ {
+  "name": "review B: world: sockets in the yard forgotten",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": " || yard && entry.socket()",
+  "new": ""
+ },
+ {
+  "name": "review B: world: the yard holds 120",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "yard ? 150 : 120",
+  "new": "yard ? 120 : 120"
+ },
+ {
+  "name": "review B: world: the loft holds everybody",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "Room.LOFT ? 45",
+  "new": "Room.LOFT ? 450"
+ },
+ {
+  "name": "review B: world: an indoors entry may stand in the yard",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "yard && entry.place() == Place.INDOORS || ",
+  "new": ""
+ },
+ {
+  "name": "review B: world: 'in' always holds",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "case \"in\" -> wish.value().valueStream().anyMatch(is::equals);",
+  "new": "case \"in\" -> true;"
+ },
+ {
+  "name": "review B: world: != is ==",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "case \"!=\" -> !is.equals",
+  "new": "case \"!=\" -> is.equals"
+ },
+ {
+  "name": "review B: world: stepfree says yes to the loft",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "one.room() != Room.LOFT",
+  "new": "true"
+ },
+ {
+  "name": "review B: world: end is the start",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "case \"end\" -> one.start() + entry.hours()",
+  "new": "case \"end\" -> one.start()"
+ },
+ {
+  "name": "review B: world: cost forgets the guests",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "case \"cost\" -> entry.fee() + entry.perGuest() * party.guests()",
+  "new": "case \"cost\" -> entry.fee()"
+ },
+ {
+  "name": "review B: world: nutfree is vegan",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "supper.nutFree()",
+  "new": "supper.vegan()"
+ },
+ {
+  "name": "review B: world: seated is hot",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "case \"seated\" -> supper.seated()",
+  "new": "case \"seated\" -> supper.hot()"
+ },
+ {
+  "name": "review B: world: quiet is always yes",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamWorld.java",
+  "old": "games.quiet()",
+  "new": "true"
+ },
+ {
+  "name": "review B: letter: an order is no order",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "return !order.isEmpty() || namesAnHour()",
+  "new": "return namesAnHour()"
+ },
+ {
+  "name": "review B: letter: only a start is an hour",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "Set.of(\"start\", \"end\")",
+  "new": "Set.of(\"start\")"
+ },
+ {
+  "name": "review B: letter: 1501 letters are fine",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "request.length() <= 1_500",
+  "new": "request.length() <= 15_000"
+ },
+ {
+  "name": "review B: letter: wants ignores the case of its key",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "pair.size() == 2",
+  "new": "pair.size() >= 2"
+ },
+ {
+  "name": "review B: exam: cost isn't added in this start",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "        count(line);\n    }\n\n    /** Calls that",
+  "new": "    }\n\n    /** Calls that"
+ },
+ {
+  "name": "review B: exam: cached tokens aren't saved",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "reply.usage().cachedInputTokens(), reply.usage().outputTokens()",
+  "new": "0, reply.usage().outputTokens()"
+ },
+ {
+  "name": "review B: exam: the time of a call is never the model's",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "reply.modelMs() < 0 ? since(start) : reply.modelMs()",
+  "new": "since(start)"
+ },
+ {
+  "name": "review B: exam: a call without a model time took none",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "reply.modelMs() < 0 ? since(start) : reply.modelMs()",
+  "new": "reply.modelMs()"
+ },
+ {
+  "name": "review B: exam: read and written swapped in the file",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "reply.usage().inputTokens(),\n                        reply.usage().cachedInputTokens(), reply.usage().outputTokens()",
+  "new": "reply.usage().outputTokens(),\n                        reply.usage().cachedInputTokens(), reply.usage().inputTokens()"
+ },
+ {
+  "name": "review B: exam: waited is zero",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "List.copyOf(onTheWay), waited)",
+  "new": "List.copyOf(onTheWay), 0)"
+ },
+ {
+  "name": "review B: exam: qwen's estimate for Claude",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "return model.estimateInput(request);",
+  "new": "return 1;"
+ },
+ {
+  "name": "review B: exam: another step cap",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "agent.maxSteps()",
+  "new": "1_000"
+ },
+ {
+  "name": "review B: exam: no reader's letters, the same version always first",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "(i + j)",
+  "new": "(0 + j)"
+ },
+ {
+  "name": "review B: result: wanted is lost",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Result.java",
+  "old": "new Open(missing.getValue().wanted()",
+  "new": "new Open(true"
+ },
+ {
+  "name": "review B: table: waited in milliseconds of calls",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
+  "old": "one.result().waited()).sum()",
+  "new": "one.result().calls().size() * 1_000L).sum()"
+ },
+ {
+  "name": "review B: table: impossible letters count as done",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
+  "old": "equals(\"impossible\")),",
+  "new": "equals(\"possible\")),"
+ },
+ {
+  "name": "review B: table: results graded for the first letter",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
+  "old": ".equals(letter.id())\n                        && one.version() == version",
+  "new": ".equals(letter.id())"
+ },
+ {
+  "name": "review B: table: price in cents",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
+  "old": "mapToDouble(Call::usd).sum() / letters",
+  "new": "mapToDouble(Call::usd).sum() / letters * 2"
+ },
+ {
+  "name": "review B: setup: hidden files and names",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Setup.java",
+  "old": "(place.relativize(file) + \" \" + Files.size(file) + \"\\n\")",
+  "new": "(\"\" + Files.size(file) + \"\\n\")"
+ },
+ {
+  "name": "review B: setup: no set in the identity",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Setup.java",
+  "old": "List.of(set, sources, model, settings).equals(List.of(other.set,",
+  "new": "List.of(set, sources, model, settings).equals(List.of(set,"
+ },
+ {
+  "name": "review B: setup: a model that isn't there is fine",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Setup.java",
+  "old": "throw new IllegalStateException(\"Ollama doesn't have \" + model);",
+  "new": "return model;"
+ },
+ {
+  "name": "review B: setup: the digest is left out",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Setup.java",
+  "old": "one.path(\"digest\").asString(\"\")",
+  "new": "\"\""
+ },
+ {
+  "name": "review B: results: written only in memory",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ResultsFile.java",
+  "old": "        Files.writeString(file, JSON.writeValueAsString(result) + \"\\n\", StandardOpenOption.APPEND);\n",
+  "new": ""
+ },
+ {
+  "name": "review B: gateway: an answer's price isn't charged but the worst case",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/ModelGateway.java",
+  "old": "chargeUsd = price.cost(reply.usage());",
+  "new": "chargeUsd = worstCaseUsd;"
+ },
+ {
+  "name": "review B: gateway: one retry more",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/ModelGateway.java",
+  "old": "attempt >= retry.maxAttempts()",
+  "new": "attempt > retry.maxAttempts()"
+ },
+ {
+  "name": "review B: gateway: no wait",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/ModelGateway.java",
+  "old": "Thread.sleep(retry.delayAfter(attempt));",
+  "new": "Thread.sleep(0);"
+ },
+ {
+  "name": "review B: retry: the wait doesn't grow",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/Retry.java",
+  "old": "Math.pow(2, attempt - 1)",
+  "new": "1"
+ },
+ {
+  "name": "review B: retry: no longest wait",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/Retry.java",
+  "old": "Math.min(doubled, maxDelay.toMillis())",
+  "new": "doubled"
+ },
+ {
+  "name": "review B: claude: cache reads aren't input",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/AnthropicModel.java",
+  "old": "used.inputTokens() + cached +",
+  "new": "used.inputTokens() +"
+ },
+ {
+  "name": "review B: claude: thinking isn't off",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/AnthropicModel.java",
+  "old": ".maxTokens(request.maxOutputTokens()) // no temperature: Claude Haiku 5.5 refuses one\n                .thinking(BetaThinkingConfigDisabled.builder().build());",
+  "new": ".maxTokens(request.maxOutputTokens());"
+ },
+ {
+  "name": "review B: claude: a refusal is an outage",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/AnthropicModel.java",
+  "old": "throw new ModelException(Kind.REJECTED, BetaStopReason",
+  "new": "throw new ModelException(Kind.RETRYABLE, BetaStopReason"
+ },
+ {
+  "name": "review B: claude: 300 for structured output forgotten",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/AnthropicModel.java",
+  "old": " + TOKENS_FOR_STRUCTURED_OUTPUT;",
+  "new": ";"
+ },
+ {
+  "name": "review B: claude: only the first text",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/AnthropicModel.java",
+  "old": "content.append(text.text())",
+  "new": "{ if (content.isEmpty()) content.append(text.text()); }"
+ },
+ {
+  "name": "review B: ollama: no window sent",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/OllamaModel.java",
+  "old": "        options.put(\"num_ctx\", numCtx);\n",
+  "new": ""
+ },
+ {
+  "name": "review B: ollama: cached tokens not read",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/OllamaModel.java",
+  "old": "\"prompt_eval_cached_count\"",
+  "new": "\"cached\""
+ },
+ {
+  "name": "review B: ollama: load time left out",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/OllamaModel.java",
+  "old": "body.path(\"load_duration\").asLong(0) + ",
+  "new": ""
+ },
+ {
+  "name": "review B: config: Claude gets the local model's name",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/GatewayConfig.java",
+  "old": "claude.baseUrl(), claude.name()",
+  "new": "claude.baseUrl(), agent.model().name()"
+ },
+ {
+  "name": "review B: config: Claude has a fixed limit",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/GatewayConfig.java",
+  "old": "claude.name(), agent.responseTimeout()",
+  "new": "claude.name(), java.time.Duration.ofMinutes(10)"
+ },
+ {
+  "name": "review B: config: Ollama's two limits swapped",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/gateway/GatewayConfig.java",
+  "old": "agent.connectTimeout(), agent.responseTimeout()",
+  "new": "agent.responseTimeout(), agent.connectTimeout()"
+ },
+ {
+  "name": "review B: run: a reservation isn't given back",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/run/Run.java",
+  "old": "inFlightUsd = Math.max(0, inFlightUsd - reservedUsd);",
+  "new": ""
+ },
+ {
+  "name": "review B: live: no cap to speak of",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "BUDGET_USD = 0.15",
+  "new": "BUDGET_USD = 15"
+ },
+ {
+  "name": "review B: live: a scripted exam is fine",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Setup.java",
+  "old": "default -> throw new IllegalStateException(\"the exam is for a real model, not \" + agent.model().provider());",
+  "new": "default -> \"x\";"
+ },
+ {
+  "name": "fixes: what was understood before is lost",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Answer.java",
+  "old": "return understood != null ? this :",
+  "new": "return true ? this :"
+ },
+ {
+  "name": "fixes: an unread letter has the order \"none\"",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/Needs.java",
+  "old": "booking -> false, null, why",
+  "new": "booking -> false, Order.NONE, why"
+ },
+ {
+  "name": "fixes: too long a letter is called a used-up run",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/Calls.java",
+  "old": "refused.limit() == LimitException.Limit.CONTEXT",
+  "new": "false"
+ },
+ {
+  "name": "fixes: no room big enough is called money, team",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Offer.java",
+  "old": "Room.canHold(guests) ?",
+  "new": "true ?"
+ },
+ {
+  "name": "fixes: no room big enough is called money, reader",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/PlanSearch.java",
+  "old": "Room.canHold(guests) ?",
+  "new": "true ?"
+ },
+ {
+  "name": "fixes: nobody was asked, says an agent that was",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Offer.java",
+  "old": "\"nothing left to book for £%d\".formatted(money)",
+  "new": "\"nothing left to book for £%d, so nobody was asked\".formatted(money)"
+ },
+ {
+  "name": "fixes: nothing understood prints nothing",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "(understood.fields().isEmpty() ? \"nothing in particular\" : understood.fields())",
+  "new": "understood.fields()"
+ },
+ {
+  "name": "fixes: the map's report leaves parts out",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "            plan.missing().keySet().forEach(part -> lines.addAll(part(part, plan)));\n",
+  "new": ""
+ },
+ {
+  "name": "fixes: no line is folded",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": ".map(PlanReport::folded)",
+  "new": ""
+ },
+ {
+  "name": "fixes: a name has 20 columns",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "%-25s",
+  "new": "%-20s"
+ },
+ {
+  "name": "fixes: everything is one column wide",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "c < 0x1100 ? 1 : 2; // ",
+  "new": "1; // "
+ },
+ {
+  "name": "fixes: a screen of 160 columns",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "WIDTH = 110",
+  "new": "WIDTH = 160"
+ },
+ {
+  "name": "fixes: a blank that is none stays",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "\\u115f\\u1160\\u2800\\u3164\\uffa0",
+  "new": ""
+ },
+ {
+  "name": "fixes: a double prime stays",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
+  "old": "\\u02ba\\u02dd\\u05f4\\u201e\\u2033",
+  "new": "\\u201e"
+ },
+ {
+  "name": "fixes: an unknown order vanishes",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/LetterReader.java",
+  "old": " || said.contains(null)",
+  "new": ""
+ },
+ {
+  "name": "fixes: no order at all is the order \"none\"",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/LetterReader.java",
+  "old": "!reply.path(\"order\").isArray() || ",
+  "new": ""
+ },
+ {
+  "name": "fixes: capitals make a reply unreadable",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/NeedsForm.java",
+  "old": "said.asString()::equalsIgnoreCase",
+  "new": "said.asString()::equals"
+ },
+ {
+  "name": "fixes: a value in other capitals stays as it was written",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/NeedsForm.java",
+  "old": "NODES.stringNode(meant)",
+  "new": "value"
+ },
+ {
+  "name": "fixes: more is kept than there is",
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Team.java",
+  "old": "and %s may need £%d\"",
+  "new": "and %s of it is kept for £%d\""
+ },
+ {
+  "name": "fixes: a call is sent before its line is written",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "        write(new Line(calls.size() + 1, of, worstUsd));\n        return calls.size();",
+  "new": "        calls.add(worstUsd);\n        return calls.size();"
+ },
+ {
+  "name": "fixes: what a call did cost is not written",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "                ledger.settle(call, usd);\n",
+  "new": ""
+ },
+ {
+  "name": "fixes: a failed call is free",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "            } catch (ModelException e) { // it may",
+  "new": "            } catch (ModelException e) { ledger.settle(call, 0); // it may"
+ },
+ {
+  "name": "fixes: an answer without counts is free",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "reply.usage().inputTokens() > 0 ? agent.model().price().cost(reply.usage()) : worstUsd",
+  "new": "agent.model().price().cost(reply.usage())"
+ },
+ {
+  "name": "fixes: what is full is asked again",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "full = full || !(",
+  "new": "full = !("
+ },
+ {
+  "name": "fixes: two reservations at one moment",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "synchronized int reserve",
+  "new": "int reserve"
+ },
+ {
+  "name": "fixes: two exams at once",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "return file.tryLock() != null;",
+  "new": "return file.tryLock() != null || true;"
+ },
+ {
+  "name": "fixes: two exams in one program",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "        } catch (OverlappingFileLockException here) { // this very program has it\n            return false;",
+  "new": "        } catch (OverlappingFileLockException here) { // this very program has it\n            return true;"
+ },
+ {
+  "name": "fixes: half a line stays",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "        file.truncate(whole.getBytes(StandardCharsets.UTF_8).length);\n",
+  "new": ""
+ },
+ {
+  "name": "fixes: each start has a new ledger",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Ledger.java",
+  "old": "StandardOpenOption.CREATE, StandardOpenOption.READ",
+  "new": "StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.READ"
+ },
+ {
+  "name": "fixes: the exam goes on when the ledger is full",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "if (ledger.isFull()) {",
+  "new": "if (false) {"
+ },
+ {
+  "name": "fixes: a failing plan is tried once",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "TRIES = 3",
+  "new": "TRIES = 1"
+ },
+ {
+  "name": "fixes: a failing plan is tried thirty times",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "TRIES = 3",
+  "new": "TRIES = 30"
+ },
+ {
+  "name": "fixes: earlier tries are forgotten",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "            cameToNothing.addAll(result.calls());\n",
+  "new": ""
+ },
+ {
+  "name": "fixes: our limit is an answer",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "!refused.isEmpty() ? new",
+  "new": "false ? new"
+ },
+ {
+  "name": "fixes: a model's failure is an answer",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "!away.isEmpty() ? new",
+  "new": "false ? new"
+ },
+ {
+  "name": "fixes: a failed call is not in the file",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "                calls.add(new Call(request.purpose(), \"\", null, e.getMessage(), 0, 0, 0, since(start), worstUsd));\n",
+  "new": ""
+ },
+ {
+  "name": "fixes: how a reply ended is not saved",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Exam.java",
+  "old": "reply.finishReason(), null,",
+  "new": "com.agenticsystemdesign.multiagentcoordination.gateway.ModelResponse.FinishReason.STOP, null,"
+ },
+ {
+  "name": "fixes: a stopped plan is graded like another",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Grade.java",
+  "old": "if (result.stop() != null) {",
+  "new": "if (false) {"
+ },
+ {
+  "name": "fixes: no answer and our own limit are one",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Grade.java",
+  "old": "result.stop().by() == By.MODEL",
+  "new": "true"
+ },
+ {
+  "name": "fixes: a part that is nowhere is fine",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/Grade.java",
+  "old": "if (!result.open().containsKey(part) && ",
+  "new": "if (false && "
+ },
+ {
+  "name": "fixes: failed calls are in the averages",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
+  "old": "\n                .filter(call -> call.finish() != null).toList();",
+  "new": ".toList();"
+ },
+ {
+  "name": "fixes: what was lost is not said",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
+  "old": "if (!lost.isEmpty()) {",
+  "new": "if (false) {"
+ },
+ {
+  "name": "fixes: two results are called a gap",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
+  "old": "found.isEmpty() ? \"start",
+  "new": "true ? \"start"
+ },
+ {
+  "name": "fixes: no folder is an error",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamTable.java",
+  "old": "if (Files.isDirectory(Path.of(args[0]))) {",
+  "new": "if (true) {"
+ },
+ {
+  "name": "fixes: ages the wrong way round",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "return wish.operator.equals(type.equals(\"lo\") ? \"<=\" : \">=\") &&",
+  "new": "return"
+ },
+ {
+  "name": "fixes: games without ages",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "youngest.size() == 1 && oldest.size() == 1 && youngest.getFirst() <= oldest.getFirst()",
+  "new": "true"
+ },
+ {
+  "name": "fixes: a field twice: the last one counts",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": ".enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)",
+  "new": ""
+ },
+ {
+  "name": "fixes: an eighth field is ignored",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "!Set.copyOf(object.propertyNames()).equals(Set.of(fields))",
+  "new": "!Set.copyOf(object.propertyNames()).containsAll(Set.of(fields))"
+ },
+ {
+  "name": "fixes: what is no list is an empty one",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "if (!list.isArray()) {",
+  "new": "if (false) {"
+ },
+ {
+  "name": "fixes: an empty list is fine",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "!list.isArray() || list.isEmpty()",
+  "new": "!list.isArray()"
+ },
+ {
+  "name": "fixes: any mix is fine",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "!kinds.equals(Map.of(\"possible\", 14L, \"impossible\", 5L, \"fewer\", 5L)) ||",
+  "new": ""
+ },
+ {
+  "name": "fixes: five orders are enough",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "withAnOrder < 6",
+  "new": "withAnOrder < 5"
+ },
+ {
+  "name": "fixes: one hour is enough",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": "withAnHour < 2",
+  "new": "withAnHour < 1"
+ },
+ {
+  "name": "fixes: a price is no wish without a field",
+  "file": "src/test/java/com/agenticsystemdesign/multiagentcoordination/exam/ExamLetter.java",
+  "old": " || asksFor(Set.of(\"cost\"))",
+  "new": ""
  }
 ]
