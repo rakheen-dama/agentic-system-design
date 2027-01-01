@@ -13,9 +13,11 @@ import static com.agenticsystemdesign.multiagentcoordination.mill.Room.MILL_FLOO
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.multiagentcoordination.mill.Party;
+import com.agenticsystemdesign.multiagentcoordination.mill.Room;
 import com.agenticsystemdesign.multiagentcoordination.plan.Missing;
 import com.agenticsystemdesign.multiagentcoordination.plan.Plan;
 import com.agenticsystemdesign.multiagentcoordination.plan.Version;
+import com.agenticsystemdesign.multiagentcoordination.run.Run;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -127,6 +129,29 @@ class RepliesTest {
         assertThat(evening.model.received()).isEmpty();
         assertThat(plan.missing().values()).hasSize(3).allMatch(missing ->
                 missing.reason().equals("what it would have to read is too long for the model"));
+    }
+
+    /** A used-up budget isn't a long letter, and the yard holds 150. */
+    @Test
+    void aReasonDoesNotStandForItsNeighbour() {
+        Evening poor = new Evening();
+        poor.run = new Run("poor", 0.000001, 30);
+        assertThat(poor.plan(Version.TEAM).missing().values()).hasSize(3).allMatch(missing ->
+                missing.reason().equals("the run's steps or its budget are used up"));
+        assertThat(Room.canHold(150)).isTrue();
+        assertThat(Room.canHold(151)).isFalse();
+    }
+
+    /** Refused, it reads her letter again and understands something else: that is what its reason is about. */
+    @Test
+    void whatTheLastLookUnderstoodCounts() {
+        Evening evening = new Evening().comeBack(SUPPER, MUSIC, GAMES).says(SUPPER, supper("S10", "MILL_FLOOR 17:00"))
+                .says(MUSIC, music("M1", "MILL_FLOOR 17:00"),
+                        music("M1", "MILL_FLOOR 19:00", "loudness", "NOT_LOUD", "style", "pop"))
+                .says(GAMES, notWanted(GAMES));
+        Missing music = evening.plan(Version.TEAM).missing().get(MUSIC);
+        assertThat(music.reason()).isEqualTo("nothing that can still be booked has all of this");
+        assertThat(music.understood().fields()).isEqualTo("not loud, for dancing, pop, indoors");
     }
 
     /** What an agent wrote down isn't lost when its part ends open. */

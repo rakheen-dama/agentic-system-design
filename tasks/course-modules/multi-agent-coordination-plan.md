@@ -320,6 +320,7 @@ That is a hint for a person, not a check, and the exam's column "wrong, and noth
 - A thank-you note has everything planned again, perhaps differently; when the run's steps are nearly used up, a complete plan can end incomplete. Five letters a plan, then 409.
 - A model that never comes back: a call ends after 60 seconds and is tried three times, and a plan makes 30 calls at most. So a plan can last half an hour at worst, and four such plans answer 429 to everybody until then.
 - What is in quotes as her words is what the model says that it copied. Nobody compares it with her letter.
+- If the one reader writes down two orders (Haiku did for 2 of the 20 letters), only the first counts, and the report doesn't mention the second.
 - Finished plans stay in memory until the app stops, a run's trace only for the last 200.
 - The letter says 90 and the form 60: the form counts. A plan is lost when the app stops. One party an evening.
 
@@ -476,7 +477,7 @@ no entry has it), 5 that want fewer parts. It isn't told what our versions have 
 
 Under the table, right plans are given again for letters that name no order, hour or price, and for those that name one: the team has no field for an order and the rival has, no version has one for an hour or for a sum for one part, and the mix of letters is ours. Beside it, in words: what each version was shown (section 6).
 
-**What the README will say was settled before,** for each model by itself: `ONE_READER` at most one letter behind the best of `IN_TURN` and `TEAM`: "you may not need three agents". Three or more behind: "a team got N more of 24 right, for so many times the price", and episode 2 opens with that instead; its failure stays. Two: the numbers alone. If the models differ, the first screen says both. With 24 letters none of this ranks versions that are two or three apart.
+**What the README will say was settled before,** for each model by itself: `ONE_READER` at most one letter behind the best of `IN_TURN` and `TEAM`: "you may not need three agents". Three or more behind: "a team got N more of 24 right, for so many times the price", and episode 2 opens with that instead; its failure stays. Two: the numbers alone. If the models differ, the first screen says both. With 24 letters none of this ranks versions that are two or three apart. If a plan was stopped by us or got no answer, the versions are compared over the letters for which all four have an answer, and that number is given beside the table. Is anything "stopped by us", its cause is found and named before the README is written.
 "Nothing double-booked" is a property of the code and is said as one; a single broken rule in `IN_TURN` or `TEAM` is a bug, not a rate.
 
 ## 14. With a framework

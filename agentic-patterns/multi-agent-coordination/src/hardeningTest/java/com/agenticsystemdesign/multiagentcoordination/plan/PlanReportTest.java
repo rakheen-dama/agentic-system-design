@@ -203,7 +203,7 @@ class PlanReportTest {
         }
         assertThat(refused).as("a row with the longest name, and a reason over two lines")
                 .contains("  games   Trail of the Miller's Cat YARD       17:00", "OPEN: no choice that fits its own needs: ",
-                        "\n          ");
+                        "and the party\n          is from 17:00 to 22:00.\n");
     }
 
     /** An outage and a reply that can't be read: nobody has understood anything, of no order either. */

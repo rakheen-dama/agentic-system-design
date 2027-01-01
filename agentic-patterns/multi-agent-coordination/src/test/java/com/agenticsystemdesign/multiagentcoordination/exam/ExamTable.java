@@ -67,7 +67,7 @@ final class ExamTable {
             lines.add(row(version, of(all, version)));
         }
         lines.addAll(List.of("", "Calls, tokens, seconds and price are for one letter, on average. Claude doesn't say how long it "
-                + "worked: its model time is the time that the call took."));
+                + "worked: its model time is the time that the call took. In \"waited\" are the pauses before a failed call was tried again."));
         List<Call> lost = all.stream().map(Graded::result).flatMap(one -> Stream.concat(one.earlier().stream(),
                 one.calls().stream().filter(call -> call.finish() == null))).toList();
         if (!lost.isEmpty()) {

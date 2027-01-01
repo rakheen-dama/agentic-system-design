@@ -143,7 +143,7 @@ class OneReaderTest {
                 .isEqualTo("open: nothing has all of it");
         assertThat(why(small.reader(small.sheet(60, 1000), letter -> needs(letter, List.of(SUPPER),
                 booking -> booking.entry() == ROAST, Order.NONE)), SUPPER))
-                .isEqualTo("open: what suits is too dear, or finds no free place");
+                .isEqualTo("open: what suits is too dear, or there is no room and hour for it");
         Plan tight = small.reader(small.sheet(60, 1069), letter -> all(letter, ANYTHING));
         for (Part part : Part.values()) {
             assertThat(why(tight, part)).isEqualTo("open: each part can be had, but not all of them together");

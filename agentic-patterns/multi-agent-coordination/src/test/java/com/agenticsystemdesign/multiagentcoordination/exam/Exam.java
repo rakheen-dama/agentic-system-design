@@ -79,6 +79,10 @@ final class Exam {
             if (result.stop() == null || result.stop().by() != By.MODEL) {
                 return result;
             }
+            if (result.stop().what().contains("returned 429")) { // too many calls at once: that isn't the letter, and it passes
+                throw new IllegalStateException("%s %s has no answer (%s): nothing of it is saved, and the exam stops. Start again "
+                        .formatted(letter.id(), version, result.stop().what()) + "in a few minutes to carry on.");
+            }
             Result plain = ask(PLAIN, Version.ONE_READER, List.of());
             if (plain.stop() != null) {
                 throw new IllegalStateException("%s %s has no answer (%s), and a plain letter has none either: nothing of it is "

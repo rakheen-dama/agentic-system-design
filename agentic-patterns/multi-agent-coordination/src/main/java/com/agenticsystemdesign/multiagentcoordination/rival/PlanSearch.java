@@ -62,7 +62,7 @@ public final class PlanSearch {
 
     private static String noPlace(Needs needs) {
         int guests = needs.letter().party().guests();
-        return Room.canHold(guests) ? "what suits is too dear, or finds no free place"
+        return Room.canHold(guests) ? "what suits is too dear, or there is no room and hour for it"
                 : "no room holds %d guests".formatted(guests);
     }
 

@@ -434,6 +434,23 @@ class ExamTest {
                 .as("the plain letter that shows that the model is there: once a failed try").hasSize(9);
     }
 
+    /** One plain letter gets through where three agents at once don't. That says nothing about the letter. */
+    @Test
+    void tooManyCallsAtOnceStopTheExamAndAreNoAnswer() throws IOException {
+        model.respondWith(request -> {
+            if (request.purpose().equals("games")) {
+                throw failure(ModelException.Kind.RETRYABLE, "Claude returned 429 RATE_LIMIT_ERROR");
+            }
+            return answer(request);
+        });
+        assertThatIllegalStateException().isThrownBy(() -> sit(1)).withMessageContaining("F1 SHARED_MAP has no answer (Claude "
+                + "returned 429 RATE_LIMIT_ERROR): nothing of it is saved");
+        assertThat(file().results()).isEmpty();
+        model.respondWith(ExamTest::answer);
+        sit(1);
+        assertThat(file().results()).hasSize(8).allMatch(result -> result.stop() == null);
+    }
+
     /** It fails once, and then it doesn't: an answer like any other, and what the first try cost is not forgotten. */
     @Test
     void aPlanThatIsMadeAgainCountsOnce() throws IOException {
@@ -503,6 +520,39 @@ class ExamTest {
         assertThat(stop.what()).startsWith("a mistake of ours: java.lang.IllegalStateException at ").doesNotContain("words");
     }
 
+    /** In the first plan, beside a call that fails: it is ours, it costs what it may have cost, and the later plans have none. */
+    @Test
+    void aMistakeBelongsToItsOwnPlanAndComesBeforeAFailedCall() throws IOException {
+        letters = letters.subList(0, 1);
+        AtomicInteger calls = new AtomicInteger();
+        model.respondWith(request -> {
+            if (calls.incrementAndGet() <= 3 && request.purpose().equals("music")) {
+                throw new IllegalStateException("our adapter");
+            } else if (calls.get() <= 3 && request.purpose().equals("games")) {
+                throw failure(ModelException.Kind.REJECTED, "Claude refused to answer");
+            }
+            return answer(request);
+        });
+        sit(1);
+        List<Result> results = file().results();
+        assertThat(results.getFirst().stop().by()).isEqualTo(By.OUR_MISTAKE);
+        assertThat(results.subList(1, 4)).hasSize(3).allMatch(result -> result.stop() == null);
+        assertThat(spent()).as("the call that ended in our mistake counts in full").isGreaterThan(results.stream()
+                .flatMap(result -> result.calls().stream()).mapToDouble(Result.Call::usd).sum() + 0.0003);
+    }
+
+    /** One call fails and another isn't let through any more: perhaps it was an outage, so the plan is made again. */
+    @Test
+    void aFailedCallComesBeforeOurLimit() throws IOException {
+        agent = agent(2, 1);
+        letters = letters.subList(0, 1);
+        model.respondWith(request -> {
+            throw failure(ModelException.Kind.REJECTED, "gone");
+        });
+        assertThatIllegalStateException().isThrownBy(() -> sit(1)).withMessageContaining("F1 SHARED_MAP has no answer (gone)");
+        assertThat(file().results()).isEmpty();
+    }
+
     /** A stop can leave half a line. And what other code, letters or settings have made isn't mixed with this. */
     @Test
     void aFileIsCarriedOnOnlyByWhatMadeIt() throws IOException {
@@ -556,6 +606,8 @@ class ExamTest {
                 .withMessageStartingWith("no answer from Ollama, so nothing is measured").withNoCause();
         assertThatIllegalStateException().as("scripted").isThrownBy(() -> Setup.modelOf(AGENT))
                 .withMessage("the exam is for a real model, not scripted");
+        assertThat(Setup.modelOf(new AgentProperties(new AgentProperties.ModelSettings("anthropic", "qwen3.5:4b", 8192, PRICE),
+                AGENT.ollama(), AGENT.anthropic(), 0.02, 30, Duration.ZERO, Duration.ZERO, AGENT.retry()))).isEqualTo("claude");
     }
 
     @Test
