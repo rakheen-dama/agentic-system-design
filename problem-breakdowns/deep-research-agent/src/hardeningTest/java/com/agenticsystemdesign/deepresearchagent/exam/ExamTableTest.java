@@ -113,7 +113,7 @@ class ExamTableTest {
                         + "same", "   rows, code adds up $0.00020, This module $0.00300",
                 "  One agent, plain             LOUD 1/3  HOLLOW 1/2  AGREED 2/2  ONE 2/2  BACK 1/1  SPLIT 1/1  NOTHING 1/1",
                 "  This module                  LOUD 3/3  HOLLOW 2/2  AGREED 2/2  ONE 2/2  BACK 1/1  SPLIT 1/1  NOTHING 0/1",
-                "What was written down before the exam for this outcome:");
+                "What was written down before the exam for this outcome (fewer than three apart is no difference):");
         assertThat(lines).filteredOn(line -> line.matches("1/Q\\d+ [A-Z_]+: .*")).as("every one that wasn't right").hasSize(10)
                 .contains("1/Q0 PLAIN_AGENT: WRONG_AND_SILENT: 70, sources 3; right: 38-46, 2",
                         "1/Q11 THIS_MODULE: STOPPED_BY_US: STOPPED, sources 0; right: NOT_KNOWN, 0");

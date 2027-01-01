@@ -177,4 +177,13 @@ class OurFailuresTest {
         assertThat(decision.looksFor(late, "pupils school start")).isTrue();
         assertThat(decision.looksFor(town, "school")).as("it has no other word").isTrue();
     }
+
+    /** The model's sum stands, and one of its rows was cut off: then code's sum is the one that is missing, and it is named. */
+    @Test
+    void theRowsOwnStopHasItsName() throws IOException {
+        ExamQuestion first = SET.questions().getFirst();
+        Result one = new Result("1/Q0", Who.ONE_PROMPT, null, "40", first.key().found(), new Added("STOPPED", 0), List.of(), List.of(), List.of(), null,
+                List.of(), List.of(), 1);
+        assertThat(sentences(file(one)).getFirst()).endsWith("or the model was away: one prompt whose rows code adds up 1.");
+    }
 }

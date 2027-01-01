@@ -183,6 +183,9 @@ class OutcomesTest {
         for (String module : List.of("17 1 0", "16 0 0")) {
             assertThat(small("9 9 0", "9 9 0", "14 3 0", module)).as(module).noneMatch(sentence -> sentence.startsWith("One call"));
         }
+        assertThat(claude("9 9 0", "9 9 0", "20 1 0", "10 9 0")).as("far more right, and far less silent").anyMatch(sentence ->
+                sentence.startsWith("One call, and the same rule in code, did better than 15 calls: right 20"));
+        assertThat(small("9 9 0", "9 9 0", "6 2 0", "7 1 0")).as("of no use itself").noneMatch(sentence -> sentence.startsWith("One call"));
     }
 
     @Test

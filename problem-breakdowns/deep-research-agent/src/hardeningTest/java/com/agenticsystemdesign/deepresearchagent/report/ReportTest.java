@@ -108,6 +108,11 @@ class ReportTest {
         assertThat(report(new Result(Ended.NO_MODEL, List.of("a", "b"), List.of(finding, other)))).contains(
                 "2 findings weren't followed up.", "It ends here: no model answered.").doesNotContain("code looked");
 
+        Row early = counts("YES");
+        Row alsoAFinding = new Row(early.page(), 3, early.outcome(), early.note(), List.of(), early.standing(), Optional.empty());
+        assertThat(report(new Result(Ended.SEARCHED, List.of("a", "b", "c", "d"), List.of(finding, alsoAFinding))))
+                .as("an older page that is a finding is followed up, and counted here").contains("For each of 2 findings code looked");
+
         SavedPage newer = page();
         Row asked = asked(finding, new AskedAgain(newer, Word.STANDS, 1), new AskedAgain(page(), Word.UNREADABLE, 0));
         assertThat(report(new Result(Ended.SEARCHED, List.of("a", "b", "c"), List.of(asked)))).contains(
@@ -147,6 +152,21 @@ class ReportTest {
 
         assertThat(report(new Result(Ended.RUN_LIMIT, List.of("a", "b", "c"), List.of(checked, counts("YES")))))
                 .as("nobody looked whether the second was said before").contains("DON'T SELL IT: 2, NOT ALL OF THEM CHECKED. 2 SAY YES\n");
+
+        // The seller's page says the same number, and nobody knows what else it says: whether a limit came first or its reply was no form.
+        SavedPage sheds = new SavedPage(91, new Page("https://club.example/1", "Lamps", "A", LocalDate.of(2026, 3, 1), "We saw 733 lamps last."),
+                List.of("Lamps", "We saw 733 lamps last."));
+        Row copy = new Row(sheds, 1, Outcome.ANSWERS, Optional.of(new Note("YES", 2, List.of(2), Found.THIS_PAGE, false, 0)), List.of(),
+                Optional.of(Standing.COUNTS), Optional.empty());
+        for (Outcome outcome : List.of(Outcome.UNREADABLE, Outcome.NOT_READ, Outcome.TOO_LONG, Outcome.NOTHING_ABOUT_IT)) {
+            for (String says : List.of("733 of ours last.", "732 of ours last.")) {
+                Row shop = new Row(new SavedPage(92, new Page("https://shop.example/1", "Buy", "A", LocalDate.of(2026, 1, 1), says), List.of("Buy")),
+                        1, outcome, Optional.empty(), List.of(), Optional.empty(), Optional.empty());
+                boolean unknown = outcome != Outcome.NOTHING_ABOUT_IT && says.startsWith("733");
+                assertThat(report(new Result(Ended.SEARCHED, List.of("a", "b", "c"), List.of(copy, shop)))).as(outcome + " " + says)
+                        .contains("DON'T SELL IT: 1" + (unknown ? ", NOT ALL OF THEM CHECKED" : "") + ". 1 SAYS YES\n");
+            }
+        }
 
         Row tooLong = asked(checked, new AskedAgain(page(), Word.ABOUT_SOMETHING_ELSE, 0), new AskedAgain(newer, Word.TOO_LONG, 0));
         assertThat(report(new Result(Ended.SEARCHED, List.of("a", "b", "c"), List.of(tooLong)))).contains(

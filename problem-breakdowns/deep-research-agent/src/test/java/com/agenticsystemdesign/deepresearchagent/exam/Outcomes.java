@@ -36,8 +36,8 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
             }
         });
         if (oneCallDidAsWell()) {
-            all.add("One call, and the same rule in code, did as well as %s calls: %s. \"Use it when\" begins with %s.".formatted(
-                    calls(Line.THIS_MODULE), both(Line.ADDED_UP_BY_CODE), name(Line.ADDED_UP_BY_CODE)));
+            all.add("One call, and the same rule in code, did %s %s calls: %s. \"Use it when\" begins with %s.".formatted(
+                    didBetter(score(Line.ADDED_UP_BY_CODE), module()) ? "better than" : "as well as", calls(Line.THIS_MODULE), both(Line.ADDED_UP_BY_CODE), name(Line.ADDED_UP_BY_CODE)));
         }
         all.add("Misread, of the sources that code counts: %s %s, %s %s.".formatted(name(Line.THIS_MODULE), misread(Line.THIS_MODULE),
                 name(Line.ADDED_UP_BY_CODE), misread(Line.ADDED_UP_BY_CODE)));
@@ -136,10 +136,10 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
         return "";
     }
 
-    /** Not three behind in right answers, and not three more silent mistakes. */
+    /** Not three behind in right answers, not three more silent mistakes, and of use at all. */
     private boolean oneCallDidAsWell() {
         Score added = score(Line.ADDED_UP_BY_CODE);
-        return module().right() - added.right() < DIFFERENT && added.silent() - module().silent() < DIFFERENT;
+        return added.right() > added.unknown() && module().right() - added.right() < DIFFERENT && added.silent() - module().silent() < DIFFERENT;
     }
 
     // ── Who is the best of the simple versions ───────────────────────

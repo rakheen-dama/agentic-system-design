@@ -582,7 +582,7 @@ class ExamTest {
 
     /** One reply of many, and a page that answers beside it: the question is stopped all the same, as it is for one prompt. */
     @Test
-    void oneReplyOfTheReadersThatIsCutOffStopsTheQuestion() throws IOException {
+    void oneReplyOfTheReadersThatIsCutOffIsAnUnreadablePageAndNoStop() throws IOException {
         ScriptedModel one = new ScriptedModel() {
             @Override
             public ModelResponse complete(ModelRequest request) {
@@ -594,7 +594,11 @@ class ExamTest {
         sitIn(folder, one, 1);
         Result module = file().get("C3/0", Who.MODULE);
         assertThat(module.places()).extracting(Result.Place::outcome).contains("UNREADABLE", "ANSWERS");
-        assertThat(Grade.of(QUESTIONS.get(1).key(), module.stop(), module.says(), module.sources())).isEqualTo(Grade.STOPPED_BY_US);
+        assertThat(module.stop() + module.says() + module.sources()).as("graded like the report that the app gives").isEqualTo("nullYES1");
+        assertThat(Grade.of(QUESTIONS.get(1).key(), module.stop(), module.says(), module.sources())).as("its own silent mistake")
+                .isEqualTo(Grade.WRONG_AND_SILENT);
+        assertThat(String.join(" ", ExamTable.print(new ExamSet("filmed", QUESTIONS, DECISIONS, List.of()), file(), folder))
+                .replaceAll(" +", " ")).contains("Our token limit cut off ", " replies of this module's reader: those pages count as unreadable.");
     }
 
     /** Each decision is its own: what the town asks, and the web of its author. */

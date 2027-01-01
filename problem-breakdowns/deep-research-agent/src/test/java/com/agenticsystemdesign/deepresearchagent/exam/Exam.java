@@ -127,7 +127,7 @@ final class Exam {
             throw new IllegalStateException(ledger + ": the next call could go over, so " + name + " isn't saved, and the exam "
                     + "stops. A new ledger starts when somebody moves this one away.");
         }
-        Stop stop = said.stop() == null && isCutOff(who, calls) ? new Stop(By.OUR_LIMIT, "a reply was cut off") : said.stop();
+        Stop stop = said.stop() == null && isCutOff(who, said, calls) ? new Stop(By.OUR_LIMIT, "a reply was cut off") : said.stop();
         if (stop != null && stop.by() == By.MODEL && !calls.isEmpty() && calls.getLast().error() != null) {
             stop = new Stop(By.MODEL, calls.getLast().error());
         }
@@ -137,11 +137,12 @@ final class Exam {
     }
 
     /**
-     * For the versions to compare with, {@code rivals} says so itself. This module's report only says that a page's reply can't be
-     * used, and the proposer that its list can't.
+     * It has no answer, and a reply that our limit cut off is why. For the versions to compare with, {@code rivals} says so itself.
+     * A report in which one page couldn't be read is an answer, and the app gives the same one: it is graded as what it is, or a
+     * silent mistake of this module's would be called ours.
      */
-    private static boolean isCutOff(Who who, List<Call> calls) {
-        return (who == Who.MODULE || who == Who.PROPOSER) && calls.stream().anyMatch(call -> call.finish() == FinishReason.LENGTH);
+    private static boolean isCutOff(Who who, Said said, List<Call> calls) {
+        return (who == Who.MODULE || who == Who.PROPOSER) && said.says().equals("NO_USABLE_REPLY") && calls.stream().anyMatch(call -> call.finish() == FinishReason.LENGTH);
     }
 
     private static Said stopped(By by, String what) {

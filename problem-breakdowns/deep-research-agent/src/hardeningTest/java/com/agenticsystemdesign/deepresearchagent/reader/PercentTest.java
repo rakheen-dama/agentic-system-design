@@ -15,7 +15,7 @@ class PercentTest {
     @Test
     void everySentenceIsReadAsAPersonWouldReadItOrLeftOpen() {
         assertThat(wrong("asWanted")).isEmpty();
-        assertThat(SENTENCES.path("asWanted")).hasSize(103);
+        assertThat(SENTENCES.path("asWanted")).hasSize(111);
     }
 
     @Test

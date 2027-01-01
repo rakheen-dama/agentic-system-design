@@ -8,7 +8,7 @@ PERCENT = re.compile(rf"(?:(?<![\d.,])(\d{{1,3}})(?:[.,]\d{{1,2}})?|\b({A}))\s*(
 PART = re.compile(rf"\b({B})\b(?! (?:an?|the|of)\b)")      # only if the sentence has no percentage; "half a year" and "half the lights" are none
 DOWN = "less fewer lower lowers lowered fell fall falls fallen drop drops dropped down cut cuts reduce reduces reduced reduction decrease decreases decreased decline declines declined save saves saved saving savings".split()
 UP, OF = "more higher rose rise rises risen increase increases increased up grow grows grew grown climbed jumped above extra additional greater".split(), ["of"]
-LIMIT = re.compile(r"\b(up to|at least|at most|at best|as much as|maximum of|minimum of|over|under|more than|less than|fewer than|between|(?<!amounts )(?<!comes )(?<!came )to|from|\d+ (?:and|to|or)|than)\s+((about|almost|nearly|around|roughly|only|just|some)\s+)?$|\b(not|never|no|nothing|cannot|without|instead|promised|far from)\b|n['’]t\b")
+LIMIT = re.compile(r"\b(up to|at least|at most|at best|as much as|maximum of|minimum of|max\.?|min\.?|over|under|more than|less than|fewer than|between|(?<!amounts )(?<!comes )(?<!came )to|from|\d+ (?:and|to|or)|than)\s+((about|almost|nearly|around|roughly|only|just|some|approximately|approx\.?|circa|ca?\.)\s+)?$|\b(not|never|no|nothing|cannot|without|instead|promised|far from)\b|n['’]t\b")
 RANGE = re.compile(r"\d\s*[-\u2010-\u2015]\s*\d+(?:[.,]\d+)?\s*(?:%|per ?cent)")      # "35-45 percent"
 def way(words): return next((n for n, l in (("DOWN", DOWN), ("UP", UP), ("OF", OF)) if set(words) & set(l)), None)
 def asked(question):
@@ -16,7 +16,7 @@ def asked(question):
     w = re.findall(r"[a-z]+", question.lower()); return way([x for x in w if x != "of"]) or ("OF" if re.search(r"(percent|per cent|%) of", question.lower()) else None)
 def percent(question, sentence):
     """-> a number from 0 to 100; "OPEN" if the sentence doesn't say plainly which number answers the question: none, several, a limit ("up to"), or the other way round ("41 percent more", "59 percent of")"""
-    if RANGE.search(sentence.lower()) or sentence.rstrip(" \"'”’").endswith("?"): return "OPEN"      # whoever asks has found nothing out
+    if RANGE.search(sentence.lower()) or re.search(r"\?[^a-z0-9]*$", sentence.lower()): return "OPEN"      # whoever asks has found nothing out
     t = re.sub(r"[-\u2010\u2011]", " ", sentence.lower()); found = [(int(m[1]) if m[1] else NUMBER[m[2]], m) for m in PERCENT.finditer(t)] or [(PARTS[m[1]], m) for m in PART.finditer(t)]
     if len({n for n, _ in found}) != 1 or found[0][0] > 100: return "OPEN"
     for n, m in found:

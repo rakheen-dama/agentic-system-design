@@ -30,9 +30,10 @@ public final class Percent {
 
     /** What stands before a number that isn't the plain result: "up to 72 percent", "not 72 percent". */
     private static final Pattern LIMIT = Pattern.compile("\\b(up to|at least|at most|at best|as much as"
-            + "|maximum of|minimum of|over|under|more than|less than|fewer than|between"
+            + "|maximum of|minimum of|max\\.?|min\\.?|over|under|more than|less than|fewer than|between"
             + "|(?<!amounts )(?<!comes )(?<!came )to|from|\\d+ (?:and|to|or)|than)\\s+"
-            + "((about|almost|nearly|around|roughly|only|just|some)\\s+)?$"
+            + "((about|almost|nearly|around|roughly|only|just|some"
+            + "|approximately|approx\\.?|circa|ca?\\.)\\s+)?$"
             + "|\\b(not|never|no|nothing|cannot|without|instead|promised|far from)\\b|n['’]t\\b");
 
     /** "35-45 percent". */
@@ -40,7 +41,7 @@ public final class Percent {
             Pattern.compile("\\d\\s*[-\u2010-\u2015]\\s*\\d+(?:[.,]\\d+)?\\s*(?:%|per ?cent)");
 
     /** A title is a sentence, too, and often a question: whoever asks has found nothing out. */
-    private static final Pattern ASKS = Pattern.compile("\\?[ \"'”’]*$");
+    private static final Pattern ASKS = Pattern.compile("\\?[^a-z0-9]*$");
 
     private record Number(int value, String before, String after) { }
 

@@ -36,7 +36,8 @@ class LibraryTest {
         for (String whole : List.of("The litter fell by no more than approx. 30 percent.", "Approx. 30 percent less.",
                 "It was ca. 72 percent.", "We asked Prof. Wren.", "We asked J. Hobb.", "The U.S. Navy has some.",
                 "Other towns, e.g. Eskerby, have some.", "One town, i.e. Eskerby.", "Sodium vs. LED lights.", "It was house No. 7.",
-                "The house is no.\n7 on that road.")) {
+                "The house is no.\n7 on that road.", "It fell by no more than c. 30 percent.", "It fell by max. 30 percent.",
+                "By min. 30 percent.", "On avg. 30 percent less.", "It was est. 30 percent.")) {
             assertThat(cut(whole + " Then we left.")).as(whole).containsExactly(whole, "Then we left.");
         }
         assertThat(cut("We looked. Approx. 30 percent less. Ca. 72 percent."))

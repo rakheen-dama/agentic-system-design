@@ -18,6 +18,7 @@ import com.agenticsystemdesign.deepresearchagent.research.Outcome;
 import com.agenticsystemdesign.deepresearchagent.research.Result;
 import com.agenticsystemdesign.deepresearchagent.research.Result.Ended;
 import com.agenticsystemdesign.deepresearchagent.research.Row;
+import com.agenticsystemdesign.deepresearchagent.sources.Sources;
 import com.agenticsystemdesign.deepresearchagent.sources.Standing;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -37,6 +38,8 @@ final class Section {
 
     private static final Set<Outcome> READ =
             EnumSet.of(Outcome.ANSWERS, Outcome.NOTHING_ABOUT_IT, Outcome.UNREADABLE);
+    private static final Set<Outcome> UNKNOWN =
+            EnumSet.of(Outcome.UNREADABLE, Outcome.NOT_READ, Outcome.TOO_LONG);
     private static final Set<Word> UNASKED = EnumSet.of(Word.NOT_ASKED, Word.TOO_LONG);
     private static final Comparator<Row> OLDER = Comparator.comparing((Row row) -> row.page().page().published())
             .thenComparing(row -> !row.reading().sells()).thenComparing(row -> row.page().page().url());
@@ -121,7 +124,8 @@ final class Section {
     /** A page that is there, or was read, only because of a finding. */
     private boolean couldHaveSaidItBefore(Row row) {
         return row.search() > 2 || !question.hasAWordOn(row.page().page())
-                && (READ.contains(row.outcome()) || row.outcome() == Outcome.NOT_READ);
+                && (READ.contains(row.outcome()) || row.outcome() == Outcome.NOT_READ
+                || row.outcome() == Outcome.TOO_LONG);
     }
 
     private void askedTheSameSites() {
@@ -174,8 +178,10 @@ final class Section {
             return;
         }
         long findings = result.rows().stream().filter(Row::isAFinding).count();
-        boolean unchecked = result.searches().size() - 2 < findings || counted.stream()
-                .flatMap(row -> row.askedAgain().stream()).anyMatch(one -> UNASKED.contains(one.word()));
+        boolean unchecked = result.searches().size() - 2 < findings
+                || counted.stream().anyMatch(this::couldBeACopyOfAPageThatNobodyKnows)
+                || counted.stream().flatMap(row -> row.askedAgain().stream())
+                        .anyMatch(one -> UNASKED.contains(one.word()));
         say("%sSAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: %d%s. %s%s".formatted(soFar, counted.size(),
                 unchecked ? ", NOT ALL OF THEM CHECKED" : "",
                 Together.inWords(counted.stream().map(row -> row.reading().answer()).toList()),
@@ -188,6 +194,13 @@ final class Section {
                     "its site wasn't asked whether it takes this back: its page of " + dated(one.newer())
                             + ": " + (one.word() == Word.TOO_LONG ? "too long" : why(result.ended()))));
         }
+    }
+
+    /** An older page has its words or its number, and was not read, or not with a reply that can be used. */
+    private boolean couldBeACopyOfAPageThatNobodyKnows(Row counted) {
+        Sources rule = new Sources(question.text(), List.of());
+        return result.rows().stream().filter(row -> UNKNOWN.contains(row.outcome()))
+                .anyMatch(row -> rule.couldHaveSaidIt(row.page().page(), counted.reading()));
     }
 
     // ── And everybody else ───────────────────────────────────────────

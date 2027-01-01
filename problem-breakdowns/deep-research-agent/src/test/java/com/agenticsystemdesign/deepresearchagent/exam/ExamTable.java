@@ -6,6 +6,7 @@ import com.agenticsystemdesign.deepresearchagent.exam.Score.Graded;
 import com.agenticsystemdesign.deepresearchagent.exam.Score.Line;
 import com.agenticsystemdesign.deepresearchagent.exam.Sheets.Item;
 import com.agenticsystemdesign.deepresearchagent.exam.Sheets.Sheet;
+import com.agenticsystemdesign.deepresearchagent.gateway.ModelResponse.FinishReason;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -74,10 +75,10 @@ final class ExamTable {
         lines.add("");
         lines.addAll(table(scores));
         lines.addAll(fold("Calls, tokens, seconds and price are for one question, on average; the two lines of the one prompt share "
-                + "one reply." + failed(file)));
+                + "one reply." + failed(file) + cutOff(file)));
         if (set.name().equals(ExamSet.EXAM)) {
             lines.add("");
-            lines.add("What was written down before the exam for this outcome:");
+            lines.add("What was written down before the exam for this outcome (fewer than three apart is no difference):");
             sentences(set, all, scores, partB, setup.isClaude()).forEach(sentence -> lines.addAll(fold("- " + sentence)));
         }
         lines.add("");
@@ -100,8 +101,10 @@ final class ExamTable {
         List<String> sentences = new ArrayList<>();
         if (of < set.questions().size()) {
             sentences.add("Compared on %d of the %d questions. In the others we stopped somebody, or the model was away: %s.".formatted(of,
-                    set.questions().size(), Stream.of(Line.CAREFUL_AGENT, Line.ONE_PROMPT, Line.THIS_MODULE)
+                    set.questions().size(), Stream.of(Line.CAREFUL_AGENT, Line.ONE_PROMPT, Line.ADDED_UP_BY_CODE, Line.THIS_MODULE)
                             .filter(line -> scores.get(line).finished() < scores.get(line).of())
+                            .filter(line -> line != Line.ADDED_UP_BY_CODE // one reply: said twice only if it isn't the same
+                                    || scores.get(line).finished() != scores.get(Line.ONE_PROMPT).finished())
                             .map(line -> Outcomes.name(line) + " " + (scores.get(line).of() - scores.get(line).finished()))
                             .collect(Collectors.joining(", "))));
         }
@@ -151,6 +154,14 @@ final class ExamTable {
                 one.calls().stream().filter(call -> call.finish() == null))).toList();
         return none.isEmpty() ? "" : " Not among them: %d calls that failed, or that were made again, %s at most.".formatted(
                 none.size(), number("$%.4f", none.stream().mapToDouble(Call::usd).sum()));
+    }
+
+    /** Each such page is in the report as one that couldn't be read. */
+    private static String cutOff(ResultsFile file) {
+        long pages = file.results().stream().filter(one -> one.who() == Result.Who.MODULE).flatMap(one -> one.calls().stream())
+                .filter(call -> call.finish() == FinishReason.LENGTH).count();
+        return pages == 0 ? "" : " Our token limit cut off %d replies of this module's reader: those pages count as unreadable."
+                .formatted(pages);
     }
 
     private static List<String> byKind(List<Graded> all) {

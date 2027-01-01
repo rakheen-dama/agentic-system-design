@@ -21,7 +21,8 @@ public final class Library {
      * with a capital letter or a number: "break." can end a sentence of two lines.
      */
     private static final String ENDS_NOTHING = "(?!(?<=^[\\p{Lu}\\d]\\w{0,39}\\.) )"
-            + "(?<!\\b(?:Dr|Mrs?|Ms|St|Prof|[Aa]pprox|[Cc]a|vs|e\\.g|i\\.e|\\p{Lu})\\.)"
+            + "(?<!\\b(?:Dr|Mrs?|Ms|St|Prof|[Aa]pprox|[Cc]a|c|max|min|avg|est"
+            + "|vs|e\\.g|i\\.e|\\p{Lu})\\.)"
             + "(?!(?<=\\b[Nn]o\\.)\\s+\\d)";
 
     /** A sentence ends where something follows that could begin one, and at an empty line. */
