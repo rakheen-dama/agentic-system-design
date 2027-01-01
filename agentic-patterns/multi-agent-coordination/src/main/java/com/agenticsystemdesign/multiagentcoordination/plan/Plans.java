@@ -39,15 +39,13 @@ public final class Plans {
     /** One plan, from the letter to its end. {@code end} is null until then. */
     public static final class OnePlan {
         private final String id = "plan-" + UUID.randomUUID();
-        private final Version version;
         private final Sheet sheet;
         private final Run run;
         private final Instant began = Instant.now();
         private final List<String> onTheWay = new CopyOnWriteArrayList<>();
         private volatile Ended end;
 
-        private OnePlan(Version version, Sheet sheet, Run run) {
-            this.version = version;
+        private OnePlan(Sheet sheet, Run run) {
             this.sheet = sheet;
             this.run = run;
         }
@@ -58,10 +56,6 @@ public final class Plans {
 
         public Run run() {
             return run;
-        }
-
-        public Version version() {
-            return version;
         }
 
         public Letter newestLetter() {
@@ -99,7 +93,7 @@ public final class Plans {
         if (plans.values().stream().filter(plan -> plan.end == null).count() >= AT_ONCE) {
             throw new TooManyException();
         }
-        OnePlan plan = new OnePlan(version, new Sheet(rules, letter, party), runs.start());
+        OnePlan plan = new OnePlan(new Sheet(rules, letter, party), runs.start());
         Planner planner = versions.of(version, plan.run, plan.onTheWay::add);
         plans.put(plan.id, plan);
         try {

@@ -9,9 +9,11 @@ import static com.agenticsystemdesign.multiagentcoordination.Evening.supper;
 import static com.agenticsystemdesign.multiagentcoordination.mill.Part.GAMES;
 import static com.agenticsystemdesign.multiagentcoordination.mill.Part.MUSIC;
 import static com.agenticsystemdesign.multiagentcoordination.mill.Part.SUPPER;
+import static com.agenticsystemdesign.multiagentcoordination.mill.Room.MILL_FLOOR;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.multiagentcoordination.mill.Party;
+import com.agenticsystemdesign.multiagentcoordination.plan.Missing;
 import com.agenticsystemdesign.multiagentcoordination.plan.Plan;
 import com.agenticsystemdesign.multiagentcoordination.plan.Version;
 import java.util.List;
@@ -107,6 +109,46 @@ class RepliesTest {
         assertThat(plan.missing().get(MUSIC).understood().words()).startsWith("Music for dancing");
         assertThat(plan.bookings()).singleElement().satisfies(booking ->
                 assertThat(booking.understood().fields()).isEqualTo("hot"));
+    }
+
+    /** Refused by the sheet, and then it says that she doesn't want it: what it had understood at first is still there. */
+    @Test
+    void whatWasUnderstoodStaysWhenAChoiceIsOff() {
+        Evening evening = new Evening().comeBack(SUPPER, MUSIC, GAMES).says(SUPPER, supper("S10", "MILL_FLOOR 17:00"))
+                .says(MUSIC, music("M1", "MILL_FLOOR 17:00"), notWanted(MUSIC)).says(GAMES, notWanted(GAMES));
+        Missing music = evening.plan(Version.TEAM).missing().get(MUSIC);
+        assertThat(music.wanted()).isTrue();
+        assertThat(music.understood().fields()).isEqualTo("for dancing, indoors");
+    }
+
+    /** Its own check looks at the room as well: how long it is free, and whether there are steps. */
+    @Test
+    void aRoomThatDoesNotSuitIsNamedBeforeAnythingIsHandedIn() {
+        Evening later = new Evening().says(SUPPER, notWanted(SUPPER)).says(GAMES, notWanted(GAMES));
+        later.byHand("G9", MILL_FLOOR, 19);
+        later.says(MUSIC, music("M1", "MILL_FLOOR 18:00"), music("M1", "MILL_FLOOR 20:00"));
+        assertThat(booked(later.plan(Version.TEAM))).contains("The Tin Larks MILL_FLOOR 20");
+        assertThat(later.onTheWay).as("the sheet had nothing to refuse").isEmpty();
+        assertThat(later.asked(MUSIC).getLast().messages().getLast().content())
+                .startsWith("That can't be booked:\n- MILL_FLOOR isn't free for 2 hours from 18:00\n");
+
+        Evening stairs = new Evening("40 of us, and Gran can't climb stairs", new Party(40, 17, 22, 2500))
+                .says(SUPPER, notWanted(SUPPER)).says(GAMES, notWanted(GAMES))
+                .says(MUSIC, music("M1", "LOFT 17:00", "no_steps", "YES"), music("M1", "MILL_FLOOR 17:00", "no_steps", "YES"));
+        assertThat(booked(stairs.plan(Version.TEAM))).containsExactly("The Tin Larks MILL_FLOOR 17");
+        assertThat(stairs.asked(MUSIC).getLast().messages().getLast().content()).contains("\n- LOFT has steps\n");
+    }
+
+    /** Somebody books between the last look at the sheet and its end: the report is made from what stands there then. */
+    @ParameterizedTest
+    @EnumSource(value = Version.class, names = {"TEAM", "IN_TURN", "ONE_READER"})
+    void theReportShowsTheSheetAsItWasClosed(Version version) {
+        Evening evening = new Evening().says(SUPPER, notWanted(SUPPER)).says(GAMES, notWanted(GAMES))
+                .says(MUSIC, notWanted(MUSIC)).readerSays(needs("supper.wanted", "NO", "games.wanted", "NO", "music.wanted", "NO"));
+        evening.justBeforeTheEnd(() -> evening.byHand("M4", MILL_FLOOR, 17));
+        Plan plan = evening.plan(version);
+        assertThat(booked(plan)).containsExactly("Night Bus MILL_FLOOR 17");
+        assertThat(plan.missing()).containsOnlyKeys(SUPPER, GAMES);
     }
 
     /** Three tries of its own, and what it reads each time. */

@@ -168,18 +168,26 @@ class TeamTest {
         assertThat(why(plan, GAMES)).isEqualTo("open: nothing for the children");
         assertThat(calls.of(MUSIC)).isLessThanOrEqualTo(3);
 
-        // A band for £800 never fits beside the supper: in the end the reason is a real one, and speaks of no kept money.
-        Entry huge = entry("Huge", MUSIC, 800, 1);
-        SmallMill other = new SmallMill(huge, harp, supper, entry("G", GAMES, 100, 1));
-        Plan refused = other.team(other.sheet(60, 1000), true, (part, read, kept) -> switch (part) {
-            case MUSIC -> Answer.chosen(book(read, huge, MILL_FLOOR, 17), 150);
-            case SUPPER -> Answer.chosen(book(read, supper, YARD, 17), 300);
-            case GAMES -> notWanted();
+    }
+
+    /** Three times the dear band, for which £100 is missing beside the supper: in the end the reason is a real one. */
+    @Test
+    void aReasonInTheReportNeverSpeaksOfMoneyThatIsKept() {
+        Entry band = entry("Band", MUSIC, 800, 1);
+        Entry supper = entry("S", SUPPER, 300, 1);
+        SmallMill small = new SmallMill(band, entry("Harp", MUSIC, 150, 1), supper, entry("G", GAMES, 100, 1));
+        Calls calls = new Calls();
+        Plan plan = small.team(small.sheet(60, 1000), true, (part, read, kept) -> {
+            calls.add(part);
+            if (part == MUSIC) {
+                done.get(MUSIC).countDown();
+                return Answer.chosen(book(read, band, MILL_FLOOR, 17), 150);
+            }
+            after(part, MUSIC, true);
+            return part == SUPPER ? Answer.chosen(book(read, supper, YARD, 17), 300) : notWanted();
         });
-        assertThat(refused.bookings()).hasSize(1);
-        assertThat(refused.missing().values()).extracting(missing -> missing.reason())
-                .anyMatch(reason -> reason.equals("it costs £800, and £700 is left")
-                        || reason.equals("it costs £300, and £200 is left"));
+        assertThat(entries(plan)).containsExactly(supper);
+        assertThat(why(plan, MUSIC)).isEqualTo("open: it costs £800, and £700 is left");
     }
 
     /** What the supper's agent wrote down needs £1,140, not the £540 of the cheapest supper. */

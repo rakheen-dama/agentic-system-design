@@ -172,7 +172,8 @@ class OllamaModelTest {
                 ModelException failure = catchThrowableOfType(ModelException.class,
                         () -> gateway.complete(run, REQUEST));
 
-                assertThat(failure).hasMessage(code == 200 ? "no message in Ollama's answer" : "Ollama returned " + code);
+                assertThat(failure).hasMessage(code == 200 ? "no message in Ollama's answer" : "Ollama returned " + code)
+                        .hasNoCause();
                 assertThat(failure.getMessage() + run.trace() + logged.list).doesNotContain("MARKER");
             }
         } finally {

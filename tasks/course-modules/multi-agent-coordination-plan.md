@@ -575,3 +575,16 @@ The numbers are the first list's; the missing ones are checks in `Checks.java` o
 ## 19. Left out on purpose
 
 A coordinator model, messages from agent to agent, a call for the order between parts, a field for a wished hour, bookings that survive a second letter, one agent with everything in one prompt (section 9: more tokens than any other version, and not better), the 40-entry catalogues, a person's booking as an endpoint (the sketch and C6 have one), a framework version, a database.
+
+## 20. What the build changed
+
+| Planned | Built | Why |
+|---|---|---|
+| The whole skeleton | Without tools and without thinking: a request is messages, a length and a schema | No call of this module uses either. Every other duty of the gateway is there |
+| `mill.yaml` with rooms and entries | The rooms are an enum, `Room`; the 32 entries are in `mill.yaml` | `Rules` and the prompts name them; a second place would have to agree |
+| `Rules.against`, `PlanSearch.around`, `Mill.has` static | The same methods on objects that are made with a `Mill` | Random worlds in the tests, side by side |
+| C5: refused three times by a person at the counter, then open | Refused twice, and the third look is booked; "three times, then open" is a hardening test with agents made of code | There are only two other parts to book, and an agent's own check never offers a place that is taken |
+| A value outside the form reads as `ANY` (`versions.py`) | It makes the reply unreadable | "Only what was offered counts." Ollama and Claude are held to the schema, and in 137 recorded plans it makes no difference |
+| Java's requests against the probe's, a saved file per version | One file: 137 recorded plans with 479 replies. Java sends the same requests, by their hash, and ends in the same plan and the same grade; of the filmed letter's first requests the whole text is compared | It also compares the loops and the two graders |
+| The exam | A budget of its own, $0.25, over all its starts; the versions take turns in coming first | Who comes later finds more in the model's cache |
+| `GET /plans/{id}`: one line on what wasn't checked | Under a one reader's plan two lines: the order that it understood, and that nobody checked the hours | A line of the report stays under 110 columns |
