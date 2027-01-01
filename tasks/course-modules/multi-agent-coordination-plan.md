@@ -138,7 +138,7 @@ static List<String> against(Booking booking, Collection<Booking> standing, Party
 ```
 
 ```java
-/** One part's turn: at most three looks at the sheet. It ends booked, open with a reason, or waiting for money. */
+/** One part's turn, three looks at most: it ends booked, open with a reason, or waiting for money. */
 private Answer turn(Part part, Answer answer, Letter letter, Map<Part, Integer> keep, Sheet sheet) {
     int kept = sum(keep);
     for (int look = 1; look <= 3; look++) {
@@ -176,7 +176,7 @@ public Plan plan(Sheet sheet) {
     while (true) {
         Letter letter = sheet.read().letter();
         Needs needs = ask(() -> model.read(letter), why -> Needs.unread(letter, why));   // seconds
-        Found found = PlanSearch.around(sheet.read().bookings(), needs);  // whatever others have booked by now
+        Found found = PlanSearch.around(sheet.read().bookings(), needs);  // what others have booked by now
         boolean stands = sheet.write(found.bookings()).isEmpty();
         if (stands && sheet.close(letter)) {
             return Plan.of(sheet.read(), found.missing()::get);
