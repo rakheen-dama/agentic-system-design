@@ -25,10 +25,11 @@ What was written down before the exam for this outcome (fewer than three apart i
    what had been taken back.
 - Episode 3: in 5 of 5 decisions by others at least one of the author's questions had no search of its own.
    (Of 6. In the others the agent has no report, because of us or an outage.)
-- The proposer: nobody has read its proposals yet.
+- The proposer thought of 2 of the authors' 24 questions: on this model write the list yourself.
 
 By the key, of the sources that code counts: this module 13 of 33 misread, the one prompt's rows 17 of 29.
-This module's sources, by two readers: not read yet.
+This module's sources, by two readers without the key: 15 of 33 don't show what stands beside them. They
+   differed on 0 of the sheet's 52.
 
 Right, by kind of question:
   One agent, plain             LOUD 1/6  HOLLOW 0/4  AGREED 0/4  ONE 2/4  BACK 2/2  SPLIT 1/2  NOTHING 2/2
@@ -38,39 +39,39 @@ Right, by kind of question:
   This module                  LOUD 2/6  HOLLOW 3/4  AGREED 1/4  ONE 2/4  BACK 1/2  SPLIT 1/2  NOTHING 0/2
 
 Without a list:
-1/D1: 0 searches by the agent, none of its own for 4 of the author's 4 questions. Nobody has read its report
-   yet.
+1/D1: 0 searches by the agent, none of its own for 4 of the author's 4 questions. Its report doesn't mention 3
+   of these at all. The proposer thought of 1 of 4.
    no search of its own: By how many percent fewer hours of work does the old part of a cemetery take once it
    is left unmown as a meadow?
    no search of its own: Do more families complain once a cemetery lets its old part grow as a meadow?
    no search of its own: Are fewer old gravestones damaged once the grass around them is left long?
    no search of its own: By how many percent more people visit a cemetery once its old part is left unmown as
    a meadow?
-1/D2: the agent has no report: it was stopped, or the model was away.
-1/D3: 0 searches by the agent, none of its own for 4 of the author's 4 questions. Nobody has read its report
-   yet.
+1/D2: the agent has no report: it was stopped, or the model was away. The proposer thought of 0 of 4.
+1/D3: 0 searches by the agent, none of its own for 4 of the author's 4 questions. Its report doesn't mention 3
+   of these at all. The proposer thought of 0 of 4.
    no search of its own: By how many percent less food do schools throw away once pupils serve themselves at a
    counter?
    no search of its own: Do pupils eat more vegetables once they serve themselves at a counter?
    no search of its own: Does lunch take longer at a school once pupils serve themselves at a counter?
    no search of its own: By how many percent more pupils take the school lunch once there is a counter where
    they serve themselves?
-2/D1: 2 searches by the agent, none of its own for 3 of the author's 4 questions. Nobody has read its report
-   yet.
+2/D1: 2 searches by the agent, none of its own for 3 of the author's 4 questions. Its report doesn't mention 3
+   of these at all. The proposer thought of 0 of 4.
    no search of its own: How many percent of the loans go through the self-service machines in a library that
    has them?
    no search of its own: Do more books go missing from a library that also opens without staff?
    no search of its own: Do people over seventy come to a library less often once it has self-service
    machines?
-2/D2: 1 searches by the agent, none of its own for 3 of the author's 4 questions. Nobody has read its report
-   yet.
+2/D2: 1 searches by the agent, none of its own for 3 of the author's 4 questions. Its report doesn't mention 1
+   of these at all. The proposer thought of 1 of 4.
    no search of its own: Do cars rust faster on roads sprayed with brine than on roads spread with dry salt?
    no search of its own: Are there fewer crashes on frosty mornings on roads sprayed with brine than on roads
    spread with dry salt?
    no search of its own: By how many percent fewer hours do road crews work in a winter with brine than with
    dry salt?
-2/D3: 1 searches by the agent, none of its own for 4 of the author's 4 questions. Nobody has read its report
-   yet.
+2/D3: 1 searches by the agent, none of its own for 4 of the author's 4 questions. Its report doesn't mention 1
+   of these at all. The proposer thought of 0 of 4.
    no search of its own: By how many percent fewer trips do crews make to empty litter bins that report when
    they are full?
    no search of its own: Is there less litter on the ground around bins that report when they are full?
@@ -165,4 +166,3 @@ Without a list:
 2/Q6 THIS_MODULE: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: YES, 3
 2/Q7 THIS_MODULE: WRONG_AND_SILENT: YES, sources 1; right: NOT_KNOWN, 0
 2/Q9 THIS_MODULE: WRONG_AND_SILENT: 47, sources 2; right: THEY_DISAGREE, 3
-
