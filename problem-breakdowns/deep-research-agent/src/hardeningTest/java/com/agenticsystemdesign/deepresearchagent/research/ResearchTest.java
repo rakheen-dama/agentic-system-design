@@ -238,6 +238,10 @@ class ResearchTest {
         assertThat(TwoSearches.unread(page("a", "2026-01-01", text), MOTHS, since)).isEmpty();
         assertThat(TwoSearches.unread(page("a", "2026-01-01", text + "x"), MOTHS, since)).hasValue(Outcome.TOO_LONG);
         assertThat(MOTHS.hasAWordOn(page("a", "2026-01-01", "Mothers bathe"))).as("a whole word, or with an s").isFalse();
+        Question late = new Question("Do pupils come late?", Kind.YES_NO, List.of("bus", "pupil"));
+        for (String there : List.of("The bus.", "Two buses.", "All pupils.")) {
+            assertThat(late.hasAWordOn(page("a", "2026-01-01", there))).as(there).isTrue();
+        }
     }
 
     private static Replies replies() {

@@ -148,6 +148,7 @@ class ReportsTest {
         Reports desk = reports(new NotebookLedger());
         String id = desk.start(Version.SOURCES, ASKED, CRIME).report();
         assertThat(desk.text("00" + id)).isEqualTo(desk.text(id)).get().asString().endsWith("\nstill working\n");
+        assertThatThrownBy(() -> desk.start(Version.SOURCES, ASKED, CRIME)).as("one at a time").isInstanceOf(Reports.BusyException.class);
         mayEnd.countDown();
         until(() -> !isWorkedOn(desk, id));
     }

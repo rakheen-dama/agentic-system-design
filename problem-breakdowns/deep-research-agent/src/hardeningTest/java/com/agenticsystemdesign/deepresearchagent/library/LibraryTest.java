@@ -62,6 +62,8 @@ class LibraryTest {
         SavedPage saved = new Library(new NotebookLedger()).save(new Page("https://a.example/1", "A\0B", "C\0D", null, "We met.\0 Fine."));
         assertThat(saved.page()).isEqualTo(new Page("https://a.example/1", "AB", "CD", null, "We met. Fine."));
         assertThat(saved.sentences()).containsExactly("AB", "We met.", "Fine.");
+        assertThat(new Library(new NotebookLedger()).save(page("T", "We met\ud83d. Fine \ud83d\ude00.")).sentences())
+                .as("nor for half of a letter").containsExactly("T", "We met\ufffd.", "Fine \ud83d\ude00.");
         assertThat(new Library(new NotebookLedger()).save(page("\0", "x")).sentence(1)).as("a title of nothing else")
                 .isEqualTo("https://a.example/1");
     }
