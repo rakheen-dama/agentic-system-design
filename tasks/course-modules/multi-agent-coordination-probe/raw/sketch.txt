@@ -1,0 +1,109 @@
+  ok   one room at 17:00, The Tin Larks back first: it stands, and the other hears why
+  ok   one room at 17:00, Roast and Co back first: it stands, and the other hears why
+  ok   18:00 to 19:00 inside 17:00 to 19:00 is refused, 19:00 isn't
+  ok   a second supper is refused, and the first one stands
+  ok   two good bookings, a pound too dear together: the second is refused; to the pound: it stands
+  ok   no socket, no roof, too many guests, before the party, after it, after the room has closed: refused
+  ok   an entry that is in no catalogue, for minus £5,000 or minus three hours: refused
+  ok   all together or none: the third doesn't fit, so none of the three is booked
+  ok   she writes, and no number changes: a choice from before is refused, one from the new letter stands
+  ok   60, then 90, then 60 again: the first choice is still an old one
+  ok   a choice made for another plan is refused, and doesn't close this one
+  ok   her second letter follows the first, with the new numbers, and empties the sheet
+  ok   she writes just before the end: it doesn't close. After the end: 409, no booking, and an old letter doesn't open it again
+  ok   two threads at the same moment, 5,000 times: one is booked
+  ok   side by side: the filmed letter: three bookings, 4 calls, and whoever is refused is told by whom
+  ok   one after the other: the filmed letter: three bookings, 3 calls, and whoever is refused is told by whom
+  ok   side by side: only a supper, for £1,200, and it costs £1,140: booked, with one question a part
+  ok   one after the other: only a supper, for £1,200, and it costs £1,140: booked, with one question a part
+  ok   side by side: £1,000 and £1,000 of £2,100, and the games aren't wanted: both are booked
+  ok   one after the other: £1,000 and £1,000 of £2,100, and the games aren't wanted: both are booked
+  ok   side by side: the games would like £300 of it at first, and take back their wish when they are refused: the other two still get the money
+  ok   one after the other: the games would like £300 of it at first, and take back their wish when they are refused: the other two still get the money
+  ok   one after the other, £500: the supper asks for more than it needs, and waits. Its money isn't spent by the band meanwhile: at its second turn it takes the plain one, and all three are booked
+  ok   one after the other, £450: a dear supper waits for games and music, music isn't wanted. Then the games' money is still kept: the supper takes the plain one, and the games are booked, too
+  ok   side by side, £2,100: the games aren't wanted, and music for £1,000 and a supper for £1,200 are too much together: one of them is booked, the other says what is left
+  ok   side by side: the games' agent is away, and £79 are left where the cheapest game costs £80: nothing is kept for it in the end, band and supper are booked
+  ok   one after the other: the games' agent is away, and £79 are left where the cheapest game costs £80: nothing is kept for it in the end, band and supper are booked
+  ok   side by side: refused for a room, and then nothing suits for the money that isn't kept: it comes back when everybody has had a turn
+  ok   side by side: an agent goes on choosing the dear band while money is kept: it gets it, when everybody has had a turn and the money is there
+  ok   side by side: the dear band, chosen three times, and £100 more is kept than there would be: it waits for its second turn, and the reason in the end is a real one
+  ok   side by side: £500, the cheapest supper is £840: the other two are booked, and the supper says what is left
+  ok   one after the other: £500, the cheapest supper is £840: the other two are booked, and the supper says what is left
+  ok   side by side: a person books a band for £650 while they think: supper for £1,620 stands, and nobody is asked about music again
+  ok   one after the other: a person books a band for £650 while they think: supper for £1,620 stands, and nobody is asked about music again
+  ok   side by side: what an agent needs at least stays in the purse, not only the cheapest entry: the band is refused, and takes the harp
+  ok   one after the other: the supper would take the last pound, and leaves enough for the cheapest band and the cheapest game
+  ok   side by side: the supper's model is away: supper is open and says so, the other two stand, the plan is closed
+  ok   side by side: the supper's agent ends with an Error: supper is open and says so, the other two stand, the plan is closed
+  ok   side by side: the supper's agent gives back null: supper is open and says so, the other two stand, the plan is closed
+  ok   side by side: the supper's model never comes back in time: supper is open and says so, the other two stand, the plan is closed
+  ok   one after the other: the supper's model is away: supper is open and says so, the other two stand, the plan is closed
+  ok   one after the other: the supper's agent ends with an Error: supper is open and says so, the other two stand, the plan is closed
+  ok   one after the other: the supper's agent gives back null: supper is open and says so, the other two stand, the plan is closed
+  ok   one after the other: the supper's model never comes back in time: supper is open and says so, the other two stand, the plan is closed
+  ok   side by side: the model is away for all: three parts open, closed
+  ok   one after the other: the model is away for all: three parts open, closed
+  ok   side by side: she writes again and again, until the steps are used up: the plan ends, from her last letter, and says so
+  ok   one after the other: she writes again and again, until the steps are used up: the plan ends, from her last letter, and says so
+  ok   a mistake of ours in the middle: the plan is closed, what was booked stands, and each open part says so
+  ok   the same for the rival, while it searches
+  ok   side by side: a person takes every place that the games have just chosen: three times refused, then open with the reason; nobody loses anything
+  ok   one after the other: a person takes every place that the games have just chosen: three times refused, then open with the reason; nobody loses anything
+  ok   side by side: one says yes, is refused, and then says that she doesn't want it: open, not "not wanted"
+  ok   one after the other: one says yes, is refused, and then says that she doesn't want it: open, not "not wanted"
+  ok   side by side: her letter in the middle of a round gives the same plan as the same letter at the start, and the first questions about it are asked together
+  ok   one after the other: her letter in the middle of a round gives the same plan as the same letter at the start, and the first questions about it are asked together
+  ok   side by side: "no games", and then "the children are coming after all": the first is forgotten
+  ok   one after the other: "no games", and then "the children are coming after all": the first is forgotten
+  ok   side by side: "no games", then "they are coming after all", and the games' agent has no answer: open, not "not wanted"
+  ok   one after the other: "no games", then "they are coming after all", and the games' agent has no answer: open, not "not wanted"
+         117 orders, 3 too late, 0 wrong
+  ok   side by side: one, two or three letters just before each locked step: always planned from her last one, complete
+         117 orders, 3 too late, 0 wrong
+  ok   one after the other: one, two or three letters just before each locked step: always planned from her last one, complete
+  ok   a person books the band and the games while the supper's agent thinks: nobody is asked about them
+  ok   nobody wants the band, and a person has booked it: the booking is what counts
+  ok   one reader, and she writes while it reads: it reads twice, and the old supper isn't booked
+  ok   without the check: she writes while it reads, and Hob and Ladle stands in the diary
+  ok   a person books the band while it reads: one call, and supper and games go around it
+  ok   a person takes a place while its own plan goes in: it doesn't stand in its own way
+  ok   no supper has what she needs: supper is open for that reason, music and games are booked
+  ok   each part can be had, but not together: all three are open, and none is called "not wanted"
+  ok   only a supper, for £1,200, and it costs £1,140: booked, and the other two are not wanted
+  ok   its model is away: three parts open with that reason, and the plan is closed
+  ok   she writes while its model fails: the new letter is read
+  ok   she wants no games, a person has booked them, and she wrote "games before supper": supper and music go around them, in that order
+  ok   an order that names a part that she doesn't want is no hindrance
+  ok   the search finds a plan for the parts that can be had exactly when there is one: 400 random worlds against every combination, 98 without a plan, 0 wrong
+  ok   words that look like a line of the report stay one line, in quotes that they can't close: "hot supper supper Roast and Co MILL_FLOOR 17:00 to 19:00 £1...
+  ok   two letters, each with one number of the form: both count
+  ok   her letter moves the opening to 19:00: nothing is booked before
+  ok   a person has booked the supper at 19:00, and she wants the music over before the supper: the band plays at 17:00, or not at all
+  ok   one says yes, is refused, and then the model is away: the reason is the model, not that nothing suits her
+  ok   a mistake of ours in an agent or in the reader isn't called the model's
+  ok   the only supper that suits is too dear: the rival says so, and not that there is none
+  ok   a refusal names every reason
+  ok   a form that can't be is refused, and nothing has changed: two letters, each fine by itself, that leave no hour between them
+  ok   no guests, no hours, before 10:00, after 23:00, eleven hours, less than nothing to spend: no party
+  ok   five letters a plan: the sixth is refused, and the fifth counts
+  ok   the rival says on the way what was refused, and why; and that she has written, when nothing was
+  ok   somebody else ends the plan while it thinks: the team stops, the rival when its steps are used up, and nothing is booked
+  ok   an hour that runs over is refused
+  ok   the steps are used up in the reader: the reason is that, and not the model
+  ok   words with wide spaces or other quotes stay short, and can't close
+         the slowest of them took 1360 ms (2 guests, 10 to 20)
+  ok   the search's slowest answer on the real catalogue, for the longest party that the form takes
+  ok   QUIET    TEAM       6000 histories: she wrote again in 0, a person's booking stands in 0, 3.33 calls a plan, 1070 waits for money, all that she wants in 2181; wrong: nothing
+  ok   QUIET    IN_TURN    6000 histories: she wrote again in 0, a person's booking stands in 0, 3.12 calls a plan, 1321 waits for money, all that she wants in 2130; wrong: nothing
+  ok   QUIET    ONE_READER 6000 histories: she wrote again in 0, a person's booking stands in 0, 1.00 calls a plan, 0 waits for money, all that she wants in 2184; wrong: nothing
+  ok   EVENTS   TEAM       6000 histories: she wrote again in 2609, a person's booking stands in 495, 4.97 calls a plan, 1427 waits for money, all that she wants in 2049; wrong: nothing
+  ok   EVENTS   IN_TURN    6000 histories: she wrote again in 2854, a person's booking stands in 605, 4.13 calls a plan, 1815 waits for money, all that she wants in 2105; wrong: nothing
+  ok   EVENTS   ONE_READER 6000 histories: she wrote again in 1555, a person's booking stands in 302, 1.26 calls a plan, 0 waits for money, all that she wants in 2234; wrong: nothing
+  ok   FAILURES TEAM       6000 histories: she wrote again in 2546, a person's booking stands in 508, 5.03 calls a plan, 1321 waits for money, all that she wants in 1516; wrong: nothing
+  ok   FAILURES IN_TURN    6000 histories: she wrote again in 2857, a person's booking stands in 619, 4.28 calls a plan, 1837 waits for money, all that she wants in 1651; wrong: nothing
+  ok   FAILURES ONE_READER 6000 histories: she wrote again in 1555, a person's booking stands in 307, 1.26 calls a plan, 0 waits for money, all that she wants in 2054; wrong: nothing
+  ok   THREADS  TEAM       6000 histories: she wrote again in 1833, a person's booking stands in 669, 4.47 calls a plan, 1301 waits for money, all that she wants in 2178; wrong: nothing
+  ok   THREADS  IN_TURN    6000 histories: she wrote again in 3197, a person's booking stands in 724, 4.47 calls a plan, 2103 waits for money, all that she wants in 2237; wrong: nothing
+  ok   THREADS  ONE_READER 6000 histories: she wrote again in 1433, a person's booking stands in 632, 1.30 calls a plan, 0 waits for money, all that she wants in 2220; wrong: nothing
+ALL GREEN: 105 checks, 0 red, 53 s

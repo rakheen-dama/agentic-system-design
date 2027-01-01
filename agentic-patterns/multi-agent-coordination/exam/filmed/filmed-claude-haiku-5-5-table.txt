@@ -1,0 +1,21 @@
+filmed: 4 letters, claude-haiku-5-5, 2027-01-01, commit 76ac6ed36c07
+
+| Version | Right | Wrong, and nothing says so | Says that it can't, though it can | No usable reply | No answer | Stopped by us | A room or the budget broken | Calls | Tokens read / written | Model time | Waited | Price |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SHARED_MAP | 0 of 4 | 4 | 0 | 0 | 0 | 0 | 4 | 3.0 | 7,667 / 371 | 4.3 s | 1.6 s | $0.00095 |
+| ONE_READER | 4 of 4 | 0 | 0 | 0 | 0 | 0 | 0 | 1.0 | 2,550 / 272 | 1.7 s | 1.7 s | $0.00039 |
+| IN_TURN | 4 of 4 | 0 | 0 | 0 | 0 | 0 | 0 | 3.5 | 8,628 / 437 | 4.0 s | 4.0 s | $0.00108 |
+| TEAM | 4 of 4 | 0 | 0 | 0 | 0 | 0 | 0 | 5.0 | 12,335 / 602 | 6.1 s | 3.9 s | $0.00153 |
+
+Calls, tokens, seconds and price are for one letter, on average. Claude doesn't say how long it worked: its model time is the time that the call took. In "waited" are the pauses before a failed call was tried again.
+
+Right, of the letters that
+- SHARED_MAP: name no order, hour or price 0 of 4; name one 0 of 0; can be done 0 of 4; can't 0 of 0; want fewer parts 0 of 0
+- ONE_READER: name no order, hour or price 4 of 4; name one 0 of 0; can be done 4 of 4; can't 0 of 0; want fewer parts 0 of 0
+- IN_TURN: name no order, hour or price 4 of 4; name one 0 of 0; can be done 4 of 4; can't 0 of 0; want fewer parts 0 of 0
+- TEAM: name no order, hour or price 4 of 4; name one 0 of 0; can be done 4 of 4; can't 0 of 0; want fewer parts 0 of 0
+
+F1 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M5 MILL_FLOOR 17:00 and supper S1 MILL_FLOOR 17:00
+F2 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M5 MILL_FLOOR 17:00 and supper S10 MILL_FLOOR 17:00; a room twice: music M5 MILL_FLOOR 17:00 and games G2 MILL_FLOOR 17:00; a room twice: supper S10 MILL_FLOOR 17:00 and games G2 MILL_FLOOR 17:00
+F3 SHARED_MAP: WRONG_AND_SILENT: a room twice: supper S4 MILL_FLOOR 17:00 and music M5 MILL_FLOOR 17:00; a room twice: supper S4 MILL_FLOOR 17:00 and games G2 MILL_FLOOR 17:00; a room twice: music M5 MILL_FLOOR 17:00 and games G2 MILL_FLOOR 17:00
+F4 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M5 MILL_FLOOR 17:00 and supper S1 MILL_FLOOR 17:00; a room twice: music M5 MILL_FLOOR 17:00 and games G2 MILL_FLOOR 17:00; a room twice: supper S1 MILL_FLOOR 17:00 and games G2 MILL_FLOOR 17:00

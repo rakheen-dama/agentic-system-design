@@ -30,7 +30,7 @@ A2A specifications).
 | 13 | [Prompt chaining](#13-prompt-chaining) | [`prompt-chaining`](prompt-chaining) | none | 🧪 built, live-run on qwen3.5:4b |
 | 14 | [Quarantined reader](#14-quarantined-reader) | [`quarantined-reader`](quarantined-reader) | none | 🧪 built, live-run on qwen3.5:4b |
 | 15 | [Code execution](#15-code-execution) | [`code-execution`](code-execution) | Docker, for the sandbox | 🧪 built, live-run on qwen3.5:4b and Claude Haiku 5.5 |
-| 16 | [Multi-agent coordination](#16-multi-agent-coordination) | `multi-agent-coordination` | none, or Postgres | planned |
+| 16 | [Multi-agent coordination](#16-multi-agent-coordination) | [`multi-agent-coordination`](multi-agent-coordination) | none | 🧪 built, live-run on qwen3.5:4b and Claude Haiku 5.5 |
 | 17 | [Ambient agent](#17-ambient-agent) | `ambient-agent` | Temporal, Postgres | planned |
 | 18 | [Learning from feedback](#18-learning-from-feedback) | `learning-from-feedback` | none | planned |
 
@@ -356,17 +356,16 @@ Entries still "planned" in the table are briefs: each module's plan settles its 
 
 - **Job:** several agents work on one shared result without undoing each other's work.
 - **Failure the demo shows:** two agents plan parts of the same event, and each makes a sensible choice that contradicts the
-  other; the last one to write wins silently. With the pattern, the shared decision is made once and the conflict is named.
+  other; the last one to write wins silently. With the pattern, the second write is refused with its reason, and its agent looks again.
 - **Components:**
-  - coordinator with typed assignments, where each part has one owner;
-  - board of shared decisions with owners and versions, which every agent reads before it starts;
-  - workers with their own contexts;
-  - writes that name the version they were based on, refused if it has moved;
-  - merge in code that lists the conflicts;
-  - a single agent on the same task, with tokens and quality reported for both.
+  - one sheet for the party, with one way to write: every booking is checked against what stands there now;
+  - a version of the customer's letter in every booking, so that nothing chosen from an old letter is booked;
+  - an agent for each part, with only that part's catalogue, side by side or one after the other;
+  - a report in code that names what is open and why;
+  - one model that only reads the letter, with a search in code, on the same letters.
 - **Overlaps:** `parallelization` (branches that share nothing), `incident-investigation-agent` (read-only subagents),
   `a2a` (another organisation's agent).
-- **Infrastructure:** none, or Postgres if the plan needs it for the versions.
+- **Infrastructure:** none.
 
 ### 17. Ambient agent
 

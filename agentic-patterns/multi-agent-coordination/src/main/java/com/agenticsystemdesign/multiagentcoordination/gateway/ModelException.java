@@ -1,0 +1,26 @@
+package com.agenticsystemdesign.multiagentcoordination.gateway;
+
+/** A model call was sent and didn't give a usable reply. The kind says what the caller can do about it. */
+public class ModelException extends RuntimeException {
+
+    public enum Kind {
+        /** An outage: rate limit, server error, network failure, unreadable body. The same call may succeed later. */
+        RETRYABLE,
+        /** The provider refused the request itself. Sending it again won't help. */
+        REJECTED,
+        /** The calling thread was interrupted: somebody no longer wants the answer. */
+        CANCELLED
+    }
+
+    private final Kind kind;
+
+    /** @param cause one of our own exceptions, or null: a library's text may hold a key or a password */
+    public ModelException(Kind kind, String message, Throwable cause) {
+        super(message, cause);
+        this.kind = kind;
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+}

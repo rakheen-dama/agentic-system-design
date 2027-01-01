@@ -29,6 +29,8 @@ dist/
 
 # Eval and demo output
 **/build/evals/
+# What a module's paid exams have cost so far, outside build/ so that a clean doesn't forget it
+**/exam/ledger/
 
 # Same as engineering-with-spring-boot: local agent config and article drafts stay out of git
 .claude/

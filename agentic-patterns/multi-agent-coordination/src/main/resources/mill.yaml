@@ -1,0 +1,104 @@
+# The three catalogues of Sedgeholt Mill (invented). Prices in pounds: a fee, and for a supper a price for each guest.
+# `facts` is what code knows of an entry, `text` what a model reads besides.
+
+music:
+  - {id: M1, name: The Tin Larks, fee: 480, perGuest: 0, hours: 2, socket: true, place: ANYWHERE,
+     facts: {loud: true, dance: true, style: folk},
+     text: "ceilidh band with a caller, loud, everybody dances"}
+  - {id: M2, name: Dora Finch, fee: 180, perGuest: 0, hours: 1, socket: false, place: ANYWHERE,
+     facts: {loud: false, dance: false, style: classical},
+     text: "solo harp, quiet, nothing to dance to"}
+  - {id: M3, name: Blue Kettle Trio, fee: 420, perGuest: 0, hours: 2, socket: true, place: ANYWHERE,
+     facts: {loud: false, dance: false, style: jazz},
+     text: "soft jazz with piano, quiet, for listening"}
+  - {id: M4, name: Night Bus, fee: 650, perGuest: 0, hours: 2, socket: true, place: ANYWHERE,
+     facts: {loud: true, dance: true, style: pop},
+     text: "five-piece party band, loud, chart songs to dance to"}
+  - {id: M5, name: Two Left Boots, fee: 260, perGuest: 0, hours: 2, socket: false, place: ANYWHERE,
+     facts: {loud: false, dance: true, style: folk},
+     text: "fiddle and squeezebox, not loud, simple country dances"}
+  - {id: M6, name: DJ Marrow, fee: 300, perGuest: 0, hours: 2, socket: true, place: ANYWHERE,
+     facts: {loud: true, dance: true, style: pop},
+     text: "disco with lights, loud, for dancing"}
+  - {id: M7, name: The Quarter Strings, fee: 390, perGuest: 0, hours: 1, socket: false, place: ANYWHERE,
+     facts: {loud: false, dance: false, style: classical},
+     text: "string quartet, quiet, for listening"}
+  - {id: M8, name: Brass Tacks, fee: 520, perGuest: 0, hours: 1, socket: false, place: ANYWHERE,
+     facts: {loud: true, dance: true, style: jazz},
+     text: "eight-piece street brass, loud, New Orleans tunes to dance to"}
+  - {id: M9, name: Ivo and Pearl, fee: 220, perGuest: 0, hours: 1, socket: false, place: ANYWHERE,
+     facts: {loud: false, dance: false, style: folk},
+     text: "two voices and a guitar, quiet, for listening"}
+  - {id: M10, name: Velvet Hour, fee: 560, perGuest: 0, hours: 2, socket: true, place: ANYWHERE,
+     facts: {loud: false, dance: true, style: jazz},
+     text: "swing singer with band, not loud, slow dances"}
+  - {id: M11, name: Kitchen Table Choir, fee: 150, perGuest: 0, hours: 1, socket: false, place: ANYWHERE,
+     facts: {loud: false, dance: false, style: folk},
+     text: "twelve singers, quiet, for listening"}
+  - {id: M12, name: Marimba Street, fee: 340, perGuest: 0, hours: 2, socket: false, place: ANYWHERE,
+     facts: {loud: true, dance: true, style: folk},
+     text: "marimbas and drums, loud, for dancing"}
+
+supper:
+  - {id: S1, name: Hob and Ladle, fee: 0, perGuest: 14, hours: 2, socket: false, place: ANYWHERE,
+     facts: {vegan: true, nutFree: true, glutenFree: false, hot: true, seated: true},
+     text: "three hot stews at the table, one vegan, no nuts, bread has gluten"}
+  - {id: S2, name: The Smoke Cart, fee: 0, perGuest: 11, hours: 2, socket: false, place: OPEN_AIR,
+     facts: {vegan: false, nutFree: true, glutenFree: true, hot: true, seated: false},
+     text: "barbecue eaten standing, meat only, no nuts, no gluten; the grill must be in the open air"}
+  - {id: S3, name: Fold and Crumb, fee: 0, perGuest: 9, hours: 1, socket: false, place: ANYWHERE,
+     facts: {vegan: true, nutFree: false, glutenFree: false, hot: false, seated: false},
+     text: "cold pies and salads eaten standing, vegan ones too; the pesto has nuts, the pastry gluten"}
+  - {id: S4, name: Saffron Lane, fee: 0, perGuest: 19, hours: 2, socket: false, place: INDOORS,
+     facts: {vegan: true, nutFree: true, glutenFree: true, hot: true, seated: true},
+     text: "hot curries at the table, half of them vegan, no nuts, no gluten; needs a room indoors"}
+  - {id: S5, name: Long Table Suppers, fee: 0, perGuest: 27, hours: 2, socket: false, place: INDOORS,
+     facts: {vegan: true, nutFree: true, glutenFree: true, hot: true, seated: true},
+     text: "three hot courses at the table, vegan menu too, no nuts, no gluten; needs a room indoors"}
+  - {id: S6, name: Pizza from the Van, fee: 0, perGuest: 10, hours: 1, socket: false, place: OPEN_AIR,
+     facts: {vegan: true, nutFree: true, glutenFree: false, hot: true, seated: false},
+     text: "hot pizza eaten standing, vegan ones too, no nuts, has gluten; the van stays in the open air"}
+  - {id: S7, name: Cheese and Quince, fee: 0, perGuest: 12, hours: 1, socket: false, place: ANYWHERE,
+     facts: {vegan: false, nutFree: false, glutenFree: true, hot: false, seated: false},
+     text: "cold boards of cheese and ham eaten standing, nothing vegan, has nuts, no gluten"}
+  - {id: S8, name: Rice Boat, fee: 0, perGuest: 13, hours: 1, socket: false, place: ANYWHERE,
+     facts: {vegan: true, nutFree: false, glutenFree: true, hot: true, seated: false},
+     text: "hot rice bowls eaten standing, vegan ones too, peanut sauce, no gluten"}
+  - {id: S9, name: Garden Gate, fee: 0, perGuest: 16, hours: 1, socket: false, place: ANYWHERE,
+     facts: {vegan: true, nutFree: true, glutenFree: true, hot: false, seated: true},
+     text: "cold platters at the table, all vegan, no nuts, no gluten"}
+  - {id: S10, name: Roast and Co, fee: 0, perGuest: 22, hours: 2, socket: false, place: INDOORS,
+     facts: {vegan: false, nutFree: true, glutenFree: false, hot: true, seated: true},
+     text: "carved hot roast at the table, nothing vegan, no nuts, gravy has gluten; needs a room indoors"}
+
+games:
+  - {id: G1, name: Owl and Mouse, fee: 160, perGuest: 0, hours: 1, socket: false, place: INDOORS,
+     facts: {youngest: 3, oldest: 7, quiet: true},
+     text: "puppet theatre for ages 3 to 7, quiet; needs a room indoors"}
+  - {id: G2, name: Lantern Workshop, fee: 210, perGuest: 0, hours: 2, socket: false, place: ANYWHERE,
+     facts: {youngest: 5, oldest: 12, quiet: true},
+     text: "making paper lanterns, ages 5 to 12, quiet"}
+  - {id: G3, name: Bounce Barn, fee: 240, perGuest: 0, hours: 2, socket: true, place: INDOORS,
+     facts: {youngest: 4, oldest: 11, quiet: false},
+     text: "bouncy castle, ages 4 to 11, noisy, needs a socket and a room indoors"}
+  - {id: G4, name: Trail of the Miller's Cat, fee: 120, perGuest: 0, hours: 1, socket: false, place: OPEN_AIR,
+     facts: {youngest: 6, oldest: 12, quiet: true},
+     text: "treasure trail in the open air, ages 6 to 12, quiet"}
+  - {id: G5, name: Circus Hour, fee: 280, perGuest: 0, hours: 1, socket: false, place: ANYWHERE,
+     facts: {youngest: 7, oldest: 15, quiet: false},
+     text: "juggling and plate spinning to try, ages 7 to 15, noisy"}
+  - {id: G6, name: Mr Pockets, fee: 190, perGuest: 0, hours: 1, socket: false, place: ANYWHERE,
+     facts: {youngest: 4, oldest: 10, quiet: true},
+     text: "magician at close quarters, ages 4 to 10, quiet"}
+  - {id: G7, name: Robot Bench, fee: 330, perGuest: 0, hours: 2, socket: true, place: INDOORS,
+     facts: {youngest: 9, oldest: 15, quiet: true},
+     text: "building small robots, ages 9 to 15, quiet, needs sockets and a room indoors"}
+  - {id: G8, name: Giant Games, fee: 90, perGuest: 0, hours: 2, socket: false, place: OPEN_AIR,
+     facts: {youngest: 5, oldest: 15, quiet: false},
+     text: "skittles and hoops on the grass, ages 5 to 15, noisy, open air only"}
+  - {id: G9, name: Story Corner, fee: 80, perGuest: 0, hours: 1, socket: false, place: ANYWHERE,
+     facts: {youngest: 3, oldest: 9, quiet: true},
+     text: "a storyteller, ages 3 to 9, quiet"}
+  - {id: G10, name: Shadow Screen, fee: 150, perGuest: 0, hours: 1, socket: true, place: INDOORS,
+     facts: {youngest: 6, oldest: 14, quiet: true},
+     text: "making shadow plays, ages 6 to 14, quiet, needs a socket and a room indoors"}

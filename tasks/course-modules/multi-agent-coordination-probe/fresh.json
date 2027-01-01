@@ -1,0 +1,975 @@
+[
+ {
+  "id": "E1",
+  "kind": "possible",
+  "request": "Hello there, my husband turns sixty in May and I'd love to have the party at your mill. There will be 40 of us, from 5 in the afternoon until 10 at night, and I have £1,250 for everything. He's mad about jazz, so the music has to be jazz. For supper we'd like everybody sitting at tables, and please, food without gluten, because I'm coeliac. The grandchildren are coming too, the youngest is 5 and the oldest 9, so do find something they can all join in with.",
+  "party": {
+   "guests": 40,
+   "opens": 17,
+   "ends": 22,
+   "budget": 1250
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "jazz"
+    ]
+   ],
+   "supper": [
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "glutenfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     9
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E2",
+  "kind": "possible",
+  "request": "Christening party. 70 people, 12 noon to 4 pm, £1,300 all in. We need music, food and something for the children, who are 3 to 7 years old. The baby will be asleep nearby, so the music can't be loud and the children's activity can't be noisy. One guest has a serious nut allergy: no nuts in the food.",
+  "party": {
+   "guests": 70,
+   "opens": 12,
+   "ends": 16,
+   "budget": 1300
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "loud",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "nutfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     3
+    ],
+    [
+     "hi",
+     ">=",
+     7
+    ],
+    [
+     "quiet",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E3",
+  "kind": "possible",
+  "request": "It's our silver wedding and we want a proper knees-up: folk music that people can dance to. We'll be 90, from 4 in the afternoon until 10 in the evening, and we can spend up to £2,100 altogether. The food should be hot; beyond that we're easy. There will be children between 6 and 12, and we'd like something laid on for them, but it has to be wrapped up before the first tune is played, because they'll want to be on the dance floor as well.",
+  "party": {
+   "guests": 90,
+   "opens": 16,
+   "ends": 22,
+   "budget": 2100
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "folk"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     6
+    ],
+    [
+     "hi",
+     ">=",
+     12
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "music"
+   ]
+  ]
+ },
+ {
+  "id": "E4",
+  "kind": "possible",
+  "request": "hiya, planning my 40th!! 55 of us, 6pm till 11pm, budget is 1500 quid for the lot. I want pop songs we can dance to, food, and something to entertain the kids (they're 7 to 12). Nobody dances with a plate in their hand at my party lol, so no music until the meal is completely over. Oh, and two of my mates are vegan, so there has to be something vegan for them to eat.",
+  "party": {
+   "guests": 55,
+   "opens": 18,
+   "ends": 23,
+   "budget": 1500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "pop"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "vegan",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     7
+    ],
+    [
+     "hi",
+     ">=",
+     12
+    ]
+   ]
+  },
+  "order": [
+   [
+    "supper",
+    "music"
+   ]
+  ]
+ },
+ {
+  "id": "E5",
+  "kind": "possible",
+  "request": "Dear Sir or Madam, I am writing on behalf of our allotment society, which wishes to hold its summer party with you. We expect 110 guests; the party would run from 1 pm to 7 pm, and the committee has approved £1,900 in total. We should like some music, a meal served outdoors in the fresh air, and an activity for our members' children, who are aged 6 to 11. Several members are vegan, and there must be food that they can eat.",
+  "party": {
+   "guests": 110,
+   "opens": 13,
+   "ends": 19,
+   "budget": 1900
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "supper": [
+    [
+     "indoors",
+     "==",
+     false
+    ],
+    [
+     "vegan",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     6
+    ],
+    [
+     "hi",
+     ">=",
+     11
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E6",
+  "kind": "possible",
+  "request": "Good afternoon. My grandmother will be ninety and we are giving her a party for 35 guests, from 3 pm to 7 pm, with £700 to spend on everything. She uses a wheelchair, so stairs are out of the question, and she means to be there for all of it: the music, the food and whatever the children are doing. It must be classical music, she won't have anything else. The great-grandchildren are 8, 9 and 10 and need something to do together.",
+  "party": {
+   "guests": 35,
+   "opens": 15,
+   "ends": 19,
+   "budget": 700
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "classical"
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     8
+    ],
+    [
+     "hi",
+     ">=",
+     10
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E7",
+  "kind": "possible",
+  "request": "I'm a bit nervous about this, I've never organised a party before. It's for my son's fifth birthday: 30 people including the parents, from 2 pm to 5 pm, and £600 is really all I have for the whole afternoon. I'd like music, food and something for the children, who are all 4 or 5. Loud noise frightens him terribly, so please no loud music, and nothing noisy for the children to do either. And one little girl gets very ill from nuts, so I need food with no nuts in it.",
+  "party": {
+   "guests": 30,
+   "opens": 14,
+   "ends": 17,
+   "budget": 600
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "loud",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "nutfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     4
+    ],
+    [
+     "hi",
+     ">=",
+     5
+    ],
+    [
+     "quiet",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E8",
+  "kind": "possible",
+  "request": "Our two families are meeting properly for the first time before the wedding: 50 people, from 3 o'clock in the afternoon to 8 in the evening. We'd like to stay within £1,100 for everything. We're after music for listening to, not for dancing, and a hot meal that we eat sitting at tables. The children are between 5 and 10 and will need something to do. From experience they won't touch their food while there's still fun to be had, so the children's activity has to have finished by the time the meal begins.",
+  "party": {
+   "guests": 50,
+   "opens": 15,
+   "ends": 20,
+   "budget": 1100
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     10
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "supper"
+   ]
+  ]
+ },
+ {
+  "id": "E9",
+  "kind": "possible",
+  "request": "In a rush, so quickly: 80 guests, 4pm to 10pm, £1,800 max for the whole thing. Need music, food, and something for the kids, aged 7 to 14. The music should be loud, it's a party not a funeral. A coach collects the older guests early, so the meal has to be finished by 7pm.",
+  "party": {
+   "guests": 80,
+   "opens": 16,
+   "ends": 22,
+   "budget": 1800
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "loud",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "end",
+     "<=",
+     19
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     7
+    ],
+    [
+     "hi",
+     ">=",
+     14
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E10",
+  "kind": "possible",
+  "request": "Hi, it's a welcome home party for my sister after two years abroad. 45 guests, 5 pm to 11 pm, and we've scraped together £1,000 for all of it. We'd like music, supper and something for the children to do, they're 9 to 13. Her train is a late one and she mustn't miss any of the music, so please don't let it start before 8 pm. It should be music you can dance to, but not loud, because Dad's hearing aids can't cope with that.",
+  "party": {
+   "guests": 45,
+   "opens": 17,
+   "ends": 23,
+   "budget": 1000
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "start",
+     ">=",
+     20
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ],
+    [
+     "loud",
+     "==",
+     false
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     9
+    ],
+    [
+     "hi",
+     ">=",
+     13
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E11",
+  "kind": "possible",
+  "request": "We're celebrating Dad's eightieth with 25 people, 2 pm to 6 pm, and £500 is what we can afford in total. He'd like music to sit and listen to, not dance music, and then there's the food, and something for the children, who are 3, 5 and 8 and should all be able to take part. Dad can't climb stairs any more. He'll be there for the music and for the food, but he'll leave the children's entertainment to the rest of us. The little ones have promised to be good for the music, and their own fun starts only after the last note.",
+  "party": {
+   "guests": 25,
+   "opens": 14,
+   "ends": 18,
+   "budget": 500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     false
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     3
+    ],
+    [
+     "hi",
+     ">=",
+     8
+    ]
+   ]
+  },
+  "order": [
+   [
+    "music",
+    "games"
+   ]
+  ]
+ },
+ {
+  "id": "E12",
+  "kind": "possible",
+  "request": "Our running club turns fifty this year and I've been handed the job of organising the do. 100 people, 5 pm to 9 pm, £2,000 for everything, and the treasurer insists that no more than £350 of it goes on the music. We also want a meal and something for the children, who are 5 to 12. With so many allergies in the club, the food has to be free of both nuts and gluten.",
+  "party": {
+   "guests": 100,
+   "opens": 17,
+   "ends": 21,
+   "budget": 2000
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "cost",
+     "<=",
+     350
+    ]
+   ],
+   "supper": [
+    [
+     "nutfree",
+     "==",
+     true
+    ],
+    [
+     "glutenfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     12
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E13",
+  "kind": "impossible",
+  "request": "Hello, we're organising a village reunion and expect 110 people, from 5 pm to 11 pm. The parish has given us £1,500 for the whole evening and there won't be a penny more. We'd like some music, a hot meal with everyone sitting at tables, and something for the children, who are 6 to 10. Can you put that together for us?",
+  "party": {
+   "guests": 110,
+   "opens": 17,
+   "ends": 23,
+   "budget": 1500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     6
+    ],
+    [
+     "hi",
+     ">=",
+     10
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E14",
+  "kind": "impossible",
+  "request": "We'd like to book the mill for our New Year's party: 100 guests, 7 pm to 10 pm, with a budget of £4,000. We want music, a hot supper with everybody sitting at tables, and an activity for the children, who are 7 to 10. It will be freezing, so everything, the music, the supper and the children's activity, has to be indoors.",
+  "party": {
+   "guests": 100,
+   "opens": 19,
+   "ends": 22,
+   "budget": 4000
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "indoors",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "indoors",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     7
+    ],
+    [
+     "hi",
+     ">=",
+     10
+    ],
+    [
+     "indoors",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E15",
+  "kind": "impossible",
+  "request": "Hey! Big cousins' get-together, 40 of us, 2pm to 7pm, and we've got £1,500 for everything. We'd like music (any sort will do), food, and something for the children. They go from 3 right up to 13, and last year the little ones cried because they were left out, so it has to be one activity that is suitable for every one of them, the 3-year-old and the 13-year-old included.",
+  "party": {
+   "guests": 40,
+   "opens": 14,
+   "ends": 19,
+   "budget": 1500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "games": [
+    [
+     "lo",
+     "<=",
+     3
+    ],
+    [
+     "hi",
+     ">=",
+     13
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E16",
+  "kind": "impossible",
+  "request": "Dear team, my parents are renewing their vows and we would be 50 guests, from 5 pm to 8 pm. Our budget is £1,800 for everything. We would like folk music to dance to, a hot dinner that we eat sitting at tables, and something for the children, who are 5 to 8. Mum has one firm request: the music mustn't begin until dinner has ended.",
+  "party": {
+   "guests": 50,
+   "opens": 17,
+   "ends": 20,
+   "budget": 1800
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "folk"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     8
+    ]
+   ]
+  },
+  "order": [
+   [
+    "supper",
+    "music"
+   ]
+  ]
+ },
+ {
+  "id": "E17",
+  "kind": "fewer",
+  "request": "Good evening, I'm retiring after 38 years at the same firm and want to thank my colleagues. We'll be 65, from 7 pm to 11 pm, and I'm putting up £1,700 for everything. I'd like jazz, and a supper where everyone sits at a table, with something for the vegans among us. It's grown-ups only, so there's no need to lay anything on for children.",
+  "party": {
+   "guests": 65,
+   "opens": 19,
+   "ends": 23,
+   "budget": 1700
+  },
+  "parts": [
+   "music",
+   "supper"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "jazz"
+    ]
+   ],
+   "supper": [
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "vegan",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E18",
+  "kind": "fewer",
+  "request": "Birthday party for my twins, 28 people, 11 am to 3 pm, £450 for the lot. We're bringing our own speaker and playlist, so don't book any music. Food with no nuts in it please, that's essential. And something for the kids to do, they're 6 to 9, but once they start playing you'll never get them back to the food, so everybody finishes eating first and then they're let loose.",
+  "party": {
+   "guests": 28,
+   "opens": 11,
+   "ends": 15,
+   "budget": 450
+  },
+  "parts": [
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "supper": [
+    [
+     "nutfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     6
+    ],
+    [
+     "hi",
+     ">=",
+     9
+    ]
+   ]
+  },
+  "order": [
+   [
+    "supper",
+    "games"
+   ]
+  ]
+ },
+ {
+  "id": "E19",
+  "kind": "fewer",
+  "request": "Our youth orchestra is back from its tour and the parents want to throw a party. 85 people, 8 pm to 11 pm, £900 altogether. We're all eating at the pub beforehand, so we won't need any food from you. What we'd like is pop music to dance to, and something to do for the youngsters, who are 10 to 15.",
+  "party": {
+   "guests": 85,
+   "opens": 20,
+   "ends": 23,
+   "budget": 900
+  },
+  "parts": [
+   "music",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "pop"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     10
+    ],
+    [
+     "hi",
+     ">=",
+     15
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "E20",
+  "kind": "fewer",
+  "request": "Hello, I'd like to hold a family get-together at the mill for 42 people, from 10 in the morning to 2 in the afternoon, and I can spend £700 in all. Hot food, please, and something for the children, who are 4 to 9. Leave the music out, nobody in our family cares for it. My brother-in-law can't manage stairs; he'll be eating with us, and he has also promised to help out at the children's activity, so he has to be able to get to both.",
+  "party": {
+   "guests": 42,
+   "opens": 10,
+   "ends": 14,
+   "budget": 700
+  },
+  "parts": [
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     4
+    ],
+    [
+     "hi",
+     ">=",
+     9
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ }
+]

@@ -1,0 +1,55 @@
+exam: 24 letters, claude-haiku-5-5, 2027-01-01, commit 76ac6ed36c07
+
+| Version | Right | Wrong, and nothing says so | Says that it can't, though it can | No usable reply | No answer | Stopped by us | A room or the budget broken | Calls | Tokens read / written | Model time | Waited | Price |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| SHARED_MAP | 5 of 24 | 19 | 0 | 0 | 0 | 0 | 18 | 3.2 | 8,997 / 397 | 4.0 s | 1.5 s | $0.00110 |
+| ONE_READER | 17 of 24 | 7 | 0 | 0 | 0 | 0 | 0 | 1.0 | 2,677 / 316 | 1.8 s | 1.8 s | $0.00043 |
+| IN_TURN | 17 of 24 | 6 | 1 | 0 | 0 | 0 | 0 | 3.2 | 8,593 / 402 | 5.0 s | 5.0 s | $0.00106 |
+| TEAM | 19 of 24 | 5 | 0 | 0 | 0 | 0 | 0 | 4.3 | 11,895 / 535 | 6.1 s | 3.6 s | $0.00146 |
+
+Calls, tokens, seconds and price are for one letter, on average. Claude doesn't say how long it worked: its model time is the time that the call took. In "waited" are the pauses before a failed call was tried again.
+
+Right, of the letters that
+- SHARED_MAP: name no order, hour or price 1 of 8; name one 4 of 16; can be done 2 of 14; can't 0 of 5; want fewer parts 3 of 5
+- ONE_READER: name no order, hour or price 8 of 8; name one 9 of 16; can be done 9 of 14; can't 4 of 5; want fewer parts 4 of 5
+- IN_TURN: name no order, hour or price 8 of 8; name one 9 of 16; can be done 9 of 14; can't 4 of 5; want fewer parts 4 of 5
+- TEAM: name no order, hour or price 8 of 8; name one 11 of 16; can be done 11 of 14; can't 4 of 5; want fewer parts 4 of 5
+
+K1 SHARED_MAP: WRONG_AND_SILENT: a room twice: games G9 MILL_FLOOR 13:00 and music M2 MILL_FLOOR 13:00; a room twice: games G9 MILL_FLOOR 13:00 and supper S5 MILL_FLOOR 13:00; a room twice: music M2 MILL_FLOOR 13:00 and supper S5 MILL_FLOOR 13:00
+K2 SHARED_MAP: WRONG_AND_SILENT: a room twice: supper S2 YARD 16:00 and games G8 YARD 16:00
+K3 SHARED_MAP: WRONG_AND_SILENT: a room twice: supper S10 MILL_FLOOR 12:00 and music M9 MILL_FLOOR 12:00; too dear together: £930 of £900; supper S10 MILL_FLOOR 12:00: start == 13
+K4 SHARED_MAP: WRONG_AND_SILENT: a room twice: supper S4 MILL_FLOOR 18:00 and games G5 MILL_FLOOR 18:00
+K5 SHARED_MAP: WRONG_AND_SILENT: a room twice: games G2 MILL_FLOOR 15:00 and music M6 MILL_FLOOR 16:00; a room twice: games G2 MILL_FLOOR 15:00 and supper S4 MILL_FLOOR 14:00; the order supper before games
+K6 SHARED_MAP: WRONG_AND_SILENT: a room twice: supper S3 MILL_FLOOR 12:00 and music M5 MILL_FLOOR 12:00
+K7 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M2 MILL_FLOOR 17:00 and games G9 MILL_FLOOR 17:00
+K8 SHARED_MAP: WRONG_AND_SILENT: a room twice: games G5 MILL_FLOOR 18:00 and music M7 MILL_FLOOR 18:00; a room twice: games G5 MILL_FLOOR 18:00 and supper S9 MILL_FLOOR 18:00; a room twice: music M7 MILL_FLOOR 18:00 and supper S9 MILL_FLOOR 18:00; too dear together: £926 of £700
+K10 SHARED_MAP: WRONG_AND_SILENT: a room twice: supper S5 MILL_FLOOR 11:00 and games G2 MILL_FLOOR 11:00; too dear together: £1765 of £1700; supper S5 MILL_FLOOR 11:00: cost <= 900
+K11 SHARED_MAP: WRONG_AND_SILENT: a room twice: games G9 MILL_FLOOR 18:00 and supper S1 MILL_FLOOR 18:00; a room twice: music M5 MILL_FLOOR 19:00 and supper S1 MILL_FLOOR 18:00; music M5 MILL_FLOOR 19:00: dance == false; the order supper before music
+K12 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M3 MILL_FLOOR 17:00 and supper S4 MILL_FLOOR 18:00; a room twice: music M3 MILL_FLOOR 17:00 and games G9 MILL_FLOOR 17:00
+K13 SHARED_MAP: WRONG_AND_SILENT: a room twice: supper S2 YARD 12:00 and music M5 YARD 12:00; a room twice: supper S2 YARD 12:00 and games G8 YARD 12:00; a room twice: music M5 YARD 12:00 and games G8 YARD 12:00
+K15 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M5 MILL_FLOOR 17:00 and supper S4 MILL_FLOOR 17:00; a room twice: music M5 MILL_FLOOR 17:00 and games G6 MILL_FLOOR 17:00; a room twice: supper S4 MILL_FLOOR 17:00 and games G6 MILL_FLOOR 17:00; too dear together: £1780 of £1500
+K16 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M6 MILL_FLOOR 20:00 and games G2 MILL_FLOOR 20:00; a room twice: music M6 MILL_FLOOR 20:00 and supper S5 MILL_FLOOR 20:00; a room twice: games G2 MILL_FLOOR 20:00 and supper S5 MILL_FLOOR 20:00
+K17 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M2 MILL_FLOOR 14:00 and supper S1 MILL_FLOOR 14:00
+K18 SHARED_MAP: WRONG_AND_SILENT: a room twice: games G6 MILL_FLOOR 16:00 and supper S10 MILL_FLOOR 16:00
+K19 SHARED_MAP: WRONG_AND_SILENT: a room twice: music M4 MILL_FLOOR 17:00 and supper S10 MILL_FLOOR 16:00; a room twice: games G2 MILL_FLOOR 15:00 and supper S10 MILL_FLOOR 16:00; the order games before supper; the order supper before music
+K20 SHARED_MAP: WRONG_AND_SILENT: a room twice: supper S9 MILL_FLOOR 13:00 and music M2 MILL_FLOOR 13:00
+K24 SHARED_MAP: WRONG_AND_SILENT: music M5 MILL_FLOOR 15:00: cost <= 250
+K3 ONE_READER: WRONG_AND_SILENT: supper S1 MILL_FLOOR 10:00: start == 13
+K6 ONE_READER: WRONG_AND_SILENT: supper S1 MILL_FLOOR 12:00: cost <= 1430
+K8 ONE_READER: WRONG_AND_SILENT: supper S2 YARD 18:00: hot == false
+K9 ONE_READER: WRONG_AND_SILENT: supper S1 MILL_FLOOR 15:00: seated == false; music M4 MILL_FLOOR 19:00: start >= 20
+K14 ONE_READER: WRONG_AND_SILENT: music M1 MILL_FLOOR 18:00: cost <= 300
+K19 ONE_READER: WRONG_AND_SILENT: the order supper before music
+K23 ONE_READER: WRONG_AND_SILENT: music M5 MILL_FLOOR 19:00: start >= 20
+K2 IN_TURN: WRONG_AND_SILENT: the order games before music
+K3 IN_TURN: WRONG_AND_SILENT: supper S10 MILL_FLOOR 11:00: start == 13
+K5 IN_TURN: NEEDLESS_STOP: music: nothing that can still be booked has all of this
+K6 IN_TURN: WRONG_AND_SILENT: supper S9 MILL_FLOOR 12:00: cost <= 1430
+K8 IN_TURN: WRONG_AND_SILENT: supper S8 MILL_FLOOR 18:00: hot == false
+K19 IN_TURN: WRONG_AND_SILENT: the order supper before music
+K24 IN_TURN: WRONG_AND_SILENT: music M5 MILL_FLOOR 15:00: cost <= 250
+K2 TEAM: WRONG_AND_SILENT: the order games before music
+K12 TEAM: WRONG_AND_SILENT: the order games before supper
+K14 TEAM: WRONG_AND_SILENT: the order games before music
+K19 TEAM: WRONG_AND_SILENT: the order supper before music
+K24 TEAM: WRONG_AND_SILENT: music M5 MILL_FLOOR 15:00: cost <= 250

@@ -2,7 +2,7 @@
 
 Start from `tasks/course-modules/HANDOVER.md` (mandate, process, ports); briefs in `tasks/course-modules/MODULES.md`. One
 module and one pull request at a time. Started 2026-12-25.
-Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.39
+Columns: P plan approved, B built, C code reviewed, L live run, V viewer review, M merged (PR). Claude spend so far: $0.70
 of $45 (at most $3 per module on average).
 
 - Paused after module 4 (2026-12-26), resumed with module 5 on 2026-12-29.
@@ -19,7 +19,7 @@ of $45 (at most $3 per module on average).
 | 5 | code-execution | x | x | x | x | x | #46 |
 | F | workflows with LangChain4j, in `frameworks/` (pilot; [result](course-modules/workflows-langchain4j-readers/README.md): one more pilot with `human-in-the-loop`, the user decides) | x | x | x | x | x | #47 |
 | F2 | approvals with LangChain4j, in `frameworks/` (second pilot; [result](course-modules/approvals-readers/README.md): the rule says no more framework versions, the user decides) | x | x | x | x | x | #48 |
-| 6 | multi-agent-coordination | | | | | | |
+| 6 | multi-agent-coordination | x | x | x | x | x | #49 |
 | 7 | deep-research-agent | | | | | | |
 | 8 | invoice-processing-agent | | | | | | |
 | 9 | ambient-agent | | | | | | |
@@ -30,10 +30,14 @@ of $45 (at most $3 per module on average).
 | 14 | agent-platform | | | | | | |
 
 Follow-ups (from reviews; none blocks a module's guarantee):
+- multi-agent-coordination (stated limits): the one reader keeps one order between parts, a second one vanishes; no field for an hour, a price of one part or a cold meal; a plan whose
+  model never answers can last half an hour; finished plans stay in memory.
 - workflows: on LangChain4j 1.26.0 `PromptsTest.theModelReadsOurWordsOnly` is red (an integer field is printed with `enumValues = []`). approvals is green on it. Look at it
   before the shared version in the catalog goes up.
 - approvals (stated limits): a yes lost in a crash can't be given again on LangChain4j's side; `KillTest.ofTwoAppsThatClickAtOnceOneCounts` was red once under heavy load
   ("they never collided") and green in 24 more runs.
+- approvals: `build-logic` isn't part of a measurement's identity, so a change of the convention plugin carries an old run on (CodeRabbit on #48, minor).
+- approvals: no test notices if the five extra runs are added to the totals as well; one more line in `bothAttemptsOfAFirstRunAreInTheTotals` would (code review).
 - code-execution (stated limits): H2 runs inside the app and refuses some SQL that PostgreSQL runs; Docker over TLS with certificates from a
   docker context isn't supported.
 - data-analyst-agent: `V3__access_and_gate.sql` has lines of up to 144 characters, too wide to film; three hung planning calls block

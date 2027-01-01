@@ -214,6 +214,15 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
 - **A rule written after results are known** says so in the plan, with what was known. Nobody has to take it on trust then.
 - **A busy machine:** look at the queue before waiting. What only checks a commit goes to CI.
 
+### Learned from module 6
+
+- **Write down before the exam what each outcome will be called.** The tuning letters said "the one reader wins", the unseen ones the opposite. The sentence was ready.
+- **A property of the code and a rate, again:** no clash in any plan, and still up to half of the plans wrong. Both belong on the first screen.
+- **Look for the module's own mistake in the module.** The attacker found a lost update in the class that prevents them.
+- **Our limits aren't the model's answers.** A step cap had counted as "right" on letters that can't be done. Give them a column.
+- **A cap on money counts over restarts,** or it isn't one: each call goes into a file before it is sent.
+- **A form value that is offered gets used.** Probe each one on letters that don't mention it.
+
 ## 5. Working without the user
 
 - **Decide and write it down.** Take the plan's recommended answer to a question and record it in the plan. Wait for the user
