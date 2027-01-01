@@ -37,10 +37,7 @@ public final class FrozenWeb {
         this.averageLength = entries.stream().mapToInt(Entry::length).average().orElseThrow();
     }
 
-    /**
-     *  A page's file: a head with id, site, title, date and author between two lines of dashes, then the
-     * text.
-     */
+    /** A page's file: id, site, title, date and author between two lines of dashes, then the text. */
     public static Page page(String file) {
         String[] parts = file.split("---\n", 3);
         Map<String, String> head = new HashMap<>();
@@ -49,10 +46,7 @@ public final class FrozenWeb {
                 head.get("author"), LocalDate.parse(head.get("date")), parts[2].strip());
     }
 
-    /**
-     *  Is there anything to find on that day? A day before the first page's year or after the last page's
-     * isn't ours.
-     */
+    /** Is that day in a year between the first page's and the last one's? */
     public boolean covers(LocalDate day) {
         var years = entries.stream().map(entry -> entry.page().published()).filter(date -> date != null)
                 .mapToInt(LocalDate::getYear).summaryStatistics();

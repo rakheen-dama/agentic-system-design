@@ -31,9 +31,10 @@ sentence: the number of the sentence that says so; 0 for ABOUT_SOMETHING_ELSE.""
 def whole(n, low=0): return dict(type="integer", minimum=low, maximum=n)
 def form(**p): return dict(type="object", properties=p, required=list(p))
 def one_of(*v): return dict(type="string", enum=list(v))
+SHORT = "".join(rf"(?<!\b{a}\.)" for a in ["Dr", "Mr", "Mrs", "Ms", "St", "Prof", "[Aa]pprox", "[Cc]a", "[Vv]s", r"e\.g", r"i\.e", "[A-Z]"]) + r"(?!(?<=\b[Nn]o\.)\s+\d)"      # a full stop behind these ends nothing
 def sentences(text):
     """A heading of one word ("Summary.") stays with the sentence after it. Every sentence stands on the page, letter for letter."""
-    return [x.replace("\0", " ") for x in re.split(r'(?<=[.!?])["”]?\s+(?=["“]?[A-Z0-9])', re.sub(r"(?m)^(\w+\.) ", "\\1\0", text)) if x.strip()]
+    return [x.replace("\0", " ") for x in re.split(r'(?<=[.!?])' + SHORT + r'["”]?\s+(?=["“]?[A-Z0-9])', re.sub(r"(?m)^(\w+\.) ", "\\1\0", text)) if x.strip()]
 def parts(p): return [p["title"]] + sentences(p["text"])
 def shown(p): return f"The page, published by {p['site']} on {p['date']}, written by {p['author']}:\n" + "\n".join(f"{n + 1}. {x}" for n, x in enumerate(parts(p)))
 def read(question, yes_no, i, pages=PAGES, sold=SOLD):
@@ -53,8 +54,9 @@ def read(question, yes_no, i, pages=PAGES, sold=SOLD):
 def still(says, old, new, pages=PAGES):
     """-> TAKEN_BACK, STANDS or ABOUT_SOMETHING_ELSE, the sentence, the reply"""
     r = ask([dict(role="system", content=STILL), dict(role="user", content=f"{shown(pages[new])}\n\nOn {pages[old]['date']} they wrote: \"{says}\" Does this page take that back?")], form(takes_back=one_of("TAKEN_BACK", "STANDS", "ABOUT_SOMETHING_ELSE"), sentence=whole(len(parts(pages[new])))), 60)
-    try: g = json.loads(r["text"]); return g["takes_back"], (parts(pages[new]) + [""])[g["sentence"] - 1], r
+    try: g = json.loads(r["text"]); word, sentence = g["takes_back"], (parts(pages[new]) + [""])[g["sentence"] - 1]
     except (ValueError, KeyError, IndexError): return "UNREADABLE", "", r
+    return (word, sentence, r) if sentence or word == "ABOUT_SOMETHING_ELSE" else ("UNREADABLE", "", r)      # taken back by no sentence of its page
 def add(use, r, calls=1):
     for k in ("inp", "cached", "out", "secs"): use[k] = round(use.get(k, 0) + r[k], 2)
     use["calls"] = use.get("calls", 0) + calls

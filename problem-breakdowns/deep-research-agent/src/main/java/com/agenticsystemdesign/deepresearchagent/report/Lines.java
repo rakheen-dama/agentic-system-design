@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.deepresearchagent.report;
 
+import com.agenticsystemdesign.deepresearchagent.library.SavedPage;
 import com.agenticsystemdesign.deepresearchagent.search.OneLine;
 import com.agenticsystemdesign.deepresearchagent.search.Page;
 import java.time.LocalDate;
@@ -8,13 +9,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- *  Text of at most {@value #WIDTH} columns. What comes from a page goes through {@link #quote} or {@link
- * #name}.
- */
+/** Text of at most {@value #WIDTH} columns. What a page says goes through {@link #quote}. */
 final class Lines {
 
     static final int WIDTH = 110;
+    private static final int LONGEST_QUOTE = 400; // longer than a sentence: a page without full stops
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter LONG = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
 
@@ -53,14 +52,22 @@ final class Lines {
         return parts;
     }
 
-    /** A page's words, on one line and in quotation marks. */
+    /** A page's words in quotation marks. Its own become single ones: they would end ours. */
     static String quote(String words, int most) {
-        return "\"" + shortened(OneLine.of(words), most) + "\"";
+        return "\"" + shortened(OneLine.of(words).replaceAll("[\"“”„]", "'"), most) + "\"";
     }
 
-    /** Whose page it is, and from which day. */
-    static String name(Page page) {
-        return site(page) + ", " + SHORT.format(page.published());
+    static String quote(String words) {
+        return quote(words, LONGEST_QUOTE);
+    }
+
+    /** Whose page it is, from which day, and the number under which {@code GET /pages} has it. */
+    static String name(SavedPage saved) {
+        return site(saved.page()) + ", " + dated(saved);
+    }
+
+    static String dated(SavedPage saved) {
+        return SHORT.format(saved.page().published()) + ", page " + saved.id();
     }
 
     static String site(Page page) {

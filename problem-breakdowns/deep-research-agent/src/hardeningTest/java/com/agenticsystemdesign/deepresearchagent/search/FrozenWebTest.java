@@ -25,8 +25,10 @@ class FrozenWebTest {
             List<Brought> brought = TwoSearches.bring(run.question(), Recorded.SINCE, run.web().on(run.day()));
             List<String> wanted = run.saved().path("rows").valueStream().filter(row -> row.path("search").asInt() <= 2)
                     .map(row -> row.path("page").asString() + " " + row.path("search").asInt() + " "
-                            + (row.path("outcome").asString().matches("TOO_OLD|NONE_OF_ITS_WORDS")
-                            ? row.path("outcome").asString() : "read")).toList();
+                            + (row.path("outcome").asString().matches("TOO_OLD|NONE_OF_ITS_WORDS") ? row.path("outcome").asString()
+                            // or it was read later, because of a finding with the same number
+                            : run.question().hasAWordOn(StreetLights.page(row.path("page").asString())) ? "read"
+                            : "NONE_OF_ITS_WORDS")).toList();
             assertThat(brought.stream().map(one -> one.page().url().replaceAll(".*/", "") + " " + one.search() + " "
                     + one.unread().map(Enum::name).orElse("read"))).as(run.toString()).containsExactlyElementsOf(wanted);
         }

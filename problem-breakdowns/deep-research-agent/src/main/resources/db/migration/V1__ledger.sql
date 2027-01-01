@@ -9,9 +9,9 @@ create table page (                                    -- one row each time a pa
     body      text not null,                           -- as it was fetched
     fetched   timestamptz not null default now()
 );
-create table sentence (                                -- cut by code before any model reads the page; the title is the first
+create table sentence (                                -- cut by code, before any model reads the page
     page  int  not null references page,
-    nr    int  not null check (nr > 0),
+    nr    int  not null check (nr > 0),                -- the title is the first
     words text not null check (words <> ''),
     primary key (page, nr)
 );
@@ -93,26 +93,32 @@ create table asked_again (                             -- does a newer page of t
     question int  not null,
     page     int  not null,
     newer    int  not null references page,
-    word     text not null check (word in ('TAKEN_BACK', 'STANDS', 'ABOUT_SOMETHING_ELSE', 'UNREADABLE')),
+    word     text not null check (word in ('TAKEN_BACK', 'STANDS', 'ABOUT_SOMETHING_ELSE', 'UNREADABLE',
+                                           'NOT_ASKED', 'TOO_LONG')),
     sentence int,
-    nr       int  not null check (nr > 0),             -- the order in which they were asked: of two from one day the first decides
+    nr       int  not null check (nr > 0),             -- of two from one day, the one that was asked first decides
+    check (sentence is not null or word not in ('TAKEN_BACK', 'STANDS')),
     primary key (report, question, page, newer),
     unique (report, question, page, nr),
     foreign key (report, question, page) references found_page,
     foreign key (newer, sentence) references sentence
 );
 
--- A row is only written in the transaction that wrote the row above it.
+-- A row is only written in the transaction that wrote the row above it: a page, a list, a question's result.
 create function closed() returns trigger language plpgsql set search_path = public, pg_temp as $$
 begin
-    if tg_table_name = 'question' then
+    if tg_table_name = 'sentence' then
+        perform from page where id = new.page and xmin = pg_current_xact_id()::xid;
+    elsif tg_table_name = 'question' then
         perform from report where id = new.report and xmin = pg_current_xact_id()::xid;
     else
-        perform from result where report = new.report and question = new.question and xmin = pg_current_xact_id()::xid;
+        perform from result
+         where report = new.report and question = new.question and xmin = pg_current_xact_id()::xid;
     end if;
-    if not found then raise exception 'report %: nothing is added to a % afterwards', new.report, tg_table_name; end if;
+    if not found then raise exception 'nothing is added to a % afterwards', tg_table_name; end if;
     return new;
 end $$;
+create trigger closed before insert on sentence    for each row execute function closed();
 create trigger closed before insert on question    for each row execute function closed();
 create trigger closed before insert on search      for each row execute function closed();
 create trigger closed before insert on found_page  for each row execute function closed();

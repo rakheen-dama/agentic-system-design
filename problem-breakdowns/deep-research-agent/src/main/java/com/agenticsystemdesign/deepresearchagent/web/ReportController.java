@@ -29,8 +29,8 @@ class ReportController {
     /** @param questions the list; only ONE_AGENT may come without one */
     record Request(String asks, LocalDate on, LocalDate since, String sold, Version version, List<Line> questions) { }
 
-    /** One line of the list, as it was sent. */
-    record Line(String text, Kind kind, List<String> words) { }
+    /** One line of the list. {@code heading}: so that a proposal can be sent as it came; it isn't looked at. */
+    record Line(String heading, String text, Kind kind, List<String> words) { }
 
     private final Reports reports;
     private final FrozenWeb web;

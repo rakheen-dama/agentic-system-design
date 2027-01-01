@@ -1,7 +1,7 @@
 package com.agenticsystemdesign.deepresearchagent.report;
 
-import static com.agenticsystemdesign.deepresearchagent.report.Lines.WIDTH;
 import static com.agenticsystemdesign.deepresearchagent.report.Lines.count;
+import static com.agenticsystemdesign.deepresearchagent.report.Lines.dated;
 import static com.agenticsystemdesign.deepresearchagent.report.Lines.day;
 import static com.agenticsystemdesign.deepresearchagent.report.Lines.name;
 import static com.agenticsystemdesign.deepresearchagent.report.Lines.quote;
@@ -37,6 +37,7 @@ final class Section {
 
     private static final Set<Outcome> READ =
             EnumSet.of(Outcome.ANSWERS, Outcome.NOTHING_ABOUT_IT, Outcome.UNREADABLE);
+    private static final Set<Word> UNASKED = EnumSet.of(Word.NOT_ASKED, Word.TOO_LONG);
     private static final Comparator<Row> OLDER = Comparator.comparing((Row row) -> row.page().page().published())
             .thenComparing(row -> !row.reading().sells()).thenComparing(row -> row.page().page().url());
 
@@ -83,56 +84,70 @@ final class Section {
     // ── How far somebody looked ──────────────────────────────────────
 
     private void howFar() {
-        say("Asked on %s. 2 searches brought %s: %d read, %d with none of the words %s, %d from before %s%s%s%s."
-                .formatted(day(asked.on()), count(ofItsSearches(result).count(), "page", "pages"),
-                        ofItsSearches(result).filter(row -> READ.contains(row.outcome())).count(),
-                        brought(Outcome.NONE_OF_ITS_WORDS), String.join(", ", question.words()),
-                        brought(Outcome.TOO_OLD), firstDay(asked.since()), ifAny(Outcome.NO_DATE, "without a date"),
-                        ifAny(Outcome.TOO_LONG, "too long"), ifAny(Outcome.NOT_READ, "not read")));
-        long findings = ofItsSearches(result).filter(Row::isAFinding).count();
-        if (findings > 0) {
-            lookedForOlderPages(findings);
+        String unread = Stream.of(some(Outcome.NONE_OF_ITS_WORDS, "with none of the words "
+                        + String.join(", ", question.words())),
+                some(Outcome.TOO_OLD, "from before " + firstDay(asked.since())), some(Outcome.NO_DATE, "without a date"),
+                some(Outcome.TOO_LONG, "too long"), some(Outcome.NOT_READ, "that it never got to"))
+                .filter(some -> !some.isEmpty()).collect(Collectors.joining(", "));
+        say("Asked on %s. 2 searches brought %s: %d read.%s".formatted(day(asked.on()),
+                count(ofItsSearches(result).count(), "page", "pages"),
+                ofItsSearches(result).filter(row -> READ.contains(row.outcome())).count(),
+                unread.isEmpty() ? "" : " Unread: " + unread + "."));
+        if (result.rows().stream().anyMatch(Row::isAFinding)) {
+            lookedForOlderPages();
             askedTheSameSites();
         }
-        if (result.ended() != Ended.SEARCHED) say("It ends here: " + why(result.ended()) + ".");
+        if (isCutShort()) say("It ends here: " + why(result.ended()) + ".");
     }
 
-    private void lookedForOlderPages(long findings) {
+    private void lookedForOlderPages() {
+        long findings = result.rows().stream().filter(Row::isAFinding).count();
         long followed = result.searches().size() - 2;
-        List<Row> older = result.rows().stream().filter(row -> row.search() > 2).toList();
+        List<Row> older = result.rows().stream().filter(this::couldHaveSaidItBefore).toList();
         long read = older.stream().filter(row -> READ.contains(row.outcome())).count();
         if (followed > 0) {
             String which = followed < findings ? followed + " of " + findings + " findings"
                     : findings > 1 ? "each of " + findings + " findings" : "1 finding";
-            say("For %s code looked through ten more results for an older page with the same words or number: %s%s."
-                    .formatted(which, read == 0 ? "none" : read, older.isEmpty() ? "" : " read"));
+            say(("For %s code looked for an older page with the same words or number, among the unread ones and up to"
+                    + " ten more results: %s%s.").formatted(which, read == 0 ? "none" : read, older.isEmpty() ? "" : " read"));
         }
         if (followed < findings) {
             say(count(findings - followed, "finding wasn't", "findings weren't") + " followed up.");
         }
     }
 
+    /** A page that is there, or was read, only because of a finding. */
+    private boolean couldHaveSaidItBefore(Row row) {
+        return row.search() > 2 || !question.hasAWordOn(row.page().page())
+                && (READ.contains(row.outcome()) || row.outcome() == Outcome.NOT_READ);
+    }
+
     private void askedTheSameSites() {
         List<AskedAgain> all = result.rows().stream().flatMap(row -> row.askedAgain().stream()).toList();
+        long tooLong = all.stream().filter(one -> one.word() == Word.TOO_LONG).count();
+        long asked = all.stream().filter(one -> !UNASKED.contains(one.word())).count();
         long back = all.stream().filter(one -> one.word() == Word.TAKEN_BACK).count();
         long lost = all.stream().filter(one -> one.word() == Word.UNREADABLE).count();
-        if (!all.isEmpty()) {
-            say("We asked %s of the same sites whether %s a finding back: %s so%s.".formatted(
-                    count(all.size(), "newer page", "newer pages"), all.size() == 1 ? "it takes" : "they take",
-                    count(back, "says", "say"), lost == 0 ? "" : ", " + lost + " gave no usable reply"));
-        } else if (result.ended() == Ended.SEARCHED) {
+        if (all.isEmpty()) {
             say("The same sites have no newer page on it, so nobody was asked whether a finding was taken back.");
-        } else {
-            say("Nobody was asked whether a finding was taken back.");
+            return;
         }
+        say("We asked %s%s of the same sites whether %s a finding back%s%s.%s".formatted(
+                asked < all.size() ? asked + " of " : "", count(all.size(), "newer page", "newer pages"),
+                all.size() == 1 ? "it takes" : "they take", asked == 0 ? "" : ": " + count(back, "says", "say") + " so",
+                lost == 0 ? "" : ", " + lost + " gave no usable reply", tooLong == 0 ? "" : " " + tooLong + " too long."));
+    }
+
+    private boolean isCutShort() {
+        return result.ended() != Ended.SEARCHED;
     }
 
     private long brought(Outcome outcome) {
         return ofItsSearches(result).filter(row -> row.outcome() == outcome).count();
     }
 
-    private String ifAny(Outcome outcome, String what) {
-        return brought(outcome) == 0 ? "" : ", " + brought(outcome) + " " + what;
+    private String some(Outcome outcome, String what) {
+        return brought(outcome) == 0 ? "" : brought(outcome) + " " + what;
     }
 
     private static String firstDay(LocalDate since) {
@@ -143,20 +158,28 @@ final class Section {
 
     private void whoCounts() {
         List<Row> counted = with(COUNTS);
-        int others = with(READ_IT_YOURSELF, SAID_BEFORE, COULD_BE_THE_SAME, NEWER_FINDING, TAKEN_BACK,
-                IN_DOUBT).size();
+        String soFar = isCutShort() ? "SO FAR, " : "";
         if (counted.isEmpty()) {
-            out.add("NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT" + (others == 0 ? ""
-                    : ", BUT FOR %d THAT %s COUNT (BELOW)".formatted(others, others == 1 ? "DOESN'T" : "DON'T")));
+            int others = with(READ_IT_YOURSELF, SAID_BEFORE, COULD_BE_THE_SAME, NEWER_FINDING, TAKEN_BACK, IN_DOUBT).size();
+            long unread = result.rows().stream().filter(row -> row.outcome() == Outcome.NOT_READ).count();
+            say(soFar + "NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT" + (others == 0 ? ""
+                    : ", BUT FOR %d THAT %s COUNT (BELOW)".formatted(others, others == 1 ? "DOESN'T" : "DON'T"))
+                    + (unread == 0 ? "" : ". " + count(unread, "PAGE WASN'T", "PAGES WEREN'T") + " READ"));
             return;
         }
-        String disagree = result.answer().equals("THEY_DISAGREE") ? ". THEY DISAGREE" : "";
-        out.add("SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: %d. %s%s".formatted(counted.size(),
-                Together.inWords(counted.stream().map(row -> row.reading().answer()).toList()), disagree));
+        boolean unchecked = result.searches().size() - 2 < result.rows().stream().filter(Row::isAFinding).count()
+                || counted.stream().flatMap(row -> row.askedAgain().stream()).anyMatch(one -> UNASKED.contains(one.word()));
+        say("%sSAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: %d%s. %s%s".formatted(soFar, counted.size(),
+                unchecked ? ", NOT ALL OF THEM CHECKED" : "",
+                Together.inWords(counted.stream().map(row -> row.reading().answer()).toList()),
+                result.answer().equals("THEY_DISAGREE") ? ". THEY DISAGREE" : ""));
         for (Row row : counted) {
             answer(row, how(row));
             int paid = row.note().map(Note::paid).orElse(0);
-            if (paid > 0) below("about who paid: " + quote(row.page().sentence(paid), WIDTH - 26));
+            if (paid > 0) below("about who paid: " + quote(row.page().sentence(paid)));
+            row.askedAgain().stream().filter(one -> UNASKED.contains(one.word())).forEach(one -> below(
+                    "its site wasn't asked whether it takes this back: its page of " + dated(one.newer()) + ": "
+                            + (one.word() == Word.TOO_LONG ? "too long" : why(result.ended()))));
         }
     }
 
@@ -187,22 +210,20 @@ final class Section {
     /** The page that is the reason for a standing, or how somebody else found it out. */
     private static String reason(Row row) {
         Standing standing = row.standing().orElseThrow();
-        Optional<AskedAgain> back = row.takenBack();
-        if (back.isPresent()) {
-            AskedAgain by = back.get();
-            return "since " + name(by.newer().page()).replaceFirst("^.*, ", "") + ": "
-                    + quote(by.newer().sentence(by.sentence()), WIDTH - 30);
+        if (row.takenBack().isPresent() && (standing == TAKEN_BACK || standing == NEWER_FINDING)) {
+            AskedAgain by = row.takenBack().get();
+            return "since " + dated(by.newer()) + ": " + quote(by.newer().sentence(by.sentence()));
         }
         if (row.because().isPresent()) {
             boolean before = standing == SAID_BEFORE || standing == COULD_BE_THE_SAME;
-            return (before ? "before: " : "since then: ") + name(row.because().get().page());
+            return (before ? "before: " : "since then: ") + name(row.because().get());
         }
         return standing == PASSES_IT_ON || standing == READ_IT_YOURSELF ? how(row) : "";
     }
 
     private static String how(Row row) {
         String how = row.reading().how();
-        return how.isBlank() || how.equals(row.reading().says()) ? "" : "how: " + quote(how, WIDTH - 14);
+        return how.isBlank() || how.equals(row.reading().says()) ? "" : "how: " + quote(how);
     }
 
     private void theOtherPages() {
@@ -219,29 +240,23 @@ final class Section {
         List<Row> rows = result.rows().stream().filter(row -> row.outcome() == outcome).toList();
         if (!rows.isEmpty()) {
             out.wrap(heading + ": " + rows.stream().map(row -> row.page().page())
-                    .map(page -> site(page) + " " + quote(page.title().replace('"', '\''), 44))
+                    .map(page -> site(page) + " " + quote(page.title(), 44))
                     .collect(Collectors.joining(", ")), "  ");
         }
     }
 
     // ── Lines ────────────────────────────────────────────────────────
 
-    /** An answer with its page, its day and its sentence, and below it what else there is to say. */
+    /** An answer with its page and its sentence, and below it what else there is to say. */
     private void answer(Row row, String more) {
         String answer = row.reading().answer().equals(Percent.OPEN) ? "?" : row.reading().answer();
-        String head = "  %3s  %s".formatted(answer, name(row.page().page()));
-        String sentence = quote(row.reading().says(), WIDTH - 12);
-        if (Math.max(head.length(), 42) + 1 + sentence.length() <= WIDTH) {
-            out.add("%-42s %s".formatted(head, sentence));
-        } else {
-            out.add(head);
-            below(sentence);
-        }
+        out.add("  %3s  %s".formatted(answer, name(row.page())));
+        below(quote(row.reading().says()));
         if (!more.isEmpty()) below(more);
     }
 
     private void below(String text) {
-        out.add(" ".repeat(7) + text);
+        out.wrap(" ".repeat(7) + text, " ".repeat(8));
     }
 
     private void say(String sentence) {

@@ -4,9 +4,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- *  What the independent sources say, counted: "3 agree, 41 to 49 percent; 1 OTHER" or "2 SAY YES, 1 SAYS NO".
- */
+/** What the independent sources say: "3 agree, 41 to 49 percent; 1 OTHER" or "2 SAY YES, 1 SAYS NO". */
 final class Together {
 
     private static final int WITHIN = 10; // points; the same as in Sources

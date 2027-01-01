@@ -55,9 +55,7 @@ public record Row(SavedPage page, int search, Outcome outcome, Optional<Note> no
                 page.sentences(filled.how()), filled.found(), filled.sells(), takenBack().isPresent());
     }
 
-    /**
-     *  The page that takes the finding back: of the newer pages that speak of it at all, the newest decides.
-     */
+    /** The page that takes the finding back: of the newer pages that speak of it, the newest decides. */
     public Optional<AskedAgain> takenBack() {
         return askedAgain.stream()
                 .filter(asked -> asked.word() == Word.TAKEN_BACK || asked.word() == Word.STANDS)

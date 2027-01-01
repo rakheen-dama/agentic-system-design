@@ -1,6 +1,7 @@
 package com.agenticsystemdesign.deepresearchagent.gateway;
 
 import java.util.List;
+import java.util.Locale;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -88,9 +89,10 @@ public final class Form {
         return form.path(field).asInt();
     }
 
+    /** Claude Haiku 5.5 may change the capitals of a value, says its documentation. None of ours differ by them alone. */
     public static <E extends Enum<E>> E oneOf(Class<E> values, JsonNode form, String field) {
         try {
-            return Enum.valueOf(values, text(form, field));
+            return Enum.valueOf(values, text(form, field).toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new UnreadableReplyException();
         }

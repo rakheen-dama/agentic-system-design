@@ -12,10 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- *  {@code POST /questions}: what could be asked. Nothing is stored and nothing is searched: a person settles
- * the list.
- */
+/** {@code POST /questions}: what could be asked. Nothing is stored or searched: a person settles the list. */
 @RestController
 class QuestionController {
 

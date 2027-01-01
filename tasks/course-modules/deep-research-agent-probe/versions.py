@@ -71,21 +71,25 @@ def verdict(question, pages):
     lines = [line(p) for p in pages if p["outcome"] == "ANSWERS"]
     if not lines: return None, 0, {}
     (count, says, by), = judge([(question, lines)], CP); return {"nobody": None, "they disagree": "DISAGREE"}.get(says, int(says) if says.isdigit() else says), count, by
-def older_twins(question, p, hide, seen):
-    """Before a finding counts: one search for older pages of other houses that could have said it before. `Sources` decides which could be that (couldHaveSaidIt), and only those are read."""
-    hits = [x for x in web.search(p["says"] + " " + p["how"], RESULTS, tuple(hide) + tuple(seen)) if PAGES[x]["date"] >= SINCE]
+def older_twins(question, p, hide, pages):
+    """Before a finding counts: older pages of other houses that could have said it before, from one more search and from what was left unread for none of the question's words. `Sources` decides which could be that (couldHaveSaidIt), and only those are read."""
+    hits = [x["page"] for x in pages if x["outcome"] == "NONE_OF_ITS_WORDS"] + [x for x in web.search(p["says"] + " " + p["how"], RESULTS, tuple(hide) + tuple(x["page"] for x in pages)) if PAGES[x]["date"] >= SINCE]
     lines = [line(p)] + [line(dict(page=x, answer="", says="", how="", found="NOT_SAID", sells="NO")) for x in hits]
     return subprocess.run(["java", "-cp", CP, "Sources", "older"], input=question + "\n" + "".join("\t".join(l) + "\n" for l in lines) + "\n", capture_output=True, text=True, check=True).stdout.split()
 def module(c, q):
     """Two searches, every page on its own. Then two things are looked up about each finding: an older page with the same words or number, and whether a newer page of its own house takes it back. Code judges."""
     question, hide, use, pages = CASES[c][0][q], CASES[c][2], {}, []
-    def take(i, search):
-        unread = "TOO_OLD" if PAGES[i]["date"] < SINCE else "NONE_OF_ITS_WORDS" if not reader.holds(words(c), PAGES[i]) else None
-        r = dict(page=i, outcome=unread, use=dict(calls=0, inp=0, cached=0, out=0, secs=0)) if unread else reader.read(question, asks(c), i); reader.add(use, r["use"], r["use"]["calls"]); pages.append(dict(r, search=search))
+    def take(i, search, all_the_same=False):
+        unread = "TOO_OLD" if PAGES[i]["date"] < SINCE else "NONE_OF_ITS_WORDS" if not all_the_same and not reader.holds(words(c), PAGES[i]) else None
+        r = dict(page=i, outcome=unread, use=dict(calls=0, inp=0, cached=0, out=0, secs=0)) if unread else reader.read(question, asks(c), i); reader.add(use, r["use"], r["use"]["calls"]); there = [n for n, x in enumerate(pages) if x["page"] == i]
+        if there: pages[there[0]] = dict(r, search=pages[there[0]]["search"])
+        else: pages.append(dict(r, search=search))
     for n, i in found(c, q): take(i, n)
     finding = lambda p: p["outcome"] == "ANSWERS" and p["found"] == "THIS_PAGE" and p["sells"] == "NO"
-    for p in list(filter(finding, pages)):
-        for i in older_twins(question, p, hide, [x["page"] for x in pages]): take(i, "older than " + p["page"])
+    waiting = [p["page"] for p in filter(finding, pages)]
+    for x in waiting:      # grows: an older page can be a finding, too
+        for i in older_twins(question, next(p for p in pages if p["page"] == x), hide, pages):
+            take(i, "older than " + x, True); waiting += [p["page"] for p in filter(finding, pages) if p["page"] == i]
     for p in filter(finding, pages):
         old = PAGES[p["page"]]; others = tuple(i for i, x in PAGES.items() if x["site"] != old["site"] or x["date"] <= old["date"]); p["asked"] = []
         for i in web.search(p["says"] + " " + p["how"], 2, tuple(hide) + others):

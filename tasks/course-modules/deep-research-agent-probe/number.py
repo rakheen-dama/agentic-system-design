@@ -16,7 +16,7 @@ def asked(question):
     w = re.findall(r"[a-z]+", question.lower()); return way([x for x in w if x != "of"]) or ("OF" if re.search(r"(percent|per cent|%) of", question.lower()) else None)
 def percent(question, sentence):
     """-> a number from 0 to 100; "OPEN" if the sentence doesn't say plainly which number answers the question: none, several, a limit ("up to"), or the other way round ("41 percent more", "59 percent of")"""
-    if RANGE.search(sentence.lower()): return "OPEN"
+    if RANGE.search(sentence.lower()) or sentence.rstrip(" \"'”’").endswith("?"): return "OPEN"      # whoever asks has found nothing out
     t = re.sub(r"[-\u2010\u2011]", " ", sentence.lower()); found = [(int(m[1]) if m[1] else NUMBER[m[2]], m) for m in PERCENT.finditer(t)] or [(PARTS[m[1]], m) for m in PART.finditer(t)]
     if len({n for n, _ in found}) != 1 or found[0][0] > 100: return "OPEN"
     for n, m in found:
@@ -72,6 +72,8 @@ S += [(LESS, s, w) for s, w in [("Electricity use fell 35-45 percent.", "OPEN"),
  ("Up to about 72 percent less.", "OPEN"), ("In more than thirty streets we measured 41 percent.", 41), ("They were a third cheaper, and use 41 percent less.", 41), ("The saving amounts to 46 percent.", 46), ("The use went from 72 to 59 percent.", "OPEN"), ("New street lights could cut the bill by 72 percent.", 72)]]
 S += [(q, s, w) for q in ("By how many percent do 20 mph zones reduce accidents?", "By how many percent does the amount of rubbish decrease?", "By how many percent do accidents decline?") for s, w in (("The number fell by 12 percent.", 12), ("There were 12 percent fewer.", 12), ("It rose by 12 percent.", "OPEN"))]
 S += [(q, s, w) for q in ("By how many percent do injuries increase on artificial turf?",) for s, w in (("The number fell by 12 percent.", "OPEN"), ("It rose by 12 percent.", 12))]
+# the code review's: a title is a sentence here, and often a question
+S += [(LESS, s, w) for s, w in (("Do closed bins cut litter by 30 percent?", "OPEN"), ("Is it 72 percent less?\"", "OPEN"), ("\"Is it less?\" we asked, and it was 72 percent less.", 72))]
 # taken for a plain saving, and it isn't: no list of words catches these, so the plan says so (section 7)
 KNOWN = [(LESS, "The maker's 72 percent didn't come about.", 72), (LESS, "The remaining use is 59 percent.", 59), (LESS, "59 percent is what we still use.", 59)]
 # left open, and it is plain: too careful, on the safe side

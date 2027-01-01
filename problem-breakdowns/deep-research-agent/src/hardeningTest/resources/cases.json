@@ -368,6 +368,8 @@
 "together": [
  {"answers": ["46", "48", "51", "70"], "says": "48"},
  {"answers": ["48", "51", "70"], "says": "THEY_DISAGREE"},
+ {"answers": ["5", "10", "15", "20"], "says": "10"},
+ {"answers": ["100", "95", "90", "85"], "says": "90"},
  {"answers": ["YES", "YES", "YES", "NO"], "says": "YES"},
  {"answers": ["NO", "YES", "YES"], "says": "THEY_DISAGREE"},
  {"answers": ["YES", "NO"], "says": "THEY_DISAGREE"},

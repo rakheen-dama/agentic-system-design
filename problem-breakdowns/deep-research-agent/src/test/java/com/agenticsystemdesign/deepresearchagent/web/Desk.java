@@ -54,7 +54,7 @@ public final class Desk {
     /** Sends the list, waits for the end, and reads the report. */
     public String ask(LocalDate day, Question... list) {
         String id = reports.start(new ReportController.Request(TOWN, day, Recorded.SINCE, "street lights", Version.SOURCES,
-                Stream.of(list).map(one -> new Line(one.text(), one.kind(), one.words())).toList())).report();
+                Stream.of(list).map(one -> new Line(null, one.text(), one.kind(), one.words())).toList())).report();
         for (int i = 0; i < 2_000; i++) {
             String report = read(id);
             if (!report.endsWith("\nstill working\n")) {

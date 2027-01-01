@@ -1,7 +1,10 @@
 package com.agenticsystemdesign.deepresearchagent.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.agenticsystemdesign.deepresearchagent.NotebookLedger;
 import com.agenticsystemdesign.deepresearchagent.Recorded;
 import com.agenticsystemdesign.deepresearchagent.ReplayedModel;
@@ -9,6 +12,7 @@ import com.agenticsystemdesign.deepresearchagent.StreetLights;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelException;
 import com.agenticsystemdesign.deepresearchagent.gateway.ScriptedModel;
 import com.agenticsystemdesign.deepresearchagent.ledger.Ledger;
+import com.agenticsystemdesign.deepresearchagent.ledger.LedgerException;
 import com.agenticsystemdesign.deepresearchagent.library.SavedPage;
 import com.agenticsystemdesign.deepresearchagent.question.Asked;
 import com.agenticsystemdesign.deepresearchagent.question.Kind;
@@ -21,12 +25,14 @@ import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import com.agenticsystemdesign.deepresearchagent.run.Run;
 import com.agenticsystemdesign.deepresearchagent.run.Runs;
 import com.agenticsystemdesign.deepresearchagent.search.Page;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
 /** A report that is read while it is being made, or just as it ends. */
@@ -65,6 +71,72 @@ class ReportsTest {
 
         assertThat(desk[0].text(id).orElseThrow()).doesNotContain("BROKEN OFF").endsWith("\nstill working\n");
         assertThat(desk[0].text(id).orElseThrow()).doesNotContain("BROKEN OFF", "still working").contains("1. Is there less crime?");
+    }
+
+    /** It is in the ledger before anybody has been told its number. Numbers go up by one, so somebody can have guessed it. */
+    @Test
+    void aReportThatIsReadWhileItIsOpenedIsNotBrokenOff() {
+        Reports[] desk = new Reports[1];
+        List<String> read = new ArrayList<>();
+        desk[0] = reports(new Passed(new NotebookLedger()) {
+            @Override
+            public int open(Asked asked, List<Question> list) {
+                int id = super.open(asked, list);
+                read.add(desk[0].text("" + id).orElseThrow());
+                return id;
+            }
+        });
+        model.respondWith(request -> ScriptedModel.reply("{}"));
+        String id = desk[0].start(Version.SOURCES, ASKED, CRIME).report();
+        assertThat(read).singleElement().asString().doesNotContain("BROKEN OFF").endsWith("\nstill working\n");
+        until(() -> !isWorkedOn(desk[0], id));
+    }
+
+    /** The ledger is away for a moment. Whoever asks again must not be told for ever that somebody is being served. */
+    @Test
+    void aReportThatCannotBeOpenedLeavesTheDeskFree() {
+        boolean[] away = {true};
+        Reports desk = reports(new Passed(new NotebookLedger()) {
+            @Override
+            public int open(Asked asked, List<Question> list) {
+                if (away[0]) {
+                    throw new LedgerException(true, "the ledger can't be reached");
+                }
+                return super.open(asked, list);
+            }
+        });
+        model.respondWith(request -> ScriptedModel.reply("{}"));
+        assertThatThrownBy(() -> desk.start(Version.SOURCES, ASKED, CRIME)).isInstanceOf(LedgerException.class);
+        away[0] = false;
+        String id = desk.start(Version.SOURCES, ASKED, CRIME).report();
+        until(() -> !isWorkedOn(desk, id));
+    }
+
+    @Test
+    void anOutageOfTheLedgerIsNoMistakeOfOurs() {
+        Errors errors = new Errors();
+        assertThat(errors.noLedger(new LedgerException(true, "away")).getStatus()).isEqualTo(503);
+        assertThat(errors.noLedger(new LedgerException(false, "refused")).getStatus()).isEqualTo(500);
+    }
+
+    /** What a library says can quote a page, a statement or a password. */
+    @Test
+    void ofAMistakeOfOursTheLogSaysTheKindAndNoText() {
+        var log = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(Reports.class);
+        ListAppender<ILoggingEvent> lines = new ListAppender<>();
+        lines.start();
+        log.addAppender(lines);
+        try {
+            Reports desk = reports(new NotebookLedger(), () -> { throw new IllegalStateException("FAKE-password"); });
+            String id = desk.start(Version.ONE_PROMPT, ASKED, CRIME).report();
+            until(() -> !isWorkedOn(desk, id));
+            assertThat(lines.list).singleElement().satisfies(line -> {
+                assertThat(line.getFormattedMessage()).isEqualTo("report " + id + " broke off: IllegalStateException");
+                assertThat(line.getThrowableProxy()).isNull();
+            });
+        } finally {
+            log.detachAppender(lines);
+        }
     }
 
     @Test

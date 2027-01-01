@@ -6,7 +6,7 @@
      C1/0:NO,1? C1/1:YES,2! C3/0:NO,0? C3/1:YES,2! H1/0:None,0 H1/1:None,0 I1/0:72,10! I1/1:None,2? L1/0:None,0? L1/1:None,0? L2/0:None,1? L2/1:None,1? M1/0:NO,1! M1/1:YES,2! S1/0:None,2? S1/1:DISAGREE,2/ S2/0:None,0 S2/1:72,2! W1/0:None,0? W1/1:YES,2 W3/0:None,0? W3/1:DISAGREE,2/
 4b One careful agent                    22      8       6      4        4         0    6.1    8258      341    17  0.00100
      C1/0:DISAGREE,2/ C1/1:DISAGREE,2/ C3/0:YES,2! C3/1:YES,3! H1/0:None,0 H1/1:None,0 I1/0:DISAGREE,0/ I1/1:51,2 L1/0:None,0? L1/1:None,0? L2/0:None,0 L2/1:None,0 M1/0:NO,1! M1/1:DISAGREE,2 S1/0:None,0? S1/1:50,2 S2/0:72,3! S2/1:72,4! W1/0:None,0? W1/1:NO,3! W3/0:DISAGREE,3/ W3/1:YES,2
-4b The module                           22     17       0      3        2         0   14.6    6669      518    27  0.00093
+4b The module                           22     17       0      3        2         0   14.8    6761      524    27  0.00094
      C1/0:NO,3 C1/1:NO,3 C3/0:NO,1 C3/1:NO,1 H1/0:None,0 H1/1:None,0 I1/0:DISAGREE,3/ I1/1:48,3 L1/0:None,0? L1/1:None,0? L2/0:None,0 L2/1:None,0 M1/0:DISAGREE,2 M1/1:DISAGREE,2 S1/0:DISAGREE,3/ S1/1:48,3 S2/0:None,0 S2/1:None,0 W1/0:DISAGREE,5/ W1/1:YES,5 W3/0:YES,4 W3/1:YES,4
      sources counted 42, 7 of them say something else or didn't find it out: W3/0:p33 W3/1:p33 S1/0:p10 W1/0:p33 W1/0:p34 W1/1:p33 I1/0:p10
 4b One agent, plain                     22      3      12      0        7         0    4.7    4691      230    11  0.00058

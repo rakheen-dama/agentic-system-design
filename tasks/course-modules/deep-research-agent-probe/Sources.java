@@ -137,7 +137,8 @@ public class Sources {
     /** What those who count say together: at least three of four say the same, or they disagree. */
     static String together(List<String> answers) {
         if (answers.isEmpty()) return "nobody";
-        List<String> most = answers.stream().sorted().map(a -> from(a, answers))
+        List<String> most = answers.stream().sorted(Comparator.comparing(String::length).thenComparing(a -> a))
+                .map(a -> from(a, answers))
                 .reduce((a, b) -> b.size() > a.size() ? b : a).orElseThrow();
         if (4 * most.size() < 3 * answers.size()) return "they disagree";
         if (!isNumber(most.getFirst())) return most.getFirst();

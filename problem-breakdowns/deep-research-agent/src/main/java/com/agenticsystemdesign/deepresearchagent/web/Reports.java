@@ -95,7 +95,8 @@ class Reports {
         String now = working.get();
         if (id.matches("[0-9]{1,9}")) {
             int nr = Integer.parseInt(id); // 007 is 7
-            return ledger.report(nr).map(report -> Report.of(report, String.valueOf(nr).equals(now)));
+            boolean opening = "".equals(now); // it may be this one, and nobody has told us its number yet
+            return ledger.report(nr).map(report -> Report.of(report, opening || String.valueOf(nr).equals(now)));
         }
         return Optional.ofNullable(said.get(id)).map(lines -> String.join("\n", lines)
                 + (id.equals(now) ? "\n" + Report.WORKING : "") + "\n");

@@ -4,6 +4,7 @@ import com.agenticsystemdesign.deepresearchagent.gateway.Form;
 import com.agenticsystemdesign.deepresearchagent.gateway.Message;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelGateway;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelRequest;
+import com.agenticsystemdesign.deepresearchagent.gateway.UnreadableReplyException;
 import com.agenticsystemdesign.deepresearchagent.run.Run;
 import com.agenticsystemdesign.deepresearchagent.search.OneLine;
 import java.util.HashSet;
@@ -53,10 +54,7 @@ public final class Proposer {
         this.gateway = gateway;
     }
 
-    /**
-     *  One call. @throws com.agenticsystemdesign.deepresearchagent.gateway.UnreadableReplyException if it
-     * isn't the form
-     */
+    /** One call. @throws UnreadableReplyException if the reply isn't the form */
     public List<Proposal> propose(String asks, Run run) {
         JsonNode plan = Form.filledIn(gateway.complete(run, new ModelRequest("propose",
                 List.of(Message.system(PLAN), Message.user("The council asks: " + asks)), 900, form())));

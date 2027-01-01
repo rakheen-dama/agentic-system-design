@@ -9,9 +9,11 @@ import com.agenticsystemdesign.deepresearchagent.ReplayedModel;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelException;
 import com.agenticsystemdesign.deepresearchagent.gateway.ScriptedModel;
 import com.agenticsystemdesign.deepresearchagent.library.Library;
+import com.agenticsystemdesign.deepresearchagent.library.SavedPage;
 import com.agenticsystemdesign.deepresearchagent.question.Kind;
 import com.agenticsystemdesign.deepresearchagent.question.Question;
 import com.agenticsystemdesign.deepresearchagent.reader.AskedAgain.Word;
+import com.agenticsystemdesign.deepresearchagent.reader.AskedAgain;
 import com.agenticsystemdesign.deepresearchagent.reader.Reader;
 import com.agenticsystemdesign.deepresearchagent.research.Result.Ended;
 import com.agenticsystemdesign.deepresearchagent.run.Run;
@@ -20,6 +22,7 @@ import com.agenticsystemdesign.deepresearchagent.search.Page;
 import com.agenticsystemdesign.deepresearchagent.sources.Standing;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -69,6 +72,9 @@ class ResearchTest {
             assertThat(result.rows()).as(calls + " calls").hasSize(4)
                     .allSatisfy(row -> assertThat(row.standing().isPresent()).isEqualTo(row.outcome() == Outcome.ANSWERS));
             assertThat(result.ended()).as(calls + " calls").isEqualTo(calls < 8 ? Ended.RUN_LIMIT : Ended.SEARCHED);
+            result.rows().stream().filter(row -> row.page().page().equals(CLUB) && row.isAFinding()).forEach(row ->
+                    assertThat(row.askedAgain()).as("its newer page is named, asked or not").extracting(AskedAgain::word)
+                            .containsExactly(result.ended() == Ended.SEARCHED ? Word.TAKEN_BACK : Word.NOT_ASKED));
             assertThat(model.received()).hasSizeLessThanOrEqualTo(calls);
         }
     }
@@ -97,6 +103,94 @@ class ResearchTest {
                 + " come to this thing.");
         assertThat(club.standing()).hasValue(Standing.SAID_BEFORE);
         assertThat(club.because()).hasValue(shop.page());
+    }
+
+    private static final Page FINDER = page("club", "2026-03-01", "Do moths like lamps? They do. We saw 733 of them come to this thing.");
+
+    /** It has none of the question's words, so nobody had read it: but it has the finding's number. */
+    @Test
+    void thePageThatSaidItFirstIsReadWithoutAnyOfTheQuestionsWordsWhicheverSearchBringsIt() {
+        Page shop = page("shop", "2026-01-05", "Lamps like these. Our own trial: we saw 733 of them come to this thing.");
+        model.respondWith(new Replies().says(FINDER, "YES", 4).knows(FINDER, "THIS_PAGE", "[4]", "NO")
+                .says(shop, "YES", 3).knows(shop, "THIS_PAGE", "[3]", "YES"));
+        for (int others : new int[] {0, 12}) { // with so many others only the third search brings it
+            Page[] pages = new Page[others + 2];
+            for (int i = 0; i < others; i++) {
+                pages[i] = page("other" + (char) ('a' + i), "2026-06-01", "Do moths like lamps? Measured counted compared study.");
+            }
+            pages[others] = shop;
+            pages[others + 1] = FINDER;
+            Result result = research(400, pages).ask(MOTHS);
+            assertThat(row(result, shop).search()).isEqualTo(others == 0 ? 1 : 3);
+            assertThat(row(result, shop).standing()).hasValue(Standing.SELLS_IT);
+            assertThat(row(result, FINDER).standing()).hasValue(Standing.SAID_BEFORE);
+            assertThat(result.counted()).isEmpty();
+            assertThat(result.rows()).extracting(Row::page).doesNotHaveDuplicates().isSortedAccordingTo(
+                    Comparator.comparing(SavedPage::id));
+        }
+        Page other = page("lamps", "2026-01-05", "Lamps and lamps. We saw 541 of them.");
+        assertThat(row(research(400, other, FINDER).ask(MOTHS), other).outcome()).as("nothing in common: it stays unread")
+                .isEqualTo(Outcome.NONE_OF_ITS_WORDS);
+    }
+
+    /** The ten results are ten more: every page that was seen already ranks before the older one here. */
+    @Test
+    void tenMoreResultsAreTenThatNobodyHasSeen() {
+        Page[] pages = new Page[13];
+        for (int i = 0; i < 10; i++) {
+            pages[i] = page("other" + (char) ('a' + i), "2026-06-01", "Do moths like lamps? We saw 733 of them come to this thing.");
+        }
+        pages[10] = FINDER;
+        pages[11] = page("seller", "2026-01-05", "We sell a lot and have seen a lot, on some nights even 733.");
+        pages[12] = page("old", "2017-01-05", "We saw 733 of them come to this thing.");
+        model.respondWith(new Replies().says(FINDER, "YES", 4).knows(FINDER, "THIS_PAGE", "[4]", "NO"));
+        Result result = research(400, pages).ask(MOTHS);
+        assertThat(result.rows().stream().filter(row -> row.search() == 3).map(row -> row.page().page().site()))
+                .as("and none from before the first day that is wanted").containsExactly("seller.example");
+    }
+
+    /** An older page can be a finding itself. Then somebody may have said that before, too. */
+    @Test
+    void anOlderPageThatIsAFindingIsFollowedUpLikeAnyOther() {
+        Page school = page("school", "2026-02-01", "Lamps. We saw 733 of them come to this thing. We noted it in book 541.");
+        Page shop = page("shop", "2026-01-05", "See book 541 of ours.");
+        Page longOne = page("archive", "2026-01-06", "Book 541. " + "x".repeat(12_000));
+        model.respondWith(new Replies().says(FINDER, "YES", 4).knows(FINDER, "THIS_PAGE", "[4]", "NO")
+                .says(school, "YES", 2).knows(school, "THIS_PAGE", "[3]", "NO").says(shop, "YES", 2).knows(shop, "THIS_PAGE", "[2]", "YES"));
+        Result result = research(400, FINDER, school, shop, longOne).ask(MOTHS);
+        assertThat(result.searches()).as("two, and one for each finding").hasSize(4);
+        assertThat(row(result, school).because()).hasValue(row(result, shop).page());
+        assertThat(row(result, longOne).outcome()).as("it can't be read, and it is named").isEqualTo(Outcome.TOO_LONG);
+        assertThat(result.counted()).isEmpty();
+    }
+
+    @Test
+    void itsHouseIsAskedFromTheNextDayOnAndAPageThatIsThereIsNotFetchedTwice() {
+        Page next = new Page("https://club.example/2", "Club", "Club", LocalDate.of(2026, 3, 2), "We counted moths near lamps.");
+        Page sameDay = new Page("https://club.example/3", "Club", "Club", LocalDate.of(2026, 3, 1), "We counted moths near lamps.");
+        model.respondWith(replies().takesBack(next, CLUB, "TAKEN_BACK", 2));
+        Result result = research(400, CLUB, next, sameDay).ask(MOTHS);
+        assertThat(row(result, CLUB).askedAgain()).singleElement().satisfies(asked -> {
+            assertThat(asked.newer()).as("the same number in the ledger").isEqualTo(row(result, next).page());
+            assertThat(asked.word()).isEqualTo(Word.TAKEN_BACK);
+        });
+    }
+
+    /** It is never sent, so it is no reply that can't be used. */
+    @Test
+    void aNewerPageThatDoesNotFitIsCalledTooLong() {
+        for (String body : List.of("moths near lamps. " + "7 ".repeat(40_000), "moths near lamps. " + "7 ".repeat(5_500))) {
+            Page huge = new Page("https://club.example/2", "Club", "Club", LocalDate.of(2026, 5, 1), body);
+            model.respondWith(replies());
+            Result result = research(400, CLUB, huge).ask(MOTHS);
+            assertThat(row(result, CLUB).askedAgain()).extracting(AskedAgain::word).containsExactly(Word.TOO_LONG);
+            assertThat(result.ended()).isEqualTo(Ended.SEARCHED);
+        }
+        assertThat(model.received()).noneMatch(request -> request.purpose().equals("still"));
+    }
+
+    private static Row row(Result result, Page page) {
+        return result.rows().stream().filter(row -> row.page().page().equals(page)).findFirst().orElseThrow();
     }
 
     @Test

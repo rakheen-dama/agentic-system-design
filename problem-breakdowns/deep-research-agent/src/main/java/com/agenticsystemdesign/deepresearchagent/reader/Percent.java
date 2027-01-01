@@ -39,6 +39,9 @@ public final class Percent {
     private static final Pattern RANGE =
             Pattern.compile("\\d\\s*[-\u2010-\u2015]\\s*\\d+(?:[.,]\\d+)?\\s*(?:%|per ?cent)");
 
+    /** A title is a sentence, too, and often a question: whoever asks has found nothing out. */
+    private static final Pattern ASKS = Pattern.compile("\\?[ \"'”’]*$");
+
     private record Number(int value, String before, String after) { }
 
     private Percent() { }
@@ -46,7 +49,7 @@ public final class Percent {
     /** @return a number from 0 to 100, or {@link #OPEN} */
     public static String read(String question, String sentence) {
         String text = sentence.toLowerCase(Locale.ROOT);
-        if (RANGE.matcher(text).find()) return OPEN;
+        if (RANGE.matcher(text).find() || ASKS.matcher(text).find()) return OPEN;
         text = text.replaceAll("[-\u2010\u2011]", " ");
         List<Number> found = numbers(text, PERCENT, NUMBERS);
         if (found.isEmpty()) found = numbers(text, PART, PARTS);
@@ -68,10 +71,7 @@ public final class Percent {
         return digits != null ? Integer.parseInt(digits) : inWords.get(m.group(m.groupCount()));
     }
 
-    /**
-     *  The word right behind the number tells its way ("41 percent less"), or the last one before it that has
-     * one.
-     */
+    /** The word right behind the number tells its way ("41 percent less"), or the last one before it. */
     private static Way way(Number n) {
         Way behind = Way.of(Way.words(n.after()).stream().limit(1).toList());
         if (behind != null) return behind;

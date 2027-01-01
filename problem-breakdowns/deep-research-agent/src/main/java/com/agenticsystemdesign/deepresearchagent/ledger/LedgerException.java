@@ -4,15 +4,12 @@ import java.sql.SQLException;
 import org.postgresql.util.PSQLException;
 import org.springframework.core.NestedRuntimeException;
 
-/**
- *  The ledger didn't take it, or can't be reached. No SQL, no text of the driver's and no cause: a message
- * can quote both.
- */
+/** The ledger didn't take it, or can't be reached. No cause and no text of the driver's: they quote SQL. */
 public class LedgerException extends RuntimeException {
 
     private final boolean away;
 
-    private LedgerException(boolean away, String message) {
+    public LedgerException(boolean away, String message) {
         super(message);
         this.away = away;
     }

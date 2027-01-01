@@ -40,11 +40,11 @@ class WebLayerTest extends WithDatabase {
                 MediaType.APPLICATION_YAML)) { // Spring would read YAML, too
             assertThat(http.post().uri("/reports").header("Host", SELF).contentType(other).content(request().toString()))
                     .as(other.toString()).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+            assertThat(http.post().uri("/questions").header("Host", SELF).contentType(other).content("{\"asks\": \"Should we?\"}"))
+                    .as(other.toString()).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         }
         assertThat(http.post().uri("/questions").header("Host", "rebound.example:8126").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"asks\": \"Should we?\"}")).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(http.post().uri("/questions").header("Host", SELF).contentType(MediaType.TEXT_PLAIN)
-                .content("{\"asks\": \"Should we?\"}")).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         for (String unknown : new String[] {"/reports/x", "/reports/999999", "/runs/x", "/pages/999999", "/pages/x", "/pages/99999999999"}) {
             assertThat(http.get().uri(unknown).header("Host", SELF)).hasStatus(HttpStatus.NOT_FOUND);
             assertThat(http.get().uri(unknown).header("Host", "rebound.example:8126")).hasStatus(HttpStatus.FORBIDDEN);
@@ -110,7 +110,8 @@ class WebLayerTest extends WithDatabase {
         String report = ended(started);
 
         assertThat(report).startsWith("Should we buy new lights?\n   1  Is there less crime in streets that have ...")
-                .contains("since 3 Aug 2026: \"For equal periods there is no fall.\"");
+                .contains(": \"For equal periods there is no fall.\"")
+                .containsPattern("since 3 Aug 2026, page [0-9]+: ");
         assertThat(json.readTree(body("/runs/" + started.path("run").asString())).at("/totals/calls").asInt())
                 .isEqualTo(filmed.saved().path("calls").asInt());
         int page = db.sql("select max(id) from page where url like '%/p27'").query(Integer.class).single();
@@ -146,6 +147,12 @@ class WebLayerTest extends WithDatabase {
                 + " electricity than old ones?\",\"kind\":\"YES_NO\",\"words\":[\"electricity\"]}");
         assertThat(db.sql("select count(*) from page").query(Integer.class).single()).isEqualTo(pages);
         assertThat(db.sql("select count(*) from report").query(Integer.class).single()).isEqualTo(reports);
+
+        // The clerk may send the proposals as they came.
+        model.respondWith(request -> ScriptedModel.reply("{}"));
+        ObjectNode list = request();
+        list.set("questions", proposed.path("questions"));
+        ended(started(list));
 
         model.enqueueReply("{");
         assertThat(http.post().uri("/questions").header("Host", SELF).contentType(MediaType.APPLICATION_JSON)

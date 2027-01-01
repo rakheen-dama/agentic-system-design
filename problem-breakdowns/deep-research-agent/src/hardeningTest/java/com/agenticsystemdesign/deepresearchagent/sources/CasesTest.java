@@ -79,6 +79,18 @@ class CasesTest {
                 .isEqualTo("COULD_BE_THE_SAME town");
     }
 
+    /** So little is enough to be compared at all: then a page that said the same before doesn't speak against it. */
+    @Test
+    void whoSaysThatSomebodyDidItAndHowManyCanBeCompared() {
+        Reading town = found("town", "2026-01-01", "41", "We read the meters of 318 lights.");
+        for (String how : List.of("They asked us.", "My own meter shows it.", "A dozen lights were read.", "Over a hundred doors.")) {
+            Reading later = found("blog", "2026-02-01", "41", how);
+            assertThat(standing(later, town, later)).as(how).isEqualTo("COUNTS");
+        }
+        Reading bare = found("blog", "2026-02-01", "41", "Lights were read.");
+        assertThat(standing(bare, town, bare)).isEqualTo("COULD_BE_THE_SAME town");
+    }
+
     private static Reading found(String site, String date, String answer, String how) {
         return new Reading(page(date, site, date, how), answer, answer + " percent", how, Found.THIS_PAGE, false, false);
     }
@@ -95,7 +107,7 @@ class CasesTest {
             List<String> answers = one.path("answers").valueStream().map(JsonNode::asString).toList();
             assertThat(Sources.together(answers)).as(answers.toString()).isEqualTo(one.path("says").asString());
         }
-        assertThat(CASES.path("together")).hasSize(10);
+        assertThat(CASES.path("together")).hasSize(12);
     }
 
     @Test

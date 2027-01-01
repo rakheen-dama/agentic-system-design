@@ -26,7 +26,22 @@ class LibraryTest {
                 .containsExactly("We stopped for a\nbreak.", "Then we counted.", "It was the last one before the\r\nwinter.", "We went home.");
         assertThat(cut("1. We counted 41.\n2. We asked. They said no.")).as("a number of a list stays with what it counts")
                 .containsExactly("1. We counted 41.", "2. We asked.", "They said no.");
+        assertThat(cut("On St. Mary's Road too. Then we left.")).containsExactly("On St. Mary's Road too.", "Then we left.");
         assertThat(cut("no capital follows. it goes on. 7 do")).containsExactly("no capital follows. it goes on.", "7 do");
+    }
+
+    /** Cut there, "no more than" or a "not" would stand in one sentence, and the number in the next. */
+    @Test
+    void aWordThatIsCutShortEndsNoSentence() {
+        for (String whole : List.of("The litter fell by no more than approx. 30 percent.", "Approx. 30 percent less.",
+                "It was ca. 72 percent.", "We asked Prof. Wren.", "We asked J. Hobb.", "The U.S. Navy has some.",
+                "Other towns, e.g. Eskerby, have some.", "One town, i.e. Eskerby.", "Sodium vs. LED lights.", "It was house No. 7.",
+                "The house is no.\n7 on that road.")) {
+            assertThat(cut(whole + " Then we left.")).as(whole).containsExactly(whole, "Then we left.");
+        }
+        assertThat(cut("Did it help? No. We counted.")).containsExactly("Did it help?", "No.", "We counted.");
+        assertThat(cut("They use lamps, etc. We counted. It was the USA. We left.")).as("these do end one")
+                .containsExactly("They use lamps, etc.", "We counted.", "It was the USA.", "We left.");
     }
 
     @Test
@@ -58,12 +73,15 @@ class LibraryTest {
                 .isEqualTo("https://a.example/1");
     }
 
-    /** Somebody else's page decides what is cut here. */
+    /** Somebody else decides how long a page is. Nobody reads one that is too long, so nobody cuts it either. */
     @Test
-    void aHugePageIsCutInNoTime() {
+    void aPageThatIsTooLongIsSavedWholeWithItsTitleAsTheOnlySentence() {
+        SavedPage saved = new Library(new NotebookLedger()).save(page("Title", "We counted. ".repeat(1_000)));
+        assertThat(saved.sentences()).containsExactly("Title");
+        assertThat(saved.page().body()).hasSize(12_000);
         long start = System.nanoTime();
-        cut("a".repeat(200_000) + ". " + "B. ".repeat(100_000) + "\n".repeat(100_000) + " ".repeat(200_000));
-        assertThat(System.nanoTime() - start).isLessThan(5_000_000_000L);
+        cut("a".repeat(4_000) + ". " + "B. ".repeat(1_000) + "\n".repeat(2_000) + " ".repeat(3_000));
+        assertThat(System.nanoTime() - start).as("the longest that is cut").isLessThan(1_000_000_000L);
     }
 
     private static List<String> cut(String body) {

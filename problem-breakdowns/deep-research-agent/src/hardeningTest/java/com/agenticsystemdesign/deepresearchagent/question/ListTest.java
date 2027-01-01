@@ -29,6 +29,8 @@ class ListTest {
         List<Proposal> proposed = propose("Does a 20 mph limit save lives?", "[\"Speed limits\", \"children's injuries\", \"MPH\", \"x\", 7]");
         assertThat(proposed).hasSize(6).first().isEqualTo(new Proposal("money", "Do lights last?", Kind.YES_NO,
                 List.of("speed", "limits", "children", "injuries")));
+        assertThat(propose("Should we?", "[\"a one two three\", \"four five six\", \"seven eight nine\"]").getFirst().words())
+                .as("no more than a question may have").containsExactly("one", "two", "three", "four", "five", "six", "seven", "eight");
         assertThat(propose("Lights?", "[\"lights\"]").getFirst().words()).as("none is left: a person adds some").isEmpty();
         assertThat(propose("Lights?", "\"lights\"").getFirst().words()).isEmpty();
     }

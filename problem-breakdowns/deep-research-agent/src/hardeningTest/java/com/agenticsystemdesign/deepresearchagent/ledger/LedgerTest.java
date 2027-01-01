@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,11 +64,16 @@ class LedgerTest extends WithDatabase {
 
             assertThat(ledger.report(report)).as(run.toString()).hasValue(
                     new Ledger.Written(report, asked, List.of(run.question()), Map.of(1, result)));
-            assertThat(Report.of(ledger.report(report).orElseThrow(), false)).as(run.toString())
-                    .contains(run.saved().path("report").asString().split("\n\n")[1]);
+            assertThat(withoutPageNumbers(Report.of(ledger.report(report).orElseThrow(), false))).as(run.toString())
+                    .contains(withoutPageNumbers(run.saved().path("report").asString().split("\n\n")[1]));
         }
         assertThat(ledger.report(999_999)).isEmpty();
         assertThat(ledger.page(999_999)).isEmpty();
+    }
+
+    /** They go up with every page that is fetched, and can move the end of a line. */
+    private static String withoutPageNumbers(String report) {
+        return report.replaceAll(", page [0-9]+", "").replaceAll("\\s+", " ");
     }
 
     /** Of two newer pages from one day, the one that was asked first decides. The one asked first needn't be the first that was saved. */
@@ -106,7 +112,9 @@ class LedgerTest extends WithDatabase {
                 case PASSES_IT_ON -> new Note("NO", 3, List.of(), Found.SOMEBODY_ELSE, true, 0);
                 default -> new Note("0", 3, List.of(), Found.NOT_SAID, false, 0);
             };
-            rows.add(new Row(saved("We counted. It fell.", DAY), 1, Outcome.ANSWERS, Optional.of(note), List.of(), Optional.of(standing),
+            List<AskedAgain> asked = standing != Standing.COUNTS ? List.of() : Stream.of(Word.values()).map(word -> new AskedAgain(
+                    saved("It stands.", DAY.plusDays(1)), word, word == Word.TAKEN_BACK || word == Word.STANDS ? 2 : 0)).toList();
+            rows.add(new Row(saved("We counted. It fell.", DAY), 1, Outcome.ANSWERS, Optional.of(note), asked, Optional.of(standing),
                     standing == Standing.COUNTS ? Optional.empty() : Optional.of(rows.getFirst().page())));
         }
         for (Result.Ended ended : Result.Ended.values()) {

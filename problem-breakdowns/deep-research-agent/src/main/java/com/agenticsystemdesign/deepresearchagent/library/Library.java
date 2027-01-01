@@ -12,14 +12,21 @@ import java.util.stream.Stream;
  */
 public final class Library {
 
+    /** So that a page still fits the reader's window, whatever its letters are. */
+    private static final int LONGEST_PAGE = 12_000;
+
     /**
-     * Where a sentence ends: at its full stop, if something follows that could begin one, and at an empty
-     * line. Not after a heading of one word ("Summary. We counted"), and not after Dr, Mr, Mrs, Ms or St. A
-     * heading begins its line with a capital letter or a number: "break." can end a sentence of two lines.
+     * A full stop that ends no sentence: of a heading of one word ("Summary. We counted"), of a word that is
+     * cut short ("approx. 30"), of a letter ("J. Hobb", "U.S. Navy"), and "No. 7". A heading begins its line
+     * with a capital letter or a number: "break." can end a sentence of two lines.
      */
+    private static final String ENDS_NOTHING = "(?!(?<=^[\\p{Lu}\\d]\\w{0,39}\\.) )"
+            + "(?<!\\b(?:Dr|Mrs?|Ms|St|Prof|[Aa]pprox|[Cc]a|[Vv]s|e\\.g|i\\.e|\\p{Lu})\\.)"
+            + "(?!(?<=\\b[Nn]o\\.)\\s+\\d)";
+
+    /** A sentence ends where something follows that could begin one, and at an empty line. */
     private static final Pattern BETWEEN = Pattern.compile("(?mdU)"
-            + "(?<=[.!?])(?!(?<=^[\\p{Lu}\\d]\\w{0,39}\\.) )(?<!\\b(?:Dr|Mrs?|Ms|St)\\.)[\"”]?\\s+(?=[\"“]?[A-Z0-9])"
-            + "|\\n\\s*\\n");
+            + "(?<=[.!?])" + ENDS_NOTHING + "[\"”]?\\s+(?=[\"“]?[A-Z0-9])|\\n\\s*\\n");
 
     private static final Pattern HALF_A_LETTER = Pattern.compile("\\p{Cs}"); // one surrogate without the other
 
@@ -33,7 +40,12 @@ public final class Library {
         String title = clean(fetched.title());
         Page page = new Page(fetched.url(), title.isBlank() ? fetched.url() : title, clean(fetched.author()),
                 fetched.published(), clean(fetched.body()));
-        return ledger.save(page, sentences(page));
+        return ledger.save(page, isTooLong(page) ? List.of(page.title()) : sentences(page));
+    }
+
+    /** Nobody reads it then, and nobody cuts it: it is saved with its title as the only sentence. */
+    public static boolean isTooLong(Page page) {
+        return page.text().length() > LONGEST_PAGE;
     }
 
     static List<String> sentences(Page page) {

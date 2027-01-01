@@ -3,10 +3,7 @@ package com.agenticsystemdesign.deepresearchagent.report;
 import com.agenticsystemdesign.deepresearchagent.library.SavedPage;
 import com.agenticsystemdesign.deepresearchagent.search.OneLine;
 
-/**
- *  A saved page with its numbered sentences. Each begins with its number: nothing on the page can look like
- * our line.
- */
+/** A saved page. Each sentence begins with its number: nothing on the page can look like our line. */
 public final class PageText {
 
     private PageText() { }

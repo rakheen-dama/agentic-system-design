@@ -9,5 +9,10 @@ import com.agenticsystemdesign.deepresearchagent.library.SavedPage;
  */
 public record AskedAgain(SavedPage newer, Word word, int sentence) {
 
-    public enum Word { TAKEN_BACK, STANDS, ABOUT_SOMETHING_ELSE, UNREADABLE }
+    public enum Word {
+        TAKEN_BACK, STANDS, ABOUT_SOMETHING_ELSE, UNREADABLE,
+        /** Nobody asked it: the run's limit came first, or the model was away. */
+        NOT_ASKED,
+        TOO_LONG
+    }
 }

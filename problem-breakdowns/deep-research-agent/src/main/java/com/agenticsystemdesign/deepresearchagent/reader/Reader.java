@@ -95,7 +95,7 @@ public final class Reader {
         boolean yesNo = question.kind() == Kind.YES_NO;
         JsonNode what = ask("what", WHAT.formatted(yesNo ? YES_NO : ""), page,
                 "The question: " + question.text(), whatForm(yesNo, page.sentences().size()), 200);
-        String answer = yesNo ? Form.text(what, "answer") : "";
+        String answer = yesNo ? Form.text(what, "answer").toUpperCase(Locale.ROOT) : "";
         int says = Form.number(what, "answer_sentence");
         if (!page.has(says) || saysNothing(Form.text(what, "in_short"))) return Optional.empty();
         if (answer.equals("NOTHING_ABOUT_IT")) return Optional.empty();
@@ -109,7 +109,7 @@ public final class Reader {
                 how.path("how_sentences").valueStream().filter(JsonNode::isInt).map(JsonNode::asInt)
                         .filter(page::has).distinct().sorted().limit(2).toList(),
                 Form.oneOf(Found.class, how, "who_found_out"),
-                Form.text(how, "publisher_sells").equals("YES"),
+                Form.text(how, "publisher_sells").equalsIgnoreCase("YES"),
                 page.has(Form.number(how, "paid_sentence")) ? Form.number(how, "paid_sentence") : 0));
     }
 
@@ -121,8 +121,9 @@ public final class Reader {
             JsonNode reply = ask("still", STILL, newer, question, stillForm(newer.sentences().size()), 60);
             Word word = Form.oneOf(Word.class, reply, "takes_back");
             int says = Form.number(reply, "sentence");
-            return new AskedAgain(newer, says == 0 || newer.has(says) ? word : Word.UNREADABLE,
-                    newer.has(says) ? says : 0);
+            boolean usable = word == Word.TAKEN_BACK || word == Word.STANDS ? newer.has(says) // it shows where
+                    : word == Word.ABOUT_SOMETHING_ELSE && (says == 0 || newer.has(says));
+            return new AskedAgain(newer, usable ? word : Word.UNREADABLE, usable ? says : 0);
         } catch (UnreadableReplyException e) {
             return new AskedAgain(newer, Word.UNREADABLE, 0);
         }
