@@ -433,7 +433,7 @@ What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no c
 | Wrong line | `music: The Tin Larks, MILL_FLOOR from 17:00. Booked.` `supper: Long Table Suppers, MILL_FLOOR from 17:00. Booked.` and under them the diary: one name at 17:00. The last line names the one that is gone: `was told "booked" for 2 hours, and has 0` |
 | Same input put right | `music refused: MILL_FLOOR is taken: Long Table Suppers (supper), 17:00 to 19:00`, or the other way round: whoever comes back second is refused. Then three bookings. (The reviewer asked F1 in all six orders of return: right 6 of 6, one refusal and 4 calls each) |
 | Commands | `up`; `map` (15 s); `team` (14 s); `letter "..."` (40 s): the viewer's own words, with the same form, in both |
-| Said aloud | "The map is thread-safe. That doesn't help: the race is as long as the model thinks." "`putIfAbsent` would stop the equal hour. Not six o'clock in the middle of it, and not the bill." "Refused, it looks at the sheet again, three times at most." |
+| Said aloud | "The map is thread-safe. That doesn't help: the race is as long as the model thinks." "`putIfAbsent` would notice the taken hour, and leave half a booking behind. It knows nothing of the bill." "Refused, it looks at the sheet again, three times at most." |
 | Code | `SharedMap.book`; `PartAgent.answer`; `Sheet.write`; `Rules.against` |
 | Takeaway | If several agents write, check each write where it lands, against what stands there now |
 

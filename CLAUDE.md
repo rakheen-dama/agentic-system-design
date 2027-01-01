@@ -105,8 +105,8 @@ agentic-patterns/<pattern>/    one small module per design pattern; CATALOGUE.md
                                (routing, parallelization, reflection, planning, goal-monitoring,
                                resource-aware-optimization, guardrails, exception-handling-recovery,
                                human-in-the-loop, mcp, a2a, gui-agent, prompt-chaining,
-                               quarantined-reader, code-execution; planned:
-                               multi-agent-coordination, ambient-agent, learning-from-feedback)
+                               quarantined-reader, code-execution, multi-agent-coordination;
+                               planned: ambient-agent, learning-from-feedback)
 frameworks/<module>/           patterns built with a framework, two pilots: workflows, approvals (both LangChain4j)
 articles/<area>/<module>/      blog series per module (git-ignored drafts; voice in articles/STYLE.md)
 build-logic/                   Gradle convention plugin
@@ -701,6 +701,17 @@ ollama serve & ollama pull <model-tag>            # local model, native on macOS
       `docker start --attach` before the `rm`: with a flood in its pipes, 4 of 65 removals hung.
     - Ollama 0.40.26 keeps prompt caches on disk, across restarts: for a first-time measurement, start a server with an empty
       `OLLAMA_KV_CACHE_DIR` (`plain`: 55 s new, 17-21 s repeated).
+  - `multi-agent-coordination`: Sedgeholt Mill (fictional) hires out a mill; three agents plan a party's music, supper and games on one `Sheet`. Each write is checked where it lands:
+    rooms, hours and money against what stands there now, the letter by version. Rival: one model reads the letter, code searches. In memory, 127.0.0.1:8125, no infra; `exam/` has the
+    results and a ledger of paid calls. Findings worth reusing (2027-01-01, M1 Pro, 24 unseen letters, one run):
+    - Right of 24, 4B / Haiku 5.5: last write wins 4 / 5, one reader 12 / 17, one after the other 12 / 17, team 14 / 19. Two letters rank nobody: on the 20 tuning letters it was the other
+      way round. Settle before an exam what the README will say for each outcome.
+    - With the check no room was taken twice and no budget broken; still a fifth to a half of the plans were wrong without a sign, mostly wishes that our form has no field for.
+    - One agent needs the version, too: the customer writes again while it reads, and the old plan had gluten in 4 of 4 wordings.
+    - Our own code made the mistake that it teaches: two letters at one moment lost a change of the form, which was merged outside the lock.
+    - An agent that says "not wanted" after a refusal means "nothing left that I can have". Don't believe it.
+    - Paid exams: one ledger over all starts, the worst case written before each call and the real cost after it. Our own limits and bugs are a column of their own, never an answer.
+    - A value "not for dancing" in the form was ticked for 16 of 20 letters, two asked for it: the 4B fills in what it is offered.
 - `frameworks/workflows`: route, chain, parallel and loop with LangChain4j (`langchain4j` 1.25.1, `langchain4j-agentic` 1.25.1-beta35), the pilot of the
   framework versions; the tutorial's form stands beside ours. `metered/` is the gateway: a `ChatModel` around the framework's client. App on
   127.0.0.1:8137, no infra, no Claude. Findings worth reusing (2026-12-30, `qwen3.5:4b`, M1 Pro):

@@ -2,7 +2,7 @@
 # Multi-agent coordination, end to end, against a real model. It is also the outline of two videos. Sedgeholt Mill (invented)
 # hires out an old mill for parties; Tamsin writes a letter, and somebody plans her music, her supper and the games.
 #   Episode 1 (map team letter): three agents book the same room, and each says "booked". Then a check at every write.
-#   Episode 2 (reader stale again table): one agent is enough, until she writes again while it reads.
+#   Episode 2 (reader stale again table): one agent alone, and she writes again while it reads.
 #
 #   ollama serve                                               # native on macOS (CLAUDE.md); in another terminal:
 #   ollama pull qwen3.5:4b
