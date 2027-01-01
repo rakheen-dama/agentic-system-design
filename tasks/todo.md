@@ -34,6 +34,8 @@ Follow-ups (from reviews; none blocks a module's guarantee):
   before the shared version in the catalog goes up.
 - approvals (stated limits): a yes lost in a crash can't be given again on LangChain4j's side; `KillTest.ofTwoAppsThatClickAtOnceOneCounts` was red once under heavy load
   ("they never collided") and green in 24 more runs.
+- approvals: `build-logic` isn't part of a measurement's identity, so a change of the convention plugin carries an old run on (CodeRabbit on #48, minor).
+- approvals: no test notices if the five extra runs are added to the totals as well; one more line in `bothAttemptsOfAFirstRunAreInTheTotals` would (code review).
 - code-execution (stated limits): H2 runs inside the app and refuses some SQL that PostgreSQL runs; Docker over TLS with certificates from a
   docker context isn't supported.
 - data-analyst-agent: `V3__access_and_gate.sql` has lines of up to 144 characters, too wide to film; three hung planning calls block

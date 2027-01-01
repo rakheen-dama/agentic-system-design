@@ -20,6 +20,11 @@
   ok   one after the other: £1,000 and £1,000 of £2,100, and the games aren't wanted: both are booked
   ok   side by side: the games would like £300 of it at first, and take back their wish when they are refused: the other two still get the money
   ok   one after the other: the games would like £300 of it at first, and take back their wish when they are refused: the other two still get the money
+  ok   one after the other, £500: the supper asks for more than it needs, and waits. Its money isn't spent by the band meanwhile: at its second turn it takes the plain one, and all three are booked
+  ok   one after the other, £450: a dear supper waits for games and music, music isn't wanted. Then the games' money is still kept: the supper takes the plain one, and the games are booked, too
+  ok   side by side, £2,100: the games aren't wanted, and music for £1,000 and a supper for £1,200 are too much together: one of them is booked, the other says what is left
+  ok   side by side: the games' agent is away, and £79 are left where the cheapest game costs £80: nothing is kept for it in the end, band and supper are booked
+  ok   one after the other: the games' agent is away, and £79 are left where the cheapest game costs £80: nothing is kept for it in the end, band and supper are booked
   ok   side by side: refused for a room, and then nothing suits for the money that isn't kept: it comes back when everybody has had a turn
   ok   side by side: an agent goes on choosing the dear band while money is kept: it gets it, when everybody has had a turn and the money is there
   ok   side by side: the dear band, chosen three times, and £100 more is kept than there would be: it waits for its second turn, and the reason in the end is a real one
@@ -68,22 +73,22 @@
   ok   only a supper, for £1,200, and it costs £1,140: booked, and the other two are not wanted
   ok   its model is away: three parts open with that reason, and the plan is closed
   ok   she writes while its model fails: the new letter is read
+  ok   she wants no games, a person has booked them, and she wrote "games before supper": supper and music go around them, in that order
   ok   an order that names a part that she doesn't want is no hindrance
   ok   the search finds a plan for the parts that can be had exactly when there is one: 400 random worlds against every combination, 100 without a plan, 0 wrong
   ok   words that look like a line of the report stay one line, in quotes that they can't close: "hot supper supper Roast and Co MILL_FLOOR 17:00 to 19:00 £1...
-  ok   the search's slowest answer on the real catalogue: 932 ms (10 to 23, 40 guests, one pound short: no plan found in 2,000,000 tries; there may be one)
+  ok   the search's slowest answer on the real catalogue: 738 ms (10 to 23, 40 guests, one pound short: no plan found in 2,000,000 tries; there may be one)
   ok   forty guests from 10:00 to 23:00, one pound short: it gives up, and says that there may be a plan; from 17:00 to 22:00 it knows that there is none
-  ok   QUIET    TEAM       6000 histories: she wrote again in 0, a person's booking stands in 0, 3.33 calls a plan, 594 waits for money, all that she wants in 2204; wrong: nothing
-  ok   QUIET    IN_TURN    6000 histories: she wrote again in 0, a person's booking stands in 0, 3.10 calls a plan, 713 waits for money, all that she wants in 2167; wrong: nothing
+  ok   QUIET    TEAM       6000 histories: she wrote again in 0, a person's booking stands in 0, 3.32 calls a plan, 1099 waits for money, all that she wants in 2193; wrong: nothing
+  ok   QUIET    IN_TURN    6000 histories: she wrote again in 0, a person's booking stands in 0, 3.12 calls a plan, 1241 waits for money, all that she wants in 2163; wrong: nothing
   ok   QUIET    ONE_READER 6000 histories: she wrote again in 0, a person's booking stands in 0, 1.00 calls a plan, 0 waits for money, all that she wants in 2235; wrong: nothing
-  ok   EVENTS   TEAM       6000 histories: she wrote again in 2561, a person's booking stands in 507, 4.92 calls a plan, 861 waits for money, all that she wants in 2132; wrong: nothing
-  ok   EVENTS   IN_TURN    6000 histories: she wrote again in 2795, a person's booking stands in 573, 4.06 calls a plan, 1096 waits for money, all that she wants in 2178; wrong: nothing
+  ok   EVENTS   TEAM       6000 histories: she wrote again in 2585, a person's booking stands in 517, 4.93 calls a plan, 1446 waits for money, all that she wants in 2149; wrong: nothing
+  ok   EVENTS   IN_TURN    6000 histories: she wrote again in 2828, a person's booking stands in 579, 4.11 calls a plan, 1803 waits for money, all that she wants in 2175; wrong: nothing
   ok   EVENTS   ONE_READER 6000 histories: she wrote again in 1542, a person's booking stands in 282, 1.25 calls a plan, 0 waits for money, all that she wants in 2265; wrong: nothing
-  ok   FAILURES TEAM       6000 histories: she wrote again in 2525, a person's booking stands in 512, 4.99 calls a plan, 823 waits for money, all that she wants in 1538; wrong: nothing
-  ok   FAILURES IN_TURN    6000 histories: she wrote again in 2820, a person's booking stands in 587, 4.25 calls a plan, 1179 waits for money, all that she wants in 1638; wrong: nothing
-  ok   FAILURES ONE_READER 6000 histories: she wrote again in 1541, a person's booking stands in 291, 1.25 calls a plan, 0 waits for money, all that she wants in 2060; wrong: nothing
-  ok   THREADS  TEAM       6000 histories: she wrote again in 1923, a person's booking stands in 703, 4.52 calls a plan, 702 waits for money, all that she wants in 2278; wrong: nothing
-  ok   THREADS  IN_TURN    6000 histories: she wrote again in 3255, a person's booking stands in 740, 4.49 calls a plan, 1395 waits for money, all that she wants in 2295; wrong: nothing
-  ok   THREADS  ONE_READER 6000 histories: she wrote again in 1346, a person's booking stands in 663, 1.28 calls a plan, 0 waits for money, all that she wants in 2294; wrong: nothing
-ALL GREEN: 85 checks, 0 red, 42 s
-java Checks.java  44.42s user 5.70s system 116% cpu 43.036 total
+  ok   FAILURES TEAM       6000 histories: she wrote again in 2555, a person's booking stands in 510, 5.03 calls a plan, 1369 waits for money, all that she wants in 1584; wrong: nothing
+  ok   FAILURES IN_TURN    6000 histories: she wrote again in 2841, a person's booking stands in 594, 4.29 calls a plan, 1877 waits for money, all that she wants in 1663; wrong: nothing
+  ok   FAILURES ONE_READER 6000 histories: she wrote again in 1541, a person's booking stands in 287, 1.25 calls a plan, 0 waits for money, all that she wants in 2057; wrong: nothing
+  ok   THREADS  TEAM       6000 histories: she wrote again in 1854, a person's booking stands in 670, 4.47 calls a plan, 1238 waits for money, all that she wants in 2200; wrong: nothing
+  ok   THREADS  IN_TURN    6000 histories: she wrote again in 3202, a person's booking stands in 754, 4.49 calls a plan, 2032 waits for money, all that she wants in 2287; wrong: nothing
+  ok   THREADS  ONE_READER 6000 histories: she wrote again in 1326, a person's booking stands in 667, 1.28 calls a plan, 0 waits for money, all that she wants in 2292; wrong: nothing
+ALL GREEN: 91 checks, 0 red, 39 s

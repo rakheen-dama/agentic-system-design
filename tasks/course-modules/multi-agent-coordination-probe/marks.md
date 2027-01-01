@@ -143,3 +143,22 @@ so the same four letters are asked again, with and without it, by the same mark:
 
 **And once more, with nine of the 20 asked for the team on the 4B (7 right) and all of Haiku's.** On Haiku a supper that had waited took £448 of £450 (E18, one after the other), though music had turned out unwanted by then and a cheaper supper and the games would both have fitted: in the second turn nothing was kept for anybody. Now turns go on as long as an estimate has been taken back;
 only when nobody gets any further is nothing kept. It is one loop instead of two passes, and the saved nine were thrown away. Haiku's replies are kept by their request, so its plans are worked out again and only new requests are asked. The marks stay as they are.
+
+**One more look at the rule that went,** written before the run: on Haiku the team lost E6, which was right when the rule was there. So the four letters are asked on Haiku with the rule in the final loop (without it: E1 and E2 right, E6 can't, E11 wrong). It comes back only if more of the four are right with it.
+
+Haiku, the four letters with the rule (`raw/haiku-2/rule.jsonl`, $0.0005): E1 and E2 right, E6 can't, E11 wrong, as without it. It stays out.
+
+## What the runs of 2026-12-31 and 2027-01-01 say
+
+| Mark | |
+|---|---|
+| The filmed letter: a clash without the fix in 4 of 4; team, one after the other, reader right in 4 of 4 each (`raw/film-2.jsonl`) | met |
+| Episode 2: the plan from the first letter wrong in 4 of 4, after reading again right in 4 of 4 (`raw/again-2.jsonl`; Haiku the same) | met |
+| The 20: team at least 13, reader at least 14 (`raw/fresh-2.jsonl`) | met: 15 and 14 |
+| Wrong, and nothing says so, at most 3 for the team | met for the first time: 3. One after the other 5, reader 5 |
+| Three letters that want fewer parts, 3 of 3 for team, one after the other and reader (`raw/fewer-2.jsonl`) | met |
+| Haiku writes no `for_dancing: YES` on E8 and E11 (`raw/haiku-2/fresh.jsonl`) | met |
+| Haiku's round at most $0.08 | $0.058338 |
+
+Read in the replies: the 4B writes `for_dancing: NO` on 16 of the 20 letters, and two ask for it. On E4 and E16 it is the opposite of the letter. The marks were met, so the value stays; the plan says what it costs.
+Every "right" in the sections above that were written before this evening is by the old grade; `tab.py` prints both.
