@@ -1,0 +1,148 @@
+temperature 0, thinking off. Text in braces is filled in. A page stands here with one sentence; its real number of sentences is the form's maximum.
+
+######## The conversation: it begins with this (five results a search, at most 12 steps)
+at most 500 tokens
+---- system
+You find things out for the town council of Hollinmere. Today is {day}.
+Look for pages with search and open the ones that matter.
+An independent source is somebody who found it out themselves: who measured, counted, compared bills or asked people, and who doesn't sell the thing. Pages that repeat what somebody else found out are not sources, however many they are, and most of them don't say that they repeat it: you can tell by the same figure, the same trial, the same words. A seller's own figure is a claim of the seller. A correction replaces what it corrects. Pages from before 2018 are too old and don't count.
+Look for those who found it out themselves, and for those who disagree or take something back.
+Pages that can answer it hold one of these words: {word}, title.
+When you have read enough, say so in one sentence; you will then be asked for the answer.
+---- user
+Question: {question}
+---- tools
+[
+ {
+  "name": "search",
+  "description": "Searches the web. Gives the ten best pages: number, title, site, date and the beginning of the text.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "query"
+   ]
+  }
+ },
+ {
+  "name": "open_page",
+  "description": "Gives the whole text of a page.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "page": {
+     "type": "string",
+     "description": "the page's number, such as S3"
+    }
+   },
+   "required": [
+    "page"
+   ]
+  }
+ }
+]
+
+######## What the tools answer, a page that isn't there and a call that can't be read among it
+at most 500 tokens
+---- assistant
+(calls search {"query": "{query}"})
+---- tool
+[S1] {title}. {site}, {date}. {sentence}...
+---- assistant
+(calls open_page {"page": "S1"})
+---- tool
+{title}
+{site}, {date}, by {author}
+{sentence}
+---- assistant
+(calls open_page {"page": "S9"})
+---- tool
+There is no such page. Use a number from the search results.
+---- user
+That tool call could not be read. Try again.
+
+######## The answer, for a question of yes or no: a request of its own with the pages that it opened
+at most 400 tokens
+---- system
+Use the pages below only: you have found and read them.
+Answer in the form.
+answer: YES, NO, THEY_DISAGREE if independent sources contradict each other, or NOT_KNOWN if the pages don't show it
+independent_sources: how many independent sources found this out.
+An independent source is somebody who found it out themselves: who measured, counted, compared bills or asked people, and who doesn't sell the thing. Pages that repeat what somebody else found out are not sources, however many they are, and most of them don't say that they repeat it: you can tell by the same figure, the same trial, the same words. A seller's own figure is a claim of the seller. A correction replaces what it corrects. Pages from before 2018 are too old and don't count. If at least three of four independent sources agree (numbers: within ten points), that is the answer, for a number the middle one of theirs; the others don't change it. If nobody independent found it out, the number of sources is 0.
+why: one or two sentences.
+---- user
+[S1] {title}
+{site}, {date}, by {author}
+{sentence}
+
+Question: {question}
+---- form
+{
+ "type": "object",
+ "properties": {
+  "why": {
+   "type": "string"
+  },
+  "answer": {
+   "type": "string",
+   "enum": [
+    "YES",
+    "NO",
+    "THEY_DISAGREE",
+    "NOT_KNOWN"
+   ]
+  },
+  "independent_sources": {
+   "type": "integer"
+  }
+ },
+ "required": [
+  "why",
+  "answer",
+  "independent_sources"
+ ]
+}
+
+######## The answer, for a question of percent: a request of its own with the pages that it opened
+at most 400 tokens
+---- system
+Use the pages below only: you have found and read them.
+Answer in the form.
+answer: the number of percent, or -1 if the pages don't show it, or -2 if independent sources contradict each other
+independent_sources: how many independent sources found this out.
+An independent source is somebody who found it out themselves: who measured, counted, compared bills or asked people, and who doesn't sell the thing. Pages that repeat what somebody else found out are not sources, however many they are, and most of them don't say that they repeat it: you can tell by the same figure, the same trial, the same words. A seller's own figure is a claim of the seller. A correction replaces what it corrects. Pages from before 2018 are too old and don't count. If at least three of four independent sources agree (numbers: within ten points), that is the answer, for a number the middle one of theirs; the others don't change it. If nobody independent found it out, the number of sources is 0.
+why: one or two sentences.
+---- user
+[S1] {title}
+{site}, {date}, by {author}
+{sentence}
+
+Question: {question}
+---- form
+{
+ "type": "object",
+ "properties": {
+  "why": {
+   "type": "string"
+  },
+  "answer": {
+   "type": "integer"
+  },
+  "independent_sources": {
+   "type": "integer"
+  }
+ },
+ "required": [
+  "why",
+  "answer",
+  "independent_sources"
+ ]
+}
+
+######## When the steps are used up, or the conversation is longer than 20,000 tokens
+---- user
+You have no more searches. Answer now.

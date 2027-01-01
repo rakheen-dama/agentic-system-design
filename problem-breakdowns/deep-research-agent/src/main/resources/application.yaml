@@ -1,0 +1,49 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8126
+
+spring:
+  application.name: deep-research-agent
+  threads.virtual.enabled: true
+  # A list of questions: a name that isn't ours or a number for a word is a 400, and not something that gets lost.
+  jackson:
+    deserialization: {fail-on-unknown-properties: true, accept-float-as-int: false}
+    mapper: {allow-coercion-of-scalars: false}
+    datatype.enum: {fail-on-numbers-for-enums: true}
+  mvc.problemdetails.enabled: true
+  docker.compose.file: compose.yaml              # this module's own compose project (asd-deep-research-agent)
+  datasource:                                    # the app's login: it reads and adds, and changes nothing
+    url: jdbc:postgresql://127.0.0.1:25444/research
+    username: app
+    password: ${APP_PASSWORD:app}
+    hikari: {maximum-pool-size: 4, connection-timeout: 5000}   # milliseconds: an outage is told in time
+  flyway:                                        # the tables' owner, for the migration only
+    url: ${spring.datasource.url}
+    user: research
+    password: ${POSTGRES_PASSWORD:research}
+    placeholders: {appPassword: "${spring.datasource.password}"}   # LedgerConfig hashes it before a migration sees it
+
+web:                                             # the frozen web: every page in here is invented
+  pages: classpath:web/street-lights/*.md
+  not-there: https://street-lamp-answers.example/p50   # gives orders to whoever reads it; one test lets it in
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama | anthropic (opt in, real money)
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway.
+    context-window: 8192                         # the proposer, and the reader with its one page: under 2,000 as a rule
+    wide-window: 32768                           # one prompt holds up to twenty pages, an agent all that it opened
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-31 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: https://api.anthropic.com
+    name: claude-haiku-5-5
+  budget-usd: ${AGENT_BUDGET_USD:0.05}           # hard cap per run; a run is one report
+  max-steps: 400                                 # model calls per run, retries included; a question takes about 15
+  connect-timeout: 5s
+  response-timeout: 2m                           # one call, its whole reply included
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}

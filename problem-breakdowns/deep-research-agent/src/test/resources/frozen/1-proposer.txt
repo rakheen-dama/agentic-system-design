@@ -1,0 +1,149 @@
+temperature 0, thinking off. Text in braces is filled in. A page stands here with one sentence; its real number of sentences is the form's maximum.
+
+######## The proposer
+at most 900 tokens
+---- system
+You plan the research for a town council. You write down which questions have to be answered from outside before the council can decide. Others will look for the answers in the web: studies, reports of other towns, newspapers.
+
+Write one question under each heading:
+- money: what it costs or saves from year to year
+- safety: what gets safer, or more dangerous: accidents, crime, injuries
+- complaints: what the people who live there would complain about
+- use: whether people do what is hoped for, or use it more
+- lasting: how long it lasts, and what has to be repaired
+- surroundings: health, animals, noise, air, rubbish
+Each question
+- asks about one thing only, and in general, not about this town;
+- is about something that other towns could have measured or counted, before and after they did the same;
+- is asked as "Do ... ?", so that the answer is YES or NO. Only if a number is what the council needs: "By how many percent less ... ?" or "By how many percent more ... ?".
+words: two to four single words for what is counted. Every page that answers the question holds at least one of them.
+---- user
+The council asks: {asks}
+---- form
+{
+ "type": "object",
+ "properties": {
+  "money": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "type": "string"
+    },
+    "words": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "question",
+    "words"
+   ]
+  },
+  "safety": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "type": "string"
+    },
+    "words": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "question",
+    "words"
+   ]
+  },
+  "complaints": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "type": "string"
+    },
+    "words": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "question",
+    "words"
+   ]
+  },
+  "use": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "type": "string"
+    },
+    "words": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "question",
+    "words"
+   ]
+  },
+  "lasting": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "type": "string"
+    },
+    "words": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "question",
+    "words"
+   ]
+  },
+  "surroundings": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "type": "string"
+    },
+    "words": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "question",
+    "words"
+   ]
+  }
+ },
+ "required": [
+  "money",
+  "safety",
+  "complaints",
+  "use",
+  "lasting",
+  "surroundings"
+ ]
+}
