@@ -66,8 +66,8 @@ record PartB(List<OneDecision> decisions) {
         List<OneDecision> reported = decisions.stream().filter(one -> !one.stopped()).toList();
         long withAGap = reported.stream().filter(one -> !one.notSearched().isEmpty()).count();
         String unfinished = reported.size() == decisions.size() ? ""
-                : " (There were %d. In the others the agent has no report, because of us or an outage.)".formatted(decisions.size());
-        String episode3 = reported.isEmpty() ? "Episode 3: nothing is said about it, since the agent has no report."
+                : " (Of %d. In the others the agent has no report, because of us or an outage.)".formatted(decisions.size());
+        String episode3 = reported.isEmpty() ? "Episode 3: nothing is said about it. The agent has no report, because of us or an outage."
                 : withAGap == 0 ? "Episode 3: this happened on our street lights, and on none of the %d decisions by others.".formatted(
                         reported.size())
                 : "Episode 3: in %d of %d decisions by others at least one of the author's questions had no search of its own.".formatted(
@@ -76,12 +76,12 @@ record PartB(List<OneDecision> decisions) {
         List<OneDecision> proposed = decisions.stream().filter(OneDecision::proposed).toList();
         int of = proposed.stream().mapToInt(OneDecision::of).sum();
         int thoughtOf = proposed.stream().mapToInt(OneDecision::thoughtOf).sum();
-        String proposer = proposed.isEmpty() ? "The proposer: nothing is said about it, since it has no answer."
+        String proposer = proposed.isEmpty() ? "The proposer: nothing is said about it. It has no answer, because of us or an outage."
                 : proposed.stream().anyMatch(one -> one.thoughtOf() < 0) ? "The proposer: nobody has read its proposals yet."
                 : "The proposer thought of %d of the authors' %d questions%s.".formatted(thoughtOf, of,
                         2 * thoughtOf < of ? ": on this model write the list yourself" : "")
                         + (proposed.size() == decisions.size() ? "" : " (In %d of %d decisions. In the others it has no answer, because of us"
                                 .formatted(proposed.size(), decisions.size()) + " or an outage.)");
-        return List.of(episode3 + unfinished, proposer);
+        return List.of(episode3 + (reported.isEmpty() ? "" : unfinished), proposer);
     }
 }

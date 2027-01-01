@@ -78,7 +78,7 @@ class OurFailuresTest {
             assertThat(said.getFirst()).isEqualTo("Compared on 8 of the 12 questions. In the others we stopped somebody, or the model was "
                     + "away: " + names.get(who) + " 4.");
             assertThat(said.get(1)).startsWith("No safer than a simple version: wrong without a word 0 times in 8").doesNotContain("often right");
-            assertThat(said).noneMatch(one -> one.contains("too careful"));
+            assertThat(said).noneMatch(one -> one.contains("of no use"));
         }
         assertThat(sentences(file(stopped("1/Q0", Who.PLAIN_AGENT))).getFirst()).as("it is compared with nobody").startsWith("No safer");
         Result[] all = SET.questions().stream().map(question -> stopped(question.id(), Who.MODULE)).toArray(Result[]::new);
@@ -94,12 +94,12 @@ class OurFailuresTest {
         for (ExamQuestion question : SET.questions().subList(0, 8)) { // three LOUD, two HOLLOW, two AGREED, one ONE
             plain.add(stopped(question.id(), Who.PLAIN_AGENT));
         }
-        assertThat(sentences(file(plain.toArray(Result[]::new)))).noneMatch(one -> one.contains("too careful"));
+        assertThat(sentences(file(plain.toArray(Result[]::new)))).noneMatch(one -> one.contains("of no use"));
         for (ExamQuestion question : SET.questions().subList(8, 11)) {
             plain.add(result(question.id(), Who.PLAIN_AGENT, null, "NO_USABLE_REPLY", 0, List.of(), null));
         }
         assertThat(sentences(file(plain.toArray(Result[]::new)))).as("the one that is left").contains(
-                "one plain agent: too careful to be of use: 1 of 4 right, and \"not known\" to everything gets 1.");
+                "one plain agent: of no use: 1 of 4 right, and \"not known\" to everything gets 1.");
     }
 
     @Test
@@ -111,14 +111,14 @@ class OurFailuresTest {
     @Test
     void whoWasStoppedHasNotLetGoOfWhatWasTakenBack() throws IOException {
         for (Result one : List.of(stopped("1/Q9", Who.CAREFUL_AGENT), gone("1/Q9", Who.CAREFUL_AGENT), stopped("1/Q9", Who.MODULE))) {
-            assertThat(TakenBack.sentence(Score.grade(SET.questions(), file(one)))).isEqualTo("Episode 2: nothing is said about it, since no "
-                    + "question of this kind was finished by both. (There were 1. The others weren't finished by both, because of us or an outage.)");
+            assertThat(TakenBack.sentence(Score.grade(SET.questions(), file(one)))).isEqualTo("Episode 2: nothing is said about it. "
+                    + "The agent and this module finished none of the 1 questions of this kind together, because of us or an outage.");
         }
         // Two questions of the kind, and one of them was finished: what happened there is said.
         ExamQuestion nine = SET.questions().get(9);
         ExamQuestion again = new ExamQuestion("1/Q5", nine.question(), nine.asked(), nine.web(), nine.key());
         List<ExamQuestion> two = List.of(nine, again);
-        String tail = " (There were 2. The others weren't finished by both, because of us or an outage.)";
+        String tail = " (Of 2 such questions. The others weren't finished by both, because of us or an outage.)";
         Result kept = result("1/Q9", Who.CAREFUL_AGENT, null, "60", 1, List.of(), null);
         assertThat(TakenBack.sentence(Score.grade(two, file(kept, stopped("1/Q5", Who.CAREFUL_AGENT))))).startsWith("Episode 2: the careful "
                 + "agent kept what had been taken back in 1 of 1. This module: 1/Q9: ").endsWith(tail);
@@ -136,7 +136,7 @@ class OurFailuresTest {
         assertThat(PartB.of(SET, file, Marks.NONE, Marks.NONE).lines()).anyMatch(line -> line.endsWith(" The proposer has no answer."));
         Result[] never = SET.decisions().stream().map(decision -> gone(decision.id(), Who.PROPOSER)).toArray(Result[]::new);
         assertThat(PartB.of(SET, file(never), Marks.NONE, Marks.NONE).sentences()).last()
-                .isEqualTo("The proposer: nothing is said about it, since it has no answer.");
+                .isEqualTo("The proposer: nothing is said about it. It has no answer, because of us or an outage.");
         assertThat(proposer(file(result("1/D1", Who.PROPOSER, null, "NO_USABLE_REPLY", 0, List.of(), "")), "yes"))
                 .as("a list that can't be read is its own doing").startsWith("The proposer thought of 8 of the authors' 12 questions.");
     }
@@ -149,8 +149,8 @@ class OurFailuresTest {
     @Test
     void anAgentWithoutAReportIsInNoDecisionThatIsCounted() throws IOException {
         Result[] all = SET.decisions().stream().map(decision -> stopped(decision.id(), Who.AGENT_ALONE)).toArray(Result[]::new);
-        assertThat(PartB.of(SET, file(all), Marks.NONE, Marks.NONE).sentences()).first().isEqualTo("Episode 3: nothing is said about it, since "
-                + "the agent has no report. (There were 3. In the others the agent has no report, because of us or an outage.)");
+        assertThat(PartB.of(SET, file(all), Marks.NONE, Marks.NONE).sentences()).first().isEqualTo("Episode 3: nothing is said about it. "
+                + "The agent has no report, because of us or an outage.");
     }
 
     /** "School" stands in what the town asks, so it stands in every search. */

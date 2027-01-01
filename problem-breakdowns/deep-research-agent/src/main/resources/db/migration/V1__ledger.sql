@@ -96,7 +96,7 @@ create table asked_again (                             -- does a newer page of t
     word     text not null check (word in ('TAKEN_BACK', 'STANDS', 'ABOUT_SOMETHING_ELSE', 'UNREADABLE',
                                            'NOT_ASKED', 'TOO_LONG')),
     sentence int,
-    nr       int  not null check (nr > 0),             -- of two from one day, the one that was asked first decides
+    nr       int  not null check (nr > 0),             -- of two from one day the first one asked decides
     check (sentence is not null or word not in ('TAKEN_BACK', 'STANDS')),
     primary key (report, question, page, newer),
     unique (report, question, page, nr),

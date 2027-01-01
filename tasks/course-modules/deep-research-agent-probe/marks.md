@@ -147,3 +147,10 @@ With "the five best pages" in its tool, which is true, the careful agent was rig
 - **The careful agent:** the two requests with the mended `p33` came out worse than before (right to "they disagree", right to silently wrong): 8 right, 6 silently wrong, 4, 4. With "five" in its tool 7, 8, 3, 4; with ten results 4, 6, 2, 10. It stays the rival.
 - **One prompt with rows:** 12, 4, 2, 4, as before; added up by code 14, 5, 1, 2. Haiku: 8, 1, 0, 2; added up by code 10, 0, 0, 1, as many as the module's.
 - **Older pages:** `couldHaveSaidIt` picks the same pages as the probe's own rule had in 39 of 41 saved runs; in two of Haiku's the old one had read one page more, for a number that stood in the question or was the answer.
+
+# After the code reviews (2027-01-01, before any question of the exam was asked)
+
+- **Changed in the code around the prompts:** an older page with a finding's words or number is read although it has none of the question's words (`versions.older_twins`), and an older page that is a finding is followed up, too; "approx.", "No. 7", "J. Hobb" end no sentence (`reader.sentences`); a sentence that ends in a question mark gives no number (`number.py`); "taken back" without a sentence counts as unreadable; of numbers the lowest comes first by value (`Sources.together`). The requests themselves are the frozen ones.
+- **What that changes in the saved replies:** of the module's 41 runs one, `M1/1` on the 4B. It reads `p01` to `p04` now. These four requests were made on the same model and added to its line in `raw/r1-4b.jsonl`; each says "nothing". Right before, right now, two sources before and now; the module's row has 14.8 calls instead of 14.6, and 6,761 / 524 tokens instead of 6,669 / 518. The older page with the same words or number: 8 pages in 22 questions instead of 4.
+- **Asked again from the beginning,** the same question pointed at another sentence of `p42`, one without the 41, read no older page, and came to the same answer. That run isn't used: a reply stands for a request as long as the request stands.
+- **Marks:** none were written, since nothing was to be decided by it. All marks above are still met.

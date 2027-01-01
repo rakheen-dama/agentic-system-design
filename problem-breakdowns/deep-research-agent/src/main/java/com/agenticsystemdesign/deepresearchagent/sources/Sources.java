@@ -141,8 +141,9 @@ public final class Sources {
     /** What those who count say together: at least three of four say the same, or they disagree. */
     public static String together(List<String> answers) {
         if (answers.isEmpty()) return "NOT_KNOWN";
-        List<String> most = answers.stream().sorted(Comparator.comparing(String::length).thenComparing(a -> a))
-                .map(a -> from(a, answers)) // the lowest number first: 9 before 10
+        List<String> most = answers.stream()
+                .sorted(Comparator.comparing(String::length).thenComparing(a -> a)) // 9 before 10
+                .map(a -> from(a, answers))
                 .reduce((a, b) -> b.size() > a.size() ? b : a).orElseThrow();
         if (4 * most.size() < 3 * answers.size()) return "THEY_DISAGREE";
         if (!isNumber(most.getFirst())) return most.getFirst();

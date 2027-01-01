@@ -121,7 +121,8 @@ public final class Reader {
             JsonNode reply = ask("still", STILL, newer, question, stillForm(newer.sentences().size()), 60);
             Word word = Form.oneOf(Word.class, reply, "takes_back");
             int says = Form.number(reply, "sentence");
-            boolean usable = word == Word.TAKEN_BACK || word == Word.STANDS ? newer.has(says) // it shows where
+            boolean usable = word == Word.TAKEN_BACK || word == Word.STANDS
+                    ? newer.has(says) // it shows where
                     : word == Word.ABOUT_SOMETHING_ELSE && (says == 0 || newer.has(says));
             return new AskedAgain(newer, usable ? word : Word.UNREADABLE, usable ? says : 0);
         } catch (UnreadableReplyException e) {

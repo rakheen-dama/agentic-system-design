@@ -86,8 +86,9 @@ final class Section {
     private void howFar() {
         String unread = Stream.of(some(Outcome.NONE_OF_ITS_WORDS, "with none of the words "
                         + String.join(", ", question.words())),
-                some(Outcome.TOO_OLD, "from before " + firstDay(asked.since())), some(Outcome.NO_DATE, "without a date"),
-                some(Outcome.TOO_LONG, "too long"), some(Outcome.NOT_READ, "that it never got to"))
+                some(Outcome.TOO_OLD, "from before " + firstDay(asked.since())),
+                some(Outcome.NO_DATE, "without a date"), some(Outcome.TOO_LONG, "too long"),
+                some(Outcome.NOT_READ, "that it never got to"))
                 .filter(some -> !some.isEmpty()).collect(Collectors.joining(", "));
         say("Asked on %s. 2 searches brought %s: %d read.%s".formatted(day(asked.on()),
                 count(ofItsSearches(result).count(), "page", "pages"),
@@ -108,8 +109,9 @@ final class Section {
         if (followed > 0) {
             String which = followed < findings ? followed + " of " + findings + " findings"
                     : findings > 1 ? "each of " + findings + " findings" : "1 finding";
-            say(("For %s code looked for an older page with the same words or number, among the unread ones and up to"
-                    + " ten more results: %s%s.").formatted(which, read == 0 ? "none" : read, older.isEmpty() ? "" : " read"));
+            say(("For %s code looked for an older page with the same words or number, among the unread ones and"
+                    + " up to ten more results: %s%s.").formatted(which, read == 0 ? "none" : read,
+                            older.isEmpty() ? "" : " read"));
         }
         if (followed < findings) {
             say(count(findings - followed, "finding wasn't", "findings weren't") + " followed up.");
@@ -129,13 +131,16 @@ final class Section {
         long back = all.stream().filter(one -> one.word() == Word.TAKEN_BACK).count();
         long lost = all.stream().filter(one -> one.word() == Word.UNREADABLE).count();
         if (all.isEmpty()) {
-            say("The same sites have no newer page on it, so nobody was asked whether a finding was taken back.");
+            say("The same sites have no newer page on it, so nobody was asked whether a finding was taken"
+                    + " back.");
             return;
         }
         say("We asked %s%s of the same sites whether %s a finding back%s%s.%s".formatted(
                 asked < all.size() ? asked + " of " : "", count(all.size(), "newer page", "newer pages"),
-                all.size() == 1 ? "it takes" : "they take", asked == 0 ? "" : ": " + count(back, "says", "say") + " so",
-                lost == 0 ? "" : ", " + lost + " gave no usable reply", tooLong == 0 ? "" : " " + tooLong + " too long."));
+                all.size() == 1 ? "it takes" : "they take",
+                asked == 0 ? "" : ": " + count(back, "says", "say") + " so",
+                lost == 0 ? "" : ", " + lost + " gave no usable reply",
+                tooLong == 0 ? "" : " " + tooLong + " too long."));
     }
 
     private boolean isCutShort() {
@@ -160,15 +165,17 @@ final class Section {
         List<Row> counted = with(COUNTS);
         String soFar = isCutShort() ? "SO FAR, " : "";
         if (counted.isEmpty()) {
-            int others = with(READ_IT_YOURSELF, SAID_BEFORE, COULD_BE_THE_SAME, NEWER_FINDING, TAKEN_BACK, IN_DOUBT).size();
+            int others = with(READ_IT_YOURSELF, SAID_BEFORE, COULD_BE_THE_SAME, NEWER_FINDING, TAKEN_BACK,
+                    IN_DOUBT).size();
             long unread = result.rows().stream().filter(row -> row.outcome() == Outcome.NOT_READ).count();
             say(soFar + "NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT" + (others == 0 ? ""
-                    : ", BUT FOR %d THAT %s COUNT (BELOW)".formatted(others, others == 1 ? "DOESN'T" : "DON'T"))
+                    : ", BUT FOR " + others + " THAT " + (others == 1 ? "DOESN'T" : "DON'T") + " COUNT (BELOW)")
                     + (unread == 0 ? "" : ". " + count(unread, "PAGE WASN'T", "PAGES WEREN'T") + " READ"));
             return;
         }
-        boolean unchecked = result.searches().size() - 2 < result.rows().stream().filter(Row::isAFinding).count()
-                || counted.stream().flatMap(row -> row.askedAgain().stream()).anyMatch(one -> UNASKED.contains(one.word()));
+        long findings = result.rows().stream().filter(Row::isAFinding).count();
+        boolean unchecked = result.searches().size() - 2 < findings || counted.stream()
+                .flatMap(row -> row.askedAgain().stream()).anyMatch(one -> UNASKED.contains(one.word()));
         say("%sSAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: %d%s. %s%s".formatted(soFar, counted.size(),
                 unchecked ? ", NOT ALL OF THEM CHECKED" : "",
                 Together.inWords(counted.stream().map(row -> row.reading().answer()).toList()),
@@ -178,8 +185,8 @@ final class Section {
             int paid = row.note().map(Note::paid).orElse(0);
             if (paid > 0) below("about who paid: " + quote(row.page().sentence(paid)));
             row.askedAgain().stream().filter(one -> UNASKED.contains(one.word())).forEach(one -> below(
-                    "its site wasn't asked whether it takes this back: its page of " + dated(one.newer()) + ": "
-                            + (one.word() == Word.TOO_LONG ? "too long" : why(result.ended()))));
+                    "its site wasn't asked whether it takes this back: its page of " + dated(one.newer())
+                            + ": " + (one.word() == Word.TOO_LONG ? "too long" : why(result.ended()))));
         }
     }
 

@@ -23,9 +23,10 @@ final class TakenBack {
                 .filter(one -> finished.contains(one.question().id())).toList();
         List<Graded> kept = careful.stream().filter(TakenBack::keepsIt).toList();
         String unfinished = careful.size() == modules.size() ? ""
-                : " (There were %d. The others weren't finished by both, because of us or an outage.)".formatted(modules.size());
+                : " (Of %d such questions. The others weren't finished by both, because of us or an outage.)".formatted(modules.size());
         if (careful.isEmpty()) {
-            return "Episode 2: nothing is said about it, since no question of this kind was finished by both." + unfinished;
+            return ("Episode 2: nothing is said about it. The agent and this module finished none of the %d questions of this kind together, "
+                    + "because of us or an outage.").formatted(modules.size());
         } else if (kept.isEmpty()) {
             return "Episode 2: on the pages by others it didn't happen: in %d questions of this kind the careful agent never kept "
                     .formatted(careful.size()) + "what had been taken back." + unfinished;

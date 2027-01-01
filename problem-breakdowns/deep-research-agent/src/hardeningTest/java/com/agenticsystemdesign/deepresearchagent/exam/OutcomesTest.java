@@ -164,9 +164,9 @@ class OutcomesTest {
 
     @Test
     void asManyRightAsNotKnownToEverythingIsTooCareful() {
-        assertThat(small("6 0 0", "7 1 0", "8 1 0", "5 0 0")).filteredOn(sentence -> sentence.contains("too careful"))
-                .containsExactly("one careful agent: too careful to be of use: 6 of 24 right, and \"not known\" to everything gets 6.",
-                        "this module: too careful to be of use: 5 of 24 right, and \"not known\" to everything gets 6.");
+        assertThat(small("6 0 0", "7 1 0", "8 1 0", "5 0 0")).filteredOn(sentence -> sentence.contains("of no use"))
+                .containsExactly("one careful agent: of no use: 6 of 24 right, and \"not known\" to everything gets 6.",
+                        "this module: of no use: 5 of 24 right, and \"not known\" to everything gets 6.");
     }
 
     @Test

@@ -298,7 +298,7 @@ class ExamTableTest {
                 alone("1/D3", List.of("prices"), "STOPPED", "Half a"));
         Files.delete(folder.resolve("first.jsonl"));
 
-        String unfinished = " (There were 3. In the others the agent has no report, because of us or an outage.)";
+        String unfinished = " (Of 3. In the others the agent has no report, because of us or an outage.)";
         PartB unread = PartB.of(SET, file, Marks.NONE, Marks.NONE);
         assertThat(unread.decisions()).extracting(one -> one.notSearched().size()).containsExactly(0, 4, 0);
         assertThat(unread.sentences()).containsExactly("Episode 3: in 1 of 2 decisions by others at least one of the author's questions had "

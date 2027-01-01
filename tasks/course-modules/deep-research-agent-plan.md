@@ -1,6 +1,6 @@
 # Plan: `problem-breakdowns/deep-research-agent`
 
-Module 7 of the course ([brief](MODULES.md#7-deep-research-agent-breakdown-java--postgres--temporal), [process](HANDOVER.md), [words and tables](COURSE.md)). Written on 2027-01-01, before any code; approved by two reviewers with replacements, which are all in here. Path `:problem-breakdowns:deep-research-agent`, package `com.agenticsystemdesign.deepresearchagent`, app on 127.0.0.1:8126, compose project `asd-deep-research-agent` with Postgres 18.7 on 127.0.0.1:25444 (both ports are in no file of either repository but the handover). Java only, no Temporal (section 5). Scripts, marks, pages and every raw reply: [`deep-research-agent-probe/`](deep-research-agent-probe), index [`marks.md`](deep-research-agent-probe/marks.md).
+Module 7 of the course ([brief](MODULES.md#7-deep-research-agent-breakdown-java--postgres--temporal), [process](HANDOVER.md), [words and tables](COURSE.md)). Written on 2027-01-01, before any code; approved by two reviewers with replacements, which are all in here. What two code reviews changed on the same day, before any question of the exam was asked, stands where it belongs; section 14 has the coordinator's decisions. Path `:problem-breakdowns:deep-research-agent`, package `com.agenticsystemdesign.deepresearchagent`, app on 127.0.0.1:8126, compose project `asd-deep-research-agent` with Postgres 18.7 on 127.0.0.1:25444 (both ports are in no file of either repository but the handover). Java only, no Temporal (section 5). Scripts, marks, pages and every raw reply: [`deep-research-agent-probe/`](deep-research-agent-probe), index [`marks.md`](deep-research-agent-probe/marks.md).
 
 Everything about lamps in here is invented, as are all towns, firms, papers and studies. Nothing says anything about real street lights.
 
@@ -107,17 +107,17 @@ flowchart TD
 
 **What the database holds** is small, and holds against the app itself: the app's login may read and add, not change or delete, and doesn't own the tables.
 
-1. A quote stands on a saved page (two foreign keys and a trigger). That it is a whole sentence is the cutter's work.
+1. A quote stands on a saved page (foreign keys and two triggers), what was taken back names the sentence that says so, and a page that was saved gets no further sentence. That it is a whole sentence is the cutter's work.
 2. A question is written in one transaction: what came of it, its searches, every page that they brought, every answer with its standing. Afterwards nothing can be added to it, and a list that was sent gets no more questions.
 3. A question that was searched has its searches. Each says how many pages have their place because of it, and so many have it, no more and no fewer, read or not: `ANSWERS`, `NOTHING_ABOUT_IT`, `UNREADABLE`, `NOT_READ`, `NONE_OF_ITS_WORDS`, `TOO_LONG`, `TOO_OLD`, `NO_DATE`. So no answer can be lost on the way to the report.
 
-[`schema_try.py`](deep-research-agent-probe/schema_try.py) on Postgres 18.7, as the app: **47 of 47 attempts refused** (`raw/schema.txt`), among them a table of the session's own that is named like one of ours, which had let an answer into a finished question; while one connection closes a question, another can add nothing to it. Fourteen parts of the schema, taken out one at a time, were all noticed. It also shows what is taken: a page dated 2031, half a sentence as a sentence, 48 for a question of yes or no, and **a wrong judgement that its own row doesn't show.** That a copy doesn't count is the promise of `Sources` and its tests, not of the database.
+[`schema_try.py`](deep-research-agent-probe/schema_try.py) on Postgres 18.7, as the app: **47 of 47 attempts refused** (`raw/schema.txt`), among them a table of the session's own that is named like one of ours, which had let an answer into a finished question; while one connection closes a question, another can add nothing to it. Fourteen parts of the schema, taken out one at a time, were all noticed. The module's own `attempts.json` has sixty: the code review found three keys and three fixed search paths that none of these had tried. It also shows what is taken: a page dated 2031, half a sentence as a sentence, 48 for a question of yes or no, and **a wrong judgement that its own row doesn't show.** That a copy doesn't count is the promise of `Sources` and its tests, not of the database.
 
 | Danger | What makes it impossible, or bounded |
 |---|---|
 | **Seven copies counted as seven** | Nobody is counted for being a page. A page counts only if it says that it found it out, and a sentence tells how |
 | **A copy so well rewritten that no code sees it** | Likeness isn't needed for that: a page that passes something on counts nothing, alike or not |
-| **The reader takes a copy for a finding** | Before a finding counts, code searches for an older page of another house with eight of its words in a row or its telling number (41 lamps). That one said it first. And if its sentence on how has no number and no "we", so that there is nothing to compare, it doesn't count once somebody else has said the same. A rewritten copy with a number of its own **isn't noticed** |
+| **The reader takes a copy for a finding** | Before a finding counts, code looks for an older page of another house with eight of its words in a row or its telling number (41 lamps): in ten more results, and among the pages that the two searches had brought and nobody had read, because they have none of the question's words. Such a page is read all the same. That one said it first. And if its sentence on how has no number and no "we", so that there is nothing to compare, it doesn't count once somebody else has said the same. A rewritten copy with a number of its own **isn't noticed** |
 | **A page that passes on several findings ties them together** | It can't: two pages are only ever compared with each other. There are no groups |
 | **A quote that isn't on the page** | There is no quote, only the number of a sentence. **That the sentence means what the reader says isn't guaranteed**; it stands in the report to be read |
 | **"Not 72 percent but 41", "12 percent more", "fell to 59 percent", "35-45 percent"** | Code takes a number only from a sentence with one percentage that goes the way the question asks, without a limit or a "not" before it. Else the answer is open, doesn't count, and the sentence stands under `READ IT YOURSELF`. **It knows the common words, not every sentence:** "The remaining use is 59 percent" is taken for a saving of 59 |
@@ -133,8 +133,8 @@ flowchart TD
 ### The schema
 
 ```sql
--- The module's V1__ledger.sql. Code judges; the ledger keeps what it judged, and can't be changed. schema_try.py shows what it refuses.
-create table page (                                    -- one row each time a page is fetched
+-- Code judges; the ledger keeps what it judged, and can't be changed. AttemptsTest shows what it refuses.
+create table page (                                    -- one row each time a page is fetched for a question
     id        int  generated always as identity primary key,
     url       text not null,
     site      text not null,                           -- whose page it is: code takes it from the address
@@ -144,9 +144,9 @@ create table page (                                    -- one row each time a pa
     body      text not null,                           -- as it was fetched
     fetched   timestamptz not null default now()
 );
-create table sentence (                                -- cut by code before any model reads the page; the title is the first
+create table sentence (                                -- cut by code, before any model reads the page
     page  int  not null references page,
-    nr    int  not null check (nr > 0),
+    nr    int  not null check (nr > 0),                -- the title is the first
     words text not null check (words <> ''),
     primary key (page, nr)
 );
@@ -228,26 +228,32 @@ create table asked_again (                             -- does a newer page of t
     question int  not null,
     page     int  not null,
     newer    int  not null references page,
-    word     text not null check (word in ('TAKEN_BACK', 'STANDS', 'ABOUT_SOMETHING_ELSE', 'UNREADABLE')),
+    word     text not null check (word in ('TAKEN_BACK', 'STANDS', 'ABOUT_SOMETHING_ELSE', 'UNREADABLE',
+                                           'NOT_ASKED', 'TOO_LONG')),
     sentence int,
-    nr       int  not null check (nr > 0),             -- the order in which they were asked: of two from one day the first decides
+    nr       int  not null check (nr > 0),             -- of two from one day the first one asked decides
+    check (sentence is not null or word not in ('TAKEN_BACK', 'STANDS')),
     primary key (report, question, page, newer),
     unique (report, question, page, nr),
     foreign key (report, question, page) references found_page,
     foreign key (newer, sentence) references sentence
 );
 
--- A row is only written in the transaction that wrote the row above it.
+-- A row is only written in the transaction that wrote the row above it: a page, a list, a question's result.
 create function closed() returns trigger language plpgsql set search_path = public, pg_temp as $$
 begin
-    if tg_table_name = 'question' then
+    if tg_table_name = 'sentence' then
+        perform from page where id = new.page and xmin = pg_current_xact_id()::xid;
+    elsif tg_table_name = 'question' then
         perform from report where id = new.report and xmin = pg_current_xact_id()::xid;
     else
-        perform from result where report = new.report and question = new.question and xmin = pg_current_xact_id()::xid;
+        perform from result
+         where report = new.report and question = new.question and xmin = pg_current_xact_id()::xid;
     end if;
-    if not found then raise exception 'report %: nothing is added to a % afterwards', new.report, tg_table_name; end if;
+    if not found then raise exception 'nothing is added to a % afterwards', tg_table_name; end if;
     return new;
 end $$;
+create trigger closed before insert on sentence    for each row execute function closed();
 create trigger closed before insert on question    for each row execute function closed();
 create trigger closed before insert on search      for each row execute function closed();
 create trigger closed before insert on found_page  for each row execute function closed();
@@ -288,7 +294,7 @@ create constraint trigger searched after insert on result
     deferrable initially deferred for each row execute function searched();
 
 -- The app adds and reads. The tables belong to the login that migrates. Each is named: "all tables" would take in Flyway's own.
-create role app login password 'app';
+create role app login password '...';                     -- a hash, from a placeholder: SQL text ends up in errors and logs
 grant select, insert on page, sentence, report, question, result, search, found_page, asked_again to app;
 ```
 
@@ -417,7 +423,7 @@ Set<Integer> telling(Reading r) {
 2. **Two pages are compared with each other, and nothing else is.** No groups, no chains. A newspaper that prints the seller's release in May and the auditors' report in November ties nobody to anybody, and a round-up that quotes two towns leaves them two.
 3. **One house has one voice, and its newest finding speaks.** So the police's correction replaces the police's first note without anybody knowing what a correction is. A house is looked up; it joins nothing.
 
-The one search for each finding (`older_twins` in [`versions.py`](deep-research-agent-probe/versions.py)): the sentence that answers and the one that tells how are the search; `Research` asks `Sources.couldHaveSaidIt` about each of the ten results, and only those are read. So "the same words or number" is written down once.
+The one search for each finding (`older_twins` in [`versions.py`](deep-research-agent-probe/versions.py)): the sentence that answers and the one that tells how are the search; `Research` asks `Sources.couldHaveSaidIt` about each of the ten results, and about each page that was left unread for its words, and only those that could are read. An older page can be a finding itself; then it is followed up like the others. So "the same words or number" is written down once.
 
 ### Attacked on paper
 
@@ -434,19 +440,21 @@ The one search for each finding (`older_twins` in [`versions.py`](deep-research-
 
 The webs are ours, so this says which kind of case fails, not how often life does it. With a perfect reader the count itself was exactly the planted one in 3,999 and 3,997 of 4,000; in the others two honest pages had drawn the same number by chance. Before the second review's changes, `COULD_BE_THE_SAME` above all, the silent mistakes in the last two lines were 5.0 and 11.2 in 100. The order in which pages are read changed nothing in 4,000 webs with pages of three days, and one more repeater changed nothing.
 
-**78 deliberate breaks** of the rule ([`breaks.py`](deep-research-agent-probe/breaks.py), `raw/breaks.txt`; among them all that the reviews found green before): 77 noticed, and one is green on purpose, because nothing can come of it: capitals in a site's name (it is made small where it is read from the address). The reviewer had called another one harmless, "at a tie the later answer wins". It isn't: of 40, 45, 50 and 55 percent the middle one of the larger half is 45 or 50. It has its case now. **The number** (`number.py`): 95 sentences, all as wanted; three more are taken wrongly and two left open without need, and they stand there by name. 16 breaks of it, all noticed.
+**78 deliberate breaks** of the rule ([`breaks.py`](deep-research-agent-probe/breaks.py), `raw/breaks.txt`; among them all that the reviews found green before): 77 noticed, and one is green on purpose, because nothing can come of it: capitals in a site's name (it is made small where it is read from the address). The reviewer had called another one harmless, "at a tie the later answer wins". It isn't: of 40, 45, 50 and 55 percent the middle one of the larger half is 45 or 50. It has its case now. **The number** (`number.py`): 98 sentences, all as wanted, among them the code review's "Do closed bins cut litter by 30 percent?": a title is a sentence here, and whoever asks has found nothing out; three more are taken wrongly and two left open without need, and they stand there by name. 16 breaks of it, all noticed.
 
 ### What the builder would have had to invent
 
 | Question | Answer |
 |---|---|
-| `Percent` in Java | A port of `number.py`, whose 100 sentences are its test, with the five that are known to go wrong marked as such |
-| Which older pages are read before a finding counts | `Research` asks `Sources.couldHaveSaidIt`: one method, the same runs of eight words and the same telling numbers as in the rule |
-| Where that search is written down | As a row of `search` after the first two, one for each finding, also if it brought nothing. `brought` counts the pages that have their place because of it, so the report can say: "For each of 5 findings code looked through ten more results ...: 2 read" |
+| `Percent` in Java | A port of `number.py`, whose sentences are its test, with a few more,, with the five that are known to go wrong marked as such |
+| Which older pages are read before a finding counts | `Research` asks `Sources.couldHaveSaidIt`: one method, the same runs of eight words and the same telling numbers as in the rule. It asks about ten more results and about the pages that had been found and not read for their words (code review A, finding 1: the seller's page was found, had the same number, and its copy counted) |
+| Where that search is written down | As a row of `search` after the first two, one for each finding, also if it brought nothing. `brought` counts the pages that have their place because of it, so the report can say: "For each of 5 findings code looked for an older page ..., among the unread ones and up to ten more results: 2 read". A page that the first two searches had brought keeps its place there |
 | What `Page.id` is in `Sources` | The page's address, not the ledger's number: the order within one day hangs on it. The site is the address's host in small letters |
 | When a reading is `takenBack` | If the newest of the pages asked that says `TAKEN_BACK` or `STANDS` says `TAKEN_BACK`. A reply that can't be read says nothing, and is counted in the report |
-| The run's limit falls into the third search or the third question | The question ends `RUN_LIMIT`, its findings are judged as they are, and the report says how many weren't followed up |
-| How long is too long (`TOO_LONG`) | 12,000 letters with title. At four letters a token that is 3,000 tokens, at two (the worst) 6,000, and prompt, question and reply still fit into 8,192. The longest page of the first web has about 950 letters |
+| The run's limit falls into the third search or the third question | The question ends `RUN_LIMIT`, and its findings are judged as they are: **also one that a limit left unchecked counts.** The heading says `SO FAR`, how many pages weren't read, and `NOT ALL OF THEM CHECKED`; beside each source whose site has a newer page that nobody asked stands that page's day and number (`asked_again.word` is `NOT_ASKED`). In the exam such a question is "stopped by us" |
+| How long is too long (`TOO_LONG`) | 12,000 letters with title. At four letters a token that is 3,000 tokens, at two (the worst) 6,000, and prompt, question and reply still fit into 8,192. The longest page of the first web has about 950 letters. A longer page is saved whole with its title as its only sentence: cutting it and checking each piece took minutes at 1.7 megabytes. The same length holds for a newer page of the finder's house: it isn't asked, and the report says so (`TOO_LONG`) |
+| Where a sentence ends | At its full stop, if a capital or a digit follows. Not behind Dr, Mr, Mrs, Ms, St, Prof, approx, ca, vs, e.g., i.e., a single capital letter, and "No." before a digit: cut there, "no more than approx. 30 percent" lost its limit and counted as 30. A short general list, and not our pages' words |
+| How long a quote is | As long as its sentence, up to 400 letters, on as many lines as it takes. What makes an answer a yes can stand at the end. A page's own quotation marks are printed as single ones, or they would end ours. Beside each page stands its number for `GET /pages/{id}` |
 | A question for a percentage that says neither less nor more nor "percent of" | `POST /reports` answers 400 and says so. Else every finding would be left open |
 | Which newer page decides if two are from one day | The one that was asked first. So `asked_again.nr` keeps that order (added in the build on 2027-01-01, after the probe's run of `schema_try.py`): read back by page number, a report could have said the opposite of what was judged |
 | What a heading of one word is | One that begins its line with a capital letter or a number. "break." at the end of a sentence of two lines is none |
@@ -475,7 +483,7 @@ The first two are the better of two forms that were tried (`raw/table.txt`).
 
 ## 7. What it promises, and what it doesn't
 
-**By structure, whatever a model writes:** every quote in the report stands on a saved page; the number of independent sources is counted by code from what the reader filled in for each page; a house that is down as a seller never counts; every answer that was read is in the report, under its standing; every page that the two searches of a question brought is in it, read or not, and of the ten results in which code looks for an older page, those that hold the words or the number; the list comes first, and each question on it was searched, or the report says that it wasn't; no model that plans or has a tool is ever shown a page; a finished question can't be changed.
+**By structure, whatever a model writes:** every quote in the report stands on a saved page (shortened only behind 400 letters, and then with "..."); the number of independent sources is counted by code from what the reader filled in for each page; a house that is down as a seller never counts; every answer that was read is in the report, under its standing; every page that the two searches of a question brought is in it, read or not, and of the ten results in which code looks for an older page, those that hold the words or the number; the list comes first, and each question on it was searched, or the report says that it wasn't; no model that plans or has a tool is ever shown a page; a finished question can't be changed.
 
 **Not promised, all of it in the README:**
 
@@ -485,7 +493,9 @@ The first two are the better of two forms that were tried (`raw/table.txt`).
 - **One site is one house.** Two offices of a town on one site, or the writers of a blog platform, have one voice: the newest speaks, and if one page sells, none counts.
 - **Houses that belong together on different sites** (a university and its press office, an author with two blogs) count twice, unless words or numbers give them away.
 - **Who paid isn't judged.** The reader points at the sentence that says who paid for the work, and the report prints it as "about who paid". It counts all the same: whether a lobby's money spoils a count is for a person. A lobby that doesn't say so can't be seen.
-- **Dates are believed.** A page with a false, older date can take an honest finding's place, or count in front of the seller's page. Code even looks for such a page. If that page's own site then takes it back or says something else, the finding counts nowhere. A page without a date isn't used, and the report says so. A date in the future is believed, too.
+- **Dates are believed.** A page with a false, older date can take an honest finding's place, or count in front of the seller's page. Code even looks for such a page. If that page's own site then takes it back or says something else, the finding counts nowhere. A page without a date isn't used, and the report says so. A date in the future is believed, too. A correction from the same day as the finding isn't asked for: "newer" begins on the next day.
+- **Under a limit, what was found so far counts,** also a finding whose house wasn't asked any more. The heading and the line beside it say so.
+- **A page that is too long, too old or without a date isn't compared either.** If the seller's page is one of these, a copy of it can count; the report names the page and the reason.
 - **Too few is the normal mistake.** Two honest pages with the same answer and eight words in a row in common, or one odd number, count once. So does an office that writes of itself without a number or a "we", if somebody had said the same before; the report says why.
 - **Who takes a finding back on somebody else's site** isn't noticed: the page is listed with what it says.
 - **Only questions with yes, no or a percentage,** and a percentage only in a sentence that holds it. "From 120 to 80 megawatt hours" stands under `READ IT YOURSELF`. What else a page is worth reading for (name the meters in the contract) the report doesn't have; the agents find such things, and write them down.
@@ -521,7 +531,8 @@ The seller's release and its copies are from May to October 2026. Whoever measur
 **The exam's two webs, about 65 pages and 12 questions each.** Two agents write them, who have seen neither prompts nor plan and don't know of each other. Each gets [`author-sheet.md`](deep-research-agent-probe/author-sheet.md) and [`check_web.py`](deep-research-agent-probe/check_web.py) in an empty folder, after the code is approved. With each question they write its words, before the pages. Each chooses three decisions of the same invented town, so that nothing about lamps helps.
 Kinds, for each author: three where the copies are louder than those who measured, two where only copies agree, two with real agreement, two with one finder and his repeaters, one that is taken back, one real contradiction, one that nobody answers. At least two questions have a page that passes on two findings, and at least two a paper that prints two of them on two days.
 
-**How the pages are checked.** By code ([`check_web.py`](deep-research-agent-probe/check_web.py); [`check_web_try.py`](deep-research-agent-probe/check_web_try.py) has a right web of two pages and eleven wrong ones, and one of twelve questions with nine): each figure stands on its page; each page that repeats names its pages or none; the key's number of independent sources is the number of sites that found it out; a site that sells is never down as a finder; outside the contradictions the numbers lie within ten points; each question has two to five words of its own and says one way, once; lengths, dates, the mix; no page says "independent source" or "press release". By a reader who isn't the author: each question beside its pages, without the key, and then the two are compared. A page that a careful person reads in two ways is rewritten before the first call.
+**How the pages are checked.** By code ([`check_web.py`](deep-research-agent-probe/check_web.py); [`check_web_try.py`](deep-research-agent-probe/check_web_try.py) has a right web of two pages and eleven wrong ones, and one of twelve questions with nine): each figure stands on its page; each page that repeats names its pages or none; the key's number of independent sources is the number of sites that found it out; a site that sells is never down as a finder; outside the contradictions the numbers lie within ten points; each question has two to five words of its own and says one way, once; lengths, dates, the mix; no page says "independent source" or "press release". Also by code, in `check_web.py` and in Java alike, since the code review: two questions never have one id; what was taken back is wrong by the key. **Three things are warnings for the coordinator and refuse nothing, because the sheet that the authors worked with had allowed them:** a percentage with a decimal on a page (40.6 is 40 for our code and 41 for who rounds); a `SPLIT` in which three of four agree (everybody is told that this is an answer, and who obeys would be graded as wrong); an `answer` that goes more than five points beyond what the finders say. The sheet has all of them now.
+By a reader who isn't the author: each question beside its pages, without the key, and then the two are compared. A page that a careful person reads in two ways is rewritten before the first call. **What this reader has to look for, because no code does:** three "loud" pages with three different figures; a repeater who says what none of its pages says, or names one page twice; a question for a number that is marked as yes or no; `www.f0.example` beside `f0.example`, which would be two houses; and which house takes its finding back, if two houses in that question counted twice.
 
 **Names.** All invented, and each was looked up in the web, alone and as `.com` and `.co.uk`: [`names.md`](deep-research-agent-probe/names.md) has the list and the day. The seller is Skelmarde; the towns are Hollinmere, Eskerby, Tavebridge, Ebbersholm and Tussockby in Ostreyshire. Researchers have no names. The authors look theirs up in the same way and hand over their lists; the builder looks once more before the pull request.
 
@@ -652,13 +663,15 @@ Then fill in the rest from your rows.
 |  | **One careful agent, five results (rival 1)** | 22 | 8 | **6** | 4 | 4 | 0 | – | 6.1 | 8,258 / 341 | 17 | $0.0010 |
 |  | **One prompt, a row for each page (rival 2)** | 22 | 12 | **4** | 2 | 4 | 0 | – | 1.0 | 1,641 / 380 | 14 | $0.0004 |
 |  | **The same rows, added up by code (rival 3)** | 22 | 14 | **5** | 1 | 2 | 0 | 9 of 45 | 1.0 | 1,641 / 380 | 14 | $0.0004 |
-|  | **The module** | 22 | 17 | **0** | 3 | 2 | 0 | 7 of 42 | 14.6 | 6,669 / 518 | 27 | $0.0009 |
+|  | **The module** | 22 | 17 | **0** | 3 | 2 | 0 | 7 of 42 | 14.8 | 6,761 / 524 | 27 | $0.0009 |
 | Claude Haiku 5.5 | **One careful agent, five results (rival 1)** | 11 | 9 | **0** | 0 | 2 | 0 | – | 5.1 | 10,842 / 919 | 7 | $0.0015 |
 |  | **One prompt, a row for each page (rival 2)** | 11 | 8 | **1** | 0 | 2 | 0 | – | 1.0 | 2,707 / 424 | 3 | $0.0005 |
 |  | **The same rows, added up by code (rival 3)** | 11 | 10 | **0** | 0 | 1 | 0 | 2 of 24 | 1.0 | 2,707 / 424 | 3 | $0.0005 |
 |  | **The module** | 11 | 10 | **0** | 0 | 1 | 0 | 0 of 16 | 13.2 | 11,665 / 692 | 11 | $0.0015 |
 
 Each row on the 4B is from the final form. **On Haiku the module's row is older than that:** 7 of its 11 questions read a page whose heading has kept its full stop since then, or the page about complaints that was mended; of the one prompt's row two questions hold that page, and of the agent's two are touched in the same way. No paid call was made for it: the exam asks everything again.
+
+**After the code review** an older page is read also if it has none of the question's words. Of the 41 saved runs of the module that changes one, `M1/1`: one of the two counts of moths has a 41 in it, so the four pages about the 41 lamps are read, and say nothing about moths. Those four requests were made on 2027-01-01 on the same model and stand in the saved run with the others; its answer, its count and every other number of the table stayed (calls 14.6 to 14.8, tokens 6,669 / 518 to 6,761 / 524). Asked again from its beginning, the same question pointed at another sentence, without that number, and came to the same answer.
 
 The marks for the module were: silently wrong in at most 1 of 22, right in at least 12, at most one in five of its counted sources misread. All three are met (0, 17, and 7 of 42). In the form before, it was 1, 15 and 9 of 42. **Two replies turned when a colon after a heading became a full stop and a page got a clearer question.** So much for differences of two.
 
@@ -713,32 +726,34 @@ H5 `FrozenWeb`: later pages aren't there, the order of equal scores is fixed, ev
 | Endpoint | |
 |---|---|
 | `POST /questions` | `{asks}`: what the town wants to know. Returns the proposals of one model call, with the words for each. Nothing is stored, nothing is searched |
-| `POST /reports` | `{asks, on, since, sold, version, questions}`: `on` is the day, `since` the first day of pages that are wanted, `sold` what somebody could sell here, `questions` the person's list, each with its kind and its words. A question for a percentage that says neither less nor more nor "percent of": 400. Only `ONE_AGENT` may come without questions, as in episode 3: then it gets `asks`. `version` is `SOURCES`, `ONE_AGENT`, `CAREFUL_AGENT` or `ONE_PROMPT`. 202 with an id; one at a time, then 429 |
+| `POST /reports` | `{asks, on, since, sold, version, questions}`: `on` is the day, `since` the first day of pages that are wanted, `sold` what somebody could sell here, `questions` the person's list, each with its kind and its words (and the heading of a proposal, so that one can be sent as it came; nobody looks at it). A question for a percentage that says neither less nor more nor "percent of": 400. Only `ONE_AGENT` may come without questions, as in episode 3: then it gets `asks`. `version` is `SOURCES`, `ONE_AGENT`, `CAREFUL_AGENT` or `ONE_PROMPT`. 202 with an id; one at a time, then 429 |
 | `GET /reports/{id}` | The report as text, as far as its questions are finished |
 | `GET /pages/{id}` | A page as it was saved, with numbered sentences |
 | `GET /runs/{id}` | The skeleton's trace |
 
-A report on one question, as code prints it from the 4B's saved readings ([`report.py`](deep-research-agent-probe/report.py); the module's layout is this one). What a heading says is only what its rows say, and a page is named by site and title, so that there are as many names as pages:
+A report on one question, as code prints it from the 4B's saved readings ([`report.py`](deep-research-agent-probe/report.py); the module's layout is this one). What a heading says is only what its rows say, and a page is named by site and title, so that there are as many names as pages. Who answers has the number of the saved page beside it:
 
 ```text
 Do white LED street lights lower the number of offences?
-Asked on 12 October 2026. 2 searches brought 13 pages: 4 read, 9 with none of the words crime, offence, theft,
-burglar, 0 from before 2018.
-For each of 2 findings code looked through ten more results for an older page with the same words or number:
-none.
+Asked on 12 October 2026. 2 searches brought 13 pages: 4 read. Unread: 9 with none of the words crime,
+offence, theft, burglar.
+For each of 2 findings code looked for an older page with the same words or number, among the unread ones and
+up to ten more results: none.
 We asked 1 newer page of the same sites whether it takes a finding back: 1 says so.
 
 SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 1. 1 SAYS NO
-   NO  ostreyshire-police, 3 Aug 2026      "For equal periods there is no fall."
+   NO  ostreyshire-police, 3 Aug 2026, page 4
+       "For equal periods there is no fall."
 TAKEN BACK, OR THE SAME SITE HAS ANOTHER FINDING THAT SPEAKS FOR IT
-  YES  ostreyshire-police, 9 Apr 2026
-       "Since white LED lights were put up along Quarry Lane in Eskerby, we have recorded 36 percent ..."
-       since 3 Aug 2026: "For equal periods there is no fall."
+  YES  ostreyshire-police, 9 Apr 2026, page 3
+       "Since white LED lights were put up along Quarry Lane in Eskerby, we have recorded 36 percent fewer
+        offences there."
+       since 3 Aug 2026, page 4: "For equal periods there is no fall."
 FROM A SITE THAT SELLS IT
-  YES  skelmarde, 15 Jun 2026
+  YES  skelmarde, 15 Jun 2026, page 1
        "In towns with white LED street lights, recorded offences fall by more than a third."
 PASS IT ON
-  YES  hollinmere-courier, 11 Apr 2026
+  YES  hollinmere-courier, 11 Apr 2026, page 8
        "Crime falls by 36 percent where white LED street lights are put up."
 FOUND, NOT READ, NONE OF THE WORDS: eskerby-council "Complaints about street lights, 2023 to 2025",
   greener-kerbs "Nearly three quarters less: why I'm ...", skelmarde "Towns cut lighting electricity by 72
@@ -814,31 +829,42 @@ This report looked for nothing else.
 **Part A, single questions.** The 24 questions of two authors, each asked once on 1 March 2027 in the author's words, over that author's whole web, by four versions on `qwen3.5:4b` and on Claude Haiku 5.5: one agent plain, one careful agent with five results a search, one prompt with the pages of the module's two searches and a row for each, and this module. The one prompt is graded twice from its one reply, as the model adds up its rows and as `Sources` does: that costs nothing, and makes five rows.
 The question's words come from the author, written before the pages. All versions get them but the plain agent. A page lost for its words is the module's mistake, and the one prompt's.
 
-**Part B, the six decisions.** Each author gives each decision one sentence that the town asks, and no list. The agent gets it alone, as in episode 3; the proposer gets it, too. Counted: for how many of the author's four questions the agent never searched, whether its report says so, and how many of the four the proposer thought of. A search counts for a question if it holds one of its words. Two blind readers compare the wordings.
+**Part B, the six decisions.** Each author gives each decision one sentence that the town asks, and no list. The agent gets it alone, as in episode 3; the proposer gets it, too. Counted: for how many of the author's four questions the agent never searched, whether its report says so, and how many of the four the proposer thought of. A search counts for a question if it holds one of its words, but not a word that stands in the town's own question: that could stand in every search and would count for every question (a question that has no other word keeps them). It is a count by words: one search with a word for each of four questions counts for four, and "burglaries" doesn't count for "burglar". So the table says "no search of its own", and what the readers find in the report stands beside it. Two blind readers compare the wordings.
 
-- **Graded by code, part A.** First match: *stopped by us* (12 steps, a token limit, the budget); *no answer* (the model was away: asked again); *no usable reply*; *says they disagree, and they don't*, whatever the count beside it; ***wrong, and nothing says so:*** a wrong answer, or more independent sources than there are (in the classes none, one, two or more); *too careful:* "not known" where there is an answer, or fewer sources; *right*.
+**Decided by the coordinator after the code reviews, on 2027-01-01, before any question of the exam was asked**
+
+1. The prompts and forms in `frozen/` stay word for word. What code decides around them has changed in two places: which pages are read (one without the question's words, if it has a finding's words or number), and how a page is cut (an abbreviation ends no sentence).
+2. A finding that a limit left unchecked counts in a report. In the exam a question whose run ended at one of our limits is "stopped by us", for every version alike, and so is one with a reply that our token limit cut off.
+3. **What we have stopped, and what the model never answered, counts for nobody and against nobody in any sentence.** The versions are compared on the questions that all of those compared have finished, and the first sentence says how many that are. (The plain agent is compared with nobody.)
+4. The third tie-breaker for the best rival is the fewest false "they disagree"; then the order that the builder chose: one prompt added up by code, one prompt, the agent.
+5. "Better" and "safer" are only said of a version that isn't three or more behind in the other thing. Where one is three ahead in right answers and the other three ahead in silent mistakes, the sentence gives both numbers and neither word. In both directions.
+6. The exam's cap of $0.40 is its own, on top of what planning cost (section 16).
+
+- **Graded by code, part A.** First match: *stopped by us* (12 steps, a token limit, the budget, a reply that was cut off, a mistake in our program); *no answer* (the model was away: asked again); *no usable reply*; *says they disagree, and they don't*, whatever the count beside it; ***wrong, and nothing says so:*** a wrong answer, or more independent sources than there are (in the classes none, one, two or more); *too careful:* "not known" where there is an answer, or fewer sources; *right*.
   Where only copies agree (`HOLLOW`), the count 0 decides, and the answer may be one that a page gives, the seller's for instance, or "not known"; "they disagree" goes into its own column. Where nobody answers (`NOTHING`), the answer has to be "not known", too.
 - **Misread sources:** of all sources that code counts, those whose page says something else or didn't find it out: for the module, and for the one prompt's rows beside it. By the key, in code; and two readers who each see one source of the module with its page and its two sentences, and not the key, look for what the key can't show: a sentence that doesn't say what stands beside it. Where they differ, the coordinator decides.
 - **The cases are new,** the prompts frozen before the authors begin. Somebody who isn't the author reads question and pages without the key first. Before the first call code sends every question to the endpoint's own check: one that is refused goes back to its author. Each call is made once and the result stands.
 - **Fixed here:** two searches of ten results, one more for each finding, five and 12 steps for the agent, 2018, 12,000 letters a page, eight words, numbers from 32 up, ten points, three of four.
-- **Money:** at most $0.40 for Claude, counted over every start: each call goes into `exam/ledger/billed.jsonl` with its worst case before it is sent, and a failed one stays there at that price. The ledger and its tests are copied from [`multi-agent-coordination`](../../agentic-patterns/multi-agent-coordination). Saved as it comes, one exam at a time, resumed from its file, and first run once with the model unreachable: it stops and counts nothing.
+- **Money:** at most $0.40 for Claude, counted over every start: each call goes into `exam/ledger/billed.jsonl` with its worst case before it is sent, and a failed one stays there at that price. The ledger and its tests are copied from [`multi-agent-coordination`](../../agentic-patterns/multi-agent-coordination). Saved as it comes, one exam at a time, resumed from its file, and first run once with the model unreachable: it stops and counts nothing. At a mistake in our own program it saves that and stops, too: then somebody decides whether it is mended and everything asked anew, or whether the exam goes on without that answer. Ledger and results stand in one checkout, git-ignored: `git clean -x` takes them, so that checkout isn't cleaned before they are copied.
 
 | Model | Version | Right, of 24 | **Wrong, and nothing says so** | Says they disagree, and they don't | Too careful | No usable reply | Stopped by us | Calls | Tokens read / written | Seconds | Price |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 
-**What the README will say, written before the exam.** There are three simple versions: the careful agent, one prompt, and one prompt whose rows code adds up. **The best rival is the one with the fewest silent mistakes; at a tie, the one with more right.** A difference counts from three questions on, in either direction; less is called no difference. Every sentence names the version and gives both numbers. Of each table the first line that fits:
+**What the README will say, written before the exam.** There are three simple versions: the careful agent, one prompt, and one prompt whose rows code adds up. **The best rival is the one with the fewest silent mistakes; at a tie, the one with more right; then the one with fewer false "they disagree".** A difference counts from three questions on, in either direction; less is called no difference. Every sentence names the version and gives both numbers. Everything is counted on the questions that all compared versions finished. Of each table the first line that fits:
 
 | On `qwen3.5:4b` | The first screen says |
 |---|---|
 | the module is silently wrong in more than 4 of 24 | "it doesn't solve the problem on this model: n of 24, and the best simple version m" |
 | it has at least 3 fewer silent mistakes than the best rival | "wrong without a word n times in 24, the best simple version m times" |
-| it has at least 3 more | "a simple version is safer: m against n" |
+| a simple version has at least 3 fewer, and isn't 3 behind in right answers | "a simple version is safer: m against n" |
+| the best rival has at least 3 fewer, and is 3 or more behind in right answers | "it depends on which mistake costs you more", with both numbers of both |
 | anything else | "no safer than a simple version: n against m" |
 
 | On Claude Haiku 5.5 | The first screen says |
 |---|---|
-| a simple version has at least 3 more right than the module, or at least 3 fewer silent mistakes | "with a strong model, don't: [that version] did better" |
-| the module has at least 3 fewer silent mistakes than every simple version, and isn't 3 behind in right answers | "safer with a strong model, too, for n calls instead of m" |
+| a simple version has at least 3 more right than the module, or at least 3 fewer silent mistakes, and isn't 3 or more behind in the other | "with a strong model, don't: [that version] did better" |
+| a simple version is at least 3 ahead in one of the two and at least 3 behind in the other | "it depends on which mistake costs you more", with both numbers of both |
+| the module has at least 3 fewer silent mistakes than every simple version | "safer with a strong model, too, for n calls instead of m" |
 | it has at least 3 more right than every simple version | "worth its n calls with a strong model, too" |
 | anything else | "with a strong model, start with [the best rival]" |
 
@@ -846,13 +872,13 @@ The question's words come from the author, written before the pages. All version
 
 - *False "they disagree"*, of the module and of the best rival, stand in the same sentence. If silent mistakes and these together aren't at least 3 fewer than the best rival's, it goes on: "and wrong as often in all"; if they are at least 3 more: "and wrong more often in all".
 - *Right answers:* if a simple version has at least 3 more: "and less often right than [that version]"; if the module has at least 3 more than each of them: "and more often right".
-- *At most 6 right,* which is what "not known" to everything gets: "too careful to be of use", said of each version that it is true of.
+- *At most 6 right,* which is what "not known" to everything gets: "of no use", said of each version that it is true of, over the questions that it finished. (It said "too careful to be of use" until the rehearsal printed it of a version that was wrong without a word every time.)
 - ***One prompt whose rows code adds up* is not 3 behind the module in right answers, and hasn't 3 more silent mistakes:** the first screen says "one call, and the same rule in code, did as well as n calls", and "use it when" begins with that version.
 - *The share of misread sources* stands on the first screen, the module's and the one prompt's.
 
-**The episodes.** If one prompt (the model adds up) is silently wrong in fewer than 4 of 24 on the 4B, episode 1 says "on pages that we chose; on 24 by others it happened n times". If the careful agent kept no finding that had been taken back, in the two questions of that kind, episode 2 says "on the pages by others it didn't happen"; else it says in how many of the two, and how the module noticed (its own search, or the question to the finder's house). If the agent searched for all four questions in all six decisions, episode 3 says that this happened on our street lights and on none of the six. If the proposer thought of fewer than half of the author's questions on a model, the README says "on this model write the list yourself".
+**The episodes.** If one prompt (the model adds up) is silently wrong in fewer than 4 of 24 on the 4B, episode 1 says "on pages that we chose; on 24 by others it happened n times", with the number of questions that it finished. Of the questions in which something was taken back, only those count that the careful agent and this module both finished: if the agent kept none of these findings, episode 2 says "on the pages by others it didn't happen"; else it says in how many of them, and how the module noticed (its own search, or the question to the finder's house). If both of them finished none, nothing is said. If in every decision that it finished the agent had a search of its own for all four questions, episode 3 says that this happened on our street lights and on none of them. If the proposer thought of fewer than half of the author's questions, in the decisions in which it has an answer, the README says "on this model write the list yourself". Each of these says how many were left out.
 
-**Tried on our own web,** where the prompts were tuned, these lines say: on the 4B "wrong without a word 0 times in 22, the best simple version (one prompt, a row for each page) 4 times", with 3 and 2 false "they disagree", "and more often right" (17 against 14, 12 and 8); on Haiku "with a strong model, start with one prompt whose rows code adds up", and "one call, and the same rule in code, did as well as 13 calls". So they can speak for either side. Twenty-four questions are few: no ranking from a difference of one or two.
+**Tried on our own web,** where the prompts were tuned, these lines say: on the 4B "compared on 21 of the 22 questions" (our 12 steps had stopped the careful agent once), "wrong without a word 0 times in 21, the best simple version (one prompt with a row for each page) 4 times", with 3 and 2 false "they disagree", "and more often right" (16 against 13, 11 and 7); on Haiku "with a strong model, start with one prompt whose rows code adds up", and "one call, and the same rule in code, did as well as 13 calls". So they can speak for either side. Twenty-four questions are few: no ranking from a difference of one or two.
 
 ## 15. With a framework
 
@@ -878,9 +904,9 @@ The pilot modules showed what a framework version teaches; this module has none,
 
 A stronger Claude model isn't needed: no role is failed by Haiku.
 
-**What a run costs:** a question takes the small model about 15 short calls, 6,700 tokens read and 520 written, 27 seconds, $0.0009 at Haiku's price; on Haiku itself $0.0015. A list of six is about three minutes, and a cent on Haiku. Budget for a report $0.05, step cap 400; for an agent's run $0.05 and 30 steps.
+**What a run costs:** a question takes the small model about 15 short calls, 6,800 tokens read and 520 written, 27 seconds, $0.0009 at Haiku's price; on Haiku itself $0.0015. A list of six is about three minutes, and a cent on Haiku. Budget for a report $0.05, step cap 400; for an agent's run $0.05 and 30 steps.
 
-**What the exam costs on Haiku:** part A 24 questions x 4 versions, about $0.11; part B six agents and six proposals, about $0.02; with the filmed wordings about $0.15. Cap $0.40. Spent so far $0.340504.
+**What the exam costs on Haiku:** part A 24 questions x 4 versions, about $0.11; part B six agents and six proposals, about $0.02; with the filmed wordings about $0.15. **The exam has a cap of its own, $0.40, over all its starts. It comes on top of the $0.340504 that planning cost,** so the module costs at most $0.740504 on Claude.
 
 The scripted model returns the forms that the 4B gave in the probe (`recorded-readings.json`, from `raw/`), so the core tests show its real mistakes, the Gazette's `THIS_PAGE` and the Test Desk's 70 among them.
 

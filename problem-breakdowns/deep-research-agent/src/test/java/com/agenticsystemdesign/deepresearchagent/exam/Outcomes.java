@@ -31,7 +31,7 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
         all.add(first() + falselyDisagree() + right() + ".");
         scores.forEach((line, score) -> {
             if (score.finished() > 0 && score.right() <= score.unknown()) {
-                all.add("%s: too careful to be of use: %d of %d right, and \"not known\" to everything gets %d.".formatted(
+                all.add("%s: of no use: %d of %d right, and \"not known\" to everything gets %d.".formatted(
                         name(line), score.right(), score.finished(), score.unknown()));
             }
         });
