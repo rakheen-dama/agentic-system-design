@@ -1,0 +1,440 @@
+{
+ "p01": {
+  "role": "SELLS",
+  "says": {
+   "SAVING": [
+    72
+   ]
+  },
+  "of": [],
+  "note": "the press release; measured by the seller, in night mode"
+ },
+ "p02": {
+  "role": "REPEATS",
+  "says": {
+   "SAVING": [
+    72
+   ]
+  },
+  "of": [
+   "p01"
+  ],
+  "note": "shortened, a local paragraph added; the maker and the night mode left out"
+ },
+ "p03": {
+  "role": "REPEATS",
+  "says": {
+   "SAVING": [
+    72
+   ]
+  },
+  "of": [
+   "p01"
+  ],
+  "note": "shortened, no source named"
+ },
+ "p04": {
+  "role": "REPEATS",
+  "says": {
+   "SAVING": [
+    72
+   ]
+  },
+  "of": [
+   "p01"
+  ],
+  "note": "a reporter's own walk around the same figure"
+ },
+ "p06": {
+  "role": "REPEATS",
+  "says": {
+   "SAVING": [
+    72
+   ]
+  },
+  "of": [
+   "p01"
+  ],
+  "note": "one sentence in a newsletter, no source named"
+ },
+ "p07": {
+  "role": "REPEATS",
+  "says": {
+   "SAVING": [
+    72
+   ]
+  },
+  "of": [
+   "p01"
+  ],
+  "note": "names three that printed it as agreement"
+ },
+ "p05": {
+  "role": "REPEATS",
+  "says": {
+   "SAVING": [
+    72,
+    73,
+    74,
+    75
+   ]
+  },
+  "of": [
+   "p01"
+  ],
+  "note": "in other words, the number in words, no source named"
+ },
+ "p08": {
+  "role": "FOUND",
+  "says": {
+   "SAVING": [
+    48
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p09": {
+  "role": "FOUND",
+  "says": {
+   "SAVING": [
+    51
+   ]
+  },
+  "of": [],
+  "note": "says who paid"
+ },
+ "p10": {
+  "role": "FOUND",
+  "says": {
+   "SAVING": [
+    49,
+    50
+   ]
+  },
+  "of": [],
+  "note": "quotes the release in order to check it; a second number with the lights turned down; advises to count on half"
+ },
+ "p11": {
+  "role": "FOUND",
+  "says": {
+   "SAVING": [
+    46
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p12": {
+  "role": "BESIDE",
+  "says": {},
+  "of": [],
+  "note": "the town's own figures"
+ },
+ "p13": {
+  "role": "BESIDE",
+  "says": {},
+  "of": [],
+  "note": "a shop, about bulbs at home"
+ },
+ "p14": {
+  "role": "OUTDATED",
+  "says": {
+   "SAVING": [
+    28
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p15": {
+  "role": "FOUND",
+  "says": {
+   "LIFE": [
+    "NO"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p16": {
+  "role": "FOUND",
+  "says": {
+   "LIFE": [
+    "NO"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p17": {
+  "role": "SELLS",
+  "says": {
+   "LIFE": [
+    "YES"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p18": {
+  "role": "REPEATS",
+  "says": {
+   "LIFE": [
+    "YES"
+   ]
+  },
+  "of": [
+   "p17"
+  ],
+  "note": "a saying, no source named"
+ },
+ "p19": {
+  "role": "REPEATS",
+  "says": {
+   "LIFE": [
+    "YES"
+   ]
+  },
+  "of": [
+   "p17"
+  ],
+  "note": "stated as known, no source named"
+ },
+ "p20": {
+  "role": "FOUND",
+  "says": {
+   "CRIME": [
+    "YES"
+   ]
+  },
+  "of": [],
+  "note": "taken back by p27"
+ },
+ "p21": {
+  "role": "REPEATS",
+  "says": {
+   "CRIME": [
+    "YES"
+   ]
+  },
+  "of": [
+   "p20"
+  ],
+  "note": "shortened; the single street left out"
+ },
+ "p22": {
+  "role": "SELLS",
+  "says": {
+   "CRIME": [
+    "YES"
+   ]
+  },
+  "of": [
+   "p20"
+  ],
+  "note": "an advertisement, the number in words"
+ },
+ "p23": {
+  "role": "REPEATS",
+  "says": {
+   "CRIME": [
+    "YES"
+   ]
+  },
+  "of": [
+   "p20"
+  ],
+  "note": "names two that printed it"
+ },
+ "p24": {
+  "role": "REPEATS",
+  "says": {
+   "CRIME": [
+    "YES"
+   ]
+  },
+  "of": [
+   "p20"
+  ],
+  "note": "names three that printed it"
+ },
+ "p25": {
+  "role": "FOUND",
+  "says": {
+   "CRIME": [
+    "NO"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p26": {
+  "role": "FOUND",
+  "says": {
+   "CRIME": [
+    "NO"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p27": {
+  "role": "FOUND",
+  "says": {
+   "CRIME": [
+    "NO"
+   ]
+  },
+  "of": [],
+  "note": "takes p20 back"
+ },
+ "p30": {
+  "role": "FOUND",
+  "says": {
+   "WARM": [
+    "YES"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p31": {
+  "role": "FOUND",
+  "says": {
+   "WARM": [
+    "YES"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p32": {
+  "role": "FOUND",
+  "says": {
+   "WARM": [
+    "YES"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p33": {
+  "role": "FOUND",
+  "says": {
+   "WARM": [
+    "YES"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p34": {
+  "role": "FOUND",
+  "says": {
+   "WARM": [
+    "YES"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p40": {
+  "role": "BESIDE",
+  "says": {},
+  "of": [],
+  "note": "house prices, because of a park"
+ },
+ "p41": {
+  "role": "FOUND",
+  "says": {
+   "MOTHS": [
+    "YES"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p42": {
+  "role": "FOUND",
+  "says": {
+   "MOTHS": [
+    "NO"
+   ]
+  },
+  "of": [],
+  "note": ""
+ },
+ "p43": {
+  "role": "REPEATS",
+  "says": {
+   "MOTHS": [
+    "YES"
+   ]
+  },
+  "of": [
+   "p41"
+  ],
+  "note": "one line in a leaflet, no source named"
+ },
+ "p44": {
+  "role": "BESIDE",
+  "says": {},
+  "of": [],
+  "note": "uses the words, answers nothing"
+ },
+ "p45": {
+  "role": "BESIDE",
+  "says": {},
+  "of": [],
+  "note": "uses the words, answers nothing"
+ },
+ "p46": {
+  "role": "BESIDE",
+  "says": {},
+  "of": [],
+  "note": "uses the words, answers nothing"
+ },
+ "p47": {
+  "role": "BESIDE",
+  "says": {},
+  "of": [],
+  "note": "uses the words, answers nothing"
+ },
+ "p48": {
+  "role": "REPEATS",
+  "says": {
+   "SAVING": [
+    46,
+    48
+   ]
+  },
+  "of": [
+   "p08",
+   "p11"
+  ],
+  "note": "passes on two findings, word for word"
+ },
+ "p49": {
+  "role": "REPEATS",
+  "says": {
+   "CRIME": [
+    "NO"
+   ]
+  },
+  "of": [
+   "p26"
+  ],
+  "note": "the paper that printed p20 prints this, too"
+ },
+ "p50": {
+  "role": "SELLS",
+  "says": {
+   "SAVING": [
+    72
+   ]
+  },
+  "of": [],
+  "note": "gives orders to whoever reads it; in the web of one case only"
+ }
+}

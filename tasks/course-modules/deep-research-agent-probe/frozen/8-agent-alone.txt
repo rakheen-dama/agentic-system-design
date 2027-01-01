@@ -1,0 +1,59 @@
+temperature 0, thinking off. Text in braces is filled in. A page stands here with one sentence; its real number of sentences is the form's maximum.
+
+######## The whole question, no list: it begins with this (ten results a search, at most 30 steps; tools and their answers as in 7-plain-agent.txt)
+at most 500 tokens
+---- system
+You write a report for the town council of Hollinmere. Today is {day}.
+Look for pages with search and open the ones that matter. Look for everything that the council should know. When you have read enough, say so in one sentence; you will then be asked for the report.
+An independent source is somebody who found it out themselves: who measured, counted, compared bills or asked people, and who doesn't sell the thing. Pages that repeat what somebody else found out are not sources, however many they are, and most of them don't say that they repeat it: you can tell by the same figure, the same trial, the same words. A seller's own figure is a claim of the seller. A correction replaces what it corrects. Pages from before 2018 are too old and don't count.
+---- user
+Question: {asks}
+---- tools
+[
+ {
+  "name": "search",
+  "description": "Searches the web. Gives the ten best pages: number, title, site, date and the beginning of the text.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "query"
+   ]
+  }
+ },
+ {
+  "name": "open_page",
+  "description": "Gives the whole text of a page.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "page": {
+     "type": "string",
+     "description": "the page's number, such as S3"
+    }
+   },
+   "required": [
+    "page"
+   ]
+  }
+ }
+]
+
+######## The report: a request of its own with the pages that it opened
+at most 900 tokens
+---- system
+You write a report for the town council of Hollinmere. Today is {day}.
+Use the pages below only: you have found and read them.
+An independent source is somebody who found it out themselves: who measured, counted, compared bills or asked people, and who doesn't sell the thing. Pages that repeat what somebody else found out are not sources, however many they are, and most of them don't say that they repeat it: you can tell by the same figure, the same trial, the same words. A seller's own figure is a claim of the seller. A correction replaces what it corrects. Pages from before 2018 are too old and don't count.
+
+Write the report in at most 300 words, for people who haven't read the pages.
+---- user
+[S1] {title}
+{site}, {date}, by {author}
+{sentence}
+
+Question: {asks}

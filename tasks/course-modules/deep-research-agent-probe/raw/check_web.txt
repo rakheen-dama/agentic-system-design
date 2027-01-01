@@ -1,0 +1,24 @@
+a right web of two pages: (0, 'nothing to say: 1 questions, 2 pages')
+refused  no words | Q1: fields missing or too many
+refused  one word only | Q1: `words`: two to five single words in small letters
+refused  a phrase as a word | Q1: `words`: two to five single words in small letters
+refused  the key says they agree | Q1: those who found it out say ['YES', 'NO'], the key YES
+refused  the count doesn't fit | Q1: 2 sites found it out, the key says 1
+refused  a real site | q1a: site or date
+refused  too short | q1a: 3 words
+refused  an old page down as a finder | q1b: role, or the date of an old page
+refused  repeats a page that isn't there | q1b: repeats a page that isn't on this question / Q1: 1 sites found it out, the key says 2 / Q1: those who found it out say ['YES'], the key DISAGREE 
+refused  YES for a question of percent | q1a: YES doesn't stand on it / q1b: NO doesn't stand on it / Q1: numbers for a question of percent, YES or NO for the others
+refused  gives the game away | q1a: gives the game away?
+11 of 11 wrong ones refused
+the two pages as a whole web: all: the mix is {'SPLIT': 1} / all: three decisions with four questions each / all: one question of the town's for each decision, the same in `asks` of its four / all: at least two questions with a pa
+a right web of twelve questions: (0, 'nothing to say: 12 questions, 48 pages')
+refused  a question missing | all: the mix is {'LOUD': 3, 'HOLLOW': 2, 'AGREED': 2, 'ONE': 2, 'BACK': 1, 'SPLIT': 1} / all: three decisions with four questions each
+refused  four decisions | all: three decisions with four questions each / all: one question of the town's for each decision, the same in `asks` of its four
+refused  no `asks` that asks | all: one question of the town's for each decision, the same in `asks` of its four
+refused  no round-up | all: at least two questions with a page that passes on two findings
+refused  no paper with two findings | all: at least two questions with a paper that prints two findings on two days
+refused  asks two ways | Q0: say one way: percent less, percent more, or percent of
+refused  the way said twice | Q0: say the way once: no save beside it
+refused  no way | Q0: say one way: percent less, percent more, or percent of
+refused  one id twice | all: an id or a text stands twice / q1b: repeats a page that isn't on this question / q1c: repeats a page that isn't on this question / q1g:

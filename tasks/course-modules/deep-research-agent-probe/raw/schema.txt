@@ -1,0 +1,83 @@
+refused  a sentence that isn't on the page | page 2 has no such sentence
+refused  a quote with a number that no sentence has | insert or update on table "found_page" violates foreign key constraint "found_page_page_says_fkey"
+refused  a quote of a page that nobody saved | insert or update on table "found_page" violates foreign key constraint "found_page_page_fkey"
+refused  an answer without a sentence | new row for relation "found_page" violates check constraint "found_page_check2"
+refused  an answer without a standing | new row for relation "found_page" violates check constraint "found_page_check2"
+refused  a page that says nothing, and counts | new row for relation "found_page" violates check constraint "found_page_check1"
+refused  999 percent | new row for relation "found_page" violates check constraint "found_page_answer_check"
+refused  how it was found out: a sentence of another page | insert or update on table "found_page" violates foreign key constraint "found_page_page_says_fkey"
+refused  two pages were brought, one has its place | search 1 of question 3 brought 2 pages, and not every one has its place
+refused  an answer added to a finished question | report 1: nothing is added to a found_page afterwards
+refused  a page without an answer added to a finished question | report 1: nothing is added to a found_page afterwards
+refused  a search added to a finished question | report 1: nothing is added to a search afterwards
+refused  a question finished twice | duplicate key value violates unique constraint "result_pkey"
+refused  a question added to a report that was sent | report 1: nothing is added to a question afterwards
+refused  a newer page's word added afterwards | report 1: nothing is added to a asked_again afterwards
+refused  pages read, and the question isn't finished | report 1: nothing is added to a search afterwards
+refused  a result for a question that nobody asked | insert or update on table "result" violates foreign key constraint "result_report_question_fkey"
+refused  the seller is made to count | permission denied for table found_page
+refused  an answer changed | permission denied for table found_page
+refused  whether somebody sells it changed | permission denied for table found_page
+refused  an answer deleted | permission denied for table found_page
+refused  a correction deleted | permission denied for table asked_again
+refused  the question's words changed | permission denied for table question
+refused  how a question ended changed | permission denied for table result
+refused  a saved page changed | permission denied for table page
+refused  a saved sentence changed | permission denied for table sentence
+refused  a saved sentence deleted | permission denied for table sentence
+refused  everything emptied | permission denied for table page
+refused  the seal switched off | must be owner of table found_page
+refused  the seal switched off for this session | permission denied to set parameter "session_replication_role"
+refused  a search brought two pages, and none has its place | search 1 of question 3 brought 2 pages, and not every one has its place
+refused  a table `page` of the session's own, and a sentence that stands on no page | page 2 has no such sentence
+refused  a table `result` of the session's own, and an answer added to a finished question | report 1: nothing is added to a found_page afterwards
+refused  a table `report` of the session's own, and a question added to a list that was sent | report 1: nothing is added to a question afterwards
+refused  one page more than the search brought, after the check was made | search 1 of question 3 brought another number of pages
+refused  searched, and no search | question 3 was not searched
+refused  asked about a newer page that nobody saved | insert or update on table "asked_again" violates foreign key constraint "asked_again_newer_fkey"
+refused  said before, and by nobody | new row for relation "found_page" violates check constraint "found_page_check"
+refused  could be the same, and as what | new row for relation "found_page" violates check constraint "found_page_check"
+refused  it counts, and no sentence tells how | new row for relation "found_page" violates check constraint "found_page_check1"
+refused  it counts, and passes it on | new row for relation "found_page" violates check constraint "found_page_check1"
+refused  it counts, and its number is open | new row for relation "found_page" violates check constraint "found_page_check1"
+refused  the seller counts, written so from the start | new row for relation "found_page" violates check constraint "found_page_check1"
+refused  a late page with an answer, in a second transaction | report 1: nothing is added to a found_page afterwards
+refused  a function of the app's own in our schema | permission denied for schema public
+refused  the migrations' own history read | permission denied for table history
+refused  the question's result written inside a savepoint, and a search below it | report 1: nothing is added to a search afterwards
+47 of 47 refused
+
+Taken, as the plan says:
+accepted a page dated 2031 | 
+accepted a page of 60,000 letters that nothing can shorten | 
+accepted the same address with another text | 
+accepted the third question, closed without a single page | 
+accepted a wrong judgement that its own row doesn't show: a copy counts | 
+accepted a yes-or-no question answered with 48 | 
+accepted half a sentence as a sentence | 
+accepted taken back by a page of another house | 
+accepted a report without a question | 
+accepted a savepoint below the question's result | 
+
+A crash in the middle of a question: ERROR:  division by zero | rows left: 0
+
+Two at once: while one connection closes question 3, another adds a page to it
+  before the commit: ERROR:  report 1: nothing is added to a search afterwards
+  after it: ERROR:  report 1: nothing is added to a search afterwards
+
+One part of the schema taken out at a time: what gets through
+RED   the functions look at the session's own tables first | 2 | a table `page` of the session's own, and a sentence that stands on no page; a table `report` of the session's own, and a question added to a list that was sent
+RED   no seal | 5 | a search added to a finished question; a question added to a report that was sent; a newer page's word added afterwards
+RED   a question is not sealed | 2 | a question added to a report that was sent; a table `report` of the session's own, and a question added to a list that was sent
+RED   a sentence may stand anywhere | 2 | a sentence that isn't on the page; a table `page` of the session's own, and a sentence that stands on no page
+RED   a missing page isn't noticed | 1 | a search brought two pages, and none has its place
+RED   a page too many isn't noticed | 1 | one page more than the search brought, after the check was made
+RED   searched without a search | 1 | searched, and no search
+RED   the newer page may be any number | 1 | asked about a newer page that nobody saved
+RED   a reason without a page | 2 | said before, and by nobody; could be the same, and as what
+RED   anything may count | 4 | it counts, and no sentence tells how; it counts, and passes it on; it counts, and its number is open
+RED   an answer may leave things out | 2 | an answer without a sentence; an answer without a standing
+RED   the app may change rows | 6 | an answer changed; whether somebody sells it changed; the question's words changed
+RED   the app may delete rows | 2 | an answer deleted; a correction deleted
+RED   every table is granted | 1 | the migrations' own history read
+14 of 14 noticed

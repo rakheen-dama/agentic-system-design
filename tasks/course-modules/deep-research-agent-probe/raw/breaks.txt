@@ -1,0 +1,98 @@
+whole: [(4, '48'), (3, 'they disagree'), (4, 'YES'), (3, 'they disagree'), (2, 'they disagree'), (2, 'they disagree'), (2, '50'), (3, '9'), (2, '47'), (4, '45')] [['words', 'number', 'day'], []]
+RED   cases and webs     | a page counts for being a page
+RED   cases              | nobody has to say how
+RED   cases and webs     | whoever passes it on counts, if a sentence says how
+RED   cases and webs     | the seller counts
+RED   cases and webs     | only the page itself is asked whether it sells
+RED   cases and webs     | nobody said it before
+RED   cases and webs     | a seller who said it first doesn't matter
+RED   cases and webs     | only a seller can have said it before
+RED   cases and webs     | anybody who said it before takes it away
+RED   cases and webs     | whoever says it later takes it away, too
+RED   cases and webs     | one's own house said it before
+RED   cases              | on one day the seller isn't first
+RED   cases and webs     | on one day the order of reading decides
+RED   cases and webs     | another answer is a copy, too
+RED   cases and webs     | no shared words
+RED   cases and webs     | no shared number
+RED   cases              | seven words
+RED   cases and webs     | twelve words
+RED   cases              | capitals make another word
+RED   cases and webs     | words only from the sentence that answers
+RED   cases              | the question's numbers are telling
+RED   cases              | months and days are telling
+RED   cases and webs     | years are telling
+RED   cases              | round numbers are telling
+RED   cases and webs     | the answer is telling
+RED   cases              | numbers under 100 aren't telling
+RED   cases              | thousands are read in pieces
+RED   cases and webs     | the older finding speaks for the house
+RED   cases and webs     | a newer copy replaces a house's own finding
+RED   cases              | what was taken back counts
+RED   cases and webs     | doubt is forgotten
+RED   cases and webs     | what a house passes on puts its own finding in doubt
+RED   cases and webs     | only a finding puts another in doubt
+RED   cases and webs     | an older word puts a finding in doubt
+RED   stops with an error | an open number counts
+RED   cases              | an open number is never a copy
+RED   cases              | numbers agree within fifteen
+RED   cases and webs     | numbers agree within five
+RED   cases and webs     | half is enough to agree
+RED   cases and webs     | all have to agree
+RED   cases and webs     | the lowest instead of the middle one
+RED   cases and webs     | whoever passes it on is said not to say how
+RED   cases and webs     | the reason is the newest page that said it before, not the first
+RED   cases and webs     | nothing to compare, and it counts all the same
+RED   cases and webs     | a number in the sentence on how is no help
+RED   cases              | a 'we' in the sentence on how is no help
+RED   webs               | nothing to compare, whoever says something else
+RED   cases and webs     | who could have said it: the newest, not the first
+RED   cases and webs     | who said it before is asked by page whether it sells
+RED   cases              | a withdrawn finding still replaces the older one
+RED   cases              | a withdrawn word still puts a finding in doubt
+RED   cases and webs     | could be the same is looked at before said before
+RED   webs               | a newer finding is looked at before who said it first
+RED   cases              | an older page: its own house, too
+RED   cases              | an older page: a later one, too
+RED   cases              | an older page: not one of the same day
+RED   cases              | an older page: no words
+RED   cases              | an older page: no number
+RED   cases and webs     | joined through a third page
+RED   cases and webs     | joined through a paper's house
+RED   cases and webs     | whoever said it before has to have found it out and sell it
+RED   webs               | a copy that says the same replaces its house's finding
+RED   cases              | taken back is looked at before a newer finding
+RED   cases              | doubt is looked at before taken back
+RED   cases              | a copy that was taken back is called taken back
+RED   webs               | a seller who passes something on is said to pass it on
+RED   cases              | the oldest reason for doubt instead of the newest
+RED   cases              | an open newer word puts a finding in doubt
+RED   cases              | accents end a word
+RED   cases              | numbers of nine digits are cut
+RED   cases              | the end of a decimal is a number
+RED   cases and webs     | telling numbers only from the sentence that answers
+RED   cases              | telling numbers only from the sentence on how
+RED   cases              | 2100 is telling
+RED   cases and webs     | the lower middle of two
+RED   cases and webs     | on one day whoever sells it comes last
+RED   cases              | at a tie the later answer wins
+green                    | a site's capitals don't matter. Harmless: the site is made small where it is read from the address, before any page is judged
+77 of 78 noticed, 1 green and harmless
+
+RED   | the number: a range is read | ['Electricity use fell 35-45 percent.']
+RED   | the number: the first of two numbers | ['After 30 percent in the first year it is 41 percent now.']
+RED   | the number: more than a hundred | ['They use 141 percent less.']
+RED   | the number: the way is never looked at | ['It uses 41 percent more electricity than before.']
+RED   | the number: no limits and no 'not' | ['It was not 72 percent.']
+RED   | the number: 'not' only right before the number | ['It was not 72 percent.']
+RED   | the number: 'about' hides a limit | ['Up to about 72 percent less.']
+RED   | the number: 'to' is no limit | ['Use is down to 59 percent.']
+RED   | the number: 'amounts to' is a limit | ['The saving amounts to 46 percent.']
+RED   | the number: the word after the number only | ['The use rose by 41 percent.']
+RED   | the number: the first word of direction instead of the nearest | ['Our bill went up, but the use fell by 41 percent.']
+RED   | the number: 'more than' is a direction | ['In more than thirty streets we measured 41 percent.']
+RED   | the number: half a year is a half | ['After half a year we use less.']
+RED   | the number: a fraction beside a percentage | ['They were a third cheaper, and use 41 percent less.']
+RED   | the number: a question that says 'reduce' has no direction | ['The number fell by 12 percent.']
+RED   | the number: 'increase' is no direction | ['There was an increase in electricity use of 41 percent.']
+16 of 16 noticed

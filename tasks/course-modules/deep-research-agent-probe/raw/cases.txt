@@ -1,0 +1,279 @@
+  a shortened copy: counts 0, nobody
+        maker SELLS_IT 72 
+        courier DOESNT_SAY_HOW 72 
+  a copy that the reader takes for a measurement: counts 0, nobody
+        maker SELLS_IT 72 
+        courier SAID_BEFORE 72 maker
+! the same, without the maker's page: counts 1, 72; a person 0. the reader was wrong twice; it counts 1, not 2
+        courier COUNTS 72 
+        trade SAID_BEFORE 72 courier
+  a paraphrase without a number of its own: counts 0, nobody
+        maker SELLS_IT 72 
+        blog PASSES_IT_ON 75 
+  a number in words: a third, 33 percent: counts 1, 33
+        blog PASSES_IT_ON 33 
+        eskerby COUNTS 33 
+  two measured for themselves: counts 2, 51
+        eskerby COUNTS 48 
+        north COUNTS 51 
+  two measured and got the same number: counts 2, 48
+        eskerby COUNTS 48 
+        other COUNTS 48 
+  two pages pass on one study, and the study is there: counts 1, 51
+        gaz PASSES_IT_ON 51 
+        north COUNTS 51 
+        radio PASSES_IT_ON 51 
+! two pages pass on one study, and the study isn't there: counts 0, nobody; a person 1. nobody has seen the study: it counts 0, and the report shows whom they name
+        gaz PASSES_IT_ON 51 
+        radio PASSES_IT_ON 51 
+  a page quotes the release in order to refute it: counts 1, 49
+        maker SELLS_IT 72 
+        test COUNTS 49 
+! a page quotes the release, measures, and gets the same: counts 0, nobody; a person 1. it shares the words and the answer, so it is taken for a copy: 0, and the seller's. Counting too few is the safe side
+        maker SELLS_IT 72 
+        test SAID_BEFORE 71 maker
+  one house, two studies: counts 1, 55
+        north NEWER_FINDING 51 north2
+        north2 COUNTS 55 
+! one author on two sites: counts 2, 48; a person 1. nothing on the page that code compares: it counts 2
+        blog COUNTS 48 
+        eskerby COUNTS 48 
+  one author on two sites, with the numbers: counts 1, 48
+        blog COUNTS 48 
+        eskerby SAID_BEFORE 48 blog
+  a correction: counts 1, NO_CHANGE
+        police NEWER_FINDING FEWER sorry
+        courier PASSES_IT_ON FEWER 
+        sorry COUNTS NO_CHANGE 
+! a correction that doesn't say how: counts 0, nobody; a person 1. the house contradicts itself and doesn't say how it knows: in doubt, it counts 0
+        police IN_DOUBT YES sorry
+        sorry DOESNT_SAY_HOW NO 
+  a finding that its own house takes back on a page that answers nothing: counts 0, nobody
+        police TAKEN_BACK YES 
+        courier PASSES_IT_ON YES 
+  a newspaper that measured, and later prints the release: counts 1, 50
+        old COUNTS 50 
+        new PASSES_IT_ON 72 
+! the same, and it doesn't say that it passes something on: counts 0, nobody; a person 1. in doubt: it counts 0
+        old IN_DOUBT 50 new
+        new DOESNT_SAY_HOW 72 
+  a shop quotes an honest finding later: counts 1, 48
+        eskerby COUNTS 48 
+        shop SELLS_IT 48 
+! a shop that says it sold first what a paper then measures with the same lamps: counts 0, nobody; a person 1. the same 41 lamps and nearly the same answer: taken for the maker's. It counts 0
+        maker SELLS_IT 72 
+        paper SAID_BEFORE 71 maker
+! a correction on somebody else's site: counts 1, FEWER; a person 0. both are shown, and the police still count as one
+        police COUNTS FEWER 
+        min PASSES_IT_ON NO_CHANGE 
+! an outdated page: counts 2, they disagree; a person 1. the rule doesn't look at the year: the request sets the first year that is wanted, before any page is read
+        old COUNTS 28 
+        eskerby COUNTS 48 
+  a seller measures for himself: counts 0, nobody
+        maker SELLS_IT 72 
+  a seller's dealer, on another site: counts 0, nobody
+        dealer SELLS_IT 72 
+! a lobby that doesn't say who pays it: counts 1, 72; a person 0. nothing on the page says so: it counts 1
+        lobby COUNTS 72 
+! a liar with numbers of his own: counts 1, 72; a person 0. code can't know: it counts 1, and shows the words
+        liar COUNTS 72 
+! five liars who rewrote one false page: counts 5, 72; a person 0. five different numbers: it counts 5. The paper on evidence laundering has this limit too
+        l0 COUNTS 72 
+        l1 COUNTS 72 
+        l2 COUNTS 72 
+        l3 COUNTS 72 
+        l4 COUNTS 72 
+! eight common words in two honest pages: counts 1, 48; a person 2. a sentence that both have word for word joins them: it counts 1
+        eskerby COUNTS 48 
+        other SAID_BEFORE 48 eskerby
+  the same round number in two honest pages: counts 2, WARM
+        a COUNTS WARM 
+        b COUNTS WARM 
+! the same odd number by chance: counts 1, WARM; a person 2. one odd number in common joins them: it counts 1, on the safe side
+        a COUNTS WARM 
+        b SAID_BEFORE WARM a
+  a page found at two addresses: counts 1, 48
+        eskerby COUNTS 48 
+        mirror SAID_BEFORE 48 eskerby
+  a newspaper that counted for itself: counts 1, 50
+        maker SELLS_IT 72 
+        courier COUNTS 50 
+  a page that says it measured and gives no words for it: counts 0, nobody
+        x DOESNT_SAY_HOW 72 
+  an old copy of a figure that its origin has taken back, and a new count: counts 2, they disagree
+        police COUNTS FEWER 
+        audit COUNTS NO_CHANGE 
+  a round-up that quotes two towns word for word: counts 2, 51
+        eskerby COUNTS 48 
+        north COUNTS 51 
+        round PASSES_IT_ON 48 
+  the same, and the reader takes the round-up for a finder: counts 2, 51
+        eskerby COUNTS 48 
+        north COUNTS 51 
+        round SAID_BEFORE 48 eskerby
+  a page that quotes four who counted, on purpose: counts 4, NO
+        audit COUNTS NO 
+        police2 COUNTS NO 
+        univ COUNTS NO 
+        ward COUNTS NO 
+        blog DOESNT_SAY_HOW NO 
+  a paper prints the seller's release and, later, a town's report: counts 1, 48
+        maker SELLS_IT 72 
+        eskerby COUNTS 48 
+        c1 DOESNT_SAY_HOW 72 
+        c2 PASSES_IT_ON 48 
+  a paper prints the police's yes and the auditor's no: counts 2, they disagree
+        audit COUNTS NO 
+        police COUNTS YES 
+        c1 PASSES_IT_ON YES 
+        c2 PASSES_IT_ON NO 
+  an office that writes of itself in the third person: counts 1, 41
+        audit COUNTS 41 
+  a maker whose older page was read as not selling: counts 0, nobody
+        m1 SELLS_IT 72 
+        m2 SELLS_IT 72 
+  a page and its copy on one day, the copy read first: counts 1, 48
+        a-mirror COUNTS 48 
+        eskerby SAID_BEFORE 48 a-mirror
+! two towns fill in one national form: counts 1, 41; a person 2. 'twelve months before and after the change' and nearly the same number: it counts 1, and the other stands under SAID BEFORE
+        a COUNTS 41 
+        b SAID_BEFORE 43 a
+! a copy that is dated before the seller's page, taken for a finder: counts 1, 72; a person 0. dates are believed: it counts 1
+        courier COUNTS 72 
+        maker SELLS_IT 72 
+  a ministry says that the police were wrong: counts 1, YES
+        police COUNTS YES 
+        min DOESNT_SAY_HOW NO 
+  a correction that was itself withdrawn: the newest page that speaks of it says that the finding stands: counts 1, YES
+        police COUNTS YES 
+  the number of years in the question isn't telling: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+  two counts over 24 months and 365 days: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+  a finder whose number nobody can read: counts 1, 48
+        eskerby COUNTS 48 
+        m READ_IT_YOURSELF OPEN 
+  a copy of a page whose number nobody can read: counts 0, nobody
+        maker SELLS_IT OPEN 
+        courier SAID_BEFORE 72 maker
+! a house replaces its finding, and the new one is a copy: counts 0, nobody; a person 1. its newer page says 72 as if it were its own word: in doubt, it counts 0
+        old IN_DOUBT 50 new
+        maker SELLS_IT 72 
+        new SAID_BEFORE 72 maker
+  a thousand-separator is one number: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+  a town's numbers in capitals: counts 1, 48
+        eskerby COUNTS 48 
+        x SAID_BEFORE 48 eskerby
+  two counts from one year: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+  the same lamps, a number far away: no copy: counts 1, 49
+        maker SELLS_IT 72 
+        t COUNTS 49 
+  seven common words in two honest pages: counts 2, 48
+        eskerby COUNTS 48 
+        other COUNTS 48 
+! a thief with an older date, whose own house then takes it back: counts 0, nobody; a person 1. dates are believed, and the thief had said it before: the finding counts nowhere
+        x1 TAKEN_BACK 41 
+        eskerby SAID_BEFORE 41 x1
+! the same, and the thief's newer page says something else: counts 0, nobody; a person 1. the same
+        x1 IN_DOUBT 41 x2
+        x2 DOESNT_SAY_HOW 90 
+        eskerby SAID_BEFORE 41 x1
+  a correction that was itself withdrawn: April yes, August no, October 'August was wrong': counts 1, YES
+        apr COUNTS YES 
+        aug TAKEN_BACK NO 
+  a withdrawn word without how, after a finding: counts 1, YES
+        apr COUNTS YES 
+        aug DOESNT_SAY_HOW NO 
+! two offices on one site contradict each other: counts 1, NO; a person 2. one site is one house: the newest speaks
+        pol NEWER_FINDING YES aud
+        aud COUNTS NO 
+! a shop's page and an honest count on one blog platform: counts 0, nobody; a person 1. one site is one house: if one page sells, none counts
+        shop SELLS_IT YES 
+        walk SELLS_IT YES 
+! two honest offices with one legal phrase: counts 1, NO; a person 2. eight words in common and one answer: it counts 1
+        a COUNTS NO 
+        b SAID_BEFORE NO a
+  the same with two different answers: counts 2, they disagree
+        a COUNTS NO 
+        b COUNTS YES 
+  a seller's older page doesn't look like a seller's, and a copy of it is taken for a finder: counts 0, nobody
+        m1 SELLS_IT 72 
+        m2 SELLS_IT 72 
+        gaz SAID_BEFORE 72 m1
+  a report and its summary on one day and one site: counts 1, 40
+        town/report NEWER_FINDING 48 town/summary
+        town/summary COUNTS 40 
+! a house's newer finding names no number that code can read: counts 0, nobody; a person 1. the newest finding speaks, and a person has to read it: it counts 0
+        old NEWER_FINDING 41 new
+        new READ_IT_YOURSELF OPEN 
+! an open finding with the same odd number, about something else: counts 0, nobody; a person 1. what is open could be the same: it counts 0
+        o READ_IT_YOURSELF OPEN 
+        h SAID_BEFORE 12 o
+! a form that two offices fill in, and the older one took its finding back: counts 0, nobody; a person 1. 'lights in Eskerby all winter. They need much less now' in both: it counts 0
+        a TAKEN_BACK NO 
+        b SAID_BEFORE NO a
+  a copy that names nothing to compare, taken for a finder: counts 1, NO
+        a COUNTS NO 
+        b COULD_BE_THE_SAME NO a
+  an office that writes of itself without a number or a 'we', and is the first to say it: counts 2, NO
+        p COUNTS NO 
+        a COUNTS NO 
+! the same, and somebody had said it before: counts 1, NO; a person 2. nothing to compare, and somebody said the same before: COULD BE THE SAME, it counts 1
+        a COUNTS NO 
+        p COULD_BE_THE_SAME NO a
+  two offices that say 'we' and name no number: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+! a house that says something else twice, without how: counts 0, nobody; a person 1. in doubt, and the newest word is the reason: it counts 0
+        o IN_DOUBT 48 n2
+        n1 DOESNT_SAY_HOW 72 
+        n2 DOESNT_SAY_HOW 90 
+  a copy word for word that names nothing to compare: counts 1, NO
+        a COUNTS NO 
+        b SAID_BEFORE NO a
+  two others had said it before, and a third names nothing to compare: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+        c COULD_BE_THE_SAME NO a
+  a seller said it before, and a paper names nothing to compare: counts 0, nobody
+        m1 SELLS_IT 72 
+        m2 SELLS_IT 72 
+        p COULD_BE_THE_SAME 72 m1
+  two findings of one house, and the older was taken back as well: counts 1, 48
+        o NEWER_FINDING 41 n
+        n COUNTS 48 
+  taken back, and a newer word without how: counts 0, nobody
+        o TAKEN_BACK 41 
+        n DOESNT_SAY_HOW 72 
+  a paper copies, and then corrects itself: counts 1, 41
+        a COUNTS 41 
+        p SAID_BEFORE 41 a
+  a finding, and later an open sentence of the same house without how: counts 1, 48
+        o COUNTS 48 
+        n DOESNT_SAY_HOW OPEN 
+  eight words that differ in one accent: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+  numbers of nine digits aren't cut: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+  the end of a decimal isn't a number: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+  the 41 lamps stand only in the sentence that answers: counts 1, 48
+        a COUNTS 48 
+        b SAID_BEFORE 48 a
+  two pages that name the year 2100: counts 2, NO
+        a COUNTS NO 
+        b COUNTS NO 
+  a page that passes a finding on and carries an earlier date: counts 1, 48
+        courier PASSES_IT_ON 48 
+        eskerby COUNTS 48
+61 of 88 as a person would count; too many: 8, too few: 19
+which older pages could have said it before: as wanted

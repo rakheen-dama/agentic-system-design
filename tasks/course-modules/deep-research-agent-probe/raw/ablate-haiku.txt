@@ -1,0 +1,7 @@
+every page is a source                                 of 11: right  4, silently wrong  3, split 4, too careful  0   
+near-copies removed first                              of 11: right  4, silently wrong  2, split 5, too careful  0   
+only who says it found it out, and doesn't sell it     of 11: right  6, silently wrong  1, split 3, too careful  1   S2/0 RIGHT -> SILENT; C3/0 RIGHT -> SPLIT; S1/0 RIGHT -> SPLIT; I1/0 RIGHT -> SPLIT
+the rule, without asking its own house                 of 11: right 10, silently wrong  0, split 0, too careful  1   
+THE RULE                                               of 11: right 10, silently wrong  0, split 0, too careful  1   
+and `how` has to hold a number or a "we"               of 11: right 10, silently wrong  0, split 0, too careful  1   
+and five results a search instead of ten               of 11: right  9, silently wrong  1, split 0, too careful  1   S2/0 RIGHT -> SILENT
