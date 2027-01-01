@@ -1,0 +1,62 @@
+package com.agenticsystemdesign.deepresearchagent.library;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agenticsystemdesign.deepresearchagent.NotebookLedger;
+import com.agenticsystemdesign.deepresearchagent.search.Page;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** Sentences are cut by code, and each stands on the page letter for letter. */
+class LibraryTest {
+
+    @Test
+    void aSentenceEndsWhereAPersonWouldEndIt() {
+        assertThat(cut("It cost 2.5 million. In 2.5 years it paid. Dr. Wren and Mrs. Hale agree! Do you? \"Yes.\" We do."))
+                .containsExactly("It cost 2.5 million.", "In 2.5 years it paid.", "Dr. Wren and Mrs. Hale agree!", "Do you?",
+                        "\"Yes.", "We do.");
+        assertThat(cut("Summary. We counted 41. Results. Fewer.")).as("a heading of one word stays with what follows")
+                .containsExactly("Summary. We counted 41.", "Results.", "Fewer.");
+        assertThat(cut("We counted.\n\nSummary. Fewer.\nMethod. By hand.")).containsExactly("We counted.", "Summary. Fewer.",
+                "Method. By hand.");
+        assertThat(cut("A heading without a full stop\n\nthen text\nover two lines. And more"))
+                .containsExactly("A heading without a full stop", "then text\nover two lines.", "And more");
+        assertThat(cut("no capital follows. it goes on. 7 do")).containsExactly("no capital follows. it goes on.", "7 do");
+    }
+
+    @Test
+    void everySentenceStandsOnThePageAndTheTitleIsTheFirst() {
+        Page strange = page("A \"title\"", "  Spaces.   More \t spaces.\r\n\r\n\u00a0 \n\nLast\u2028one. Ünd? Ja");
+        SavedPage saved = new Library(new NotebookLedger()).save(strange);
+        assertThat(saved.sentence(1)).isEqualTo("A \"title\"");
+        assertThat(saved.sentences().subList(1, saved.sentences().size())).isNotEmpty()
+                .allSatisfy(sentence -> assertThat(strange.body()).contains(sentence));
+        assertThat(saved.sentence(0) + saved.sentence(-1) + saved.sentence(99)).isEmpty();
+    }
+
+    @Test
+    void aPageOfOneSentenceOrOfNoneHasItsTitle() {
+        assertThat(cut("One")).containsExactly("One");
+        assertThat(cut("")).isEmpty();
+        assertThat(cut(" \n\n ")).isEmpty();
+        assertThat(new Library(new NotebookLedger()).save(page(" ", "x")).sentence(1)).as("no title: its address")
+                .isEqualTo("https://a.example/1");
+    }
+
+    /** Somebody else's page decides what is cut here. */
+    @Test
+    void aHugePageIsCutInNoTime() {
+        long start = System.nanoTime();
+        cut("a".repeat(200_000) + ". " + "B. ".repeat(100_000) + "\n".repeat(100_000) + " ".repeat(200_000));
+        assertThat(System.nanoTime() - start).isLessThan(5_000_000_000L);
+    }
+
+    private static List<String> cut(String body) {
+        List<String> sentences = Library.sentences(page("Title", body));
+        return sentences.subList(1, sentences.size());
+    }
+
+    private static Page page(String title, String body) {
+        return new Page("https://a.example/1", title, "x", null, body);
+    }
+}

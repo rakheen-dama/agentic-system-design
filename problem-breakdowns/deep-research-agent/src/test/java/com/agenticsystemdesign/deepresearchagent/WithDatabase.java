@@ -13,8 +13,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @SpringBootTest(properties = {"agent.model.provider=scripted", "agent.retry.base-delay=1ms", "agent.retry.max-delay=1ms"})
 public abstract class WithDatabase {
 
+    public static final String IMAGE = "postgres:18.7-alpine";
     protected static final String OWNER = "research";
-    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.7-alpine")
+    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(IMAGE)
             .withDatabaseName(OWNER).withUsername(OWNER).withPassword(OWNER);
 
     protected ScriptedModel model;

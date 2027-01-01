@@ -169,6 +169,21 @@ step_october() {
   report SOURCES "$OCTOBER" "[$SAVING]"
 }
 
+step_page() {
+  say "page: one of the seven, as it was saved before the model read it"
+  local id; id=$(saved_page p07)
+  if [[ -z $id ]]; then
+    note "No report has fetched it yet, so one is asked for first."
+    report SOURCES "$OCTOBER" "[$SAVING]" >"$DEMO/october.txt"
+    id=$(saved_page p07)
+  fi
+  get "/pages/$id"
+}
+
+saved_page() { # the last part of its address: prints the number under which it was saved last, or nothing
+  compose exec -T postgres psql -U research -d research -v ON_ERROR_STOP=1 -qAt -c "select max(id) from page where url like '%/$1'"
+}
+
 # ── Episode 2 ────────────────────────────────────────────────────────
 
 step_careful_crime() {
@@ -197,6 +212,37 @@ step_alone() {
   say "alone: one agent gets the whole question, and no list"
   note "The town asks: $TOWN"
   report ONE_AGENT "$MARCH" "[]"
+}
+
+step_propose() {
+  say "propose: a model proposes the questions, before any page is there. Nothing is searched"
+  note "The town asks: $TOWN"
+  echo
+  post /questions "$(jq -n --arg asks "$TOWN" '{asks: $asks}')" \
+    | jq -r '.questions[] | "\(.heading):\n  \(.text)\n  a page that answers it has one of these words: \(.words | join(", "))"' | sed 's/^/   /'
+  echo
+  note "No crime, and nothing about warm or cold light. The clerk adds both, and strikes out what the town doesn't need."
+}
+
+step_list() {
+  say "list: the clerk's list. Each question is searched, in this order, and is shown as soon as it is finished"
+  start_report SOURCES "$MARCH" "$CLERKS_LIST"
+  local report nr=1 last; last=$(jq length <<<"$CLERKS_LIST")
+  get "/reports/$REPORT" | sed -n '1,/^This report looked/p'
+  while ((nr <= last)); do
+    report=$(get "/reports/$REPORT")
+    if grep -q "^$nr\. " <<<"$report"; then
+      echo
+      awk -v from="$nr." '/^[0-9]+\. / {on = ($1 == from)} /^still working$/ {on = 0} on' <<<"$report" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+      nr=$((nr + 1))
+    elif ! grep -qx 'still working' <<<"$report"; then
+      break # the run ended before this question: the list says so
+    else
+      sleep 0.3
+    fi
+  done
+  echo
+  finished | sed -n '1,/^This report looked/p'
 }
 
 step_table() {

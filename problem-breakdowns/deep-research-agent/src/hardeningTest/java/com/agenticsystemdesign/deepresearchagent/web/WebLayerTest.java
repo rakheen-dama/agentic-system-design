@@ -2,15 +2,23 @@ package com.agenticsystemdesign.deepresearchagent.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agenticsystemdesign.deepresearchagent.Recorded;
+import com.agenticsystemdesign.deepresearchagent.Replies;
 import com.agenticsystemdesign.deepresearchagent.WithDatabase;
+import com.agenticsystemdesign.deepresearchagent.gateway.ScriptedModel;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -22,6 +30,7 @@ class WebLayerTest extends WithDatabase {
 
     @Autowired private MockMvcTester http;
     @Autowired private JsonMapper json;
+    @Autowired private JdbcClient db;
 
     @Test
     void onlyJsonFromThisHostIsTaken() {
@@ -32,7 +41,11 @@ class WebLayerTest extends WithDatabase {
             assertThat(http.post().uri("/reports").header("Host", SELF).contentType(other).content(request().toString()))
                     .as(other.toString()).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         }
-        for (String unknown : new String[] {"/reports/x", "/runs/x"}) {
+        assertThat(http.post().uri("/questions").header("Host", "rebound.example:8126").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"asks\": \"Should we?\"}")).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(http.post().uri("/questions").header("Host", SELF).contentType(MediaType.TEXT_PLAIN)
+                .content("{\"asks\": \"Should we?\"}")).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        for (String unknown : new String[] {"/reports/x", "/reports/999999", "/runs/x", "/pages/999999", "/pages/x", "/pages/99999999999"}) {
             assertThat(http.get().uri(unknown).header("Host", SELF)).hasStatus(HttpStatus.NOT_FOUND);
             assertThat(http.get().uri(unknown).header("Host", "rebound.example:8126")).hasStatus(HttpStatus.FORBIDDEN);
         }
@@ -67,6 +80,94 @@ class WebLayerTest extends WithDatabase {
         refused(request().put("day", "2026-10-12"), ""); // what isn't ours would get lost without a word
         refused(listed(line().put("kind", 1)), "");
         assertThat(model.received()).isEmpty();
+    }
+
+    @Test
+    void aReportIsAskedForReadAndItsPagesAndItsRunToo() throws Exception {
+        Recorded filmed = Recorded.of("film2-4b", "C3/2");
+        model.respondWith(new Replies(filmed));
+        ObjectNode line = line().put("text", filmed.question().text());
+        line.putArray("words").add("crime").add("offence").add("theft").add("burglar");
+
+        JsonNode started = started(listed(line));
+        String report = ended(started);
+
+        assertThat(report).startsWith("Should we buy new lights?\n   1  Is there less crime in streets that have ...")
+                .contains("since 3 Aug 2026: \"For equal periods there is no fall.\"");
+        assertThat(json.readTree(body("/runs/" + started.path("run").asString())).at("/totals/calls").asInt())
+                .isEqualTo(filmed.saved().path("calls").asInt());
+        int page = db.sql("select max(id) from page where url like '%/p27'").query(Integer.class).single();
+        assertThat(body("/pages/" + page)).startsWith("https://ostreyshire-police.example/p27\n3 August 2026, by Ostreyshire Police,"
+                + " press office\n 1. Correction: Quarry Lane\n").contains("\n 3. This comparison was wrong.\n");
+    }
+
+    @Test
+    void oneReportAtATimeAndTheSecondIsToldToWait() throws Exception {
+        CountDownLatch mayAnswer = new CountDownLatch(1);
+        model.respondWith(request -> {
+            await(mayAnswer);
+            return ScriptedModel.reply("{}");
+        });
+        JsonNode first = started(request());
+        assertThat(body("/reports/" + first.path("report").asString())).contains("being looked at").endsWith("\nstill working\n");
+        assertThat(post(request())).hasStatus(HttpStatus.TOO_MANY_REQUESTS).bodyText().contains("one report at a time");
+        mayAnswer.countDown();
+        assertThat(ended(first)).contains("READ, AND NO USABLE REPLY: ");
+        ended(started(request())); // and then the next
+    }
+
+    @Test
+    void questionsAreProposedAndNothingIsStored() throws Exception {
+        int pages = db.sql("select count(*) from page").query(Integer.class).single();
+        int reports = db.sql("select count(*) from report").query(Integer.class).single();
+        model.enqueueReply(Recorded.proposals());
+        JsonNode proposed = json.readTree(http.post().uri("/questions").header("Host", SELF).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"asks\": \"Should Hollinmere replace its old street lights with LED lights?\"}").exchange().getResponse()
+                .getContentAsString());
+        assertThat(proposed.path("questions")).hasSize(6);
+        assertThat(proposed.at("/questions/0").toString()).isEqualTo("{\"heading\":\"money\",\"text\":\"Do LED street lights use less"
+                + " electricity than old ones?\",\"kind\":\"YES_NO\",\"words\":[\"electricity\"]}");
+        assertThat(db.sql("select count(*) from page").query(Integer.class).single()).isEqualTo(pages);
+        assertThat(db.sql("select count(*) from report").query(Integer.class).single()).isEqualTo(reports);
+
+        model.enqueueReply("{");
+        assertThat(http.post().uri("/questions").header("Host", SELF).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"asks\": \"Should we?\"}")).hasStatus(HttpStatus.BAD_GATEWAY);
+        for (String bad : List.of("{}", "{\"asks\": \" \"}", "{\"asks\": \"a\\nb\"}", "{\"asks\": 7}", "{\"asks\": \"a?\", \"more\": 1}")) {
+            assertThat(http.post().uri("/questions").header("Host", SELF).contentType(MediaType.APPLICATION_JSON).content(bad)).as(bad)
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertThat(latch.await(20, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private JsonNode started(ObjectNode request) throws Exception {
+        MvcTestResult answer = post(request);
+        assertThat(answer).hasStatus(HttpStatus.ACCEPTED);
+        return json.readTree(answer.getResponse().getContentAsString());
+    }
+
+    private String ended(JsonNode started) throws Exception {
+        for (int i = 0; i < 2_000; i++) {
+            String report = body("/reports/" + started.path("report").asString());
+            if (!report.endsWith("\nstill working\n")) {
+                return report;
+            }
+            Thread.sleep(10);
+        }
+        throw new AssertionError("the report doesn't end");
+    }
+
+    private String body(String path) throws Exception {
+        MvcTestResult answer = http.get().uri(path).header("Host", SELF).exchange();
+        assertThat(answer).hasStatusOk();
+        return answer.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
     private void refused(ObjectNode request, String why) {
