@@ -1,20 +1,29 @@
 package com.agenticsystemdesign.deepresearchagent.web;
 
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelException;
+import com.agenticsystemdesign.deepresearchagent.gateway.ModelGateway;
+import com.agenticsystemdesign.deepresearchagent.ledger.Ledger;
+import com.agenticsystemdesign.deepresearchagent.library.Library;
 import com.agenticsystemdesign.deepresearchagent.question.Asked;
 import com.agenticsystemdesign.deepresearchagent.question.Question;
+import com.agenticsystemdesign.deepresearchagent.reader.Reader;
+import com.agenticsystemdesign.deepresearchagent.report.Report;
+import com.agenticsystemdesign.deepresearchagent.research.Research;
 import com.agenticsystemdesign.deepresearchagent.rivals.Answer;
 import com.agenticsystemdesign.deepresearchagent.rivals.Rival;
 import com.agenticsystemdesign.deepresearchagent.rivals.Version;
 import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import com.agenticsystemdesign.deepresearchagent.run.Run;
 import com.agenticsystemdesign.deepresearchagent.run.Runs;
+import com.agenticsystemdesign.deepresearchagent.search.FrozenWeb;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +38,8 @@ import org.springframework.stereotype.Service;
 class Reports {
 
     private static final Logger LOG = LoggerFactory.getLogger(Reports.class);
-    private static final String WORKING = "still working";
+
+    private static final int KEPT = 50;
 
     /** Another report is being made. */
     static final class BusyException extends RuntimeException {
@@ -41,47 +51,75 @@ class Reports {
     record Started(String report, String run) { }
 
     private final Runs runs;
+    private final ModelGateway gateway;
+    private final FrozenWeb web;
+    private final Ledger ledger;
     private final List<Rival> rivals;
     private final AtomicReference<String> working = new AtomicReference<>();
-    private final Map<String, List<String>> said = new ConcurrentHashMap<>();
+    private final Map<String, List<String>> said = Collections.synchronizedMap(new LinkedHashMap<>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, List<String>> eldest) {
+            return size() > KEPT;
+        }
+    });
 
-    Reports(Runs runs, ObjectProvider<Rival> rivals) {
+    Reports(Runs runs, ModelGateway gateway, FrozenWeb web, Ledger ledger, ObjectProvider<Rival> rivals) {
         this.runs = runs;
+        this.gateway = gateway;
+        this.web = web;
+        this.ledger = ledger;
         this.rivals = rivals.orderedStream().toList();
     }
 
     /** @throws BusyException while another report is being made; nothing is started then */
     Started start(Version version, Asked asked, List<Question> list) {
+        Run run = runs.start();
+        if (version == Version.SOURCES) {
+            return begin(run, () -> "" + ledger.open(asked, list), id -> research(Integer.parseInt(id), asked, list, run));
+        }
         Rival rival = rivals.stream().filter(one -> one.version() == version).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("this version isn't there"));
-        Run run = runs.start();
-        String id = run.id();
-        begin(id, () -> ask(rival, asked, list, run));
-        return new Started(id, run.id());
+        return begin(run, run::id, id -> ask(rival, asked, list, run));
     }
 
     Optional<String> text(String id) {
+        if (id.matches("[0-9]{1,9}")) {
+            return ledger.report(Integer.parseInt(id)).map(report -> Report.of(report, id.equals(working.get())));
+        }
         return Optional.ofNullable(said.get(id)).map(lines -> String.join("\n", lines)
-                + (id.equals(working.get()) ? "\n" + WORKING : "") + "\n");
+                + (id.equals(working.get()) ? "\n" + Report.WORKING : "") + "\n");
     }
 
-    private void begin(String id, Runnable work) {
-        if (!working.compareAndSet(null, id)) {
+    private Started begin(Run run, Supplier<String> named, Consumer<String> work) {
+        if (!working.compareAndSet(null, "")) {
             throw new BusyException();
         }
         try {
+            String id = named.get();
+            working.set(id);
             Thread.startVirtualThread(() -> {
                 try {
-                    work.run();
+                    work.accept(id);
                 } catch (Throwable mistake) { // ours: its text may hold what a page or a library says
                     LOG.error("report {} broke off: {}", id, mistake.getClass().getSimpleName());
                 } finally {
                     working.set(null);
                 }
             });
+            return new Started(id, run.id());
         } catch (Throwable notStarted) { // nobody would ever end it
             working.set(null);
             throw notStarted;
+        }
+    }
+
+    // ── This module ──────────────────────────────────────────────────
+
+    private void research(int report, Asked asked, List<Question> list, Run run) {
+        Research research = new Research(web.on(asked.on()), new Library(ledger),
+                new Reader(gateway, run, asked.sold()), asked.since());
+        for (int nr = 1; nr <= list.size(); nr++) {
+            ledger.close(report, nr, research.ask(list.get(nr - 1)));
         }
     }
 

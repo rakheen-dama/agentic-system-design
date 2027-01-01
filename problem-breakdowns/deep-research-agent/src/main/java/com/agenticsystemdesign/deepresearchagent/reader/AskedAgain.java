@@ -1,4 +1,4 @@
-package com.agenticsystemdesign.deepresearchagent.research;
+package com.agenticsystemdesign.deepresearchagent.reader;
 
 import com.agenticsystemdesign.deepresearchagent.library.SavedPage;
 

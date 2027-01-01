@@ -23,7 +23,7 @@ class WebConfig {
         return new FrozenWeb(pages, notThere);
     }
 
-    private static String text(Resource file) {
+    static String text(Resource file) {
         try {
             return file.getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {

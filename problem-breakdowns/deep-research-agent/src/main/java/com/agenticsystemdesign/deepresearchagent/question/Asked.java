@@ -17,10 +17,15 @@ public record Asked(String asks, String sold, LocalDate on, LocalDate since) {
 
     /** @throws IllegalArgumentException if something is missing or too long; the message says what */
     public Asked {
-        check(asks != null && !asks.isBlank() && asks.length() <= 500 && asks.equals(OneLine.of(asks)),
-                "asks: one line of 1 to 500 characters");
+        checkAsks(asks);
         check(sold != null && !sold.isBlank() && sold.length() <= 60 && sold.equals(OneLine.of(sold)),
                 "sold: one line of 1 to 60 characters");
         check(on != null && since != null && !since.isAfter(on), "on and since are days, and since isn't later");
+    }
+
+    /** @throws IllegalArgumentException unless it is something that can be asked */
+    public static void checkAsks(String asks) {
+        check(asks != null && !asks.isBlank() && asks.length() <= 500 && asks.equals(OneLine.of(asks)),
+                "asks: one line of 1 to 500 characters");
     }
 }

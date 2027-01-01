@@ -1,6 +1,8 @@
 package com.agenticsystemdesign.deepresearchagent.web;
 
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelException;
+import com.agenticsystemdesign.deepresearchagent.gateway.UnreadableReplyException;
+import com.agenticsystemdesign.deepresearchagent.ledger.LedgerException;
 import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -24,6 +26,17 @@ class Errors {
     @ExceptionHandler
     ProblemDetail noModel(ModelException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail noForm(UnreadableReplyException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail noLedger(LedgerException e) {
+        return ProblemDetail.forStatusAndDetail(e.isAway() ? HttpStatus.SERVICE_UNAVAILABLE
+                : HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
     }
 
     @ExceptionHandler

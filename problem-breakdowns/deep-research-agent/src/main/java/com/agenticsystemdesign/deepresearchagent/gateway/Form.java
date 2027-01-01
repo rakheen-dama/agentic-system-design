@@ -1,14 +1,18 @@
 package com.agenticsystemdesign.deepresearchagent.gateway;
 
 import java.util.List;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
-/** The JSON schema of a form that a model fills in. Every field is required, and their order is kept. */
+/** A form that a model fills in: its JSON schema, with every field required and their order kept, and its reading. */
 public final class Form {
 
     private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private Form() { }
 
@@ -50,10 +54,46 @@ public final class Form {
         return field;
     }
 
-    public static ObjectNode list(int most, ObjectNode entry) {
+    public static ObjectNode list(ObjectNode entry, int most) {
+        ObjectNode field = type("array");
+        field.set("items", entry);
+        return field.put("maxItems", most);
+    }
+
+    /** The same as {@link #list}, with its keys in another order: the frozen prompts have both. */
+    public static ObjectNode atMost(int most, ObjectNode entry) {
         ObjectNode field = type("array").put("maxItems", most);
         field.set("items", entry);
         return field;
+    }
+
+    /** @throws UnreadableReplyException unless the reply is one JSON object. What is in it is for the caller to check */
+    public static JsonNode filledIn(ModelResponse reply) {
+        try {
+            JsonNode form = MAPPER.readTree(reply.content());
+            if (form.isObject()) return form;
+        } catch (JacksonException e) {
+            // no JSON: below
+        }
+        throw new UnreadableReplyException();
+    }
+
+    public static String text(JsonNode form, String field) {
+        if (!form.path(field).isString()) throw new UnreadableReplyException();
+        return form.path(field).asString();
+    }
+
+    public static int number(JsonNode form, String field) {
+        if (!form.path(field).isInt()) throw new UnreadableReplyException();
+        return form.path(field).asInt();
+    }
+
+    public static <E extends Enum<E>> E oneOf(Class<E> values, JsonNode form, String field) {
+        try {
+            return Enum.valueOf(values, text(form, field));
+        } catch (IllegalArgumentException e) {
+            throw new UnreadableReplyException();
+        }
     }
 
     private static ObjectNode type(String name) {

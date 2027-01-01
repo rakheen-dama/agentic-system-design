@@ -6,6 +6,7 @@ import com.agenticsystemdesign.deepresearchagent.search.FrozenWeb;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import tools.jackson.databind.JsonNode;
@@ -27,6 +28,16 @@ public record Recorded(String file, String id, Question question, LocalDate day,
 
     public static Recorded of(String file, String id) {
         return ALL.stream().filter(one -> one.file.equals(file) && one.id.equals(id)).findFirst().orElseThrow();
+    }
+
+    /** What qwen3.5:4b proposed for the street lights. */
+    public static String proposals() {
+        try (InputStream in = Recorded.class.getResourceAsStream("/recorded/proposals.jsonl")) {
+            return JSON.readTree(new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().findFirst().orElseThrow())
+                    .path("text").asString();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public static JsonNode read(String resource) {
