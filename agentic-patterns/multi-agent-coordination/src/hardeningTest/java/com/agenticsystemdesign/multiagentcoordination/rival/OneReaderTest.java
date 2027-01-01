@@ -4,6 +4,7 @@ import static com.agenticsystemdesign.multiagentcoordination.SmallMill.CURRY;
 import static com.agenticsystemdesign.multiagentcoordination.SmallMill.HOB;
 import static com.agenticsystemdesign.multiagentcoordination.SmallMill.LANTERNS;
 import static com.agenticsystemdesign.multiagentcoordination.SmallMill.ROAST;
+import static com.agenticsystemdesign.multiagentcoordination.SmallMill.TIN;
 import static com.agenticsystemdesign.multiagentcoordination.SmallMill.all;
 import static com.agenticsystemdesign.multiagentcoordination.SmallMill.book;
 import static com.agenticsystemdesign.multiagentcoordination.SmallMill.entries;
@@ -32,6 +33,7 @@ import com.agenticsystemdesign.multiagentcoordination.run.LimitException;
 import com.agenticsystemdesign.multiagentcoordination.sheet.Booking;
 import com.agenticsystemdesign.multiagentcoordination.sheet.Letter;
 import com.agenticsystemdesign.multiagentcoordination.sheet.Sheet;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -124,13 +126,24 @@ class OneReaderTest {
                 new Order(List.of(GAMES, SUPPER), ""))).bookings()).as("no games at all are no hindrance").hasSize(2);
     }
 
+    /** A person books while it reads, from another thread: nobody waits for the model. */
+    @Test
+    void theSheetIsFreeWhileTheReaderReads() {
+        Plan plan = small.reader(sheet, letter -> {
+            Thread counter = Thread.startVirtualThread(() -> sheet.write(book(sheet.read(), TIN, MILL_FLOOR, 17)));
+            assertThat(counter.join(Duration.ofSeconds(10))).as("the sheet is locked while a model thinks").isTrue();
+            return needs(letter, List.of(SUPPER), booking -> booking.entry() == HOB, Order.NONE);
+        });
+        assertThat(entries(plan)).containsExactlyInAnyOrder(TIN, HOB);
+    }
+
     @Test
     void eachReasonForAnOpenPartIsATrueOne() {
         assertThat(why(small.reader(small.sheet(60, 2500), letter -> all(letter, booking -> booking.part() != SUPPER)), SUPPER))
                 .isEqualTo("open: nothing has all of it");
         assertThat(why(small.reader(small.sheet(60, 1000), letter -> needs(letter, List.of(SUPPER),
                 booking -> booking.entry() == ROAST, Order.NONE)), SUPPER))
-                .isEqualTo("open: what suits her is too dear, or finds no free place");
+                .isEqualTo("open: what suits is too dear, or finds no free place");
         Plan tight = small.reader(small.sheet(60, 1069), letter -> all(letter, ANYTHING));
         for (Part part : Part.values()) {
             assertThat(why(tight, part)).isEqualTo("open: each part can be had, but not all of them together");

@@ -5,6 +5,11 @@ server:
 spring:
   application.name: multi-agent-coordination
   threads.virtual.enabled: true
+  # A letter's form: a name that isn't ours, half a guest or a number in quotes is a 400, and not a change that gets lost.
+  jackson:
+    deserialization: {fail-on-unknown-properties: true, accept-float-as-int: false}
+    mapper: {allow-coercion-of-scalars: false}
+    datatype.enum: {fail-on-numbers-for-enums: true}
   mvc.problemdetails.enabled: true
 
 agent:
@@ -22,7 +27,7 @@ agent:
     base-url: https://api.anthropic.com
     name: claude-haiku-5-5
   budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one plan
-  max-steps: 30                                  # model calls per run, retries included; most seen: 9
+  max-steps: 30                                  # model calls per run, retries included; most seen: 10
   connect-timeout: 5s
   response-timeout: 60s                          # one call, its whole reply included
   retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}

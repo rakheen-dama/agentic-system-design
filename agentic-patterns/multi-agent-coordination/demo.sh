@@ -152,6 +152,7 @@ step_letter() { # text
 
 step_turn() {
   say "turn: the same three agents, one after the other"
+  note "Tamsin writes: $LETTER"
   plan IN_TURN "$LETTER"
 }
 

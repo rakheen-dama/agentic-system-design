@@ -31,9 +31,9 @@ class RepliesTest {
         for (String reply : List.of(
                 "I'd book The Tin Larks at five.", "", "null", "[]", "42", "{\"wanted\": \"YES\"}",
                 music("M1", "MILL_FLOOR 17:00").substring(0, 120),
-                music("M1", "MILL_FLOOR 17:30"), music("M1", "MILL_FLOOR 17"), music("M1", "mill_floor 17:00"),
+                music("M1", "MILL_FLOOR 17:30"), music("M1", "MILL_FLOOR 17"),
                 music("M1", "LOFT 17:00"), music("M1", "MILL_FLOOR 22:00"), music("M1", " MILL_FLOOR 17:00"),
-                music("m1", "MILL_FLOOR 17:00"), music("M99", "MILL_FLOOR 17:00"), music("S1", "MILL_FLOOR 17:00"),
+                music("M99", "MILL_FLOOR 17:00"), music("S1", "MILL_FLOOR 17:00"),
                 music("The Tin Larks", "MILL_FLOOR 17:00"),
                 music("M1", "MILL_FLOOR 17:00", "wanted", "MAYBE"), music("M1", "MILL_FLOOR 17:00", "loudness", "EAR-SPLITTING"),
                 music("M1", "MILL_FLOOR 17:00").replace("\"M1\"", "1"))) {
@@ -58,41 +58,74 @@ class RepliesTest {
                 .plan(Version.TEAM).missing().get(GAMES).wanted()).as("no children, no ages").isFalse();
     }
 
+    /** Claude's docs: "compare enum values case-insensitively". A reply in other capitals means the same. */
+    @Test
+    void capitalsMakeNoDifference() {
+        for (String reply : List.of(music("m1", "Mill_Floor 17:00"), music("M1", "mill_floor 17:00", "wanted", "Yes", "loudness",
+                "loud", "style", "Folk", "place", "indoors"))) {
+            Evening evening = new Evening().says(SUPPER, notWanted(SUPPER)).says(GAMES, notWanted(GAMES)).says(MUSIC, reply);
+            Plan plan = evening.plan(Version.TEAM);
+            assertThat(booked(plan)).as(reply).containsExactly("The Tin Larks MILL_FLOOR 17");
+            assertThat(plan.bookings().getFirst().understood().fields()).startsWith(reply.contains("Folk") ? "loud, for dancing, folk"
+                    : "for dancing");
+        }
+        Plan read = new Evening().readerSays(needs("order", "Supper before Games", "supper.hot", "yes")).plan(Version.ONE_READER);
+        assertThat(read.order().parts()).containsExactly(SUPPER, GAMES);
+        assertThat(read.bookings()).filteredOn(booking -> booking.part() == SUPPER)
+                .allMatch(booking -> booking.understood().fields().startsWith("hot"));
+    }
+
+    /** An order that we don't know, or none at all where the form asks for one, would vanish without a word. */
     @Test
     void theReadersReplyIsReadWholeOrNotAtAll() {
         for (String reply : List.of("", "{}", needs("supper.hot", "VERY"), needs("games.youngest", "12"),
-                needs().replace("\"games\"", "\"toys\""))) {
+                needs().replace("\"games\"", "\"toys\""), needs("order", "supper before tea"),
+                needs("order", "supper before supper"), needs().replace("\"order\": []", "\"order\": \"nothing\""),
+                needs().replace("\"order\": []", "\"order\": [7]"))) {
             Plan plan = new Evening().readerSays(reply).plan(Version.ONE_READER);
             assertThat(plan.missing().values()).as(reply).hasSize(3)
                     .allMatch(missing -> missing.wanted() && missing.reason().equals(UNREADABLE));
+            assertThat(plan.order()).as(reply).isNull();
         }
     }
 
-    /** Two orders that contradict each other, or one with a part that nobody wants, or one that we don't know. */
+    /** Two orders that contradict each other, or one with a part that nobody wants. */
     @Test
     void ofSeveralOrdersTheFirstBetweenTwoWantedPartsCounts() {
-        String two = needs().replace("\"order\": []",
-                "\"order\": [\"music before supper\", \"supper before music\", \"supper before tea\"]");
+        String two = needs().replace("\"order\": []", "\"order\": [\"music before supper\", \"supper before music\"]");
         Plan plan = new Evening().readerSays(two).plan(Version.ONE_READER);
         assertThat(plan.order().parts()).containsExactly(MUSIC, SUPPER);
         assertThat(booked(plan)).contains("Brass Tacks MILL_FLOOR 17", "Hob and Ladle MILL_FLOOR 18");
 
-        for (String none : List.of("supper before tea", "supper before supper", "music before games")) {
-            Plan free = new Evening().readerSays(needs("order", none, "games.wanted", "NO")).plan(Version.ONE_READER);
-            assertThat(free.order().parts()).as(none).isEmpty();
-            assertThat(free.bookings()).hasSize(2);
-        }
+        Plan free = new Evening().readerSays(needs("order", "music before games", "games.wanted", "NO")).plan(Version.ONE_READER);
+        assertThat(free.order().parts()).isEmpty();
+        assertThat(free.bookings()).hasSize(2);
     }
 
-    /** Two hundred guests: no room holds them, so there is nothing to offer and nobody is asked. */
+    /** Two hundred guests, and £9,000: money isn't what is missing. */
     @ParameterizedTest
-    @EnumSource(value = Version.class, names = {"TEAM", "IN_TURN", "SHARED_MAP"})
-    void whereNothingCanBeOfferedNobodyIsAsked(Version version) {
-        Evening evening = new Evening("200 of us!", new Party(200, 17, 22, 9000));
+    @EnumSource(Version.class)
+    void whereNoRoomIsBigEnoughThatIsTheReason(Version version) {
+        Evening evening = new Evening("200 of us!", new Party(200, 17, 22, 9000)).readerSays(needs());
+        Plan plan = evening.plan(version);
+        assertThat(evening.asked("reader")).as("nobody offers anything, and only the reader is asked")
+                .hasSameSizeAs(evening.model.received());
+        assertThat(plan.missing().values()).hasSize(3).allMatch(missing -> missing.wanted()
+                && missing.reason().equals("no room holds 200 guests"));
+    }
+
+    /** Five letters of 1,500 letters each, in Chinese: nothing was sent, and it isn't the steps or the money. */
+    @ParameterizedTest
+    @EnumSource(value = Version.class, names = {"TEAM", "ONE_READER"})
+    void aLetterThatIsTooLongForTheModelIsCalledThat(Version version) {
+        Evening evening = new Evening("婚".repeat(1_500), Evening.SIXTY);
+        for (int i = 0; i < 4; i++) {
+            evening.sheet.customerWrites("婚".repeat(1_500), form -> form);
+        }
         Plan plan = evening.plan(version);
         assertThat(evening.model.received()).isEmpty();
-        assertThat(plan.missing().values()).hasSize(3).allMatch(missing -> missing.wanted()
-                && missing.reason().equals("nothing left to book for £9000, so nobody was asked"));
+        assertThat(plan.missing().values()).hasSize(3).allMatch(missing ->
+                missing.reason().equals("what it would have to read is too long for the model"));
     }
 
     /** What an agent wrote down isn't lost when its part ends open. */

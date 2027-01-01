@@ -3,6 +3,7 @@ package com.agenticsystemdesign.multiagentcoordination.plan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agenticsystemdesign.multiagentcoordination.mill.Mill;
 import com.agenticsystemdesign.multiagentcoordination.mill.Party;
@@ -12,6 +13,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +48,24 @@ class PlansTest {
         ended(plans.start(Version.TEAM, "a fifth", SIXTY));
         assertThat(plans.find(four.getFirst().id())).as("a finished one can still be read").isPresent();
         assertThat(plans.find("plan-x")).isEmpty();
+    }
+
+    /** Somebody is about to start the fifth while the fourth is started: it waits for the lock, and is counted. */
+    @Test
+    void theFifthIsCountedAlsoWhenItComesAtTheSameMoment() throws Exception {
+        FutureTask<Plans.OnePlan> fifth = new FutureTask<>(() -> plans.start(Version.TEAM, "a fifth", SIXTY));
+        Thread other = new Thread(fifth);
+        synchronized (plans) {
+            other.start();
+            while (other.getState() != Thread.State.BLOCKED && other.isAlive()) {
+                Thread.onSpinWait();
+            }
+            for (int i = 0; i < 4; i++) {
+                plans.start(Version.TEAM, "a party", SIXTY);
+            }
+        }
+        assertThatThrownBy(() -> fifth.get(10, TimeUnit.SECONDS)).hasCauseInstanceOf(Plans.TooManyException.class);
+        thinking.countDown();
     }
 
     @Test

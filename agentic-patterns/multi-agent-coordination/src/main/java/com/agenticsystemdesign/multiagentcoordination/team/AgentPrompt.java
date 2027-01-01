@@ -57,17 +57,18 @@ final class AgentPrompt {
         return new ModelRequest(offer.part().toString(), conversation, REPLY_TOKENS, NeedsForm.object(fields));
     }
 
-    /** Only what was offered counts, letter for letter. Everything else is no answer: null. */
+    /** Only what was offered counts, in capitals or not. Everything else is no answer: null. */
     static Reply read(Offer offer, String reply) {
         JsonNode said = NeedsForm.parse(reply);
         PartNeeds needs = NeedsForm.read(offer.part(), said);
         if (needs == null || !needs.wanted()) {
             return needs == null ? null : new Reply(needs, null);
         }
+        String choice = NeedsForm.meant(said.path("choice"), offer.entries().stream().map(Entry::id));
+        String place = NeedsForm.meant(said.path("slot"), offer.slots().stream().map(Offer.Slot::toString));
         for (Entry entry : offer.entries()) {
             for (Offer.Slot slot : offer.slots()) {
-                if (said.path("choice").asString("").equals(entry.id())
-                        && said.path("slot").asString("").equals(slot.toString())) {
+                if (entry.id().equals(choice) && slot.toString().equals(place)) {
                     return new Reply(needs, offer.booking(entry, slot, needs.understood()));
                 }
             }

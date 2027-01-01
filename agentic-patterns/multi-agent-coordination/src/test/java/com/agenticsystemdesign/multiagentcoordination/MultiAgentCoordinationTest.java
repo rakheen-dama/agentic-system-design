@@ -50,6 +50,7 @@ class MultiAgentCoordinationTest {
             assertThat(plan.bookings()).as("and three think that they stand").hasSize(3);
             assertThat(plan.diary()).containsOnlyKeys("MILL_FLOOR 17:00", "MILL_FLOOR 18:00", "YARD 17:00", "YARD 18:00");
             assertThat(plan.diary().get("MILL_FLOOR 17:00").part()).as("whoever came back last").isEqualTo(order.get(1));
+            assertClosed(evening.sheet);
         }
     }
 
@@ -111,7 +112,7 @@ class MultiAgentCoordinationTest {
         assertThat(booked(dear.plan(Version.TEAM)))
                 .containsExactly("Two Left Boots MILL_FLOOR 19", "Saffron Lane MILL_FLOOR 17", "Story Corner YARD 17");
         assertThat(dear.onTheWay).containsExactly("music waits: Night Bus (music), 19:00 to 21:00 costs £650; £1500 is left, "
-                + "and £1220 of it is kept for supper and games");
+                + "and supper and games may need £1220");
 
         // Only a supper, for £1,200, and it costs £1,140. Money that is kept for others never says no for good.
         for (Version version : List.of(Version.TEAM, Version.IN_TURN)) {
@@ -139,6 +140,7 @@ class MultiAgentCoordinationTest {
         Plan old = stale.plan(Version.STALE_READER);
         assertThat(booked(old)).as("its bread has gluten").contains("Hob and Ladle MILL_FLOOR 17");
         assertThat(old.letter().version()).as("nobody has read letter 2").isEqualTo(1);
+        assertClosed(stale.sheet);
 
         // With it. The band stands, the supper was refused and looks again, and then she writes.
         Evening team = filmed(List.of(MUSIC, SUPPER, GAMES));
@@ -150,7 +152,7 @@ class MultiAgentCoordinationTest {
         team.says(MUSIC, music("M1", "MILL_FLOOR 19:00")).says(GAMES, games("G2", "YARD 17:00"));
         Plan plan = team.plan(Version.TEAM);
         assertThat(team.onTheWay).contains("supper refused: Hob and Ladle (supper), 19:00 to 21:00: she has written again "
-                + "since her letter was read");
+                + "since her letter was read", "she has written again: everything is planned anew");
         assertThat(booked(plan)).containsExactlyInAnyOrder("Saffron Lane MILL_FLOOR 17", "The Tin Larks MILL_FLOOR 19",
                 "Lantern Workshop YARD 17");
         assertThat(plan.letter().version()).isEqualTo(2);
@@ -206,7 +208,7 @@ class MultiAgentCoordinationTest {
 
         // It wanted a band, was refused, and now says that she doesn't want one. She did a moment ago.
         Evening fickle = filmed(List.of(SUPPER, GAMES, MUSIC)).says(MUSIC, notWanted(MUSIC));
-        assertOpen(fickle, fickle.plan(Version.TEAM), MUSIC, "nothing that is left suits her");
+        assertOpen(fickle, fickle.plan(Version.TEAM), MUSIC, "asked again, its agent said that it isn't wanted");
 
         // The one reader is away: nobody knows what she wants, so nothing is called "not wanted".
         Evening unread = new Evening().does("reader", request -> {

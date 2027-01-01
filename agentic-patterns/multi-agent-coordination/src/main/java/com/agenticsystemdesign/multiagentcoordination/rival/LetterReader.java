@@ -10,9 +10,9 @@ import com.agenticsystemdesign.multiagentcoordination.plan.Order;
 import com.agenticsystemdesign.multiagentcoordination.run.Run;
 import com.agenticsystemdesign.multiagentcoordination.sheet.Letter;
 import com.agenticsystemdesign.multiagentcoordination.sheet.Understood;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -45,12 +45,19 @@ public final class LetterReader implements Reader {
             }
             needs.put(part, one);
         }
+        List<String> said = new ArrayList<>();
+        for (JsonNode one : reply.path("order")) {
+            said.add(NeedsForm.meant(one, orders().stream()));
+        }
+        if (!reply.path("order").isArray() || said.contains(null)) { // to leave it out would hide it
+            return Needs.unread(letter, NeedsForm.UNREADABLE);
+        }
         Set<Part> wanted = EnumSet.allOf(Part.class);
         wanted.removeIf(part -> !needs.get(part).wanted());
         Map<Part, Understood> understood = new EnumMap<>(Part.class);
         needs.forEach((part, one) -> understood.put(part, one.understood()));
         return new Needs(letter, wanted, booking -> needs.get(booking.part()).missing(booking).isEmpty(),
-                order(reply, wanted), "nothing in the catalogue has all of this", understood);
+                order(said, reply.path("order_says").asString(""), wanted), "nothing in the catalogue has all of this", understood);
     }
 
     static ModelRequest request(Letter letter) {
@@ -82,14 +89,12 @@ public final class LetterReader implements Reader {
     }
 
     /** It counts only between two parts that are wanted. The form takes one; a model that isn't held to it may give more. */
-    private static Order order(JsonNode reply, Set<Part> wanted) {
-        Set<String> said = new LinkedHashSet<>();
-        reply.path("order").forEach(one -> said.add(one.asString("")));
+    private static Order order(List<String> said, String words, Set<Part> wanted) {
         for (String one : said) {
             for (Part first : wanted) {
                 for (Part then : wanted) {
                     if (first != then && one.equals(first + " before " + then)) {
-                        return new Order(List.of(first, then), reply.path("order_says").asString(""));
+                        return new Order(List.of(first, then), words);
                     }
                 }
             }

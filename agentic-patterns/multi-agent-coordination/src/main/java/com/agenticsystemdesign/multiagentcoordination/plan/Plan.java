@@ -14,7 +14,7 @@ import java.util.function.Function;
  *
  * @param bookings what somebody was told is booked
  * @param missing  every other part, and why
- * @param order    what the one reader understood about the order of the parts; null if nobody was asked for one
+ * @param order    what the one reader understood about the order of the parts; null if nobody was asked, or nobody answered
  * @param diary    for the versions on the map: who really has each room and hour
  */
 public record Plan(Letter letter, List<Booking> bookings, Map<Part, Missing> missing, Order order,

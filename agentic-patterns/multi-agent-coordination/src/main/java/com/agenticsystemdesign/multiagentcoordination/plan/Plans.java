@@ -17,8 +17,8 @@ import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 /**
- * Every plan of this app, by its id. A plan runs on a thread of its own, so that she can write again meanwhile,
- * and ends closed whatever happens. In memory: a restart loses them all.
+ * Every plan of this app, by its id. A plan runs on a thread of its own, so that she can write again
+ * meanwhile, and ends closed whatever happens. In memory: a restart loses them all.
  */
 public final class Plans {
 

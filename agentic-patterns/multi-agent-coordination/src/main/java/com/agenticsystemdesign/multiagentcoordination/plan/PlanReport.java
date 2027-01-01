@@ -16,10 +16,19 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * What Tamsin gets, written by code. Whatever a model wrote, or she herself, stands in quotes and can't look like
- * a line of ours. What was understood is printed for every part: nobody has checked that against her letter.
+ * What Tamsin gets, written by code. Whatever a model wrote, or she herself, stands in quotes and can't look
+ * like a line of ours. What was understood is printed for every part, if somebody has read her letter for it:
+ * nobody has checked that.
  */
 public final class PlanReport {
+
+    /** A wider line would wrap wherever the window ends. */
+    private static final int WIDTH = 110;
+    private static final String BELOW = " ".repeat(10);
+    /** Whatever looks like the end of a quote, and whatever looks like nothing at all. */
+    private static final String QUOTES =
+            "[\"\\p{Pi}\\p{Pf}\u02ba\u02dd\u05f4\u201e\u2033\u275d\u275e\u3003\u301d-\u301f\uff02]";
+    private static final String BLANKS = "[\\p{C}\\p{Z}\\s\u115f\u1160\u2800\u3164\uffa0]+";
 
     private PlanReport() { }
 
@@ -28,58 +37,61 @@ public final class PlanReport {
         Plan plan = made.end().map(Plans.Ended::plan).orElse(null);
         Letter letter = plan == null ? made.newestLetter() : plan.letter();
         Party party = letter.party();
+        boolean onTheMap = plan != null && !plan.diary().isEmpty();
         lines.add("Letter %d: %d guests, %d:00 to %d:00, £%d. %s".formatted(letter.version(), party.guests(),
                 party.opens(), party.ends(), party.budget(), used(made)));
         if (plan == null) {
             lines.add("still planning");
-        } else if (plan.diary().isEmpty()) {
-            for (Part part : Part.values()) {
-                lines.addAll(part(part, plan));
-            }
+        } else if (!onTheMap) {
+            List.of(Part.values()).forEach(part -> lines.addAll(part(part, plan)));
         }
         if (!made.onTheWay().isEmpty()) {
-            lines.add(plan != null && !plan.diary().isEmpty() ? "What everybody was told:" : "On the way:");
+            lines.add(onTheMap ? "What everybody was told:" : "On the way:");
             made.onTheWay().forEach(line -> lines.add("  " + line));
+        }
+        if (onTheMap) {
+            lines.addAll(diary(plan));
+            plan.missing().keySet().forEach(part -> lines.addAll(part(part, plan)));
         }
         if (plan != null) {
             lines.addAll(end(plan, made.newestLetter()));
         }
-        return String.join("\n", lines) + "\n";
+        return lines.stream().map(PlanReport::folded).collect(Collectors.joining("\n")) + "\n";
     }
 
     private static List<String> part(Part part, Plan plan) {
+        List<String> lines = new ArrayList<>();
         Missing missing = plan.missing().get(part);
+        Understood understood;
         if (missing != null) {
-            String why = missing.wanted() ? "OPEN: " + missing.reason() + "."
-                    : "NOT WANTED, as her letter was understood.";
-            return withWords("  %-7s %s".formatted(part, why), missing.understood());
+            understood = missing.understood();
+            lines.add("  %-7s %s".formatted(part, missing.wanted() ? "OPEN: " + missing.reason() + "."
+                    : "NOT WANTED, as your letter was understood."));
+        } else {
+            Booking booking = plan.bookings().stream().filter(one -> one.part() == part).findAny()
+                    .orElseThrow();
+            understood = booking.understood();
+            lines.add("  %-7s %-25s %-10s %d:00 to %d:00  £%d%s".formatted(part, booking.entry().name(),
+                    booking.room(), booking.start(), booking.end(), booking.price(),
+                    understood == Understood.BY_HAND ? "  booked by hand" : ""));
         }
-        Booking booking = plan.bookings().stream().filter(one -> one.part() == part).findAny().orElseThrow();
-        return withWords("  %-7s %-20s %-10s %d:00 to %d:00  £%-5d".formatted(part, booking.entry().name(),
-                booking.room(), booking.start(), booking.end(), booking.price()), booking.understood());
-    }
-
-    private static List<String> withWords(String line, Understood understood) {
-        if (understood == null) {
-            return List.of(line);
+        if (understood != null && understood != Understood.BY_HAND) {
+            if (missing == null || missing.wanted()) {
+                lines.add(BELOW + "understood: "
+                        + (understood.fields().isEmpty() ? "nothing in particular" : understood.fields()));
+            }
+            lines.add(BELOW + "in its words: " + quoted(understood.words(), 80));
         }
-        if (understood == Understood.BY_HAND) {
-            return List.of(line + " booked by hand");
-        }
-        return List.of(line + (understood.fields().isEmpty() ? "" : " understood: " + understood.fields()),
-                "          in its words: " + quoted(understood.words(), 80));
+        return lines;
     }
 
     /** What the reader of a finished plan has to know besides. */
     private static List<String> end(Plan plan, Letter newest) {
         List<String> lines = new ArrayList<>();
-        if (!plan.diary().isEmpty()) {
-            lines.addAll(diary(plan));
-        }
         int budget = plan.letter().party().budget();
         int bill = plan.bookings().stream().mapToInt(Booking::price).sum();
         if (bill > budget) {
-            lines.add("Nobody added it up: £%d, and she has £%d.".formatted(bill, budget));
+            lines.add("Nobody added it up: £%d, and you have £%d.".formatted(bill, budget));
         }
         if (plan.order() == null) {
             lines.add("Nobody checked what your letter says about hours, or about which part comes first.");
@@ -87,8 +99,9 @@ public final class PlanReport {
             lines.add("Understood: no part has to be over before another.");
             lines.add("Nobody checked what your letter says about hours.");
         } else {
-            lines.add("Understood: %s has to be over before %s starts, in your words: %s.".formatted(
-                    plan.order().parts().getFirst(), plan.order().parts().getLast(), quoted(plan.order().words(), 50)));
+            lines.add("Understood: first %s, then %s, never both at once.".formatted(
+                    plan.order().parts().getFirst().inWords(), plan.order().parts().getLast().inWords()));
+            lines.add(BELOW + "copied from your letter, it says: " + quoted(plan.order().words(), 60));
             lines.add("Nobody checked what your letter says about hours.");
         }
         if (newest != plan.letter()) {
@@ -132,11 +145,24 @@ public final class PlanReport {
         return data.get(field) instanceof Number number ? number.longValue() : 0;
     }
 
-    /** One line, in quotes that it can't close, and short enough not to wrap into a line of its own. */
-    static String quoted(String words, int longest) {
-        String line = words.replaceAll("[\\p{C}\\p{Z}\\s]+", " ")
-                .replaceAll("[\"\\p{Pi}\\p{Pf}\u201e\uff02]", "'").strip();
-        return '"' + (line.codePointCount(0, line.length()) > longest
-                ? line.substring(0, line.offsetByCodePoints(0, longest)) + "..." : line) + '"';
+    /** A line of ours, over two if it is too wide. A quote is never so wide: it is cut. */
+    private static String folded(String line) {
+        int end = line.length() > WIDTH ? line.lastIndexOf(' ', WIDTH) : -1;
+        return end < BELOW.length() ? line
+                : line.substring(0, end) + "\n" + folded(BELOW + line.substring(end + 1));
+    }
+
+    /** One line, in quotes that it can't close, and so narrow that it doesn't wrap into a line of its own. */
+    static String quoted(String words, int columns) {
+        StringBuilder quote = new StringBuilder("\"");
+        int width = 0;
+        for (int c : words.replaceAll(BLANKS, " ").replaceAll(QUOTES, "'").strip().codePoints().toArray()) {
+            width += c < 0x1100 ? 1 : 2; // Chinese letters and emoji take two columns
+            if (width > columns) {
+                return quote + "...\"";
+            }
+            quote.appendCodePoint(c);
+        }
+        return quote + "\"";
     }
 }

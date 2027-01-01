@@ -29,8 +29,8 @@ public final class PlanSearch {
     }
 
     /**
-     * Plans around what stands already. A part that nothing suits is left open, and the others are planned. If the
-     * others can't be had together, none of them is.
+     * Plans around what stands already. A part that nothing suits is left open, and the others are planned.
+     * If those can't be had together, none of them is.
      */
     public Found around(List<Booking> standing, Needs needs) {
         Map<Part, List<Booking>> options = new EnumMap<>(Part.class);
@@ -46,8 +46,8 @@ public final class PlanSearch {
             if (!needs.wanted().contains(part)) {
                 missing.put(part, new Missing(false, "not wanted", understood));
             } else if (suits.isEmpty()) {
-                missing.put(part, new Missing(true, has.isEmpty() ? needs.ifNothingFits()
-                        : "what suits her is too dear, or finds no free place", understood));
+                String why = has.isEmpty() ? needs.ifNothingFits() : noPlace(needs);
+                missing.put(part, new Missing(true, why, understood));
             } else {
                 options.put(part, suits);
             }
@@ -58,6 +58,12 @@ public final class PlanSearch {
                     "each part can be had, but not all of them together", needs.understood().get(part))));
         }
         return new Found(plan.subList(standing.size(), plan.size()).toArray(Booking[]::new), missing);
+    }
+
+    private static String noPlace(Needs needs) {
+        int guests = needs.letter().party().guests();
+        return Room.canHold(guests) ? "what suits is too dear, or finds no free place"
+                : "no room holds %d guests".formatted(guests);
     }
 
     private boolean extend(List<Booking> plan, List<List<Booking>> open, Needs needs) {

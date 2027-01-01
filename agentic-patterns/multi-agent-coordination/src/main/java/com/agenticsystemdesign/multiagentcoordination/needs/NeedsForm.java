@@ -5,6 +5,7 @@ import com.agenticsystemdesign.multiagentcoordination.mill.Party;
 import com.agenticsystemdesign.multiagentcoordination.mill.Place;
 import com.agenticsystemdesign.multiagentcoordination.mill.Room;
 import java.util.List;
+import java.util.stream.Stream;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -119,17 +120,28 @@ public final class NeedsForm {
         }
     }
 
+    /** The value that it means, as we write it: Claude may change capitals. Null if none was offered by that name. */
+    public static String meant(JsonNode said, Stream<String> offered) {
+        return said.isString() ? offered.filter(said.asString()::equalsIgnoreCase).findFirst().orElse(null) : null;
+    }
+
     /** What the reply says about the part, or null if it isn't the form, filled in with what the form allows. */
-    public static PartNeeds read(Part part, JsonNode reply) {
+    public static PartNeeds read(Part part, JsonNode said) {
         ObjectNode fields = fields(part);
+        ObjectNode reply = NODES.objectNode(); // the same in our spelling
         for (String field : fields.propertyNames()) {
-            JsonNode said = reply.path(field);
+            JsonNode value = said.path(field);
             JsonNode allowed = fields.path(field).path("enum");
-            boolean fits = fields.path(field).path("type").asString().equals("integer") ? said.canConvertToInt()
-                    && said.isIntegralNumber() : said.isString();
-            if (!fits || allowed.isArray() && allowed.valueStream().noneMatch(said::equals)) {
+            if (allowed.isArray()) {
+                String meant = meant(value, allowed.valueStream().map(JsonNode::asString));
+                value = meant == null ? NODES.missingNode() : NODES.stringNode(meant);
+            }
+            boolean fits = fields.path(field).path("type").asString().equals("integer") ? value.canConvertToInt()
+                    && value.isIntegralNumber() : value.isString();
+            if (!fits) {
                 return null;
             }
+            reply.set(field, value);
         }
         boolean wanted = yes(reply, "wanted");
         Wish wish = switch (part) {

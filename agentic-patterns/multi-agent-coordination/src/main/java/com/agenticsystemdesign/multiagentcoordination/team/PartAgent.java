@@ -12,7 +12,7 @@ import com.agenticsystemdesign.multiagentcoordination.sheet.Letter;
 import com.agenticsystemdesign.multiagentcoordination.sheet.Snapshot;
 import java.util.List;
 
-/** One agent for one part. It sees the letter, the sheet, and what is still free in the catalogue of its part. */
+/** One agent for one part. It sees the letter, the sheet, and what is still free in its part's catalogue. */
 public final class PartAgent implements Agent {
 
     private static final int TRIES = 3;
@@ -32,7 +32,7 @@ public final class PartAgent implements Agent {
     public Answer answer(Part part, Snapshot read, int kept) {
         Offer offer = Offer.of(mill, part, read, kept);
         if (offer.entries().isEmpty()) {
-            return Answer.none("nothing left to book for £%d, so nobody was asked".formatted(offer.money()));
+            return Answer.none(offer.whyEmpty()); // no model is asked
         }
         List<Message> conversation = AgentPrompt.first(offer);
         for (int tries = 1; ; tries++) {
@@ -63,7 +63,7 @@ public final class PartAgent implements Agent {
         }
     }
 
-    /** What the others should leave for this part: the cheapest entry that has these needs, on an empty sheet. */
+    /** What the others should leave for it: the cheapest entry that has these needs, on an empty sheet. */
     private int atLeast(Part part, Letter letter, PartNeeds needs) {
         return Offer.of(mill, part, new Snapshot(letter, List.of()), 0).matching(needs).stream()
                 .mapToInt(entry -> entry.price(letter.party())).min().orElseThrow();

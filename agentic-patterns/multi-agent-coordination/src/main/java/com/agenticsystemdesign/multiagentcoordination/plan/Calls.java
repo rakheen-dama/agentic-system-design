@@ -20,8 +20,9 @@ public final class Calls {
             return Objects.requireNonNull(call.call());
         } catch (ModelException away) { // a time limit as well
             return failed.apply("no answer from the model");
-        } catch (LimitException used) {
-            return failed.apply("the run's steps or its budget are used up");
+        } catch (LimitException refused) { // nothing was sent
+            return failed.apply(refused.limit() == LimitException.Limit.CONTEXT
+                    ? "what it would have to read is too long for the model" : "the run's steps or its budget are used up");
         } catch (Throwable ours) { // an Error as well: nobody else would report this part
             logOurs(ours);
             return failed.apply("a mistake in the program");

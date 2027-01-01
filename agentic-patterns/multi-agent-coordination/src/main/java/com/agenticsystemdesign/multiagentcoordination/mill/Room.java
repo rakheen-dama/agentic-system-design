@@ -1,5 +1,7 @@
 package com.agenticsystemdesign.multiagentcoordination.mill;
 
+import java.util.Arrays;
+
 /** The three rooms. {@code text} is what a model reads about them, the rest is what code checks. */
 public enum Room {
     MILL_FLOOR(120, true, true, true, 23, "indoors, up to 120 guests, sockets, no steps."),
@@ -20,6 +22,10 @@ public enum Room {
         this.withoutSteps = withoutSteps;
         this.closes = closes;
         this.text = text;
+    }
+
+    public static boolean canHold(int guests) {
+        return Arrays.stream(values()).anyMatch(room -> room.guests >= guests);
     }
 
     public int guests() {

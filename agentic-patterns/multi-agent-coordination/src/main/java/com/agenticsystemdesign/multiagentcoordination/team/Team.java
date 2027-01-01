@@ -114,23 +114,19 @@ public final class Team implements Planner {
 
     /**
      * At first an agent is offered everything, since the others may not be wanted; after that, not the money that is kept for
-     * them. A "not wanted" counts only as a first answer: later it means that nothing here suits her.
+     * them. A "not wanted" counts only as a first answer.
      */
     private Answer consult(Part part, Snapshot now, Answer before, int kept) {
         if (before == Answer.NOT_ASKED) {
             return Calls.ask(() -> agent.answer(part, now, 0), Answer::none);
         }
-        Answer answer = Calls.ask(() -> agent.answer(part, now, kept), before::off);
-        if (!answer.wanted()) {
-            answer = before.off("nothing that is left suits her"); // she did want it a moment ago
-        }
+        Answer answer = Calls.ask(() -> agent.answer(part, now, kept), Answer::none).after(before);
         return answer.booking() == null && kept > 0 ? answer.waiting() : answer;
     }
 
     private static String whyItWaits(Booking booking, int left, Map<Part, Integer> keep) {
-        return "%s waits: %s costs £%d; £%d is left, and £%d of it is kept for %s".formatted(booking.part(), booking,
-                booking.price(), left, sum(keep),
-                keep.keySet().stream().map(Part::toString).collect(Collectors.joining(" and ")));
+        return "%s waits: %s costs £%d; £%d is left, and %s may need £%d".formatted(booking.part(), booking, booking.price(),
+                left, keep.keySet().stream().map(Part::toString).collect(Collectors.joining(" and ")), sum(keep));
     }
 
     private static Map<Part, Answer> nobodyAskedYet(Snapshot before) {

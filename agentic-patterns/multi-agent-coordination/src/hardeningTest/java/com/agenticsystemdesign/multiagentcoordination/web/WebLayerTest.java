@@ -90,7 +90,8 @@ class WebLayerTest {
                 letter("TEAM").put("letter", "x".repeat(1_501)), letter("TEAM").put("guests", 0),
                 letter("TEAM").put("opens", 9), letter("TEAM").put("ends", 24), letter("TEAM").put("ends", 17),
                 letter("TEAM").put("opens", 12).put("ends", 23), letter("TEAM").put("budget", -1),
-                letter("TEAM").put("guests", "many"), letter("TEAM").putNull("budget"), letter("TEAM").putNull("version")};
+                letter("TEAM").put("guests", "many"), letter("TEAM").put("guests", "60"),
+                letter("TEAM").put("guests", 60.9), letter("TEAM").put("version", 1), letter("TEAM").put("children", 3), letter("TEAM").putNull("budget"), letter("TEAM").putNull("version")};
         for (ObjectNode one : bad) {
             assertThat(post("/plans", one)).as(one.toString()).hasStatus(HttpStatus.BAD_REQUEST);
         }
@@ -104,6 +105,8 @@ class WebLayerTest {
             JsonNode started = started(letter(version).put("letter", "<b>Ruby</b> wedding"));
             String report = ended(started);
             assertThat(report).as(version).startsWith("Letter 1: 60 guests, 17:00 to 22:00, £2500. ").contains("MILL_FLOOR");
+            assertThat(post("/plans/" + started.path("plan").asString() + "/letters", json.createObjectNode().put("text", "late")))
+                    .as(version).hasStatus(HttpStatus.CONFLICT);
             assertThat(json.readTree(body(get("/runs/" + started.path("run").asString()))).at("/totals/calls").asInt())
                     .isPositive();
         }
@@ -127,18 +130,22 @@ class WebLayerTest {
 
         for (ObjectNode bad : new ObjectNode[] {json.createObjectNode(), json.createObjectNode().put("text", " "),
                 json.createObjectNode().put("text", "x".repeat(1_501)), json.createObjectNode().put("text", "x").put("guests", 0),
-                json.createObjectNode().put("text", "x").put("opens", 22)}) {
+                json.createObjectNode().put("text", "x").put("opens", 22),
+                // what would be lost without a word: a name that isn't ours, half an hour, no number
+                json.createObjectNode().put("text", "we are 90").put("guest", 90), json.createObjectNode().put("text", "x")
+                .put("opens", 17.5), json.createObjectNode().put("text", "x").put("guests", "")}) {
             assertThat(post(plan + "/letters", bad)).as(bad.toString()).hasStatus(HttpStatus.BAD_REQUEST);
         }
-        for (int guests = 61; guests <= 64; guests++) {
-            assertThat(post(plan + "/letters", json.createObjectNode().put("text", "one more").put("guests", guests)))
-                    .hasStatus(HttpStatus.NO_CONTENT);
+        String[][] changes = {{"guests", "64"}, {"opens", "16"}, {"ends", "23"}, {"budget", "2600"}}; // each alone
+        for (String[] change : changes) {
+            assertThat(post(plan + "/letters", json.createObjectNode().put("text", "one more")
+                    .put(change[0], Integer.parseInt(change[1])))).hasStatus(HttpStatus.NO_CONTENT);
         }
         assertThat(post(plan + "/letters", json.createObjectNode().put("text", "the sixth"))).hasStatus(HttpStatus.CONFLICT)
                 .bodyText().contains("a plan takes 5");
 
         mayAnswer.countDown();
-        assertThat(ended(started)).startsWith("Letter 5: 64 guests, 17:00 to 22:00, £2500. 2 calls, ")
+        assertThat(ended(started)).startsWith("Letter 5: 64 guests, 16:00 to 23:00, £2600. 2 calls, ")
                 .contains("  refused: ", "she has written again since her letter was read");
         assertThat(post(plan + "/letters", json.createObjectNode().put("text", "too late"))).hasStatus(HttpStatus.CONFLICT)
                 .bodyText().contains("the plan is closed");

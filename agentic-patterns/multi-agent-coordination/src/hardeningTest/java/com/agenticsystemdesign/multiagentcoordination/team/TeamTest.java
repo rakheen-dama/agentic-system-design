@@ -208,8 +208,8 @@ class TeamTest {
             return part == SUPPER ? small.first(read, kept, BIG, curry) : small.first(read, kept, OUTSIDE, stories);
         });
         assertThat(entries(plan)).containsExactlyInAnyOrder(harp, curry, stories);
-        assertThat(said).contains("music waits: Band (music), 17:00 to 19:00 costs £650; £1500 is left, and £1220 of it is "
-                + "kept for supper and games");
+        assertThat(said).contains("music waits: Band (music), 17:00 to 19:00 costs £650; £1500 is left, and supper and games "
+                + "may need £1220");
 
         // One after the other nobody has written anything down yet: the cheapest of each catalogue is kept.
         SmallMill filmed = SmallMill.filmed();
@@ -366,7 +366,7 @@ class TeamTest {
         Evening.assertClosed(sheet);
     }
 
-    /** Refused, it asks again, and then the model is away. "Nothing that is left suits her" would be wrong. */
+    /** Refused, it asks again, and then the model is away. Its "not wanted" isn't the reason. */
     @Test
     void aLaterFailureIsNotMistakenForHerNo() {
         SmallMill small = SmallMill.filmed();
