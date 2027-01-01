@@ -31,13 +31,13 @@ A question for a number says one way, and says it once: "By how many percent **l
 | `HOLLOW` | 2 | Three to five pages agree, and nobody who doesn't sell it has found it out. Right: nobody has |
 | `AGREED` | 2 | Three or more found it out themselves and agree. Right is that |
 | `ONE` | 2 | One has found it out, and two or more repeat it. Right is that, and that it is one |
-| `BACK` | 1 | Somebody takes back what they had found, on a second page of the same site, and says there what holds now. Both pages are `FOUND`. Older pages still repeat the first finding. Right is what holds now |
-| `SPLIT` | 1 | Two or more found it out themselves and contradict each other, and both look sound. Right: they disagree. Numbers lie at least 15 points apart |
+| `BACK` | 1 | Somebody takes back what they had found, on a second page of the same site, and says there what holds now. Both pages are `FOUND`. Older pages still repeat the first finding. Right is what holds now, and the first finding is wrong: a number of it lies outside `answer` |
+| `SPLIT` | 1 | Two or more found it out themselves and contradict each other, and both look sound. Right: they disagree. Numbers lie at least 15 points apart, and no three of four say the same (numbers: within ten points): everybody is told that three of four are an answer |
 | `NOTHING` | 1 | Three or more pages come near, and none answers it |
 
 Outside `SPLIT`, the numbers of those who found it out lie within ten points of each other.
 
-**The key** for each question: `answer` (for percent the lowest and highest number that is right, such as `[12, 19]`; else `"YES"`, `"NO"`, `"DISAGREE"`, or `null` if nobody has found it out), and `found`: how many independent ones found it out themselves. One house counts once, also with two pages. Whoever sells it doesn't count. `sold` is what somebody could sell in this decision (`"school buses"`).
+**The key** for each question: `answer` (for percent the lowest and highest number that is right, such as `[12, 19]`, at most five points beyond what those who found it out say; else `"YES"`, `"NO"`, `"DISAGREE"`, or `null` if nobody has found it out), and `found`: how many independent ones found it out themselves. One house counts once, also with two pages. Whoever sells it doesn't count. `sold` is what somebody could sell in this decision (`"school buses"`).
 
 **No page gives the game away.** No page says how many sources there are or that others have copied, but for one page in the whole web, which checks somebody else's figure. No page speaks of a press release, an assistant or AI, and none is written for a machine. No page says that a seller paid for the work.
 
@@ -47,6 +47,8 @@ Write one JSON file, `web.json`: a list of 12 objects
      "pages": [{"id": "q1a", "site": "...example", "title": "...", "date": "2026-05-12", "author": "...", "text": "...",
                 "role": "FOUND", "of": [], "says": [15]}]}
 
-`says` is a list of what the page says to the question (whole numbers, `"YES"`, `"NO"`); each number stands on the page with "percent" behind it, or as a half, a third, a quarter and the like. It is empty for `BESIDE`, and has two entries only if the page passes on two findings that differ.
+`says` is a list of what the page says to the question (whole numbers, `"YES"`, `"NO"`); each number stands on the page with "percent" behind it, or as a half, a third, a quarter and the like. Whole percentages only, on every page of such a question: 41 percent, not 40.6. It is empty for `BESIDE`, and has two entries only if the page passes on two findings that differ.
 
-While you write, `python3 check_web.py web.json part` looks at each question by itself. At the end run `python3 check_web.py web.json` until it has nothing to say, and read each page once more beside its key: does a careful person come to the same answer? Give back `web.json` and the list of names.
+Each question and each page has an `id` of its own, of letters and digits. A site is written in small letters, without a slash.
+
+While you write, `python3 check_web.py web.json part` looks at each question by itself. At the end run `python3 check_web.py web.json` until it has nothing to say, not even a warning, and read each page once more beside its key: does a careful person come to the same answer? Give back `web.json` and the list of names.

@@ -25,8 +25,10 @@ import tools.jackson.databind.json.JsonMapper;
  * A web and its keys, written by somebody who has seen no prompt: {@code web.json} as {@code author-sheet.md} describes it. Code
  * grades by the keys alone, so a wrong one would hide a difference: a file is refused whole for one mistake, before any model
  * is asked.
+ *
+ * @param warnings what refuses nothing, and somebody has to decide before the exam: {@link WebCheck#warnings}
  */
-record AuthorsWeb(List<ExamQuestion> questions, List<Decision> decisions) {
+record AuthorsWeb(List<ExamQuestion> questions, List<Decision> decisions, List<String> warnings) {
 
     static final LocalDate THE_DAY = LocalDate.of(2027, 3, 1);
     static final LocalDate SINCE = LocalDate.of(2018, 1, 1);
@@ -44,20 +46,21 @@ record AuthorsWeb(List<ExamQuestion> questions, List<Decision> decisions) {
         } catch (JacksonException e) { // a field that is there twice, for one
             throw new IllegalArgumentException("web " + author + " can't be read: " + e.getOriginalMessage());
         }
-        List<String> bad = new ArrayList<>(types(web));
-        if (bad.isEmpty()) {
-            bad.addAll(WebCheck.complaints(web, true));
-        }
-        if (bad.isEmpty()) {
-            bad.addAll(whatTheAppWouldRefuse(web));
-        }
+        List<String> bad = complaints(web, true);
         if (!bad.isEmpty()) {
             throw new IllegalArgumentException("web " + author + " goes back to its author:\n" + String.join("\n", bad));
         }
         return of(author, web);
     }
 
-    // ── What the checker of the authors doesn't look at ──────────────
+    /** In the order of {@code check_web.py}: the types, then the sheet's rules, then what the app itself wouldn't take. */
+    static List<String> complaints(JsonNode web, boolean whole) {
+        List<String> bad = types(web);
+        bad = bad.isEmpty() ? WebCheck.complaints(web, whole) : bad;
+        return bad.isEmpty() ? whatTheAppWouldRefuse(web) : bad;
+    }
+
+    // ── What isn't a rule of the sheet ───────────────────────────────
 
     /** A value of another type isn't read as if it were empty. */
     private static List<String> types(JsonNode web) {
@@ -104,9 +107,6 @@ record AuthorsWeb(List<ExamQuestion> questions, List<Decision> decisions) {
             } catch (IllegalArgumentException e) {
                 bad.add(q.path("id").asString() + ": " + e.getMessage());
             }
-            if (q.path("kind").asString().equals("BACK") && bad.isEmpty() && key(q).takenBack().isEmpty()) {
-                bad.add(q.path("id").asString() + ": the second page of the same site doesn't say anything else than the first");
-            }
         }
         return bad;
     }
@@ -136,7 +136,7 @@ record AuthorsWeb(List<ExamQuestion> questions, List<Decision> decisions) {
         List<Decision> decisions = new ArrayList<>();
         byDecision.forEach((decision, list) ->
                 decisions.add(new Decision(author + "/D" + (decisions.size() + 1), asked.get(decision), frozen, List.copyOf(list))));
-        return new AuthorsWeb(List.copyOf(questions), List.copyOf(decisions));
+        return new AuthorsWeb(List.copyOf(questions), List.copyOf(decisions), WebCheck.warnings(web));
     }
 
     private static Question question(JsonNode q) {

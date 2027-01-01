@@ -42,17 +42,16 @@ class ProbeTest {
                 + "45.").allMatch(line -> line.length() <= 110);
 
         assertThat(sentences(set, all, file, false)).containsExactly(
-                "Wrong without a word 0 times in 22, the best simple version (one prompt with a row for each page) 4 times; false "
-                        + "\"they disagree\": 3, against 2 (one prompt with a row for each page), and more often right (17 against 14, "
-                        + "12, 7).",
-                "one plain agent: too careful to be of use: 3 of 22 right, and \"not known\" to everything gets 6.",
+                "Compared on 21 of the 22 questions. In the others we stopped somebody, or the model was away: one careful agent 1.",
+                "Wrong without a word 0 times in 21, the best simple version (one prompt with a row for each page) 4 times; false "
+                        + "\"they disagree\": 3, against 2 (one prompt with a row for each page), and more often right (16 against 13, "
+                        + "11, 7).",
+                "one plain agent: too careful to be of use: 2 of 21 right, and \"not known\" to everything gets 5.",
                 "Misread, of the sources that code counts: this module 7 of 42, one prompt whose rows code adds up 9 of 45.",
-                "one careful agent: 1 of 22 have no answer of its own (a limit of ours, or a model that didn't answer): not right, and "
-                        + "no mistake either.",
                 "Episode 1 stands as it is: on 22 questions by others one prompt was wrong without a word 4 times.",
                 "Episode 2: the careful agent kept what had been taken back in 2 of 4. This module: C3/0: its own search brought the "
                         + "newer page; C3/1: its own search brought the newer page.",
-                "Episode 3: in 2 of 2 decisions by others at least one of the author's questions had no search.",
+                "Episode 3: in 2 of 2 decisions by others at least one of the author's questions had no search of its own.",
                 "The proposer: nobody has read its proposals yet.");
     }
 

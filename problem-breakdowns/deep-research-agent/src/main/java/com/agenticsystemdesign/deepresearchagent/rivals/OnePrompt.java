@@ -23,6 +23,7 @@ import com.agenticsystemdesign.deepresearchagent.sources.Standing;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -135,7 +136,7 @@ public final class OnePrompt implements Rival {
         if (!rows.isArray()) throw new UnreadableReplyException();
         Map<String, Reading> byPage = new LinkedHashMap<>();
         for (JsonNode row : rows) {
-            String name = Form.text(row, "page");
+            String name = Form.text(row, "page").toUpperCase(Locale.ROOT);
             Reading reading = new Reading(pages.get(name), says(row, kind), "", "we",
                     Form.oneOf(Found.class, row, "who_found_out"),
                     isYes(row, "publisher_sells"), isYes(row, "taken_back"));
@@ -153,7 +154,7 @@ public final class OnePrompt implements Rival {
     }
 
     private static boolean isYes(JsonNode row, String field) {
-        return switch (Form.text(row, field)) {
+        return switch (Form.text(row, field).toUpperCase(Locale.ROOT)) {
             case "YES" -> true;
             case "NO" -> false;
             default -> throw new UnreadableReplyException();

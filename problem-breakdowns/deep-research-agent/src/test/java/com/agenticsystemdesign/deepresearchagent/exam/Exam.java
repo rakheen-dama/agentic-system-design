@@ -12,6 +12,7 @@ import com.agenticsystemdesign.deepresearchagent.gateway.ModelException;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelGateway;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelRequest;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelResponse;
+import com.agenticsystemdesign.deepresearchagent.gateway.ModelResponse.FinishReason;
 import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import com.agenticsystemdesign.deepresearchagent.run.Run;
 import java.io.IOException;
@@ -29,7 +30,8 @@ import java.util.stream.Stream;
  * the model tells. If that fails as well, the exam stops, nothing is saved, and the next start carries on with this one. If it is
  * answered, the question is asked again, three times in all; then it is saved as what it is, and the exam goes on.
  *
- * <p>What our own limit or our own mistake has ended is saved at once as that.
+ * <p>What our own limit has ended is saved at once as that. So is a mistake of ours, and then the exam stops: the rest would only
+ * be paid for and asked again after the repair.
  */
 final class Exam {
 
@@ -74,6 +76,11 @@ final class Exam {
             Result result = once(of, who, ask, cameToNothing);
             if (result.stop() == null || result.stop().by() != By.MODEL) {
                 file.add(result);
+                if (result.stop() != null && result.stop().by() == By.OUR_MISTAKE) {
+                    throw new IllegalStateException("%s %s: a mistake of ours, %s. It is saved as that, and the exam stops. Mend it, and "
+                            .formatted(of, who, result.stop().what()) + "everything is asked anew. Or start again, and it carries on "
+                            + "behind this one.");
+                }
                 return;
             }
             if (result.stop().what().contains("returned 429")) { // too many calls at once: that isn't the question, and it passes
@@ -120,13 +127,21 @@ final class Exam {
             throw new IllegalStateException(ledger + ": the next call could go over, so " + name + " isn't saved, and the exam "
                     + "stops. A new ledger starts when somebody moves this one away.");
         }
-        Stop stop = said.stop();
+        Stop stop = said.stop() == null && isCutOff(who, calls) ? new Stop(By.OUR_LIMIT, "a reply was cut off") : said.stop();
         if (stop != null && stop.by() == By.MODEL && !calls.isEmpty() && calls.getLast().error() != null) {
             stop = new Stop(By.MODEL, calls.getLast().error());
         }
         return new Result(of, who, stop, said.says(), said.sources(), said.codeSays(), said.places(), said.searches(),
                 said.opened(), said.text(), List.copyOf(calls), List.copyOf(earlier),
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+    }
+
+    /**
+     * For the versions to compare with, {@code rivals} says so itself. This module's report only says that a page's reply can't be
+     * used, and the proposer that its list can't.
+     */
+    private static boolean isCutOff(Who who, List<Call> calls) {
+        return (who == Who.MODULE || who == Who.PROPOSER) && calls.stream().anyMatch(call -> call.finish() == FinishReason.LENGTH);
     }
 
     private static Said stopped(By by, String what) {

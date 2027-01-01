@@ -129,6 +129,8 @@ class AnthropicModelTest {
                 .isEqualTo(new Usage(925, 70, 900));
         assertThat(reply.finishReason()).isEqualTo(FinishReason.TOOL_CALLS);
 
+        answer = REPLY.formatted("end_turn").replace("\"I look.\"}", "\"I look\"}, {\"type\": \"text\", \"text\": \" again.\"}");
+        assertThat(model.complete(REQUEST).content()).as("a reply may come in pieces").isEqualTo("I look again.");
         answer = REPLY.formatted("max_tokens");
         assertThat(model.complete(REQUEST).finishReason()).as("cut off: no call of it may run")
                 .isEqualTo(FinishReason.LENGTH);

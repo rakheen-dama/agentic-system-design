@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -160,6 +161,42 @@ class ExamTableTest {
         assertThat(ExamTable.results(folder)).isEmpty();
     }
 
+    /** A key that is mended afterwards would grade old answers by another question. */
+    @Test
+    void resultsAreOnlyGradedByTheKeysThatTheyWereMadeWith() throws IOException {
+        Path module = folder.resolve("module");
+        ExamSetTest.write(module, WebCheckTest.rightWeb(), ExamSetTest.another());
+        String keys = ExamSet.of(ExamSet.EXAM, module).hash();
+        ResultsFile file = ResultsFile.open(folder.resolve("a.jsonl"), new Setup("exam", "s", keys, "x", "s", "abc", "d"));
+        assertThat(ExamTable.setOf(file, module).questions()).hasSize(24);
+        ResultsFile other = ResultsFile.open(folder.resolve("b.jsonl"), new Setup("exam", "s", "others", "x", "s", "abc", "d"));
+        assertThatIllegalStateException().isThrownBy(() -> ExamTable.setOf(other, module)).withMessageContaining("have changed since");
+    }
+
+    /** The readers' files fit one sheet. Results over other webs beside them have items of their own. */
+    @Test
+    void aReadersFileIsComparedWithTheResultsOverTheSameWebs() throws IOException {
+        Place town = counted("https://f0.example/q0d", "40");
+        ResultsFile file = replacing(allRightBut(file("first", "x")), folder.resolve("a.jsonl"), module("1/Q0", "40", 1, town));
+        Files.delete(folder.resolve("first.jsonl"));
+        Files.writeString(folder.resolve("b.jsonl"), Files.readString(folder.resolve("a.jsonl")).replace("\"webs\":\"webs\"",
+                "\"webs\":\"others\"").replace("We counted.", "We looked."));
+        String name = Sheets.items(Sheet.SOURCES, SET, file).getFirst().name();
+        marks("sources-1", Map.of(name, "yes"));
+        marks("sources-2", Map.of(name, "yes"));
+        assertThat(unfolded(ExamTable.print(SET, file, folder))).contains("0 of 1 don't show what stands beside them");
+    }
+
+    /** What was written down before the exam is about the exam, and not about the questions that the prompts were tuned on. */
+    @Test
+    void onlyTheExamGetsTheExamsSentences() throws IOException {
+        ResultsFile file = allRightBut(file("a", "qwen"));
+        ExamSet filmed = new ExamSet("filmed", SET.questions(), SET.decisions(), List.of());
+        assertThat(ExamTable.print(SET, file, folder)).anyMatch(line -> line.startsWith("What was written down"));
+        assertThat(ExamTable.print(filmed, file, folder)).noneMatch(line -> line.startsWith("What was written down"))
+                .noneMatch(line -> line.contains("simple version"));
+    }
+
     // ── The sources that are counted ─────────────────────────────────
 
     private static Place counted(String url, String answer) {
@@ -261,34 +298,50 @@ class ExamTableTest {
                 alone("1/D3", List.of("prices"), "STOPPED", "Half a"));
         Files.delete(folder.resolve("first.jsonl"));
 
+        String unfinished = " (There were 3. In the others the agent has no report, because of us or an outage.)";
         PartB unread = PartB.of(SET, file, Marks.NONE, Marks.NONE);
         assertThat(unread.decisions()).extracting(one -> one.notSearched().size()).containsExactly(0, 4, 0);
-        assertThat(unread.sentences()).containsExactly("Episode 3: in 1 of 3 decisions by others at least one of the author's questions had "
-                + "no search. In 1 the agent has no report.", "The proposer: nobody has read its proposals yet.");
-        assertThat(unread.lines()).contains("1/D1: 2 searches by the agent, none for 0 of the author's 4 questions.",
-                "1/D2: 2 searches by the agent, none for 4 of the author's 4 questions. Nobody has read its report yet.",
-                "1/D3: the agent was stopped, or gave no report.", "   no search: " + SET.questions().get(4).question().text());
+        assertThat(unread.sentences()).containsExactly("Episode 3: in 1 of 2 decisions by others at least one of the author's questions had "
+                + "no search of its own." + unfinished, "The proposer: nobody has read its proposals yet.");
+        assertThat(unread.lines()).contains("1/D1: 2 searches by the agent, none of its own for 0 of the author's 4 questions.",
+                "1/D2: 2 searches by the agent, none of its own for 4 of the author's 4 questions. Nobody has read its report yet.",
+                "1/D3: the agent has no report: it was stopped, or the model was away.", "   no search of its own: " + SET.questions().get(4).question().text());
 
         List<Item> reports = Sheets.items(Sheet.REPORTS, SET, file);
         assertThat(reports).as("nothing of the one that was stopped").hasSize(8);
         Map<String, String> read = reports.stream().collect(Collectors.toMap(Item::name, item -> "silent"));
         read.put(reports.get(4).name(), "missing");
         List<Item> proposals = Sheets.items(Sheet.PROPOSALS, SET, file);
-        assertThat(thoughtOf(SET, file, read, proposals, 6)).containsExactly("Episode 3: in 1 of 3 decisions by others at least one of "
-                + "the author's questions had no search. In 1 the agent has no report.",
+        assertThat(thoughtOf(SET, file, read, proposals, 6)).containsExactly("Episode 3: in 1 of 2 decisions by others at least one of "
+                + "the author's questions had no search of its own." + unfinished,
                 "The proposer thought of 6 of the authors' 12 questions.");
         assertThat(thoughtOf(SET, file, read, proposals, 5)).last().isEqualTo("The proposer thought of 5 of the authors' 12 questions: on "
                 + "this model write the list yourself.");
         PartB both = PartB.of(SET, file, new Marks(read, 0, read.size()), Marks.NONE);
-        assertThat(both.lines()).contains("1/D2: 2 searches by the agent, none for 4 of the author's 4 questions. Its report doesn't mention 3 "
+        assertThat(both.lines()).contains("1/D2: 2 searches by the agent, none of its own for 4 of the author's 4 questions. Its report doesn't mention 3 "
                 + "of these at all.");
 
         ResultsFile oneStopped = replacing(all, folder.resolve("one-stopped.txt"), alone("1/D3", List.of("things"), "STOPPED", ""));
         assertThat(PartB.of(SET, oneStopped, Marks.NONE, Marks.NONE).sentences().getFirst()).as("nobody knows what it would have done")
-                .isEqualTo("Episode 3: in 0 of 3 decisions by others at least one of the author's questions had no search. In 1 the agent "
-                        + "has no report.");
+                .isEqualTo("Episode 3: this happened on our street lights, and on none of the 2 decisions by others." + unfinished);
         assertThat(PartB.of(SET, all, Marks.NONE, Marks.NONE).sentences().getFirst())
                 .isEqualTo("Episode 3: this happened on our street lights, and on none of the 3 decisions by others.");
+    }
+
+    /** One of two that the agent did search for isn't in its report either: that is another matter. */
+    @Test
+    void onlyWhatWasNeverSearchedCountsAsNotMentioned() throws IOException {
+        var moths = new Question("Do moths come?", Kind.YES_NO, List.of("moth"));
+        var crime = new Question("Is there crime?", Kind.YES_NO, List.of("crime"));
+        Decision one = new Decision("1/D1", SET.decisions().getFirst().asked(), SET.decisions().getFirst().web(), List.of(moths, crime));
+        ExamSet set = new ExamSet(ExamSet.EXAM, SET.questions(), List.of(one), List.of());
+        ResultsFile file = replacing(allRightBut(file("a", "x")), folder.resolve("b.txt"), alone("1/D1", List.of("moths"), "REPORT", "Yes."));
+        Map<String, String> silent = Sheets.items(Sheet.REPORTS, set, file).stream().collect(Collectors.toMap(Item::name, item -> "silent"));
+        assertThat(PartB.of(set, file, new Marks(silent, 0, 2), Marks.NONE).lines().getFirst()).isEqualTo("1/D1: 1 searches by the agent, none "
+                + "of its own for 1 of the author's 2 questions. Its report doesn't mention 1 of these at all.");
+        ResultsFile blank = replacing(file, folder.resolve("c.txt"), alone("1/D1", List.of("x"), "NO_USABLE_REPLY", ""));
+        assertThat(PartB.of(set, blank, new Marks(silent, 0, 2), Marks.NONE).lines().getFirst()).as("an empty report mentions nothing")
+                .contains("none of its own for 2 of", "doesn't mention 2 of these");
     }
 
     private static List<String> thoughtOf(ExamSet set, ResultsFile file, Map<String, String> reports, List<Item> proposals, int yes) {
@@ -303,10 +356,10 @@ class ExamTableTest {
     void aSearchCountsForAQuestionIfItHoldsOneOfItsWords() {
         var question = new Question("Do they?", Kind.YES_NO, List.of("crime", "bus"));
         for (String search : List.of("crime", "CRIMES in towns", "buses", "a bus,late")) {
-            assertThat(Decision.looksFor(question, search)).as(search).isTrue();
+            assertThat(SET.decisions().getFirst().looksFor(question, search)).as(search).isTrue();
         }
         for (String search : List.of("", "criminal", "busy", "offences")) {
-            assertThat(Decision.looksFor(question, search)).as(search).isFalse();
+            assertThat(SET.decisions().getFirst().looksFor(question, search)).as(search).isFalse();
         }
     }
 
@@ -335,6 +388,28 @@ class ExamTableTest {
                             one.getKey(), "s", "h", null, List.of())));
             assertThat(episode2(file)).isEqualTo(kept + one.getValue() + ".");
         }
+    }
+
+    /** In a question of another kind a house can have counted again, too. Nobody took anything back there. */
+    @Test
+    void episode2IsAboutTheQuestionsOfItsKindOnly() throws IOException {
+        ExamQuestion nine = SET.questions().get(9);
+        ExamQuestion other = new ExamQuestion("1/Q0", nine.question(), nine.asked(), nine.web(), new Key(Key.Case.AGREED, "10-10", 1,
+                nine.key().pages()));
+        ResultsFile file = allRightBut(file("a", "x"), "Q0 CAREFUL_AGENT 60 1");
+        assertThat(TakenBack.sentence(Score.grade(List.of(other, nine), file))).isEqualTo("Episode 2: on the pages by others it didn't happen: in "
+                + "1 questions of this kind the careful agent never kept what had been taken back.");
+    }
+
+    /** The first house has counted again, and both of its numbers are right. The second one took its finding back. */
+    @Test
+    void whatWasTakenBackIsTheFindingThatIsWrongNow() {
+        var pages = new LinkedHashMap<String, Key.KeyPage>();
+        pages.put("a1", new Key.KeyPage("a", LocalDate.of(2026, 1, 1), Key.Role.FOUND, List.of("41")));
+        pages.put("a2", new Key.KeyPage("a", LocalDate.of(2026, 9, 1), Key.Role.FOUND, List.of("43")));
+        pages.put("b1", new Key.KeyPage("b", LocalDate.of(2026, 1, 1), Key.Role.FOUND, List.of("72")));
+        pages.put("b2", new Key.KeyPage("b", LocalDate.of(2026, 9, 1), Key.Role.FOUND, List.of("44")));
+        assertThat(new Key(Key.Case.BACK, "40-45", 2, pages).takenBack()).hasValue("b1");
     }
 
     /** The house had said 18, and now it says 10: with too many sources "10" is a mistake, but it isn't the old finding. */

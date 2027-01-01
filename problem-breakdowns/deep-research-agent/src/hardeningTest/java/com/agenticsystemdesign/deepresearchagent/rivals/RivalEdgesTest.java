@@ -102,6 +102,39 @@ class RivalEdgesTest {
         }
     }
 
+    /** Our 500 tokens a turn: half a call isn't run, and a turn that ends before anything was opened is no decision of its own. */
+    @Test
+    void aTurnThatIsCutOffIsNoCallAndNoEnd() {
+        for (boolean call : new boolean[] {true, false}) {
+            int[] calls = {0};
+            var cut = new ScriptedModel() {
+                @Override
+                public ModelResponse complete(ModelRequest request) {
+                    super.complete(request);
+                    return !request.tools().isEmpty() && ++calls[0] == 1 ? readSoManyTokens(call ? toolCall("search",
+                            "{\"query\": \"lam\"}") : reply("First I think about"), 9, FinishReason.LENGTH)
+                            : readSoManyTokens(reply(form("\"YES\"", 2)), 9, FinishReason.STOP);
+                }
+            };
+            Run run = new Run("r", 1, 9);
+            Answer answer = new OneAgent(true, THREE, RecordedRivalsTest.gateway(cut)).answer(LAMPS, ASKED, run);
+            assertThat(run.trace()).noneMatch(event -> event.kind().equals("SEARCH"));
+            assertThat(answer.says()).isEqualTo(call ? "YES" : "STOPPED");
+        }
+    }
+
+    /** Also if its last call, the one behind the limit, can't be read: that is no outage, and nothing to be thrown. */
+    @Test
+    void anAgentWhoseCallsCanNeverBeReadIsStoppedByTheLimit() {
+        model.respondWith(request -> {
+            if (!request.tools().isEmpty()) {
+                throw new ModelException(ModelException.Kind.MALFORMED_TOOL_CALL, "not JSON", null);
+            }
+            return ScriptedModel.reply(form("\"YES\"", 2));
+        });
+        assertThat(careful(LAMPS, new Run("r", 1, 30)).says()).isEqualTo("STOPPED");
+    }
+
     /** They go through to whoever started the run: a run without an answer has none that could be graded. */
     @Test
     void theRunsOwnLimitsAndAnOutageAreThrown() {
@@ -158,7 +191,7 @@ class RivalEdgesTest {
                 form("72", 1) + form("48", 1), form("99999999999", 1))) {
             assertThat(says(no, Kind.PERCENT)).as(no).isEqualTo("NO_USABLE_REPLY 0");
         }
-        for (String no : List.of(form("\"MAYBE\"", 1), form("\"yes\"", 1), form("true", 1), form("1", 1))) {
+        for (String no : List.of(form("\"MAYBE\"", 1), form("true", 1), form("1", 1))) {
             assertThat(says(no, Kind.YES_NO)).as(no).isEqualTo("NO_USABLE_REPLY 0");
         }
     }
@@ -199,6 +232,8 @@ class RivalEdgesTest {
         assertThat(onePrompt(LAMPS, THREE, "[" + good + "]", "\"PERHAPS\"").model().says()).isEqualTo("NO_USABLE_REPLY");
         assertThat(code(onePrompt(LAMPS, THREE, "[" + good + "]", "\"PERHAPS\""))).isEqualTo("YES 1");
         assertThat(code(onePrompt(LAMPS, THREE, "[]", "\"YES\""))).as("no page says anything").isEqualTo("NOT_KNOWN 0");
+        assertThat(code(onePrompt(LAMPS, THREE, "[" + good.replace("YES", "Yes").replace("THIS_PAGE", "This_Page").replace("\"NO\"", "\"No\"") + "]",
+                "\"Yes\""))).as("Claude Haiku 5.5 may change capitals").isEqualTo("YES 1");
     }
 
     private static String code(Twice twice) {

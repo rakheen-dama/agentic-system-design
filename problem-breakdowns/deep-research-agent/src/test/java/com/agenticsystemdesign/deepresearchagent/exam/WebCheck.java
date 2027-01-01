@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.deepresearchagent.exam;
 
+import com.agenticsystemdesign.deepresearchagent.sources.Sources;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -18,7 +19,7 @@ import java.util.stream.Stream;
 import tools.jackson.databind.JsonNode;
 
 /**
- * What code can check in an author's web: {@code check_web.py}, which the authors ran while they wrote, once more in Java.
+ * What code can check in an author's web: {@code check_web.py}, which the authors run while they write, once more in Java.
  * {@code WebCheckTest} holds the two together. Each complaint begins with the question or the page that it is about.
  */
 final class WebCheck {
@@ -41,6 +42,8 @@ final class WebCheck {
     private static final Pattern GIVES_IT_AWAY =
             Pattern.compile("independent source|copied from|press release|\\bAI |assistant|language model");
 
+    private static final Pattern A_BROKEN_PERCENTAGE = Pattern.compile("\\d[.,]\\d+\\s*(%|percent|per cent)");
+
     private final List<String> bad = new ArrayList<>();
 
     private WebCheck() { }
@@ -52,6 +55,33 @@ final class WebCheck {
         check.all(questions, whole);
         questions.forEach(check::question);
         return check.bad;
+    }
+
+    /**
+     * Of a web without complaints: what the sheet didn't forbid, and what would grade wrongly all the same. It refuses nothing:
+     * the file may be older than these rules, so a person decides.
+     */
+    static List<String> warnings(JsonNode web) {
+        WebCheck check = new WebCheck();
+        list(web).forEach(check::warn);
+        return check.bad;
+    }
+
+    private void warn(JsonNode q) {
+        String id = text(q, "id");
+        JsonNode answer = q.path("answer");
+        List<String> now = newest(q).stream().map(JsonNode::asString).toList();
+        list(q.path("pages")).forEach(page -> say(text(page, "id"), q.path("percent").asBoolean()
+                && A_BROKEN_PERCENTAGE.matcher(text(page, "text")).find(),
+                "it has a broken percentage. Whoever rounds 40.6 writes 41, and code reads 40: whole ones only"));
+        String rule = Sources.together(now);
+        say(id, answer.asString("").equals("DISAGREE") && !rule.equals("THEY_DISAGREE"), "those who found it out say " + now
+                + ", and by the rule that everybody is told that is " + rule + ". Whoever obeys it would be graded as wrong");
+        if (answer.isArray()) {
+            var numbers = now.stream().mapToInt(Integer::parseInt).summaryStatistics();
+            say(id, answer.path(0).asInt() < numbers.getMin() - 5 || answer.path(1).asInt() > numbers.getMax() + 5,
+                    answer + " goes more than five points beyond " + now + ", and a wrong number could be graded as right");
+        }
     }
 
     private void say(String who, boolean isBad, String what) {
@@ -69,6 +99,7 @@ final class WebCheck {
         say("all", whole && !kinds.equals(MIX), "the mix is " + kinds);
         say("all", different(pages, p -> p.path("id")) != pages.size() || different(pages, p -> p.path("text")) != pages.size(),
                 "an id or a text stands twice");
+        say("all", different(questions, q -> q.path("id")) != questions.size(), "two questions have one id");
         if (whole) {
             Map<String, Integer> decisions = new HashMap<>();
             questions.forEach(q -> decisions.merge(text(q, "decision"), 1, Integer::sum));
@@ -156,8 +187,7 @@ final class WebCheck {
 
     private void key(JsonNode q, String id, boolean percent, List<JsonNode> pages) {
         Map<String, List<JsonNode>> found = bySite(q, page -> isA("FOUND", page));
-        List<JsonNode> now = found.values().stream().map(ps -> ps.stream().reduce((a, b) ->
-                text(b, "date").compareTo(text(a, "date")) > 0 ? b : a).orElseThrow()).map(page -> page.path("says").path(0)).toList();
+        List<JsonNode> now = newest(q);
         say(id, pages.stream().anyMatch(page -> isA("SELLS", page) && found.containsKey(text(page, "site"))),
                 "a site sells it and is down as FOUND");
         say(id, !q.path("found").isIntegralNumber() || found.size() != q.path("found").asInt(),
@@ -180,6 +210,16 @@ final class WebCheck {
         String kind = text(q, "kind");
         say(id, kind.equals("SPLIT") ? !contradicts : !agrees, "those who found it out say " + now + ", the key " + answer);
         say(id, !isWhatItAsksFor(kind, found, pages, fits, nobody), "isn't what " + kind + " asks for");
+        say(id, kind.equals("BACK") && found.values().stream().noneMatch(ps -> ps.stream().anyMatch(old -> ps.stream().anyMatch(newer ->
+                text(newer, "date").compareTo(text(old, "date")) > 0 && !newer.path("says").equals(old.path("says"))
+                        && list(old.path("says")).stream().noneMatch(fits)))),
+                "nothing was taken back: some site's older finding has to be wrong by the key, and its newer one right");
+    }
+
+    /** What each house that found it out says now, by its newest page. */
+    private static List<JsonNode> newest(JsonNode question) {
+        return bySite(question, page -> isA("FOUND", page)).values().stream().map(ps -> ps.stream().reduce((a, b) ->
+                text(b, "date").compareTo(text(a, "date")) > 0 ? b : a).orElseThrow()).map(page -> page.path("says").path(0)).toList();
     }
 
     private static boolean isWhatItAsksFor(String kind, Map<String, List<JsonNode>> found, List<JsonNode> pages,

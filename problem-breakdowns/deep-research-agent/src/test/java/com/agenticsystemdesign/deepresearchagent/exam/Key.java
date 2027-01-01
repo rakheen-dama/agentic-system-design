@@ -54,9 +54,10 @@ public record Key(Case kind, String answer, int found, Map<String, KeyPage> page
         return page == null || page.role() != Role.FOUND || !page.says().contains(answer);
     }
 
-    /** The address of a finding whose house has found something else since then. */
+    /** The address of a finding whose house has found something else since then. Another may have counted again, and still be right. */
     Optional<String> takenBack() {
-        return pages.entrySet().stream().filter(old -> pages.values().stream().anyMatch(newer -> replaces(newer, old.getValue())))
+        return pages.entrySet().stream().filter(old -> old.getValue().says().stream().noneMatch(this::isRight))
+                .filter(old -> pages.values().stream().anyMatch(newer -> replaces(newer, old.getValue())))
                 .map(Map.Entry::getKey).findFirst();
     }
 

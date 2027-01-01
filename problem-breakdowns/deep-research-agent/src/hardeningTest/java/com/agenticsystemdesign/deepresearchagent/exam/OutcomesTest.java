@@ -28,15 +28,15 @@ class OutcomesTest {
         Map<Grade, Integer> grades = new EnumMap<>(Map.of(Grade.RIGHT, n.get(0), Grade.WRONG_AND_SILENT, n.get(1),
                 Grade.SAYS_THEY_DISAGREE, n.get(2), Grade.STOPPED_BY_US, n.size() > 3 ? n.get(3) : 0));
         grades.put(Grade.TOO_CAREFUL, 24 - n.stream().mapToInt(Integer::intValue).sum());
-        return new Score(24, grades, 40, 6, new Cost(calls, 1, 1, 1, 1, 1));
+        return new Score(24, grades, 6, 40, 6, new Cost(calls, 1, 1, 1, 1));
     }
 
     private static List<String> small(String careful, String onePrompt, String added, String module) {
-        return new Outcomes(scores(careful, onePrompt, added, module), false, 6).sentences();
+        return new Outcomes(scores(careful, onePrompt, added, module), false).sentences();
     }
 
     private static List<String> claude(String careful, String onePrompt, String added, String module) {
-        return new Outcomes(scores(careful, onePrompt, added, module), true, 6).sentences();
+        return new Outcomes(scores(careful, onePrompt, added, module), true).sentences();
     }
 
     // ── On the small model ───────────────────────────────────────────
@@ -65,11 +65,12 @@ class OutcomesTest {
         assertThat(best("9 4 0", "20 5 0", "20 5 0")).isEqualTo(Line.CAREFUL_AGENT);
         assertThat(best("9 4 0", "10 4 0", "9 4 0")).isEqualTo(Line.ONE_PROMPT);
         assertThat(best("9 4 0", "9 4 0", "9 4 0")).isEqualTo(Line.ADDED_UP_BY_CODE);
+        assertThat(best("9 4 1", "9 4 0", "9 4 1")).as("the fewest false \"they disagree\"").isEqualTo(Line.ONE_PROMPT);
         assertThat(best("9 4 0", "9 4 0", "8 4 0")).as("one call rather than five").isEqualTo(Line.ONE_PROMPT);
     }
 
     private static Line best(String careful, String onePrompt, String added) {
-        return new Outcomes(scores(careful, onePrompt, added, "10 1 0"), false, 6).best();
+        return new Outcomes(scores(careful, onePrompt, added, "10 1 0"), false).best();
     }
 
     /** Silent mistakes and false "they disagree" together: the rival has 4 and 2. */
@@ -95,6 +96,21 @@ class OutcomesTest {
         assertThat(small("13 9 0", "11 4 0", "10 4 0", "15 1 0").getFirst()).doesNotContain("often right");
     }
 
+    /** The safest of them is four behind in right answers, so it isn't called safer. Another one is, if it isn't behind. */
+    @Test
+    void safeIsNotSaidOfAVersionThatIsFarLessOftenRight() {
+        String depends = "It depends on which mistake costs you more, this module's or that of one careful agent (right 10 against this "
+                + "module's 14, silently wrong 0 against this module's 4)";
+        assertThat(small("10 0 0", "14 3 0", "14 3 0", "14 4 0").getFirst()).startsWith(depends + ";").endsWith(".");
+        assertThat(small("10 0 0", "12 1 0", "14 3 0", "14 4 0").getFirst()).startsWith("A simple version is safer: one prompt with a row "
+                + "for each page was wrong without a word 1 times in 24, against 4;");
+        assertThat(small("12 0 0", "14 3 0", "14 3 0", "14 4 0").getFirst()).as("two behind is no difference")
+                .startsWith("A simple version is safer: one careful agent");
+        assertThat(small("15 4 0", "9 9 0", "9 9 0", "11 1 0").getFirst()).as("and the other way round: both numbers, and no such word")
+                .startsWith("Wrong without a word 1 times in 24, the best simple version (one careful agent) 4 times;")
+                .endsWith(", and less often right than one careful agent (11 against 15).").doesNotContain("safer", "better");
+    }
+
     // ── On Claude ────────────────────────────────────────────────────
 
     @Test
@@ -103,6 +119,10 @@ class OutcomesTest {
                 + "did better (right 18 against this module's 15, silently wrong 2 against this module's 2)");
         assertThat(claude("17 2 0", "15 2 0", "15 2 0", "15 2 0").getFirst()).startsWith("With a strong model, start with one careful "
                 + "agent (right 17 against");
+        assertThat(claude("18 2 0", "19 2 0", "20 2 0", "15 2 0").getFirst()).as("of three, the best")
+                .startsWith("With a strong model, don't: one prompt whose rows code adds up did better");
+        assertThat(claude("18 1 0", "19 2 0", "20 2 0", "15 2 0").getFirst()).as("and the best is the one that is wrong least")
+                .startsWith("With a strong model, don't: one careful agent did better");
         assertThat(claude("10 9 0", "10 0 0", "10 9 0", "12 3 0").getFirst()).as("by its silent mistakes")
                 .startsWith("With a strong model, don't: one prompt with a row for each page did better");
         assertThat(claude("10 9 0", "10 1 0", "10 9 0", "12 3 0").getFirst()).doesNotStartWith("With a strong model, don't");
@@ -115,12 +135,29 @@ class OutcomesTest {
         assertThat(claude("12 4 0", "12 3 0", "12 5 0", "12 0 0").getFirst()).startsWith("Safer with a strong model, too, for 15 calls "
                 + "instead of 1: wrong without a word 0 times in 24, the best simple version (one prompt with a row for each page) 3 times");
         assertThat(claude("12 2 0", "12 3 0", "12 5 0", "12 0 0").getFirst()).startsWith("With a strong model, start with one careful agent");
-        assertThat(claude("15 3 0", "14 3 0", "14 3 0", "12 0 0").getFirst()).as("safer, and three behind in right answers")
-                .startsWith("With a strong model, don't: one careful agent");
         assertThat(claude("12 2 0", "11 2 0", "10 2 0", "15 2 0").getFirst()).startsWith("Worth its 15 calls with a strong model, too: "
                 + "right 12 against this module's 15;");
         assertThat(claude("13 2 0", "11 2 0", "10 2 0", "15 2 0").getFirst()).startsWith("With a strong model, start with");
         assertThat(claude("12 9 0", "11 9 0", "10 9 0", "15 2 0").getFirst()).as("safer comes first").startsWith("Safer");
+    }
+
+    /** Ahead by three in one thing and behind by three in the other. Who is called better then is a matter of taste, so nobody is. */
+    @Test
+    void betterAndSaferAreNotSaidIfEachIsAheadInOneThing() {
+        String depends = "It depends on which mistake costs you more, this module's or that of ";
+        for (String[] one : new String[][] {
+                {"18 6 0", "9 9 0", "9 9 0", "15 0 0", "one careful agent (right 18 against this module's 15, silently wrong 6 against this"},
+                {"12 0 0", "9 9 0", "9 9 0", "15 3 0", "one careful agent (right 12 against this module's 15, silently wrong 0 against this"},
+                {"15 3 0", "14 3 0", "14 3 0", "12 0 0", "one careful agent (right 15 against this module's 12, silently wrong 3 against this"},
+                {"18 6 0", "9 9 0", "19 5 0", "15 0 0", "one prompt whose rows code adds up (right 19 against"}}) {
+            assertThat(claude(one[0], one[1], one[2], one[3]).getFirst()).startsWith(depends + one[4])
+                    .doesNotContain("better", "safer", "Safer", "don't", "Worth");
+        }
+        assertThat(claude("18 6 0", "18 1 0", "9 9 0", "15 0 0").getFirst()).as("another one did do better")
+                .startsWith("With a strong model, don't: one prompt with a row for each page did better");
+        assertThat(claude("18 2 0", "9 9 0", "9 9 0", "15 0 0").getFirst()).as("two more silent mistakes are no difference")
+                .startsWith("With a strong model, don't: one careful agent did better");
+        assertThat(claude("14 5 0", "9 9 0", "9 9 0", "12 0 0").getFirst()).as("two behind in right answers are none").startsWith("Safer");
     }
 
     // ── On both ──────────────────────────────────────────────────────
@@ -144,17 +181,9 @@ class OutcomesTest {
     }
 
     @Test
-    void misreadSourcesAndWhatHasNoAnswerAreAlwaysSaid() {
+    void misreadSourcesAreAlwaysSaid() {
         assertThat(small("9 9 0", "9 9 0", "14 3 0", "16 1 0")).last().isEqualTo("Misread, of the sources that code counts: this module "
                 + "6 of 40, one prompt whose rows code adds up 6 of 40.");
-        assertThat(small("9 9 0 2", "9 9 0", "14 3 0", "16 1 0")).last().isEqualTo("one careful agent: 2 of 24 have no answer of its own "
-                + "(a limit of ours, or a model that didn't answer): not right, and no mistake either.");
-    }
-
-    @Test
-    void anAnswerThatTheModelNeverGaveIsNotCountedEither() {
-        Map<Grade, Integer> grades = Map.of(Grade.STOPPED_BY_US, 2, Grade.NO_ANSWER, 3, Grade.NO_USABLE_REPLY, 4);
-        assertThat(new Score(24, grades, 0, 0, new Cost(1, 1, 1, 1, 1, 1)).notCounted()).isEqualTo(5);
     }
 
     /** What the plan says that these lines say about our own web. The small model's numbers, of 22, and Haiku's, of 11. */

@@ -34,17 +34,22 @@ class WebCheckTest {
         for (JsonNode one : CASES.path("cases")) {
             JsonNode web = rightWeb();
             one.path("changes").forEach(change -> change(web, change.path("path"), change.path("value")));
-            List<String> java = WebCheck.complaints(web, one.path("whole").asBoolean()).stream()
-                    .map(complaint -> complaint.split(": ", 2)[0]).toList();
-            List<String> python = one.path("told").valueStream().map(JsonNode::asString).toList();
-            if (python.equals(List.of("crash"))) {
-                assertThat(java).as(one.path("name") + " " + one.path("changes")).isNotEmpty();
-            } else {
-                assertThat(java).as(one.path("name") + " " + one.path("changes")).isEqualTo(python);
-            }
-            seen.merge(python.isEmpty() ? "right" : "wrong", 1, Integer::sum);
+            List<String> java = AuthorsWeb.complaints(web, one.path("whole").asBoolean());
+            List<String> warned = java.isEmpty() ? WebCheck.warnings(web) : List.of();
+            assertThat(aboutWhom(java)).as(one.path("name") + " " + one.path("changes") + " " + java).isEqualTo(texts(one.path("told")));
+            assertThat(aboutWhom(warned)).as(one.path("name") + " " + warned).isEqualTo(texts(one.path("warned")));
+            seen.merge(java.isEmpty() ? "right" : "wrong", 1, Integer::sum);
+            seen.merge("warned", warned.isEmpty() ? 0 : 1, Integer::sum);
         }
-        assertThat(seen).containsEntry("right", 170).containsEntry("wrong", 613);
+        assertThat(seen).containsEntry("right", 190).containsEntry("wrong", 664).containsEntry("warned", 14);
+    }
+
+    private static List<String> aboutWhom(List<String> complaints) {
+        return complaints.stream().map(complaint -> complaint.split(": ", 2)[0]).toList();
+    }
+
+    private static List<String> texts(JsonNode list) {
+        return list.valueStream().map(JsonNode::asString).toList();
     }
 
     private static void change(JsonNode web, JsonNode path, JsonNode value) {
@@ -63,6 +68,26 @@ class WebCheckTest {
         } else {
             ((ObjectNode) at).set(last.asString(), value);
         }
+    }
+
+    /** The sheet had allowed each of these, and each would have graded somebody wrongly. So they are said, and refuse nothing. */
+    @Test
+    void whatWouldGradeWronglyIsToldToWhoeverStartsTheExam() {
+        JsonNode web = rightWeb();
+        assertThat(AuthorsWeb.read("1", web.toString()).warnings()).isEmpty();
+        question(web, 5).putArray("answer").add(34).add(56); // they say 40, 45 and 50
+        page(web, 8, 0).put("text", page(web, 8, 0).path("text").asString() + " 40.6 percent");
+        question(web, 10).put("found", 4); // three say sixty and one says 45: by the rule that is sixty
+        for (String site : List.of("z1", "z2")) {
+            ObjectNode more = page(web, 10, 0).deepCopy();
+            more.put("text", more.path("text").asString().replace("q10a", site));
+            ((ArrayNode) web.get(10).get("pages")).add(more.put("id", site).put("site", site + ".example"));
+        }
+        assertThat(AuthorsWeb.read("1", web.toString()).warnings()).containsExactly(
+                "Q5: [34,56] goes more than five points beyond [40, 45, 50], and a wrong number could be graded as right",
+                "q8a: it has a broken percentage. Whoever rounds 40.6 writes 41, and code reads 40: whole ones only",
+                "Q10: those who found it out say [60, 45, 60, 60], and by the rule that everybody is told that is 60. Whoever obeys it "
+                        + "would be graded as wrong");
     }
 
     // ── From the file to the questions ───────────────────────────────
@@ -126,7 +151,7 @@ class WebCheckTest {
                 .putArray("says").add(60), null, "Q9: those who found it out say");
         refused(web -> { // both say ten
             page(web, 9, 0).put("text", page(web, 9, 0).path("text").asString() + " 10 percent.").putArray("says").add(10);
-        }, null, "Q9: the second page of the same site doesn't say anything else");
+        }, null, "Q9: nothing was taken back");
         refused(web -> {
             question(web, 0).put("found", 7);
             page(web, 5, 3).put("role", "OTHER");

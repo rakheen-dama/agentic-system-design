@@ -9,6 +9,7 @@ import com.agenticsystemdesign.deepresearchagent.gateway.ModelResponse;
 import com.agenticsystemdesign.deepresearchagent.gateway.Price;
 import com.agenticsystemdesign.deepresearchagent.gateway.Retry;
 import com.agenticsystemdesign.deepresearchagent.gateway.ScriptedModel;
+import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -91,7 +92,8 @@ final class Probe implements Function<ModelRequest, ModelResponse> {
         RecordedRival rival = rivals.stream().filter(one -> one.version().equals(version))
                 .filter(one -> request.messages().get(1).content().equals("Question: "
                         + (version.equals("ALONE") ? one.asked().asks() : one.run().question().text())))
-                .filter(one -> system.contains(one.asked().on().getYear() + ".\n")).findFirst().orElseThrow();
+                .filter(one -> system.contains(one.asked().on().getYear() + ".\n")).findFirst()
+                .orElseThrow(() -> new LimitException(LimitException.Limit.STEPS, "this model was never asked"));
         List<ModelResponse> turns = rival.turns();
         long said = request.messages().stream().filter(message -> message.role() == Message.Role.ASSISTANT).count();
         return turns.get((int) Math.min(said, turns.size() - 1));

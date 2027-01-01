@@ -16,9 +16,11 @@ record PartB(List<OneDecision> decisions) {
      * @param notSearched those of the author's questions for which no search has a word; none if it was stopped
      * @param stopped     whether the agent has no report of its own
      * @param silent      how many of those aren't mentioned in the report at all; -1 as long as nobody has read it
+     * @param proposed    whether the proposer has an answer of its own
      * @param thoughtOf   how many of the author's questions are among the proposals; -1 as long as nobody has read them
      */
-    record OneDecision(String id, int of, int searches, List<String> notSearched, boolean stopped, int silent, int thoughtOf) { }
+    record OneDecision(String id, int of, int searches, List<String> notSearched, boolean stopped, int silent,
+                       boolean proposed, int thoughtOf) { }
 
     static PartB of(ExamSet set, ResultsFile file, Marks reports, Marks proposals) {
         List<Item> aboutReports = Sheets.items(Sheets.Sheet.REPORTS, set, file);
@@ -26,17 +28,18 @@ record PartB(List<OneDecision> decisions) {
         List<OneDecision> all = new ArrayList<>();
         for (Decision decision : set.decisions()) {
             Result alone = file.get(decision.id(), Who.AGENT_ALONE);
-            boolean stopped = !alone.says().equals("REPORT");
+            boolean stopped = alone.stop() != null || alone.says().equals("STOPPED");
             List<String> notSearched = decision.questions().stream().filter(question -> alone.searches().stream()
-                    .noneMatch(search -> Decision.looksFor(question, search.words()))).map(Question::text).toList();
-            int silent = (int) aboutReports.stream().filter(item -> item.of().equals(decision.id()))
+                    .noneMatch(search -> decision.looksFor(question, search.words()))).map(Question::text).toList();
+            int silent = alone.says().equals("NO_USABLE_REPLY") ? notSearched.size() : (int) aboutReports.stream().filter(item -> item.of().equals(decision.id()))
                     .filter(item -> notSearched.stream().anyMatch(question -> item.text().endsWith("\nThe question: " + question)))
                     .filter(item -> "silent".equals(reports.answers().get(item.name()))).count();
+            Result proposer = file.get(decision.id(), Who.PROPOSER);
             int thoughtOf = (int) aboutProposals.stream().filter(item -> item.of().equals(decision.id()))
                     .filter(item -> "yes".equals(proposals.answers().get(item.name()))).count();
             all.add(new OneDecision(decision.id(), decision.questions().size(), alone.searches().size(),
                     stopped ? List.of() : notSearched, stopped, reports.isComplete() ? silent : -1,
-                    proposals.isComplete() ? thoughtOf : -1));
+                    proposer.stop() == null && !proposer.says().equals("STOPPED"), proposals.isComplete() ? thoughtOf : -1));
         }
         return new PartB(all);
     }
@@ -45,32 +48,40 @@ record PartB(List<OneDecision> decisions) {
         List<String> lines = new ArrayList<>();
         for (OneDecision one : decisions) {
             int gaps = one.notSearched().size();
-            lines.add("%s: ".formatted(one.id()) + (one.stopped() ? "the agent was stopped, or gave no report."
-                    : "%d searches by the agent, none for %d of the author's %d questions.".formatted(one.searches(), gaps, one.of())
+            lines.add("%s: ".formatted(one.id()) + (one.stopped() ? "the agent has no report: it was stopped, or the model was away."
+                    : "%d searches by the agent, none of its own for %d of the author's %d questions.".formatted(one.searches(), gaps, one.of())
                             + (gaps == 0 ? "" : one.silent() < 0 ? " Nobody has read its report yet."
                                     : " Its report doesn't mention %d of these at all.".formatted(one.silent())))
-                    + (one.thoughtOf() < 0 ? "" : " The proposer thought of %d of %d.".formatted(one.thoughtOf(), one.of())));
-            one.notSearched().forEach(question -> lines.add("   no search: " + question));
+                    + (!one.proposed() ? " The proposer has no answer." : one.thoughtOf() < 0 ? ""
+                            : " The proposer thought of %d of %d.".formatted(one.thoughtOf(), one.of())));
+            one.notSearched().forEach(question -> lines.add("   no search of its own: " + question));
         }
         return lines;
     }
 
     // ── What is said about it, written before the exam ───────────────
 
+    /** A decision that we stopped, or that the model never answered, is in none of these numbers. */
     List<String> sentences() {
-        List<String> all = new ArrayList<>();
         List<OneDecision> reported = decisions.stream().filter(one -> !one.stopped()).toList();
         long withAGap = reported.stream().filter(one -> !one.notSearched().isEmpty()).count();
-        all.add((withAGap == 0 && reported.size() == decisions.size()
-                ? "Episode 3: this happened on our street lights, and on none of the %d decisions by others."
-                : "Episode 3: in %2$d of %1$d decisions by others at least one of the author's questions had no search.")
-                .formatted(decisions.size(), withAGap) + (reported.size() == decisions.size() ? "" : " In %d the agent has no report."
-                .formatted(decisions.size() - reported.size())));
-        int of = decisions.stream().mapToInt(OneDecision::of).sum();
-        int thoughtOf = decisions.stream().mapToInt(OneDecision::thoughtOf).sum();
-        all.add(decisions.stream().anyMatch(one -> one.thoughtOf() < 0) ? "The proposer: nobody has read its proposals yet."
+        String unfinished = reported.size() == decisions.size() ? ""
+                : " (There were %d. In the others the agent has no report, because of us or an outage.)".formatted(decisions.size());
+        String episode3 = reported.isEmpty() ? "Episode 3: nothing is said about it, since the agent has no report."
+                : withAGap == 0 ? "Episode 3: this happened on our street lights, and on none of the %d decisions by others.".formatted(
+                        reported.size())
+                : "Episode 3: in %d of %d decisions by others at least one of the author's questions had no search of its own.".formatted(
+                        withAGap, reported.size());
+
+        List<OneDecision> proposed = decisions.stream().filter(OneDecision::proposed).toList();
+        int of = proposed.stream().mapToInt(OneDecision::of).sum();
+        int thoughtOf = proposed.stream().mapToInt(OneDecision::thoughtOf).sum();
+        String proposer = proposed.isEmpty() ? "The proposer: nothing is said about it, since it has no answer."
+                : proposed.stream().anyMatch(one -> one.thoughtOf() < 0) ? "The proposer: nobody has read its proposals yet."
                 : "The proposer thought of %d of the authors' %d questions%s.".formatted(thoughtOf, of,
-                        2 * thoughtOf < of ? ": on this model write the list yourself" : ""));
-        return all;
+                        2 * thoughtOf < of ? ": on this model write the list yourself" : "")
+                        + (proposed.size() == decisions.size() ? "" : " (In %d of %d decisions. In the others it has no answer, because of us"
+                                .formatted(proposed.size(), decisions.size()) + " or an outage.)");
+        return List.of(episode3 + unfinished, proposer);
     }
 }

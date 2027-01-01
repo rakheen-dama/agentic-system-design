@@ -32,7 +32,7 @@ final class ExamTable {
             System.out.println("There are no results in " + args[0]);
         }
         for (ResultsFile file : files) {
-            print(setOf(file), file, Path.of(args[0])).forEach(System.out::println);
+            print(setOf(file, Path.of("").toAbsolutePath()), file, Path.of(args[0])).forEach(System.out::println);
             System.out.println();
         }
     }
@@ -50,9 +50,12 @@ final class ExamTable {
         return files;
     }
 
-    /** @throws IllegalStateException if the webs or their keys aren't those any more that the results were made with */
-    static ExamSet setOf(ResultsFile file) throws IOException {
-        ExamSet set = ExamSet.of(file.setup().set(), Path.of("").toAbsolutePath());
+    /**
+     * @param module this module's folder
+     * @throws IllegalStateException if the webs or their keys aren't those any more that the results were made with
+     */
+    static ExamSet setOf(ResultsFile file, Path module) throws IOException {
+        ExamSet set = ExamSet.of(file.setup().set(), module);
         if (!set.hash().equals(file.setup().webs())) {
             throw new IllegalStateException("the webs or their keys have changed since these results were made");
         }
@@ -90,9 +93,21 @@ final class ExamTable {
         return lines;
     }
 
+    /** Of what we have stopped, and of what the model never answered, no sentence says anything but that it happened. */
     static List<String> sentences(ExamSet set, List<Graded> all, Map<Line, Score> scores, PartB partB, boolean claude) {
-        int nobodyKnows = (int) set.questions().stream().filter(one -> one.key().answer().equals("NOT_KNOWN")).count();
-        List<String> sentences = new ArrayList<>(new Outcomes(scores, claude, nobodyKnows).sentences());
+        Map<Line, Score> compared = Score.of(Score.comparable(all));
+        int of = compared.get(Line.THIS_MODULE).of();
+        List<String> sentences = new ArrayList<>();
+        if (of < set.questions().size()) {
+            sentences.add("Compared on %d of the %d questions. In the others we stopped somebody, or the model was away: %s.".formatted(of,
+                    set.questions().size(), Stream.of(Line.CAREFUL_AGENT, Line.ONE_PROMPT, Line.THIS_MODULE)
+                            .filter(line -> scores.get(line).finished() < scores.get(line).of())
+                            .map(line -> Outcomes.name(line) + " " + (scores.get(line).of() - scores.get(line).finished()))
+                            .collect(Collectors.joining(", "))));
+        }
+        if (of > 0) {
+            sentences.addAll(new Outcomes(compared, claude).sentences());
+        }
         if (!claude) { // the videos are made with the small model
             sentences.add(episode1(scores.get(Line.ONE_PROMPT)));
             sentences.add(TakenBack.sentence(all));
@@ -103,8 +118,8 @@ final class ExamTable {
 
     private static String episode1(Score onePrompt) {
         return onePrompt.silent() < 4 ? "Episode 1: on pages that we chose; on %d by others it happened %d times.".formatted(
-                onePrompt.of(), onePrompt.silent()) : "Episode 1 stands as it is: on %d questions by others one prompt was wrong "
-                .formatted(onePrompt.of()) + "without a word %d times.".formatted(onePrompt.silent());
+                onePrompt.finished(), onePrompt.silent()) : "Episode 1 stands as it is: on %d questions by others one prompt was wrong "
+                .formatted(onePrompt.finished()) + "without a word %d times.".formatted(onePrompt.silent());
     }
 
     // ── The table ────────────────────────────────────────────────────

@@ -14,23 +14,26 @@ final class TakenBack {
 
     private TakenBack() { }
 
-    /** Episode 2, in the words that were written before the exam. */
+    /** Episode 2, in the words that were written before the exam. Only of questions that the agent and this module both finished. */
     static String sentence(List<Graded> all) {
         List<Graded> asked = all.stream().filter(one -> one.question().key().kind() == Case.BACK).toList();
-        List<Graded> careful = asked.stream().filter(one -> one.line() == Line.CAREFUL_AGENT).toList();
+        List<Graded> modules = asked.stream().filter(one -> one.line() == Line.THIS_MODULE).toList();
+        List<String> finished = modules.stream().filter(Graded::isFinished).map(one -> one.question().id()).toList();
+        List<Graded> careful = asked.stream().filter(one -> one.line() == Line.CAREFUL_AGENT && one.isFinished())
+                .filter(one -> finished.contains(one.question().id())).toList();
         List<Graded> kept = careful.stream().filter(TakenBack::keepsIt).toList();
-        if (kept.isEmpty()) {
+        String unfinished = careful.size() == modules.size() ? ""
+                : " (There were %d. The others weren't finished by both, because of us or an outage.)".formatted(modules.size());
+        if (careful.isEmpty()) {
+            return "Episode 2: nothing is said about it, since no question of this kind was finished by both." + unfinished;
+        } else if (kept.isEmpty()) {
             return "Episode 2: on the pages by others it didn't happen: in %d questions of this kind the careful agent never kept "
-                    .formatted(careful.size()) + "what had been taken back.";
+                    .formatted(careful.size()) + "what had been taken back." + unfinished;
         }
-        List<String> noticed = new ArrayList<>();
-        for (Graded one : kept) {
-            noticed.add(one.question().id() + ": " + asked.stream().filter(other -> other.line() == Line.THIS_MODULE)
-                    .filter(other -> other.question().id().equals(one.question().id())).map(TakenBack::how)
-                    .collect(Collectors.joining()));
-        }
+        List<String> noticed = kept.stream().map(one -> one.question().id() + ": " + modules.stream()
+                .filter(module -> module.question().id().equals(one.question().id())).map(TakenBack::how).findFirst().orElseThrow()).toList();
         return "Episode 2: the careful agent kept what had been taken back in %d of %d. This module: %s.".formatted(kept.size(),
-                careful.size(), String.join("; ", noticed));
+                careful.size(), String.join("; ", noticed)) + unfinished;
     }
 
     /** Wrong without a word, and its answer is what the finder's house doesn't say any more: within ten points, as in the rule. */

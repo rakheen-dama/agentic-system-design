@@ -1,5 +1,5 @@
 a right web of two pages: (0, 'nothing to say: 1 questions, 2 pages')
-refused  no words | Q1: fields missing or too many
+refused  no words | Q1: a field is missing, or isn't of its type
 refused  one word only | Q1: `words`: two to five single words in small letters
 refused  a phrase as a word | Q1: `words`: two to five single words in small letters
 refused  the key says they agree | Q1: those who found it out say ['YES', 'NO'], the key YES

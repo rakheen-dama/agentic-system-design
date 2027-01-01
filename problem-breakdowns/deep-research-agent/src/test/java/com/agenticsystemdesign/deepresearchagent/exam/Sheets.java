@@ -133,7 +133,7 @@ final class Sheets {
         for (Sheet sheet : Sheet.values()) {
             List<Item> items = new ArrayList<>();
             for (ResultsFile file : ExamTable.results(folder)) {
-                items.addAll(items(sheet, ExamTable.setOf(file), file));
+                items.addAll(items(sheet, ExamTable.setOf(file, Path.of("").toAbsolutePath()), file));
             }
             Path to = folder.resolve("sheet-" + sheet.file() + ".txt");
             Files.writeString(to, text(sheet, items));

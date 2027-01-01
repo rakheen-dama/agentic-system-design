@@ -85,8 +85,14 @@ public final class OneAgent implements Rival {
             try {
                 ModelResponse reply = gateway.complete(run,
                         new ModelRequest("agent", talk, AgentTools.TOOLS, 500, null));
+                boolean cutOff = reply.finishReason() == FinishReason.LENGTH && limit.isEmpty();
+                if (cutOff && !reply.toolCalls().isEmpty()) { // half a call: none of this turn may run
+                    talk.add(Message.user("That tool call could not be read. Try again."));
+                    continue;
+                }
                 if (!limit.isEmpty() || reply.toolCalls().isEmpty()) {
-                    return new Ended(reply.content(), limit);
+                    return new Ended(reply.content(), cutOff && tools.opened().isEmpty()
+                            ? "its turn was cut off before it had opened a page" : limit);
                 }
                 tokensRead = reply.usage().inputTokens();
                 talk.add(reply.toMessage());

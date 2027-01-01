@@ -389,6 +389,7 @@ class ExamTest {
         }
         assertThat(Files.readString(path)).startsWith(whole + "{\"call\":3,");
         assertThat(Exam.BUDGET_USD).isEqualTo(0.40);
+        assertThat(Ledger.pathOf(model)).as("a clean doesn't take it").hasToString("exam/ledger/shadow.jsonl");
     }
 
     /** Another terminal: a program of its own, which ends when it is told to. */
@@ -570,8 +571,59 @@ class ExamTest {
         Result one = cut.get("C3/0", Who.ONE_PROMPT);
         assertThat(one.says() + one.codeSays().says()).isEqualTo("STOPPEDSTOPPED");
         assertThat(cut.get("C3/0", Who.PLAIN_AGENT).says()).isEqualTo("STOPPED");
-        assertThat(cut.get("C3/0", Who.MODULE).says()).as("no page could be read, so nobody knows anything").isEqualTo("NO_USABLE_REPLY");
-        assertThat(cut.get("TOWN/0", Who.PROPOSER).says()).isEqualTo("NO_USABLE_REPLY");
+        for (Result ours : List.of(cut.get("C3/0", Who.MODULE), cut.get("TOWN/0", Who.PROPOSER))) {
+            assertThat(ours.stop()).as(ours.who() + ": our limit, as for the others").isEqualTo(new Stop(By.OUR_LIMIT, "a reply was cut off"));
+        }
+    }
+
+    /** One reply of many, and a page that answers beside it: the question is stopped all the same, as it is for one prompt. */
+    @Test
+    void oneReplyOfTheReadersThatIsCutOffStopsTheQuestion() throws IOException {
+        ScriptedModel one = new ScriptedModel() {
+            @Override
+            public ModelResponse complete(ModelRequest request) {
+                ModelResponse reply = answer(request);
+                return request.purpose().equals("what") && request.messages().getLast().content().contains("published by hollinmere-courier")
+                        ? new ModelResponse("cut", "{\"in_short\": \"They", List.of(), FinishReason.LENGTH, new Usage(10, 10, 0), 0, -1, 0) : reply;
+            }
+        };
+        sitIn(folder, one, 1);
+        Result module = file().get("C3/0", Who.MODULE);
+        assertThat(module.places()).extracting(Result.Place::outcome).contains("UNREADABLE", "ANSWERS");
+        assertThat(Grade.of(QUESTIONS.get(1).key(), module.stop(), module.says(), module.sources())).isEqualTo(Grade.STOPPED_BY_US);
+    }
+
+    /** Each decision is its own: what the town asks, and the web of its author. */
+    @Test
+    void everyDecisionIsAskedForItself() throws IOException {
+        List<Decision> two = List.of(StreetLightsKey.decision(0), StreetLightsKey.decision(1));
+        try (Ledger ledger = Ledger.open(folder.resolve("ledger/shadow.jsonl"), 1)) {
+            new Exam(window -> model, agent, ledger).sit(List.of(), two, file());
+        }
+        for (Decision decision : two) {
+            for (String purpose : List.of("agent", "report", "propose")) {
+                assertThat(model.received()).filteredOn(request -> request.purpose().equals(purpose)).as(purpose + " " + decision.id())
+                        .anyMatch(request -> request.messages().stream().anyMatch(one -> one.content().contains(decision.asked().asks())));
+            }
+        }
+    }
+
+    /** The app's own budget for a run is the run's here, too; and to hear whether somebody is there costs next to nothing. */
+    @Test
+    void noRunMayTakeMoreThanInTheAppAndOneWordIsOneWord() throws IOException {
+        agent = new AgentProperties(agent.model(), agent.ollama(), agent.anthropic(), 0.0004, 400, Duration.ZERO, Duration.ZERO, agent.retry());
+        sit(1);
+        assertThat(file().results()).filteredOn(result -> result.who() == Who.CAREFUL_AGENT)
+                .allMatch(result -> result.stop() != null && result.stop().equals(new Stop(By.OUR_LIMIT, "BUDGET")));
+
+        model.reset();
+        model.respondWith(request -> {
+            throw failure(Kind.REJECTED, "no");
+        });
+        Path other = folder.resolve("other");
+        assertThatIllegalStateException().isThrownBy(() -> sitIn(other, model, 1));
+        assertThat(model.received()).filteredOn(request -> request.purpose().equals("one word")).isNotEmpty()
+                .allMatch(request -> request.maxOutputTokens() == 5);
     }
 
     /** One page that can't be read beside others that say nothing isn't "not known"; beside one that answers, it is in the report. */
@@ -601,8 +653,21 @@ class ExamTest {
             }
             return answer(request);
         });
-        sit(1);
-        sit(1);
+        int starts = 0;
+        for (String why = ""; why != null; starts++) { // each start gets as far as the next of our mistakes
+            try {
+                sit(1);
+                why = null;
+            } catch (IllegalStateException e) {
+                why = e.getMessage();
+                assertThat(why).contains("a mistake of ours, IllegalStateException at com.agenticsystemdesign.", "Mend it")
+                        .doesNotContain("words");
+                Result last = file().results().getLast();
+                assertThat(last.stop().by()).as("it is saved, and nothing behind it was asked").isEqualTo(By.OUR_MISTAKE);
+                assertThat(why).startsWith(last.of() + " " + last.who() + ": ");
+            }
+        }
+        assertThat(starts).as("five mistakes, and the start that gets to the end").isEqualTo(6);
         for (Result result : file().results()) {
             boolean ours = List.of(Who.PLAIN_AGENT, Who.CAREFUL_AGENT).contains(result.who())
                     || result.who() == Who.MODULE && result.of().equals("C3/0");

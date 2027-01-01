@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.deepresearchagent.exam;
 
+import com.agenticsystemdesign.deepresearchagent.gateway.ModelAdapter;
 import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -41,6 +42,11 @@ final class Ledger implements AutoCloseable {
         this.path = path;
         this.file = file;
         this.capUsd = capUsd;
+    }
+
+    /** Not in build/: a clean must not forget what was paid. */
+    static Path pathOf(ModelAdapter model) {
+        return Path.of("exam/ledger", model.dollars() + ".jsonl");
     }
 
     /** @throws IllegalStateException if another exam has it open */

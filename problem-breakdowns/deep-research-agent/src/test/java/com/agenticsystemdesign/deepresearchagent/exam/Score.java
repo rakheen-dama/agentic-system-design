@@ -7,17 +7,20 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Collectors;
 
 /**
  * What one version did over all questions: the numbers of its line in the table.
  *
  * @param of      how many questions
+ * @param unknown of those that it finished, how many nobody can answer: "not known" to everything would get so many right
  * @param counted how many sources code has counted, over all questions; only where code counts
  * @param misread how many of them say something else, or didn't find it out
  * @param cost    for one question, on average
  */
-record Score(int of, Map<Grade, Integer> grades, int counted, int misread, Cost cost) {
+record Score(int of, Map<Grade, Integer> grades, int unknown, int counted, int misread, Cost cost) {
 
     /** The versions, as they are told apart. One prompt is there twice, for one reply. */
     enum Line {
@@ -37,9 +40,15 @@ record Score(int of, Map<Grade, Integer> grades, int counted, int misread, Cost 
     }
 
     /** One question, one version: its grade, and what was graded. */
-    record Graded(ExamQuestion question, Line line, Result result, String says, int sources, Grade grade) { }
+    record Graded(ExamQuestion question, Line line, Result result, String says, int sources, Grade grade) {
 
-    record Cost(double calls, double read, double written, double modelSeconds, double waitedSeconds, double usd) { }
+        /** An answer of its own. What we have stopped, and what the model never answered, counts for nobody and against nobody. */
+        boolean isFinished() {
+            return grade != Grade.STOPPED_BY_US && grade != Grade.NO_ANSWER;
+        }
+    }
+
+    record Cost(double calls, double read, double written, double modelSeconds, double usd) { }
 
     int count(Grade grade) {
         return grades.getOrDefault(grade, 0);
@@ -57,9 +66,8 @@ record Score(int of, Map<Grade, Integer> grades, int counted, int misread, Cost 
         return count(Grade.SAYS_THEY_DISAGREE);
     }
 
-    /** What says nothing about the version: our limits, and a model that gave no answer. */
-    int notCounted() {
-        return count(Grade.STOPPED_BY_US) + count(Grade.NO_ANSWER);
+    int finished() {
+        return of - count(Grade.STOPPED_BY_US) - count(Grade.NO_ANSWER);
     }
 
     /** @throws IllegalStateException unless every question has exactly one result from everybody */
@@ -78,13 +86,22 @@ record Score(int of, Map<Grade, Integer> grades, int counted, int misread, Cost 
         return all;
     }
 
+    /** Only the questions that every version has finished that is compared with another. The plain agent is compared with nobody. */
+    static List<Graded> comparable(List<Graded> all) {
+        Set<String> unfinished = all.stream().filter(one -> one.line() != Line.PLAIN_AGENT && !one.isFinished())
+                .map(one -> one.question().id()).collect(Collectors.toSet());
+        return all.stream().filter(one -> !unfinished.contains(one.question().id())).toList();
+    }
+
     static Map<Line, Score> of(List<Graded> all) {
         Map<Line, Score> scores = new EnumMap<>(Line.class);
         for (Line line : Line.values()) {
             List<Graded> its = all.stream().filter(one -> one.line() == line).toList();
             Map<Grade, Integer> grades = new EnumMap<>(Grade.class);
             its.forEach(one -> grades.merge(one.grade(), 1, Integer::sum));
-            scores.put(line, new Score(its.size(), grades, its.stream().mapToInt(one -> counted(one).size()).sum(),
+            int unknown = (int) its.stream().filter(Graded::isFinished)
+                    .filter(one -> one.question().key().answer().equals("NOT_KNOWN")).count();
+            scores.put(line, new Score(its.size(), grades, unknown, its.stream().mapToInt(one -> counted(one).size()).sum(),
                     its.stream().mapToInt(one -> misread(one).size()).sum(), cost(its)));
         }
         return scores;
@@ -107,7 +124,6 @@ record Score(int of, Map<Grade, Integer> grades, int counted, int misread, Cost 
                 what -> answered.stream().mapToDouble(what).sum() / its.size();
         return new Cost(average.applyAsDouble(call -> 1), average.applyAsDouble(Call::tokensRead),
                 average.applyAsDouble(Call::tokensWritten), average.applyAsDouble(call -> call.ms() / 1000.0),
-                its.stream().mapToLong(one -> one.result().waited()).sum() / 1000.0 / its.size(),
                 average.applyAsDouble(Call::usd));
     }
 }

@@ -12,41 +12,35 @@ import java.util.stream.Collectors;
  * What the first screen of the README says, for each way in which the exam can come out. Written down before anybody had seen
  * the exam's pages; here it is only looked up.
  *
- * <p>A difference counts from three questions on, in either direction. Of each table the first line that fits.
+ * <p>A difference counts from three questions on, in either direction. Of each table the first line that fits. "Better" and
+ * "safer" are only said of a version that isn't three or more behind in the other thing.
  *
- * @param notKnownToEverything how many answers would be right if somebody always said "not known"
+ * @param scores over the questions that every version has finished that is compared here: {@link Score#comparable}
  */
-record Outcomes(Map<Line, Score> scores, boolean claude, int notKnownToEverything) {
+record Outcomes(Map<Line, Score> scores, boolean claude) {
 
     /** From here on two numbers are different. */
     private static final int DIFFERENT = 3;
     private static final int TOO_MANY_SILENT = 4;
 
-    /** The simple versions. Of two that are equal in everything, the one further to the front is called the better one. */
+    /** The simple versions. Of two that are equal in all three numbers, the one further to the front is called the better one. */
     private static final List<Line> SIMPLE = List.of(Line.ADDED_UP_BY_CODE, Line.ONE_PROMPT, Line.CAREFUL_AGENT);
 
     List<String> sentences() {
         List<String> all = new ArrayList<>();
         all.add(first() + falselyDisagree() + right() + ".");
         scores.forEach((line, score) -> {
-            if (score.right() <= notKnownToEverything) {
+            if (score.finished() > 0 && score.right() <= score.unknown()) {
                 all.add("%s: too careful to be of use: %d of %d right, and \"not known\" to everything gets %d.".formatted(
-                        name(line), score.right(), score.of(), notKnownToEverything));
+                        name(line), score.right(), score.finished(), score.unknown()));
             }
         });
         if (oneCallDidAsWell()) {
             all.add("One call, and the same rule in code, did as well as %s calls: %s. \"Use it when\" begins with %s.".formatted(
-                    calls(Line.THIS_MODULE), both("right", Line.ADDED_UP_BY_CODE, Score::right) + ", "
-                            + both("silently wrong", Line.ADDED_UP_BY_CODE, Score::silent), name(Line.ADDED_UP_BY_CODE)));
+                    calls(Line.THIS_MODULE), both(Line.ADDED_UP_BY_CODE), name(Line.ADDED_UP_BY_CODE)));
         }
         all.add("Misread, of the sources that code counts: %s %s, %s %s.".formatted(name(Line.THIS_MODULE), misread(Line.THIS_MODULE),
                 name(Line.ADDED_UP_BY_CODE), misread(Line.ADDED_UP_BY_CODE)));
-        scores.forEach((line, score) -> {
-            if (score.notCounted() > 0) {
-                all.add(("%s: %d of %d have no answer of its own (a limit of ours, or a model that didn't answer): not right, "
-                        + "and no mistake either.").formatted(name(line), score.notCounted(), score.of()));
-            }
-        });
         return all;
     }
 
@@ -59,37 +53,64 @@ record Outcomes(Map<Line, Score> scores, boolean claude, int notKnownToEverythin
     private String onTheSmallModel() {
         int module = module().silent();
         int rival = score(best()).silent();
+        List<Line> safer = SIMPLE.stream().filter(line -> fewerSilent(score(line), module()) && !moreRight(module(), score(line)))
+                .sorted(bestFirst()).toList();
         if (module > TOO_MANY_SILENT) {
             return ("It doesn't solve the problem on this model: wrong without a word %d times in %d, and the best simple "
                     + "version (%s) %d times").formatted(module, module().of(), name(best()), rival);
         } else if (rival - module >= DIFFERENT) {
             return "Wrong without a word %d times in %d, the best simple version (%s) %d times".formatted(module, module().of(),
                     name(best()), rival);
+        } else if (!safer.isEmpty()) {
+            return "A simple version is safer: %s was wrong without a word %d times in %d, against %d".formatted(
+                    name(safer.getFirst()), score(safer.getFirst()).silent(), module().of(), module);
         } else if (module - rival >= DIFFERENT) {
-            return "A simple version is safer: %s was wrong without a word %d times in %d, against %d".formatted(name(best()), rival,
-                    module().of(), module);
+            return eachIsAhead(best());
         }
         return "No safer than a simple version: wrong without a word %d times in %d, against %d (%s)".formatted(module, module().of(),
                 rival, name(best()));
     }
 
     private String withAStrongModel() {
-        List<Line> better = SIMPLE.stream().filter(line -> score(line).right() - module().right() >= DIFFERENT
-                || module().silent() - score(line).silent() >= DIFFERENT).sorted(bestFirst()).toList();
+        List<Line> better = SIMPLE.stream().filter(line -> didBetter(score(line), module())).sorted(bestFirst()).toList();
+        List<Line> mixed = SIMPLE.stream().filter(line -> eachIsAhead(score(line), module())).sorted(bestFirst()).toList();
         if (!better.isEmpty()) {
-            return "With a strong model, don't: %s did better (%s, %s)".formatted(name(better.getFirst()),
-                    both("right", better.getFirst(), Score::right), both("silently wrong", better.getFirst(), Score::silent));
-        } else if (SIMPLE.stream().allMatch(line -> // and it isn't three behind in right answers, or one would be better
-                score(line).silent() - module().silent() >= DIFFERENT)) {
+            return "With a strong model, don't: %s did better (%s)".formatted(name(better.getFirst()), both(better.getFirst()));
+        } else if (!mixed.isEmpty()) {
+            return eachIsAhead(mixed.getFirst());
+        } else if (SIMPLE.stream().allMatch(line -> fewerSilent(module(), score(line)))) {
             return ("Safer with a strong model, too, for %s calls instead of %s: wrong without a word %d times in %d, the best "
                     + "simple version (%s) %d times").formatted(calls(Line.THIS_MODULE), calls(best()), module().silent(), module().of(), name(best()),
                             score(best()).silent());
-        } else if (SIMPLE.stream().allMatch(line -> module().right() - score(line).right() >= DIFFERENT)) {
+        } else if (SIMPLE.stream().allMatch(line -> moreRight(module(), score(line)))) {
             return "Worth its %s calls with a strong model, too: %s".formatted(calls(Line.THIS_MODULE),
                     both("right", mostRight(), Score::right));
         }
-        return "With a strong model, start with %s (%s, %s)".formatted(name(best()), both("right", best(), Score::right),
-                both("silently wrong", best(), Score::silent));
+        return "With a strong model, start with %s (%s)".formatted(name(best()), both(best()));
+    }
+
+    // ── Three make a difference ──────────────────────────────────────
+
+    private static boolean moreRight(Score one, Score other) {
+        return one.right() - other.right() >= DIFFERENT;
+    }
+
+    private static boolean fewerSilent(Score one, Score other) {
+        return other.silent() - one.silent() >= DIFFERENT;
+    }
+
+    /** Ahead in one of the two, and not behind in the other. */
+    private static boolean didBetter(Score one, Score other) {
+        return (moreRight(one, other) || fewerSilent(one, other)) && !eachIsAhead(one, other);
+    }
+
+    private static boolean eachIsAhead(Score one, Score other) {
+        return moreRight(one, other) && fewerSilent(other, one) || moreRight(other, one) && fewerSilent(one, other);
+    }
+
+    /** Who is right more often is also wrong without a word more often: both numbers, and no word for it. */
+    private String eachIsAhead(Line simple) {
+        return "It depends on which mistake costs you more, this module's or that of %s (%s)".formatted(name(simple), both(simple));
     }
 
     // ── What goes on in the same sentence ────────────────────────────
@@ -123,13 +144,14 @@ record Outcomes(Map<Line, Score> scores, boolean claude, int notKnownToEverythin
 
     // ── Who is the best of the simple versions ───────────────────────
 
-    /** The fewest silent mistakes; of those with as many, the most right. */
+    /** The fewest silent mistakes; of those with as many, the most right; and of those, the fewest false "they disagree". */
     Line best() {
         return SIMPLE.stream().min(bestFirst()).orElseThrow();
     }
 
     private Comparator<Line> bestFirst() {
-        return Comparator.<Line>comparingInt(line -> score(line).silent()).thenComparingInt(line -> -score(line).right());
+        return Comparator.<Line>comparingInt(line -> score(line).silent()).thenComparingInt(line -> -score(line).right())
+                .thenComparingInt(line -> score(line).falselyDisagree());
     }
 
     private Line mostRight() { // of those with as many, max() takes the first
@@ -146,6 +168,10 @@ record Outcomes(Map<Line, Score> scores, boolean claude, int notKnownToEverythin
 
     // ── Words ────────────────────────────────────────────────────────
 
+    private String both(Line simple) {
+        return both("right", simple, Score::right) + ", " + both("silently wrong", simple, Score::silent);
+    }
+
     private String both(String what, Line simple, ToIntFunction<Score> count) {
         return "%s %d against this module's %d".formatted(what, count.applyAsInt(score(simple)), count.applyAsInt(module()));
     }
@@ -158,7 +184,7 @@ record Outcomes(Map<Line, Score> scores, boolean claude, int notKnownToEverythin
         return "" + Math.round(score(line).cost().calls());
     }
 
-    private static String name(Line line) {
+    static String name(Line line) {
         return switch (line) {
             case PLAIN_AGENT -> "one plain agent";
             case CAREFUL_AGENT -> "one careful agent";

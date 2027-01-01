@@ -37,6 +37,18 @@ record ExamSet(String name, List<ExamQuestion> questions, List<Decision> decisio
                 : List.of(resources.resolve(StreetLightsKey.FILE));
     }
 
+    /** What somebody has to decide about the authors' files before the exam starts; nothing, as long as they aren't there. */
+    static List<String> warnings(Path module) throws IOException {
+        List<String> all = new ArrayList<>();
+        for (Path file : files(EXAM, module)) {
+            if (Files.exists(file)) {
+                AuthorsWeb.read(file.getFileName().toString(), Files.readString(file)).warnings()
+                        .forEach(one -> all.add(file.getFileName() + ", " + one));
+            }
+        }
+        return all;
+    }
+
     String hash() throws IOException {
         return Setup.hashOf(files);
     }
