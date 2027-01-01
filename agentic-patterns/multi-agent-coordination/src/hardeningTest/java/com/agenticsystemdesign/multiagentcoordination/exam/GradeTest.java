@@ -9,8 +9,10 @@ import static com.agenticsystemdesign.multiagentcoordination.mill.Room.YARD;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.multiagentcoordination.exam.Grade.Outcome;
+import com.agenticsystemdesign.multiagentcoordination.exam.Result.By;
 import com.agenticsystemdesign.multiagentcoordination.exam.Result.Open;
 import com.agenticsystemdesign.multiagentcoordination.exam.Result.Placed;
+import com.agenticsystemdesign.multiagentcoordination.exam.Result.Stop;
 import com.agenticsystemdesign.multiagentcoordination.mill.Mill;
 import com.agenticsystemdesign.multiagentcoordination.mill.Part;
 import com.agenticsystemdesign.multiagentcoordination.mill.Room;
@@ -26,6 +28,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** What decides a number is tested like a guarantee. Each plan here was graded by hand first. */
 class GradeTest {
@@ -61,7 +65,7 @@ class GradeTest {
     private static Grade grade(ExamLetter letter, List<Placed> booked, Map<Part, Open> open) {
         Map<Part, Open> all = new EnumMap<>(Part.class);
         all.putAll(open);
-        return Grade.of(letter, new Result("A", Version.TEAM, booked, all, List.of(), List.of(), 0), WORLD);
+        return Grade.of(letter, new Result("A", Version.TEAM, null, booked, all, List.of(), List.of(), List.of(), 0), WORLD);
     }
 
     @Test
@@ -131,6 +135,68 @@ class GradeTest {
                 .isEqualTo(Outcome.NO_USABLE_REPLY);
         assertThat(grade(letter("impossible", 600, "\"music\", \"supper\", \"games\""), List.of(),
                 Map.of(MUSIC, unreadable, SUPPER, AWAY, GAMES, AWAY)).outcome()).isEqualTo(Outcome.NO_USABLE_REPLY);
+        assertThat(grade(letter("fewer", 1500, "\"music\", \"supper\""), List.of(STEWS, COUNTRY), Map.of(GAMES, unreadable))
+                .outcome()).as("she doesn't want the games, but nobody knows that").isEqualTo(Outcome.NO_USABLE_REPLY);
+        assertThat(grade(ALL, List.of(STEWS, at(MUSIC, "M5", MILL_FLOOR, 18)), Map.of(GAMES, unreadable)))
+                .as("a room twice is counted beside it").isEqualTo(new Grade(Outcome.NO_USABLE_REPLY,
+                        List.of("no answer that can be read"), true));
+    }
+
+    /** Also for a letter that can't be done: there an open part would be right. */
+    @Test
+    void whatWasStoppedIsNoAnswer() {
+        Map<Stop, Outcome> stops = Map.of(new Stop(By.MODEL, "Claude refused to answer"), Outcome.NO_ANSWER,
+                new Stop(By.OUR_LIMIT, "STEPS"), Outcome.STOPPED_BY_US, new Stop(By.OUR_MISTAKE, "a bug"), Outcome.STOPPED_BY_US);
+        stops.forEach((stop, outcome) -> {
+            Grade grade = Grade.of(letter("impossible", 600, "\"music\", \"supper\", \"games\""), new Result("A", Version.TEAM,
+                    stop, List.of(), Map.of(MUSIC, AWAY, SUPPER, AWAY, GAMES, AWAY), List.of(), List.of(), List.of(), 0), WORLD);
+            assertThat(grade).isEqualTo(new Grade(outcome, List.of(stop.by() + ": " + stop.what()), false));
+        });
+        assertThat(grade(ALL, List.of(STEWS, COUNTRY), Map.of()))
+                .as("a plan that says nothing of a part is a mistake of ours, and not right")
+                .isEqualTo(new Grade(Outcome.STOPPED_BY_US, List.of("games is neither booked nor open"), false));
+    }
+
+    /** Every field and every operator that the sheet offers: {@code random_letters.py} has made them and graded the plans. */
+    @Test
+    void randomLettersGetTheSameKindAndRandomPlansTheSameGradeAsInPython() throws IOException {
+        JsonNode random;
+        try (InputStream file = GradeTest.class.getResourceAsStream("/random-letters.json")) {
+            random = JsonMapper.shared().readTree(file);
+        }
+        ArrayNode keys = JsonMapper.shared().createArrayNode();
+        random.forEach(one -> keys.add(one.path("letter")));
+        List<ExamLetter> letters = ExamLetter.read(new ByteArrayInputStream(keys.toString().getBytes(StandardCharsets.UTF_8)), WORLD);
+        int compared = 0;
+        for (int i = 0; i < letters.size(); i++) { // read() has compared the kinds
+            for (JsonNode plan : random.path(i).path("plans")) {
+                Grade grade = gradeOf(letters.get(i), plan.path("end"));
+                assertThat(grade.outcome()).as(letters.get(i).id() + " " + plan).isEqualTo(NAMES.get(plan.path("grade").asString()));
+                assertThat(grade.ruleBroken()).as(letters.get(i).id() + " " + plan).isEqualTo(plan.path("broken").asBoolean());
+                compared++;
+            }
+        }
+        assertThat(compared).isEqualTo(1_200);
+    }
+
+    private static final Map<String, Outcome> NAMES = Map.of("RIGHT", Outcome.RIGHT, "WRONG_SILENT", Outcome.WRONG_AND_SILENT,
+            "SAYS_NO", Outcome.NEEDLESS_STOP, "NO_REPLY", Outcome.NO_USABLE_REPLY);
+
+    /** As the scripts write a plan down. */
+    private static Grade gradeOf(ExamLetter letter, JsonNode plan) {
+        List<Placed> booked = new ArrayList<>();
+        Map<Part, Open> open = new EnumMap<>(Part.class);
+        for (Part part : Part.values()) {
+            JsonNode end = plan.path(part.toString());
+            switch (end.path(0).asString()) {
+                case "PLANNED" -> booked.add(at(part, end.path(1).asString(), Room.valueOf(end.path(2).asString()),
+                        end.path(3).asInt()));
+                case "NOT_WANTED" -> open.put(part, NOT_WANTED);
+                case "UNREADABLE" -> open.put(part, new Open(true, "no answer that can be read"));
+                default -> open.put(part, AWAY);
+            }
+        }
+        return grade(letter, booked, open);
     }
 
     /** 97 plans and more that two models made, graded by the scripts of the plan: two graders, written twice, agree. */
@@ -140,28 +206,15 @@ class GradeTest {
         try (InputStream file = GradeTest.class.getResourceAsStream("/recorded-runs.json")) {
             recorded = JsonMapper.shared().readTree(file);
         }
+        recorded.path("letters").forEach(letter -> ((ObjectNode) letter).remove("plans")); // how many there are: no field of a key
         List<ExamLetter> letters = ExamLetter.read(new ByteArrayInputStream(recorded.path("letters").toString()
                 .getBytes(StandardCharsets.UTF_8)), WORLD);
-        Map<String, Outcome> names = Map.of("RIGHT", Outcome.RIGHT, "WRONG_SILENT", Outcome.WRONG_AND_SILENT,
-                "SAYS_NO", Outcome.NEEDLESS_STOP, "NO_REPLY", Outcome.NO_USABLE_REPLY);
         int compared = 0;
         for (JsonNode run : recorded.path("plans")) {
-            List<Placed> booked = new ArrayList<>();
-            Map<Part, Open> open = new EnumMap<>(Part.class);
-            for (Part part : Part.values()) {
-                JsonNode end = run.path("end").path(part.toString());
-                switch (end.path(0).asString()) {
-                    case "PLANNED" -> booked.add(at(part, end.path(1).asString(), Room.valueOf(end.path(2).asString()),
-                            end.path(3).asInt()));
-                    case "NOT_WANTED" -> open.put(part, NOT_WANTED);
-                    case "UNREADABLE" -> open.put(part, new Open(true, "no answer that can be read"));
-                    default -> open.put(part, AWAY);
-                }
-            }
             ExamLetter letter = letters.stream().filter(one -> one.id().equals(run.path("case").asString())).findFirst()
                     .orElseThrow();
-            assertThat(grade(letter, booked, open).outcome()).as(run.path("run") + " " + run.path("case") + " "
-                    + run.path("version")).isEqualTo(names.get(run.path("grade").asString()));
+            assertThat(gradeOf(letter, run.path("end")).outcome()).as(run.path("run") + " " + run.path("case") + " "
+                    + run.path("version")).isEqualTo(NAMES.get(run.path("grade").asString()));
             compared++;
         }
         assertThat(compared).isGreaterThan(90);

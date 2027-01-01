@@ -104,10 +104,14 @@ class AnthropicModelTest {
         assertThat(reply.usage()).as("uncached, cache reads and cache writes together").isEqualTo(new Usage(925, 70, 900));
         assertThat(reply.finishReason()).isEqualTo(FinishReason.STOP);
 
+        answer = REPLY.formatted("end_turn").replace("\"content\": [", "\"content\": [{\"type\": \"text\", \"text\": \"{ }, \"}, ");
+        assertThat(model.complete(REQUEST).content()).as("every block of text").isEqualTo("{ }, {\"wanted\": \"YES\"}");
+
         answer = REPLY.formatted("max_tokens");
         assertThat(model.complete(REQUEST).finishReason()).as("cut off")
                 .isEqualTo(FinishReason.LENGTH);
-        assertThat(model.estimateInput(REQUEST)).isGreaterThanOrEqualTo((int) (1.6 * TokenEstimator.estimate(REQUEST)));
+        assertThat(model.estimateInput(REQUEST)).as("its denser tokens, and what structured output adds")
+                .isEqualTo((int) Math.ceil(1.6 * TokenEstimator.estimate(REQUEST)) + 300);
         assertThat(model.estimateInput(new ModelRequest("test", REQUEST.messages(), 500, SCHEMA)))
                 .as("the schema is read, and paid for").isGreaterThan(model.estimateInput(REQUEST) + 50);
     }

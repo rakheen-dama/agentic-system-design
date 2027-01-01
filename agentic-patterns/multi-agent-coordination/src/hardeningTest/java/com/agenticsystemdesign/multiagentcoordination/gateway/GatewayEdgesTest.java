@@ -7,9 +7,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agenticsystemdesign.multiagentcoordination.run.LimitException;
 import com.agenticsystemdesign.multiagentcoordination.run.Run;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -113,6 +115,44 @@ class GatewayEdgesTest {
                 .rootCause().hasMessageContaining("scripted, ollama and anthropic only"));
         app.withPropertyValues("agent.model.provider=anthropic", "agent.anthropic.api-key= ").run(context ->
                 assertThat(context).getFailure().rootCause().hasMessageContaining("needs a key in ANTHROPIC_API_KEY"));
+    }
+
+    /** The name in the trace, and a limit for the whole call: not the local model's, and not the one for connecting. */
+    @Test
+    void eachProviderGetsItsOwnNameAndTheLimitForAWholeReply() throws IOException {
+        for (String[] provider : new String[][] {{"ollama", "qwen3.5:4b"}, {"anthropic", "claude-haiku-5-5"}}) {
+            try (SlowServer slow = new SlowServer()) {
+                new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
+                        .withUserConfiguration(GatewayConfig.class).withBean(RestClient.Builder.class, RestClient::builder)
+                        .withBean(JsonMapper.class, () -> JSON).withPropertyValues("agent.model.provider=" + provider[0],
+                                "agent.model.name=qwen3.5:4b", "agent.anthropic.api-key=FAKE-key-for-a-test",
+                                "agent.anthropic.base-url=" + slow.url(), "agent.ollama.base-url=" + slow.url(),
+                                "agent.connect-timeout=60s", "agent.response-timeout=400ms")
+                        .run(context -> {
+                            ModelAdapter model = context.getBean(ModelAdapter.class);
+                            assertThat(model.model()).isEqualTo(provider[1]);
+                            long start = System.nanoTime();
+                            assertThatThrownBy(() -> model.complete(REQUEST)).isInstanceOf(ModelException.class);
+                            assertThat(Duration.ofNanos(System.nanoTime() - start)).as(provider[0]).isLessThan(Duration.ofSeconds(5));
+                        });
+            }
+        }
+    }
+
+    /** Half of each wait is left to chance. */
+    @Test
+    void theWaitsGetLongerUpToALimitAndAreReallyWaited() {
+        Retry retry = new Retry(5, Duration.ofMillis(100), Duration.ofMillis(300));
+        long[] longest = {100, 200, 300, 300};
+        for (int attempt = 1; attempt <= longest.length; attempt++) {
+            for (int i = 0; i < 200; i++) {
+                assertThat(retry.delayAfter(attempt).toMillis()).isBetween(longest[attempt - 1] / 2, longest[attempt - 1]);
+            }
+        }
+        ScriptedModel hiccup = new ScriptedModel().enqueueFailure(new ModelException(ModelException.Kind.RETRYABLE, "away", null));
+        long start = System.nanoTime();
+        new ModelGateway(hiccup, PRICE, 1_000, retry).complete(run, REQUEST);
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(50));
     }
 
     /** Found while retrying, a bad setting would hide the outage that the retry was for. */

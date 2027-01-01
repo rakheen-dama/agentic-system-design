@@ -22,3 +22,9 @@ The app answers on 127.0.0.1:8125. It needs Java 25 (Gradle fetches it), Ollama,
 EXAM=filmed ./gradlew :agentic-patterns:multi-agent-coordination:liveTest      # the demo's letter in four wordings, every version
 ./gradlew :agentic-patterns:multi-agent-coordination:examTable --args=build/exam   # its table again, without a model
 ```
+
+**`liveTest` costs real money if your shell exports `AGENT_MODEL_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`.** It stops at $0.15 for all its starts
+together: `exam/ledger/billed.jsonl` has a line for every call, before it is sent. To spend more, move that file away by hand. Otherwise it asks the local
+model, and the ledger counts shadow prices.
+
+`demo.sh table` shows `exam/*-table.txt`: what `examTable` printed for the results that are saved beside it.

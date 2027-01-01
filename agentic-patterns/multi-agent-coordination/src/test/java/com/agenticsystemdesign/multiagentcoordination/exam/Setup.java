@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.multiagentcoordination.exam;
 
+import com.agenticsystemdesign.multiagentcoordination.gateway.AgentProperties;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -67,6 +68,15 @@ public record Setup(String set, String sources, String model, String settings, S
         } catch (IOException e) {
             return "unknown"; // no git here: the hash of the sources still tells
         }
+    }
+
+    /** Which model sits the exam. It is looked up before anything is written. */
+    static String modelOf(AgentProperties agent) {
+        return switch (agent.model().provider()) {
+            case "ollama" -> localModel(agent.ollama().baseUrl(), agent.model().name());
+            case "anthropic" -> agent.anthropic().name();
+            default -> throw new IllegalStateException("the exam is for a real model, not " + agent.model().provider());
+        };
     }
 
     /** Which weights, on which Ollama. The address can hold a password, so of an error only its class is told. */

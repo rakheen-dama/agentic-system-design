@@ -86,6 +86,7 @@ Sedgeholt Mill (invented) hires out an old mill for parties. Each letter is one 
 - The numbers of the form stand in the letter, too, and are the same.
 - **A wish that the key can't say isn't written.** If a sentence could be read in two ways, rewrite it until a stranger reads it in one. Whatever the letter asks for stands in the key, and nothing else does: "I'd love a harp" is a wish for `classical`, if anything, so don't write it.
 - If children come, their ages are said, and the key has the youngest and the oldest.
+- A letter has at most 1,500 characters.
 
 ## The file
 
@@ -109,7 +110,7 @@ One JSON list, `exam-letters.json`. Every letter has exactly these seven fields 
   - music: `style` (`folk`, `classical`, `jazz`, `pop`), `loud`, `dance`. Supper: `vegan` (has vegan dishes), `nutfree`, `glutenfree`, `hot`, `seated`. Games: `lo`, `hi`, `quiet`.
   - every part: `cost` (pounds, for this party), `room`, `indoors`, `stepfree`, `start`, `end` (full hours).
   - operators: `==`, `!=`, `<=`, `>=`, and `in` with a list of values. Yes and no are `true` and `false`.
-  - children from 6 to 10: `["lo", "<=", 6], ["hi", ">=", 10]`.
+  - children from 6 to 10: `["lo", "<=", 6], ["hi", ">=", 10]`. Whoever wants games has both, each once, and always with these two operators.
   - somebody who can't climb stairs and should be at everything: `["stepfree", "==", true]` for each part.
 - `order`: pairs; the first is over before the second starts. An empty list, if the letter names none.
 

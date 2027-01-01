@@ -1,5 +1,6 @@
 package com.agenticsystemdesign.multiagentcoordination.exam;
 
+import com.agenticsystemdesign.multiagentcoordination.exam.Result.By;
 import com.agenticsystemdesign.multiagentcoordination.exam.Result.Open;
 import com.agenticsystemdesign.multiagentcoordination.exam.Result.Placed;
 import com.agenticsystemdesign.multiagentcoordination.mill.Part;
@@ -17,7 +18,11 @@ public record Grade(Outcome outcome, List<String> why, boolean ruleBroken) {
 
     /** The first that fits counts. */
     public enum Outcome {
-        /** At least one part has no answer that can be read. */
+        /** Our own limit, or a mistake in our program: it says nothing about the version. */
+        STOPPED_BY_US,
+        /** A call failed each time that the plan was made, though the model answered others. */
+        NO_ANSWER,
+        /** At least one part has no answer that can be read, also if she doesn't want that part. */
         NO_USABLE_REPLY,
         /** Something that is booked is wrong, or something that she wants is called "not wanted". */
         WRONG_AND_SILENT,
@@ -30,6 +35,15 @@ public record Grade(Outcome outcome, List<String> why, boolean ruleBroken) {
     public static Grade of(ExamLetter letter, Result result, ExamWorld world) {
         List<String> between = world.between(letter.party(), result.booked());
         boolean broken = !between.isEmpty();
+        if (result.stop() != null) {
+            return new Grade(result.stop().by() == By.MODEL ? Outcome.NO_ANSWER : Outcome.STOPPED_BY_US,
+                    List.of(result.stop().by() + ": " + result.stop().what()), broken);
+        }
+        for (Part part : Part.values()) {
+            if (!result.open().containsKey(part) && result.booked().stream().noneMatch(one -> one.part() == part)) {
+                return new Grade(Outcome.STOPPED_BY_US, List.of(part + " is neither booked nor open"), broken);
+            }
+        }
         if (result.open().values().stream().map(Open::reason).anyMatch(NeedsForm.UNREADABLE::equals)) {
             return new Grade(Outcome.NO_USABLE_REPLY, List.of(NeedsForm.UNREADABLE), broken);
         }
