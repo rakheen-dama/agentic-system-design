@@ -19,7 +19,7 @@ import tools.jackson.databind.node.ObjectNode;
  * What one agent can do: search, and open a page that a search has named. What it asks for is checked, and noted in its
  * run. A page is text for the model and nothing else: no address on it is ever opened.
  */
-final class Desk {
+final class AgentTools {
 
     /** It says ten, also to the agent that gets five: told "five", the small model did worse. */
     static final List<ToolDefinition> TOOLS = List.of(
@@ -37,7 +37,7 @@ final class Desk {
     private final Map<String, Page> opened = new LinkedHashMap<>();    // by address
     private final List<String> log = new ArrayList<>();
 
-    Desk(Web web, int results, Run run) {
+    AgentTools(Web web, int results, Run run) {
         this.web = web;
         this.results = results;
         this.run = run;

@@ -7,13 +7,12 @@ import static com.agenticsystemdesign.deepresearchagent.gateway.Form.text;
 import com.agenticsystemdesign.deepresearchagent.gateway.Form;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelResponse;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelResponse.FinishReason;
+import com.agenticsystemdesign.deepresearchagent.gateway.UnreadableReplyException;
 import com.agenticsystemdesign.deepresearchagent.question.Kind;
 import com.agenticsystemdesign.deepresearchagent.search.OneLine;
 import java.util.ArrayList;
 import java.util.List;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** The form that every rival fills in at the end, and what it comes to. */
@@ -21,8 +20,6 @@ final class AnswerForm {
 
     static final String NO_USABLE_REPLY = "NO_USABLE_REPLY";
     static final String STOPPED = "STOPPED";
-
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /**
      * @param says    as in {@link Answer}
@@ -75,10 +72,10 @@ final class AnswerForm {
 
     static Filled read(ModelResponse reply, Kind kind) {
         try {
-            JsonNode form = JSON.readTree(reply.content());
-            return new Filled(says(form.path("answer"), kind), sources(form.path("independent_sources")),
-                    form.path("why").asString(""));
-        } catch (JacksonException | IllegalArgumentException e) {
+            JsonNode form = Form.filledIn(reply);
+            int sources = Form.number(form, "independent_sources");
+            return sources < 0 ? unusable(reply) : new Filled(says(form, kind), sources, Form.text(form, "why"));
+        } catch (UnreadableReplyException e) {
             return unusable(reply);
         }
     }
@@ -89,24 +86,16 @@ final class AnswerForm {
                 : new Filled(NO_USABLE_REPLY, 0, "");
     }
 
-    private static String says(JsonNode answer, Kind kind) {
-        if (kind == Kind.YES_NO && answer.isString()
-                && List.of("YES", "NO", "THEY_DISAGREE", "NOT_KNOWN").contains(answer.asString())) {
-            return answer.asString();
+    private static String says(JsonNode form, Kind kind) {
+        if (kind == Kind.YES_NO) {
+            return Form.oneOf(YesNo.class, form, "answer").name();
         }
-        if (kind == Kind.PERCENT && answer.isIntegralNumber() && answer.canConvertToInt()) {
-            int number = answer.asInt();
-            if (number >= -2 && number <= 100) {
-                return number == -1 ? "NOT_KNOWN" : number == -2 ? "THEY_DISAGREE" : "" + number;
-            }
+        int number = Form.number(form, "answer");
+        if (number < -2 || number > 100) {
+            throw new UnreadableReplyException();
         }
-        throw new IllegalArgumentException("no answer of this form");
+        return number == -1 ? "NOT_KNOWN" : number == -2 ? "THEY_DISAGREE" : "" + number;
     }
 
-    private static int sources(JsonNode number) {
-        if (!number.isIntegralNumber() || !number.canConvertToInt() || number.asInt() < 0) {
-            throw new IllegalArgumentException("no number of sources");
-        }
-        return number.asInt();
-    }
+    private enum YesNo { YES, NO, THEY_DISAGREE, NOT_KNOWN }
 }

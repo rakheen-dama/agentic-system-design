@@ -47,7 +47,7 @@ public final class OneAgent implements Rival {
      * The loop that everybody writes: it ends when the model stops calling. Or at a limit of ours: then the model is told
      * so, and whatever it answers afterwards is no answer of its own.
      */
-    private Ended searchAndRead(String role, String asks, Desk desk, int mostSteps, Run run) {
+    private Ended searchAndRead(String role, String asks, AgentTools tools, int mostSteps, Run run) {
         List<Message> talk = new ArrayList<>(List.of(Message.system(role), Message.user("Question: " + asks)));
         int tokensRead = 0;
         for (int step = 0; ; step++) {
@@ -57,13 +57,13 @@ public final class OneAgent implements Rival {
                 talk.add(Message.user("You have no more searches. Answer now."));
             }
             try {
-                ModelResponse reply = gateway.complete(run, new ModelRequest("agent", talk, Desk.TOOLS, 500, null));
+                ModelResponse reply = gateway.complete(run, new ModelRequest("agent", talk, AgentTools.TOOLS, 500, null));
                 if (!limit.isEmpty() || reply.toolCalls().isEmpty()) {
                     return new Ended(reply.content(), limit);
                 }
                 tokensRead = reply.usage().inputTokens();
                 talk.add(reply.toMessage());
-                reply.toolCalls().forEach(call -> talk.add(Message.toolResult(call, desk.use(call))));
+                reply.toolCalls().forEach(call -> talk.add(Message.toolResult(call, tools.use(call))));
             } catch (ModelException e) {
                 if (e.kind() != ModelException.Kind.MALFORMED_TOOL_CALL) {
                     throw e;
@@ -84,18 +84,18 @@ public final class OneAgent implements Rival {
     @Override
     public Answer answer(Question question, Asked asked, Run run) {
         String whoCounts = careful ? Told.whoCounts(asked.since()) : "";
-        Desk desk = new Desk(web.on(asked.on()), careful ? 5 : 10, run);
-        Ended ended = searchAndRead(role(question, asked, whoCounts), question.text(), desk, STEPS_FOR_A_QUESTION, run);
+        AgentTools tools = new AgentTools(web.on(asked.on()), careful ? 5 : 10, run);
+        Ended ended = searchAndRead(role(question, asked, whoCounts), question.text(), tools, STEPS_FOR_A_QUESTION, run);
 
         String rules = careful ? whoCounts + Told.whenTheyAgree() : "";
         ModelResponse reply = gateway.complete(run, new ModelRequest("answer", List.of(
                 Message.system("Use the pages below only: you have found and read them.\n"
                         + AnswerForm.asked(question.kind(), rules)),
-                Message.user(Told.pages(desk.opened()) + "\n\nQuestion: " + question.text())),
+                Message.user(Told.pages(tools.opened()) + "\n\nQuestion: " + question.text())),
                 400, AnswerForm.of(question.kind())));
         Filled filled = AnswerForm.read(reply, question.kind());
 
-        List<String> lines = how(desk, ended);
+        List<String> lines = how(tools, ended);
         lines.addAll(filled.lines());
         return ended.limit().isEmpty() ? new Answer(filled.says(), filled.sources(), filled.why(), lines)
                 : new Answer(AnswerForm.STOPPED, 0, ended.limit(), lines);
@@ -116,17 +116,17 @@ public final class OneAgent implements Rival {
     public Optional<Answer> answer(Asked asked, Run run) {
         String role = "You write a report for the town council of Hollinmere. Today is " + Told.day(asked.on()) + ".\n";
         String whoCounts = Told.whoCounts(asked.since());
-        Desk desk = new Desk(web.on(asked.on()), 10, run);
+        AgentTools tools = new AgentTools(web.on(asked.on()), 10, run);
         Ended ended = searchAndRead(role + "Look for pages with search and open the ones that matter. Look for everything that"
                 + " the council should know. When you have read enough, say so in one sentence; you will then be asked"
-                + " for the report.\n" + whoCounts, asked.asks(), desk, STEPS_FOR_EVERYTHING, run);
+                + " for the report.\n" + whoCounts, asked.asks(), tools, STEPS_FOR_EVERYTHING, run);
 
         ModelResponse reply = gateway.complete(run, new ModelRequest("report", List.of(
                 Message.system(role + "Use the pages below only: you have found and read them.\n" + whoCounts
                         + "\n\nWrite the report in at most 300 words, for people who haven't read the pages."),
-                Message.user(Told.pages(desk.opened()) + "\n\nQuestion: " + asked.asks())), 900, null));
+                Message.user(Told.pages(tools.opened()) + "\n\nQuestion: " + asked.asks())), 900, null));
 
-        List<String> lines = how(desk, ended);
+        List<String> lines = how(tools, ended);
         lines.add("");
         reply.content().lines().forEach(line -> lines.addAll(Screen.fold(OneLine.of(line), "")));
         boolean cutOff = reply.finishReason() == FinishReason.LENGTH;
@@ -137,8 +137,8 @@ public final class OneAgent implements Rival {
                 : reply.content().isBlank() ? AnswerForm.NO_USABLE_REPLY : "REPORT", 0, reply.content(), lines));
     }
 
-    private static List<String> how(Desk desk, Ended ended) {
-        List<String> lines = new ArrayList<>(desk.log());
+    private static List<String> how(AgentTools tools, Ended ended) {
+        List<String> lines = new ArrayList<>(tools.log());
         lines.addAll(ended.limit().isEmpty() ? Screen.fold("It stopped by itself: \"" + OneLine.of(ended.lastWords())
                 + "\"", "") : List.of("Stopped by a limit of ours: " + ended.limit() + ". Asked all the same, it says:"));
         return lines;

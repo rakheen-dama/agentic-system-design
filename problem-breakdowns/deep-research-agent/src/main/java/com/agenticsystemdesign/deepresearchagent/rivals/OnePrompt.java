@@ -5,6 +5,7 @@ import com.agenticsystemdesign.deepresearchagent.gateway.Message;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelGateway;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelRequest;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelResponse;
+import com.agenticsystemdesign.deepresearchagent.gateway.UnreadableReplyException;
 import com.agenticsystemdesign.deepresearchagent.question.Asked;
 import com.agenticsystemdesign.deepresearchagent.question.Kind;
 import com.agenticsystemdesign.deepresearchagent.question.Question;
@@ -23,10 +24,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -34,8 +32,6 @@ import tools.jackson.databind.node.ObjectNode;
  * it adds them up. Code adds the same rows up once more, with this module's own {@link Sources}.
  */
 public final class OnePrompt implements Rival {
-
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final FrozenWeb web;
     private final ModelGateway gateway;
@@ -87,7 +83,7 @@ public final class OnePrompt implements Rival {
         List<Reading> readings;
         try {
             readings = rows(reply, question.kind(), pages);
-        } catch (JacksonException | IllegalArgumentException e) {
+        } catch (UnreadableReplyException e) {
             return twice(pages, List.of(), byModel, AnswerForm.unusable(reply));
         }
         List<Judged> rows = new Sources(question.text(), readings).judge();
@@ -123,49 +119,43 @@ public final class OnePrompt implements Rival {
                 "says", kind == Kind.PERCENT ? Form.number() : Form.oneOf("YES", "NO"),
                 "who_found_out", Form.oneOf("THIS_PAGE", "SOMEBODY_ELSE", "NOT_SAID"),
                 "publisher_sells", Form.oneOf("YES", "NO"), "taken_back", Form.oneOf("YES", "NO"));
-        return AnswerForm.of(kind, "rows", Form.list(names.size(), row));
+        return AnswerForm.of(kind, "rows", Form.atMost(names.size(), row));
     }
 
     /**
      * A row is a {@link Reading} without sentences, so of two pages only their words can be compared. The first row of a
      * page stands.
      *
-     * @throws IllegalArgumentException if a row isn't as the form asks for it
+     * @throws UnreadableReplyException if a row isn't as the form asks for it
      */
     private static List<Reading> rows(ModelResponse reply, Kind kind, Map<String, Page> pages) {
-        JsonNode rows = JSON.readTree(reply.content()).path("rows");
-        if (!rows.isArray()) {
-            throw new IllegalArgumentException("no rows");
-        }
+        JsonNode rows = Form.filledIn(reply).path("rows");
+        if (!rows.isArray()) throw new UnreadableReplyException();
         Map<String, Reading> byPage = new LinkedHashMap<>();
         for (JsonNode row : rows) {
-            String name = oneOf(row, "page", pages.keySet());
-            String says = kind == Kind.YES_NO ? oneOf(row, "says", Set.of("YES", "NO")) : number(row.path("says"));
-            Found found = Found.valueOf(oneOf(row, "who_found_out", Set.of("THIS_PAGE", "SOMEBODY_ELSE", "NOT_SAID")));
-            boolean sells = oneOf(row, "publisher_sells", Set.of("YES", "NO")).equals("YES");
-            boolean takenBack = oneOf(row, "taken_back", Set.of("YES", "NO")).equals("YES");
-            if (!says.isEmpty()) {
-                byPage.putIfAbsent(name, new Reading(pages.get(name), says, "", found == Found.NOT_SAID ? "" : "we",
-                        found, sells, takenBack));
-            }
+            String name = Form.text(row, "page");
+            Found found = Form.oneOf(Found.class, row, "who_found_out");
+            Reading reading = new Reading(pages.get(name), says(row, kind), "", found == Found.NOT_SAID ? "" : "we", found,
+                    isYes(row, "publisher_sells"), isYes(row, "taken_back"));
+            if (reading.page() == null) throw new UnreadableReplyException();
+            if (!reading.answer().isEmpty()) byPage.putIfAbsent(name, reading);
         }
         return List.copyOf(byPage.values());
     }
 
-    private static String oneOf(JsonNode row, String field, Set<String> values) {
-        String value = row.path(field).asString("");
-        if (!values.contains(value)) {
-            throw new IllegalArgumentException("no " + field);
-        }
-        return value;
+    /** Nothing, if it is no percentage: with -1 or -2 the model says that a page doesn't answer. */
+    private static String says(JsonNode row, Kind kind) {
+        if (kind == Kind.YES_NO) return isYes(row, "says") ? "YES" : "NO";
+        int number = Form.number(row, "says");
+        return number < 0 || number > 100 ? "" : "" + number;
     }
 
-    /** What is no percentage is how the model says that a page doesn't answer: -1 and -2 stand in its form below. */
-    private static String number(JsonNode says) {
-        if (!says.isIntegralNumber()) {
-            throw new IllegalArgumentException("no number");
-        }
-        return says.canConvertToInt() && says.asInt() >= 0 && says.asInt() <= 100 ? "" + says.asInt() : "";
+    private static boolean isYes(JsonNode row, String field) {
+        return switch (Form.text(row, field)) {
+            case "YES" -> true;
+            case "NO" -> false;
+            default -> throw new UnreadableReplyException();
+        };
     }
 
     // ── The screen ───────────────────────────────────────────────────
