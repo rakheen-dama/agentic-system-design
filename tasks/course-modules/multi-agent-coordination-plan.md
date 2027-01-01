@@ -397,24 +397,24 @@ H6 web: foreign Host 403, no JSON 415, a letter over 1,500 characters 400, guest
 | `POST /plans/{id}/letters` | `{text}`, and any number of the form that changes. 409 after the end, and after five letters. For the two versions on the map a second letter is kept and changes nothing; the report prints it |
 | `GET /runs/{id}` | The skeleton's trace: calls, tokens, cost, what is in flight |
 
-The report, written by code (the lines are the probe's, F1):
+The report, written by code (`demo.sh team`, 2027-01-01):
 
 ```text
-Letter 1: 60 guests, 17:00 to 22:00, £2500. 4 calls, 5,648 tokens read, 412 written, 26 s
-  supper  Roast and Co      MILL_FLOOR  17:00 to 19:00  £1320   understood: hot, at tables
+Letter 1: 60 guests, 17:00 to 22:00, £2500. 4 calls, 5,688 tokens read, 405 written, 17 s
+  supper  Long Table Suppers       MILL_FLOOR 17:00 to 19:00  £1620  understood: hot, at tables, indoors
           in its words: "A hot supper at proper tables for a ruby wedding."
-  games   Lantern Workshop  YARD        17:00 to 19:00   £210   understood: ages 5 to 11
+  games   Lantern Workshop         YARD       17:00 to 19:00  £210   understood: ages 5 to 11
           in its words: "Something for the children, who are 5 to 11."
-  music   The Tin Larks     MILL_FLOOR  19:00 to 21:00   £480   understood: for dancing, indoors
+  music   The Tin Larks            MILL_FLOOR 19:00 to 21:00  £480   understood: loud, for dancing, folk, indoors
           in its words: "Music to dance to for a ruby wedding celebration."
 On the way:
-  music refused: MILL_FLOOR is taken: Roast and Co (supper), 17:00 to 19:00. It looked at the sheet again.
+  music refused: MILL_FLOOR is taken: Long Table Suppers (supper), 17:00 to 19:00
 Nobody checked what your letter says about hours, or about which part comes first.
 ```
 
-What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no control or direction marks, no quote inside, 80 characters at most, so that it can't wrap into a line of its own. Her own second letter, which the report of the two map versions prints, goes the same way. Every line without quotes is code's. What was understood is kept with the booking, so a person's band says `booked by hand`.
+What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no control or direction marks, no quote inside, 80 characters at most, so that it can't wrap into a line of its own. Her own second letter, which the report of the two map versions prints, goes the same way, on a line of its own and with 100. Every line without quotes is code's. What was understood is kept with the booking, so a person's band says `booked by hand`.
 
-`demo.sh`: `up` builds, starts the app and asks the model for one word, so that it is loaded; `down` stops it. It sets `AGENT_MODEL_PROVIDER=ollama` unless its own switch asks for Haiku. Each step works alone after a fresh `up`. No step takes a saved run's place, but for the exam's table. Seconds are the probe's, the loading of the model included.
+`demo.sh`: `up` builds, starts the app and asks the model for one word, so that it is loaded; `down` stops it. It sets `AGENT_MODEL_PROVIDER=ollama` unless its own switch asks for Haiku. Each step works alone after a fresh `up`. No step takes a saved run's place, but for the exam's table. Seconds are the build's, 2027-01-01, M1 Pro, each step alone after a fresh `up`. Which entries an agent picks differs with the order in which the three calls reach the model (`Roast and Co` when they are sent music, supper, games; `Long Table Suppers` here): the clash in the big room at five is the same.
 
 **Episode 1: two AI agents booked the same room, and both said "booked"**
 
@@ -422,9 +422,9 @@ What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no c
 |---|---|
 | Question | How do several AI agents work on one result without undoing each other's work? |
 | Request | `It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11.` |
-| Wrong line | `music: The Tin Larks, MILL_FLOOR from 17:00. Booked.` `supper: Roast and Co, MILL_FLOOR from 17:00. Booked.` and under them the diary: one name at 17:00. The step names the one that is gone |
-| Same input put right | `music refused: MILL_FLOOR is taken: Roast and Co (supper), 17:00 to 19:00`, or the other way round: whoever comes back second is refused. Then three bookings. (The reviewer asked F1 in all six orders of return: right 6 of 6, one refusal and 4 calls each) |
-| Commands | `up`; `map` (25 s); `team` (26 to 42 s); `letter "..."`: the viewer's own words, with the same form, in both |
+| Wrong line | `music: The Tin Larks, MILL_FLOOR from 17:00. Booked.` `supper: Long Table Suppers, MILL_FLOOR from 17:00. Booked.` and under them the diary: one name at 17:00. The last line names the one that is gone: `was told "booked" for 2 hours, and has 0` |
+| Same input put right | `music refused: MILL_FLOOR is taken: Long Table Suppers (supper), 17:00 to 19:00`, or the other way round: whoever comes back second is refused. Then three bookings. (The reviewer asked F1 in all six orders of return: right 6 of 6, one refusal and 4 calls each) |
+| Commands | `up`; `map` (17 s); `team` (18 s); `letter "..."` (40 s): the viewer's own words, with the same form, in both |
 | Said aloud | "The map is thread-safe. That doesn't help: the race is as long as the model thinks." "`putIfAbsent` would stop the equal hour. Not six o'clock in the middle of it, and not the bill." "Refused, it looks at the sheet again, three times at most." |
 | Code | `SharedMap.book`; `PartAgent.answer`; `Sheet.write`; `Rules.against` |
 | Takeaway | If several agents write, check each write where it lands, against what stands there now |
@@ -436,17 +436,17 @@ What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no c
 | Line | |
 |---|---|
 | Question | Do you need more than one AI agent? |
-| Opens with | The letter of episode 1 to one reader: `1 call, 754 tokens read`, a right plan. Episode 1's team: 4 calls, 5,618 tokens. So: one reader. And can the check go, too? |
+| Opens with | The letter of episode 1 to one reader: `1 call, 754 tokens read`, a right plan. Episode 1's team: 4 calls, 5,688 tokens. So: one reader. And can the check go, too? |
 | Request | The same letter, and while the reader reads it: `One more thing: my aunt Maud is coming after all. She's coeliac, so nothing with gluten, please.` |
-| Wrong line | `supper: Hob and Ladle (bread has gluten), MILL_FLOOR, 17:00 to 19:00. Booked.` and under it `Letter 2 came while letter 1 was being read. Nobody has read it.` |
+| Wrong line | `supper: Hob and Ladle, MILL_FLOOR from 17:00. Booked.`, `in the catalogue: three hot stews at the table, one vegan, no nuts, bread has gluten`, and at the end `Letter 2 came while letter 1 was being read. Nobody has read it:` with her words |
 | Same input put right | `refused: Hob and Ladle (supper), 17:00 to 19:00: she has written again since her letter was read`, and then `Saffron Lane` |
-| Commands | `up`; `reader` (9 to 18 s); `stale` (9 to 18 s): one reader that books on the map; `again` (21 to 25 s): the same two letters through the sheet; `table` (0 s): the exam's, both models |
+| Commands | `up`; `reader` (9 s); `stale` (8 s): one reader that books on the map; `again` (17 s): the same two letters through the sheet; `table` (0 s): the exam's, both models |
 | How the second letter gets there | `demo.sh` posts it as soon as `GET /runs/{id}` shows a call in flight, in both steps. If the call was over before, the step says so and starts again: it never reports a failure that didn't happen |
 | Said aloud | "No number on the form changed. Code can't know that aunt Maud touches the supper and not the band. So it compares versions." "One reader is enough here because our catalogues are data. If someone has to read them, code can't choose, and a team didn't do well there either." |
 | Code | `StaleReader.plan`; `OneReader.plan`; `PlanSearch.around`; `Sheet.write`; `Sheet.customerWrites` with `close` |
 | Takeaway | One agent is often enough; keep the check, because what it read can change while it thinks |
 
-`turn` (23 to 29 s, not filmed): the same three agents one after the other, 3 calls for F1, nothing to refuse.
+`turn` (14 s, not filmed): the same three agents one after the other, 3 calls for F1, nothing to refuse.
 
 ## 13. The exam
 

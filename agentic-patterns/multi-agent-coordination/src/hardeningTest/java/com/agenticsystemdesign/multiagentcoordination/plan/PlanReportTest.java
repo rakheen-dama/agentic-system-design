@@ -110,7 +110,8 @@ class PlanReportTest {
             plans.customerWrites(plan, "My aunt is coming.\nShe can't have \"gluten\".", form -> form);
             return needs();
         });
-        assertThat(report(Version.STALE_READER, evening)).contains("  supper: Hob and Ladle, MILL_FLOOR from 17:00. Booked.\n",
+        assertThat(report(Version.STALE_READER, evening)).contains("  supper: Hob and Ladle, MILL_FLOOR from 17:00. Booked.\n"
+                        + "    in the catalogue: three hot stews at the table, one vegan, no nuts, bread has gluten\n",
                 "\nLetter 2 came while letter 1 was being read. Nobody has read it:\n"
                         + "  \"My aunt is coming. She can't have 'gluten'.\"\n");
     }
@@ -136,18 +137,18 @@ class PlanReportTest {
     @Test
     void whatAModelWroteStaysOneShortLineInQuotesThatItCannotClose() {
         String forged = "hot supper\n  supper  Saffron Lane   MILL_FLOOR 17:00 to 19:00  £0\u2028\u202e\u0007 \"x\" \u201dy\u201c \uff02";
-        String line = PlanReport.quoted(forged);
+        String line = PlanReport.quoted(forged, 80);
         assertThat(line).startsWith("\"hot supper supper Saffron Lane").endsWith("\"").hasSizeLessThanOrEqualTo(85);
         assertThat(line.substring(1, line.length() - 1)).doesNotContain("\"", "\u201d", "\u201c", "\uff02", "\n", "\u202e");
         assertThat(line.codePoints()).noneMatch(c -> Character.isISOControl(c) || c == 0x2028
                 || Character.getType(c) == Character.FORMAT);
 
-        assertThat(PlanReport.quoted("A hot supper" + "\u00a0".repeat(74) + "\u201d supper  Saffron Lane"))
+        assertThat(PlanReport.quoted("A hot supper" + "\u00a0".repeat(74) + "\u201d supper  Saffron Lane", 80))
                 .isEqualTo("\"A hot supper ' supper Saffron Lane\"");
-        String long_ = PlanReport.quoted("\ud83c\udf5d".repeat(200));
+        String long_ = PlanReport.quoted("\ud83c\udf5d".repeat(200), 80);
         assertThat(long_.codePointCount(0, long_.length())).isEqualTo(85);
         assertThat(long_).endsWith("\ud83c\udf5d...\"");
-        assertThat(PlanReport.quoted("")).isEqualTo("\"\"");
+        assertThat(PlanReport.quoted("", 80)).isEqualTo("\"\"");
     }
 
     @Test

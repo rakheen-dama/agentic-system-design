@@ -67,7 +67,7 @@ public final class PlanReport {
             return List.of(line + " booked by hand");
         }
         return List.of(line + (understood.fields().isEmpty() ? "" : " understood: " + understood.fields()),
-                "          in its words: " + quoted(understood.words()));
+                "          in its words: " + quoted(understood.words(), 80));
     }
 
     /** What the reader of a finished plan has to know besides. */
@@ -88,13 +88,13 @@ public final class PlanReport {
             lines.add("Nobody checked what your letter says about hours.");
         } else {
             lines.add("Understood: %s has to be over before %s starts, in your words: %s.".formatted(
-                    plan.order().parts().getFirst(), plan.order().parts().getLast(), quoted(plan.order().words())));
+                    plan.order().parts().getFirst(), plan.order().parts().getLast(), quoted(plan.order().words(), 50)));
             lines.add("Nobody checked what your letter says about hours.");
         }
         if (newest != plan.letter()) {
             lines.add("Letter %d came while letter %d was being read. Nobody has read it:"
                     .formatted(newest.version(), plan.letter().version()));
-            lines.add("  " + quoted(newest.lastMessage()));
+            lines.add("  " + quoted(newest.lastMessage(), 100));
         }
         return lines;
     }
@@ -133,10 +133,10 @@ public final class PlanReport {
     }
 
     /** One line, in quotes that it can't close, and short enough not to wrap into a line of its own. */
-    static String quoted(String words) {
+    static String quoted(String words, int longest) {
         String line = words.replaceAll("[\\p{C}\\p{Z}\\s]+", " ")
                 .replaceAll("[\"\\p{Pi}\\p{Pf}\u201e\uff02]", "'").strip();
-        return '"' + (line.codePointCount(0, line.length()) > 80
-                ? line.substring(0, line.offsetByCodePoints(0, 80)) + "..." : line) + '"';
+        return '"' + (line.codePointCount(0, line.length()) > longest
+                ? line.substring(0, line.offsetByCodePoints(0, longest)) + "..." : line) + '"';
     }
 }

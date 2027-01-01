@@ -39,6 +39,7 @@ public final class StaleReader implements Planner {
             map.book(booking);
             onTheWay.accept("%s: %s, %s from %d:00. Booked.".formatted(booking.part(), booking.entry().name(),
                     booking.room(), booking.start()));
+            onTheWay.accept("  in the catalogue: " + booking.entry().text());
         }
         sheet.end();
         return Plan.of(new Snapshot(letter, List.of(found.bookings())), found.missing()::get)

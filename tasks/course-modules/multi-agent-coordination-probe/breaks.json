@@ -662,14 +662,14 @@
  {
   "name": "P11 words of any length",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
-  "old": "line.codePointCount(0, line.length()) > 80",
+  "old": "line.codePointCount(0, line.length()) > longest",
   "new": "false"
  },
  {
   "name": "an emoji is cut in two",
   "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java",
-  "old": "line.offsetByCodePoints(0, 80)",
-  "new": "81"
+  "old": "line.offsetByCodePoints(0, longest)",
+  "new": "longest + 1"
  },
  {
   "name": "nobody says that nothing was checked",

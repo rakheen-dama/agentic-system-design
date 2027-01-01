@@ -11,6 +11,7 @@ import com.agenticsystemdesign.multiagentcoordination.Evening;
 import com.agenticsystemdesign.multiagentcoordination.gateway.ModelAdapter;
 import com.agenticsystemdesign.multiagentcoordination.gateway.ModelException;
 import com.agenticsystemdesign.multiagentcoordination.gateway.ScriptedModel;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
@@ -70,8 +71,10 @@ class WebLayerTest {
                     .content(letter("TEAM").toString())).hasStatus(HttpStatus.FORBIDDEN);
             assertThat(http.post().uri(path).header("Host", SELF).contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .content("letter=x")).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
-            assertThat(http.post().uri(path).header("Host", SELF).contentType(MediaType.TEXT_PLAIN)
-                    .content(letter("TEAM").toString())).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+            for (MediaType other : List.of(MediaType.TEXT_PLAIN, MediaType.APPLICATION_YAML)) { // Spring would read YAML, too
+                assertThat(http.post().uri(path).header("Host", SELF).contentType(other).content(letter("TEAM").toString()))
+                        .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+            }
         }
         assertThat(http.get().uri("/plans/x").header("Host", "rebound.example:8125")).hasStatus(HttpStatus.FORBIDDEN);
         for (String unknown : new String[] {"/plans/x", "/runs/x"}) {
