@@ -1,0 +1,32 @@
+trial: 1 questions, claude-haiku-5-5, 2027-01-01, commit b000912d4b9d
+
+                            right  wrong says they      too       no  stopped      no  calls      tokens  sec-
+                             of 1 silent  disagree  careful   usable    by us  answer         read/writ.  onds
+One agent, plain                1      0         0        0        0        0       0    4.0    7711/784     7
+One careful agent               1      0         0        0        0        0       0    4.0    6353/657     6
+One prompt, a row a page        1      0         0        0        0        0       0    1.0    3996/588     3
+The same rows, code adds up     1      0         0        0        0        0       0    1.0    3996/588     3
+This module                     1      0         0        0        0        0       0   25.0  22647/1236    22
+Price: One agent, plain $0.00116, One careful agent $0.00096, One prompt, a row a page $0.00069, The same
+   rows, code adds up $0.00069, This module $0.00288
+Calls, tokens, seconds and price are for one question, on average; the two lines of the one prompt share one
+   reply.
+
+By the key, of the sources that code counts: this module 0 of 2 misread, the one prompt's rows 1 of 5.
+This module's sources, by two readers: not read yet.
+
+Right, by kind of question:
+  One agent, plain             LOUD 1/1
+  One careful agent            LOUD 1/1
+  One prompt, a row a page     LOUD 1/1
+  The same rows, code adds up  LOUD 1/1
+  This module                  LOUD 1/1
+
+Without a list:
+TOWN/0: 3 searches by the agent, none of its own for 2 of the author's 4 questions. Nobody has read its report
+   yet.
+   no search of its own: Do white LED street lights lower the number of offences?
+   no search of its own: Do residents complain less about warm white LED street lights than about cold white
+   ones?
+
+

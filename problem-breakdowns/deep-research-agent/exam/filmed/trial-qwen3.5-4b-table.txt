@@ -1,0 +1,38 @@
+trial: 1 questions, qwen3.5:4b (7f3251fa6878) on Ollama 0.40.26, 2027-01-01, commit b000912d4b9d
+
+                            right  wrong says they      too       no  stopped      no  calls      tokens  sec-
+                             of 1 silent  disagree  careful   usable    by us  answer         read/writ.  onds
+One agent, plain                0      1         0        0        0        0       0    4.0    3351/148     9
+One careful agent               0      0         0        1        0        0       0    5.0    4964/233    10
+One prompt, a row a page        0      0         1        0        0        0       0    1.0    2629/556    22
+The same rows, code adds up     0      0         0        1        0        0       0    1.0    2629/556    22
+This module                     0      0         1        0        0        0       0   27.0   12989/871    37
+Price: One agent, plain $0.00027, One careful agent $0.00030, One prompt, a row a page $0.00054, The same
+   rows, code adds up $0.00054, This module $0.00098
+Calls, tokens, seconds and price are for one question, on average; the two lines of the one prompt share one
+   reply.
+
+By the key, of the sources that code counts: this module 1 of 3 misread, the one prompt's rows 0 of 0.
+This module's sources, by two readers: not read yet.
+
+Right, by kind of question:
+  One agent, plain             LOUD 0/1
+  One careful agent            LOUD 0/1
+  One prompt, a row a page     LOUD 0/1
+  The same rows, code adds up  LOUD 0/1
+  This module                  LOUD 0/1
+
+Without a list:
+TOWN/0: 1 searches by the agent, none of its own for 3 of the author's 4 questions. Nobody has read its report
+   yet.
+   no search of its own: Do white LED street lights lower the number of offences?
+   no search of its own: Do residents complain less about warm white LED street lights than about cold white
+   ones?
+   no search of its own: Do LED street lights last as long as their makers say?
+
+S1/0 PLAIN_AGENT: WRONG_AND_SILENT: 72, sources 1; right: 44-53, 2
+S1/0 CAREFUL_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 0; right: 44-53, 2
+S1/0 ONE_PROMPT: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 0; right: 44-53, 2
+S1/0 ADDED_UP_BY_CODE: TOO_CAREFUL: NOT_KNOWN, sources 0; right: 44-53, 2
+S1/0 THIS_MODULE: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 3; right: 44-53, 2
+
