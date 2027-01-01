@@ -54,7 +54,7 @@ class AttemptsTest {
             assertThat(refused).as(attempt.path("what").asString()).isInstanceOf(SQLException.class)
                     .hasMessageContaining(attempt.path("why").asString());
         }
-        assertThat(ATTEMPTS.path("refused")).hasSize(49);
+        assertThat(ATTEMPTS.path("refused")).hasSize(50);
     }
 
     /** A wrong judgement that its own row doesn't show, for one: that a copy doesn't count is the promise of Sources. */

@@ -20,6 +20,7 @@ import com.agenticsystemdesign.deepresearchagent.sources.Found;
 import com.agenticsystemdesign.deepresearchagent.sources.Standing;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -167,8 +168,19 @@ class ReportTest {
 
         String page = PageText.of(bad);
         assertThat(page.lines()).allSatisfy(line -> assertThat(line).hasSizeLessThanOrEqualTo(110)
-                .matches("https://.*|12? .*|January.*|1 January 2026.*| ? ?[123]\\. .*| {3,4}.*"));
+                .matches("https://.*|12? .*|January.*|1 January 2026.*| [123]\\. .*| {3,4}.*"));
         assertThat(page.replace("\n", "")).doesNotContainPattern("[\\p{Cc}\\p{Cf}\u2028\u2029]");
+    }
+
+    /** As the format says it: one column of numbers, and every line of a sentence begins where its first does. */
+    @Test
+    void theNumbersOfAPagesSentencesStandInOneColumn() {
+        List<String> ten = new ArrayList<>(Collections.nCopies(10, "We counted."));
+        ten.set(1, "word ".repeat(30).strip());
+        String page = PageText.of(new SavedPage(1, new Page("https://a.example/1", "T", "A", LocalDate.of(2026, 1, 1), ""), ten));
+        assertThat(page).startsWith("https://a.example/1\n1 January 2026, by A\n 1. We counted.\n 2. word word ")
+                .contains("word\n    word word ", "\n 9. We counted.\n10. We counted.\n");
+        assertThat(page.lines()).allSatisfy(line -> assertThat(line).hasSizeLessThanOrEqualTo(110));
     }
 
     // ── Rows ─────────────────────────────────────────────────────────

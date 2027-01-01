@@ -21,6 +21,7 @@ public record Asked(String asks, String sold, LocalDate on, LocalDate since) {
         check(sold != null && !sold.isBlank() && sold.length() <= 60 && sold.equals(OneLine.of(sold)),
                 "sold: one line of 1 to 60 characters");
         check(on != null && since != null && !since.isAfter(on), "on and since are days, and since isn't later");
+        check(since.getYear() > 0, "since: a day from the year 1 on");
     }
 
     /** @throws IllegalArgumentException unless it is something that can be asked */

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Lines that fit a screen. */
-final class Screen {
+public final class Screen {
 
     static final int WIDTH = 110;
 
@@ -15,7 +15,7 @@ final class Screen {
     }
 
     /** Every line begins with the indent; a word longer than a line is cut in two. */
-    static List<String> fold(String text, String indent) {
+    public static List<String> fold(String text, String indent) {
         int room = WIDTH - indent.length();
         List<String> lines = new ArrayList<>();
         String rest = text.strip();

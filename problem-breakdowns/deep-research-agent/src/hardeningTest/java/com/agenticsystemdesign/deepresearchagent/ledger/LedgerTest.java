@@ -9,18 +9,30 @@ import com.agenticsystemdesign.deepresearchagent.WithDatabase;
 import com.agenticsystemdesign.deepresearchagent.library.Library;
 import com.agenticsystemdesign.deepresearchagent.library.SavedPage;
 import com.agenticsystemdesign.deepresearchagent.question.Asked;
+import com.agenticsystemdesign.deepresearchagent.question.Kind;
+import com.agenticsystemdesign.deepresearchagent.question.Question;
+import com.agenticsystemdesign.deepresearchagent.reader.AskedAgain;
+import com.agenticsystemdesign.deepresearchagent.reader.AskedAgain.Word;
+import com.agenticsystemdesign.deepresearchagent.reader.Note;
 import com.agenticsystemdesign.deepresearchagent.reader.Reader;
 import com.agenticsystemdesign.deepresearchagent.report.Report;
+import com.agenticsystemdesign.deepresearchagent.research.Outcome;
 import com.agenticsystemdesign.deepresearchagent.research.Research;
 import com.agenticsystemdesign.deepresearchagent.research.Result;
+import com.agenticsystemdesign.deepresearchagent.research.Row;
 import com.agenticsystemdesign.deepresearchagent.run.Run;
 import com.agenticsystemdesign.deepresearchagent.search.Page;
+import com.agenticsystemdesign.deepresearchagent.sources.Found;
+import com.agenticsystemdesign.deepresearchagent.sources.Standing;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +43,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** What is written down comes back as it was, and nothing that goes wrong shows SQL or a password. */
 class LedgerTest extends WithDatabase {
+
+    private static final LocalDate DAY = LocalDate.of(2026, 5, 12);
 
     @Autowired private Ledger ledger;
     @Autowired private JdbcClient db;
@@ -56,6 +70,75 @@ class LedgerTest extends WithDatabase {
         assertThat(ledger.page(999_999)).isEmpty();
     }
 
+    /** Of two newer pages from one day, the one that was asked first decides. The one asked first needn't be the first that was saved. */
+    @Test
+    void theNewerPagesComeBackInTheOrderInWhichTheyWereAsked() {
+        SavedPage stands = saved("It stands.", DAY.plusDays(9));
+        SavedPage finding = saved("We counted. Fewer.", DAY);
+        SavedPage wrong = saved("It was wrong.", DAY.plusDays(9));
+        for (List<AskedAgain> asked : List.of(
+                List.of(new AskedAgain(wrong, Word.TAKEN_BACK, 2), new AskedAgain(stands, Word.STANDS, 2)),
+                List.of(new AskedAgain(stands, Word.STANDS, 2), new AskedAgain(wrong, Word.TAKEN_BACK, 2)))) {
+            boolean back = asked.getFirst().newer() == wrong;
+            Row row = new Row(finding, 1, Outcome.ANSWERS, Optional.of(new Note("YES", 3, List.of(2), Found.THIS_PAGE, false, 0)), asked,
+                    Optional.of(back ? Standing.TAKEN_BACK : Standing.COUNTS), back ? Optional.of(wrong) : Optional.empty());
+            Result read = readBack(new Result(Result.Ended.SEARCHED, List.of("a", "b"), List.of(row)));
+            assertThat(read.rows().getFirst().askedAgain()).isEqualTo(asked);
+            assertThat(read.rows().getFirst().takenBack().isPresent()).as("what the report says of it").isEqualTo(back);
+        }
+    }
+
+    /** Every outcome, every standing, every end, and every field of a note, filled and empty. */
+    @Test
+    void everyKindOfRowComesBackAsItWentIn() {
+        List<Row> rows = new ArrayList<>();
+        for (Outcome outcome : Outcome.values()) {
+            if (outcome != Outcome.ANSWERS) {
+                LocalDate published = outcome == Outcome.NO_DATE ? null : outcome == Outcome.TOO_OLD ? LocalDate.of(1, 1, 1) : DAY;
+                rows.add(new Row(saved("A page.", published), 2, outcome, Optional.empty(), List.of(), Optional.empty(), Optional.empty()));
+            }
+        }
+        for (Standing standing : Standing.values()) {
+            Note note = switch (standing) {
+                case COUNTS -> new Note("48", 2, List.of(2, 3), Found.THIS_PAGE, false, 3);
+                case SELLS_IT -> new Note("100", 1, List.of(1), Found.THIS_PAGE, true, 0);
+                case READ_IT_YOURSELF -> new Note("OPEN", 3, List.of(3), Found.THIS_PAGE, false, 1);
+                case PASSES_IT_ON -> new Note("NO", 3, List.of(), Found.SOMEBODY_ELSE, true, 0);
+                default -> new Note("0", 3, List.of(), Found.NOT_SAID, false, 0);
+            };
+            rows.add(new Row(saved("We counted. It fell.", DAY), 1, Outcome.ANSWERS, Optional.of(note), List.of(), Optional.of(standing),
+                    standing == Standing.COUNTS ? Optional.empty() : Optional.of(rows.getFirst().page())));
+        }
+        for (Result.Ended ended : Result.Ended.values()) {
+            Result result = new Result(ended, List.of("a \"b\" {c}, \\N", "", "d\ne"), rows);
+            assertThat(readBack(result)).isEqualTo(result);
+        }
+        assertThat(readBack(new Result(Result.Ended.NO_MODEL, List.of(), List.of()))).isEqualTo(new Result(Result.Ended.NO_MODEL, List.of(),
+                List.of()));
+    }
+
+    /** What a person asked comes back, too: days of long ago, quotes, and every word of a question. */
+    @Test
+    void whatWasAskedComesBackAsItWas() {
+        for (LocalDate since : List.of(LocalDate.of(1, 1, 1), LocalDate.of(1582, 10, 10), LocalDate.of(2024, 2, 29))) {
+            Asked asked = new Asked("Should \"we\", O'Neil {x} \\N \ud83d\ude00?", "lamps, 'new'", DAY, since);
+            List<Question> list = List.of(new Question("How many percent more: 5 %?", Kind.PERCENT, List.of("null", "more", "ab")),
+                    new Question("Do they last?", Kind.YES_NO, List.of("last")));
+            int report = ledger.open(asked, list);
+            assertThat(ledger.report(report)).hasValue(new Ledger.Written(report, asked, list, Map.of()));
+        }
+    }
+
+    private SavedPage saved(String body, LocalDate published) {
+        return new Library(ledger).save(new Page("https://a.example/1", "Title", "A", published, body));
+    }
+
+    private Result readBack(Result result) {
+        int report = ledger.open(new Asked("A?", "x", DAY, DAY), List.of(new Question("Do they last?", Kind.YES_NO, List.of("last"))));
+        ledger.close(report, 1, result);
+        return ledger.report(report).orElseThrow().results().get(1);
+    }
+
     @Test
     void theAppsLoginOwnsNothingAndReadsAndAddsOnly() {
         assertThat(db.sql("select current_user").query(String.class).single()).isEqualTo("app");
@@ -73,7 +156,7 @@ class LedgerTest extends WithDatabase {
                 .query(Boolean.class).single()).isFalse();
     }
 
-    /** Zero bytes go, because Postgres has no place for them. Everything else on a page stays as it was. */
+    /** Zero bytes go and half a letter is replaced, because Postgres has no place for them. Everything else stays as it was. */
     @Test
     void aPageWithStrangeLettersIsSavedLetterForLetter() {
         Page strange = new Page("https://a.example/1", "'; drop table page; --\0", "O'Neil \u202e", null,
@@ -82,6 +165,11 @@ class LedgerTest extends WithDatabase {
         assertThat(ledger.page(saved.id())).hasValue(saved);
         assertThat(saved.page().body()).isEqualTo(strange.body().replace("\0", ""));
         assertThat(saved.sentences()).hasSizeGreaterThan(3).last().isEqualTo("No full stop");
+
+        SavedPage half = new Library(ledger).save(new Page("https://a.example/1", "\0", "A\ude00", null, "We met\ud83d. Fine \ud83d\ude00."));
+        assertThat(ledger.page(half.id())).hasValue(half);
+        assertThat(half.sentences()).as("no title is left: its address").containsExactly("https://a.example/1", "We met\ufffd.",
+                "Fine \ud83d\ude00.");
     }
 
     @Test

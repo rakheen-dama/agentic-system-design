@@ -8,6 +8,7 @@ import com.agenticsystemdesign.deepresearchagent.search.FrozenWeb;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,6 +49,7 @@ class ReportController {
         check(request.version() != null, "version is needed");
         check(web.covers(asked.on()), "on: this web has no pages of that year");
         check(!lines.isEmpty() || request.version() == Version.ONE_AGENT, "a list of questions is needed");
+        check(lines.stream().allMatch(Objects::nonNull), "a question has a text, a kind and words");
         check(lines.size() <= MOST_QUESTIONS, "at most " + MOST_QUESTIONS + " questions");
         List<Question> list = lines.stream().map(line -> new Question(line.text(), line.kind(), line.words())).toList();
         check(new HashSet<>(list.stream().map(Question::text).toList()).size() == list.size(), "a question stands twice");

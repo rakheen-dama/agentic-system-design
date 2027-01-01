@@ -11,6 +11,7 @@ import com.agenticsystemdesign.deepresearchagent.report.Report;
 import com.agenticsystemdesign.deepresearchagent.research.Research;
 import com.agenticsystemdesign.deepresearchagent.rivals.Answer;
 import com.agenticsystemdesign.deepresearchagent.rivals.Rival;
+import com.agenticsystemdesign.deepresearchagent.rivals.Screen;
 import com.agenticsystemdesign.deepresearchagent.rivals.Version;
 import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import com.agenticsystemdesign.deepresearchagent.run.Run;
@@ -79,15 +80,25 @@ class Reports {
         }
         Rival rival = rivals.stream().filter(one -> one.version() == version).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("this version isn't there"));
-        return begin(run, run::id, id -> ask(rival, asked, list, run));
+        List<String> lines = new CopyOnWriteArrayList<>();
+        return begin(run, () -> { // it can be read as soon as somebody knows its name
+            said.put(run.id(), lines);
+            return run.id();
+        }, id -> ask(rival, asked, list, run, lines));
     }
 
+    /**
+     * Whether somebody works on it is looked up first, and then what is there. The other way round a report
+     * that ends in between is half a report that nobody works on.
+     */
     Optional<String> text(String id) {
+        String now = working.get();
         if (id.matches("[0-9]{1,9}")) {
-            return ledger.report(Integer.parseInt(id)).map(report -> Report.of(report, id.equals(working.get())));
+            int nr = Integer.parseInt(id); // 007 is 7
+            return ledger.report(nr).map(report -> Report.of(report, String.valueOf(nr).equals(now)));
         }
         return Optional.ofNullable(said.get(id)).map(lines -> String.join("\n", lines)
-                + (id.equals(working.get()) ? "\n" + Report.WORKING : "") + "\n");
+                + (id.equals(now) ? "\n" + Report.WORKING : "") + "\n");
     }
 
     private Started begin(Run run, Supplier<String> named, Consumer<String> work) {
@@ -125,14 +136,12 @@ class Reports {
 
     // ── The versions to compare with ─────────────────────────────────
 
-    private void ask(Rival rival, Asked asked, List<Question> list, Run run) {
-        List<String> lines = new CopyOnWriteArrayList<>();
-        said.put(run.id(), lines);
+    private static void ask(Rival rival, Asked asked, List<Question> list, Run run, List<String> lines) {
         if (list.isEmpty()) {
             lines.addAll(orWhyNot(() -> rival.answer(asked, run).orElseThrow()));
         }
         for (Question question : list) {
-            lines.add(question.text());
+            lines.addAll(Screen.fold(question.text(), ""));
             lines.addAll(orWhyNot(() -> rival.answer(question, asked, run)));
         }
     }
@@ -141,9 +150,9 @@ class Reports {
         try {
             return answer.get().lines();
         } catch (LimitException limit) {
-            return List.of("Stopped by a limit of ours: " + limit.getMessage());
+            return Screen.fold("Stopped by a limit of ours: " + limit.getMessage(), "");
         } catch (ModelException outage) {
-            return List.of("No answer: " + outage.getMessage());
+            return Screen.fold("No answer: " + outage.getMessage(), "");
         }
     }
 }

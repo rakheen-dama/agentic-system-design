@@ -21,6 +21,11 @@ class LibraryTest {
                 "Method. By hand.");
         assertThat(cut("A heading without a full stop\n\nthen text\nover two lines. And more"))
                 .containsExactly("A heading without a full stop", "then text\nover two lines.", "And more");
+        assertThat(cut("We stopped for a\nbreak. Then we counted.\r\nIt was the last one before the\r\nwinter. We went home."))
+                .as("a line of two that ends with one word is no heading")
+                .containsExactly("We stopped for a\nbreak.", "Then we counted.", "It was the last one before the\r\nwinter.", "We went home.");
+        assertThat(cut("1. We counted 41.\n2. We asked. They said no.")).as("a number of a list stays with what it counts")
+                .containsExactly("1. We counted 41.", "2. We asked.", "They said no.");
         assertThat(cut("no capital follows. it goes on. 7 do")).containsExactly("no capital follows. it goes on.", "7 do");
     }
 
@@ -40,6 +45,8 @@ class LibraryTest {
         SavedPage saved = new Library(new NotebookLedger()).save(new Page("https://a.example/1", "A\0B", "C\0D", null, "We met.\0 Fine."));
         assertThat(saved.page()).isEqualTo(new Page("https://a.example/1", "AB", "CD", null, "We met. Fine."));
         assertThat(saved.sentences()).containsExactly("AB", "We met.", "Fine.");
+        assertThat(new Library(new NotebookLedger()).save(page("\0", "x")).sentence(1)).as("a title of nothing else")
+                .isEqualTo("https://a.example/1");
     }
 
     @Test

@@ -14,11 +14,14 @@ public final class Library {
 
     /**
      * Where a sentence ends: at its full stop, if something follows that could begin one, and at an empty
-     * line. Not after a heading of one word ("Summary. We counted"), and not after Dr, Mr, Mrs, Ms or St.
+     * line. Not after a heading of one word ("Summary. We counted"), and not after Dr, Mr, Mrs, Ms or St. A
+     * heading begins its line with a capital letter or a number: "break." can end a sentence of two lines.
      */
     private static final Pattern BETWEEN = Pattern.compile("(?mdU)"
-            + "(?<=[.!?])(?!(?<=^\\w{1,40}\\.) )(?<!\\b(?:Dr|Mrs?|Ms|St)\\.)[\"”]?\\s+(?=[\"“]?[A-Z0-9])"
+            + "(?<=[.!?])(?!(?<=^[\\p{Lu}\\d]\\w{0,39}\\.) )(?<!\\b(?:Dr|Mrs?|Ms|St)\\.)[\"”]?\\s+(?=[\"“]?[A-Z0-9])"
             + "|\\n\\s*\\n");
+
+    private static final Pattern HALF_A_LETTER = Pattern.compile("\\p{Cs}"); // one surrogate without the other
 
     private final Ledger ledger;
 
@@ -27,9 +30,9 @@ public final class Library {
     }
 
     public SavedPage save(Page fetched) {
-        String title = fetched.title().isBlank() ? fetched.url() : clean(fetched.title());
-        Page page = new Page(fetched.url(), title, clean(fetched.author()), fetched.published(),
-                clean(fetched.body()));
+        String title = clean(fetched.title());
+        Page page = new Page(fetched.url(), title.isBlank() ? fetched.url() : title, clean(fetched.author()),
+                fetched.published(), clean(fetched.body()));
         return ledger.save(page, sentences(page));
     }
 
@@ -38,8 +41,8 @@ public final class Library {
         return Stream.concat(Stream.of(page.title()), text).toList();
     }
 
-    /** Postgres keeps no zero bytes. Everything else stays as it was fetched. */
+    /** Postgres keeps no zero bytes and no half of a letter. Everything else stays as it was fetched. */
     private static String clean(String text) {
-        return text.replace("\0", "");
+        return HALF_A_LETTER.matcher(text.replace("\0", "")).replaceAll("\ufffd");
     }
 }

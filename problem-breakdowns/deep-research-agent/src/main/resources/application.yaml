@@ -5,7 +5,7 @@ server:
 spring:
   application.name: deep-research-agent
   threads.virtual.enabled: true
-  # A list of questions: a name that isn't ours or a number for a word is a 400, and not something that gets lost.
+  # A list of questions: a name that isn't ours or a number for a word is a 400, and not something that gets lost (StrictJson has the rest).
   jackson:
     deserialization: {fail-on-unknown-properties: true, accept-float-as-int: false}
     mapper: {allow-coercion-of-scalars: false}

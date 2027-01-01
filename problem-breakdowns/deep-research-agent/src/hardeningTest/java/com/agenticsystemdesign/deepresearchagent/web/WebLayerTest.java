@@ -71,14 +71,31 @@ class WebLayerTest extends WithDatabase {
         refused(listed(line().put("text", "x".repeat(5_000))), "1 to 300 characters");
         refused(listed(line().put("text", "Do they?\u202e last")), "one line");
         refused(listed(line().putNull("kind")), "a kind");
-        refused(listed(line().put("kind", "PERCENT")), "which way");
+        refused(listed(line().put("kind", "PERCENT").put("text", "Do white lights change the number of offences?")), "which way");
         refused(listed(line().put("kind", "PERCENT").put("text", "By how many percent does it change?")), "which way");
         refused(listed(line().without("words")), "1 to 8 words");
         ObjectNode phrase = line();
         phrase.putArray("words").add("speed limit");
         refused(listed(phrase), "one word in small letters");
-        refused(request().put("day", "2026-10-12"), ""); // what isn't ours would get lost without a word
+        refused(request().put("since", "-9999-01-01"), "from the year 1 on"); // Postgres would keep it as -infinity
+        ObjectNode empty = request();
+        empty.putArray("questions").addNull();
+        refused(empty, "a question has a text, a kind and words");
+
+        // What isn't ours, or isn't a text, would get lost without a word.
+        refused(request().put("day", "2026-10-12"), "");
+        refused(listed(line().put("why", "I'd like to know")), "");
         refused(listed(line().put("kind", 1)), "");
+        refused(request().put("version", 0), "");
+        refused(request().put("asks", 7), "");
+        refused(request().put("sold", 1.5), "");
+        refused(listed(line().put("text", 7)), "");
+        ObjectNode yes = line();
+        yes.putArray("words").add(true);
+        refused(listed(yes), "");
+        refused(listed(line().put("words", "crime")), "");
+        refused(request().toString().replace("\"asks\":", "\"asks\":\"Should we wait?\",\"asks\":"), "");
+        refused(request() + "{}", "");
         assertThat(model.received()).isEmpty();
     }
 
@@ -133,10 +150,12 @@ class WebLayerTest extends WithDatabase {
         model.enqueueReply("{");
         assertThat(http.post().uri("/questions").header("Host", SELF).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"asks\": \"Should we?\"}")).hasStatus(HttpStatus.BAD_GATEWAY);
-        for (String bad : List.of("{}", "{\"asks\": \" \"}", "{\"asks\": \"a\\nb\"}", "{\"asks\": 7}", "{\"asks\": \"a?\", \"more\": 1}")) {
-            assertThat(http.post().uri("/questions").header("Host", SELF).contentType(MediaType.APPLICATION_JSON).content(bad)).as(bad)
-                    .hasStatus(HttpStatus.BAD_REQUEST);
+        int calls = model.received().size();
+        for (String bad : List.of("{}", "{\"asks\": \" \"}", "{\"asks\": \"a\\nb\"}", "{\"asks\": 7}", "{\"asks\": true}",
+                "{\"asks\": \"a?\", \"more\": 1}", "{\"asks\": \"a?\", \"asks\": \"b?\"}", "null", "[]", "")) {
+            assertThat(post("/questions", bad).getResponse().getStatus()).as(bad).isEqualTo(400);
         }
+        assertThat(model.received()).as("and no model was asked").hasSize(calls);
     }
 
     private static void await(CountDownLatch latch) {
@@ -171,12 +190,21 @@ class WebLayerTest extends WithDatabase {
     }
 
     private void refused(ObjectNode request, String why) {
-        assertThat(post(request)).as(request.toString()).hasStatus(HttpStatus.BAD_REQUEST).bodyText().contains(why);
+        refused(request.toString(), why);
+    }
+
+    private void refused(String request, String why) {
+        MvcTestResult answer = post("/reports", request);
+        assertThat(answer.getResponse().getStatus()).as(request).isEqualTo(400);
+        assertThat(answer).bodyText().contains(why);
     }
 
     private MvcTestResult post(ObjectNode request) {
-        return http.post().uri("/reports").header("Host", SELF).contentType(MediaType.APPLICATION_JSON)
-                .content(request.toString()).exchange();
+        return post("/reports", request.toString());
+    }
+
+    private MvcTestResult post(String path, String body) {
+        return http.post().uri(path).header("Host", SELF).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
 
     private ObjectNode request() {

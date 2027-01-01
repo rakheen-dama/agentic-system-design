@@ -95,7 +95,9 @@ create table asked_again (                             -- does a newer page of t
     newer    int  not null references page,
     word     text not null check (word in ('TAKEN_BACK', 'STANDS', 'ABOUT_SOMETHING_ELSE', 'UNREADABLE')),
     sentence int,
+    nr       int  not null check (nr > 0),             -- the order in which they were asked: of two from one day the first decides
     primary key (report, question, page, newer),
+    unique (report, question, page, nr),
     foreign key (report, question, page) references found_page,
     foreign key (newer, sentence) references sentence
 );

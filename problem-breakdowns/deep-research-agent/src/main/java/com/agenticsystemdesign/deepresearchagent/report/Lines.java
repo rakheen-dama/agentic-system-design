@@ -25,11 +25,12 @@ final class Lines {
         lines.add(line);
     }
 
-    /** A sentence of ours, on as many lines as it takes. */
+    /** A sentence of ours, on as many lines as it takes. The first begins with the spaces that it has. */
     void wrap(String text, String indent) {
         StringBuilder line = new StringBuilder();
-        String start = "";
-        for (String word : text.split(" +")) {
+        String words = text.stripLeading();
+        String start = text.substring(0, text.length() - words.length());
+        for (String word : words.split(" +")) {
             for (String part : parts(word)) {
                 if (!line.isEmpty() && start.length() + line.length() + 1 + part.length() > WIDTH) {
                     add(start + line);

@@ -230,7 +230,9 @@ create table asked_again (                             -- does a newer page of t
     newer    int  not null references page,
     word     text not null check (word in ('TAKEN_BACK', 'STANDS', 'ABOUT_SOMETHING_ELSE', 'UNREADABLE')),
     sentence int,
+    nr       int  not null check (nr > 0),             -- the order in which they were asked: of two from one day the first decides
     primary key (report, question, page, newer),
+    unique (report, question, page, nr),
     foreign key (report, question, page) references found_page,
     foreign key (newer, sentence) references sentence
 );
@@ -446,6 +448,8 @@ The webs are ours, so this says which kind of case fails, not how often life doe
 | The run's limit falls into the third search or the third question | The question ends `RUN_LIMIT`, its findings are judged as they are, and the report says how many weren't followed up |
 | How long is too long (`TOO_LONG`) | 12,000 letters with title. At four letters a token that is 3,000 tokens, at two (the worst) 6,000, and prompt, question and reply still fit into 8,192. The longest page of the first web has about 950 letters |
 | A question for a percentage that says neither less nor more nor "percent of" | `POST /reports` answers 400 and says so. Else every finding would be left open |
+| Which newer page decides if two are from one day | The one that was asked first. So `asked_again.nr` keeps that order (added in the build on 2027-01-01, after the probe's run of `schema_try.py`): read back by page number, a report could have said the opposite of what was judged |
+| What a heading of one word is | One that begins its line with a capital letter or a number. "break." at the end of a sentence of two lines is none |
 | A rival's answer | It isn't in the ledger. Its run keeps the searches, the pages it opened, its rows and its answer, and `GET /reports/{id}` prints them from there |
 
 ## 6. What each side is shown

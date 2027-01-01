@@ -107,10 +107,11 @@ class PostgresLedger implements Ledger {
             }
             for (Row row : result.rows()) write(report, question, row);
             for (Row row : result.rows()) {
+                int place = 0;
                 for (AskedAgain asked : row.askedAgain()) {
-                    db.sql("insert into asked_again (report, question, page, newer, word, sentence) values (?, ?, ?, ?, ?, ?)")
+                    db.sql("insert into asked_again (report, question, page, newer, word, sentence, nr) values (?, ?, ?, ?, ?, ?, ?)")
                             .params(report, question, row.page().id(), asked.newer().id(), asked.word().name())
-                            .param(orNull(asked.sentence())).update();
+                            .param(orNull(asked.sentence())).param(++place).update();
                 }
             }
             return null;
@@ -189,10 +190,10 @@ class PostgresLedger implements Ledger {
                 row.getBoolean("sells"), row.getInt("paid")));
     }
 
-    /** By the page whose finding it is about. */
+    /** By the page whose finding it is about, in the order in which they were asked. */
     private Map<Integer, List<AskedAgain>> askedAgain(int report, int question, Map<Integer, SavedPage> pages) {
         record About(int page, AskedAgain asked) { }
-        return db.sql("select page, newer, word, sentence from asked_again where report = ? and question = ? order by newer")
+        return db.sql("select page, newer, word, sentence from asked_again where report = ? and question = ? order by nr")
                 .params(report, question).query((row, n) -> new About(row.getInt("page"), new AskedAgain(
                         pages.get(row.getInt("newer")), Word.valueOf(row.getString("word")), row.getInt("sentence")))).list()
                 .stream().collect(Collectors.groupingBy(About::page, Collectors.mapping(About::asked, Collectors.toList())));
