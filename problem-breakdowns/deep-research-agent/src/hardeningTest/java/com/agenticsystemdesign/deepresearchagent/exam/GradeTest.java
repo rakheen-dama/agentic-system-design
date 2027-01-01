@@ -9,6 +9,7 @@ import com.agenticsystemdesign.deepresearchagent.exam.Result.By;
 import com.agenticsystemdesign.deepresearchagent.exam.Result.Stop;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -90,13 +91,15 @@ class GradeTest {
         assertThat(key.isMisread("another question's", "40")).isTrue();
     }
 
+    /** A copy of it is wrong, too, and nobody's finding. That it was its own house that took it back is the check's business. */
     @Test
-    void whatIsTakenBackIsTheOlderFindingOfOneHouse() {
-        Map<String, KeyPage> pages = Map.of("first", page("police", "2026-04-01", Role.FOUND, "YES"),
-                "second", page("police", "2026-08-01", Role.FOUND, "NO"), "other", page("audit", "2026-01-01", Role.FOUND, "YES"));
+    void whatIsTakenBackIsTheFindingThatDoesNotHoldAnyMore() {
+        Map<String, KeyPage> pages = new LinkedHashMap<>();
+        pages.put("copy", page("courier", "2026-04-02", Role.REPEATS, "YES"));
+        pages.put("second", page("police", "2026-08-01", Role.FOUND, "NO"));
+        pages.put("first", page("police", "2026-04-01", Role.FOUND, "YES"));
         assertThat(new Key(Case.BACK, "NO", 1, pages).takenBack()).contains("first");
-        assertThat(new Key(Case.BACK, "NO", 1, Map.of("first", pages.get("first"), "other", pages.get("other"),
-                "same", page("police", "2026-08-01", Role.FOUND, "YES"), "passed on", page("police", "2026-09-01", Role.REPEATS, "NO")))
-                .takenBack()).isEmpty();
+        pages.remove("first");
+        assertThat(new Key(Case.BACK, "NO", 1, pages).takenBack()).isEmpty();
     }
 }

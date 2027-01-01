@@ -54,16 +54,13 @@ public record Key(Case kind, String answer, int found, Map<String, KeyPage> page
         return page == null || page.role() != Role.FOUND || !page.says().contains(answer);
     }
 
-    /** The address of a finding whose house has found something else since then. Another may have counted again, and still be right. */
+    /**
+     * In a question of kind {@link Case#BACK}: the address of the finding that doesn't hold any more. {@link WebCheck} has seen to it
+     * that its own house says something else since then. A house that only counted again, and was right both times, isn't meant.
+     */
     Optional<String> takenBack() {
-        return pages.entrySet().stream().filter(old -> old.getValue().says().stream().noneMatch(this::isRight))
-                .filter(old -> pages.values().stream().anyMatch(newer -> replaces(newer, old.getValue())))
-                .map(Map.Entry::getKey).findFirst();
-    }
-
-    private static boolean replaces(KeyPage newer, KeyPage old) {
-        return newer.role() == Role.FOUND && old.role() == Role.FOUND && newer.site().equals(old.site())
-                && newer.date().isAfter(old.date()) && !newer.says().equals(old.says());
+        return pages.entrySet().stream().filter(page -> page.getValue().role() == Role.FOUND)
+                .filter(page -> page.getValue().says().stream().noneMatch(this::isRight)).map(Map.Entry::getKey).findFirst();
     }
 
     static boolean isNumber(String says) {
