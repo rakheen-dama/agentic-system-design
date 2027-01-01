@@ -22,13 +22,13 @@ import tools.jackson.databind.json.JsonMapper;
  * <pre>EXAM=filmed ./gradlew :agentic-patterns:multi-agent-coordination:liveTest</pre>
  *
  * EXAM=filmed: the filmed letter in four wordings. Without it: the letters of somebody who hasn't seen the prompts, which are
- * sat once. With {@code AGENT_MODEL_PROVIDER=anthropic} and a key: Claude, for real money, and at most $0.25 in all.
+ * sat once. With {@code AGENT_MODEL_PROVIDER=anthropic} and a key: Claude, for real money, and at most $0.15 in all.
  */
 @Tag("live")
 @SpringBootTest(webEnvironment = WebEnvironment.NONE, properties = "logging.level.llm.calls=warn")
 class ExamLiveTest {
 
-    private static final double BUDGET_USD = 0.25;
+    private static final double BUDGET_USD = 0.15;
 
     @Autowired private ModelAdapter model;
     @Autowired private AgentProperties agent;

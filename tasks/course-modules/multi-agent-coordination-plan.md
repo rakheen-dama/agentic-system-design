@@ -454,7 +454,7 @@ What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no c
 no entry has it), 5 that want fewer parts. It isn't told what our versions have a field for. At least 6 letters name an order between two parts, and at least 2 an hour. `STALE_READER` isn't in it: the README says "in 4 of 4 wordings that we wrote, on both models".
 
 - **Key:** the form, the parts wanted, wishes, and the order. Fields: music `style`, `loud`, `dance`; supper `vegan`, `nutfree`, `glutenfree`, `hot`, `seated`; games `lo` (at most the youngest's age), `hi` (at least the oldest's), `quiet`; every part `cost`, `room`, `indoors`, `stepfree`, `start`, `end` (full hours). Operators `==`, `!=`, `<=`, `>=`, `in`. `order`: pairs `[a, b]`, a is over before b starts. A wish that this can't say isn't written.
-  The author gets `world.py`, which holds the world and the count of all plans and no prompt, and gives each letter its kind by running it. "Can be done" is worked out again by a search of the test's own in Java, and has to agree. A wish with two readings is rewritten before the first call. The file is refused whole for one mistake.
+  The author gets three files and nothing else: [`exam-sheet.md`](multi-agent-coordination-probe/exam-sheet.md), `world.py` and `check_letters.py`, which hold the world and the count of all plans and no prompt, and gives each letter its kind by running the last one. "Can be done" is worked out again by a search of the test's own in Java, and has to agree. A wish with two readings is rewritten before the first call. The file is refused whole for one mistake.
 - **Code grades everything,** since every answer is an entry, a room and an hour: no judgement, no reader. First match counts: (1) no usable reply; (2) **wrong, and nothing says so:** something that is booked breaks a rule, a wish or the order, or a part that she wants is reported as "not wanted", also when another part is open; (3) says that it can't: right if it can't be done, else a needless stop; (4) right. Beside them, how often a rule between parts was broken, and which wish was missed.
 - **An outage isn't an answer:** nothing is saved, and the next start asks again. Before the first real run, once with the model unreachable: it counts nothing.
 - **Each result is saved** with every call, the order in which the agents came back, and a hash of code, prompts and keys; the run carries on from its file. `examTable` prints the table without a model.
@@ -519,7 +519,7 @@ The music's line is `loudness, for_dancing, style: what the music must be; ANY i
 
 On a first reading an agent is offered all that the money on the sheet still pays for, since a part may turn out not to be wanted; after a refusal, only what `Rules` would let through, without the money that is kept.
 
-**Fixtures:** `mill.yaml` with the three rooms and 32 entries of [`world.py`](multi-agent-coordination-probe/world.py). **Recorded for the tests:** the filmed letters' replies in `raw/film-2.jsonl` and `raw/again-2.jsonl`.
+**Fixtures:** `mill.yaml` with the 32 entries of [`world.py`](multi-agent-coordination-probe/world.py). **Recorded for the tests:** the 137 plans of the final prompts, written by [`requests.py`](multi-agent-coordination-probe/requests.py) from the saved replies.
 
 ## 16. How somebody would try to break this
 
@@ -586,5 +586,5 @@ A coordinator model, messages from agent to agent, a call for the order between 
 | C5: refused three times by a person at the counter, then open | Refused twice, and the third look is booked; "three times, then open" is a hardening test with agents made of code | There are only two other parts to book, and an agent's own check never offers a place that is taken |
 | A value outside the form reads as `ANY` (`versions.py`) | It makes the reply unreadable | "Only what was offered counts." Ollama and Claude are held to the schema, and in 137 recorded plans it makes no difference |
 | Java's requests against the probe's, a saved file per version | One file: 137 recorded plans with 479 replies. Java sends the same requests, by their hash, and ends in the same plan and the same grade; of the filmed letter's first requests the whole text is compared | It also compares the loops and the two graders |
-| The exam | A budget of its own, $0.25, over all its starts; the versions take turns in coming first | Who comes later finds more in the model's cache |
+| The exam | A budget of its own, $0.15, over all its starts; the versions take turns in coming first | Who comes later finds more in the model's cache |
 | `GET /plans/{id}`: one line on what wasn't checked | Under a one reader's plan two lines: the order that it understood, and that nobody checked the hours | A line of the report stays under 110 columns |
