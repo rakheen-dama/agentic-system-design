@@ -565,9 +565,9 @@
  },
  {
   "name": "half past five is five",
-  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/team/AgentPrompt.java",
-  "old": "slot.toString().equals(place)",
-  "new": "place != null && place.startsWith(slot.toString().substring(0, slot.toString().length() - 2))"
+  "file": "src/main/java/com/agenticsystemdesign/multiagentcoordination/needs/NeedsForm.java",
+  "old": "offered.filter(said.asString()::equalsIgnoreCase)",
+  "new": "offered.filter(one -> said.asString().regionMatches(true, 0, one, 0, one.length() > 6 ? one.length() - 2 : one.length()))"
  },
  {
   "name": "a value outside the form counts",
