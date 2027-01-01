@@ -1,0 +1,28 @@
+server:
+  address: 127.0.0.1            # loopback only: a demo app with no authentication
+  port: 8125
+
+spring:
+  application.name: multi-agent-coordination
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+
+agent:
+  model:
+    provider: ${AGENT_MODEL_PROVIDER:ollama}     # scripted (tests, CI) | ollama | anthropic (opt in, real money)
+    name: ${OLLAMA_MODEL:qwen3.5:4b}
+    # Input plus reply, in tokens: sent as Ollama's num_ctx, and enforced by the gateway. An agent reads about 1,400.
+    context-window: 8192
+    # US dollars per million tokens. Local tokens cost nothing, so this is a shadow price: Claude Haiku 5.5's rates
+    # for prompts up to 100K tokens, checked 2026-12-31 on https://platform.claude.com/docs/en/about-claude/pricing
+    price: {input: 0.10, output: 0.50, cache-read: 0.01}
+  ollama.base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: https://api.anthropic.com
+    name: claude-haiku-5-5
+  budget-usd: ${AGENT_BUDGET_USD:0.02}           # hard cap per run; a run is one plan
+  max-steps: 30                                  # model calls per run, retries included; most seen: 9
+  connect-timeout: 5s
+  response-timeout: 60s                          # one call, its whole reply included
+  retry: {max-attempts: 3, base-delay: 500ms, max-delay: 8s}

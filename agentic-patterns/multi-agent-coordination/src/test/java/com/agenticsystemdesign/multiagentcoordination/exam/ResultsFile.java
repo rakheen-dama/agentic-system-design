@@ -1,0 +1,72 @@
+package com.agenticsystemdesign.multiagentcoordination.exam;
+
+import com.agenticsystemdesign.multiagentcoordination.plan.Version;
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The exam's results: the setup in the first line, then one result a line, each written as soon as it is there. */
+final class ResultsFile {
+
+    private static final JsonMapper JSON = JsonMapper.shared();
+
+    private final Path file;
+    private final Setup setup;
+    private final List<Result> results = new ArrayList<>();
+
+    private ResultsFile(Path file, Setup setup, List<Result> results) {
+        this.file = file;
+        this.setup = setup;
+        this.results.addAll(results);
+    }
+
+    static ResultsFile read(Path file) throws IOException {
+        List<String> lines = Files.readAllLines(file);
+        return new ResultsFile(file, JSON.readValue(lines.getFirst(), Setup.class),
+                lines.stream().skip(1).map(line -> JSON.readValue(line, Result.class)).toList());
+    }
+
+    /** Begins it, or carries on with what is there. */
+    static ResultsFile open(Path file, Setup setup) throws IOException {
+        Files.createDirectories(file.getParent());
+        try (FileChannel there = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+            byte[] saved = Files.readAllBytes(file);
+            int whole = saved.length;
+            while (whole > 0 && saved[whole - 1] != '\n') { // a stop can leave half a line, or half a letter
+                whole--;
+            }
+            there.truncate(whole);
+        }
+        if (Files.size(file) == 0) {
+            Files.writeString(file, JSON.writeValueAsString(setup) + "\n");
+        }
+        ResultsFile results = read(file);
+        if (!results.setup.isTheSameAs(setup)) {
+            throw new IllegalStateException(file.getFileName() + " was made by other code, versions, letters or settings, or by "
+                    + "another model: move it away, and nothing is mixed");
+        }
+        return results;
+    }
+
+    boolean has(String letter, Version version) {
+        return results.stream().anyMatch(one -> one.letter().equals(letter) && one.version() == version);
+    }
+
+    void add(Result result) throws IOException {
+        Files.writeString(file, JSON.writeValueAsString(result) + "\n", StandardOpenOption.APPEND);
+        results.add(result);
+    }
+
+    Setup setup() {
+        return setup;
+    }
+
+    List<Result> results() {
+        return List.copyOf(results);
+    }
+}

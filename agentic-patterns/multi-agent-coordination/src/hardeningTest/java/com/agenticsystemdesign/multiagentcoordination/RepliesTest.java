@@ -1,0 +1,130 @@
+package com.agenticsystemdesign.multiagentcoordination;
+
+import static com.agenticsystemdesign.multiagentcoordination.Evening.booked;
+import static com.agenticsystemdesign.multiagentcoordination.Evening.games;
+import static com.agenticsystemdesign.multiagentcoordination.Evening.music;
+import static com.agenticsystemdesign.multiagentcoordination.Evening.needs;
+import static com.agenticsystemdesign.multiagentcoordination.Evening.notWanted;
+import static com.agenticsystemdesign.multiagentcoordination.Evening.supper;
+import static com.agenticsystemdesign.multiagentcoordination.mill.Part.GAMES;
+import static com.agenticsystemdesign.multiagentcoordination.mill.Part.MUSIC;
+import static com.agenticsystemdesign.multiagentcoordination.mill.Part.SUPPER;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agenticsystemdesign.multiagentcoordination.mill.Party;
+import com.agenticsystemdesign.multiagentcoordination.plan.Plan;
+import com.agenticsystemdesign.multiagentcoordination.plan.Version;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+/** What a model may answer. Only what was offered counts, letter for letter; everything else is an outcome of its own. */
+class RepliesTest {
+
+    private static final String UNREADABLE = "no answer that can be read";
+
+    @Test
+    void whatWasNotOfferedIsNoAnswer() {
+        for (String reply : List.of(
+                "I'd book The Tin Larks at five.", "", "null", "[]", "42", "{\"wanted\": \"YES\"}",
+                music("M1", "MILL_FLOOR 17:00").substring(0, 120),
+                music("M1", "MILL_FLOOR 17:30"), music("M1", "MILL_FLOOR 17"), music("M1", "mill_floor 17:00"),
+                music("M1", "LOFT 17:00"), music("M1", "MILL_FLOOR 22:00"), music("M1", " MILL_FLOOR 17:00"),
+                music("m1", "MILL_FLOOR 17:00"), music("M99", "MILL_FLOOR 17:00"), music("S1", "MILL_FLOOR 17:00"),
+                music("The Tin Larks", "MILL_FLOOR 17:00"),
+                music("M1", "MILL_FLOOR 17:00", "wanted", "MAYBE"), music("M1", "MILL_FLOOR 17:00", "loudness", "EAR-SPLITTING"),
+                music("M1", "MILL_FLOOR 17:00").replace("\"M1\"", "1"))) {
+            Evening evening = new Evening().says(SUPPER, notWanted(SUPPER)).says(GAMES, notWanted(GAMES)).says(MUSIC, reply);
+            Plan plan = evening.plan(Version.TEAM);
+            assertThat(plan.bookings()).as(reply).isEmpty();
+            assertThat(plan.missing().get(MUSIC).wanted()).as(reply).isTrue();
+            assertThat(plan.missing().get(MUSIC).reason()).as(reply).isEqualTo(UNREADABLE);
+            assertThat(evening.asked(MUSIC)).as("it isn't asked again").hasSize(1);
+        }
+    }
+
+    @Test
+    void agesTheWrongWayRoundAreNoAnswer() {
+        for (String[] ages : new String[][] {{"11", "6"}, {"6", "6"}}) {
+            Plan plan = new Evening().says(SUPPER, notWanted(SUPPER)).says(MUSIC, notWanted(MUSIC))
+                    .says(GAMES, games("G2", "YARD 17:00", "youngest", ages[0], "oldest", ages[1])).plan(Version.TEAM);
+            assertThat(booked(plan)).hasSize(ages[0].equals("6") ? 1 : 0);
+        }
+        String unwanted = games("G2", "YARD 17:00", "youngest", "11", "oldest", "6", "wanted", "NO");
+        assertThat(new Evening().says(SUPPER, notWanted(SUPPER)).says(MUSIC, notWanted(MUSIC)).says(GAMES, unwanted)
+                .plan(Version.TEAM).missing().get(GAMES).wanted()).as("no children, no ages").isFalse();
+    }
+
+    @Test
+    void theReadersReplyIsReadWholeOrNotAtAll() {
+        for (String reply : List.of("", "{}", needs("supper.hot", "VERY"), needs("games.youngest", "12"),
+                needs().replace("\"games\"", "\"toys\""))) {
+            Plan plan = new Evening().readerSays(reply).plan(Version.ONE_READER);
+            assertThat(plan.missing().values()).as(reply).hasSize(3)
+                    .allMatch(missing -> missing.wanted() && missing.reason().equals(UNREADABLE));
+        }
+    }
+
+    /** Two orders that contradict each other, or one with a part that nobody wants, or one that we don't know. */
+    @Test
+    void ofSeveralOrdersTheFirstBetweenTwoWantedPartsCounts() {
+        String two = needs().replace("\"order\": []",
+                "\"order\": [\"music before supper\", \"supper before music\", \"supper before tea\"]");
+        Plan plan = new Evening().readerSays(two).plan(Version.ONE_READER);
+        assertThat(plan.order().parts()).containsExactly(MUSIC, SUPPER);
+        assertThat(booked(plan)).contains("Brass Tacks MILL_FLOOR 17", "Hob and Ladle MILL_FLOOR 18");
+
+        for (String none : List.of("supper before tea", "supper before supper", "music before games")) {
+            Plan free = new Evening().readerSays(needs("order", none, "games.wanted", "NO")).plan(Version.ONE_READER);
+            assertThat(free.order().parts()).as(none).isEmpty();
+            assertThat(free.bookings()).hasSize(2);
+        }
+    }
+
+    /** Two hundred guests: no room holds them, so there is nothing to offer and nobody is asked. */
+    @ParameterizedTest
+    @EnumSource(value = Version.class, names = {"TEAM", "IN_TURN", "SHARED_MAP"})
+    void whereNothingCanBeOfferedNobodyIsAsked(Version version) {
+        Evening evening = new Evening("200 of us!", new Party(200, 17, 22, 9000));
+        Plan plan = evening.plan(version);
+        assertThat(evening.model.received()).isEmpty();
+        assertThat(plan.missing().values()).hasSize(3).allMatch(missing -> missing.wanted()
+                && missing.reason().equals("nothing left to book for £9000, so nobody was asked"));
+    }
+
+    /** What an agent wrote down isn't lost when its part ends open. */
+    @Test
+    void anOpenPartStillSaysWhatWasUnderstood() {
+        Evening evening = new Evening().comeBack(SUPPER, GAMES, MUSIC)
+                .says(SUPPER, supper("S10", "MILL_FLOOR 17:00", "vegan_dishes", "YES", "no_nuts", "YES"),
+                        supper("S1", "MILL_FLOOR 17:00", "at_tables", "ANY"))
+                .says(GAMES, games("G7", "MILL_FLOOR 17:00", "youngest", "2", "oldest", "15", "quiet", "YES", "no_steps", "YES"))
+                .says(MUSIC, notWanted(MUSIC));
+        Plan plan = evening.plan(Version.TEAM);
+        assertThat(plan.missing().get(GAMES).reason()).isEqualTo("nothing that can still be booked has all of this");
+        assertThat(plan.missing().get(GAMES).understood().fields()).isEqualTo("ages 2 to 15, quiet, no steps");
+        assertThat(plan.missing().get(MUSIC).understood().words()).startsWith("Music for dancing");
+        assertThat(plan.bookings()).singleElement().satisfies(booking ->
+                assertThat(booking.understood().fields()).isEqualTo("hot"));
+    }
+
+    /** Three tries of its own, and what it reads each time. */
+    @Test
+    void aChoiceThatBreaksItsOwnNeedsGoesBackTwiceInTheSameConversation() {
+        Evening evening = new Evening().says(SUPPER, notWanted(SUPPER)).says(GAMES, notWanted(GAMES))
+                .says(MUSIC, music("M9", "MILL_FLOOR 17:00", "loudness", "LOUD", "style", "pop"),
+                        music("M8", "MILL_FLOOR 17:00", "loudness", "NOT_LOUD"), music("M5", "MILL_FLOOR 21:00"));
+        Plan plan = evening.plan(Version.TEAM);
+        assertThat(evening.asked(MUSIC)).hasSize(3);
+        assertThat(evening.asked(MUSIC).getLast().messages()).hasSize(6);
+        assertThat(evening.asked(MUSIC).get(1).messages().getLast().content()).startsWith("""
+                That can't be booked:
+                - Ivo and Pearl isn't loud
+                - Ivo and Pearl isn't for dancing
+                - Ivo and Pearl isn't pop
+                These have everything: M4 (MILL_FLOOR at 17:00 or 18:00 or 19:00 or 20:00); M6 (""");
+        assertThat(plan.missing().get(MUSIC).reason()).isEqualTo("no choice that fits its own needs: Two Left Boots would run "
+                + "from 21:00 to 23:00, and the party is from 17:00 to 22:00");
+    }
+}

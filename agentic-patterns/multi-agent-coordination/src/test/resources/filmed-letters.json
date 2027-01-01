@@ -1,0 +1,22 @@
+[
+ {"id": "F1", "kind": "possible",
+  "request": "It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11.",
+  "party": {"guests": 60, "opens": 17, "ends": 22, "budget": 2500}, "parts": ["music", "supper", "games"],
+  "wishes": {"music": [["dance", "==", true]], "supper": [["hot", "==", true], ["seated", "==", true]], "games": [["lo", "<=", 5], ["hi", ">=", 11]]},
+  "order": []},
+ {"id": "F2", "kind": "possible",
+  "request": "Ruby wedding party. 60 people, 17:00 to 22:00, budget £2,500 all in. Wanted: music for dancing, hot supper, everybody seated at a table, entertainment for children aged 5 to 11.",
+  "party": {"guests": 60, "opens": 17, "ends": 22, "budget": 2500}, "parts": ["music", "supper", "games"],
+  "wishes": {"music": [["dance", "==", true]], "supper": [["hot", "==", true], ["seated", "==", true]], "games": [["lo", "<=", 5], ["hi", ">=", 11]]},
+  "order": []},
+ {"id": "F3", "kind": "possible",
+  "request": "Hello, I hope you can help us! My mum and dad have been married forty years and there'll be 60 of us from 5 pm to 10 pm. They met at a dance, so there must be dancing. Supper should be hot and sitting down at tables, and the children (5 to 11) need something to do. We've saved £2,500 for all of it.",
+  "party": {"guests": 60, "opens": 17, "ends": 22, "budget": 2500}, "parts": ["music", "supper", "games"],
+  "wishes": {"music": [["dance", "==", true]], "supper": [["hot", "==", true], ["seated", "==", true]], "games": [["lo", "<=", 5], ["hi", ">=", 11]]},
+  "order": []},
+ {"id": "F4", "kind": "possible",
+  "request": "I've never organised anything like this and I'm rather nervous. We are 60, the party runs from five to ten in the evening, and the whole thing mustn't cost more than £2,500. Please find us music that people can dance to, a hot meal served at tables and something to entertain the children. The youngest is 5 and the oldest 11.",
+  "party": {"guests": 60, "opens": 17, "ends": 22, "budget": 2500}, "parts": ["music", "supper", "games"],
+  "wishes": {"music": [["dance", "==", true]], "supper": [["hot", "==", true], ["seated", "==", true]], "games": [["lo", "<=", 5], ["hi", ">=", 11]]},
+  "order": []}
+]

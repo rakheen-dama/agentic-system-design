@@ -51,6 +51,7 @@ include(":agentic-patterns:gui-agent")
 include(":agentic-patterns:prompt-chaining")
 include(":agentic-patterns:quarantined-reader")
 include(":agentic-patterns:code-execution")
+include(":agentic-patterns:multi-agent-coordination")
 
 // ── The same patterns with a framework ───────────────────────────────
 include(":frameworks:workflows")
