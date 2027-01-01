@@ -12,16 +12,15 @@ Of 24 unseen letters, a small local model got 4 right without the check and 14 w
 **The check doesn't know whether the letter was understood.** A fifth to a half of the checked plans were wrong, and nothing said so: a band
 at four, where the music "can't begin before eight".
 
-**One model that only reads the letter, with a search in code,** got 12 and 17, for less than a third of the team's money. Two letters apart
+**One model that only reads the letter, with a search in code,** got 12 and 17, for under a third of the team's money. Two letters apart
 ranks nobody: on the 20 we had tuned on, it was one ahead.
 
 It needs the check, too. While it reads, the customer adds: "nothing with gluten, please". Unchecked, she gets gluten.
 
 ## What to expect from it
 
-An AI agent that had seen neither prompts nor design wrote the 24 letters: 14 that can be done, 5 that can't, 5 that want only one or two
-of the three parts. Each version planned each letter once, and code compared the plan with the letter's key. For a letter that can't be
-done, saying so is right.
+An AI agent that had seen neither prompts nor design wrote the 24 letters: 14 can be done, 5 can't, 5 want only one or two of the three parts.
+Each version planned each letter once, and code compared the plan with the letter's key. If a letter can't be done, saying so is right.
 
 | Model | Version | Right | Wrong, and nothing says so | Says that it can't, though it can | A room or the budget broken | Calls | Seconds | Tokens read | Price |
 |---|---|---|---|---|---|---|---|---|---|
@@ -35,29 +34,29 @@ done, saying so is right.
 | | **The team** | 19 | **5** | 0 | 0 | 4.3 | 3.6 | 11,895 | $0.0015 |
 
 One run, 2027-01-01, thinking off, Apple M1 Pro with 32 GB, Ollama 0.40.26. Calls to price are per letter; the 4B's price is Haiku's for its
-tokens. Every reply could be read, and no call failed. This prints the tables from [the saved results](exam), with the reason for every
-plan that wasn't right, and asks no model:
+tokens. Every reply could be read, and no call failed. This prints the tables from [the saved results](exam) without a model, and names what was
+wrong with each plan:
 
 ```bash
 ./gradlew -q :agentic-patterns:multi-agent-coordination:examTable
 ```
 
-**The numbers don't rank the three checked versions.** They are two letters apart, or none. On the 20 letters that we had tuned the design on, it
-was the other way round: the one reader had 16 and 17 right, the team 15 and 16 ([how to print that](#where-the-other-numbers-come-from)). That is
-what two letters are worth. The price does differ: the reader makes one call and costs 25 % of the team's price on the 4B, 29 % on Haiku.
+**These numbers don't rank the three checked versions.** They are two letters apart, or none. On [the 20 letters that we had tuned
+on](#where-the-other-numbers-come-from) it was the other way round: the one reader had 16 and 17 right, the team 15 and 16. The price does
+differ: the reader makes one call and costs 25 % of the team's price on the 4B, 29 % on Haiku.
 
 ### Why a checked plan is still wrong
 
-We had hoped for at most 3 silent mistakes in 20 letters. No version managed that on either model. On the 8 letters that name no order, no
-hour and no price for one part, each checked version got 7 or 8 right. On the other 16 it was 4 to 7 on the 4B and 9 to 11 on Haiku.
+We had hoped for at most 3 silent mistakes in 20 letters, and no version managed that. Of the 8 letters that name no order, no hour and no
+price for one part, each checked version got 7 or 8 right. Of the other 16 it got 4 to 7 on the 4B and 9 to 11 on Haiku.
 
 | What the letter said | Why it went wrong |
 |---|---|
-| "The music can't begin before eight", "please don't spend more than £300 on the music", "cold food this time" | The form that the models fill in has no field for an hour, the price of one part or a cold meal, so no code can check it. On the 4B this was in 7 of the reader's 12 misses and 6 of the team's 10; on Haiku in 6 of 7 and 1 of 5 |
+| "The music can't begin before eight", "please don't spend more than £300 on the music", "cold food this time" | Our form has no field for an hour, the price of one part or a cold meal, so no code can check it. On the 4B this was in 7 of the reader's 12 misses and 6 of the team's 10; on Haiku in 6 of 7 and 1 of 5 |
 | "It should be over before the meal is served" | Each agent of the team plans one part, and no code checks the order between two: 3 of the team's 10 misses on the 4B, 4 of 5 on Haiku |
 | First something for the kids, then a hot meal, then dancing | The one reader is asked for an order, and code keeps it. But it takes **one**: the second vanishes, and the report doesn't mention it. On the 4B it also overlooked the only order in 4 letters |
 
-So the report prints what was understood, and names what nobody checked: a hint for a person. It catches nothing by itself.
+So the report prints what was understood, and what nobody checked: a hint for a person, which catches nothing by itself.
 
 ### When to use it
 
@@ -73,7 +72,7 @@ team reads its catalogue as text, and every look is a call.
 **Don't when**
 
 - the agents share nothing. Then put their results side by side: [`parallelization`](../parallelization);
-- the worry is that the letter is misread. This check can't see that. Ask a person: [`human-in-the-loop`](../human-in-the-loop).
+- the worry is a misread letter. This check can't see that; a person can: [`human-in-the-loop`](../human-in-the-loop).
 
 ## Two episodes
 
@@ -82,8 +81,7 @@ team reads its catalogue as text, and every look is a call.
 | 1. **Two AI agents booked the same room, and both said "booked"** | `... was told "booked" for 2 hours, and has 0.` | `music refused: MILL_FLOOR is taken: ...`, then three bookings | `map` 18, `team` 23 | `SharedMap.book`, `PartAgent.answer`, `Sheet.write`, `Rules.against` | If several agents write, check each write where it lands, against what stands there now |
 | 2. **My AI agent booked for a letter that had changed** | `in the catalogue: ... bread has gluten`, and below it `Nobody has read it:` with her second letter | `refused: Hob and Ladle ...: she has written again since her letter was read`, then a supper without gluten | `reader` 10, `stale` 9, `again` 18, `table` 0 | `StaleReader.plan`, `OneReader.plan`, `PlanSearch.around`, `Sheet.write`, `Sheet.customerWrites` and `close` | Keep the check with one agent, too: what it has read can change while it thinks |
 
-Seconds: each step alone after a fresh `up`, on a model server that had just been started with an empty prompt cache. Ollama keeps prompts on
-disk, so your second run is faster.
+Seconds: each step alone after a fresh `up`, with an empty prompt cache. Ollama keeps prompts on disk, so a second run is faster.
 
 **Episode 1.** `map` prints what each agent was told, and then the diary:
 
@@ -107,12 +105,12 @@ On the way:
   music refused: MILL_FLOOR is taken: Roast and Co (supper), 17:00 to 19:00
 ```
 
-The map is thread-safe, and that doesn't help: the race lasts as long as a model thinks. `putIfAbsent` would protect the hour, and could leave half
-a booking behind. It knows nothing of the bill, nor that the letter has changed.
+The map is thread-safe, and that doesn't help: the race lasts as long as a model thinks. `putIfAbsent` would protect the hour, but it can leave
+half a booking behind, and it knows nothing of the bill.
 
-**Episode 2.** `reader` gives the letter of episode 1 to one model: a right plan from 1 call and 754 tokens read, where `team` took 4 calls and
-5,618. Nobody is there to clash with. Then she writes again while it reads: "my aunt Maud is coming after all. She's coeliac, so nothing with
-gluten, please." No number on her form changes. `stale` books on the map, for a letter that isn't the last one any more. `again` books on the sheet:
+**Episode 2.** `reader` gives the same letter to one model: a right plan, 1 call, 754 tokens read (`team`: 4 calls, 5,618). Nobody is there to
+clash with. Then she writes again while it reads: "my aunt Maud is coming after all. She's coeliac, so nothing with gluten, please." No number
+on her form changes. `stale` books on the map, for the old letter. `again` books on the sheet:
 
 ```text
   supper  Saffron Lane              MILL_FLOOR 17:00 to 19:00  £1140
@@ -143,23 +141,20 @@ agentic-patterns/multi-agent-coordination/demo.sh down                         #
 ```
 
 `up` takes 5 to 12 seconds; on a new machine it first downloads Java 25 and the libraries. The app answers on 127.0.0.1:8125 until `down`, and its
-log is in `build/demo/app.log`. Which bands and suppers the agents pick, and who comes back first, can differ from run to run.
+log is in `build/demo/app.log`. Which bands and suppers the agents pick, and who comes back first, can differ.
 
-**Your own letter,** on the map and then on the sheet. The form stays as it is (60 guests, 17:00 to 22:00, £2,500). This one asks for an hour,
-so it also shows what the check can't do:
+**Your own letter,** on the map and then on the sheet, for 60 guests, 17:00 to 22:00 and £2,500. This one also shows what the check can't do:
 
 ```bash
 agentic-patterns/multi-agent-coordination/demo.sh up letter "A hot supper at tables, please, and a band to dance to, but no music before eight. No children are coming."
 ```
 
-It took about 30 seconds and came out the same way twice. On the map both took the big room at five. On the sheet both were booked, one after
-the other, **and the band played before eight.** The report quotes the wish, and warns only that nobody checked it:
+About 30 seconds, and the same in each of our runs: on the map both took the big room at five. On the sheet both were booked, one after the
+other, **and the band played before eight.** The report quotes the wish, and says that nobody checked it:
 
 ```text
   music   Night Bus                 MILL_FLOOR 19:00 to 21:00  £650
-          understood: for dancing, indoors
           in its words: "A band to dance to, but no music before eight."
-  ...
 Nobody checked what your letter says about hours, or about which part comes first.
 ```
 
@@ -191,17 +186,17 @@ flowchart TD
 
 | Component | Why it exists |
 |---|---|
-| 1 [`Sheet`](src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Sheet.java), [`Booking`](src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Booking.java) | The only way to book, for agents and people. A booking carries the letter that it was chosen from |
-| 2 [`Rules`](src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Rules.java) | Every reason why a booking can't stand beside what stands there now: room, hours, guests, sockets, money |
+| 1 [`Sheet`](src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Sheet.java), [`Booking`](src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Booking.java) | The only way to book. A booking carries the letter that it was chosen from |
+| 2 [`Rules`](src/main/java/com/agenticsystemdesign/multiagentcoordination/sheet/Rules.java) | Every reason why a booking can't stand there now: room, hours, guests, sockets, money |
 | 3 [`PartAgent`](src/main/java/com/agenticsystemdesign/multiagentcoordination/team/PartAgent.java) | One part, one catalogue. It writes down what the letter needs, then chooses from what is still free |
-| 4 [`Team`](src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Team.java) | Starts the three, hands their choices in, and sends a refused one back. It sets money aside for the parts that are still open: an estimate, which never says no for good |
+| 4 [`Team`](src/main/java/com/agenticsystemdesign/multiagentcoordination/team/Team.java) | Starts the three, hands their choices in, sends a refused one back. It sets money aside for the parts that are still open: an estimate, which never says no for good |
 | 5 [`OneReader`](src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/OneReader.java), [`PlanSearch`](src/main/java/com/agenticsystemdesign/multiagentcoordination/rival/PlanSearch.java) | One call fills in the same form for all three parts. Code looks for a plan |
 | 6 [`Plans`](src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/Plans.java), [`PlanReport`](src/main/java/com/agenticsystemdesign/multiagentcoordination/plan/PlanReport.java) | Every plan ends. Code writes the report |
-| Without the fix: [`SharedMap`](src/main/java/com/agenticsystemdesign/multiagentcoordination/naive/SharedMap.java), [`StaleReader`](src/main/java/com/agenticsystemdesign/multiagentcoordination/naive/StaleReader.java) | The same agents and the same reader, on a map that checks nothing |
+| Without the fix: [`SharedMap`](src/main/java/com/agenticsystemdesign/multiagentcoordination/naive/SharedMap.java), [`StaleReader`](src/main/java/com/agenticsystemdesign/multiagentcoordination/naive/StaleReader.java) | The same agents and reader, on a map that checks nothing |
 
-**What code can check, it checks against now. What only a reader can judge, it compares by version.** Rooms, hours and money are numbers, so
-an old reading of the sheet does no harm: `Rules` looks again. That an aunt with coeliac disease touches the supper and not the band, code can't
-know. So a booking from the old letter is refused whatever it is, and her new letter empties the sheet.
+**What code can check, it checks against now. What only a reader can judge, it compares by version.** Rooms, hours and money are numbers:
+`Rules` looks at them again. That a coeliac aunt touches the supper and not the band, code can't know. So every booking from the old letter is
+refused, and the new letter empties the sheet.
 
 **What each side is shown.** The letter, the rooms, the rules and the questions about each part are the same words. An agent also gets its own
 catalogue and what is booked already. The reader gets neither, and it alone is asked whether one part has to be over before another.
@@ -231,11 +226,11 @@ This runs all tests, without a model:
 
 **Reading the letter**
 
-- An agent's first "not wanted" is believed. The report says so as loudly as a booking.
-- The form can't say "music to listen to, not to dance to". Dance music may be booked.
-- What the report calls copied from her letter is what the model says it copied. Nobody compares.
+- An agent's first "not wanted" is believed. The report says it as loudly as a booking.
+- The form can't say "music to listen to, not to dance to", so dance music may be booked.
+- Words that the report calls copied from her letter were copied by the model. Nobody compares.
 - If her letter says 90 guests and the form 60, the form counts.
-- A part that the money can't pay for at all is open without a question, also if she doesn't want it.
+- A part that the money can't pay for is open without a question, also if she doesn't want it.
 
 **Sharing one sheet**
 
@@ -244,22 +239,18 @@ This runs all tests, without a model:
 - One after the other, only the price of the cheapest entry is set aside for each later part.
 - If each part can be had, but not all together, the one reader books none. The team books what fits.
 - What a person books by hand isn't held against the order that she asked for.
-- Her next letter also clears what was booked by hand, and a thank-you note has everything planned again. Five letters a plan.
+- Her next letter also clears what was booked by hand. Even a thank-you note has everything planned again. Five letters a plan.
 
 **Running it**
 
-- **Everything is in memory: a restart loses every plan.** The traces of the last 200 are kept, and finished plans until the app stops.
+- **Everything is in memory: a restart loses every plan.** Until then finished plans stay, and the traces of the last 200 runs.
 - **Nobody checks who posts.** The app answers on this machine only, and whoever sits at it can write her second letter.
 - Each plan has a sheet of its own, as if the mill had one party an evening.
-- A call ends after 60 seconds and is tried three times. If the model never answers, a plan can take half an hour. A fifth plan at once gets a 429.
+- A call ends after 60 seconds and is tried three times, so without an answer a plan can take half an hour. A fifth plan at once gets a 429.
 
-| Concern | Here | Production |
-|---|---|---|
-| The sheet | An object with one lock | Rows. Lock the party's row (`select ... for update`), compare the letter's version, read the bookings, insert, commit |
-| A plan that is cut off | Lost | A workflow engine: [`agents-and-harnesses`](../../core-concepts/agents-and-harnesses) |
-| Who writes | Anybody here | Sign-in, and a name on each booking |
-
-Without that lock, two inserts that each keep the budget can break it together. PostgreSQL's Repeatable Read lets both commit, as in
+**In production** people sign in, a workflow engine carries a plan over a crash ([`agents-and-harnesses`](../../core-concepts/agents-and-harnesses)),
+and bookings are rows. One transaction locks the party's row (`select ... for update`), compares the letter's version, reads the bookings and
+inserts. Without that lock two inserts that each keep the budget can break it together. PostgreSQL's Repeatable Read lets both commit, as in
 [this example of its documentation](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-SERIALIZABLE).
 
 ## Where the other numbers come from
@@ -301,5 +292,4 @@ at $0.15 for all starts together, which it counts in `exam/ledger/billed.jsonl`.
   depending on the task. On planning every kind of team did worse.
 - Cemri et al., [Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657): 14 kinds of failure in over 1,600 recorded runs.
 - In this repository: [`parallelization`](../parallelization) (branches that share nothing),
-  [`incident-investigation-agent`](../../problem-breakdowns/incident-investigation-agent) (agents that only read),
-  [`workflows`](../../frameworks/workflows) (parallel steps in LangChain4j).
+  [`incident-investigation-agent`](../../problem-breakdowns/incident-investigation-agent) (agents that only read).
