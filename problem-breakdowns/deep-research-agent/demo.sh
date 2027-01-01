@@ -269,10 +269,25 @@ step_list() {
 }
 
 step_table() {
-  say "table: questions and pages that nobody here had seen, answered by every version"
-  local tables; tables=("$MODULE"/exam/*-table.txt)
-  [[ -e ${tables[0]} ]] || { note "The exam hasn't been sat yet."; return; }
-  awk '/^exam: /{on=1} /^Right, by kind/{on=0} on' "${tables[@]}" # below it: every answer that wasn't right
+  say "table: 24 questions that nobody here had seen, answered by every version"
+  local tables; tables=("$MODULE"/exam/exam-qwen*-table.txt "$MODULE"/exam/exam-claude*-table.txt)
+  [[ -e ${tables[0]} && -e ${tables[1]} ]] || { note "The exam hasn't been sat yet."; return; }
+  awk '
+    /^exam: / { sub(/, commit.*/, ""); sub(/^exam: /, ""); head = $0; n = 0; prices = "" }
+    head && /^(One|The same|This module).* [0-9.]+ +[0-9]+\/[0-9]+ +[0-9]+$/ {
+      name[++n] = substr($0, 1, 27); sub(/ +$/, "", name[n]); split(substr($0, 28), cell, " ")
+      right[n] = cell[1]; silent[n] = cell[2]; calls[n] = cell[8] }
+    /^Price: /, /^Calls, / { prices = prices " " $0 }
+    head && /^Calls, / {
+      gsub(/ +/, " ", prices)
+      printf "%s%s\n%-30s%-8s%-29s%-8s%s\n", (blocks++ ? "\n" : ""), head, "", "right", "wrong, and nothing says so", "calls", "price"
+      for (i = 1; i <= n; i++) {
+        price = substr(prices, index(prices, name[i] " $") + length(name[i]) + 1); sub(/[, ].*/, "", price)
+        printf "%-30s%-8s%-29s%-8s%s\n", name[i], right[i], silent[i], calls[i], price }
+      head = "" }
+    /^By the key, / { sub(/^By the key, of/, "Of"); print }' "${tables[@]}"
+  printf '\n%s\n%s\n' "Calls and price are for one question. Every column, and every answer that wasn't right:" \
+    "  ./gradlew -q :problem-breakdowns:deep-research-agent:examTable"
 }
 
 # shellcheck disable=SC2086 # the list is meant to be split into words
