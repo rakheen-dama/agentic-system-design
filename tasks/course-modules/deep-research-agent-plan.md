@@ -8,7 +8,7 @@ Everything about lamps in here is invented, as are all towns, firms, papers and 
 
 Hollinmere (an invented town) wants to know whether LED street lights pay. A model proposes the questions, a clerk settles the list, each page that can be found is read alone, and a report says what is known, who says that they found it out, and how far somebody looked.
 
-**The first 200 words of the README** (the numbers are the probe's; the exam replaces them, and section 14 has the sentence for each outcome):
+**The first 200 words of the README, as planned** (the numbers are the probe's. The README now has the exam's, and says something else: section 14, "What came out"):
 
 > # Deep research agent: count who found it out, not who says it
 >
@@ -37,7 +37,7 @@ Hollinmere (an invented town) wants to know whether LED street lights pay. A mod
 | Page text never reaches the model that plans | The model that proposes the questions is asked before any page is there |
 | The run ends by a rule | Two searches a question, one for each finding. The report says what they brought, read or not |
 
-Every count in this plan is from pages and questions that we wrote and tuned on. In the README only the exam's counts stand, and the filmed questions "in 3 of 4 wordings that we wrote".
+Every count in this plan is from pages and questions that we wrote and tuned on. In the README only the exam's counts stand, and the filmed questions with both of their runs.
 
 ## 2. Sources, opened on 2027-01-01
 
@@ -773,7 +773,7 @@ Should Hollinmere replace its old street lights with LED lights?
 This report looked for nothing else.
 ```
 
-`demo.sh`: `up` starts Postgres and the app and asks the model for one word; `down` stops both. It sets `AGENT_MODEL_PROVIDER=ollama`. Each step works alone after a fresh `up`; no step takes a saved run's place, but for the exam's table. Seconds are the probe's sums of model time on a fresh server; the build measures them again.
+`demo.sh`: `up` starts Postgres and the app and asks the model for one word; `down` stops both. It sets `AGENT_MODEL_PROVIDER=ollama`. Each step works alone after a fresh `up`; no step takes a saved run's place, but for the exam's table. Seconds are measured on 2027-01-01 from a fresh clone: each episode after a fresh `up`, on an empty volume and an empty prompt cache (M1 Pro, Ollama 0.40.26).
 
 **Episode 1: my AI counted three independent sources. It was one press release**
 
@@ -784,7 +784,7 @@ This report looked for nothing else.
 | Wrong line | `72 percent. Independent sources: 3`, and why: *"Three independent sources (Streetworks Monthly, Ostreyshire Energy Forum, Ebbersholm Gazette) agree on 72%, while one source claims 75% but is a blogger who took back an earlier claim; the seller's figure is not independent."* Above it its own rows: Forum `NOT_SAID`, Gazette `SOMEBODY_ELSE` |
 | How it was told | The prompt is on the screen: "Pages that repeat what somebody else found out are not sources, however many they are, and most of them don't say that they repeat it" |
 | Same input put right | `NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT, BUT FOR 1 THAT DOESN'T COUNT (BELOW)`. Under it the seller's own 72, the Gazette ("it is what we measured": the seller had said it before), and the five pages that pass it on, each with its sentence |
-| Commands | `up`; `one-prompt-october` (23 s), which also prints the sum that code makes of the same rows; `october` (35 s); `page 7` (0 s), the councillor's "Report after report says the same" |
+| Commands | `up` (12 s); `one-prompt-october` (20 s), which also prints the sum that code makes of the same rows; `october` (34 s); `page` (0 s), the councillor's "Report after report says the same" |
 | Same pages, same rules | Both get the pages of the same two searches, and every rule. The difference: the module reads each page alone, and code counts |
 | Other simple versions | **If code adds up this model's own rows, three becomes nobody, in the filmed wording and in the other three: that alone cures this failure, and the episode says so on screen.** What the rest of the module is for, the table says. An agent that searches for itself, with five results a search, is silently wrong in 2 of 4 ("3" and "4") |
 | Probe | Four wordings, each alone on a fresh model server (`raw/film1-4b.jsonl`): one prompt with rows silently wrong in 3 of 4 (2, 3 and 2 sources; in the fourth it says that they disagree), without rows in 4 of 4, the module right in 4 of 4 |
@@ -800,10 +800,10 @@ This report looked for nothing else.
 | Request | On 12 October: `Is there less crime in streets that have been given white LED lights?` |
 | Wrong line | `YES. Independent sources: 2`, and why: *"Both sources report a 36% reduction in crime after installing white LED lights."* Above it the log: one search, five results, and the police's correction isn't among them |
 | Same input put right | `NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT, BUT FOR 1 THAT DOESN'T COUNT (BELOW)`, and under `TAKEN BACK` the police's 36 percent, `since 3 Aug 2026, page 13: "For equal periods there is no fall."` |
-| Commands | `up`; `careful-crime` (15 s); `one-prompt-crime` (11 s); `crime` (16 s); `moths` (15 s): two counted, and they contradict each other |
+| Commands | `up` (10 s); `careful-crime` (10 s); `one-prompt-crime` (7 s); `crime` (14 s); `moths` (14 s): two counted, and they contradict each other |
 | The simple versions | The agent says YES in 4 of 4 wordings. One prompt with rows does in this one, also if code adds them up (1 source); in the other three its pages held the correction, and it says "not known". Seeing it isn't always enough: with every page of the day in one prompt the small model says YES in 3 of 4, once with the words "one source later retracted its claim" (said, not run; asked before one page about complaints was mended) |
 | Probe | Four wordings, each alone (`raw/film2-4b.jsonl`): the agent silently wrong in 4 of 4, the module never: in three its own search brought the correction and it says NO with one source, in the filmed one it asked the police's own house |
-| Said aloud | "Papers, blogs and firms still print the 36 percent, and nobody will ever correct them. So before a finding counts, we ask whoever published it: does it still stand?" "In the 22 runs of our table this question changed nothing. It is there for the one time." "Claude Haiku 5.5 wasn't taken in, in 4 of 4, with the pages in one prompt" |
+| Said aloud | "Papers, blogs and firms still print the 36 percent, and nobody will ever correct them. So before a finding counts, we ask whoever published it: does it still stand?" "In the 22 runs of our table this question changed nothing. It is there for the one time." "Claude Haiku 5.5 wasn't taken in, in 4 of 4, with every page of that day in one prompt. With only the pages of our two searches it says YES, 1 source: the correction isn't among them" |
 | Code | `Research.newerOfItsHouse`; `Reader.STILL`; `Sources.newerFinding`; `V1__ledger.sql` (`asked_again`) |
 | Takeaway | Before you count a finding, look for what its own publisher has said since |
 
@@ -815,11 +815,11 @@ This report looked for nothing else.
 | Request | `Should Hollinmere replace its old street lights with LED lights?`, no list |
 | Wrong line | From the log, beside the clerk's list: `electricity: 1 search. Crime: 0. Warm or cold light: 0. How long they last: 0`, and under it the report: "immediate conversion is advisable". Not a word about crime or the colour of the light, and none that they weren't looked for. (Changing the colour later costs 140 pounds a light: it stands on a page that it never opened) |
 | Same input put right | `propose` prints six questions that a model thought of before any page was there. **Crime and the colour of the light aren't among them:** the clerk adds them, strikes one out, and sends the list. The report begins with that list, and says for each question what was searched, found and read |
-| Commands | `up`; `alone` (28 s); `propose` (7 s); `list` (crime first, 20 s; then the colour, 15 s; the others while one talks) |
+| Commands | `up` (11 s); `alone` (25 s); `propose` (8 s); `list` (121 s: crime after 28, the colour after 58, the saving after 102, how long they last after 118). The colour ends in a wrong "they disagree", with the sentences that give it away: the README shows it |
 | The strongest simple versions | Told to write its own list first, two of four runs did, and two didn't. **An agent with the clerk's list searched for everything, in 4 of 4.** So what mends this failure is the list, with any version; what the module adds is that "how far" comes from the log: two of those four runs claim two searches for each question, and made one for some |
 | Probe | Four wordings, each alone on a fresh server (`raw/film3-4b.jsonl`), the searches counted by code, the reports read by hand. Left alone: in 3 of 4 at least one of the clerk's four subjects had no search, and the report doesn't say so (crime and the colour; the colour; crime). In the fourth one single search brought pages on all four, and they are in the report. The proposer on the 4B: 2 of the clerk's 4 subjects on this decision, 12 of 20 over five decisions |
 | Said aloud | "The small model didn't think of crime when it was asked for a list, either. That is why you have the last word." "Claude Haiku 5.5 never searched for crime in four of four, too. But its searches brought the pages on crime with the others, and its reports have them: on this small web no harm was done. Its lists had crime in them" |
-| Code | `OneAgent.run` (the loop that ends when the model stops calling); `Proposer.propose`; `Research.ask`; `Report.list` |
+| Code | `OneAgent.searchAndRead` (the loop that ends when the model stops calling); `Proposer.propose`; `Research.ask`; `Report.list` |
 | Takeaway | Settle the questions before anybody searches, with any agent. And take "how far did you look" from the log |
 
 **How sure we are of each.** **1: sure.** 3 of 4 for the strongest version in which the model adds up, and the filmed wording came out the same in the table's run. **2: sure of the agent** (4 of 4). The filmed wording is the one in which one prompt fails, too; in the other three it doesn't. **3: fairly sure:** 3 of 4 wordings, and the filmed one leaves out the most; it is one decision on one small web, and on Haiku it isn't a failure. What the exam can take away is the rate, not the filmed cases.
@@ -847,8 +847,13 @@ The question's words come from the author, written before the pages. All version
 - **Fixed here:** two searches of ten results, one more for each finding, five and 12 steps for the agent, 2018, 12,000 letters a page, eight words, numbers from 32 up, ten points, three of four.
 - **Money:** at most $0.40 for Claude, counted over every start: each call goes into `exam/ledger/billed.jsonl` with its worst case before it is sent, and a failed one stays there at that price. The ledger and its tests are copied from [`multi-agent-coordination`](../../agentic-patterns/multi-agent-coordination). Saved as it comes, one exam at a time, resumed from its file, and first run once with the model unreachable: it stops and counts nothing. At a mistake in our own program it saves that and stops, too: then somebody decides whether it is mended and everything asked anew, or whether the exam goes on without that answer. Ledger and results stand in one checkout, git-ignored: `git clean -x` takes them, so that checkout isn't cleaned before they are copied.
 
-| Model | Version | Right, of 24 | **Wrong, and nothing says so** | Says they disagree, and they don't | Too careful | No usable reply | Stopped by us | Calls | Tokens read / written | Seconds | Price |
-|---|---|---|---|---|---|---|---|---|---|---|---|
+**What came out** (2027-01-01; the table is in the [README](../../problem-breakdowns/deep-research-agent/README.md), and `examTable` prints it). Right of 24, and wrong with nothing that says so: on the 4B the module 10 and 4, the plain agent 8 and 6, the careful agent 5 and 7, one prompt 4 and 7, its rows added up by code 6 and 6; on Haiku 16 and 1, 7 and 3, 10 and 0, 12 and 2, 10 and 3. Misread: 13 of 33 and 2 of 25.
+
+**Decided by the coordinator after the results were known:**
+
+1. **On Haiku nobody is called better.** The line below that fits, "worth its n calls with a strong model, too", hangs on a grade that this section doesn't name: "not known" with one source, where nobody knows. With that counted as right the one prompt has 14, and with our own unclear wording ("three of four", taken for "three are needed") counted in its favour, 15. What no line names counts, and is undecided. So the README gives 16 against 12, how it is counted otherwise, both prices, and says "undecided".
+2. **On the 4B the line stands:** no safer than a simple version, 4 against 6. The README adds that the problem isn't solved there, and that the reading is the weak step.
+3. **Episode 1 stands as filmed** (7 of 24 by others). In the four wordings the one prompt was silently wrong once in this run, in the filmed one, and three times in the probe: both are told. **Episode 2** didn't happen on the pages by others, and says so. **Episode 3:** in 5 of 5 and 6 of 6 decisions a question had no search of its own, but what the reports leave out without a word is the 4B's: 11 of 20 questions, against 2 of 24 on Haiku. The proposer thought of 2 and of 11 of 24.
 
 **What the README will say, written before the exam.** There are three simple versions: the careful agent, one prompt, and one prompt whose rows code adds up. **The best rival is the one with the fewest silent mistakes; at a tie, the one with more right; then the one with fewer false "they disagree".** A difference counts from three questions on, in either direction; less is called no difference. Every sentence names the version and gives both numbers. Everything is counted on the questions that all compared versions finished. Of each table the first line that fits:
 
