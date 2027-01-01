@@ -23,7 +23,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
  * <pre>EXAM=filmed ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*ExamLiveTest'</pre>
  *
  * EXAM=filmed: the questions of the videos, in four wordings each. EXAM=trial: one question, to see whether a model can be asked.
- * Without it: the questions of two people who haven't seen the prompts, which are asked once. With
+ * EXAM=exam: the questions of two people who haven't seen the prompts, which are asked once. Without it nothing is asked. With
  * {@code AGENT_MODEL_PROVIDER=anthropic} and a key, also if the shell exports both already: Claude, for real money, and at most
  * $0.40 in all: every start, every set and every version of this code write into one ledger, exam/ledger/billed.jsonl. The
  * local model has one for its shadow prices.
@@ -42,7 +42,8 @@ class ExamLiveTest {
     @Test
     void theExam() throws Exception {
         Path module = Path.of("").toAbsolutePath();
-        String name = System.getenv().getOrDefault("EXAM", ExamSet.EXAM);
+        String name = System.getenv("EXAM");
+        Assumptions.assumeTrue(name != null, "nobody sits it by accident: EXAM=exam, filmed or trial");
         Assumptions.assumeTrue(ExamSet.files(name, module).stream().allMatch(Files::exists), "the exam's webs aren't written yet");
         ExamSet set = ExamSet.of(name, module);
         ModelAdapter model = models.apply(agent.model().wideWindow());

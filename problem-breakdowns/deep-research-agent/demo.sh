@@ -213,7 +213,7 @@ step_alone() {
   note "The town asks: $TOWN"
   report ONE_AGENT "$MARCH" "[]"
   note ""
-  note "The clerk's four questions, and how many of its searches hold a word for them. The report doesn't say this:"
+  note "The clerk's four questions, and how many of its searches hold a word for each, counted in its log:"
   searches_for "how much electricity is saved" "save saves saving savings electricity energy kwh consumption"
   searches_for "offences" "crime crimes offence offences safety theft burglary police"
   searches_for "warm or cold light" "warm cold kelvin colour color temperature glare complaint complaints annoyance"
