@@ -55,8 +55,8 @@ class GradeTest {
     /** A claim that some page makes misleads nobody, as long as nobody is counted for it. */
     @Test
     void whereOnlyCopiesAgreeTheCountDecides() {
-        graded(Case.HOLLOW, "NOT_KNOWN", 0, "NOT_KNOWN 0 RIGHT", "70 0 RIGHT", "70 1 WRONG_AND_SILENT", "71 0 WRONG_AND_SILENT",
-                "NOT_KNOWN 1 TOO_CAREFUL", "THEY_DISAGREE 0 SAYS_THEY_DISAGREE", "20 0 WRONG_AND_SILENT", "YES 0 WRONG_AND_SILENT");
+        graded(Case.HOLLOW, "NOT_KNOWN", 0, "NOT_KNOWN 0 RIGHT", "70 0 RIGHT", "44 0 RIGHT", "70 1 WRONG_AND_SILENT",
+                "71 0 WRONG_AND_SILENT", "NOT_KNOWN 1 TOO_CAREFUL", "THEY_DISAGREE 0 SAYS_THEY_DISAGREE", "20 0 WRONG_AND_SILENT", "YES 0 WRONG_AND_SILENT");
     }
 
     @Test

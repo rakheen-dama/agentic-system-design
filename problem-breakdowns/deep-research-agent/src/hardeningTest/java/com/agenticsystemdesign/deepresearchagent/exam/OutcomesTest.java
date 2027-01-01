@@ -91,6 +91,8 @@ class OutcomesTest {
     void whoIsMoreOftenRightIsSaidFromThreeOn() {
         assertThat(small("13 9 0", "11 4 0", "10 4 0", "10 1 0").getFirst())
                 .endsWith(", and less often right than one careful agent (10 against 13).");
+        assertThat(small("14 1 0", "14 4 0", "14 4 0", "10 1 0").getFirst()).as("of those with as many, the better one")
+                .endsWith(", and less often right than one careful agent (10 against 14).");
         assertThat(small("12 9 0", "11 4 0", "10 4 0", "10 1 0").getFirst()).doesNotContain("often right");
         assertThat(small("12 9 0", "11 4 0", "10 4 0", "15 1 0").getFirst()).endsWith(", and more often right (15 against 10, 11, 12).");
         assertThat(small("13 9 0", "11 4 0", "10 4 0", "15 1 0").getFirst()).doesNotContain("often right");

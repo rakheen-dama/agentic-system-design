@@ -388,6 +388,10 @@ class ExamTest {
                     LimitException.class);
         }
         assertThat(Files.readString(path)).startsWith(whole + "{\"call\":3,");
+        try (Ledger ledger = Ledger.open(path, 1)) {
+            ledger.settle(3, 0.15);
+            assertThat(ledger.spentUsd()).as("a call that cost more than its estimate counts what it cost").isCloseTo(0.50, within(1e-12));
+        }
         assertThat(Exam.BUDGET_USD).isEqualTo(0.40);
         assertThat(Ledger.pathOf(model)).as("a clean doesn't take it").hasToString("exam/ledger/shadow.jsonl");
     }
