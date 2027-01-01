@@ -37,7 +37,8 @@ each question once. Code compared the answer *and* the number of independent sou
 | | **This module** | 16 | **1** | 0 | 7 | 0 | 2 of 25 | 15.0 | 12 | $0.00180 |
 
 One run, 2027-01-01, thinking off, Apple M1 Pro with 32 GB, Ollama 0.40.26. Calls, seconds and price are for one question; the 4B's price is Haiku's
-for its tokens. None of our limits stopped an answer, and no call failed. This prints the table from [the saved results](exam) without a model, and below it every answer that wasn't right:
+for its tokens. None of our limits stopped an answer, and no call failed. This prints the table from [the saved results](exam) without a model, and
+below it every answer that wasn't right:
 
 ```bash
 ./gradlew -q :problem-breakdowns:deep-research-agent:examTable
@@ -51,7 +52,8 @@ for its tokens. None of our limits stopped an answer, and no call failed. This p
 
 ### On the small model: not solved
 
-Four silent mistakes against six is no safer. The module was more often right than the three that know its rules, but nobody should build on 10 of 24. "Not known" to everything would get 6.
+Four silent mistakes against six is no safer. The module was more often right than the three that know its rules, but nobody should build on 10 of 24.
+"Not known" to everything would get 6.
 
 Four of the careful agent's replies were lost through our fault: our form let it write "-1 sources". If all four counted as right it would have 9,
 though two of them name a wrong number.
@@ -76,8 +78,8 @@ independent sources agree" for "three are needed", and threw away a right answer
 **We decided to call it undecided after we had seen the results,** against our own module. The command above still prints the sentence that we had
 prepared: "Worth its 15 calls". Decide with your own questions whether you want to pay $0.0018 or $0.0007 for one.
 
-**A hint at a stronger reader:** two Claude agents that got only each question's pages and a plain instruction, and no search, had all 24 right, answer
-and count. That is no line of the table, and their answers aren't among the saved results.
+**A hint at a stronger reader:** two Claude agents that got only each question's pages and a plain instruction, and no search, had all 24 right,
+answer and count. That is no line of the table, and their answers aren't among the saved results.
 
 ### When to use it
 
@@ -95,7 +97,8 @@ under every answer, or if its rows are wrong too often: of the sources that code
 - only a small model is allowed, and nobody checks;
 - somebody gains by planting pages. Those who lie about measuring are counted;
 - you want an overview in prose, or an answer to "why";
-- the facts are in your own systems ([`incident-investigation-agent`](../incident-investigation-agent)) or documents ([`rag`](../../core-concepts/rag)).
+- the facts are in your own systems ([`incident-investigation-agent`](../incident-investigation-agent)) or documents
+  ([`rag`](../../core-concepts/rag)).
 
 ## Three episodes
 
@@ -107,8 +110,8 @@ Hollinmere, an invented town, thinks about LED street lights. Its web is 43 page
 | 2. **The police took it back in August. In October my AI agent still says yes** | `YES. Independent sources: 2` | `TAKEN BACK`, and `since 3 Aug 2026: "For equal periods there is no fall."` | `careful-crime` 10, `one-prompt-crime` 7, `crime` 14, `moths` 14 | `Research.newerOfItsHouse`, `Reader.STILL`, `Sources.newerFinding`, `asked_again` in `V1__ledger.sql` | Before you count a finding, look for what its own publisher has said since |
 | 3. **What did my AI research agent never look for? Its report doesn't say** | `offences   0` in its log, and no word of it in its report | The list comes first, and says what was searched, found and read | `alone` 25, `propose` 8, `list` 121 | `OneAgent.searchAndRead`, `Proposer.propose`, `Research.ask`, `Report.list` | Settle the questions before anybody searches, and take "how far did you look" from the log |
 
-Seconds: in the episode's command below, with an empty prompt cache. A second run is faster. `list` shows each answer as soon as it is there: after 28,
-58, 102 and 118 seconds.
+Seconds: in the episode's command below, with an empty prompt cache. A second run is faster. `list` shows each answer as soon as it is there: after
+28, 58, 102 and 118 seconds.
 
 ### Episode 1
 
@@ -169,9 +172,9 @@ TAKEN BACK, OR THE SAME SITE HAS ANOTHER FINDING THAT SPEAKS FOR IT
 
 `moths` shows the other case: two who counted, and contradict each other. The report says `THEY DISAGREE` and prints both.
 
-**How often?** In four wordings of ours the agent said YES every time, the one prompt only in this one, and this module never. **On the pages by others
-it didn't happen:** in the two questions where something had been taken back, the careful agent never kept it. On Haiku our agent never said YES; the
-one prompt did in this wording, with 1 source.
+**How often?** In four wordings of ours the agent said YES every time, the one prompt only in this one, and this module never. **On the pages by
+others it didn't happen:** in the two questions where something had been taken back, the careful agent never kept it. On Haiku our agent never said
+YES; the one prompt did in this wording, with 1 source.
 
 ### Episode 3
 
@@ -190,8 +193,8 @@ gains are realized immediately.
 
 The report says nothing about offences, and not that it didn't look.
 
-`propose` asks a model for the questions before any page is there. **Crime and the colour of the light aren't among them.** So the clerk adds them, and
-sends the list. `list` searches each question, and the report begins with how far it got:
+`propose` asks a model for the questions before any page is there. **Crime and the colour of the light aren't among them.** So the clerk adds them,
+and sends the list. `list` searches each question, and the report begins with how far it got:
 
 ```text
    1  Do white LED street lights lower the number ...   2 searches, 13 pages found, 6 read
@@ -307,8 +310,8 @@ for nothing, alike or not.
 **The ledger** is eight tables: the report and its questions; pages and their sentences; and for each question its result, searches, pages found and
 sites asked again, in one transaction. A quote is a foreign key to a saved sentence. The app's login may read and add, not change or delete.
 
-**No workflow engine:** a report takes minutes, and changes nothing outside. If the app dies, finished questions stay, and the report says `BROKEN OFF:
-start it anew`. A run that has to survive that belongs in Temporal, as in [`incident-investigation-agent`](../incident-investigation-agent).
+**No workflow engine:** a report takes minutes, and changes nothing outside. If the app dies, finished questions stay, and the report says `BROKEN
+OFF: start it anew`. A run that has to survive that belongs in Temporal, as in [`incident-investigation-agent`](../incident-investigation-agent).
 
 ## Guarantees
 
@@ -390,16 +393,16 @@ tail -n +2 problem-breakdowns/deep-research-agent/exam/exam-claude*.jsonl \
   | jq -r 'select(.who == "ONE_PROMPT" and .says == "NOT_KNOWN") | "\(.of), sources \(.sources): \(.text)"'
 ```
 
-**To ask the 4B again:** the filmed questions take 11 minutes, [the 24](src/test/resources/exam) 40. They are public now, so a changed prompt needs new
-ones.
+**To ask the 4B again:** the filmed questions take 11 minutes, [the 24](src/test/resources/exam) 40. They are public now, so a changed prompt needs
+new ones.
 
 ```bash
 EXAM=filmed ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*ExamLiveTest'
 EXAM=exam ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*ExamLiveTest'
 ```
 
-**This costs real money if your shell exports `AGENT_MODEL_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`:** about $0.14 for the 24. It stops at $0.40 for
-all starts together, which it counts in `exam/ledger/billed.jsonl`.
+**This costs real money if your shell exports `AGENT_MODEL_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`:** about $0.14 for the 24. It stops at $0.40
+for all starts together, which it counts in `exam/ledger/billed.jsonl`.
 
 ## Further reading
 
