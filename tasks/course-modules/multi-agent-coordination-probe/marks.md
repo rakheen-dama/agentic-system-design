@@ -162,3 +162,32 @@ Haiku, the four letters with the rule (`raw/haiku-2/rule.jsonl`, $0.0005): E1 an
 
 Read in the replies: the 4B writes `for_dancing: NO` on 16 of the 20 letters, and two ask for it. On E4 and E16 it is the opposite of the letter. The marks were met, so the value stays; the plan says what it costs.
 Every "right" in the sections above that were written before this evening is by the old grade; `tab.py` prints both.
+
+## 2027-01-01, the builder: back to the first form, and what is asked once more. Written before any of these runs
+
+**`for_dancing` is `ANY` or `YES` again** (plan review, second round, N1). `fresh-2`, `film-2`, `again-2`, `fewer-2`, `rule-four` and everything in `haiku-2/` are runs of the second form, with `NO`. The reviewer's probe of a third one (`purpose`: `ANY`, `TO_DANCE`, `TO_LISTEN`), marks written before it: nothing against the letter; E8 and E11 both `TO_LISTEN`;
+right at least as often as with the first form. Music's first answer on the 18 letters that want music, `qwen3.5:4b`, 40 calls, one run:
+
+| Form | | Right | Invented | Lost | Against the letter |
+|---|---|---|---|---|---|
+| First: `ANY`, `YES` | agent | **14** | 1 | 3 (E4, E8, E11) | 0 |
+| | reader | **16** | 0 | 2 (E8, E11) | 0 |
+| Second: `ANY`, `YES`, `NO` | agent | 5 | 11 | 0 | 2 (E4, E16) |
+| | reader | 14 | 4 | 0 | 0 |
+| Third: `ANY`, `TO_DANCE`, `TO_LISTEN` | agent | **7** | 11 | 0 | 0 |
+| | reader | **10** | 8 | 0 | 0 |
+
+The third mark is missed on both sides, so the first form comes back. "Met for the first time: 3" above came from the second form (E16 only through a wrong `NO`).
+
+**Not asked again:** `plain` (its requests are those of `fresh.jsonl` and `haiku-fresh.jsonl`) and the reader on the 20 and on the filmed letters. The reader's saved replies went through today's search once more (`replay.py`; `raw/fresh-3-reader.jsonl`, `raw/haiku-3/reader.jsonl`): 4B 16 right, 3 wrong without a sign, 1 "can't"; Haiku 17, 3, 0.
+
+**Asked again, the prompts as they are now, and no prompt changes after it:**
+
+| | Version | Mark |
+|---|---|---|
+| `fresh.json`, 4B (`raw/fresh-3.jsonl`) and Haiku (`raw/haiku-3/fresh.jsonl`, all calls new) | `team`, `relay` | `team` at least 13 right on the 4B. None for the silent ones: the number is written down as it comes |
+| `film.json`, 4B, each alone on a fresh server (`raw/film-3.jsonl`) | `team`, `relay` | right in 4 of 4 each |
+| `fewer.json`, 4B (`raw/fewer-3.jsonl`) | `team`, `relay`, `reader` | 3 of 3 each |
+| `film.json` with a second letter (`again.py`), 4B, each alone (`raw/again-3.jsonl`) | `reader` | first plan wrong in 4, second right in 4 |
+
+Haiku: at most $0.07 for this round. A mark that is missed is written down. Only a missed mark for the filmed letter goes back to the coordinator.

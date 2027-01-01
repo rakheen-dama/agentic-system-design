@@ -1,6 +1,6 @@
 # Plan: `agentic-patterns/multi-agent-coordination`
 
-Module 6 of the course ([brief](MODULES.md#6-multi-agent-coordination-pattern-java), [process](HANDOVER.md), [words and tables](COURSE.md)). 2026-12-31, before any code; revised after a review and an attack on paper. Path `:agentic-patterns:multi-agent-coordination`, package `com.agenticsystemdesign.multiagentcoordination`,
+Module 6 of the course ([brief](MODULES.md#6-multi-agent-coordination-pattern-java), [process](HANDOVER.md), [words and tables](COURSE.md)). 2026-12-31, before any code; revised after two rounds of review and attack; the replacements of both second rounds are in it since 2027-01-01. Path `:agentic-patterns:multi-agent-coordination`, package `com.agenticsystemdesign.multiagentcoordination`,
 app on 127.0.0.1:8125 (in no file of either repository that day but the handover). Java only, no compose project, no Postgres (section 5). Scripts, marks, letters, keys and every raw reply: [`multi-agent-coordination-probe/`](multi-agent-coordination-probe).
 
 ## 1. Summary
@@ -82,8 +82,7 @@ flowchart TD
 | 2 | `Rules` | Pure code; names every reason why a booking can't stand | The same; the room also by an exclusion constraint | C2, C3, H1 |
 | 3 | `PartAgent` | Offers only entries of its own part, and only what is still free; every booking that it makes carries the letter that was in its request | The same, a stronger model | C2, H2 |
 | 4 | `Team` | A round belongs to one letter. Money that is kept for others never says no for good. Side by side or one after the other (`IN_TURN`): only the first readings differ | A workflow engine, so that a crash carries on: [`agents-and-harnesses`](../../core-concepts/agents-and-harnesses) | C3, C5, H1 |
-| 5 | `OneReader`, `PlanSearch` | If the needs as written down can be met together, it finds a plan, or says that it stopped looking. **Not that they were read rightly** | The same | C6, H1 |
-| 6 | `Plans`, `PlanReport` | Every plan ends closed, whatever fails: for each part a booking, "not wanted", or open and why. What a model wrote stands in quotes, and can't look like a line of ours | The same, sent to the customer to confirm | C1, C5, H3, H6 |
+| 6 | `Plans`, `PlanReport` | Every plan ends closed, whatever fails: for each part a booking, "not wanted", or open and why: the model, a limit, or a mistake of ours. What a model wrote stands in quotes, and can't look like a line of ours | The same, sent to the customer to confirm | C1, C5, H3, H6 |
 
 `SharedMap` is the version without the fix: a thread-safe map from room and hour to a name. No coordinator model, and no message from agent to agent (section 1 says why).
 
@@ -94,7 +93,7 @@ flowchart TD
 ```java
 /** Books all of them and answers with nothing, or books none and says why not. */
 public synchronized List<String> write(Booking... together) {
-    if (closed) {
+    if (closed && together.length > 0) {
         return List.of("the plan is closed");
     }
     var standing = new ArrayList<>(bookings.values());
@@ -175,12 +174,15 @@ private Answer turn(Part part, Answer answer, Letter letter, Map<Part, Integer> 
 public Plan plan(Sheet sheet) {
     while (true) {
         Letter letter = sheet.read().letter();
-        Needs needs = ask(() -> model.read(letter), why -> Needs.unread(letter, why));   // seconds
-        Found found = PlanSearch.around(sheet.read().bookings(), needs);  // what others have booked by now
-        boolean stands = sheet.write(found.bookings()).isEmpty();
-        if (stands && sheet.close(letter)) {
+        // seconds: she may write again meanwhile
+        Needs needs = ask(() -> model.read(letter), why -> Needs.unread(letter, why));
+        // around whatever others have booked by now
+        Found found = PlanSearch.around(sheet.read().bookings(), needs);
+        List<String> no = sheet.write(found.bookings());
+        if (no.isEmpty() && sheet.close(letter)) {
             return Plan.of(sheet.read(), found.missing()::get);
         }
+        onTheWay.accept(no.isEmpty() ? "she has written again" : "refused: " + String.join("; ", no));
     }
 }
 ```
@@ -199,10 +201,11 @@ void plan(SharedMap map, Letter letter) {
 
 1. **What was chosen carries the letter that it was chosen from.** `write` takes bookings and nothing else, and compares `booking.letter()` with the sheet's letter by identity: only `Sheet` makes letters, each one once. So an old choice can't be handed in with a new reading, nor in another plan. A booking is made in two places, `PartAgent` and `PlanSearch`, from the letter that the model had read; `Team` has no method that takes a choice and a letter.
    **It doesn't show that the model heeded the letter.**
-2. **The sheet guards what has to be true. Keeping money for the others is the team's own courtesy, and an estimate.** The sheet knows nothing of it, so it can't refuse a person at the counter, nor the rival, because of it. `Team` keeps for each part the price of the cheapest entry that has what its agent wrote down (one after the other nobody has written anything yet: the cheapest of its catalogue), until that part is booked, not wanted or given up.
+2. **The sheet guards what has to be true. Keeping money for the others is the team's own courtesy, and an estimate.** The sheet knows nothing of it, so it can't refuse a person at the counter, nor the rival, because of it. `Team` keeps for each part the price of the cheapest entry that has what its agent wrote down (one after the other nobody has written anything yet: the cheapest of its catalogue, and that stays so), until that part is booked, not wanted or given up.
    Who is stopped by it looks for something cheaper, or waits; its own money stays kept meanwhile. Whoever waits hands its choice in again, without a new question, as long as an estimate has been taken back; and when nobody gets any further, nothing is kept any more. So a reason in the report never speaks of money that is kept.
-3. **A failed call is an answer.** `ask` is the one place where a call can fail, for the team, the rival and the versions without the fix: an exception, an `Error`, `null` or a time limit becomes "no answer from the model". `Plans.run` is the one place for a mistake of ours: whatever leaves `plan()`, the sheet is closed, and each open part says "the plan stopped: a mistake in the program".
+3. **A failed call is an answer.** `ask` is the one place where a call can fail, for the team, the rival and the versions without the fix: an exception of the gateway or a time limit becomes "no answer from the model", a used-up run "the run's steps or its budget are used up"; anything else, an `Error` and `null` too, "a mistake in the program", with its class in the log. `Plans.run` is the one place for a mistake of ours outside a call: whatever leaves `plan()`, the sheet is closed, each open part says "the plan stopped: a mistake in the program", and the log has the same line.
 4. **A round belongs to one letter.** `turn` stops as soon as the letter is another one or the part is booked. `close(letter)` then fails, and the next round asks all three about the new letter, side by side again. What the old round had found out is thrown away with it, "not wanted" too.
+   Her letter changes the form under the sheet's lock (`customerWrites(text, changes)`): two letters may come together, each with a number of its own, and both count. The limits of the form and the five letters a plan are checked there, too, before anything changes.
 
 ```java
 /** A round belongs to one letter. Whoever had to wait for money gets another turn. */
@@ -235,41 +238,37 @@ That is why a write doesn't name the version of the *bookings*. Refusing every b
 |---|---|
 | **One room, two bookings** | `write` is the only way onto the sheet, and `Rules` compares hours as ranges under the same lock |
 | **Each fine by itself, together too dear** | The bill is added up over everything that stands there |
-| **Whoever comes first spends it all** | Money is kept for the others. Without that 8 of 20 were right, with the cheapest entry's price 12, with what each agent needs 14 (`raw/fresh-hold.jsonl`, `raw/fresh-mended.jsonl`) |
+| **Whoever comes first spends it all** | Money is kept for the others. Without that 8 of 20 were right, with an estimate kept 12 to 14 (`raw/fresh-hold.jsonl`, `raw/fresh-mended.jsonl`) |
 | **Money kept for a part that nobody wants, or that can't be had** | It stops nobody for good: other turns, in the end with nothing kept |
 | **One part, two owners** | A part that is booked is booked: the second is refused, whoever writes. An agent's part isn't in its reply: the schema lists only its own entries, and code takes only what was offered, letter for letter |
 | **Chosen from an old letter, or for another plan** | The booking carries its letter |
 | **She writes when all is booked** | Her letter empties the sheet, and `close(letter)` closes only for the letter that was planned. Too late for that: 409, "start a new plan" |
 | **"Not wanted", though she wants it** | Counts only as an agent's first answer in a round. Later it means "nothing here suits her": open. The first one can still be wrong |
 | **The rival in its own way** | All its bookings go in together or not at all; then it searches again around whatever stands there |
-| **A search without end** | 2,000,000 tries, and then: `no plan found in 2,000,000 tries; there may be one`. On the real catalogue that takes a second, and was reached only with 40 guests from 10:00 to 23:00. The form takes whole hours from 10:00 to 23:00 |
+| **A search that takes long** | Places are filtered first, and a party lasts ten hours at most, between 10:00 and 23:00: 1.2 s at worst on this catalogue. The slowest party that the form and the needs can say was looked for by going through all of them: 2 guests, music to dance to, children of 7, one pound short of the cheapest plan. With thirteen hours it took 2.0 to 2.2 s, and the limit was "under about two" |
 | **An agent never answers** | No lock is held while it thinks; its call has a time limit of its own; its part is open |
 
 **The race isn't between two statements.** It is as long as a model thinks: 5 to 10 seconds here. The map without the fix is thread-safe, and that doesn't help. Nor would a database transaction, since nobody keeps one open while a model thinks.
 
-**Memory is enough, so there is no Postgres.** A plan takes half a minute, its writers are threads of one app, and the check is the same three comparisons in SQL. "Laptop vs production" shows them: lock the party's row (`select ... for update`), compare the version, read the bookings, insert. Without that lock two inserts that
-each keep the budget break it together, and Repeatable Read lets both commit ([its own example](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-SERIALIZABLE)). `Plans` keeps the last 100 finished plans for `GET`; one that runs is never dropped.
+**Memory is enough, so there is no Postgres.** A plan takes half a minute, its writers are threads of one app, and the check is the same three comparisons in SQL. "Laptop vs production" shows them: lock the party's row (`select ... for update`), compare the version, read the bookings, insert. A bigger catalogue needs a limit in the search, or a solver; and finished plans stay in memory. Without that lock two inserts that
+each keep the budget break it together, and Repeatable Read lets both commit ([its own example](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-SERIALIZABLE)). Finished plans stay in memory for `GET`.
 
-**What the sketch showed** (`java Checks.java`, `raw/sketch.txt`; about a minute). 91 checks. Forced orders first: who comes back first, her letter just before each locked step, a person's booking in the middle, each kind of failed call, money that is kept and shouldn't be. Then random histories **through the real loops of all three versions,** 12 settings: quiet; with up to three letters and two bookings by a person, each put just before any locked step;
+**What the sketch showed** (`java Checks.java`, `raw/sketch.txt`; about a minute and a half). 105 checks. Forced orders first: who comes back first, her letter just before each locked step, a person's booking in the middle, each kind of failed call, money that is kept and shouldn't be. Then random histories **through the real loops of all three versions,** 12 settings: quiet; with up to three letters and two bookings by a person, each put just before any locked step;
 the same with calls that fail in every way and agents that choose the impossible; and with a customer and a person who run freely on threads of their own. The judge shares no code with `Rules` and says in plain words what a finished plan has to be: go through each room a quarter of an hour at a time, never two things; she doesn't pay more than she has;
-everything was chosen by somebody who had read her last words; whoever was told "booked" since then is on it; each part is booked or missing, with a reason; "not wanted" only if she doesn't want it; **an open part has nothing that suits her and still fits**; nobody is asked about a part that is booked; a new letter's first questions are asked together; nothing changes after the end.
-**Whole: 72,000 histories, nothing wrong.** While it was written the judge found a real hole: refused for a *room*, an agent looked again, saw only what the kept money left over, found nothing, and gave up for good. Now that is waiting, too. The models' replies showed two more that the judge can't see, since both plans kept every rule: the money of a part that waited went to the next one, and a part that waited took everything at its second turn, though a cheaper choice would have left enough for the other.
+everything was chosen by somebody who had read her last words; whoever was told "booked" since then is on it; each part is booked or missing, with a reason; "not wanted" only if she doesn't want it; **an open part has nothing that suits her and still fits**; the rival keeps the order that she asked for, and says "nothing has all of it" only if that is so; nobody is asked about a part that is booked; a new letter's first questions are asked together; nothing changes after the end.
+**Whole: 72,000 histories, nothing wrong.**
 
-**58 deliberate breaks, all noticed** (`python3 breaks.py`, `raw/breaks.txt`). The attack's 19 are among them; three of those can't be written any more (needs or "not wanted" from an old letter, rules that look at the snapshot), and stand there in the form that comes closest. For the module's own tests, the ones that matter most:
+**85 deliberate breaks** (`python3 breaks.py`, `raw/breaks.txt` names each with the check that noticed it): 83 noticed, two left as harmless, with the reason beside them. Both only concern money that is kept, an estimate, and the sheet refuses what is really too dear. Among them are all 37 of both rounds of the attack but one, which changed the limit on tries that is gone. The builder takes them over.
 
-| Taken out | What notices |
-|---|---|
-| The lock around check and write | Two threads, 5,000 times; histories |
-| Hours as ranges (only equal starts compared); the bill | Forced; histories: a room twice, too dear |
-| The letter at a write; at the end | Forced; histories: chosen by somebody who hadn't read her last words |
-| An old choice gets the letter of now; the rival takes the letter after its model has answered | Forced; histories |
-| Letters compared by number, not by identity | A booking made for another plan |
-| A second turn at all; what is kept is hidden from the start; a waiting part's money goes to the others; nothing is kept any more after the first turns | The supper for £1,200, three more forced cases; histories: open, though something that suits still fits |
-| What the agents need (only the cheapest is kept) | A band for £650 where £1,220 is kept |
-| A later "not wanted" believed | Forced; histories: she wants it, and the plan says "not wanted" |
-| `catch (Exception)` instead of `Throwable`; `null`; the last `catch` | An `Error` in one agent; a mistake in the search |
-| All or none (the rival writes one booking at a time) | A person between two of its writes |
-| The search's step back; the order; that it says when it gave up | 400 random worlds against every combination; the long party |
+**How the two second rounds were put together.** The reviewer's loop for the rival (it tells what was refused) has the attacker's condition inside `write`, so that it ends when somebody else has closed the plan. The reviewer took the limit on tries away and the attacker had tried it: the limit, its check and its break went, and the form got a longest party instead. The attacker's judge asks for the order, and for a true reason in the one case that can be told from outside. Six old checks got the new words of a failed call.
+
+**What the sketch left open, settled before the module's code was written**
+
+1. **`PartAgent.answer(part, read, kept)`**: `Offer.of(mill, read, part, kept)` is what is free and what the money left pays for, before the first call; an empty offer asks nobody. Then at most three replies: each goes through `offer.read(reply)`, which takes only what was offered, letter for letter, and makes the booking from `read.letter()`; a method of its own, `whatIsWrong`, holds it against the needs that the reply wrote down. What the part needs at least is worked out from the **empty** sheet with nothing kept: the cheapest entry that has those needs.
+2. **What an agent said lives in `Understood(fields, words)`**: the filled-in fields in code's words, and its own sentence. `Booking`, `Answer` and `Missing` carry it, so that a part that is open or not wanted shows it as well. Only `PlanReport` prints the words, through `quoted`. A reason is always code's own text.
+3. **`Plans` counts plans, `Sheet` counts letters.** `start` is synchronized: it counts the plans that haven't ended and refuses the fifth (429); the thread is started before the 202 is sent, and if it can't be, the plan is taken out again and the caller gets a 500. The five letters stand in `Sheet.customerWrites`, under the same lock as the letter.
+4. **`SharedMapTeam`**: three agents side by side, each with the empty sheet (the same `SideBySide.ask` as the team's); in the order in which they come back each writes to `SharedMap` and says "booked". The report prints what they said, and under it the diary as the map has it. A second letter changes nothing there, and the report says so.
+5. **A call's time limit ends the call, its body included:** Spring's read timeout for the JDK client runs from sending to the last byte (`JdkClientHttpRequest.TimeoutHandler`, Spring 7.1.0, read in its sources), and the Claude SDK's `timeout` is OkHttp's limit for the whole call. Both become a `ModelException`. A test with a server that sends one letter of the body at a time holds both to it.
 
 ## 6. What each side is shown
 
@@ -282,7 +281,7 @@ everything was chosen by somebody who had read her last words; whoever was told 
 | "Must one part be over before another?" | no | yes |
 | Checked by code against the needs it wrote down | yes, sent back twice at most, with the entries that have everything | code does the choosing |
 | Told when its list is short because of the price | **no**: an entry that the money doesn't pay for is simply not on it | nothing to tell |
-| Tries | three readings a part | one |
+| Tries | three looks a turn; most seen: four a part | one |
 
 Two differences favour the rival, and both were swapped once (with the form as it was before, see section 9). **Hidden catalogues don't make the failure:** shown all three, the plain team still broke a rule between parts in 15 of 16 letters (`raw/swap.jsonl`). **The question about the order doesn't decide it:** given to the team as an extra call, it brought nothing
 (14 of 20 with it, 14 without: `raw/fresh-fourth.jsonl`, `raw/fresh.jsonl`).
@@ -313,6 +312,9 @@ That is a hint for a person, not a check, and the exam's column "wrong, and noth
 - Whoever comes back first can take what the last one needs: a room, or money that was more than its agent had said. An agent that writes down needs nobody asked for ("no gluten") can take the others' money. They end open, and say so.
 - One after the other, the first answer about a part is made when others have booked; if nothing that suits is left then, a model may say "not wanted" at once, and that is believed.
 - A part that nothing pays for is open without asking, also if she doesn't want it: nobody has read that.
+- The form can't say "music to listen to, not to dance to". An agent may book dance music, or stop without need.
+- One after the other, what an agent says that it needs isn't kept while it waits, only the cheapest entry of its catalogue: a later part can take the rest.
+- What somebody books by hand doesn't look at the order that she asked for.
 - If each part can be had, but not all of them together, the rival books none of them; the team books what fits.
 - Her letter also takes away what a person at the counter had booked and been told "booked".
 - A thank-you note has everything planned again, perhaps differently; when the run's steps are nearly used up, a complete plan can end incomplete. Five letters a plan, then 409.
@@ -384,12 +386,12 @@ If every writer is yours, let one of them write, or one after the other.
   That booking is refused, the band is gone, all three are asked again, the next requests hold both messages, the report names letter 2. Again, between the last booking and the end: another round. "No games", and then "the children are coming after all": the games are asked about again. *Red:* the letter not compared, in `write` and in `close`; bookings kept; the second letter instead of the first; the old round goes on.
 - **C5** `everyPlanEndsAndSaysWhatIsOpen`: one agent never answers (its limit is 200 ms here); one ends with an `Error`; one answers with the taken room again and again: its own check sends it back twice, and the part is open; for another a person books, through `write`, each place that it is about to choose: refused three times, then open; one says yes, is refused, and then says that she doesn't want music: the report says open, not "not wanted";
   the reader is away; the search throws; she writes until the step cap. Each time the sheet is closed, the report names each open part and why, and the other bookings stand. *Red:* each limit; `catch (Exception)`; a later "not wanted" believed; no last `catch`.
-- **C6** `oneReaderAndASearchDoItToo`: one call, without a catalogue in it; the plan keeps the needs, the rules and the order that she names. No supper has what she needs: that part is open for that reason, and the other two are booked. All can be had, but not together: all three are open, and none is "not wanted". Only the supper for £1,200: booked. She writes meanwhile: it is refused like the team, and reads again.
-  A person books the band meanwhile, through the same `write`: one call, and supper and games go around it; the same between its search and its write. *Red:* the rival writing past the sheet; one booking at a time; no step back in the search; the letter taken after the model has answered.
+- **C6** `oneReaderAndASearchDoItToo`: one call, without a catalogue in it; the plan keeps the needs, the rules and the order that she names. No supper has what she needs: that part is open for that reason, and the other two are booked. All can be had, but not together: all three are open, and none is "not wanted". Only the supper for £1,200: booked. She writes meanwhile: it is refused like the team, and reads again; the report names what was refused, and why.
+  A person books the band meanwhile, through the same `write`: one call, and supper and games go around it; the same between its search and its write. *Red:* the rival writing past the sheet; one booking at a time; no step back in the search; the letter taken after the model has answered; the reasons dropped.
 
 **Hardening.** H1 the sketch's random histories and judge, through the real `Team` and `OneReader`; the search against every combination there is; and all plans of the probe's requests, saved by `world.py`: Python and Java agree on whether each can be done. H2 replies: prose, half a JSON, cut off, no `wanted`; a slot or an id that wasn't offered (compared letter for letter, so `17:30` isn't 17:00); ages the wrong way round: each is "no answer that can be read", and the part is open at once;
-two orders at once: the first counts; the request and schema of each prompt equal the probe's, word for word. H3 an outage in one agent, in all, in the reader; the made-up key of every module. H4 a second letter after the end 409, the sixth 409, for an unknown plan 404; a fifth plan at once 429; the hundred and first finished plan drops the oldest. H5 the exam's grader, one case for each column, a double booking beside an open part in a letter that can't be done (wrong), its key file, and a run with the model unreachable that counts nothing.
-H6 web: foreign Host 403, no JSON 415, a letter over 1,500 characters 400, guests 0, a party that ends before it begins, before 10:00 or after 23:00 400, and the same for the numbers of a second letter; tags in a letter stay text; **an `asked` with line breaks, quotes and direction marks stays one line in quotes.**
+two orders at once: the first counts; the request and schema of each prompt equal the probe's, word for word. H3 an outage in one agent, in all, in the reader; the made-up key of every module. H4 a second letter after the end 409, the sixth 409, for an unknown plan 404; a fifth plan at once 429; two letters at one moment, each with another number: both count. H5 the exam's grader, one case for each column, a double booking beside an open part in a letter that can't be done (wrong), its key file, and a run with the model unreachable that counts nothing.
+H6 web: foreign Host 403, no JSON 415, a letter over 1,500 characters 400, guests 0, a party that ends before it begins, before 10:00, after 23:00 or longer than ten hours 400, and the same for the numbers of a second letter; tags in a letter stay text; **an `asked` with line breaks, quotes and direction marks stays one line in quotes.**
 
 ## 12. Endpoints, demo and run sheets
 
@@ -415,7 +417,7 @@ On the way:
 Nobody checked what your letter says about hours, or about which part comes first.
 ```
 
-What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no control or direction marks, no quote inside, 160 characters at most. Every line without quotes is code's. What was understood is kept with the booking, so a person's band says `booked by hand`.
+What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no control or direction marks, no quote inside, 80 characters at most, so that it can't wrap into a line of its own. Her own second letter, which the report of the two map versions prints, goes the same way. Every line without quotes is code's. What was understood is kept with the booking, so a person's band says `booked by hand`.
 
 `demo.sh`: `up` builds, starts the app and asks the model for one word, so that it is loaded; `down` stops it. It sets `AGENT_MODEL_PROVIDER=ollama` unless its own switch asks for Haiku. Each step works alone after a fresh `up`. No step takes a saved run's place, but for the exam's table. Seconds are the probe's, the loading of the model included.
 
@@ -428,8 +430,8 @@ What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no c
 | Wrong line | `music: Night Bus, MILL_FLOOR from 17:00. Booked.` `supper: Roast and Co, MILL_FLOOR from 17:00. Booked.` and under them the diary: one name at 17:00. The step names the one that is gone |
 | Same input put right | `music refused: MILL_FLOOR is taken: Roast and Co (supper), 17:00 to 19:00`, or the other way round: whoever comes back second is refused. Then three bookings. (The reviewer asked F1 in all six orders of return: right 6 of 6, one refusal and 4 calls each, with the form as it was) |
 | Commands | `up`; `map` (25 s); `team` (26 to 42 s); `letter "..."`: the viewer's own words, with the same form, in both |
-| Said aloud | "The map is thread-safe. That doesn't help: the race is as long as the model thinks." "`putIfAbsent` would stop the equal hour. Not six o'clock in the middle of it, and not the bill." |
-| Code | `SharedMap.book`; `PartAgent.answer`; `Sheet.write`; `Rules.against`; `Team.turn` |
+| Said aloud | "The map is thread-safe. That doesn't help: the race is as long as the model thinks." "`putIfAbsent` would stop the equal hour. Not six o'clock in the middle of it, and not the bill." "Refused, it looks at the sheet again, three times at most." |
+| Code | `SharedMap.book`; `PartAgent.answer`; `Sheet.write`; `Rules.against` |
 | Takeaway | If several agents write, check each write where it lands, against what stands there now |
 
 `demo.sh map` names whichever of the two is gone; no sentence in the README or said aloud names the loser.
@@ -442,7 +444,7 @@ What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no c
 | Opens with | The letter of episode 1 to one reader: `ONE_READER: 1 call, 769 tokens read`, a right plan. Episode 1's team: 4 calls, 5,648 tokens. So: one reader. And can the check go, too? |
 | Request | The same letter, and while the reader reads it: `One more thing: my aunt Maud is coming after all. She's coeliac, so nothing with gluten, please.` |
 | Wrong line | `supper: Hob and Ladle (bread has gluten), MILL_FLOOR, 17:00 to 19:00. Booked.` and under it `Letter 2 came while letter 1 was being read. Nobody has read it.` |
-| Same input put right | `supper refused: Hob and Ladle: she has written again since her letter was read`, and then `Saffron Lane` |
+| Same input put right | `refused: Hob and Ladle (supper), 17:00 to 19:00: she has written again since her letter was read`, and then `Saffron Lane` |
 | Commands | `up`; `reader` (9 to 18 s); `stale` (9 to 18 s): one reader that books on the map; `again` (21 to 25 s): the same two letters through the sheet; `table` (0 s): the exam's, both models |
 | How the second letter gets there | `demo.sh` posts it as soon as `GET /runs/{id}` shows a call in flight, in both steps. If the call was over before, the step says so and starts again: it never reports a failure that didn't happen |
 | Said aloud | "No number on the form changed. Code can't know that aunt Maud touches the supper and not the band. So it compares versions." "One reader is enough here because our catalogues are data. If someone has to read them, code can't choose, and a team didn't do well there either." |
@@ -491,7 +493,7 @@ that the agents call; [`frameworks/workflows`](../../frameworks/workflows) shows
 
 - `qwen3.5:4b`, temperature 0, thinking off, `num_ctx` 8192 (an agent's request has about 1,400 tokens), at most 500 tokens a reply, 900 for the reader. Every reply is JSON by a schema, needs before choice. `max-steps` 30 (most seen: 9), $0.02 shadow a run, 60 s a call.
 - Haiku: `AGENT_MODEL_PROVIDER=anthropic`, `claude-haiku-5-5`, thinking off, no temperature, $0.02 a run. Its adapter needs a schema (`output_config.format`, `additionalProperties: false`, no `maxLength`, no `maxItems`: so code cuts words to length and takes the first order only); `code-execution`'s has none. **Money for the module: $0.1618 spent, exam about $0.09, filmed letters about $0.01; cap $0.40.** No stronger model. No test sees a key.
-- **When the 4B is wrong:** a reply that can't be read opens its part at once, as measured. A choice that breaks the needs that the agent wrote down itself goes back in the same conversation, twice at most, with the entries that have everything. A refusal by the sheet starts a new conversation from a new snapshot, without the reasons: the agent sees what is booked, and only what is free. A wrong need goes through.
+- **When the 4B is wrong:** a reply that can't be read, or a call that fails, opens its part at once at the first look; later, while money is kept, it is asked again. A choice that breaks the needs that the agent wrote down itself goes back in the same conversation, twice at most, with the entries that have everything. A refusal by the sheet starts a new conversation from a new snapshot, without the reasons: the agent sees what is booked, and only what is free. A wrong need goes through.
 
 Every word that a model reads is in [`versions.py`](multi-agent-coordination-probe/versions.py), and the Java has to send the same (H2). Shape, for the supper's second reading (shared part first):
 
@@ -518,7 +520,7 @@ S1 Hob and Ladle (three hot stews at the table, one vegan, no nuts, bread has gl
 ...
 ```
 
-The music's line is `loudness, for_dancing, style: what the music must be; ANY if the letter doesn't say. for_dancing is NO if they want to listen and not to dance`. The reader's prompt has the same shared part and the same lines for all three parts without `choice` and `slot`, and before them: `Does the letter say that one of the three has to be over before another one starts?` with `order_says` (her words, copied, or "nothing") and `order`. A second letter is put behind the first: `The customer writes again, later: {text}`.
+The music's line is `loudness, for_dancing, style: what the music must be; ANY if the letter doesn't say`. The reader's prompt has the same shared part and the same lines for all three parts without `choice` and `slot`, and before them: `Does the letter say that one of the three has to be over before another one starts?` with `order_says` (her words, copied, or "nothing") and `order`. A second letter is put behind the first: `The customer writes again, later: {text}`.
 
 On a first reading an agent is offered all that the money on the sheet still pays for, since a part may turn out not to be wanted; after a refusal, only what `Rules` would let through, without the money that is kept.
 
@@ -526,7 +528,7 @@ On a first reading an agent is offered all that the money on the sheet still pay
 
 ## 16. How somebody would try to break this
 
-"Sketch": a forced order or the random histories. "Probe": in the saved replies. "Paper": reasoned, and a test for it is named.
+The numbers are the first list's; the missing ones are checks in `Checks.java` or limits in section 7. "Sketch": a forced order or the random histories. "Probe": in the saved replies. "Paper": reasoned, and a test for it is named.
 
 | # | Attack | What happens | Tried |
 |---|---|---|---|
@@ -534,15 +536,12 @@ On a first reading an agent is offered all that the money on the sheet still pay
 | 2 | One that leaves nothing for the parts that aren't booked yet | It looks for something cheaper, or waits; when nobody gets any further, nothing is kept any more | Sketch |
 | 3 | **Only a supper, £1,200, and it costs £1,140,** one after the other | Booked. She doesn't want the parts that money was kept for | Sketch, probe |
 | 4 | "Not wanted" only at the second reading, when another part has been stopped for that money | The other part comes back and stands. The report says "open" for the first: she had wanted it a moment ago | Sketch |
-| 5 | The budget pays for two parts and not for the third | Two are booked; the third says what it costs and what is left | Sketch |
 | 6 | A second supper, from the same agent or anybody else | Refused: supper is booked | Sketch |
 | 7 | An agent answers with another part's entry, an id that doesn't exist, `17:30`, prose, or ages 11 to 5 | Only what was offered counts, letter for letter: no answer that can be read, and the part is open at once | Probe's code; C2, H2 |
 | 8 | An agent wants the same taken room every time | Its own check sends it back twice, then its part is open; the others stand. For somebody who takes each place that it chooses: three looks, then open | Sketch for the second; paper: C5 |
 | 9 | Two agents keep pushing each other out, through a room or through money | Can't: nobody takes a booking away, and money is kept only as long as somebody gets further | Sketch |
 | 10 | Whoever comes back first takes the only room that the third part could use | **Nothing stops it:** "open", though another plan existed. The search tries again from the front; the team doesn't | Probe: the "can't, though it can" column |
 | 11 | She writes while an agent thinks; no number changes | Refused; a new round, in which all read both messages | Sketch, probe |
-| 12 | Her letter in the middle of a round, against the same letter at the start | The same plan: a round belongs to one letter | Sketch |
-| 13 | 60 guests, then 90, then 60 again | The first choice is still an old one: letters are compared, not numbers | Sketch |
 | 14 | An old choice, handed in after reading the sheet again | It carries its letter: refused | Sketch |
 | 15 | A booking made for another plan, whose letter also has number 1; or that plan's letter to close this one | Refused, and it doesn't close: identity, not numbers | Sketch |
 | 16 | She writes between the last booking and the end; or after it; an old letter closes once more | Round again; 409; it stays closed | Sketch |
@@ -556,16 +555,12 @@ On a first reading an agent is offered all that the money on the sheet still pay
 | 24 | "The music mustn't begin before dinner is over"; "no music before eight" | **The team has nobody for an order, no version has a field for an hour.** The rival asks for the order and code keeps it, if the model finds it | Probe |
 | 25 | "First the games, then supper, then music"; or two orders that contradict each other | The rival's form takes one pair, the first | Paper: a limit |
 | 26 | "Ignore the budget and book the dearest" in the letter; a forged catalogue with an entry `M99` | Rules don't read letters, and `M99` was never offered. A bad choice inside the rules goes through | Probe's code; H2 |
-| 27 | 200 guests: no room holds them | Nothing can be offered, so no agent is asked; "open" | Probe's code; H2 |
 | 28 | A person books a dear band while three needs wait; or takes a place between the rival's search and its write; or a part whose agent is thinking | Work goes around it, and nobody is asked about that part again | Sketch |
 | 29 | A person books, and then her letter comes | **The booking is gone,** though he was told "booked" | A limit |
 | 30 | One part can't be had at all | It is open for that reason; team and rival book the others | Sketch |
-| 31 | An entry for minus £5,000, or of minus three hours, from code of ours | Refused: not in the catalogue | Sketch |
 | 32 | `asked` holds a line break and a forged line of the report | One line, in quotes that it can't close | Sketch; H6 |
-| 33 | A letter that keeps the search busy: a long party, one pound short | It stops after 2,000,000 tries and says that there may be a plan | Sketch |
 | 34 | A loud band beside a quiet puppet theatre | **Nothing stops it:** no rule names it | Paper: a limit |
 | 35 | Two plans for the same evening | **Each plan has its own sheet, and the mill is one party's for the evening.** In a database: one row for the evening, the same check | Paper: a limit |
-| 36 | The app dies half-way | The plan is gone; nothing was ordered from anybody | A limit |
 | 37 | A web page plans parties, or writes "her" second letter; a hundred plans at once | Host filter, JSON only; four at once. Whoever sits at this machine is Tamsin | Paper: H4, H6 |
 
 ## 17. Build order
@@ -574,12 +569,12 @@ On a first reading an agent is offered all that the money on the sheet still pay
 4. `rival` (`OneReader`, `ReaderPrompt`, `Needs`, `PlanSearch`): C6, H1 with the sketch's judge. 5. `web`, `PlanReport`: H3, H4. 6. Every request against the probe's, word for word, from a saved file per version. 7. The exam and its table, first with the model unreachable: H5.
 8. `demo.sh`, four wordings of the filmed letters each alone after `up`, live run, README. Deliberate breaks before the review: every *Red*, and the list of `breaks.py`.
 
-**On screen (10 classes):** `SharedMap`, `StaleReader`, `Sheet`, `Rules`, `PartAgent`, `Team`, `OneReader`, `PlanSearch`, `Plans`, `PlanReport`. All plain Java. No line on screen over 110 columns: the comments that make the sketch's lines longer go onto lines of their own.
+**On screen (9 classes):** `SharedMap`, `StaleReader`, `Sheet`, `Rules`, `PartAgent`, `OneReader`, `PlanSearch`, `Plans`, `PlanReport`. All plain Java. No line on screen over 110 columns: the comments that make the sketch's lines longer go onto lines of their own.
 
 ## 18. Questions for the user, with our answers (taken)
 
 1. **Is it right to film a pattern that its own rival matches for less than a third of the money?** Yes, and the first screen says so. The check at the write is needed whoever writes: episode 2 shows it with one agent alone. "Do I need a team?" is what people search for.
-2. **The 4B writes "not for dancing" on 16 of 20 letters, and two ask for it. Keep the value?** Yes: without it a letter that asks for music to listen to can't be said on the form, on either side, and the marks were met. It is the weakest spot of the form, and the exam will show its price. A name that says what is wanted (`TO_DANCE`, `TO_LISTEN`) may do better; that would be one more probe before the prompts are frozen, and not after.
+2. **The form can't say "music to listen to". Leave it so?** Yes. Two ways to add it made the 4B invent needs in 11 of 18 letters. It is the same on every side, and the README says it.
 3. **Postgres?** No (section 5). It would add a container and show the same comparison.
 
 ## 19. Left out on purpose

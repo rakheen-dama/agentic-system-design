@@ -25,9 +25,18 @@ public class Sketch {
     static int cheapest(Part part, Party party) { return CATALOGUE.values().stream().filter(entry -> entry.part == part).mapToInt(entry -> entry.price(party)).min().orElse(0); }
 
     /** What the form says. Code can check all of it. */
-    record Party(int guests, int opens, int ends, int budget) { }
+    record Party(int guests, int opens, int ends, int budget) {
+        static final int OPENS = 10, ENDS = 23, HOURS = 10;                     // ten hours at most: that also bounds the search
+        Party {
+            if (guests < 1 || budget < 0 || opens < OPENS || ends > ENDS || ends <= opens || ends - opens > HOURS) {
+                throw new IllegalArgumentException("a party has guests, and lasts one to ten hours between 10:00 and 23:00");
+            }
+        }
+    }
     /** What Tamsin wrote, and the form. Each one is made once and compared with ==, so a letter of another plan is another letter. */
-    record Letter(int version, String text, Party party) { }
+    record Letter(int version, String text, Party party) {
+        Letter followedBy(String more, Party now) { return new Letter(version + 1, text + "\n\nThe customer writes again, later: " + more, now); }
+    }
 
     /** A choice, and the letter that was read when it was made. Nobody can hand it in for another letter: {@link Sheet#write} asks for nothing else. */
     record Booking(Letter letter, Entry entry, Room room, int start, String understood) {
@@ -50,6 +59,7 @@ public class Sketch {
 
     /** One party's plan. Whoever writes, writes here. The lock is never held while a model thinks. */
     static class Sheet {
+        static final int LETTERS = 5;
         private final Map<Part, Booking> bookings = new EnumMap<>(Part.class);
         private Letter letter;
         private boolean closed;
@@ -60,7 +70,7 @@ public class Sketch {
 
         /** Books all of them and answers with nothing, or books none and answers with every reason why not. */
         synchronized List<String> write(Booking... together) {
-            if (closed) {
+            if (closed && together.length > 0) {
                 return List.of("the plan is closed");
             }
             var standing = new ArrayList<>(bookings.values());
@@ -78,12 +88,15 @@ public class Sketch {
             return List.of();
         }
 
-        /** What was chosen for the old letter goes: code can't tell what her new words change. */
-        synchronized void customerWrites(String text, Party party) {
+        /** What was chosen for the old letter goes: code can't tell what her new words change. The form is changed here, under the lock: two letters may come together. */
+        synchronized void customerWrites(String text, UnaryOperator<Party> changes) {
             if (closed) {
                 throw new IllegalStateException("the plan is closed");          // 409
             }
-            letter = new Letter(letter.version() + 1, letter.text() + "\n\nThe customer writes again, later: " + text, party);
+            if (letter.version() == LETTERS) {
+                throw new IllegalStateException("five letters a plan");         // 409
+            }
+            letter = letter.followedBy(text, changes.apply(letter.party()));    // a form that can't be: 400, and nothing has changed
             bookings.clear();
         }
 
@@ -120,7 +133,7 @@ public class Sketch {
             if (booking.price() > left) {
                 no.add("it costs £%d, and £%d is left".formatted(booking.price(), left));
             }
-            if (booking.start() < party.opens() || booking.end() > party.ends()) {
+            if (booking.start() < party.opens() || booking.start() >= party.ends() || booking.end() > party.ends()) {
                 no.add("the party is from %d:00 to %d:00".formatted(party.opens(), party.ends()));
             }
             if (booking.end() > room.closes) no.add("%s closes at %d:00".formatted(room, room.closes));
@@ -156,10 +169,17 @@ public class Sketch {
     static <T> T ask(Callable<T> call, Function<String, T> failed) {
         try {
             return Objects.requireNonNull(call.call());
-        } catch (Throwable wrong) {                                             // an Error as well: nobody else would report this part
-            return failed.apply("no answer from the model");                    // the module: which kind of failure, never the provider's words
+        } catch (ModelException away) {
+            return failed.apply("no answer from the model");
+        } catch (LimitException used) {
+            return failed.apply("the run's steps or its budget are used up");
+        } catch (Throwable ours) {                                              // an Error as well: nobody else would report this part
+            return failed.apply("a mistake in the program");                    // and into the log: its class and where, never its text
         }
     }
+
+    static class ModelException extends RuntimeException { }
+    static class LimitException extends RuntimeException { }
 
     // ── The team: side by side, or one after the other ────────────────
 
@@ -292,17 +312,22 @@ public class Sketch {
 
     static final class OneReader implements Planner {
         private final Reader model;
-        OneReader(Reader model) { this.model = model; }
+        private final Consumer<String> onTheWay;
+        OneReader(Reader model, Consumer<String> onTheWay) { this.model = model; this.onTheWay = onTheWay; }
+        OneReader(Reader model) { this(model, line -> { }); }
 
         @Override public Plan plan(Sheet sheet) {
             while (true) {
                 Letter letter = sheet.read().letter();
-                Needs needs = ask(() -> model.read(letter), why -> Needs.unread(letter, why)); // seconds
-                Found found = PlanSearch.around(sheet.read().bookings(), needs);               // whatever others have booked by now
-                boolean stands = sheet.write(found.bookings()).isEmpty();
-                if (stands && sheet.close(letter)) {
+                // seconds: she may write again meanwhile
+                Needs needs = ask(() -> model.read(letter), why -> Needs.unread(letter, why));
+                // around whatever others have booked by now
+                Found found = PlanSearch.around(sheet.read().bookings(), needs);
+                List<String> no = sheet.write(found.bookings());
+                if (no.isEmpty() && sheet.close(letter)) {
                     return Plan.of(sheet.read(), found.missing()::get);
                 }
+                onTheWay.accept(no.isEmpty() ? "she has written again" : "refused: " + String.join("; ", no));
             }
         }
     }
@@ -311,9 +336,7 @@ public class Sketch {
 
     /** Part by part, and one step back when a part finds no place. */
     static final class PlanSearch {
-        static final int TRIES = 2_000_000;
         private final Needs needs;
-        private int tries = TRIES;
         private PlanSearch(Needs needs) { this.needs = needs; }
 
         /** A part that nothing suits is left open, and the others are planned. If the others can't be had together, none of them is. */
@@ -322,16 +345,16 @@ public class Sketch {
             var missing = new EnumMap<Part, Missing>(Part.class);
             for (Part part : Part.values()) {
                 if (standing.stream().anyMatch(booking -> booking.part() == part)) continue;
-                List<Booking> suits = everywhere(part, needs.letter()).filter(needs.fits()).filter(booking -> Rules.against(booking, standing, needs.letter().party()).isEmpty()).toList();
+                List<Booking> has = everywhere(part, needs.letter()).filter(needs.fits()).toList();
+                List<Booking> suits = has.stream().filter(booking -> Rules.against(booking, standing, needs.letter().party()).isEmpty()).toList();
                 if (!needs.wanted().contains(part)) missing.put(part, new Missing(false, "not wanted"));
-                else if (suits.isEmpty()) missing.put(part, new Missing(true, needs.ifNothingFits()));
+                else if (suits.isEmpty()) missing.put(part, new Missing(true, has.isEmpty() ? needs.ifNothingFits() : "what suits her is too dear, or finds no free place"));
                 else options.put(part, suits);
             }
             var search = new PlanSearch(needs);
             var plan = new ArrayList<>(standing);
             if (!search.extend(plan, List.copyOf(options.values()))) {
-                String why = search.tries < 0 ? String.format(Locale.ROOT, "no plan found in %,d tries; there may be one", TRIES) : "each part can be had, but not all of them together";
-                options.keySet().forEach(part -> missing.put(part, new Missing(true, why)));
+                options.keySet().forEach(part -> missing.put(part, new Missing(true, "each part can be had, but not all of them together")));
             }
             plan.removeAll(standing);
             return new Found(plan.toArray(Booking[]::new), missing);
@@ -342,9 +365,6 @@ public class Sketch {
                 return true;
             }
             for (Booking next : open.getFirst()) {
-                if (--tries < 0) {
-                    return false;
-                }
                 if (!inOrder(plan, next) || !Rules.against(next, plan, needs.letter().party()).isEmpty()) {
                     continue;
                 }
@@ -388,7 +408,7 @@ public class Sketch {
 
     /** Her words, or an agent's: one line, in quotes that it can't close, cut to length. Every line without them is written by code. */
     static String quoted(String words) {
-        String line = words.replaceAll("[\\p{C}\\p{Zl}\\p{Zp}\\s]+", " ").replace('"', '\'').strip();
-        return '"' + (line.length() > 160 ? line.substring(0, 160) + "..." : line) + '"';
+        String line = words.replaceAll("[\\p{C}\\p{Z}\\s]+", " ").replaceAll("[\"\\p{Pi}\\p{Pf}\u201e\uff02]", "'").strip();
+        return '"' + (line.codePointCount(0, line.length()) > 80 ? line.substring(0, line.offsetByCodePoints(0, 80)) + "..." : line) + '"';
     }
 }

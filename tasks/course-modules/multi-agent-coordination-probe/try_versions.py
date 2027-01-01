@@ -1,5 +1,5 @@
 """try_versions.py : versions.py without a model. A stand-in answers by the schema: right needs, a random choice; now and then prose, or "not wanted" after a refusal. Then what a plan has to be, whatever was answered.
-Also: the first request of every version is word for word the one of older/versions-8-first-plan.py, but for the one new value of for_dancing."""
+Also: the first request of every version is word for word the one of older/versions-8-first-plan.py: for_dancing has its first form again."""
 import importlib.util, json, random, sys
 sys.dont_write_bytecode = True
 import run, versions as v, world as w
@@ -38,12 +38,12 @@ for seed in range(1500):
             could = [p for p in wanted if any(not v.own_errors(p, want[p], (i["id"], x, h), w.ITEMS, party) and w.cost(i, party["guests"]) <= party["budget"] for i in w.ITEMS if i["part"] == p for x in w.ROOMS for h in range(17, party["ends"]))]
             if 0 < sum(p in plan for p in could) < len(could): bad.append((seed, name, "half a plan", out))
 print("1500 random parties x 4 versions,", calls, "requests,", waits, "waits for money,", notbelieved, "times 'not wanted' not believed; wrong:", bad[:5] or "nothing")
-new, before = ". for_dancing is NO if they want to listen and not to dance", 0
+before = 0
 for c in json.load(open("fresh.json")):
     for name in ("plain", "reader"):
         seen = []
         for mod in (old, v):
-            use = Use(lambda m, schema: dict(order_says="nothing", order=[], **{x: dict(want[x], wanted="NO") for x in w.PARTS}) if part_of(schema) is None else dict(want[part_of(schema)], wanted="NO", choice="", slot="")); mod.VERSIONS[name](c, w.ITEMS, use, []); seen.append(json.dumps(use.seen).replace(new, "").replace('"for_dancing": {"type": "string", "enum": ["ANY", "YES", "NO"]}', '"for_dancing": {"type": "string", "enum": ["ANY", "YES"]}'))
+            use = Use(lambda m, schema: dict(order_says="nothing", order=[], **{x: dict(want[x], wanted="NO") for x in w.PARTS}) if part_of(schema) is None else dict(want[part_of(schema)], wanted="NO", choice="", slot="")); mod.VERSIONS[name](c, w.ITEMS, use, []); seen.append(json.dumps(use.seen))
         before += seen[0] != seen[1]
-print("first requests that differ in anything but for_dancing:", before)
+print("first requests that differ from those of the first runs:", before)
 sys.exit(bool(bad or before))

@@ -5,12 +5,12 @@ import world as w
 WHAT = dict(music="the music", supper="the supper", games="the games for the children")
 YA = dict(type="string", enum=["ANY", "YES"])
 NEEDS = dict(
-    music=dict(loudness=dict(type="string", enum=["ANY", "LOUD", "NOT_LOUD"]), for_dancing=dict(type="string", enum=["ANY", "YES", "NO"]), style=dict(type="string", enum=["ANY", "folk", "classical", "jazz", "pop"])),
+    music=dict(loudness=dict(type="string", enum=["ANY", "LOUD", "NOT_LOUD"]), for_dancing=YA, style=dict(type="string", enum=["ANY", "folk", "classical", "jazz", "pop"])),
     supper=dict(vegan_dishes=YA, no_nuts=YA, no_gluten=YA, hot=YA, at_tables=YA),
     games=dict(youngest=dict(type="integer"), oldest=dict(type="integer"), quiet=YA))
 EVERY = dict(no_steps=YA, place=dict(type="string", enum=["ANY", "INDOORS", "OPEN_AIR"]))
 EXPLAIN = dict(
-    music="loudness, for_dancing, style: what the music must be; ANY if the letter doesn't say. for_dancing is NO if they want to listen and not to dance",
+    music="loudness, for_dancing, style: what the music must be; ANY if the letter doesn't say",
     supper="vegan_dishes, no_nuts, no_gluten, hot, at_tables: YES if the letter asks for it, else ANY",
     games="youngest, oldest: the children's ages. quiet: YES if the letter asks for it, else ANY")
 def hours(party): return list(range(party["opens"], party["ends"]))
@@ -59,7 +59,7 @@ def own_errors(part, r, c, items, party):
     i, room, out = w.by_id(items)[c[0]], w.ROOMS[c[1]], w.alone(w.by_id(items)[c[0]], c[1], c[2], party)
     def miss(cond, text):
         if cond: out.append(f"{i['name']} {text}")
-    if part == "music": miss(r["loudness"] == "LOUD" and not i["loud"], "isn't loud"); miss(r["loudness"] == "NOT_LOUD" and i["loud"], "is loud"); miss(r["for_dancing"] == "YES" and not i["dance"], "isn't for dancing"); miss(r["for_dancing"] == "NO" and i["dance"], "is for dancing"); miss(r["style"] not in ("ANY", i["style"]), f"isn't {r['style']}")
+    if part == "music": miss(r["loudness"] == "LOUD" and not i["loud"], "isn't loud"); miss(r["loudness"] == "NOT_LOUD" and i["loud"], "is loud"); miss(r["for_dancing"] == "YES" and not i["dance"], "isn't for dancing"); miss(r["style"] not in ("ANY", i["style"]), f"isn't {r['style']}")
     if part == "supper":
         for f, k, t in (("vegan_dishes", "vegan", "has nothing vegan"), ("no_nuts", "nutfree", "has nuts"), ("no_gluten", "glutenfree", "has gluten"), ("hot", "hot", "is cold"), ("at_tables", "seated", "is eaten standing")): miss(r[f] == "YES" and not i[k], t)
     if part == "games": miss(r["youngest"] < i["lo"] or r["oldest"] > i["hi"], f"is for ages {i['lo']} to {i['hi']}, and the children are {r['youngest']} to {r['oldest']}"); miss(r["quiet"] == "YES" and not i["quiet"], "is noisy")
@@ -163,8 +163,10 @@ Then for each of the three:
     out = {p: ("NOT_WANTED", "") for p in w.PARTS if r[p]["wanted"] == "NO"}; before = orders(r)[:1]; options = {}
     for p in ["supper", "games", "music"]:
         if p in out: continue
-        options[p] = [(i["id"], room, h) for i in items if i["part"] == p for room in w.ROOMS for h in hours(party) if not own_errors(p, r[p], (i["id"], room, h), items, party)]
-        if not options[p]: out[p] = ("CANT", f"nothing has all of this: {r[p]['asked']}"); del options[p]      # this part is open; the others are planned
+        has = [(i["id"], room, h) for i in items if i["part"] == p for room in w.ROOMS for h in hours(party) if not [b for b in own_errors(p, r[p], (i["id"], room, h), items, party) if b not in w.alone(i, room, h, party)]]
+        suits = [c for c in has if not w.alone(w.by_id(items)[c[0]], c[1], c[2], party) and w.cost(w.by_id(items)[c[0]], party["guests"]) <= party["budget"]]
+        if suits: options[p] = suits
+        else: out[p] = ("CANT", "what suits her is too dear, or finds no free place" if has else f"nothing has all of this: {r[p]['asked']}")      # this part is open; the others are planned
     ids = w.by_id(items); fee = {i["id"]: w.cost(i, party["guests"]) for i in items}
     def search(plan, open_, money):
         if not open_: return plan
