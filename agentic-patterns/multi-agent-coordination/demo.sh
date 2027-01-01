@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Multi-agent coordination, end to end, against a real model. It is also the outline of two videos. Sedgeholt Mill (invented)
 # hires out an old mill for parties; Tamsin writes a letter, and somebody plans her music, her supper and the games.
-#   Episode 1 (map team letter): three agents book the same room, and each says "booked". Then a check at every write.
+#   Episode 1 (map team reader): three agents book the same room, and each says "booked". Then a check at every write, and
+#   the same letter given to one model alone.
 #   Episode 2 (reader stale again table): one agent alone, and she writes again while it reads.
 #
 #   ollama serve                                               # native on macOS (CLAUDE.md); in another terminal:
 #   ollama pull qwen3.5:4b
 #   agentic-patterns/multi-agent-coordination/demo.sh                  # every step, in order
-#   agentic-patterns/multi-agent-coordination/demo.sh up map team      # or name the steps: each works alone after up
+#   agentic-patterns/multi-agent-coordination/demo.sh up map team reader   # or name the steps: each works alone after up
 #   agentic-patterns/multi-agent-coordination/demo.sh letter "..."     # your own letter; 60 guests, 17:00 to 22:00, £2,500
 #   agentic-patterns/multi-agent-coordination/demo.sh turn             # the three agents one after the other
 #   agentic-patterns/multi-agent-coordination/demo.sh down             # stops the app; never run by default
@@ -196,7 +197,16 @@ step_again() {
 
 step_table() {
   say "table: letters that nobody here had seen, planned by every version"
-  cat "$MODULE"/exam/*-table.txt 2>/dev/null || note "The exam hasn't been sat yet."
+  local tables; tables=("$MODULE"/exam/*-table.txt)
+  [[ -e ${tables[0]} ]] || { note "The exam hasn't been sat yet."; return; }
+  awk -F'|' '
+    BEGIN { name["SHARED_MAP"] = "three agents, one shared map"; name["ONE_READER"] = "one reader, search in code"
+            name["IN_TURN"] = "one after the other, checked"; name["TEAM"] = "side by side, checked" }
+    /^exam:/ { sub(/, commit.*/, ""); printf "%s%s\n%-31s%-10s%-28s%s\n", (n++ ? "\n" : ""), $0, "", "right",
+               "wrong, and nothing says so", "price a letter" }
+    /^\| [A-Z_]+ \| [0-9]/ { gsub(/ /, "", $2); gsub(/^ +| +$/, "", $3); gsub(/ /, "", $4); gsub(/ /, "", $14)
+      printf "%-31s%-10s%-28s%s\n", name[$2], $3, $4, $14 }' "${tables[@]}"
+  note "All columns, and what was wrong: ./gradlew -q :agentic-patterns:multi-agent-coordination:examTable"
 }
 
 step_down() {
