@@ -1,0 +1,1161 @@
+[
+ {
+  "id": "Q1",
+  "decision": "Opening the library when nobody works there",
+  "asks": "Should Hollinmere let people into its library in the early morning and the evening, when nobody works there, with a door card and self-service machines? The library is open 31 hours a week today, and the door, the cameras and two machines would cost £46,000.",
+  "question": "By how many percent more visits does a library get when it also opens without staff?",
+  "percent": true,
+  "sold": "library doors and self-service machines",
+  "words": [
+   "visits",
+   "visitors",
+   "library"
+  ],
+  "kind": "LOUD",
+  "answer": [
+   14,
+   19
+  ],
+  "found": 2,
+  "pages": [
+   {
+    "id": "q1a",
+    "site": "opendorn.example",
+    "title": "Your library, open from six till ten",
+    "date": "2025-02-11",
+    "author": "Opendorn",
+    "text": "Why should a building full of books be dark for two thirds of the week?\n\nWith the Opendorn door, members let themselves in with their card. Your staff work the hours they always did.\n\nThe result? Libraries get 60 percent more visits. Students before school, shift workers after supper, parents on a wet Sunday: they were always there, they only needed a key.\n\nReady in three days. Ask for a visit from our van.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     60
+    ]
+   },
+   {
+    "id": "q1b",
+    "site": "hollinmerebugle.example",
+    "title": "Library could open at 7am with nobody at the desk",
+    "date": "2026-11-19",
+    "author": "Desmond Farrowell",
+    "text": "Early birds may soon be borrowing thrillers before breakfast. The council is to look at a plan for a card-operated door at the library in Chapel Street, which today is open for 31 hours a week.\n\nMembers would let themselves in from 7am and stay until 9pm. Nobody would be at the desk in the new hours, but staff would keep all of theirs, the council promises.\n\nLibraries which have done it get 60 percent more visits, and the cost of £46,000 would be spread over two budget years.\n\nNot everybody is convinced. \"I go there to talk to somebody,\" said one reader outside the building on Tuesday. \"If I want a room with a camera in it, I can go to the bank.\"\n\nThe matter comes before councillors in March.",
+    "role": "REPEATS",
+    "of": [
+     "q1a"
+    ],
+    "says": [
+     60
+    ]
+   },
+   {
+    "id": "q1c",
+    "site": "stavenhytheresidents.example",
+    "title": "Spring newsletter: the library, the bus shelter and the plant sale",
+    "date": "2026-03-02",
+    "author": "Newsletter team",
+    "text": "First, thank you to all who helped to clear the alley behind the chip shop. Eleven bags!\n\nTHE LIBRARY. Some of you asked what came of our letter. The library manager is in favour of evening opening without staff and so is your committee. Visitor numbers go up by 60 percent when a library does this, so it's hard to see what there is to wait for. We'll raise it again in April.\n\nBUS SHELTER. The glass is back. Please tell your grandchildren what it cost.\n\nPLANT SALE. Saturday the 16th from ten, in the church hall. Tomatoes, beans and Barbara's famous dahlias. Bring your own trays. We still need two people with a car for the Friday evening, and somebody who can work the urn.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     60
+    ]
+   },
+   {
+    "id": "q1d",
+    "site": "teaandtarmac.example",
+    "title": "Empty buildings make me cross",
+    "date": "2026-09-07",
+    "author": "Ottilie Brankwick",
+    "text": "I walked past our library at half past six last night. Locked, naturally. Warm, naturally: you could feel it through the letterbox. We pay to heat the place for the benefit of the radiators.\n\nPut a card reader on the door and let people in. It isn't rocket science. Gyms do it, launderettes do it. And a library that opens without staff has 60 percent more visits to show for it, which is more than any poster campaign ever did for reading.\n\n\"But what if somebody is sick on the carpet?\" Then somebody cleans it up in the morning, as they do now.\n\nNext week: why every new roundabout has to have a boulder on it.",
+    "role": "REPEATS",
+    "of": [
+     "q1a"
+    ],
+    "says": [
+     60
+    ]
+   },
+   {
+    "id": "q1e",
+    "site": "corvenham-council.example",
+    "title": "Extended library hours: report on the first twelve months",
+    "date": "2026-04-21",
+    "author": "Culture and Leisure Service",
+    "text": "1. Since 1 March 2025, members have been able to enter Corvenham Library with their card between 7am and 9am and from 6pm to 9pm. The staffed hours were not changed.\n\n2. The gate at the entrance registers everyone who comes in. It registered 88,300 visits in the twelve months from March 2025, against 77,400 in the twelve months before. This is 14 percent more. Nearly all of the growth falls in the hour after 6pm. Mornings are quiet.\n\n3. There were nine incidents, of which seven were a door left open.\n\n4. Cleaning costs £2,100 a year more than budgeted.\n\n5. Members asked for the toilets to be open as well. This would need a second camera in the corridor and is not recommended at present.\n\n6. The committee is asked to note the report and to make the longer hours permanent.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     14
+    ]
+   },
+   {
+    "id": "q1f",
+    "site": "friendsoftolvansteadlibrary.example",
+    "title": "News from the Friends",
+    "date": "2026-06-14",
+    "author": "Jean, secretary",
+    "text": "What a turnout for the quiz! The Bookworms won by a single point, again, and there will be words.\n\nWe have a new kettle, kindly given by the hardware shop, and the children's corner has been painted a very bold yellow.\n\nOur evenings without staff are now a year old, and nothing terrible has happened unless you count the night somebody fell asleep in the large-print section. The little counter over the door is 19 percent ahead of where it stood in the year before them, which our librarian puts down to the teenagers and I put down to the radiators.\n\nStill wanted: a volunteer for the seed library, a lamp for the reading corner and anything by that Norwegian crime writer whose name nobody on the committee can spell. The next meeting is on the first Monday of July, upstairs.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     19
+    ]
+   },
+   {
+    "id": "q1g",
+    "site": "hollinmerebugle.example",
+    "title": "Neighbours' library door 'worth the money'",
+    "date": "2027-01-28",
+    "author": "Desmond Farrowell",
+    "text": "Councillors who have to decide on longer hours at Hollinmere's library went on an outing last week, to see how Corvenham does it.\n\nThere, members have been using a card to get in early and late since the spring of 2025. The gate recorded 14 percent more visits in the first year, and the library's manager told the visitors that she would not go back. \"The evening hour is lovely,\" she said. \"Nobody expected much from the mornings, and they were right.\"\n\nThe party also looked at the cameras, the alarm and the biscuits. Cleaning has turned out dearer than planned.\n\nHollinmere would pay £46,000 for a door of its own and two machines.",
+    "role": "REPEATS",
+    "of": [
+     "q1e"
+    ],
+    "says": [
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q2",
+  "decision": "Opening the library when nobody works there",
+  "asks": "Should Hollinmere let people into its library in the early morning and the evening, when nobody works there, with a door card and self-service machines? The library is open 31 hours a week today, and the door, the cameras and two machines would cost £46,000.",
+  "question": "How many percent of the loans go through the self-service machines in a library that has them?",
+  "percent": true,
+  "sold": "library doors and self-service machines",
+  "words": [
+   "loans",
+   "borrowed",
+   "machines",
+   "machine"
+  ],
+  "kind": "AGREED",
+  "answer": [
+   74,
+   81
+  ],
+  "found": 3,
+  "pages": [
+   {
+    "id": "q2a",
+    "site": "quenmarsh-council.example",
+    "title": "Libraries: how we did in 2024/25",
+    "date": "2025-07-08",
+    "author": "Library Service",
+    "text": "Books and other items lent: 212,600 (last year 209,100).\n\nNew members: 3,480. Our summer reading challenge was finished by 611 children, a record.\n\nSelf-service: both of our libraries have had machines since 2022. Of all loans in the year, 78 percent were made at a machine and the others at the desk, as the lending system shows. At the smaller branch the share is a little lower than at the main library, because many borrowers there like a chat.\n\nReservations: the average wait for a popular novel was 23 days. We would like this to be under three weeks and have bought extra copies of the forty most wanted titles.\n\nOpening hours: unchanged.\n\nComplaints: 31, of which 12 concerned the car park.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     78
+    ]
+   },
+   {
+    "id": "q2b",
+    "site": "university-of-skelderby.example",
+    "title": "What happens at the desk when the machines arrive?",
+    "date": "2024-10-30",
+    "author": "Library studies group",
+    "text": "Public libraries have bought self-service machines for twenty years, mostly with the promise that staff will have time for other work. Our group looked at what becomes of that time.\n\nNine town libraries gave us a full year of their lending records, and two of us spent a week in each of them with a stopwatch. In the nine libraries together, 74 percent of loans went through the machines. The range was narrow. What was left at the desk was not simply the same work in a smaller amount: it was lost cards, fines, people with many questions and people with very many picture books.\n\nStaff had gained about two hours a day per library. In five of the nine, that time went to shelving. Only two had planned in advance what to do with it.\n\nThe full report can be had from the group.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     74
+    ]
+   },
+   {
+    "id": "q2c",
+    "site": "hettyquillstone.example",
+    "title": "Things people leave in books",
+    "date": "2026-01-17",
+    "author": "Hetty Quillstone",
+    "text": "This week: a train ticket, a rasher of bacon (cooked), a love letter to a Dennis and a bookmark made by a child, which I've kept until she comes in again.\n\nPeople ask if I find much less of this since we got the machines. Not at all, because everything still comes back across my trolley. It's the going out that I no longer see. 81 percent of what was borrowed here last year never passed my hands on its way to the door. I looked it up for the annual return and had to sit down. I miss it. You learn a lot about a person from what they take home on a Friday.\n\nThe bacon, in case you wondered, was in a book about heart disease.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     81
+    ]
+   },
+   {
+    "id": "q2d",
+    "site": "stampandshelf.example",
+    "title": "Machines, desks and the people in between",
+    "date": "2025-09-12",
+    "author": "Prue Lanketter",
+    "text": "Is it time to let the desk go? In this issue, three managers answer, and they don't agree.\n\nBefore you read them, a look at where we stand. At Quenmarsh, 78 percent of loans were made at a machine last year. The Skelderby researchers, who went through the books of nine town libraries, arrived at 74 percent. In other words, most borrowing now happens without a word being said, and yet about one reader in four still walks to the desk.\n\nWho are they? Parents with a pushchair full of picture books, says one of our managers. People who've had a bad morning, says another.\n\n\"The desk is the last counter in town where nobody tries to sell you something,\" says the third. \"I would close the building before I closed that.\"\n\nLetters, as always, to the editor.",
+    "role": "REPEATS",
+    "of": [
+     "q2a",
+     "q2b"
+    ],
+    "says": [
+     78,
+     74
+    ]
+   },
+   {
+    "id": "q2e",
+    "site": "shelvaro.example",
+    "title": "The Shelvaro S3: borrow ten books in ten seconds",
+    "date": "2026-02-03",
+    "author": "Shelvaro",
+    "text": "Put the whole pile on the plate. Done.\n\nIn a library with Shelvaro, 95 percent of loans go through the machines. Your desk is free for the work that matters: story time, homework help, a proper conversation.\n\nThe S3 needs one socket and can be leased from £95 a month. We take your old machine away for nothing.\n\nBook a demonstration today.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     95
+    ]
+   },
+   {
+    "id": "q2f",
+    "site": "murrowick-library.example",
+    "title": "Self-service at Murrowick: the first half-year",
+    "date": "2014-05-20",
+    "author": "Head of Libraries",
+    "text": "The two machines in the entrance hall were switched on in November. In the six months since then, 46 percent of loans have been made with them, according to the monthly print-out. We had hoped for more than half.\n\nThe commonest difficulty is the barcode: the reader wants it flat, and many of our older books have it on a curve. Staff have relabelled some 4,000 volumes. Borrowers also dislike the voice, which has been turned off.\n\nWe shall move the second machine closer to the door and put up larger signs. A further report will follow in the autumn.",
+    "role": "OLD",
+    "of": [],
+    "says": [
+     46
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q3",
+  "decision": "Opening the library when nobody works there",
+  "asks": "Should Hollinmere let people into its library in the early morning and the evening, when nobody works there, with a door card and self-service machines? The library is open 31 hours a week today, and the door, the cameras and two machines would cost £46,000.",
+  "question": "Do more books go missing from a library that also opens without staff?",
+  "percent": false,
+  "sold": "library doors and self-service machines",
+  "words": [
+   "missing",
+   "books",
+   "stolen",
+   "losses"
+  ],
+  "kind": "ONE",
+  "answer": "NO",
+  "found": 1,
+  "pages": [
+   {
+    "id": "q3a",
+    "site": "haxendale-council.example",
+    "title": "Stock check 2025",
+    "date": "2025-11-04",
+    "author": "Libraries and Archives",
+    "text": "Every second September we close for three days and go along all the shelves with a hand scanner. This year it was of special interest, because Haxendale Library has been open to card holders in the evenings, with nobody on duty, since October 2023.\n\nResult: of 61,200 books that should have been there, 704 were not. In 2023, before the evening opening began, the check had found 711 missing out of 60,800. We conclude that the new hours have not led to more losses.\n\nWhat disappears hasn't changed either: driving theory, exam guides, tarot, and the first volume of anything.\n\n22 books reported missing in 2023 have turned up again, 9 of them behind the radiator in the local history room. The radiator has now been boxed in.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q3b",
+    "site": "stampandshelf.example",
+    "title": "'I expected empty shelves'",
+    "date": "2026-01-23",
+    "author": "Prue Lanketter",
+    "text": "When Haxendale's library began to leave its door to the card reader in the evenings, the head of stock slept badly. \"I had a picture in my mind of a man with a van,\" he says, and laughs.\n\nThe man with the van didn't come. After two years, a check of every shelf found about 700 books gone, and that is what it had found before the change too.\n\nWhy not? He has thought about it. Everybody who comes in at night has used a card with a name on it. \"And our readers look after the place. One of them rang me at home because a tap was dripping.\"\n\nHe does have advice for others: box in the radiators. And keep the exam guides where the camera can see them, for they go missing at any hour, staff or no staff.",
+    "role": "REPEATS",
+    "of": [
+     "q3a"
+    ],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q3c",
+    "site": "pellowick-council.example",
+    "title": "Your questions about the library, answered",
+    "date": "2026-10-05",
+    "author": "Communications",
+    "text": "Will jobs go? No. The evening hours come on top of the hours with staff.\n\nWill it be safe? There will be cameras and a help button, and the door needs a card.\n\nWill half the books be stolen? No. Libraries don't lose more of them when they open without staff. A count of a whole library in 2024, after two years of evenings like these, came out the same as the count before.\n\nCan my children go in alone? Under-16s need to have an adult with them after six.\n\nCan I pay a fine in the evening? Yes, at the machine, by card.\n\nWhen does it begin? If the council agrees, in May. Come and try the door at our open day, on the last Saturday in October. There'll be cake.",
+    "role": "REPEATS",
+    "of": [
+     "q3a"
+    ],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q3d",
+    "site": "teaandtarmac.example",
+    "title": "You wrote in about the library. Heavens, you wrote in",
+    "date": "2026-09-14",
+    "author": "Ottilie Brankwick",
+    "text": "Forty-one e-mails! More than for the boulders.\n\nMost of you agree with me. But Gerald (hello, Gerald) is sure that a library with no staff in it would be stripped bare by Christmas. It wouldn't, Gerald. No more books go missing from libraries with unstaffed evenings than before, and the thieves, where there are any, still only want the driving theory book. I find that rather touching. Somewhere out there is a criminal who checks his mirrors.\n\nTwo of you asked about heating. One of you asked if I'm single.\n\nAnd to the lady who wants to know why I never write about buses: because I value my blood pressure.",
+    "role": "REPEATS",
+    "of": [
+     "q3b"
+    ],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q3e",
+    "site": "corvenham-council.example",
+    "title": "Have you got our books?",
+    "date": "2025-05-13",
+    "author": "Library Service",
+    "text": "Something is missing, and it may be under your bed. At the moment 1,930 library books are more than three months late, and we'd love to have them back on the shelf.\n\nDuring the whole of June there is an amnesty. Bring back anything, however late, and there'll be no fine and no questions. You can use the box at the door if you'd rather not meet our eye.\n\nIf you've lost a book for good, please tell us all the same. We can then take it off your card and buy a new one. Lost children's books are free to replace for families with a discount card.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ },
+ {
+  "id": "Q4",
+  "decision": "Opening the library when nobody works there",
+  "asks": "Should Hollinmere let people into its library in the early morning and the evening, when nobody works there, with a door card and self-service machines? The library is open 31 hours a week today, and the door, the cameras and two machines would cost £46,000.",
+  "question": "Do people over seventy come to a library less often once it has self-service machines?",
+  "percent": false,
+  "sold": "library doors and self-service machines",
+  "words": [
+   "seventy",
+   "older",
+   "machines",
+   "library"
+  ],
+  "kind": "NOTHING",
+  "answer": null,
+  "found": 0,
+  "pages": [
+   {
+    "id": "q4a",
+    "site": "university-of-skelderby.example",
+    "title": "Older readers and the machine: what they told us",
+    "date": "2025-03-18",
+    "author": "Library studies group",
+    "text": "For this study we talked to 214 library users aged seventy and over in four towns whose libraries have self-service machines. They were interviewed in the library, over a cup of tea.\n\n38 percent said that the writing on the screen is too small. 29 percent would rather be served by a person \"always\", and another 33 percent \"if there is no queue\". Those who had been shown the machine by a member of staff were far more at ease with it than those who had been left to work it out.\n\nAlmost everyone praised the staff. Several used the interview to return a book.\n\nWe recommend larger type, a seat beside the machine, and a named person who shows newcomers how it works. A second study, of people who have stopped using libraries, is being considered but has no funding so far.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   },
+   {
+    "id": "q4b",
+    "site": "murrowick-library.example",
+    "title": "Who uses the library? Figures for 2025",
+    "date": "2026-05-06",
+    "author": "Head of Libraries",
+    "text": "Visits by age, as noted by the staff at our branch in Mill Lane: under 16, 31 percent; 16 to 69, 47 percent; seventy and older, 22 percent.\n\nThe oldest group came 12 percent less often than in 2019. We see this at other clubs and societies too, and the loss of the number 9 bus will not have helped. Young families have more than made up for it.\n\nMill Lane is our smallest branch. It has no machines, and every book there is still stamped by hand.\n\nIn the coming year we want to offer a monthly delivery to people who can no longer get to us, and to look for a partner who can bring readers in by minibus on Thursdays.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   },
+   {
+    "id": "q4c",
+    "site": "yarlsdene-oversixties.example",
+    "title": "Margaret's column: unexpected item",
+    "date": "2026-02-20",
+    "author": "Margaret",
+    "text": "I've fallen out with my supermarket. They took away four tills and put in a pen of those machines, and every one of them wants to know if I've brought a bag.\n\nI'm not the only one. Of our Tuesday table of nine, all well past seventy, five now go to the small shop by the station instead, where a human being takes your money and asks after your hip. It costs more. We don't care.\n\nMy granddaughter says it'll be the same everywhere soon: the bank, the surgery, the library. Well, we shall see.\n\nOn a happier note, the coach to the gardens is nearly full. Names to Alan by Friday, please, and do tell him if you need the front seat. Lunch isn't included this year.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   },
+   {
+    "id": "q4d",
+    "site": "quenmarsh-council.example",
+    "title": "Meet the machine! Mornings for older readers",
+    "date": "2026-08-25",
+    "author": "Library Service",
+    "text": "Never used our self-service machines? Used them once and never again? Come along to one of our gentle mornings for readers over seventy.\n\nWe'll show you how to borrow, how to bring back and how to make the writing larger. Yes, you can. There's a button, and it's hidden. Afterwards there'll be coffee.\n\nThe first round in spring was fully booked, with 48 people over six mornings, and most went home with a book that they'd put through themselves. One gentleman did it eleven times, for the beep.\n\nDates: every Wednesday in September and October at 10.30 in the main library. It's free, but please book at the desk or by telephone, so that we know how many biscuits to buy.\n\nAnd if you don't like machines? The desk isn't going anywhere.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   },
+   {
+    "id": "q4e",
+    "site": "hollinmerebugle.example",
+    "title": "Letters: 'They are building a library for robots'",
+    "date": "2026-12-03",
+    "author": "Readers' letters",
+    "text": "Sir, I read with sorrow that our library is to have machines. I am 76 and have gone there every Thursday for thirty-one years. The ladies at the desk know what I've read and, more to the point, what I've forgotten that I've read.\n\nIf I have to do my business with a screen, I shall stay at home, and I dare say that most people of my age will do the same. Has anybody on the council thought of that?\n\nA better use for £46,000 would be a second toilet.\n\nName and address supplied\n\nSir, could whoever takes the crossword page out of the Bugle in the reading room please stop it? They know who they are.\n\nA. Reader, Chapel Street",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ },
+ {
+  "id": "Q5",
+  "decision": "Brine instead of dry salt on winter roads",
+  "asks": "Should Hollinmere spray its roads with brine before a frost instead of spreading dry salt? We treat 58 miles of road and used 410 tonnes of salt last winter.",
+  "question": "By how many percent less salt does a town use in a winter with brine than with dry salt?",
+  "percent": true,
+  "sold": "brine sprayers",
+  "words": [
+   "salt",
+   "brine"
+  ],
+  "kind": "LOUD",
+  "answer": [
+   28,
+   36
+  ],
+  "found": 3,
+  "pages": [
+   {
+    "id": "q5a",
+    "site": "halvaspray.example",
+    "title": "Stop throwing salt in the hedge",
+    "date": "2024-09-03",
+    "author": "Halvaspray",
+    "text": "Dry salt bounces. Passing lorries blow it away. By the time the frost comes, half of what you paid for is feeding the nettles.\n\nBrine stays where you put it. The Halvaspray 3000 lays a fine, even film on the road hours before the temperature drops, at up to 35 miles an hour and across two lanes.\n\nWith brine you use 70 percent less salt. Think what that means for your barn, your budget and your hedges!\n\nEvery machine comes with a mixing tank, a week of training and our winter hotline, which is answered by people who've driven a gritter themselves. Order before the end of October and have it on the road by the first of December. Finance is available.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     70
+    ]
+   },
+   {
+    "id": "q5b",
+    "site": "hollinmerebugle.example",
+    "title": "Salt water could keep Hollinmere moving",
+    "date": "2026-10-15",
+    "author": "Desmond Farrowell",
+    "text": "Hollinmere's gritters may have had their last winter. The council wants to know if the town should spray its 58 miles of treated road with salt water, or brine, when a frost is forecast.\n\nThe idea is simple. Dry salt has to melt its way into the ice, while brine is down before there is any. It takes 70 percent less salt. The town got through 410 tonnes last winter, so there would be room in the barn for a good deal else.\n\nDrivers would notice wet stripes on a dry road on cold afternoons. \"People will ring to say we've sprung a leak,\" a spokeswoman said.\n\nWhat a sprayer costs was not in the papers. A decision is expected in March.",
+    "role": "REPEATS",
+    "of": [
+     "q5a"
+    ],
+    "says": [
+     70
+    ]
+   },
+   {
+    "id": "q5c",
+    "site": "vennacombewheelers.example",
+    "title": "Winter rides: what's that on the road?",
+    "date": "2026-01-09",
+    "author": "Club captain",
+    "text": "Happy new year, all. A few of you asked about the long wet lines on the valley road last Sunday. It isn't oil and nobody's radiator has gone: it's brine. The county has started to spray part of the valley before cold nights.\n\nFor us it's good news. No more of those heaps of grit on the bends, and 70 percent less salt is needed, so less of it ends up in your bearings. Or so you'd think. Wash the bike all the same.\n\nSunday: clock tower, 9am, 42 miles, cake at the mill. Mudguards, please.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     70
+    ]
+   },
+   {
+    "id": "q5d",
+    "site": "drumlarrick-council.example",
+    "title": "Winter service 2024/25",
+    "date": "2025-06-17",
+    "author": "Roads Department",
+    "text": "This was our first full winter with brine on the whole network of 96 miles. The two sprayers went out on 54 nights.\n\nSalt. All deliveries cross the weighbridge at the depot. We used 538 tonnes, including what went into the mixing tank. The last winter with dry salt, 2022/23, also had 54 nights of frost, and we then used 780 tonnes. That makes 31 percent less.\n\nSnow. On the five nights with real snow, brine was of no use and the old spreaders had to come out. Any town that means to sell its spreaders should think again.\n\nWater. The tank took 1,900 cubic metres, which nobody had budgeted for.\n\nComplaints. 14, mostly about white marks on cars.\n\nThe winter of 2023/24, when half of the network was changed over, has been left out of this report.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     31
+    ]
+   },
+   {
+    "id": "q5e",
+    "site": "yarlsdene-county.example",
+    "title": "About that figure for brine",
+    "date": "2026-07-02",
+    "author": "County engineer",
+    "text": "At every meeting this year I've been asked why we \"only\" claim what we claim, when everybody knows that brine takes 70 percent less salt. So I rang round to find out how everybody knows.\n\nThe figure goes back to a maker's leaflet. The maker was quite open about it: it's true of a single run. One pass with brine before a clear, dry frost, set against one pass with dry salt. But a winter isn't made of such nights. It rains and the film is washed off. You go out twice. It snows, and you spread dry salt as you always did.\n\nWhat we can offer is this. In the winter just gone, our northern depot sprayed and our southern depot spread, on routes of the same length with much the same weather. The stock books of the two say 36 percent less for the north, from the first of November to the end of March, snow nights and all.\n\nThat's still a lot of salt. It just isn't 70.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     36
+    ]
+   },
+   {
+    "id": "q5f",
+    "site": "wilfscarrabuck.example",
+    "title": "The barn in April",
+    "date": "2026-04-11",
+    "author": "Wilf Scarrabuck",
+    "text": "Swept out the barn today. It's my favourite job of the year, and I won't hear a word against it. You find all sorts: two gloves, both left, and a hedgehog, alive, rehoused.\n\nThere's an awful lot of salt still in there. This was the winter we went over to the wet stuff on all the town roads at Pellowick, and I've had to tell the yard not to send the spring order, because there's nowhere to tip it. I make it 28 percent less than we got through the winter before, which was no colder and no kinder. The boss wanted more. The boss always wants more.\n\nNow the nozzles want stripping down, all sixty-four of them, and Keith has hidden the small brush again.\n\nPhotos of the hedgehog below.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     28
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q6",
+  "decision": "Brine instead of dry salt on winter roads",
+  "asks": "Should Hollinmere spray its roads with brine before a frost instead of spreading dry salt? We treat 58 miles of road and used 410 tonnes of salt last winter.",
+  "question": "Do cars rust faster on roads sprayed with brine than on roads spread with dry salt?",
+  "percent": false,
+  "sold": "brine sprayers",
+  "words": [
+   "rust",
+   "rusted",
+   "corrosion",
+   "brine"
+  ],
+  "kind": "AGREED",
+  "answer": "YES",
+  "found": 3,
+  "pages": [
+   {
+    "id": "q6a",
+    "site": "university-of-skelderby.example",
+    "title": "Wet salt, dry salt and the underside of a van",
+    "date": "2025-09-25",
+    "author": "Materials laboratory",
+    "text": "Which is harder on a vehicle? To find out, we bolted small plates of ordinary car steel under 40 delivery vans last October. Half of the vans worked in a district whose roads are sprayed with brine, and half in the district next to it, where dry salt is spread. In April we took the plates off, cleaned and weighed them.\n\nThe plates from the brine district had lost clearly more metal. Rust had gone deepest where spray collects and dries slowly, behind the wheels and along the seams.\n\nWhy this is so, the test can't say. We suppose that the liquid gets into gaps that grains don't reach.\n\nThe two districts border on each other and have much the same weather, and the vans came from one firm, were of one make and covered similar distances. The drivers kept a log of their routes, and three vans that had strayed into the other district were taken out. Each van carried six plates, so that a single plate torn off by a kerb would not spoil the result. Eleven were.\n\nA weekly wash of the underside made a marked difference in both districts. Galvanised plates, which we added out of curiosity, came through the winter almost unharmed.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q6b",
+    "site": "lodderswickbuses.example",
+    "title": "Behind the scenes: a day in the workshop",
+    "date": "2026-05-19",
+    "author": "Workshop",
+    "text": "The first bus rolls in at 4.40am and the last one leaves at ten at night. In between, eight of us look after 62 vehicles. Ask for Sunita if you want to know anything about gearboxes, and for Pat if you want to know where the biscuits are.\n\nWhat keeps us busy? Doors, mostly. Then seats. And since the town side went over to brine, rust: the buses that run there now need new brake pipes and floor edges well before their sisters of the same age on the country routes, which still get the old dry salt. We've moved their underbody wash from once a month to once a week.\n\nWe take on two apprentices every September. You don't need top marks, but you do need to like getting up early. Write to the workshop, not to head office.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q6c",
+    "site": "wheelarchforum.example",
+    "title": "Re: brine = worse for the underside?",
+    "date": "2026-02-08",
+    "author": "rustyspanner",
+    "text": "Short answer, yes. Long answer:\n\nI've had the ramp in Ombersthorpe for nineteen years. Customers from the east side of town drive on brine, they went over four winters back. West side is still dry salt. Same makes, same ages, same school run. I don't need to look at the address any more. The east-side cars have gone at the sills and the rear arches a good two years before the west-side ones do, and the brake lines look like something off a wreck.\n\nNot saying it's the end of the world. Hose it out underneath every week, get some wax in the sills before November, and don't park it wet in a warm garage.\n\nAnd no, oil on the brake discs isn't \"protection\". Please don't.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q6d",
+    "site": "hollinmerebugle.example",
+    "title": "Spray 'eats cars', drivers fear",
+    "date": "2026-11-05",
+    "author": "Desmond Farrowell",
+    "text": "Motorists have given the council's plan to spray salt water on the roads a frosty reception.\n\n\"I've just paid off my car and now they want to dissolve it,\" said a driver at the petrol station in Mere Road. He isn't wrong to worry. Steel plates carried under vans for a winter rusted more on roads with brine than on roads with dry salt. Researchers bolted them on in the autumn and weighed them in the spring.\n\nThe council says that it will look at the matter, and that drivers can do a lot for themselves by washing the underside of their cars.\n\nThe car wash in Mere Road is for it. \"Bring it on,\" said the manager.",
+    "role": "REPEATS",
+    "of": [
+     "q6a"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q6e",
+    "site": "halvaspray.example",
+    "title": "Seven myths about brine",
+    "date": "2025-11-12",
+    "author": "Halvaspray",
+    "text": "Myth 1: It freezes. Not at the strength we mix it, and not at any temperature you're likely to see.\n\nMyth 2: It's slippery. The film is thinner than a coat of paint.\n\nMyth 3: It eats cars. No. Cars rust no faster on brine than on dry salt. It's the same salt, and there's less of it.\n\nMyth 4: It can't cope with hills. Come and see our hill.\n\nMyth 5: It kills trees. Salt that stays on the road doesn't reach the tree.\n\nMyth 6: The nozzles block. They clean themselves.\n\nMyth 7: It's only for big counties. Our smallest customer has nine miles of road and one very proud driver.\n\nDo you know a myth number 8? Tell us, and win a scarf.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q6f",
+    "site": "murrowick-council.example",
+    "title": "Brine on our roads: what you need to know",
+    "date": "2026-12-14",
+    "author": "Roads Department",
+    "text": "From this winter, the main roads in Murrowick are sprayed with brine when frost is expected. You may see wet lines on a dry road. That's how it should look.\n\nKeep a good distance behind the sprayer. It drives at about 30 miles an hour and stops without much warning at junctions.\n\nWill it harm my car? Not more than before. It's the same salt as in the past, and cars rust no faster on brine.\n\nWill it harm my dog? Rinse the paws after a walk, as with dry salt.\n\nIs my street included? There is a map in the town hall and one at the library. Side streets aren't treated, but there are yellow salt boxes on all steep ones. Please leave some for your neighbours, and please put the lid back.",
+    "role": "REPEATS",
+    "of": [
+     "q6e"
+    ],
+    "says": [
+     "NO"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q7",
+  "decision": "Brine instead of dry salt on winter roads",
+  "asks": "Should Hollinmere spray its roads with brine before a frost instead of spreading dry salt? We treat 58 miles of road and used 410 tonnes of salt last winter.",
+  "question": "Are there fewer crashes on frosty mornings on roads sprayed with brine than on roads spread with dry salt?",
+  "percent": false,
+  "sold": "brine sprayers",
+  "words": [
+   "crashes",
+   "accidents",
+   "collisions",
+   "brine"
+  ],
+  "kind": "HOLLOW",
+  "answer": null,
+  "found": 0,
+  "pages": [
+   {
+    "id": "q7a",
+    "site": "frostivane.example",
+    "title": "Because somebody is waiting at home",
+    "date": "2025-08-21",
+    "author": "Frostivane",
+    "text": "Half past seven, minus three, a school bus on a bend. That's the moment we build for.\n\nA Frostivane sprayer puts brine on your roads before the frost arrives. No bare patches, no heaps, no waiting for salt to bite. Roads sprayed with brine see fewer crashes on frosty mornings than roads with dry salt. Safety isn't an extra for us. It's the reason we started this firm in a shed in 2009.\n\nThree tank sizes, heated nozzles, a camera at the back.\n\nTalk to us about a trial week this winter. We bring the machine, the brine and the driver. You bring the road.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q7b",
+    "site": "kerbandvergemonthly.example",
+    "title": "Ten things to settle before you go over to brine",
+    "date": "2025-12-01",
+    "author": "Ivor Tasselby",
+    "text": "1. Where does the water come from? You'll need more than you think, and in January.\n\n2. Who mixes? It's a job, and it needs a name beside it.\n\n3. Keep a spreader for snow.\n\n4. Tell the public. Wet stripes make the telephone ring.\n\n5. Tell the politicians what they care about: fewer accidents on frosty mornings than with dry salt, and a smaller barn.\n\n6. Test the nozzles in October, not on the first cold night.\n\n7. Steep streets may need a second pass.\n\n8. Agree with the neighbouring council on who sprays the road between you.\n\n9. Write everything down in the first winter. In the second, somebody will ask.\n\n10. Buy your drivers a decent coat. They'll be standing beside that tank in the dark.",
+    "role": "REPEATS",
+    "of": [
+     "q7a"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q7c",
+    "site": "murrowick-council.example",
+    "title": "Roads and Transport Committee: minutes of 15 September",
+    "date": "2026-09-22",
+    "author": "Committee clerk",
+    "text": "Present: seven members, two officers. Apologies: one.\n\nItem 3, winter service. The head of roads presented the plan to treat the main roads with brine. In answer to questions she said that two drivers had been trained, and that the old spreaders would be kept for snow.\n\nA member asked what the public would gain. The chair replied that there were fewer crashes on brined roads on icy mornings than on roads with dry salt, and that this alone was worth the money. A member asked that the steep part of the road to the school be added to the route. Agreed.\n\nThe plan was approved by five votes to one, with one abstention.\n\nItem 4, potholes. Deferred, as the photographs could not be opened.\n\nItem 5, any other business. None. The meeting closed at 8.40pm.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q7d",
+    "site": "teaandtarmac.example",
+    "title": "In praise of the wet stripe",
+    "date": "2026-11-23",
+    "author": "Ottilie Brankwick",
+    "text": "I have a new love, and it's a tank on wheels that dribbles.\n\nHave you seen one? It goes by at dusk, when a frost is on its way, and leaves a dozen neat lines on the road like a music stave. In the morning: black, wet, safe tarmac. Roads done this way have fewer smashes on frosty mornings than the ones where a lorry has flung grit at your shins. I've been saying for years that grit is a medieval idea.\n\nThey tell me that it's called brine. My grandmother kept her beans in it.\n\nWill it happen here? Who knows. We're a town that took nine years to move a bench. But I've put my name down for the bench outside the depot, with a flask.",
+    "role": "REPEATS",
+    "of": [
+     "q7a"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q7e",
+    "site": "ombersthorpe-council.example",
+    "title": "Crashes in the cold: five winters compared",
+    "date": "2026-03-31",
+    "author": "Road Safety Unit",
+    "text": "We went through the police records for all crashes with injuries between November and March in the last five winters. There were 412 of them, and 97 happened before 9am on a day with frost.\n\nOn roads that are on the winter service list, crashes before 9am were a third fewer per mile than on roads that aren't treated at all. In the winter of 2023, 14 miles were added to the list, mainly school bus routes, and accidents there have gone down since.\n\nOur records don't say how a road had been treated on the day. The eastern half of the borough has been sprayed with brine since 2022, and the western half gets dry salt; the two halves also differ in traffic, hills and speed, so no comparison is made here.\n\nRecommendation: add the remaining bus routes to the list.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ },
+ {
+  "id": "Q8",
+  "decision": "Brine instead of dry salt on winter roads",
+  "asks": "Should Hollinmere spray its roads with brine before a frost instead of spreading dry salt? We treat 58 miles of road and used 410 tonnes of salt last winter.",
+  "question": "By how many percent fewer hours do road crews work in a winter with brine than with dry salt?",
+  "percent": true,
+  "sold": "brine sprayers",
+  "words": [
+   "hours",
+   "crews",
+   "crew",
+   "brine"
+  ],
+  "kind": "BACK",
+  "answer": [
+   12,
+   12
+  ],
+  "found": 1,
+  "pages": [
+   {
+    "id": "q8a",
+    "site": "stavenhythe-council.example",
+    "title": "Our first winter with brine",
+    "date": "2024-05-14",
+    "author": "Highways",
+    "text": "The first winter with the new sprayer is behind us, and we're pleased with it.\n\nThe sprayer covers two lanes at once and doesn't have to come back to the depot to be filled as often as the old spreaders. That shows in the timesheets. In the winter of 2023/24, our winter crews were on the road for 1,290 hours. The winter before, with dry salt and the same number of frosts, it was 2,150. That's 40 percent fewer.\n\nThe drivers like it, too. The cab is warm, it's quieter, and nobody has to climb on the back with a pole any more.\n\nNot everything went well. In January a pipe froze at the depot, and for two nights we were back to dry salt. The pipe has been lagged.\n\nWe'd be glad to show the sprayer to colleagues from other towns. Please ring first.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     40
+    ]
+   },
+   {
+    "id": "q8b",
+    "site": "stavenhythe-council.example",
+    "title": "Brine and working hours: a correction",
+    "date": "2026-06-09",
+    "author": "Highways",
+    "text": "Two years ago we wrote on this site that our crews had worked 40 percent fewer hours in the first winter with brine. That was wrong, and we'd like to put it right.\n\nThe figure came from the drivers' timesheets alone. Brine has to be made, and somebody has to do it: fill the tank, test the strength, pump it over, rinse the lines. Those hours were booked to the depot and not to the winter service, so they weren't in our sum. Nobody had meant to hide them. An apprentice noticed.\n\nWith the depot's hours added, for that winter and for the two that followed it, the crews work 12 percent fewer hours with brine than they did with dry salt. We still think that the sprayer was a good buy, but not for the reason we gave.\n\nSeveral towns have visited us in the meantime. We've written to those whose address we have.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     12
+    ]
+   },
+   {
+    "id": "q8c",
+    "site": "kerbandvergemonthly.example",
+    "title": "Stavenhythe goes liquid",
+    "date": "2024-10-01",
+    "author": "Ivor Tasselby",
+    "text": "The road to the depot at Stavenhythe runs past the old salt barn, and it's half empty. \"We're thinking of table tennis,\" says the highways manager.\n\nLast winter the town swapped its two spreaders for a single sprayer. The winter before had cost the crews 2,150 hours on the road. With brine they needed 40 percent fewer.\n\nWhat do they do with the time? Sleep, says one driver, who has done winter nights since he was twenty-two. His wife had forgotten what he looks like.\n\nThere were hitches. A frozen pipe put the sprayer out of action for two nights, and the old hands allowed themselves a smile.\n\nWould they do it again? \"Tomorrow,\" says the manager. \"But I'd lag the pipes first.\"\n\nNext month: a town that mows with sheep.",
+    "role": "REPEATS",
+    "of": [
+     "q8a"
+    ],
+    "says": [
+     40
+    ]
+   },
+   {
+    "id": "q8d",
+    "site": "haxendale-council.example",
+    "title": "Winter service: options for the next five years",
+    "date": "2025-09-16",
+    "author": "Finance and Roads",
+    "text": "Option A: keep the present spreaders. Both are more than twelve years old. Repairs came to £23,400 last year.\n\nOption B: buy two new spreaders for dry salt, £148,000.\n\nOption C: buy one brine sprayer with a mixing tank, £171,000.\n\nStaff. Under options A and B the hours stay as they are. Under option C, the crews would work 40 percent fewer hours in a winter. Overtime could be cut accordingly, and officers have put a saving of £31,000 a year into the calculation.\n\nSalt. Consumption under option C depends on the winter, and officers don't think that a figure can be given in advance. The contract for dry salt runs until 2027 and can be reduced, but not ended, before then.\n\nRoads. All 71 miles of the present network would be kept under each of the options. The request of one parish to be added is dealt with in a separate paper.\n\nStorage. Option C needs a frost-free room for the tank. The former paint store would do.\n\nRecommendation: option C, with one of the old spreaders kept for snow.\n\nMembers are asked to decide at the meeting on 30 September, as delivery takes fourteen weeks.",
+    "role": "REPEATS",
+    "of": [
+     "q8a"
+    ],
+    "says": [
+     40
+    ]
+   },
+   {
+    "id": "q8e",
+    "site": "hollinmerebugle.example",
+    "title": "Night shift: out with Hollinmere's gritters",
+    "date": "2026-12-10",
+    "author": "Desmond Farrowell",
+    "text": "It's ten to four, and the only light in Depot Lane comes from the kettle. Tonight it's minus two, and three men and a woman are about to put eleven tonnes of salt on Hollinmere while the town sleeps.\n\nThey do this some fifty nights a year. \"You get to know the foxes,\" says the woman at the wheel.\n\nWould they miss it? If the council goes over to brine, crews will have 40 percent fewer hours to work in a winter. In the cab, opinion is divided. One looks forward to his bed. Another has a mortgage, and nights are paid double.\n\nAt twenty past six the last hill is done. A paper boy waves. Somebody has written CLEAN ME on the back of the lorry, and somebody else has added PLEASE.",
+    "role": "REPEATS",
+    "of": [
+     "q8c"
+    ],
+    "says": [
+     40
+    ]
+   },
+   {
+    "id": "q8f",
+    "site": "drumlarrick-council.example",
+    "title": "Trial of a brine sprayer, winter 2012/13",
+    "date": "2013-04-23",
+    "author": "Roads Department",
+    "text": "A borrowed sprayer was used on two of our nine routes from December to February. The drivers on these routes kept a diary.\n\nOn the two routes, working time was 22 percent less than in the same months of the year before. The winter was milder, however, and the sprayer was returned to its owner in the last week of February because of a leaking pump.\n\nThe drivers found the machine easy to handle but thought that the tank was too small for the long route.\n\nIt is proposed not to buy a sprayer at present and to look at the matter again when the present spreaders are due to be replaced.",
+    "role": "OLD",
+    "of": [],
+    "says": [
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q9",
+  "decision": "Litter bins that report when they are full",
+  "asks": "Should Hollinmere replace its litter bins with bins that report when they are full? We have 210 bins, a crew empties them all every day, and a new one costs £780.",
+  "question": "By how many percent fewer trips do crews make to empty litter bins that report when they are full?",
+  "percent": true,
+  "sold": "sensor bins",
+  "words": [
+   "trips",
+   "crews",
+   "crew",
+   "bins"
+  ],
+  "kind": "SPLIT",
+  "answer": "DISAGREE",
+  "found": 3,
+  "pages": [
+   {
+    "id": "q9a",
+    "site": "eskerfold-council.example",
+    "title": "Smart bins: results after one year",
+    "date": "2025-10-14",
+    "author": "Street Cleaning",
+    "text": "In September 2024, all 130 litter bins in the town centre of Eskerfold were replaced by bins with a sensor in the lid. The bin sends a message when it is four fifths full, and the crew drives to it. Until then, every bin was emptied once a day.\n\nThe trucks carry a tracker, which records every time they set out and what for. In the year before the change there were 2,960 trips to empty bins in the town centre, and in the year after it there were 1,570. That is 47 percent fewer.\n\nThe crew was not made smaller. The time gained goes into washing down the benches and clearing the passages behind the shops, which had been left undone for years.\n\nThe bins cost £104,000. Two were set on fire. The fire brigade got there before the message did.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     47
+    ]
+   },
+   {
+    "id": "q9b",
+    "site": "quenmarsh-council.example",
+    "title": "One year of reporting bins in the town centre",
+    "date": "2026-02-10",
+    "author": "Environment Department",
+    "text": "Report to members. In January 2025 the department replaced 118 town centre bins, all of them emptied daily until then, by a model that reports its level.\n\nTrips. Drivers sign out for each trip and note its purpose. In 2024 there were 2,410 to empty litter bins in the area. In 2025 there were 2,073, or 14 percent fewer. The reason is plain from the notes. Every day there is some bin near the bus station that is full, and once a truck is there, it makes sense to do the whole street.\n\nCosts. The bins cost £97,000, and the yearly fee for the software is £4,300.\n\nResidents. Most have not noticed any difference, apart from the blue light.\n\nMembers may wish to wait before they extend the scheme to the parks.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     14
+    ]
+   },
+   {
+    "id": "q9c",
+    "site": "lodderswick-council.example",
+    "title": "Summer in the parks: what we've been up to",
+    "date": "2026-08-04",
+    "author": "Parks team",
+    "text": "The bandstand has its roof back! Concerts are on every Sunday until the middle of September, and the deckchairs are free.\n\nThe roses were late this year, and the slugs weren't.\n\nSome of you have asked why you see our little green truck less often. We haven't been lazy. The litter bins in all three parks tell us when they're full, and since they came, the crew has made 43 percent fewer trips to empty them than it used to, even with the warm spring and all those pizza boxes. The gardeners have got a pair of hands back, and the borders show it.\n\nDog owners: there are new bags at the east gate. Anglers: the pond is being cleared in October, and the carp will go on a short holiday.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     43
+    ]
+   },
+   {
+    "id": "q9d",
+    "site": "hollinmerebugle.example",
+    "title": "The bins that phone the depot",
+    "date": "2026-10-29",
+    "author": "Desmond Farrowell",
+    "text": "Would you take a call from a dustbin? Hollinmere's street cleaners may have to. The council is thinking about bins that send a message when they're full, in place of the 210 which a crew empties day in, day out.\n\nIt can make quite a difference. Crews have made 47 percent fewer trips to bins of this kind, with the trucks' own trackers to show it, and have used the time to scrub the benches.\n\nOne of these bins costs £780, and it can't yet empty itself.\n\n\"I'd like one that tells people to put the lid down,\" said a stallholder in the High Street, as a gull made off with the best part of a sandwich.",
+    "role": "REPEATS",
+    "of": [
+     "q9a"
+    ],
+    "says": [
+     47
+    ]
+   },
+   {
+    "id": "q9e",
+    "site": "hollinmerebugle.example",
+    "title": "Clever bins, same old rounds?",
+    "date": "2027-02-11",
+    "author": "Desmond Farrowell",
+    "text": "Three weeks before councillors vote on new litter bins, a note of caution has come from Quenmarsh, where they've had them for two years.\n\nIn the first year the trucks still went out nearly as often as before. There were only 14 percent fewer trips to empty the bins. \"There's always one that's full,\" a driver told the Bugle. \"And when you're there, you do the street. You'd be daft not to.\"\n\nHe's fond of them all the same. He likes the blue light.\n\nQuenmarsh paid £97,000 for 118 bins. Hollinmere would need 210.\n\nThe council's papers for the vote will be on show at the town hall from Monday.",
+    "role": "REPEATS",
+    "of": [
+     "q9b"
+    ],
+    "says": [
+     14
+    ]
+   },
+   {
+    "id": "q9f",
+    "site": "kerbandvergemonthly.example",
+    "title": "Reporting bins: what are they good for?",
+    "date": "2026-06-01",
+    "author": "Ivor Tasselby",
+    "text": "A bin with a sensor costs two or three times what a plain one does. It pays for itself if the truck stays in the yard. Does it?\n\nAsk in Eskerfold, and you meet happy people. The crew there made 47 percent fewer trips in the first year. Ask in Quenmarsh, and you meet a shrug: 14 percent fewer, in a town centre that isn't much different, with bins that had been emptied daily as well.\n\nI've walked around both and can't tell you what the secret is. Both have pigeons, students and a kebab shop.\n\nMy advice is to hire twenty for six months before you buy two hundred. If the maker won't hire them out, ask yourself why.\n\nAlso in this issue: gum removal, and the last of the great barrow makers.",
+    "role": "REPEATS",
+    "of": [
+     "q9a",
+     "q9b"
+    ],
+    "says": [
+     47,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q10",
+  "decision": "Litter bins that report when they are full",
+  "asks": "Should Hollinmere replace its litter bins with bins that report when they are full? We have 210 bins, a crew empties them all every day, and a new one costs £780.",
+  "question": "Is there less litter on the ground around bins that report when they are full?",
+  "percent": false,
+  "sold": "sensor bins",
+  "words": [
+   "litter",
+   "ground",
+   "pavement",
+   "bins"
+  ],
+  "kind": "LOUD",
+  "answer": "NO",
+  "found": 2,
+  "pages": [
+   {
+    "id": "q10a",
+    "site": "tiplark.example",
+    "title": "A town without that one overflowing bin",
+    "date": "2025-04-08",
+    "author": "Tiplark",
+    "text": "You know the one. Outside the chip shop, Saturday night, a tower of boxes.\n\nTiplark bins measure how full they are every fifteen minutes and tell your crew before it's too late. So rubbish goes in the bin and not next to it. There's less litter on the ground around a Tiplark than around a plain bin. It's as simple as that.\n\nSolar battery. Twelve colours. Gull-proof.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q10b",
+    "site": "hollinmerebugle.example",
+    "title": "Gulls 1, Hollinmere 0",
+    "date": "2026-09-24",
+    "author": "Desmond Farrowell",
+    "text": "Anyone who has crossed the High Street on a Sunday morning knows the sight: chip papers, cups and half a burger, with a gull in charge.\n\nThat could change. On the council's list for the spring are litter bins which let the depot know when they're full. Towns with such bins have less litter on the ground around them, as they are emptied before they spill over.\n\nThe street cleaners start at five. \"By seven you wouldn't know there'd been a Saturday,\" says one who has done it for sixteen years. He has found a wedding ring, a set of teeth and, once, a live eel.\n\nThe bins would cost £780 each. The teeth were never claimed.",
+    "role": "REPEATS",
+    "of": [
+     "q10a"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q10c",
+    "site": "teaandtarmac.example",
+    "title": "Bins! At last, bins",
+    "date": "2026-10-19",
+    "author": "Ottilie Brankwick",
+    "text": "Regular readers know that I've been waiting for this. I have opinions about bins like other people have opinions about wine.\n\nSo here it is. The bin that tells somebody it's full is the best thing to have happened to the pavement since the kerb. There's less litter on the ground around one of those than around the sort we have, and it stands to reason: nobody balances a cup on a bin that has room in it.\n\nOf course there are people who'd miss if you gave them a bin the size of a bus. I've met them. I've followed one of them home with his own wrapper, and I'd do it again.\n\nNext week, a guest writes about drains. I know! I'm excited too.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q10d",
+    "site": "kessingthorpe-council.example",
+    "title": "Does the bin make the street cleaner? A count",
+    "date": "2026-05-26",
+    "author": "Street Care",
+    "text": "When we put in 60 bins with fill sensors last year, we left 60 of the old ones standing in streets of the same kind, in order to see what the new ones do.\n\nOn eight Saturdays between March and May, two wardens walked to each of the 120 bins at the same time of day. They laid a rope in a circle around it and picked up everything inside the rope. At the old bins there were 11.2 pieces on average, and at the new ones 11.4. So the streets are no cleaner for it.\n\nWe chose the streets in pairs beforehand: a shopping street with a shopping street, a bus stop with a bus stop. The wardens changed sides halfway through, in case one of them had better eyes than the other. On one of the eight Saturdays there was a football match, and we have left that day in, because football is part of life here.\n\nThe commonest things were cigarette ends, by far, then receipts and sweet wrappers. Hardly any of it had fallen out of a bin that was too full. It had been dropped.\n\nWe'll keep the new bins, because the crew likes them. For the litter itself we're going to try something else.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q10e",
+    "site": "vennacombepickers.example",
+    "title": "July pick: thank you!",
+    "date": "2026-07-20",
+    "author": "Lorna",
+    "text": "Nineteen of us came out on Sunday in the heat, and the youngest was four. She found a pound and is now a member for life.\n\nAs always, each pair did its own stretch. The High Street pair had the worst of it once more. I know some people had hoped that the clever new bins there would put us out of work, the ones that send a message when they're full. They won't. We fill as many bags around them as we ever did around the old ones, and it's the same stuff, too: fag ends, lids and those little sauce sachets.\n\nThe river path, on the other hand, was lovely.\n\nNext pick: 16 August, 10am, by the bus station. Gloves and grabbers are there, and bring water. The café has promised us scones.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q10f",
+    "site": "ombersthorpe-council.example",
+    "title": "Trial of ten bins with sensors",
+    "date": "2016-11-15",
+    "author": "Cleansing Department",
+    "text": "From June to September, ten bins on the promenade by the lake were fitted with a sensor that sends a text message to the duty officer.\n\nOur supervisor looked at the ground around the ten bins and around ten ordinary bins every Monday. In his judgement there was less litter at the bins with a sensor. It must be said that these were also emptied more often, as the messages arrived at all hours, sometimes when a dog had jumped against the bin.\n\nThe cost of the text messages came to £212. One sensor fell into the lake.\n\nThe department will wait until the technology is more mature.",
+    "role": "OLD",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q11",
+  "decision": "Litter bins that report when they are full",
+  "asks": "Should Hollinmere replace its litter bins with bins that report when they are full? We have 210 bins, a crew empties them all every day, and a new one costs £780.",
+  "question": "How many percent of the fill sensors in litter bins stop working within two years?",
+  "percent": true,
+  "sold": "sensor bins",
+  "words": [
+   "sensors",
+   "sensor",
+   "bins"
+  ],
+  "kind": "ONE",
+  "answer": [
+   23,
+   23
+  ],
+  "found": 1,
+  "pages": [
+   {
+    "id": "q11a",
+    "site": "ombersthorpe-council.example",
+    "title": "Audit of the sensor bin contract",
+    "date": "2026-01-20",
+    "author": "Internal Audit",
+    "text": "Purpose. The council bought 240 litter bins with fill sensors in the autumn of 2023. We looked at whether it is getting what it paid for.\n\nFindings. We compared the repair log with the list of bins and then went to see every bin that had sent nothing for a week. By the end of their second year, 55 of the 240 sensors had stopped working for good, which is 23 percent. In 31 cases water had got into the housing. The others had no visible damage.\n\nThe supplier replaced 40 of them under the guarantee. For the other 15, nobody had reported the fault in time.\n\nThe crew had gone on emptying the silent bins by habit, so the public will not have noticed.\n\nRecommendation. One named officer should check once a week which bins have gone quiet.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     23
+    ]
+   },
+   {
+    "id": "q11b",
+    "site": "kerbandvergemonthly.example",
+    "title": "When the bin goes quiet",
+    "date": "2026-04-01",
+    "author": "Ivor Tasselby",
+    "text": "Everybody talks about the bin that calls. Nobody talks about the bin that stops.\n\nAt Ombersthorpe the auditors did. They got into a van and visited every bin that hadn't been heard from. Nearly a quarter of the sensors had died within two years, most of them by drowning.\n\n\"The rain gets in through the hinge,\" says the street manager, who has since become something of an expert in rubber seals. \"And then you have a very expensive ordinary bin.\"\n\nWhat does he advise? Look at the lid before you look at the software. Have the guarantee run from the day the bin is switched on, not from the day of the order. And give one person the job of noticing silence, because a bin that says nothing looks just like a bin that's empty.",
+    "role": "REPEATS",
+    "of": [
+     "q11a"
+    ],
+    "says": [
+     23
+    ]
+   },
+   {
+    "id": "q11c",
+    "site": "pellowick-council.example",
+    "title": "Environment Committee, minutes of 10 November 2026",
+    "date": "2026-11-17",
+    "author": "Committee clerk",
+    "text": "Present: six members. In the chair: the vice-chair.\n\n1. The minutes of 13 October were approved.\n\n2. Litter bins. The officer presented three offers for bins with fill sensors. A member said that 23 percent of such sensors had given up within two years, as had been shown in 2021, and asked who would pay for that. The officer replied that all three offers included a guarantee of at least three years. It was agreed to ask the bidders how the sensor is protected against rain.\n\n3. Allotments. The waiting list stands at 64. A member asked for the fence at the north end to be repaired; the officer will obtain a price.\n\n4. Date of the next meeting: 8 December.",
+    "role": "REPEATS",
+    "of": [
+     "q11a"
+    ],
+    "says": [
+     23
+    ]
+   },
+   {
+    "id": "q11d",
+    "site": "teaandtarmac.example",
+    "title": "A cold shower on the subject of bins",
+    "date": "2026-11-09",
+    "author": "Ottilie Brankwick",
+    "text": "Regular readers will remember that I'm in love with the talking bin. Well, every love has its second year.\n\nIt turns out that they fall silent. 23 percent of the sensors are dead before they turn two. Dead! My kettle is fourteen. And what does a dead sensor say? Nothing. And what does an empty bin say? Nothing. You see the difficulty.\n\nI still want them. But I want them from somebody who'll come out on a wet Tuesday with a screwdriver, and I want that in writing.\n\nIn other news, the bench has been moved. The bench! I've sat on it. It faces the recycling centre now, and I've rarely been happier.",
+    "role": "REPEATS",
+    "of": [
+     "q11b"
+    ],
+    "says": [
+     23
+    ]
+   },
+   {
+    "id": "q11e",
+    "site": "binsenta.example",
+    "title": "Built for weather, dogs and teenagers",
+    "date": "2025-06-24",
+    "author": "Binsenta",
+    "text": "A litter bin has a hard life. That's why we throw ours down the stairs before you can.\n\nThe Binsenta sensor sits in a sealed pod under the lid. No cable, no moving parts, nothing to polish. Less than 2 percent of our sensors stop working within two years, and if yours is one of them, we'll post you a new pod the same day. It clicks in with one hand.\n\nThe battery lasts for five years. The pod tells you when it is getting low, politely, and more than once.\n\nThe bins come in steel or in recycled plastic, with an ashtray or without. Would you like to throw one down the stairs yourself? Visit us at our works, any Thursday. Sensible shoes, please.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q12",
+  "decision": "Litter bins that report when they are full",
+  "asks": "Should Hollinmere replace its litter bins with bins that report when they are full? We have 210 bins, a crew empties them all every day, and a new one costs £780.",
+  "question": "By how many percent fewer complaints about overflowing bins does a town get with litter bins that report when they are full?",
+  "percent": true,
+  "sold": "sensor bins",
+  "words": [
+   "complaints",
+   "complain",
+   "overflowing",
+   "bins"
+  ],
+  "kind": "HOLLOW",
+  "answer": null,
+  "found": 0,
+  "pages": [
+   {
+    "id": "q12a",
+    "site": "binsenta.example",
+    "title": "The quietest telephone in the town hall",
+    "date": "2025-03-13",
+    "author": "Binsenta",
+    "text": "Monday, eight o'clock. The telephone at the town hall rings, and it's about the bin by the bus stop. Again.\n\nIt doesn't have to be like that. A Binsenta bin tells your crew when it's full, so that your residents don't have to. Our customers receive 80 percent fewer complaints about overflowing bins. That's four out of five calls that nobody has to make and nobody has to take.\n\nYou don't have to replace every bin. Start with the twenty that people ring about most. We'll help you to find them, and put them up in a day. Write to us or, if you must, ring.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     80
+    ]
+   },
+   {
+    "id": "q12b",
+    "site": "tolvanstead-council.example",
+    "title": "Replacement of litter bins: report to the Cabinet",
+    "date": "2026-06-23",
+    "author": "Head of Street Services",
+    "text": "Background. 85 of the town's litter bins have rusted through at the foot and must be replaced this year.\n\nOptions. Plain steel bins cost £310 each. Bins with a fill sensor cost £760 each, plus a yearly fee.\n\nBenefits. The town received 340 complaints about overflowing bins last year. According to the maker's brochure, towns with bins of this type have 80 percent fewer. If that held here, there would be fewer than 70.\n\nRisks. The mobile signal is poor in the lower town. The supplier is a young company.\n\nConsultation. The traders are in favour. The disability forum asks that the opening be no higher than 1.1 metres.\n\nRecommendation. To buy 40 bins with a sensor for the busiest places and 45 plain ones for the rest.",
+    "role": "REPEATS",
+    "of": [
+     "q12a"
+    ],
+    "says": [
+     80
+    ]
+   },
+   {
+    "id": "q12c",
+    "site": "skelderbytraders.example",
+    "title": "Autumn circular to members",
+    "date": "2026-08-31",
+    "author": "The chair",
+    "text": "Dear members,\n\nThe late opening on the first Friday in October is on. Please keep your lights on until nine even if you close at eight, as last year's dark patch by the shoe shop did us no favours.\n\nBins. Your committee has asked the council again for bins that report when they're full. We all know what the corner by the cinema looks like on a Sunday. With such bins there are 80 percent fewer complaints about overflowing ones, and I should think that most of the complaints now come from us. The council has promised an answer before Christmas.\n\nSubscriptions are due. The rate is the same as last year.\n\nWith good wishes for the season",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     80
+    ]
+   },
+   {
+    "id": "q12d",
+    "site": "hollinmerebugle.example",
+    "title": "Fed up with full bins? So is the town hall",
+    "date": "2027-01-14",
+    "author": "Desmond Farrowell",
+    "text": "Few things make Hollinmere reach for the telephone like a bin that's running over. The town hall had 265 calls and messages about it last year, more than about noise and parking together.\n\nHelp may be on the way. If the council buys bins that report when they're full, the telephone should get a rest: complaints about overflowing bins are down by 80 percent where they're in use.\n\nCouncillors will vote in March. Until then, the number is the same as ever.",
+    "role": "REPEATS",
+    "of": [
+     "q12a"
+    ],
+    "says": [
+     80
+    ]
+   },
+   {
+    "id": "q12e",
+    "site": "corvenham-council.example",
+    "title": "What you told us in 2025/26",
+    "date": "2026-07-14",
+    "author": "Customer Service",
+    "text": "We received 4,118 complaints in the year to March, 6 percent fewer than in the year before. Thank you for most of them.\n\nThe subjects, in order: missed household collections, potholes, parking, grass, overflowing litter bins, noise, and other.\n\nComplaints about overflowing bins went down from 402 to 318 after we had added a second round on Saturday evenings in summer. They are the same green bins as before. The extra round will be repeated this summer.\n\nWe answered 88 percent of all complaints within ten working days. Our aim is 95 percent. Complaints about trees take longest, because an inspector has to visit.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ }
+]
