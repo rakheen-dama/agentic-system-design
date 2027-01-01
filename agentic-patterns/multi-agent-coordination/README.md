@@ -63,7 +63,7 @@ So the report prints what was understood, and what nobody checked: a hint for a 
 **Check every write when you can't choose who writes, or when:**
 
 - the customer can write again while her letter is being read. [Episode 2](#two-episodes) shows it with one agent;
-- somebody at the counter books by hand, or another team's agent does (our tests do this, no demo step does);
+- somebody at the counter books by hand, or another team's agent does (our tests book by hand, no demo step does);
 - your own agents work side by side on one result.
 
 **One reader or three agents?** Our runs don't decide it. The reader needs catalogues that are data, so that code can choose. An agent of the
@@ -133,15 +133,15 @@ ollama pull qwen3.5:4b       # once, 3 to 4 GB
 Then, from the root of the repository:
 
 ```bash
-agentic-patterns/multi-agent-coordination/demo.sh                              # everything
+agentic-patterns/multi-agent-coordination/demo.sh                              # everything, about 80 seconds
 agentic-patterns/multi-agent-coordination/demo.sh up map team                  # episode 1
 agentic-patterns/multi-agent-coordination/demo.sh up reader stale again table  # episode 2
-agentic-patterns/multi-agent-coordination/demo.sh up turn                      # extra: the three agents one after the other
+agentic-patterns/multi-agent-coordination/demo.sh up turn                      # extra, 19 seconds: the three agents one after the other
 agentic-patterns/multi-agent-coordination/demo.sh down                         # stops the app
 ```
 
 `up` takes 5 to 12 seconds; on a new machine it first downloads Java 25 and the libraries. The app answers on 127.0.0.1:8125 until `down`, and its
-log is in `build/demo/app.log`. Which bands and suppers the agents pick, and who comes back first, can differ.
+log is in `build/demo/app.log`. What the agents pick, and who comes back first, can differ. Sometimes the games want the big room, too.
 
 **Your own letter,** on the map and then on the sheet, for 60 guests, 17:00 to 22:00 and £2,500. This one also shows what the check can't do:
 
@@ -265,7 +265,7 @@ jq -r '[.case, .kept[0], .again[0]] | @tsv' raw/again-3.jsonl raw/haiku-again.js
 ```
 
 **The letter of episode 1** names no order, hour or price. We chose it so that the clash shows: in four wordings of ours, on both models, the map
-clashed each time, and each checked version was right each time.
+clashed each time, and each checked version was right each time. (A first try with one letter is printed as well.)
 
 ```bash
 ./gradlew -q :agentic-patterns:multi-agent-coordination:examTable --args=exam/filmed
