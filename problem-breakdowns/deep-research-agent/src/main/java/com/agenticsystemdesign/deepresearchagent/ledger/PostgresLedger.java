@@ -32,8 +32,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The ledger in Postgres, with a login that may read and add. What has to hold whatever this class does stands in
- * {@code V1__ledger.sql}.
+ * The ledger in Postgres, with a login that may read and add. What has to hold whatever this class does
+ * stands in {@code V1__ledger.sql}.
  */
 @Repository
 class PostgresLedger implements Ledger {

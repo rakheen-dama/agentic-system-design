@@ -8,7 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Text of at most {@value #WIDTH} columns. What comes from a page goes through {@link #quote} or {@link #name}. */
+/**
+ *  Text of at most {@value #WIDTH} columns. What comes from a page goes through {@link #quote} or {@link
+ * #name}.
+ */
 final class Lines {
 
     static final int WIDTH = 110;

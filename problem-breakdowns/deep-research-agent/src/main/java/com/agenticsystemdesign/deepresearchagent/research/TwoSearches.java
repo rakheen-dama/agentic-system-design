@@ -10,7 +10,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/** The two searches that every question gets. Code words them, and code says which of their pages aren't read. */
+/**
+ *  The two searches that every question gets. Code words them, and code says which of their pages aren't
+ * read.
+ */
 public final class TwoSearches {
 
     /** How many results are looked at, here and when code looks for an older page. */

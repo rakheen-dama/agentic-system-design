@@ -15,8 +15,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Proposes the questions, before any page is fetched: it gets what the town asks, and nothing else. What it returns is
- * text. Nothing is searched until a person has sent the list.
+ * Proposes the questions, before any page is fetched: it gets what the town asks, and nothing else. What it
+ * returns is text. Nothing is searched until a person has sent the list.
  */
 public final class Proposer {
 
@@ -24,9 +24,9 @@ public final class Proposer {
             List.of("money", "safety", "complaints", "use", "lasting", "surroundings");
 
     static final String PLAN = """
-            You plan the research for a town council. You write down which questions have to be answered from \
-            outside before the council can decide. Others will look for the answers in the web: studies, reports \
-            of other towns, newspapers.
+            You plan the research for a town council. You write down which questions have to be answered \
+            from outside before the council can decide. Others will look for the answers in the web: \
+            studies, reports of other towns, newspapers.
 
             Write one question under each heading:
             - money: what it costs or saves from year to year
@@ -37,12 +37,12 @@ public final class Proposer {
             - surroundings: health, animals, noise, air, rubbish
             Each question
             - asks about one thing only, and in general, not about this town;
-            - is about something that other towns could have measured or counted, before and after they did the \
-            same;
+            - is about something that other towns could have measured or counted, before and after they did \
+            the same;
             - is asked as "Do ... ?", so that the answer is YES or NO. Only if a number is what the council \
             needs: "By how many percent less ... ?" or "By how many percent more ... ?".
-            words: two to four single words for what is counted. Every page that answers the question holds at \
-            least one of them.""";
+            words: two to four single words for what is counted. Every page that answers the question holds \
+            at least one of them.""";
 
     /** @param words may be none, if all that the model named stand in the town's own question */
     public record Proposal(String heading, String text, Kind kind, List<String> words) { }
@@ -53,7 +53,10 @@ public final class Proposer {
         this.gateway = gateway;
     }
 
-    /** One call. @throws com.agenticsystemdesign.deepresearchagent.gateway.UnreadableReplyException if it isn't the form */
+    /**
+     *  One call. @throws com.agenticsystemdesign.deepresearchagent.gateway.UnreadableReplyException if it
+     * isn't the form
+     */
     public List<Proposal> propose(String asks, Run run) {
         JsonNode plan = Form.filledIn(gateway.complete(run, new ModelRequest("propose",
                 List.of(Message.system(PLAN), Message.user("The council asks: " + asks)), 900, form())));
@@ -69,7 +72,8 @@ public final class Proposer {
     /** "speed limit" becomes two words. One that the town's own question has would stand on every page. */
     private static List<String> words(JsonNode proposed, String asks) {
         Set<String> everywhere = new HashSet<>(Way.words(asks.toLowerCase(Locale.ROOT)));
-        return proposed.valueStream().flatMap(words -> Way.words(words.asString("").toLowerCase(Locale.ROOT)).stream())
+        return proposed.valueStream().map(words -> words.asString("").toLowerCase(Locale.ROOT))
+                .flatMap(words -> Way.words(words).stream())
                 .filter(word -> word.length() > 1 && !everywhere.contains(word)).distinct().limit(8).toList();
     }
 

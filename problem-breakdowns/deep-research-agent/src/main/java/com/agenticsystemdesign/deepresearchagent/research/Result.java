@@ -4,11 +4,13 @@ import com.agenticsystemdesign.deepresearchagent.reader.Note;
 import com.agenticsystemdesign.deepresearchagent.sources.Sources;
 import com.agenticsystemdesign.deepresearchagent.sources.Standing;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * What came of one question.
  *
- * @param searches the words of each search: the two of the question, then one for each finding that was followed up
+ * @param searches the words of each search: the two of the question, then one for each finding that was
+ *                 followed up
  * @param rows     every page that they brought, read or not
  */
 public record Result(Ended ended, List<String> searches, List<Row> rows) {
@@ -28,11 +30,12 @@ public record Result(Ended ended, List<String> searches, List<Row> rows) {
 
     /** A number, YES, NO, THEY_DISAGREE or NOT_KNOWN: what the independent sources say together. */
     public String answer() {
-        return Sources.together(counted().stream().map(row -> row.note().orElseThrow()).map(Note::answer).toList());
+        return Sources.together(counted().stream().flatMap(row -> row.note().stream()).map(Note::answer)
+                .toList());
     }
 
     /** The independent sources. */
     public List<Row> counted() {
-        return rows.stream().filter(row -> row.standing().filter(Standing.COUNTS::equals).isPresent()).toList();
+        return rows.stream().filter(row -> row.standing().equals(Optional.of(Standing.COUNTS))).toList();
     }
 }

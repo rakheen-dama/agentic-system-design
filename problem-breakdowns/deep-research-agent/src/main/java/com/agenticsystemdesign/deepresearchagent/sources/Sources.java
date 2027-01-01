@@ -13,8 +13,8 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * The one judge: what each page's answer to one question is worth. No model, no Spring, no database. Only who says that
- * they found it out, doesn't sell it, said it first and stands by it counts.
+ * The one judge: what each page's answer to one question is worth. No model, no Spring, no database. Only who
+ * says that they found it out, doesn't sell it, said it first and stands by it counts.
  */
 public final class Sources {
 
@@ -115,7 +115,8 @@ public final class Sources {
 
     /** All runs of eight words in a row. */
     private static Set<String> runs(String text) {
-        List<String> w = WORD.matcher(text.toLowerCase(Locale.ROOT)).results().map(MatchResult::group).toList();
+        List<String> w = WORD.matcher(text.toLowerCase(Locale.ROOT)).results()
+                .map(MatchResult::group).toList();
         return IntStream.rangeClosed(0, w.size() - 8).mapToObj(i -> String.join(" ", w.subList(i, i + 8)))
                 .collect(Collectors.toSet());
     }

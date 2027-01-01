@@ -11,10 +11,11 @@ import java.util.stream.Stream;
 /** Which way a percentage goes: less, more, or a share ("62 percent of the bins"). */
 public enum Way {
 
-    LESS("less fewer lower lowers lowered fell fall falls fallen drop drops dropped down cut cuts reduce reduces reduced"
-            + " reduction decrease decreases decreased decline declines declined save saves saved saving savings"),
-    MORE("more higher rose rise rises risen increase increases increased up grow grows grew grown climbed jumped above"
-            + " extra additional greater"),
+    LESS("less fewer lower lowers lowered fell fall falls fallen drop drops dropped down cut cuts reduce"
+            + " reduces reduced reduction decrease decreases decreased decline declines declined save saves"
+            + " saved saving savings"),
+    MORE("more higher rose rise rises risen increase increases increased up grow grows grew grown climbed"
+            + " jumped above extra additional greater"),
     SHARE("of");
 
     private static final Pattern WORD = Pattern.compile("[a-z]+");
@@ -28,7 +29,8 @@ public enum Way {
 
     /** The way that one of these words tells, or null. */
     public static Way of(List<String> words) {
-        return Stream.of(values()).filter(way -> words.stream().anyMatch(way.words::contains)).findFirst().orElse(null);
+        return Stream.of(values()).filter(way -> words.stream().anyMatch(way.words::contains)).findFirst()
+                .orElse(null);
     }
 
     /** The way that a question asks, or null if it doesn't say. */

@@ -19,12 +19,14 @@ public record Question(String text, Kind kind, List<String> words) {
 
     /** @throws IllegalArgumentException if it can't be looked for; the message says why */
     public Question {
-        check(text != null && !text.isBlank() && text.length() <= LONGEST, "a question has 1 to 300 characters");
+        check(text != null && !text.isBlank() && text.length() <= LONGEST,
+                "a question has 1 to 300 characters");
         check(text.equals(OneLine.of(text)), "a question is one line");
         check(kind != null, "a question has a kind: PERCENT or YES_NO");
         check(kind != Kind.PERCENT || Way.asked(text) != null,
                 "a question for a percentage says which way: less, more, or percent of");
-        check(words != null && !words.isEmpty() && words.size() <= MOST_WORDS, "a question has 1 to 8 words of its own");
+        check(words != null && !words.isEmpty() && words.size() <= MOST_WORDS,
+                "a question has 1 to 8 words of its own");
         check(words.stream().allMatch(word -> word != null && word.matches("[a-z]{2,30}")),
                 "each of a question's words is one word in small letters");
         words = List.copyOf(words);
@@ -33,7 +35,8 @@ public record Question(String text, Kind kind, List<String> words) {
     /** Does one of the question's words stand on the page, alone or with an s or es? */
     public boolean hasAWordOn(Page page) {
         Set<String> there = Set.copyOf(Way.words(page.text().toLowerCase(Locale.ROOT)));
-        return words.stream().flatMap(word -> Stream.of(word, word + "s", word + "es")).anyMatch(there::contains);
+        return words.stream().flatMap(word -> Stream.of(word, word + "s", word + "es"))
+                .anyMatch(there::contains);
     }
 
     static void check(boolean holds, String why) {

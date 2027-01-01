@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * A web in files, as it was on a given day, with a small search (BM25 over title and text). How rare a word is, it counts
- * over all its pages, also those that aren't there yet on that day.
+ * A web in files, as it was on a given day, with a small search (BM25 over title and text). How rare a word
+ * is, it counts over all its pages, also those that aren't there yet on that day.
  */
 public final class FrozenWeb {
 
@@ -37,7 +37,10 @@ public final class FrozenWeb {
         this.averageLength = entries.stream().mapToInt(Entry::length).average().orElseThrow();
     }
 
-    /** A page's file: a head with id, site, title, date and author between two lines of dashes, then the text. */
+    /**
+     *  A page's file: a head with id, site, title, date and author between two lines of dashes, then the
+     * text.
+     */
     public static Page page(String file) {
         String[] parts = file.split("---\n", 3);
         Map<String, String> head = new HashMap<>();
@@ -46,7 +49,10 @@ public final class FrozenWeb {
                 head.get("author"), LocalDate.parse(head.get("date")), parts[2].strip());
     }
 
-    /** Is there anything to find on that day? A day before the first page's year or after the last page's isn't ours. */
+    /**
+     *  Is there anything to find on that day? A day before the first page's year or after the last page's
+     * isn't ours.
+     */
     public boolean covers(LocalDate day) {
         var years = entries.stream().map(entry -> entry.page().published()).filter(date -> date != null)
                 .mapToInt(LocalDate::getYear).summaryStatistics();

@@ -4,7 +4,8 @@ import com.agenticsystemdesign.deepresearchagent.sources.Found;
 import java.util.List;
 
 /**
- * What the reader filled in about a page that answers. It points at sentences by their numbers and quotes none.
+ * What the reader filled in about a page that answers. It points at sentences by their numbers and quotes
+ * none.
  *
  * @param answer a number of percent that code read in the sentence, {@link Percent#OPEN}, YES or NO
  * @param says   the sentence that answers

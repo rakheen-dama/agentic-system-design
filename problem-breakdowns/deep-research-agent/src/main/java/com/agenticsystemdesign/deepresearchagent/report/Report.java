@@ -7,8 +7,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * The report. It begins with the list that a person settled and says for each question how far somebody looked; then comes
- * what was found. Code writes every line, from the ledger alone.
+ * The report. It begins with the list that a person settled and says for each question how far somebody
+ * looked; then comes what was found. Code writes every line, from the ledger alone.
  */
 public final class Report {
 
@@ -21,7 +21,8 @@ public final class Report {
     public static String of(Written report, boolean working) {
         String found = IntStream.rangeClosed(1, report.list().size()).filter(report.results()::containsKey)
                 .filter(nr -> !report.results().get(nr).searches().isEmpty())
-                .mapToObj(nr -> "\n\n" + Section.of(nr, report.asked(), report.list().get(nr - 1), report.results().get(nr)))
+                .mapToObj(nr -> "\n\n" + Section.of(nr, report.asked(), report.list().get(nr - 1),
+                        report.results().get(nr)))
                 .collect(Collectors.joining());
         return list(report, working) + found + (working ? "\n\n" + WORKING : "") + "\n";
     }

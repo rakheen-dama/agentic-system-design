@@ -30,8 +30,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * What came of one question: how far somebody looked, who counts, and everybody else under the reason why not. A heading
- * says what its rows say and no more, and every page that was brought has its name here.
+ * What came of one question: how far somebody looked, who counts, and everybody else under the reason why
+ * not. A heading says what its rows say and no more, and every page that was brought has its name here.
  */
 final class Section {
 
@@ -107,7 +107,9 @@ final class Section {
             say("For %s code looked through ten more results for an older page with the same words or number: %s%s."
                     .formatted(which, read == 0 ? "none" : read, older.isEmpty() ? "" : " read"));
         }
-        if (followed < findings) say(count(findings - followed, "finding wasn't", "findings weren't") + " followed up.");
+        if (followed < findings) {
+            say(count(findings - followed, "finding wasn't", "findings weren't") + " followed up.");
+        }
     }
 
     private void askedTheSameSites() {
@@ -141,7 +143,8 @@ final class Section {
 
     private void whoCounts() {
         List<Row> counted = with(COUNTS);
-        int others = with(READ_IT_YOURSELF, SAID_BEFORE, COULD_BE_THE_SAME, NEWER_FINDING, TAKEN_BACK, IN_DOUBT).size();
+        int others = with(READ_IT_YOURSELF, SAID_BEFORE, COULD_BE_THE_SAME, NEWER_FINDING, TAKEN_BACK,
+                IN_DOUBT).size();
         if (counted.isEmpty()) {
             out.add("NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT" + (others == 0 ? ""
                     : ", BUT FOR %d THAT %s COUNT (BELOW)".formatted(others, others == 1 ? "DOESN'T" : "DON'T")));
@@ -160,12 +163,16 @@ final class Section {
     // ── And everybody else ───────────────────────────────────────────
 
     private void whoDoesnt() {
-        group("FOUND SOMETHING OUT, BUT THE SENTENCE DOESN'T SAY PLAINLY WHICH NUMBER: READ IT YOURSELF", READ_IT_YOURSELF);
-        group("TAKEN BACK, OR THE SAME SITE HAS ANOTHER FINDING THAT SPEAKS FOR IT", TAKEN_BACK, NEWER_FINDING);
+        group("FOUND SOMETHING OUT, BUT THE SENTENCE DOESN'T SAY PLAINLY WHICH NUMBER: READ IT YOURSELF",
+                READ_IT_YOURSELF);
+        group("TAKEN BACK, OR THE SAME SITE HAS ANOTHER FINDING THAT SPEAKS FOR IT", TAKEN_BACK,
+                NEWER_FINDING);
         group("IN DOUBT: THE SAME HOUSE SAYS SOMETHING ELSE SINCE THEN", IN_DOUBT);
         group("FROM A SITE THAT SELLS IT", SELLS_IT);
-        group("SAY THAT THEY FOUND IT OUT, BUT SOMEBODY SAID IT BEFORE, WITH THE SAME WORDS OR NUMBER", SAID_BEFORE);
-        group("SAY THAT THEY FOUND IT OUT, BUT NOT HOW WE COULD TELL IT FROM WHAT SOMEBODY SAID BEFORE", COULD_BE_THE_SAME);
+        group("SAY THAT THEY FOUND IT OUT, BUT SOMEBODY SAID IT BEFORE, WITH THE SAME WORDS OR NUMBER",
+                SAID_BEFORE);
+        group("SAY THAT THEY FOUND IT OUT, BUT NOT HOW WE COULD TELL IT FROM WHAT SOMEBODY SAID BEFORE",
+                COULD_BE_THE_SAME);
         group("PASS IT ON", PASSES_IT_ON);
         group("DON'T SAY HOW THEY KNOW", DOESNT_SAY_HOW);
     }
@@ -212,7 +219,8 @@ final class Section {
         List<Row> rows = result.rows().stream().filter(row -> row.outcome() == outcome).toList();
         if (!rows.isEmpty()) {
             out.wrap(heading + ": " + rows.stream().map(row -> row.page().page())
-                    .map(page -> site(page) + " " + quote(page.title().replace('"', '\''), 44)).collect(Collectors.joining(", ")), "  ");
+                    .map(page -> site(page) + " " + quote(page.title().replace('"', '\''), 44))
+                    .collect(Collectors.joining(", ")), "  ");
         }
     }
 

@@ -3,8 +3,8 @@ package com.agenticsystemdesign.deepresearchagent.search;
 import java.util.regex.Pattern;
 
 /**
- * What a page says, on one line: no line breaks, no control characters and none that turn the direction of writing. So
- * nothing on a page can look like a line of ours, in a prompt, in a report or on a terminal.
+ * What a page says, on one line: no line breaks, no control characters and none that turn the direction of
+ * writing. So nothing on a page can look like a line of ours, in a prompt, in a report or on a terminal.
  */
 public final class OneLine {
 

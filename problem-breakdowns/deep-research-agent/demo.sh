@@ -218,10 +218,22 @@ step_propose() {
   say "propose: a model proposes the questions, before any page is there. Nothing is searched"
   note "The town asks: $TOWN"
   echo
-  post /questions "$(jq -n --arg asks "$TOWN" '{asks: $asks}')" \
-    | jq -r '.questions[] | "\(.heading):\n  \(.text)\n  a page that answers it has one of these words: \(.words | join(", "))"' | sed 's/^/   /'
+  local proposed; proposed=$(post /questions "$(jq -n --arg asks "$TOWN" '{asks: $asks}')") || exit 1
+  jq -r '.questions[] | "\(.heading):\n  \(.text)\n  a page that answers it has one of these words: \(.words | join(", "))"' <<<"$proposed" \
+    | sed 's/^/   /'
   echo
-  note "No crime, and nothing about warm or cold light. The clerk adds both, and strikes out what the town doesn't need."
+  note "The clerk wants to know about these four. Is there a question for each?"
+  local subject words
+  while IFS='|' read -r subject words; do
+    if jq -e --arg w "$words" 'any(.questions[].text; test($w; "i"))' <<<"$proposed" >/dev/null; then note "  $subject: yes"
+    else note "  $subject: no"; fi
+  done <<'SUBJECTS'
+electricity|electric|energy|cost|sav
+crime|crime|offen[cs]e|theft|burglar
+warm or cold light|warm|cold|colou?r|glare
+how long they last|last|repair
+SUBJECTS
+  note "Nothing is asked until the clerk has sent a list: see the next step."
 }
 
 step_list() {

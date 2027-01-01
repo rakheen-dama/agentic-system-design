@@ -10,8 +10,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Refuses every request whose {@code Host} isn't this app's own loopback address. A web page can reach 127.0.0.1:8126
- * by DNS rebinding, but it sends its own host name, so it never gets to a controller: it can't start a report or read one.
+ * Refuses every request whose {@code Host} isn't this app's own loopback address. A web page can reach
+ * 127.0.0.1:8126 by DNS rebinding, but it sends its own host name, so it never gets to a controller: it can't
+ * start a report or read one.
  */
 @Component
 class LocalOnlyFilter extends OncePerRequestFilter {

@@ -11,17 +11,17 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * The percentage in the sentence that the model pointed at. Code reads it, and only if there is nothing to misunderstand:
- * one number, no limit and no "not" before it, and it goes the way that the question asks. Else it is OPEN, and a person
- * reads the sentence. It knows the common words, not every sentence.
+ * The percentage in the sentence that the model pointed at. Code reads it, and only if there is nothing to
+ * misunderstand: one number, no limit and no "not" before it, and it goes the way that the question asks.
+ * Else it is OPEN, and a person reads the sentence. It knows the common words, not every sentence.
  */
 public final class Percent {
 
     public static final String OPEN = "OPEN";
 
     private static final Map<String, Integer> NUMBERS = numbersInWords();
-    private static final Map<String, Integer> PARTS = Map.of("three quarters", 75, "two thirds", 67, "half", 50,
-            "a third", 33, "one third", 33, "a quarter", 25, "one quarter", 25);
+    private static final Map<String, Integer> PARTS = Map.of("three quarters", 75, "two thirds", 67,
+            "half", 50, "a third", 33, "one third", 33, "a quarter", 25, "one quarter", 25);
 
     private static final Pattern PERCENT = Pattern.compile("(?:(?<![\\d.,])(\\d{1,3})(?:[.,]\\d{1,2})?|\\b("
             + anyOf(NUMBERS) + "))\\s*(?:%|percent\\b|per cent\\b)");
@@ -30,9 +30,10 @@ public final class Percent {
     private static final Pattern PART = Pattern.compile("\\b(" + anyOf(PARTS) + ")\\b(?! (?:an?|the|of)\\b)");
 
     /** What stands before a number that isn't the plain result: "up to 72 percent", "not 72 percent". */
-    private static final Pattern LIMIT = Pattern.compile("\\b(up to|at least|at most|at best|as much as|maximum of"
-            + "|minimum of|over|under|more than|less than|fewer than|between|(?<!amounts )(?<!comes )(?<!came )to|from"
-            + "|\\d+ (?:and|to|or)|than)\\s+((about|almost|nearly|around|roughly|only|just|some)\\s+)?$"
+    private static final Pattern LIMIT = Pattern.compile("\\b(up to|at least|at most|at best|as much as"
+            + "|maximum of|minimum of|over|under|more than|less than|fewer than|between"
+            + "|(?<!amounts )(?<!comes )(?<!came )to|from|\\d+ (?:and|to|or)|than)\\s+"
+            + "((about|almost|nearly|around|roughly|only|just|some)\\s+)?$"
             + "|\\b(not|never|no|nothing|cannot|without|instead|promised|far from)\\b|n['’]t\\b");
 
     /** "35-45 percent". */
@@ -68,31 +69,37 @@ public final class Percent {
         return digits != null ? Integer.parseInt(digits) : inWords.get(m.group(m.groupCount()));
     }
 
-    /** The word right behind the number tells its way ("41 percent less"), or the last one before it that has one. */
+    /**
+     *  The word right behind the number tells its way ("41 percent less"), or the last one before it that has
+     * one.
+     */
     private static Way way(Number n) {
         Way behind = Way.of(Way.words(n.after()).stream().limit(1).toList());
         if (behind != null) return behind;
-        return Way.words(n.before().replace("more than", "")).reversed().stream().filter(word -> !word.equals("of"))
-                .map(word -> Way.of(List.of(word))).filter(way -> way != null).findFirst().orElse(null);
+        return Way.words(n.before().replace("more than", "")).reversed().stream()
+                .filter(word -> !word.equals("of")).map(word -> Way.of(List.of(word)))
+                .filter(way -> way != null).findFirst().orElse(null);
     }
 
     // ── Numbers in words ─────────────────────────────────────────────
 
     private static Map<String, Integer> numbersInWords() {
-        List<String> ones = List.of(("zero one two three four five six seven eight nine ten eleven twelve thirteen"
-                + " fourteen fifteen sixteen seventeen eighteen nineteen").split(" "));
+        List<String> ones = List.of(("zero one two three four five six seven eight nine ten eleven twelve"
+                + " thirteen fourteen fifteen sixteen seventeen eighteen nineteen").split(" "));
         List<String> tens = List.of("twenty thirty forty fifty sixty seventy eighty ninety".split(" "));
         Map<String, Integer> numbers = new HashMap<>(Map.of("a hundred", 100, "one hundred", 100));
         IntStream.range(0, 20).forEach(i -> numbers.put(ones.get(i), i));
         IntStream.range(0, 8).forEach(t -> {
             numbers.put(tens.get(t), 20 + 10 * t);
-            IntStream.range(1, 10).forEach(i -> numbers.put(tens.get(t) + " " + ones.get(i), 20 + 10 * t + i));
+            IntStream.range(1, 10)
+                    .forEach(i -> numbers.put(tens.get(t) + " " + ones.get(i), 20 + 10 * t + i));
         });
         return numbers;
     }
 
     /** The longer one first: "seventy two" before "seventy". */
     private static String anyOf(Map<String, Integer> numbers) {
-        return numbers.keySet().stream().sorted((a, b) -> b.length() - a.length()).collect(Collectors.joining("|"));
+        return numbers.keySet().stream().sorted((a, b) -> b.length() - a.length())
+                .collect(Collectors.joining("|"));
     }
 }

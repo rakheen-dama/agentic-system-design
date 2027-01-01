@@ -11,6 +11,7 @@ import com.agenticsystemdesign.deepresearchagent.reader.Reader;
 import com.agenticsystemdesign.deepresearchagent.research.Result.Ended;
 import com.agenticsystemdesign.deepresearchagent.research.TwoSearches.Brought;
 import com.agenticsystemdesign.deepresearchagent.run.LimitException;
+import com.agenticsystemdesign.deepresearchagent.run.LimitException.Limit;
 import com.agenticsystemdesign.deepresearchagent.search.Page;
 import com.agenticsystemdesign.deepresearchagent.search.Web;
 import com.agenticsystemdesign.deepresearchagent.sources.Judged;
@@ -26,8 +27,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The questions of one report, one after the other. Each gets its two searches, and everything that they bring has a
- * place in the result. No model is asked whether that is enough.
+ * The questions of one report, one after the other. Each gets its two searches, and everything that they
+ * bring has a place in the result. No model is asked whether that is enough.
  */
 public final class Research {
 
@@ -85,7 +86,8 @@ public final class Research {
         Set<String> seen = rows.stream().map(row -> row.page().page().url()).collect(Collectors.toSet());
         Sources rule = new Sources(question.text(), List.of());
         return web.search(words(finding), TwoSearches.RESULTS + seen.size()).stream()
-                .filter(hit -> !seen.contains(hit.url())).limit(TwoSearches.RESULTS).map(hit -> web.open(hit.url()))
+                .filter(hit -> !seen.contains(hit.url())).limit(TwoSearches.RESULTS)
+                .map(hit -> web.open(hit.url()))
                 .filter(page -> page.published() != null && !page.published().isBefore(since))
                 .filter(page -> rule.couldHaveSaidIt(page, finding.reading())).toList();
     }
@@ -110,8 +112,9 @@ public final class Research {
     private static List<Row> judged(Question question, List<Row> rows) {
         Map<String, Row> byAddress = rows.stream().filter(row -> row.note().isPresent())
                 .collect(Collectors.toMap(row -> row.page().page().url(), Function.identity()));
-        Map<String, Judged> judged = new Sources(question.text(), byAddress.values().stream().map(Row::reading)
-                .toList()).judge().stream().collect(Collectors.toMap(j -> address(j.reading()), Function.identity()));
+        List<Reading> readings = byAddress.values().stream().map(Row::reading).toList();
+        Map<String, Judged> judged = new Sources(question.text(), readings).judge().stream()
+                .collect(Collectors.toMap(j -> address(j.reading()), Function.identity()));
         return rows.stream().map(row -> Optional.ofNullable(judged.get(row.page().page().url()))
                 .map(j -> row.with(j.standing(), j.because().map(r -> byAddress.get(address(r)).page())))
                 .orElse(row)).toList();
@@ -132,7 +135,7 @@ public final class Research {
 
     /** Does this end the run? A single page that doesn't fit the window doesn't. */
     private boolean stops(RuntimeException e) {
-        if (e instanceof LimitException refused && refused.limit() == LimitException.Limit.CONTEXT) return false;
+        if (e instanceof LimitException refused && refused.limit() == Limit.CONTEXT) return false;
         ended = e instanceof LimitException ? Ended.RUN_LIMIT : Ended.NO_MODEL;
         return true;
     }

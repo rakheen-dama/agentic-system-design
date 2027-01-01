@@ -31,8 +31,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 /**
- * One report at a time, on a thread of its own. This module's reports stand in the ledger; what a rival says is kept in
- * memory, and a restart forgets it.
+ * One report at a time, on a thread of its own. This module's reports stand in the ledger; what a rival says
+ * is kept in memory, and a restart forgets it.
  */
 @Service
 class Reports {

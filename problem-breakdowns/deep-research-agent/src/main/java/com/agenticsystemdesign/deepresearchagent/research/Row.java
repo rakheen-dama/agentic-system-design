@@ -18,8 +18,8 @@ import java.util.Optional;
  * @param because    the page that is the reason for the standing, if one is
  * @param askedAgain the newer pages of its house that were asked about it
  */
-public record Row(SavedPage page, int search, Outcome outcome, Optional<Note> note, List<AskedAgain> askedAgain,
-                  Optional<Standing> standing, Optional<SavedPage> because) {
+public record Row(SavedPage page, int search, Outcome outcome, Optional<Note> note,
+                  List<AskedAgain> askedAgain, Optional<Standing> standing, Optional<SavedPage> because) {
 
     public Row {
         askedAgain = List.copyOf(askedAgain);
@@ -27,11 +27,13 @@ public record Row(SavedPage page, int search, Outcome outcome, Optional<Note> no
 
     /** A page that answers, before anybody has judged it. */
     static Row answers(SavedPage page, int search, Note note) {
-        return new Row(page, search, Outcome.ANSWERS, Optional.of(note), List.of(), Optional.empty(), Optional.empty());
+        return new Row(page, search, Outcome.ANSWERS, Optional.of(note), List.of(), Optional.empty(),
+                Optional.empty());
     }
 
     static Row without(SavedPage page, int search, Outcome outcome) {
-        return new Row(page, search, outcome, Optional.empty(), List.of(), Optional.empty(), Optional.empty());
+        return new Row(page, search, outcome, Optional.empty(), List.of(), Optional.empty(),
+                Optional.empty());
     }
 
     Row with(List<AskedAgain> asked) {
@@ -49,13 +51,16 @@ public record Row(SavedPage page, int search, Outcome outcome, Optional<Note> no
     /** What was filled in, with the sentences themselves. */
     public Reading reading() {
         Note filled = note.orElseThrow();
-        return new Reading(page.page(), filled.answer(), page.sentence(filled.says()), page.sentences(filled.how()),
-                filled.found(), filled.sells(), takenBack().isPresent());
+        return new Reading(page.page(), filled.answer(), page.sentence(filled.says()),
+                page.sentences(filled.how()), filled.found(), filled.sells(), takenBack().isPresent());
     }
 
-    /** The page that takes the finding back: of the newer pages that speak of it at all, the newest decides. */
+    /**
+     *  The page that takes the finding back: of the newer pages that speak of it at all, the newest decides.
+     */
     public Optional<AskedAgain> takenBack() {
-        return askedAgain.stream().filter(asked -> asked.word() == Word.TAKEN_BACK || asked.word() == Word.STANDS)
+        return askedAgain.stream()
+                .filter(asked -> asked.word() == Word.TAKEN_BACK || asked.word() == Word.STANDS)
                 .max(Comparator.comparing(asked -> asked.newer().page().published()))
                 .filter(asked -> asked.word() == Word.TAKEN_BACK);
     }
