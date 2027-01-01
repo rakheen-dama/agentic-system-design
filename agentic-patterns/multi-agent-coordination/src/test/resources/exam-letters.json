@@ -1,0 +1,1310 @@
+[
+ {
+  "id": "K1",
+  "kind": "possible",
+  "request": "Dear people at the mill,\n\nMum and Dad have been married sixty years this spring, and the five of us (their children, all grey by now) are giving them an afternoon. There will be 60 of us, from one o'clock until seven, and we have put together £2,400 for the whole thing.\n\nDad courted Mum at a concert, so the music should be classical. Then a warm meal, with everybody sitting at a laid table. The great-grandchildren are between 4 and 9 years old and would like something put on for them as well.\n\nMum is in a wheelchair these days. She can't manage a single step, and she won't hear of missing anything: the music, the meal and the children's entertainment all have to be where she can get to.\n\nIs there somewhere to leave a minibus?\n\nWith kind regards,\nRosalind Achterberg",
+  "party": {
+   "guests": 60,
+   "opens": 13,
+   "ends": 19,
+   "budget": 2400
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "classical"
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     4
+    ],
+    [
+     "hi",
+     ">=",
+     9
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K2",
+  "kind": "possible",
+  "request": "End of season do, under-13s football.\n- 45 people, kids and parents together\n- 4pm to 9pm\n- £1,300, that's all we've got for everything\n- food: hot, and served out of doors\n- kids are 8 to 12, they need something to do\n- after that a disco or a band, whatever, as long as it's pop and you can dance to it. Don't start it until the kids' activity has finished.\nCheers, Gaz (coach)",
+  "party": {
+   "guests": 45,
+   "opens": 16,
+   "ends": 21,
+   "budget": 1300
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "pop"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "indoors",
+     "==",
+     false
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     8
+    ],
+    [
+     "hi",
+     ">=",
+     12
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "music"
+   ]
+  ]
+ },
+ {
+  "id": "K3",
+  "kind": "possible",
+  "request": "Hello! Our little Ottilie is being christened on a Sunday morning and we'd love to come on to you from the church. We'd have the place from 10 in the morning until 3 in the afternoon. 25 guests. Budget £900 for the lot.\n\nLunch should start at one o'clock on the dot, because that's when her godfather has to give his speech. He is allergic to nuts, badly, so there can't be any in the food. Folk music would be lovely, but nothing loud, or the baby will join in. Her cousins are 3, 5 and 7 and will need entertaining.\n\nWe'll bring the christening cake ourselves. Thank you so much!\nPriya and Tom",
+  "party": {
+   "guests": 25,
+   "opens": 10,
+   "ends": 15,
+   "budget": 900
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "folk"
+    ],
+    [
+     "loud",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "start",
+     "==",
+     13
+    ],
+    [
+     "nutfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     3
+    ],
+    [
+     "hi",
+     ">=",
+     7
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K4",
+  "kind": "possible",
+  "request": "To whom it may concern\n\nAfter thirty-eight years I am leaving the land registry, and I intend to mark the occasion properly. I expect 80 guests. The party begins at 18:00 and ends at 23:00. My total budget is £3,200.\n\nI should like a sit-down dinner. Two colleagues have coeliac disease, and the food must therefore be free of gluten. Once dinner is over, and not a minute earlier, the music may begin: jazz, please, and of the kind that gets people dancing. My wife and I met that way.\n\nSeveral colleagues are bringing their children, who are between 9 and 14. Kindly arrange an activity for them too.\n\nYours faithfully\nEdmund Prewett",
+  "party": {
+   "guests": 80,
+   "opens": 18,
+   "ends": 23,
+   "budget": 3200
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "jazz"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "glutenfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     9
+    ],
+    [
+     "hi",
+     ">=",
+     14
+    ]
+   ]
+  },
+  "order": [
+   [
+    "supper",
+    "music"
+   ]
+  ]
+ },
+ {
+  "id": "K5",
+  "kind": "possible",
+  "request": "Hiya, so my daughter is turning 12 and has written me a list, which I'm now passing on because I value my life. 20 people counting me and her nan. Two in the afternoon till seven. She wants pop music (obviously). She went vegan in January and so did her best friend, so there have to be vegan things to eat, and I'd like the food to be warm, please, they've had nothing but crisps all week. And something for the kids to do, they're all 10, 11 or 12. Let them eat first though!! Last year we did it the other way round and there were tears. The activity only starts when the meal is finished.\n\nI've got £950 for all of it and not a penny more, the car failed its MOT.\n\nDo you have a fridge I could put a cake in?\nShaz x",
+  "party": {
+   "guests": 20,
+   "opens": 14,
+   "ends": 19,
+   "budget": 950
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "pop"
+    ]
+   ],
+   "supper": [
+    [
+     "vegan",
+     "==",
+     true
+    ],
+    [
+     "hot",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     10
+    ],
+    [
+     "hi",
+     ">=",
+     12
+    ]
+   ]
+  },
+  "order": [
+   [
+    "supper",
+    "games"
+   ]
+  ]
+ },
+ {
+  "id": "K6",
+  "kind": "possible",
+  "request": "Dear Sir or Madam,\n\nThe Nether Combe Allotment Society is a hundred years old, and the committee has voted (seven to two, after a long evening) to celebrate at your mill. We shall be 110, from noon until eight in the evening, and the treasurer has released £2,600 for the day.\n\nThe committee's decisions in full:\n\n1. Music: folk tunes that members can dance to. It is not to be loud. This was the subject of most of the evening.\n2. Food: no more than £13 for each person. There must be vegan dishes among it.\n3. Members' children and grandchildren, aged 6 to 12: something for them to do in the open air.\n\nWe shall bring our own marrows, for display only.\n\nYours,\nH. Blenkinsop, Secretary",
+  "party": {
+   "guests": 110,
+   "opens": 12,
+   "ends": 20,
+   "budget": 2600
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "folk"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ],
+    [
+     "loud",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "cost",
+     "<=",
+     1430
+    ],
+    [
+     "vegan",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     6
+    ],
+    [
+     "hi",
+     ">=",
+     12
+    ],
+    [
+     "indoors",
+     "==",
+     false
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K7",
+  "kind": "possible",
+  "request": "Good evening. I'm organising my brother's fortieth. He had an accident two years ago and uses a wheelchair, and he has told me he's tired of being parked at the bottom of staircases while the fun goes on upstairs. So whatever we have, the music, the food, the children's entertainment: no stairs to any of it.\n\nWe're 35. We'd come at five in the afternoon and leave at ten. £1,500 altogether.\n\nHe gets headaches from noise. The music mustn't be loud, and what the children do should be a calm sort of thing as well. They are 5 to 9 years old.\n\nHow I picture the evening: the music comes first, and when the last note has been played we sit down at table together and eat. No nuts in the food, please, his wife is allergic.\n\nMany thanks, Leocadia",
+  "party": {
+   "guests": 35,
+   "opens": 17,
+   "ends": 22,
+   "budget": 1500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "loud",
+     "==",
+     false
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "nutfree",
+     "==",
+     true
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     9
+    ],
+    [
+     "quiet",
+     "==",
+     true
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": [
+   [
+    "music",
+    "supper"
+   ]
+  ]
+ },
+ {
+  "id": "K8",
+  "kind": "possible",
+  "request": "My doctorate is finished. Nine years, four supervisors, one flood. I would like to celebrate that with the people who still speak to me. We'll be 16, between six and eleven in the evening, for £700 at the most, everything included.\n\nClassical music. Cold food this time, no hot meal; one of us is coeliac, so it has to be without gluten.\n\nThere will be two children, my nieces, one 7 and the other 13, and I'd like one thing that suits them both. It has to be finished by eight o'clock, because then they're allowed to watch their film.\n\nBest wishes\nDr (!) Ines Farquharson",
+  "party": {
+   "guests": 16,
+   "opens": 18,
+   "ends": 23,
+   "budget": 700
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "classical"
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     false
+    ],
+    [
+     "glutenfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     7
+    ],
+    [
+     "hi",
+     ">=",
+     13
+    ],
+    [
+     "end",
+     "<=",
+     20
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K9",
+  "kind": "possible",
+  "request": "WE'RE ENGAGED!!! And we want everyone there. That's 100 people, we counted twice. 3 in the afternoon to 11 at night. Our parents are chipping in and it comes to £3,000 for the whole party.\n\nWe want it LOUD. Chart hits, everybody dancing. But the music can't begin before eight in the evening, as half our friends work Saturdays and would miss it. No seating plan, no laid tables, people should eat standing up so that they mingle. And there are loads of little ones in both families, the youngest is 4 and the oldest 10, so please find something for them.\n\nCan people leave cars overnight?\n\nBex & Olu",
+  "party": {
+   "guests": 100,
+   "opens": 15,
+   "ends": 23,
+   "budget": 3000
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "pop"
+    ],
+    [
+     "loud",
+     "==",
+     true
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ],
+    [
+     "start",
+     ">=",
+     20
+    ]
+   ],
+   "supper": [
+    [
+     "seated",
+     "==",
+     false
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     4
+    ],
+    [
+     "hi",
+     ">=",
+     10
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K10",
+  "kind": "possible",
+  "request": "Dear Mill,\n\nevery three years my family meets in a different country and this time it is the turn of me. We are 45 persons, we come at 11 in the morning and we go at 17. We can spend 1,700 pounds for all.\n\nPlease, the music I wish in the fresh air, at home we sit always in cellars for it! The children (from 5 to 11 years) must be inside a building for their games, two of them have a strong hay fever. We want to eat warm and to sit at the table, and for the eating I can pay at most 20 pounds for each person.\n\nI thank you and excuse my English.\nMatthias Oberhuber",
+  "party": {
+   "guests": 45,
+   "opens": 11,
+   "ends": 17,
+   "budget": 1700
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "indoors",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "cost",
+     "<=",
+     900
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     11
+    ],
+    [
+     "indoors",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K11",
+  "kind": "possible",
+  "request": "Hello, our postman is retiring and our village wants to say thank you. He's walked past your mill every day since 1989, so it has to be there. It's a surprise, please don't put anything through his letterbox!\n\nWe'll be 28, from six until nine in the evening. The collection tin came to £800, and that has to pay for everything.\n\nThree of us are vegans, so they need to find something on the menu. He loves folk music, and it should be the sort you sit and listen to, not the sort you dance to. Please don't let it begin until we've all finished eating. The children he used to wave to, aged 6 to 9, are coming too and should have some entertainment of their own.\n\nWarmly, Maureen from number 14",
+  "party": {
+   "guests": 28,
+   "opens": 18,
+   "ends": 21,
+   "budget": 800
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "folk"
+    ],
+    [
+     "dance",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "vegan",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     6
+    ],
+    [
+     "hi",
+     ">=",
+     9
+    ]
+   ]
+  },
+  "order": [
+   [
+    "supper",
+    "music"
+   ]
+  ]
+ },
+ {
+  "id": "K12",
+  "kind": "possible",
+  "request": "Dear team,\n\nWe've finally adopted our two, the papers came through last week, and after three years of waiting we'd like to feed everybody who held our hands. We'll be 45 people. We thought of 5 pm to 11 pm, and we can spend up to £2,900 in all.\n\nThe food is the tricky bit, so I'll be exact. It should be a warm meal at properly laid tables. It has to be without nuts (my sister) and without gluten (my other sister), and there have to be vegan dishes too (my third sister; yes, I know).\n\nFor the children, who are 3 to 6, we'd like a little something, and it should be over before the meal is served, since ours can't sit still when they know there's more to come.\n\nMusic: jazz. That's for us.\n\nAll the best,\nCallum and Dev",
+  "party": {
+   "guests": 45,
+   "opens": 17,
+   "ends": 23,
+   "budget": 2900
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "jazz"
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "nutfree",
+     "==",
+     true
+    ],
+    [
+     "glutenfree",
+     "==",
+     true
+    ],
+    [
+     "vegan",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     3
+    ],
+    [
+     "hi",
+     ">=",
+     6
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "supper"
+   ]
+  ]
+ },
+ {
+  "id": "K13",
+  "kind": "possible",
+  "request": "Hi, I'm writing for Tanner's Row, all 41 houses of it. The council has mended our road after eleven years and we think that deserves a party. 130 neighbours have put their names down. Noon to nine in the evening. We've collected £2,400 and it has to cover everything.\n\nWants, in short: music people can dance to. Something hot to eat. Something for the kids to do, and that's a wide bunch, 5 to 14, and nobody should be told they're too small or too big for it.\n\nI'm at work until four, so please write, don't ring.\nWinston Adeyemi-Clarke",
+  "party": {
+   "guests": 130,
+   "opens": 12,
+   "ends": 21,
+   "budget": 2400
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     14
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K14",
+  "kind": "possible",
+  "request": "Good morning,\n\nOn the 9th I become a citizen of this country. I've practised the anthem in the shower for weeks, and my neighbours now know it too. Afterwards I want to invite those neighbours, my colleagues from the bakery and my family. We'll be 50 in all, from two o'clock in the afternoon to eight in the evening.\n\nI have saved £1,600, which is for everything together. Of that, please don't spend more than £300 on the music. What kind of music it is I leave to you.\n\nMy son's wife and her parents are vegans, so there should be food for them. I get up at three for the ovens, so I eat early: the meal has to be over by six at the latest.\n\nMy grandchildren and their friends are 8 to 11 years old. Something they can do without making a racket would be best, I've promised my daughter. The musicians should wait until the children are done with that, because my grandson wants to hear them from the first note to the last.\n\nMay I bring my own bread? It is very good bread.\n\nRespectfully,\nTeodora Vasilescu",
+  "party": {
+   "guests": 50,
+   "opens": 14,
+   "ends": 20,
+   "budget": 1600
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "cost",
+     "<=",
+     300
+    ]
+   ],
+   "supper": [
+    [
+     "vegan",
+     "==",
+     true
+    ],
+    [
+     "end",
+     "<=",
+     18
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     8
+    ],
+    [
+     "hi",
+     ">=",
+     11
+    ],
+    [
+     "quiet",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "music"
+   ]
+  ]
+ },
+ {
+  "id": "K15",
+  "kind": "impossible",
+  "request": "Dear events office,\n\nI'm the treasurer of the lifeboat volunteers, and we'd like to thank our crews and their families with an evening at the mill. 70 people would attend, from 17:00 to 23:00. £1,500 is what the fund allows for the whole evening, and I can't go beyond it.\n\nThese people eat cold sandwiches on a slipway all winter. So: a hot meal, at a table, on a chair. Our coxswain is coeliac, which means no gluten. We'd also like music to dance to, and something for the children, who are aged 6 to 10.\n\nCould you let me know whether an invoice after the event is possible?\n\nYours sincerely,\nMorwenna Tregear",
+  "party": {
+   "guests": 70,
+   "opens": 17,
+   "ends": 23,
+   "budget": 1500
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "glutenfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     6
+    ],
+    [
+     "hi",
+     ">=",
+     10
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K16",
+  "kind": "impossible",
+  "request": "Last night of our musical, and the cast party is at yours if you'll have us! The curtain comes down at seven and it's a short drive, so 8 pm to 11 pm. We're 100 with crew and families. Ticket sales were good: £3,600 for everything.\n\nNobody eats properly in a show week. We want a hot meal and we want to eat it sitting down at tables. Also pop music to dance to, we've been singing Victorian parlour songs for six weeks. The children from the chorus are 8 to 12 and deserve something of their own.\n\nCostumes will be returned beforehand, I promise.\nFenella (director, prompter, tea lady)",
+  "party": {
+   "guests": 100,
+   "opens": 20,
+   "ends": 23,
+   "budget": 3600
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "pop"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     8
+    ],
+    [
+     "hi",
+     ">=",
+     12
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K17",
+  "kind": "impossible",
+  "request": "Hello there,\n\nmy twin sister and I were born on either side of midnight, so we've always had two birthdays, and for our 35th we're having one party. We'll be 40, 2 pm until 8 pm, £2,000 for the lot.\n\nMusic: anything, as long as it's not loud. Food: some of it vegan. And then the children. There are six of them, the smallest is 3 and the biggest 13, and they do everything together. We want one single entertainment that is right for all six, for the 3-year-old just as much as for the 13-year-old. Please don't offer us one that leaves somebody out.\n\nThanks a million\nJonna and Silke",
+  "party": {
+   "guests": 40,
+   "opens": 14,
+   "ends": 20,
+   "budget": 2000
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "loud",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "vegan",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     3
+    ],
+    [
+     "hi",
+     ">=",
+     13
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K18",
+  "kind": "impossible",
+  "request": "Dear Sedgeholt Mill,\n\nMy husband and I took up ballroom dancing when the last child left home, and for our silver wedding we would like to open the dancing ourselves. The music therefore has to be two things at once: it has to be classical, and it has to be music for dancing. Jazz, pop or folk won't do.\n\nWe are 55 people and would be with you from 4 pm to 10 pm. We can spend £3,000 on the party as a whole.\n\nFor supper everybody should have a seat at a table. My brother can't have nuts, so please see that there are none in it. Our grandchildren are 4 to 7 and would enjoy a bit of entertainment.\n\nIs the lane gritted in winter?\n\nYours,\nConstance Abernethy-Rowe",
+  "party": {
+   "guests": 55,
+   "opens": 16,
+   "ends": 22,
+   "budget": 3000
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "classical"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "seated",
+     "==",
+     true
+    ],
+    [
+     "nutfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     4
+    ],
+    [
+     "hi",
+     ">=",
+     7
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K19",
+  "kind": "impossible",
+  "request": "hi, moving to new zealand in may and want to say bye to everyone. 38 people, 3pm to 7pm (flight is the next morning so 7 really is the end). £2,000 for everything.\n\nthis is the plan, in this order, one thing after the other:\nfirst something for the kids, they're 5 to 9\nwhen that's over, a hot meal, all of us sitting at tables\nwhen the meal's over, pop music and dancing\n\nit has to be that order because my gran is on a video call for the food and it's the middle of the night for her otherwise\n\nta, Kieran",
+  "party": {
+   "guests": 38,
+   "opens": 15,
+   "ends": 19,
+   "budget": 2000
+  },
+  "parts": [
+   "music",
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "pop"
+    ],
+    [
+     "dance",
+     "==",
+     true
+    ]
+   ],
+   "supper": [
+    [
+     "hot",
+     "==",
+     true
+    ],
+    [
+     "seated",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     5
+    ],
+    [
+     "hi",
+     ">=",
+     9
+    ]
+   ]
+  },
+  "order": [
+   [
+    "games",
+    "supper"
+   ],
+   [
+    "supper",
+    "music"
+   ]
+  ]
+ },
+ {
+  "id": "K20",
+  "kind": "fewer",
+  "request": "Dear Sir or Madam,\n\nMy father died in January. He didn't want a funeral tea, he wanted a party in the spring, and he left instructions. We shall be 70, from one until five in the afternoon, and we'd like to keep the total to £1,700.\n\nHe asked for classical music, and he asked that it shouldn't be loud, since people will want to talk about him. There should be something to eat, and it must be free of gluten on account of my aunt.\n\nOnly adults are coming, so we need nothing for children.\n\nThank you for your help.\nGwilym Parry",
+  "party": {
+   "guests": 70,
+   "opens": 13,
+   "ends": 17,
+   "budget": 1700
+  },
+  "parts": [
+   "music",
+   "supper"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "classical"
+    ],
+    [
+     "loud",
+     "==",
+     false
+    ]
+   ],
+   "supper": [
+    [
+     "glutenfree",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K21",
+  "kind": "fewer",
+  "request": "Morning! Twins turning 6 here, send coffee. There'll be 22 of us from 11 till 3, and I have £620 for the food and the entertainment together. That's the two things I need from you. Music we don't need, my brother-in-law is bringing his accordion and nobody has been able to talk him out of it.\n\nThe children are between 4 and 8. Food first: nobody gets to play until lunch is over, or they won't touch a thing. One of the girls has a nut allergy, so nothing with nuts.\n\nDo you have high chairs? If not I'll bring two.\nAgnieszka",
+  "party": {
+   "guests": 22,
+   "opens": 11,
+   "ends": 15,
+   "budget": 620
+  },
+  "parts": [
+   "supper",
+   "games"
+  ],
+  "wishes": {
+   "supper": [
+    [
+     "nutfree",
+     "==",
+     true
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     4
+    ],
+    [
+     "hi",
+     ">=",
+     8
+    ]
+   ]
+  },
+  "order": [
+   [
+    "supper",
+    "games"
+   ]
+  ]
+ },
+ {
+  "id": "K22",
+  "kind": "fewer",
+  "request": "Holiday club booking enquiry\n\nGroup: 30, staff included\nTime: 10:00 to 13:00\nMoney available: £400\nAges of the children: 6 to 11\n\nWe're looking for one activity for the children and that's all. They bring packed lunches, and we don't want any music.\n\nOne of our boys walks with a frame and can't do steps, so please put the activity somewhere he can reach without any.\n\nThe coach will drop us at the gate. Does it have room to turn?\n\nParveen Sandhu, play leader",
+  "party": {
+   "guests": 30,
+   "opens": 10,
+   "ends": 13,
+   "budget": 400
+  },
+  "parts": [
+   "games"
+  ],
+  "wishes": {
+   "games": [
+    [
+     "lo",
+     "<=",
+     6
+    ],
+    [
+     "hi",
+     ">=",
+     11
+    ],
+    [
+     "stepfree",
+     "==",
+     true
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K23",
+  "kind": "fewer",
+  "request": "Dear all,\n\nthe Thursday Dancers need a new home for their yearly get-together, our old hall having been turned into flats. We're 65, all of us well past school age, and no children will be there. Food we don't need either: everyone brings a dish, it's a tradition and, in the case of Derek's trifle, a test of character.\n\nSo it's just the music we'd like from you. We want to dance to it, but it mustn't be loud, because several of us wear hearing aids and they whistle. We arrive at seven in the evening and finish at eleven. The first hour is taken up by our annual meeting, so the music shouldn't start before eight.\n\nThere's £600 in the kitty.\n\nWith best wishes,\nBeryl Osgood",
+  "party": {
+   "guests": 65,
+   "opens": 19,
+   "ends": 23,
+   "budget": 600
+  },
+  "parts": [
+   "music"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "dance",
+     "==",
+     true
+    ],
+    [
+     "loud",
+     "==",
+     false
+    ],
+    [
+     "start",
+     ">=",
+     20
+    ]
+   ]
+  },
+  "order": []
+ },
+ {
+  "id": "K24",
+  "kind": "fewer",
+  "request": "Hello,\n\nWe've bought a house! It has no kitchen, no floor and, since Tuesday, no back door, so the housewarming has to be somewhere else. We'd be 40 people, from 3 in the afternoon to 8 in the evening.\n\nMy mother-in-law is doing all the cooking and has made it very clear that she wants no help, so please leave the food out of it. What we'd like is folk music, for which we'd pay £250 at most, and something for the children, who are 7 to 10. Start with the music, please; the children's turn comes when the musicians have packed up, as my eldest is playing a tune with them and doesn't want to miss out on either.\n\nAltogether we can spend £750.\n\nCheers,\nHamish and Noor",
+  "party": {
+   "guests": 40,
+   "opens": 15,
+   "ends": 20,
+   "budget": 750
+  },
+  "parts": [
+   "music",
+   "games"
+  ],
+  "wishes": {
+   "music": [
+    [
+     "style",
+     "==",
+     "folk"
+    ],
+    [
+     "cost",
+     "<=",
+     250
+    ]
+   ],
+   "games": [
+    [
+     "lo",
+     "<=",
+     7
+    ],
+    [
+     "hi",
+     ">=",
+     10
+    ]
+   ]
+  },
+  "order": [
+   [
+    "music",
+    "games"
+   ]
+  ]
+ }
+]
