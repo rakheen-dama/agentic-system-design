@@ -191,3 +191,16 @@ The third mark is missed on both sides, so the first form comes back. "Met for t
 | `film.json` with a second letter (`again.py`), 4B, each alone (`raw/again-3.jsonl`) | `reader` | first plan wrong in 4, second right in 4 |
 
 Haiku: at most $0.07 for this round. A mark that is missed is written down. Only a missed mark for the filmed letter goes back to the coordinator.
+
+**What came out (2027-01-01):**
+
+| Mark | |
+|---|---|
+| The 20 on the 4B: `team` at least 13 right | met: 15 (4 wrong without a sign, 1 "can't"). `relay` 14, 2, 4 |
+| The 20 on Haiku, no mark | `team` 16, 2, 2; `relay` 15, 2, 3 |
+| The filmed letter: `team` and `relay` right in 4 of 4 each | met |
+| `fewer.json`: 3 of 3 each | `team` 3, `reader` 3, **`relay` 2: missed.** W1, "only a supper, for £1,200": its music agent wrote that she wants music, booked a swing band, and the supper found no money and no room |
+| A second letter: first plan wrong in 4, second right in 4 | met |
+| Haiku at most $0.07 | $0.039271; the same request is paid for once |
+
+"Wrong, and nothing says so, at most 3 times" is missed by the team on the 4B again (4). In no run was a rule between parts broken. Most calls for one letter: 10. No prompt changes after this.

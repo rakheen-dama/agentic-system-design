@@ -13,13 +13,13 @@ Sedgeholt Mill (invented) hires out an old mill for parties. Tamsin writes a let
 >
 > Tamsin's parents celebrate their ruby wedding at an old mill (invented). Three AI agents plan it side by side: music, supper, games. The music agent takes the big room at five. So does the supper agent. Both report "booked". **Only one of them is in the diary,** and nobody is told.
 >
-> That, or an overdrawn budget, happened with 18 of 20 letters on a small local model, and with 15 on Claude Haiku 5.5.
+> That, or an overdrawn budget, happened with 19 of 20 letters on a small local model, and with 15 on Claude Haiku 5.5.
 >
 > > **Check each write against what stands there now, and against the version of the letter that it was made from.**
 >
-> Then the second booking is refused, with the reason, and its agent looks again. 15 and 17 plans were right. **A misread letter still goes through:** 3 plans and 2 were wrong, and nothing said so.
+> Then the second booking is refused, with the reason, and its agent looks again. 15 and 16 plans were right. **A misread letter still goes through:** 4 plans and 2 were wrong, and nothing said so.
 >
-> **You may not need three agents.** One model that only reads the letter, with a search in code behind it, got 14 and 17 right, for less than a third of the money.
+> **You may not need three agents.** One model that only reads the letter, with a search in code behind it, got 16 and 17 right, for less than a third of the money.
 >
 > **You still need the check.** While that model reads, Tamsin writes again: "nothing with gluten, please". Without the check, she gets the supper with gluten.
 
@@ -292,17 +292,16 @@ The rival's strength is the setting's: **the catalogues are typed data, so code 
 
 **By structure, whatever a model writes:** no room twice, no bill over the budget, nothing booked for the old letter, nothing that stands is overwritten within one letter, and every plan ends with each part booked, not wanted, or open with the reason.
 
-**Not promised: that her letter was read rightly.** Our mark was "wrong without a sign at most 3 times in 20". The team meets it with 3 on the 4B and 2 on Haiku. One after the other misses it on the 4B with 5 (Haiku: 1), and so does the one reader with 5 (3). Read by hand:
+**Not promised: that her letter was read rightly.** Our mark was "wrong without a sign at most 3 times in 20". The team has 4 on the 4B and 2 on Haiku, so it is missed on the 4B. One after the other has 2 and 2, the one reader 3 and 3. Read by hand (`raw/fresh-3.jsonl`, `raw/haiku-3/`):
 
 | Version | Letter | What was wrong | Why nothing says so |
 |---|---|---|---|
-| Team, both models | E3, E11 | One part had to be over before another; it wasn't | On E3, and on Haiku on E11 too, an agent wrote the order down in its own words ("it must be wrapped up before the first tune is played"); no field holds it, so no code checks it |
-| Team, 4B | E10 | "Don't let the music start before 8 pm" | No version has a field for an hour |
-| One after the other, 4B | E8, E11 | An order, as above | |
-| | E4, E16 | "Pop songs we can dance to": music "not wanted"; "folk music to dance to": a choir for listening | The first answer about a part is believed; and `for_dancing: NO` against the letter's own words |
-| | E19 | Pop was asked for, and brass came | The agent left `style` at ANY |
-| One reader, 4B | E9, E16 | "Loud" and "folk" are missing in what it wrote down | A misread letter |
-| One reader, both | E10, E11, E12 | An hour; an order that it didn't see; "no more than £350 of it on the music" | No field for the first and the last |
+| Team, both models | E3, E11; E16 on the 4B | One part had to be over before another; it wasn't | An agent often wrote the order down in its own words ("wrapped up before the first tune is played"); no field holds it, so no code checks it. E16 can't be done, and three parts were booked |
+| Team, 4B | E10 | "Don't let it start before 8 pm" | No version has a field for an hour |
+| One after the other | E11 on both, E8 on the 4B | An order, as above | |
+| One after the other, Haiku | E1 | "Jazz": music "not wanted" | The first answer about a part is believed |
+| One after the other, 4B | W1 (`fewer.json`) | A swing band that nobody wanted, and no money left for the supper, which is open and says so | The music's agent said that it was wanted |
+| One reader, both | E10; E11; E4 on the 4B, E12 on Haiku | An hour; an order that it didn't see, or on the 4B the games "not wanted"; an order; "no more than £350 of it on the music" | No field for the hour and the sum; the rest is a misread letter |
 
 Who could catch them: **Tamsin**, if the plan tells her what was understood. So `PlanReport` prints for each part the fields that its agent filled in, its own words in quotes, and "not wanted" as loudly as a booking. Under a team's plan it says: `Nobody checked what your letter says about hours, or about which part comes first.` Under the rival's it prints the order that it understood.
 That is a hint for a person, not a check, and the exam's column "wrong, and nothing says so" counts these plans all the same.
@@ -331,44 +330,40 @@ That is a hint for a person, not a check, and the exam's column "wrong, and noth
 
 ## 9. Probes
 
-`qwen3.5:4b`, Ollama 0.40.26, M1 Pro with 32 GB; `claude-haiku-5-5` twice, for **$0.103431** and **$0.058338**. Temperature 0 on the 4B (Haiku takes none), thinking off. Seconds are the sum of all calls; other people's builds ran at times. Marks were written before each run (`marks.md`), and `python3 tab.py <file>` grades the saved replies and prints the counts.
+`qwen3.5:4b`, Ollama 0.40.26, M1 Pro with 32 GB; `claude-haiku-5-5` three times, for **$0.103431**, **$0.058338** and **$0.039271**. Temperature 0 on the 4B (Haiku takes none), thinking off. Seconds are the sum of all calls; other people's builds ran at times. Marks were written before each run (`marks.md`), and `python3 tab.py <file>` grades the saved replies and prints the counts.
 
 **The 20 letters of `fresh.json`, by another author.** They are used up: tuning cases. The exam needs new ones.
 
 | Model | Version | Right | Wrong, and nothing says so | Says that it can't, though it can | Calls | Tokens in / out | Seconds | Price |
 |---|---|---|---|---|---|---|---|---|
-| `qwen3.5:4b` | Side by side, last write wins (`plain`) | 1 | **18** | 1 | 3.8 | 5,996 / 404 | 21 | $0.0006 |
-| | **One reader, and a search in code** (`reader`, the rival) | **14** | 5 | 1 | 1 | 817 / 282 | 9 | $0.0002 |
-| | One after the other (`relay`) | 12 | 5 | 3 | 4.6 | 6,366 / 488 | 24 | $0.0007 |
-| | **Side by side, with the sheet** (`team`) | **15** | 3 | 2 | 5.8 | 8,371 / 621 | 32 | $0.0009 |
-| | One agent, everything in one prompt (`single`), earlier form | 7 | 1 | 12 | 2.8 | 11,770 / 1,003 | 41 | $0.0010 |
-| Claude Haiku 5.5 | `plain`, earlier form | 4 | **16** | 0 | 3.1 | 8,185 / 392 | 5.5 | $0.0010 |
-| | **`reader`** | **17** | 3 | 0 | 1 | 2,620 / 297 | 1.9 | $0.0004 |
-| | `relay` | 17 | 1 | 2 | 3.5 | 8,064 / 428 | 5.9 | $0.0010 |
-| | **`team`** | **17** | 2 | 1 | 4.5 | 11,215 / 561 | 7.1 (4.3 side by side) | $0.0014 |
-| | `single`, earlier form | 16 | 1 | 3 | 2.2 | 16,269 / 828 | 5.4 | $0.0020 |
+| `qwen3.5:4b` | Side by side, last write wins (`plain`) | 1 | **19** | 0 | 3.7 | 5,820 / 390 | 21 | $0.0006 |
+| | **One reader, and a search in code** (`reader`, the rival) | **16** | 3 | 1 | 1 | 802 / 281 | 12 | $0.0002 |
+| | One after the other (`relay`) | 14 | 2 | 4 | 4.5 | 6,069 / 474 | 23 | $0.0007 |
+| | **Side by side, with the sheet** (`team`) | **15** | 4 | 1 | 5.8 | 7,953 / 610 | 30 | $0.0009 |
+| Claude Haiku 5.5 | `plain` | 4 | **16** | 0 | 3.1 | 8,185 / 392 | 5.5 | $0.0010 |
+| | **`reader`** | **17** | 3 | 0 | 1 | 2,594 / 301 | 2.0 | $0.0004 |
+| | `relay` | 15 | 2 | 3 | 3.6 | 8,523 / 467 | 5.5 | $0.0011 |
+| | **`team`** | **16** | 2 | 2 | 4.8 | 11,932 / 608 | 6.7 (4.0 side by side) | $0.0015 |
 
-Files in `raw/`: `fresh-2.jsonl` and `haiku-2/fresh.jsonl`; earlier form: `fresh.jsonl` (single) and `haiku-fresh.jsonl` (plain, single). In the earlier form `for_dancing` had no NO. The 4B's price is Haiku's for its tokens. Haiku takes no temperature, so each of its rows is one draw.
+Files in `raw/`: team and one after the other `fresh-3.jsonl` and `haiku-3/fresh.jsonl` (2027-01-01, the final prompts and loops); `plain` `fresh.jsonl` and `haiku-fresh.jsonl`, whose requests are the final ones; the reader's saved replies through the final search, `fresh-3-reader.jsonl` and `haiku-3/reader.jsonl`. The 4B's price is Haiku's for its tokens. Haiku takes no temperature, so each of its rows is one draw.
 
-- **The failure is real and silent:** a room twice or the budget broken in 18 of 20 on the 4B, 15 of 20 on Haiku. On the 4B the one right plan is for a letter that can't be done.
+The team's loop changed three times while replies to these letters were being read, the reader's code once and its prompt never. So the team's numbers here are the more flattered ones. Only the exam compares.
+
+- **The failure is real and silent:** a room twice or the budget broken in 19 of 20 on the 4B, 15 of 20 on Haiku.
 - **With the sheet no rule between parts is broken, on either model.** That is the code's doing, not a rate.
-- **Several agents buy no quality here.** 14 against 15, 17 against 17 and 17: too few letters to rank them. What is plain is the price: one call instead of 3 to 9.
-- **Side by side or one after the other:** 15 and 12 on the 4B, level on Haiku. One after the other nobody knows yet what the later parts need, and the first answer about a part is made when others have booked. Where calls really run at the same time side by side is a second faster, and the one reader is faster still. On one local model it isn't faster at all.
-- **What "not for dancing" costs and brings.** Without it both needless stops of the team on Haiku were ours (E8, E11: the form had no way to say "music to listen to", and Haiku wrote `YES`). With it no version wrote `YES` there, and E8 is right. **The 4B writes `NO` on 16 of the 20 letters, and two ask for it.** Mostly that only makes its list shorter; on E4 and E16 it is the opposite of the letter ("pop songs for dancing": `NO`), and cost the team one plan and one after the other another.
-  The marks were met (the team 15 after 14, the reader 14 after 15 by the same grade), so the value stays.
-- **Three letters that want fewer parts** (`fewer.json`, `raw/fewer-2.jsonl`; one is the supper for £1,200): team, one after the other and reader right in 3 of 3 each.
-- **"Not wanted" after a "yes"** came up in none of these runs. It did in three earlier ones (E1, E7, C11: `fresh-mended.jsonl`, `fresh-hold.jsonl`, `score.jsonl`), each time silent and wrong.
+- **Several agents buy no quality here.** 15 against 16, 16 against 17: too few letters to rank them. What is plain is the price: one call instead of 3 to 10.
+- **Side by side or one after the other:** 15 and 14 on the 4B, 16 and 15 on Haiku: no ranking. Where calls really run at the same time side by side is a second and a half faster, and the one reader is faster still. On one local model it isn't faster at all.
+- **The form has no way to say "music to listen to", and that is a limit.** Two letters of the 20 ask for it. On Haiku the team and one after the other wrote `for_dancing: YES` for "not dance music" on E8 and stopped without need; other answers leave it at `ANY`, and then dance music may be booked. Two ways to add it failed on the 4B, over the 18 letters that want music: with a third value `NO` the music agent was right 5 times instead
+  of 14 and wrote `NO` against the letter twice; with `TO_DANCE` and `TO_LISTEN` it was right 7 times, never against the letter, and invented one of the two whenever the letter said neither.
+- **Three letters that want fewer parts** (`fewer.json`, `raw/fewer-3.jsonl`; one is the supper for £1,200): team and reader right in 3 of 3, one after the other in 2. The mark was 3 of 3 for each, so it is missed there: see W1 in section 7.
 
-**What moved since the first runs, by the same grade,** and why: the team on the 4B from 14 to 15 and from 5 silent mistakes to 3 (E1, since the jazz band's money stays in the purse while others choose; E16, a letter that can't be done, only because a wrong `NO` left nothing to book; E4 was lost to the new value). The reader from 15 to 14 (E4 and E15 are right now, E15 because the rest is planned and nothing is called "not wanted"; E9, E12 and E16 went the other way: it left "loud", "folk" and a lucky choice out). One after the other stays at 12, with 2 more silent ones, in a fixed order.
-On Haiku the team stays at 17 (E8 and E16 are right now, E3 and E6 aren't), the reader at 17 (E15 for E11), one after the other goes from 19 to 17 (E6, E11: a supper that asks for tables nobody mentioned).
-
-**The filmed letter,** four wordings, each alone on a model server that had just been started with an empty cache (`raw/film-2.jsonl`): without the fix a room is booked twice in 4 of 4; team, reader and one after the other are right in 4 of 4 each. On Haiku, which the exam runs but nobody films, each of the three is right in 4 of 4; without the fix a clash in 3 of 4 (earlier form).
-**She writes again while one reader reads** (`raw/again-2.jsonl`, each alone): the plan from the first letter has gluten in 4 of 4, the one after reading again is right in 4 of 4; the same on Haiku.
+**The filmed letter,** four wordings, each alone on a model server that had just been started with an empty cache: without the fix a room is booked twice in 4 of 4, and the reader is right in 4 of 4 (`raw/film-alone.jsonl`, the same requests); team and one after the other are right in 4 of 4 each (`raw/film-3.jsonl`). On Haiku, which the exam runs but nobody films, in the first form: a clash without the fix in 3 of 4, team and reader right in 4 of 4 (`raw/haiku-film.jsonl`).
+**She writes again while one reader reads** (`raw/again-3.jsonl`, each alone): the plan from the first letter has gluten in 4 of 4, the one after reading again is right in 4 of 4; the same on Haiku (`raw/haiku-again.jsonl`).
 **A letter that names an order** (`order.json`, `raw/order-alone.jsonl`, earlier form, four wordings of ours): the team breaks it in 2 of 4, the reader keeps it in 4 of 4. On letters by others neither keeps such orders reliably.
 
 ## 10. With whom you need this
 
-From facts, not from hope: **we found no work on which the team clearly won**, and 15 right against 14 is no difference. The check is needed when the writers aren't yours to choose:
+From facts, not from hope: **we found no work on which the team clearly won**, and on these letters one reader was right as often, or within a plan or two. The check is needed when the writers aren't yours to choose:
 
 - she writes again while the first letter is being worked on. The demo shows it, with one reader alone, without the check and with it;
 - a person at the counter books the band by hand, or another team's agent does. The same `write` refuses either side, and nobody has to know who else writes. In the sketch a person writes in nine of the twelve settings of histories;
@@ -427,8 +422,8 @@ What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no c
 |---|---|
 | Question | How do several AI agents work on one result without undoing each other's work? |
 | Request | `It's my parents' ruby wedding: 60 guests, from five until ten, and £2,500 for everything. We'd love music to dance to, a hot supper at proper tables, and something for the children, who are 5 to 11.` |
-| Wrong line | `music: Night Bus, MILL_FLOOR from 17:00. Booked.` `supper: Roast and Co, MILL_FLOOR from 17:00. Booked.` and under them the diary: one name at 17:00. The step names the one that is gone |
-| Same input put right | `music refused: MILL_FLOOR is taken: Roast and Co (supper), 17:00 to 19:00`, or the other way round: whoever comes back second is refused. Then three bookings. (The reviewer asked F1 in all six orders of return: right 6 of 6, one refusal and 4 calls each, with the form as it was) |
+| Wrong line | `music: The Tin Larks, MILL_FLOOR from 17:00. Booked.` `supper: Roast and Co, MILL_FLOOR from 17:00. Booked.` and under them the diary: one name at 17:00. The step names the one that is gone |
+| Same input put right | `music refused: MILL_FLOOR is taken: Roast and Co (supper), 17:00 to 19:00`, or the other way round: whoever comes back second is refused. Then three bookings. (The reviewer asked F1 in all six orders of return: right 6 of 6, one refusal and 4 calls each) |
 | Commands | `up`; `map` (25 s); `team` (26 to 42 s); `letter "..."`: the viewer's own words, with the same form, in both |
 | Said aloud | "The map is thread-safe. That doesn't help: the race is as long as the model thinks." "`putIfAbsent` would stop the equal hour. Not six o'clock in the middle of it, and not the bill." "Refused, it looks at the sheet again, three times at most." |
 | Code | `SharedMap.book`; `PartAgent.answer`; `Sheet.write`; `Rules.against` |
@@ -441,7 +436,7 @@ What an agent wrote (`asked`, `order_says`) is printed in quotes: one line, no c
 | Line | |
 |---|---|
 | Question | Do you need more than one AI agent? |
-| Opens with | The letter of episode 1 to one reader: `ONE_READER: 1 call, 769 tokens read`, a right plan. Episode 1's team: 4 calls, 5,648 tokens. So: one reader. And can the check go, too? |
+| Opens with | The letter of episode 1 to one reader: `1 call, 754 tokens read`, a right plan. Episode 1's team: 4 calls, 5,618 tokens. So: one reader. And can the check go, too? |
 | Request | The same letter, and while the reader reads it: `One more thing: my aunt Maud is coming after all. She's coeliac, so nothing with gluten, please.` |
 | Wrong line | `supper: Hob and Ladle (bread has gluten), MILL_FLOOR, 17:00 to 19:00. Booked.` and under it `Letter 2 came while letter 1 was being read. Nobody has read it.` |
 | Same input put right | `refused: Hob and Ladle (supper), 17:00 to 19:00: she has written again since her letter was read`, and then `Saffron Lane` |
@@ -463,7 +458,7 @@ no entry has it), 5 that want fewer parts. It isn't told what our versions have 
 - **Code grades everything,** since every answer is an entry, a room and an hour: no judgement, no reader. First match counts: (1) no usable reply; (2) **wrong, and nothing says so:** something that is booked breaks a rule, a wish or the order, or a part that she wants is reported as "not wanted", also when another part is open; (3) says that it can't: right if it can't be done, else a needless stop; (4) right. Beside them, how often a rule between parts was broken, and which wish was missed.
 - **An outage isn't an answer:** nothing is saved, and the next start asks again. Before the first real run, once with the model unreachable: it counts nothing.
 - **Each result is saved** with every call, the order in which the agents came back, and a hash of code, prompts and keys; the run carries on from its file. `examTable` prints the table without a model.
-- 24 letters x 4 versions: about 330 calls a model; 4B about 35 minutes in pieces, Haiku about $0.09.
+- 24 letters x 4 versions: about 360 calls a model; 4B about 35 minutes in pieces, Haiku about $0.10.
 
 | Model | Version | Right | **Wrong, and nothing says so** | Says that it can't, though it can | No usable reply | A room or the budget broken | Calls | Seconds | Price |
 |---|---|---|---|---|---|---|---|---|---|
@@ -491,8 +486,8 @@ that the agents call; [`frameworks/workflows`](../../frameworks/workflows) shows
 
 ## 15. Model plan, prompts and fixtures
 
-- `qwen3.5:4b`, temperature 0, thinking off, `num_ctx` 8192 (an agent's request has about 1,400 tokens), at most 500 tokens a reply, 900 for the reader. Every reply is JSON by a schema, needs before choice. `max-steps` 30 (most seen: 9), $0.02 shadow a run, 60 s a call.
-- Haiku: `AGENT_MODEL_PROVIDER=anthropic`, `claude-haiku-5-5`, thinking off, no temperature, $0.02 a run. Its adapter needs a schema (`output_config.format`, `additionalProperties: false`, no `maxLength`, no `maxItems`: so code cuts words to length and takes the first order only); `code-execution`'s has none. **Money for the module: $0.1618 spent, exam about $0.09, filmed letters about $0.01; cap $0.40.** No stronger model. No test sees a key.
+- `qwen3.5:4b`, temperature 0, thinking off, `num_ctx` 8192 (an agent's request has about 1,400 tokens), at most 500 tokens a reply, 900 for the reader. Every reply is JSON by a schema, needs before choice. `max-steps` 30 (most seen: 10), $0.02 shadow a run, 60 s a call.
+- Haiku: `AGENT_MODEL_PROVIDER=anthropic`, `claude-haiku-5-5`, thinking off, no temperature, $0.02 a run. Its adapter needs a schema (`output_config.format`, `additionalProperties: false`, no `maxLength`, no `maxItems`: so code cuts words to length and takes the first order only); `code-execution`'s has none. **Money for the module: $0.2010 spent, exam about $0.10, filmed letters about $0.02; cap $0.40.** No stronger model. No test sees a key.
 - **When the 4B is wrong:** a reply that can't be read, or a call that fails, opens its part at once at the first look; later, while money is kept, it is asked again. A choice that breaks the needs that the agent wrote down itself goes back in the same conversation, twice at most, with the entries that have everything. A refusal by the sheet starts a new conversation from a new snapshot, without the reasons: the agent sees what is booked, and only what is free. A wrong need goes through.
 
 Every word that a model reads is in [`versions.py`](multi-agent-coordination-probe/versions.py), and the Java has to send the same (H2). Shape, for the supper's second reading (shared part first):
