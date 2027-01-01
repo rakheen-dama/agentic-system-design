@@ -173,9 +173,9 @@ public final class OnePrompt implements Rival {
     }
 
     private static String inWords(Reading row) {
-        return "  %-11s %-13s %-9s %-10s %s \"%s\"".formatted(Filled.inWords(row.answer()), row.found(),
-                row.sells() ? "sells it" : "", row.takenBack() ? "taken back" : "", row.page().site(),
-                OneLine.of(row.page().title()));
+        String beside = row.sells() ? "sells it" : row.takenBack() ? "taken back" : "";
+        return "  %-10s  %-13s  %-10s  %s \"%s\"".formatted(Filled.inWords(row.answer()), row.found(), beside,
+                row.page().site().replaceFirst("\\.example$", ""), OneLine.of(row.page().title()));
     }
 
     private static Answer answer(Filled filled, List<String> lines) {

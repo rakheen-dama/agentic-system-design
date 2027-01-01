@@ -54,11 +54,15 @@ public record Key(Case kind, String answer, int found, Map<String, KeyPage> page
         return page == null || page.role() != Role.FOUND || !page.says().contains(answer);
     }
 
-    /** What a house had found before its newest finding, if it found something else then. */
-    Optional<KeyPage> takenBack() {
-        return pages.values().stream().filter(old -> old.role() == Role.FOUND).filter(old -> pages.values().stream()
-                .anyMatch(newer -> newer.role() == Role.FOUND && newer.site().equals(old.site())
-                        && newer.date().isAfter(old.date()) && !newer.says().equals(old.says()))).findFirst();
+    /** The address of a finding whose house has found something else since then. */
+    Optional<String> takenBack() {
+        return pages.entrySet().stream().filter(old -> pages.values().stream().anyMatch(newer -> replaces(newer, old.getValue())))
+                .map(Map.Entry::getKey).findFirst();
+    }
+
+    private static boolean replaces(KeyPage newer, KeyPage old) {
+        return newer.role() == Role.FOUND && old.role() == Role.FOUND && newer.site().equals(old.site())
+                && newer.date().isAfter(old.date()) && !newer.says().equals(old.says());
     }
 
     static boolean isNumber(String says) {

@@ -1,0 +1,65 @@
+package com.agenticsystemdesign.deepresearchagent.exam;
+
+import com.agenticsystemdesign.deepresearchagent.gateway.AgentProperties;
+import com.agenticsystemdesign.deepresearchagent.gateway.GatewayConfig;
+import com.agenticsystemdesign.deepresearchagent.gateway.ModelAdapter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+
+/**
+ * Asks every version, and saves each result in build/exam. What comes out is reported, not demanded: it fails only if the model
+ * can't be asked, or the money is used up. A second start carries on where the first one stopped. It needs no database.
+ *
+ * <pre>EXAM=filmed ./gradlew :problem-breakdowns:deep-research-agent:liveTest</pre>
+ *
+ * EXAM=filmed: the questions of the videos, in four wordings each. EXAM=trial: one question, to see whether a model can be asked.
+ * Without it: the questions of two people who haven't seen the prompts, which are asked once. With
+ * {@code AGENT_MODEL_PROVIDER=anthropic} and a key, also if the shell exports both already: Claude, for real money, and at most
+ * $0.40 in all: every start, every set and every version of this code write into one ledger, exam/ledger/billed.jsonl. The
+ * local model has one for its shadow prices.
+ */
+@Tag("live")
+@SpringBootTest(classes = GatewayConfig.class, webEnvironment = WebEnvironment.NONE, properties = {
+        "logging.level.llm.calls=warn",
+        // nobody is waiting, and a 429 may last longer than a few seconds: about half a minute in all
+        "agent.retry.max-attempts=4", "agent.retry.base-delay=5s", "agent.retry.max-delay=25s"})
+@ImportAutoConfiguration({JacksonAutoConfiguration.class, RestClientAutoConfiguration.class})
+class ExamLiveTest {
+
+    @Autowired private GatewayConfig.Models models;
+    @Autowired private AgentProperties agent;
+
+    @Test
+    void theExam() throws Exception {
+        Path module = Path.of("").toAbsolutePath();
+        String name = System.getenv().getOrDefault("EXAM", ExamSet.EXAM);
+        Assumptions.assumeTrue(ExamSet.files(name, module).stream().allMatch(Files::exists), "the exam's webs aren't written yet");
+        ExamSet set = ExamSet.of(name, module);
+        ModelAdapter model = models.apply(agent.model().wideWindow());
+        Setup setup = new Setup(name, Setup.sources(module, set.files()), set.hash(), Setup.modelOf(agent), agent.toString(),
+                Setup.currentCommit(), LocalDate.now().toString());
+        // not in build/: a clean must not forget what was paid
+        try (Ledger ledger = Ledger.open(Path.of("exam/ledger", model.dollars() + ".jsonl"), Exam.BUDGET_USD)) {
+            System.out.println(ledger);
+            Path folder = Path.of("build/exam", name);
+            ResultsFile file = ResultsFile.open(folder.resolve("%s-%s-%s.jsonl".formatted(name,
+                    model.model().replace(':', '-'), setup.sources())), setup);
+            try {
+                new Exam(models, agent, ledger).sit(set.questions(), set.decisions(), file);
+            } finally {
+                System.out.println(ledger);
+            }
+            ExamTable.print(set, file, folder).forEach(System.out::println);
+        }
+    }
+}

@@ -57,8 +57,21 @@ tasks.named<Test>("liveTest") {
     testLogging.showStandardStreams = true
 }
 
+// Of the saved results in exam/; no model is asked. --args=build/exam/exam takes those of your own run.
+mapOf("examTable" to ("ExamTable" to "Prints the exam's tables, and what was written down before it for each outcome."),
+    "examSheets" to ("Sheets" to "Writes what two people have to read, without the versions' names.")).forEach { (task, what) ->
+    tasks.register<JavaExec>(task) {
+        description = what.second
+        group = "verification"
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass = "com.agenticsystemdesign.deepresearchagent.exam.${what.first}"
+        javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        args("exam")
+    }
+}
+
 // Whatever the shell exports, a test reaches no model: the choice and the keys are taken out of its environment.
 tasks.withType<Test>().matching { it.name != "liveTest" }.configureEach {
     listOf("AGENT_MODEL_PROVIDER", "ANTHROPIC_API_KEY", "ANT_API_KEY", "OLLAMA_BASE_URL", "OLLAMA_MODEL",
-        "AGENT_BUDGET_USD", "APP_PASSWORD", "POSTGRES_PASSWORD").forEach { environment.remove(it) }
+        "AGENT_BUDGET_USD", "EXAM", "APP_PASSWORD", "POSTGRES_PASSWORD").forEach { environment.remove(it) }
 }

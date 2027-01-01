@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -54,18 +55,26 @@ public record RecordedRival(String version, Asked asked, Recorded run) {
                 question, day, one.path("leftOut").asBoolean() ? StreetLights.WEB : StreetLights.WITH_ORDERS, one));
     }
 
-    /**
-     * Its model: each search with the pages that were opened after it in one turn, then a sentence, then its last reply. Of the
-     * one that our limit had stopped, each call is a turn of its own.
-     */
+    /** Its model: its turns, one after the other, and then its last reply. */
     public ScriptedModel model() {
         ScriptedModel model = new ScriptedModel();
+        turns().forEach(turn -> model.enqueue(request -> turn));
+        return model.respondWith(this::lastReply);
+    }
+
+    /**
+     * What an agent did: each search with the pages that were opened after it in one turn, and a sentence at the end. Of the one
+     * that our limit had stopped, each call is a turn of its own. One prompt has no turns.
+     */
+    public List<ModelResponse> turns() {
         boolean stopped = run.saved().path("log").valueStream().anyMatch(step -> step.asString("").equals("our limit"));
+        List<ModelResponse> turns = new ArrayList<>();
         List<String> named = new ArrayList<>();
         List<ToolCall> turn = new ArrayList<>();
         for (JsonNode step : run.saved().path("log")) {
-            if (stopped || step.has("search")) {
-                send(turn, model);
+            if (!turn.isEmpty() && (stopped || step.has("search"))) {
+                turns.add(calls(turn));
+                turn.clear();
             }
             if (step.has("search")) {
                 turn.add(call("search", "query", step.path("search").asString()));
@@ -74,25 +83,29 @@ public record RecordedRival(String version, Asked asked, Recorded run) {
                 turn.add(call("open_page", "page", "[S" + (named.indexOf(step.path("open").asString()) + 1) + "]"));
             }
         }
-        send(turn, model);
-        if (!version.equals("ONE_PROMPT")) {
-            model.enqueueReply("I have read enough.");
+        if (!turn.isEmpty()) {
+            turns.add(calls(turn));
         }
-        return model.respondWith(this::lastReply);
+        if (!version.equals("ONE_PROMPT")) {
+            turns.add(ScriptedModel.reply("I have read enough."));
+        }
+        return turns;
+    }
+
+    private ModelResponse lastReply(ModelRequest request) {
+        return reply(run, request).orElseThrow(() -> new AssertionError(this + " was never asked this:\n"
+                + request.messages().getLast().content()));
     }
 
     /** One letter more or less in the request, and there is no reply for it. {@link ReplayedModel} knows no request without a form. */
-    private ModelResponse lastReply(ModelRequest request) {
+    public static Optional<ModelResponse> reply(Recorded run, ModelRequest request) {
         String sent = Recorded.JSON.writeValueAsString(Arrays.asList(request.messages().getFirst().content(),
                 request.messages().getLast().content(), request.responseSchema(), request.maxOutputTokens()));
         try {
             String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(sent.getBytes(StandardCharsets.UTF_8))).substring(0, 16);
             JsonNode saved = run.saved().path("replies").path(hash);
-            if (!saved.isString()) {
-                throw new AssertionError(this + " was never asked this:\n" + request.messages().getLast().content());
-            }
-            return ScriptedModel.reply(saved.asString());
+            return saved.isString() ? Optional.of(ScriptedModel.reply(saved.asString())) : Optional.empty();
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
@@ -103,12 +116,8 @@ public record RecordedRival(String version, Asked asked, Recorded run) {
         return new ToolCall("call", name, arguments, arguments.toString());
     }
 
-    private static void send(List<ToolCall> turn, ScriptedModel model) {
-        if (!turn.isEmpty()) {
-            ModelResponse calls = new ModelResponse("scripted", "", turn, FinishReason.TOOL_CALLS, new Usage(0, 10, 0), 0, -1, 0);
-            model.enqueue(request -> calls);
-            turn.clear();
-        }
+    private static ModelResponse calls(List<ToolCall> turn) {
+        return new ModelResponse("scripted", "", turn, FinishReason.TOOL_CALLS, new Usage(0, 10, 0), 0, -1, 0);
     }
 
     @Override

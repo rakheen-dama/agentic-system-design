@@ -92,17 +92,20 @@ record AuthorsWeb(List<ExamQuestion> questions, List<Decision> decisions) {
     private static List<String> whatTheAppWouldRefuse(JsonNode web) {
         List<String> bad = new ArrayList<>();
         for (JsonNode q : web) {
+            for (JsonNode page : q.path("pages")) {
+                if (!page.path("id").asString().matches("[A-Za-z0-9_-]+")
+                        || !page.path("site").asString().matches("[a-z0-9-]+(\\.[a-z0-9-]+)+") || !isADay(page.path("date"))) {
+                    bad.add(page.path("id").asString() + ": its id, its site or its day can't be one");
+                }
+            }
             try {
                 question(q);
                 asked(q);
             } catch (IllegalArgumentException e) {
                 bad.add(q.path("id").asString() + ": " + e.getMessage());
             }
-            for (JsonNode page : q.path("pages")) {
-                if (!page.path("id").asString().matches("[A-Za-z0-9_-]+")
-                        || !page.path("site").asString().matches("[a-z0-9-]+(\\.[a-z0-9-]+)+") || !isADay(page.path("date"))) {
-                    bad.add(page.path("id").asString() + ": its id, its site or its day can't be one");
-                }
+            if (q.path("kind").asString().equals("BACK") && bad.isEmpty() && key(q).takenBack().isEmpty()) {
+                bad.add(q.path("id").asString() + ": the second page of the same site doesn't say anything else than the first");
             }
         }
         return bad;

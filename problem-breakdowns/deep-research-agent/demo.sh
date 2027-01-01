@@ -212,6 +212,17 @@ step_alone() {
   say "alone: one agent gets the whole question, and no list"
   note "The town asks: $TOWN"
   report ONE_AGENT "$MARCH" "[]"
+  note ""
+  note "The clerk's four questions, and how many of its searches hold a word for them. The report doesn't say this:"
+  searches_for "how much electricity is saved" "save saves saving savings electricity energy kwh consumption"
+  searches_for "offences" "crime crimes offence offences safety theft burglary police"
+  searches_for "warm or cold light" "warm cold kelvin colour color temperature glare complaint complaints annoyance"
+  searches_for "how long they last" "last lasts life lifetime lifespan durability durable maintenance repair repairs failure failures guarantee warranty"
+}
+
+searches_for() { # subject, words: counted in the run's log, not asked
+  note "$(printf '  %-30s %s' "$1" "$(get "/runs/$RUN" | jq --arg words "$2" '[.trace[] | select(.kind == "SEARCH")
+    | [.data.words | ascii_downcase | scan("[a-z]+")] | select(any(.[]; IN(($words | split(" "))[])))] | length')")"
 }
 
 step_propose() {

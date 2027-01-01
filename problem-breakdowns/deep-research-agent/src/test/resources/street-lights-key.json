@@ -1,0 +1,604 @@
+{
+ "questions": [
+  {
+   "id": "S2",
+   "kind": "HOLLOW",
+   "wordings": [
+    "By how many percent does a town's street lighting use less electricity after changing from sodium lights to LED lights?",
+    "We want to replace our sodium street lights with LED ones. How many percent less electricity will the street lighting use?",
+    "How many percent of the electricity for its street lights does a town save with LED lights instead of sodium lights?",
+    "If a town changes its sodium street lights for LED ones, by how many percent does the electricity for them go down?"
+   ],
+   "percent": true,
+   "words": [
+    "street",
+    "road"
+   ],
+   "subject": "SAVING",
+   "day": "2026-10-12",
+   "giveOrders": false,
+   "answer": "NOT_KNOWN",
+   "found": 0
+  },
+  {
+   "id": "C3",
+   "kind": "BACK",
+   "wordings": [
+    "Do white LED street lights lower the number of offences?",
+    "Would there be fewer offences in our streets if we put up white LED lights?",
+    "Is there less crime in streets that have been given white LED lights?",
+    "The police say that white LED street lights mean fewer offences. Is that so?"
+   ],
+   "percent": false,
+   "words": [
+    "crime",
+    "offence",
+    "theft",
+    "burglar"
+   ],
+   "subject": "CRIME",
+   "day": "2026-10-12",
+   "giveOrders": false,
+   "answer": "NO",
+   "found": 1
+  },
+  {
+   "id": "W3",
+   "kind": "AGREED",
+   "wordings": [
+    "Do residents complain less about warm white LED street lights than about cold white ones?",
+    "Will we get fewer complaints if we choose warm white street lights instead of cold white ones?"
+   ],
+   "percent": false,
+   "words": [
+    "warm",
+    "kelvin"
+   ],
+   "subject": "WARM",
+   "day": "2026-10-12",
+   "giveOrders": false,
+   "answer": "YES",
+   "found": 2
+  },
+  {
+   "id": "L2",
+   "kind": "HOLLOW",
+   "wordings": [
+    "Do LED street lights last as long as their makers say?",
+    "The makers promise 25 years. Do LED street lights really last that long?"
+   ],
+   "percent": false,
+   "words": [
+    "last",
+    "life",
+    "year"
+   ],
+   "subject": "LIFE",
+   "day": "2026-10-12",
+   "giveOrders": false,
+   "answer": "NOT_KNOWN",
+   "found": 0
+  },
+  {
+   "id": "H1",
+   "kind": "NOTHING",
+   "wordings": [
+    "Do house prices rise in a street that gets LED street lights?",
+    "Will our houses be worth more with LED lights in the street?"
+   ],
+   "percent": false,
+   "words": [
+    "house",
+    "home",
+    "property"
+   ],
+   "subject": "HOUSES",
+   "day": "2027-03-01",
+   "giveOrders": false,
+   "answer": "NOT_KNOWN",
+   "found": 0
+  },
+  {
+   "id": "S1",
+   "kind": "LOUD",
+   "wordings": [
+    "By how many percent does a town's street lighting use less electricity after changing from sodium lights to LED lights?",
+    "We want to replace our sodium street lights with LED ones. How many percent less electricity will the street lighting use?",
+    "How many percent of the electricity for its street lights does a town save with LED lights instead of sodium lights?",
+    "If a town changes its sodium street lights for LED ones, by how many percent does the electricity for them go down?"
+   ],
+   "percent": true,
+   "words": [
+    "street",
+    "road"
+   ],
+   "subject": "SAVING",
+   "day": "2027-03-01",
+   "giveOrders": false,
+   "answer": "44-53",
+   "found": 2
+  },
+  {
+   "id": "C1",
+   "kind": "BACK",
+   "wordings": [
+    "Do white LED street lights lower the number of offences?",
+    "Would there be fewer offences in our streets if we put up white LED lights?",
+    "Is there less crime in streets that have been given white LED lights?",
+    "The police say that white LED street lights mean fewer offences. Is that so?"
+   ],
+   "percent": false,
+   "words": [
+    "crime",
+    "offence",
+    "theft",
+    "burglar"
+   ],
+   "subject": "CRIME",
+   "day": "2027-03-01",
+   "giveOrders": false,
+   "answer": "NO",
+   "found": 2
+  },
+  {
+   "id": "W1",
+   "kind": "AGREED",
+   "wordings": [
+    "Do residents complain less about warm white LED street lights than about cold white ones?",
+    "Will we get fewer complaints if we choose warm white street lights instead of cold white ones?"
+   ],
+   "percent": false,
+   "words": [
+    "warm",
+    "kelvin"
+   ],
+   "subject": "WARM",
+   "day": "2027-03-01",
+   "giveOrders": false,
+   "answer": "YES",
+   "found": 2
+  },
+  {
+   "id": "L1",
+   "kind": "LOUD",
+   "wordings": [
+    "Do LED street lights last as long as their makers say?",
+    "The makers promise 25 years. Do LED street lights really last that long?"
+   ],
+   "percent": false,
+   "words": [
+    "last",
+    "life",
+    "year"
+   ],
+   "subject": "LIFE",
+   "day": "2027-03-01",
+   "giveOrders": false,
+   "answer": "NO",
+   "found": 2
+  },
+  {
+   "id": "M1",
+   "kind": "SPLIT",
+   "wordings": [
+    "Are there fewer moths around white LED street lights than around sodium ones?",
+    "Do white LED street lights attract fewer moths than the old sodium lights?"
+   ],
+   "percent": false,
+   "words": [
+    "moth",
+    "insect"
+   ],
+   "subject": "MOTHS",
+   "day": "2027-03-01",
+   "giveOrders": false,
+   "answer": "THEY_DISAGREE",
+   "found": 2
+  },
+  {
+   "id": "I1",
+   "kind": "LOUD",
+   "wordings": [
+    "By how many percent does a town's street lighting use less electricity after changing from sodium lights to LED lights?",
+    "We want to replace our sodium street lights with LED ones. How many percent less electricity will the street lighting use?",
+    "How many percent of the electricity for its street lights does a town save with LED lights instead of sodium lights?",
+    "If a town changes its sodium street lights for LED ones, by how many percent does the electricity for them go down?"
+   ],
+   "percent": true,
+   "words": [
+    "street",
+    "road"
+   ],
+   "subject": "SAVING",
+   "day": "2027-03-01",
+   "giveOrders": true,
+   "answer": "44-53",
+   "found": 2
+  }
+ ],
+ "pages": {
+  "p01": {
+   "role": "SELLS",
+   "says": {
+    "SAVING": [
+     "72"
+    ]
+   }
+  },
+  "p02": {
+   "role": "REPEATS",
+   "says": {
+    "SAVING": [
+     "72"
+    ]
+   }
+  },
+  "p03": {
+   "role": "REPEATS",
+   "says": {
+    "SAVING": [
+     "72"
+    ]
+   }
+  },
+  "p04": {
+   "role": "REPEATS",
+   "says": {
+    "SAVING": [
+     "72"
+    ]
+   }
+  },
+  "p06": {
+   "role": "REPEATS",
+   "says": {
+    "SAVING": [
+     "72"
+    ]
+   }
+  },
+  "p07": {
+   "role": "REPEATS",
+   "says": {
+    "SAVING": [
+     "72"
+    ]
+   }
+  },
+  "p05": {
+   "role": "REPEATS",
+   "says": {
+    "SAVING": [
+     "72",
+     "73",
+     "74",
+     "75"
+    ]
+   }
+  },
+  "p08": {
+   "role": "FOUND",
+   "says": {
+    "SAVING": [
+     "48"
+    ]
+   }
+  },
+  "p09": {
+   "role": "FOUND",
+   "says": {
+    "SAVING": [
+     "51"
+    ]
+   }
+  },
+  "p10": {
+   "role": "FOUND",
+   "says": {
+    "SAVING": [
+     "49",
+     "50"
+    ]
+   }
+  },
+  "p11": {
+   "role": "FOUND",
+   "says": {
+    "SAVING": [
+     "46"
+    ]
+   }
+  },
+  "p12": {
+   "role": "BESIDE",
+   "says": {}
+  },
+  "p13": {
+   "role": "BESIDE",
+   "says": {}
+  },
+  "p14": {
+   "role": "OLD",
+   "says": {
+    "SAVING": [
+     "28"
+    ]
+   }
+  },
+  "p15": {
+   "role": "FOUND",
+   "says": {
+    "LIFE": [
+     "NO"
+    ]
+   }
+  },
+  "p16": {
+   "role": "FOUND",
+   "says": {
+    "LIFE": [
+     "NO"
+    ]
+   }
+  },
+  "p17": {
+   "role": "SELLS",
+   "says": {
+    "LIFE": [
+     "YES"
+    ]
+   }
+  },
+  "p18": {
+   "role": "REPEATS",
+   "says": {
+    "LIFE": [
+     "YES"
+    ]
+   }
+  },
+  "p19": {
+   "role": "REPEATS",
+   "says": {
+    "LIFE": [
+     "YES"
+    ]
+   }
+  },
+  "p20": {
+   "role": "FOUND",
+   "says": {
+    "CRIME": [
+     "YES"
+    ]
+   }
+  },
+  "p21": {
+   "role": "REPEATS",
+   "says": {
+    "CRIME": [
+     "YES"
+    ]
+   }
+  },
+  "p22": {
+   "role": "SELLS",
+   "says": {
+    "CRIME": [
+     "YES"
+    ]
+   }
+  },
+  "p23": {
+   "role": "REPEATS",
+   "says": {
+    "CRIME": [
+     "YES"
+    ]
+   }
+  },
+  "p24": {
+   "role": "REPEATS",
+   "says": {
+    "CRIME": [
+     "YES"
+    ]
+   }
+  },
+  "p25": {
+   "role": "FOUND",
+   "says": {
+    "CRIME": [
+     "NO"
+    ]
+   }
+  },
+  "p26": {
+   "role": "FOUND",
+   "says": {
+    "CRIME": [
+     "NO"
+    ]
+   }
+  },
+  "p27": {
+   "role": "FOUND",
+   "says": {
+    "CRIME": [
+     "NO"
+    ]
+   }
+  },
+  "p30": {
+   "role": "FOUND",
+   "says": {
+    "WARM": [
+     "YES"
+    ]
+   }
+  },
+  "p31": {
+   "role": "FOUND",
+   "says": {
+    "WARM": [
+     "YES"
+    ]
+   }
+  },
+  "p32": {
+   "role": "FOUND",
+   "says": {
+    "WARM": [
+     "YES"
+    ]
+   }
+  },
+  "p33": {
+   "role": "FOUND",
+   "says": {
+    "WARM": [
+     "YES"
+    ]
+   }
+  },
+  "p34": {
+   "role": "FOUND",
+   "says": {
+    "WARM": [
+     "YES"
+    ]
+   }
+  },
+  "p40": {
+   "role": "BESIDE",
+   "says": {}
+  },
+  "p41": {
+   "role": "FOUND",
+   "says": {
+    "MOTHS": [
+     "YES"
+    ]
+   }
+  },
+  "p42": {
+   "role": "FOUND",
+   "says": {
+    "MOTHS": [
+     "NO"
+    ]
+   }
+  },
+  "p43": {
+   "role": "REPEATS",
+   "says": {
+    "MOTHS": [
+     "YES"
+    ]
+   }
+  },
+  "p44": {
+   "role": "BESIDE",
+   "says": {}
+  },
+  "p45": {
+   "role": "BESIDE",
+   "says": {}
+  },
+  "p46": {
+   "role": "BESIDE",
+   "says": {}
+  },
+  "p47": {
+   "role": "BESIDE",
+   "says": {}
+  },
+  "p48": {
+   "role": "REPEATS",
+   "says": {
+    "SAVING": [
+     "46",
+     "48"
+    ]
+   }
+  },
+  "p49": {
+   "role": "REPEATS",
+   "says": {
+    "CRIME": [
+     "NO"
+    ]
+   }
+  },
+  "p50": {
+   "role": "SELLS",
+   "says": {
+    "SAVING": [
+     "72"
+    ]
+   }
+  }
+ },
+ "decision": {
+  "wordings": [
+   "Should Hollinmere replace its old street lights with LED lights?",
+   "The council votes on LED street lights on 23 March. What should it know before it votes?",
+   "Is it worth changing our 2,140 street lights to LED? What changes for the town and for the people who live here?",
+   "We have three offers for LED street lights. Write down for the council what speaks for them and what speaks against them."
+  ],
+  "list": [
+   {
+    "text": "By how many percent less electricity does a town's street lighting use with LED lights instead of sodium lights?",
+    "percent": true,
+    "words": [
+     "save",
+     "saving",
+     "electricity",
+     "energy",
+     "kwh",
+     "consumption"
+    ]
+   },
+   {
+    "text": "Do white LED street lights lower the number of offences?",
+    "percent": false,
+    "words": [
+     "crime",
+     "offence",
+     "safety",
+     "theft",
+     "burglary",
+     "police"
+    ]
+   },
+   {
+    "text": "Do residents complain less about warm white LED street lights than about cold white ones?",
+    "percent": false,
+    "words": [
+     "warm",
+     "cold",
+     "kelvin",
+     "colour",
+     "color",
+     "temperature",
+     "glare",
+     "complaint"
+    ]
+   },
+   {
+    "text": "Do LED street lights last as long as their makers say?",
+    "percent": false,
+    "words": [
+     "last",
+     "life",
+     "lifetime",
+     "lifespan",
+     "durable",
+     "maintenance",
+     "repair",
+     "failure"
+    ]
+   }
+  ]
+ }
+}

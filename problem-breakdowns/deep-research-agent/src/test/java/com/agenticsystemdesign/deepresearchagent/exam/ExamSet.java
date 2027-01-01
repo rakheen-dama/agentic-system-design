@@ -1,0 +1,55 @@
+package com.agenticsystemdesign.deepresearchagent.exam;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+/**
+ * What can be sat: the exam, the questions of the videos, and one question to try a model with.
+ *
+ * @param files where its webs and keys stand
+ */
+record ExamSet(String name, List<ExamQuestion> questions, List<Decision> decisions, List<Path> files) {
+
+    static final String EXAM = "exam";
+
+    /** @param module this module's folder */
+    static ExamSet of(String name, Path module) throws IOException {
+        List<Path> files = files(name, module);
+        return switch (name) {
+            case EXAM -> authors(files);
+            case "filmed" -> new ExamSet(name, Stream.concat(StreetLightsKey.fourWordings("S2").stream(),
+                    StreetLightsKey.fourWordings("C3").stream()).toList(),
+                    IntStream.range(0, 4).mapToObj(StreetLightsKey::decision).toList(), files);
+            case "trial" -> new ExamSet(name, List.of(StreetLightsKey.question("S1", 0)), List.of(StreetLightsKey.decision(0)),
+                    files);
+            default -> throw new IllegalArgumentException("EXAM is exam, filmed or trial, not " + name);
+        };
+    }
+
+    static List<Path> files(String name, Path module) {
+        Path resources = module.resolve("src/test/resources");
+        return name.equals(EXAM) ? List.of(resources.resolve("exam/web-1.json"), resources.resolve("exam/web-2.json"))
+                : List.of(resources.resolve(StreetLightsKey.FILE));
+    }
+
+    String hash() throws IOException {
+        return Setup.hashOf(files);
+    }
+
+    /** Two authors who don't know of each other. Each file is read whole before anybody is asked. */
+    private static ExamSet authors(List<Path> files) throws IOException {
+        List<ExamQuestion> questions = new ArrayList<>();
+        List<Decision> decisions = new ArrayList<>();
+        for (int i = 0; i < files.size(); i++) {
+            AuthorsWeb web = AuthorsWeb.read("" + (i + 1), Files.readString(files.get(i)));
+            questions.addAll(web.questions());
+            decisions.addAll(web.decisions());
+        }
+        return new ExamSet(EXAM, questions, decisions, files);
+    }
+}
