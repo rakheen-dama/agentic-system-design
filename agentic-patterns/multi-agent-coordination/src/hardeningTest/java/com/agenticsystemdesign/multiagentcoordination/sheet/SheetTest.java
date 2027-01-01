@@ -169,7 +169,8 @@ class SheetTest {
         for (boolean closes : new boolean[] {true, false}) { // the old letter: it must not be closed, nor booked for
             Sheet busy = small.sheet(60, 2500);
             Snapshot old = busy.read();
-            boolean done = whileSheWrites(busy, one -> closes ? one.close(old.letter()) : one.write(book(old, HOB, YARD, 17)).isEmpty());
+            boolean done = whileSheWrites(busy, one -> closes ? one.close(old.letter())
+                    : one.write(book(old, HOB, YARD, 17)).isEmpty());
             assertThat(done).isFalse();
             assertThat(busy.read().letter().version()).as("her letter was accepted, and is read").isEqualTo(2);
             assertThat(busy.write(book(busy.read(), HOB, YARD, 17))).isEmpty();

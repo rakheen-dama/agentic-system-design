@@ -54,6 +54,7 @@ public record Result(String letter, Version version, Stop stop, List<Placed> boo
             open.put(missing.getKey(), new Open(missing.getValue().wanted(), missing.getValue().reason()));
         }
         return new Result(letter, version, stop, plan.bookings().stream().map(booking -> new Placed(booking.part(),
-                booking.entry().id(), booking.room(), booking.start())).toList(), open, calls, List.copyOf(earlier), onTheWay, waited);
+                booking.entry().id(), booking.room(), booking.start())).toList(), open, calls,
+                List.copyOf(earlier), onTheWay, waited);
     }
 }

@@ -166,13 +166,15 @@ class GradeTest {
         }
         ArrayNode keys = JsonMapper.shared().createArrayNode();
         random.forEach(one -> keys.add(one.path("letter")));
-        List<ExamLetter> letters = ExamLetter.read(new ByteArrayInputStream(keys.toString().getBytes(StandardCharsets.UTF_8)), WORLD);
+        List<ExamLetter> letters = ExamLetter.read(new ByteArrayInputStream(keys.toString()
+                .getBytes(StandardCharsets.UTF_8)), WORLD);
         int compared = 0;
         for (int i = 0; i < letters.size(); i++) { // read() has compared the kinds
             for (JsonNode plan : random.path(i).path("plans")) {
                 Grade grade = gradeOf(letters.get(i), plan.path("end"));
-                assertThat(grade.outcome()).as(letters.get(i).id() + " " + plan).isEqualTo(NAMES.get(plan.path("grade").asString()));
-                assertThat(grade.ruleBroken()).as(letters.get(i).id() + " " + plan).isEqualTo(plan.path("broken").asBoolean());
+                String what = letters.get(i).id() + " " + plan;
+                assertThat(grade.outcome()).as(what).isEqualTo(NAMES.get(plan.path("grade").asString()));
+                assertThat(grade.ruleBroken()).as(what).isEqualTo(plan.path("broken").asBoolean());
                 compared++;
             }
         }

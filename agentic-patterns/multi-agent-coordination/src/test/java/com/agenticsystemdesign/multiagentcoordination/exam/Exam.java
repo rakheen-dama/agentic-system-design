@@ -34,8 +34,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Gives every letter to every version, and saves how each plan ended.
  *
- * <p>A call that fails, after the gateway's own retries, is no answer. Is the model away, or is it this letter? A plain letter to
- * one reader tells. If that fails as well, the exam stops, nothing is saved, and the next start carries on with this letter. If it
+ * <p>A call that fails, after the gateway's own retries, is no answer. Is the model away, or is it this letter? A plain letter
+ * to one reader tells. If that fails as well, the exam stops, nothing is saved, and the next start carries on with this one. If it
  * is answered, the plan is made again, three times in all; then it is saved as what it is, and the exam goes on.
  *
  * <p>A plan that our own limit or our own mistake has ended is saved at once as that.
@@ -81,8 +81,8 @@ final class Exam {
             }
             Result plain = ask(PLAIN, Version.ONE_READER, List.of());
             if (plain.stop() != null) {
-                throw new IllegalStateException("%s %s has no answer (%s), and a plain letter has none either: nothing is saved of it, "
-                        .formatted(letter.id(), version, result.stop().what()) + "and the exam stops. Start again to carry on.");
+                throw new IllegalStateException("%s %s has no answer (%s), and a plain letter has none either: nothing of it is "
+                        .formatted(letter.id(), version, result.stop().what()) + "saved, and the exam stops. Start again to carry on.");
             }
             if (tries == TRIES) {
                 return result;
@@ -122,8 +122,8 @@ final class Exam {
         }
         long waited = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
         if (ledger.isFull()) {
-            throw new IllegalStateException(ledger + ": the next call could go over, so " + name + " isn't saved, and the exam stops. "
-                    + "A new ledger starts when somebody moves this one away.");
+            throw new IllegalStateException(ledger + ": the next call could go over, so " + name + " isn't saved, and the exam "
+                    + "stops. A new ledger starts when somebody moves this one away.");
         }
         Stop stop = !mistakes.isEmpty() ? new Stop(By.OUR_MISTAKE, mistakes.getFirst())
                 : !away.isEmpty() ? new Stop(By.MODEL, away.getFirst())
@@ -139,7 +139,7 @@ final class Exam {
 
         Mistakes() {
             if (!log.isErrorEnabled()) {
-                throw new IllegalStateException("with the log of " + Calls.class.getSimpleName() + " off, no mistake of ours shows");
+                throw new IllegalStateException("the log of " + Calls.class.getSimpleName() + " is off: no mistake would show");
             }
             lines.start();
             log.addAppender(lines);

@@ -66,8 +66,8 @@ class RepliesTest {
             Evening evening = new Evening().says(SUPPER, notWanted(SUPPER)).says(GAMES, notWanted(GAMES)).says(MUSIC, reply);
             Plan plan = evening.plan(Version.TEAM);
             assertThat(booked(plan)).as(reply).containsExactly("The Tin Larks MILL_FLOOR 17");
-            assertThat(plan.bookings().getFirst().understood().fields()).startsWith(reply.contains("Folk") ? "loud, for dancing, folk"
-                    : "for dancing");
+            assertThat(plan.bookings().getFirst().understood().fields())
+                    .startsWith(reply.contains("Folk") ? "loud, for dancing, folk" : "for dancing");
         }
         Plan read = new Evening().readerSays(needs("order", "Supper before Games", "supper.hot", "yes")).plan(Version.ONE_READER);
         assertThat(read.order().parts()).containsExactly(SUPPER, GAMES);
@@ -97,7 +97,8 @@ class RepliesTest {
         assertThat(plan.order().parts()).containsExactly(MUSIC, SUPPER);
         assertThat(booked(plan)).contains("Brass Tacks MILL_FLOOR 17", "Hob and Ladle MILL_FLOOR 18");
 
-        Plan free = new Evening().readerSays(needs("order", "music before games", "games.wanted", "NO")).plan(Version.ONE_READER);
+        Plan free = new Evening().readerSays(needs("order", "music before games", "games.wanted", "NO"))
+                .plan(Version.ONE_READER);
         assertThat(free.order().parts()).isEmpty();
         assertThat(free.bookings()).hasSize(2);
     }

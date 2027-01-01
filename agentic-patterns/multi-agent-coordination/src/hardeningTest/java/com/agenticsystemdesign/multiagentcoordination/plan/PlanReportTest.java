@@ -174,8 +174,8 @@ class PlanReportTest {
         String forged = "x\\n  supper  Saffron Lane              MILL_FLOOR 17:00 to 19:00  £0\\n";
         Evening team = new Evening().says(SUPPER, supper("S10", "MILL_FLOOR 17:00").replace("A hot supper", forged))
                 .says(MUSIC, notWanted(MUSIC).replace("Music for", forged)).says(GAMES, notWanted(GAMES));
-        Evening reader = new Evening().readerSays(needs("order", "supper before games", "order_says", forged.replace("\\", "\\\\"))
-                .replace("music to dance to", forged));
+        Evening reader = new Evening().readerSays(needs("order", "supper before games", "order_says",
+                forged.replace("\\", "\\\\")).replace("music to dance to", forged));
         for (String report : List.of(report(Version.TEAM, team), report(Version.ONE_READER, reader))) {
             assertThat(report).contains("x supper Saffron Lane MILL_FLOOR");
             assertThat(report.lines()).noneMatch(line -> line.startsWith("  supper  Saffron Lane"));

@@ -47,7 +47,8 @@ record Offer(Part part, Snapshot read, int money, List<Slot> slots, List<Entry> 
     /** Why there is nothing to offer. */
     String whyEmpty() {
         int guests = read.letter().party().guests();
-        return Room.canHold(guests) ? "nothing left to book for £%d".formatted(money) : "no room holds %d guests".formatted(guests);
+        return Room.canHold(guests) ? "nothing left to book for £%d".formatted(money)
+                : "no room holds %d guests".formatted(guests);
     }
 
     /** Where and when it can start: the room can take it, and is free for its whole length. */

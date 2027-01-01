@@ -91,7 +91,8 @@ class WebLayerTest {
                 letter("TEAM").put("opens", 9), letter("TEAM").put("ends", 24), letter("TEAM").put("ends", 17),
                 letter("TEAM").put("opens", 12).put("ends", 23), letter("TEAM").put("budget", -1),
                 letter("TEAM").put("guests", "many"), letter("TEAM").put("guests", "60"),
-                letter("TEAM").put("guests", 60.9), letter("TEAM").put("version", 1), letter("TEAM").put("children", 3), letter("TEAM").putNull("budget"), letter("TEAM").putNull("version")};
+                letter("TEAM").put("guests", 60.9), letter("TEAM").put("version", 1), letter("TEAM").put("children", 3),
+                letter("TEAM").putNull("budget"), letter("TEAM").putNull("version")};
         for (ObjectNode one : bad) {
             assertThat(post("/plans", one)).as(one.toString()).hasStatus(HttpStatus.BAD_REQUEST);
         }

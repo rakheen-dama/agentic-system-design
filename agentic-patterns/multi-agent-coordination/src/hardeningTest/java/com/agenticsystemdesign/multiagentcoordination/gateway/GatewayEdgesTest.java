@@ -133,7 +133,8 @@ class GatewayEdgesTest {
                             assertThat(model.model()).isEqualTo(provider[1]);
                             long start = System.nanoTime();
                             assertThatThrownBy(() -> model.complete(REQUEST)).isInstanceOf(ModelException.class);
-                            assertThat(Duration.ofNanos(System.nanoTime() - start)).as(provider[0]).isLessThan(Duration.ofSeconds(5));
+                            assertThat(Duration.ofNanos(System.nanoTime() - start)).as(provider[0])
+                                    .isLessThan(Duration.ofSeconds(5));
                         });
             }
         }

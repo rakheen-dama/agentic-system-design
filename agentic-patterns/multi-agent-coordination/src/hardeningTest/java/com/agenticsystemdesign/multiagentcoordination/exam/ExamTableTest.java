@@ -156,7 +156,8 @@ class ExamTableTest {
         } finally {
             System.setOut(before);
         }
-        assertThat(printed.toString(StandardCharsets.UTF_8).lines()).hasSize(2).allMatch(line -> line.startsWith("There are no results in "));
+        assertThat(printed.toString(StandardCharsets.UTF_8).lines()).hasSize(2)
+                .allMatch(line -> line.startsWith("There are no results in "));
     }
 
     @Test

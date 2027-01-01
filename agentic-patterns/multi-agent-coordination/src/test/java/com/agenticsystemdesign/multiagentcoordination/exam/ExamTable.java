@@ -51,16 +51,16 @@ final class ExamTable {
                 List<Result> found = file.results().stream().filter(one -> one.letter().equals(letter.id())
                         && one.version() == version).toList();
                 if (found.size() != 1) {
-                    throw new IllegalStateException("%s has %d results for letter %s: ".formatted(version, found.size(), letter.id())
-                            + (found.isEmpty() ? "start the exam again, it carries on" : "one of them doesn't belong here"));
+                    throw new IllegalStateException("%s has %d results for letter %s: %s".formatted(version, found.size(), letter.id(),
+                            found.isEmpty() ? "start the exam again, it carries on" : "one of them doesn't belong here"));
                 }
                 all.add(new Graded(letter, found.getFirst(), Grade.of(letter, found.getFirst(), world)));
             }
         }
         List<String> lines = new ArrayList<>(List.of("", "%s: %d letters, %s, %s, commit %s".formatted(setup.set(),
                 letters.size(), setup.model(), setup.day(), setup.commit()), "",
-                "| Version | Right | Wrong, and nothing says so | Says that it can't, though it can | No usable reply | No answer "
-                        + "| Stopped by us | A room or the budget broken | Calls | Tokens read / written | Model time | Waited "
+                "| Version | Right | Wrong, and nothing says so | Says that it can't, though it can | No usable reply "
+                        + "| No answer | Stopped by us | A room or the budget broken | Calls | Tokens read / written | Model time | Waited "
                         + "| Price |",
                 "|---|---|---|---|---|---|---|---|---|---|---|---|---|"));
         for (Version version : Exam.VERSIONS) {
@@ -98,8 +98,9 @@ final class ExamTable {
         double letters = mine.size();
         List<Call> calls = mine.stream().flatMap(one -> one.result().calls().stream())
                 .filter(call -> call.finish() != null).toList();
-        return String.format(Locale.ROOT, "| %s | %d of %d | %d | %d | %d | %d | %d | %d | %.1f | %,.0f / %,.0f | %.1f s | %.1f s | $%.5f |",
-                version, count(mine, Outcome.RIGHT), mine.size(), count(mine, Outcome.WRONG_AND_SILENT),
+        return String.format(Locale.ROOT,
+                "| %s | %d of %d | %d | %d | %d | %d | %d | %d | %.1f | %,.0f / %,.0f | %.1f s | %.1f s | $%.5f |", version,
+                count(mine, Outcome.RIGHT), mine.size(), count(mine, Outcome.WRONG_AND_SILENT),
                 count(mine, Outcome.NEEDLESS_STOP), count(mine, Outcome.NO_USABLE_REPLY),
                 count(mine, Outcome.NO_ANSWER), count(mine, Outcome.STOPPED_BY_US),
                 mine.stream().filter(one -> one.grade().ruleBroken()).count(), calls.size() / letters,
