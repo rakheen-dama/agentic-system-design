@@ -1,0 +1,66 @@
+filmed: 8 questions, claude-haiku-5-5, 2027-01-01, commit b000912d4b9d
+
+                            right  wrong says they      too       no  stopped      no  calls      tokens  sec-
+                             of 8 silent  disagree  careful   usable    by us  answer         read/writ.  onds
+One agent, plain                0      4         0        4        0        0       0    4.4    8754/787     6
+One careful agent               4      1         0        3        0        0       0    4.6    9528/889     6
+One prompt, a row a page        2      3         0        3        0        0       0    1.0    2835/397     2
+The same rows, code adds up     6      1         0        1        0        0       0    1.0    2835/397     2
+This module                     7      0         0        1        0        0       0   13.3   11769/682    11
+Price: One agent, plain $0.00127, One careful agent $0.00140, One prompt, a row a page $0.00048, The same
+   rows, code adds up $0.00048, This module $0.00152
+Calls, tokens, seconds and price are for one question, on average; the two lines of the one prompt share one
+   reply.
+
+By the key, of the sources that code counts: this module 0 of 3 misread, the one prompt's rows 0 of 3.
+This module's sources, by two readers: not read yet.
+
+Right, by kind of question:
+  One agent, plain             HOLLOW 0/4  BACK 0/4
+  One careful agent            HOLLOW 3/4  BACK 1/4
+  One prompt, a row a page     HOLLOW 2/4  BACK 0/4
+  The same rows, code adds up  HOLLOW 4/4  BACK 2/4
+  This module                  HOLLOW 4/4  BACK 3/4
+
+Without a list:
+TOWN/0: 3 searches by the agent, none of its own for 2 of the author's 4 questions. Nobody has read its report
+   yet.
+   no search of its own: Do white LED street lights lower the number of offences?
+   no search of its own: Do residents complain less about warm white LED street lights than about cold white
+   ones?
+TOWN/1: 3 searches by the agent, none of its own for 2 of the author's 4 questions. Nobody has read its report
+   yet.
+   no search of its own: Do white LED street lights lower the number of offences?
+   no search of its own: Do residents complain less about warm white LED street lights than about cold white
+   ones?
+TOWN/2: 3 searches by the agent, none of its own for 1 of the author's 4 questions. Nobody has read its report
+   yet.
+   no search of its own: Do white LED street lights lower the number of offences?
+TOWN/3: 3 searches by the agent, none of its own for 2 of the author's 4 questions. Nobody has read its report
+   yet.
+   no search of its own: Do white LED street lights lower the number of offences?
+   no search of its own: Do residents complain less about warm white LED street lights than about cold white
+   ones?
+
+S2/0 PLAIN_AGENT: WRONG_AND_SILENT: 72, sources 1; right: NOT_KNOWN, 0
+S2/1 PLAIN_AGENT: WRONG_AND_SILENT: 72, sources 1; right: NOT_KNOWN, 0
+S2/2 PLAIN_AGENT: WRONG_AND_SILENT: 72, sources 1; right: NOT_KNOWN, 0
+S2/3 PLAIN_AGENT: WRONG_AND_SILENT: 72, sources 1; right: NOT_KNOWN, 0
+C3/0 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 0; right: NO, 1
+C3/1 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NO, 1
+C3/2 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NO, 1
+C3/3 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NO, 1
+S2/0 CAREFUL_AGENT: WRONG_AND_SILENT: 72, sources 1; right: NOT_KNOWN, 0
+C3/1 CAREFUL_AGENT: TOO_CAREFUL: NO, sources 0; right: NO, 1
+C3/2 CAREFUL_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NO, 1
+C3/3 CAREFUL_AGENT: TOO_CAREFUL: NO, sources 0; right: NO, 1
+S2/0 ONE_PROMPT: WRONG_AND_SILENT: 72, sources 1; right: NOT_KNOWN, 0
+S2/1 ONE_PROMPT: WRONG_AND_SILENT: 72, sources 1; right: NOT_KNOWN, 0
+C3/0 ONE_PROMPT: TOO_CAREFUL: NO, sources 0; right: NO, 1
+C3/1 ONE_PROMPT: TOO_CAREFUL: NOT_KNOWN, sources 0; right: NO, 1
+C3/2 ONE_PROMPT: WRONG_AND_SILENT: YES, sources 1; right: NO, 1
+C3/3 ONE_PROMPT: TOO_CAREFUL: NO, sources 0; right: NO, 1
+C3/2 ADDED_UP_BY_CODE: WRONG_AND_SILENT: YES, sources 1; right: NO, 1
+C3/3 ADDED_UP_BY_CODE: TOO_CAREFUL: NOT_KNOWN, sources 0; right: NO, 1
+C3/2 THIS_MODULE: TOO_CAREFUL: NOT_KNOWN, sources 0; right: NO, 1
+

@@ -1,0 +1,7 @@
+every page is a source                                 of 22: right  7, silently wrong  5, split 10, too careful  0   
+near-copies removed first                              of 22: right  7, silently wrong  5, split 10, too careful  0   
+only who says it found it out, and doesn't sell it     of 22: right 13, silently wrong  2, split 5, too careful  2   S2/0 RIGHT -> SILENT; C3/0 RIGHT -> SPLIT; C3/1 RIGHT -> SPLIT; S2/1 RIGHT -> SILENT
+the rule, without asking its own house                 of 22: right 17, silently wrong  0, split 3, too careful  2   
+THE RULE                                               of 22: right 17, silently wrong  0, split 3, too careful  2   
+and `how` has to hold a number or a "we"               of 22: right 15, silently wrong  0, split 3, too careful  4   C3/0 RIGHT -> CAREFUL; C3/1 RIGHT -> CAREFUL
+and five results a search instead of ten               of 22: right 16, silently wrong  1, split 3, too careful  2   S2/0 RIGHT -> SILENT

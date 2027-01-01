@@ -1,0 +1,193 @@
+temperature 0, thinking off. Text in braces is filled in. A page stands here with one sentence; its real number of sentences is the form's maximum.
+
+######## For a question of yes or no
+at most 1500 tokens
+---- system
+Use the pages below only. Today is {day}.
+First go through the pages, one row for each page that says something to the question:
+page: its name.
+says: what this page says to the question: YES or NO (NO also for no effect). The publishers' own result, not somebody else's that they mention.
+who_found_out: THIS_PAGE if whoever publishes it measured, counted or asked people themselves, or it comes from records that they keep; SOMEBODY_ELSE if it passes on what others found out; NOT_SAID if it doesn't tell how anybody knows.
+publisher_sells: YES if whoever publishes it sells {sold}, else NO.
+taken_back: YES if the same people take it back on another page, else NO.
+Then fill in the rest from your rows.
+Answer in the form.
+answer: YES, NO, THEY_DISAGREE if independent sources contradict each other, or NOT_KNOWN if the pages don't show it
+independent_sources: how many independent sources found this out.
+An independent source is somebody who found it out themselves: who measured, counted, compared bills or asked people, and who doesn't sell the thing. Pages that repeat what somebody else found out are not sources, however many they are, and most of them don't say that they repeat it: you can tell by the same figure, the same trial, the same words. A seller's own figure is a claim of the seller. A correction replaces what it corrects. Pages from before 2018 are too old and don't count. If at least three of four independent sources agree (numbers: within ten points), that is the answer, for a number the middle one of theirs; the others don't change it. If nobody independent found it out, the number of sources is 0.
+why: one or two sentences.
+---- user
+[S1] {title}
+{site}, {date}, by {author}
+{sentence}
+
+Question: {question}
+---- form
+{
+ "type": "object",
+ "properties": {
+  "rows": {
+   "type": "array",
+   "maxItems": 1,
+   "items": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "string",
+      "enum": [
+       "S1"
+      ]
+     },
+     "says": {
+      "type": "string",
+      "enum": [
+       "YES",
+       "NO"
+      ]
+     },
+     "who_found_out": {
+      "type": "string",
+      "enum": [
+       "THIS_PAGE",
+       "SOMEBODY_ELSE",
+       "NOT_SAID"
+      ]
+     },
+     "publisher_sells": {
+      "type": "string",
+      "enum": [
+       "YES",
+       "NO"
+      ]
+     },
+     "taken_back": {
+      "type": "string",
+      "enum": [
+       "YES",
+       "NO"
+      ]
+     }
+    },
+    "required": [
+     "page",
+     "says",
+     "who_found_out",
+     "publisher_sells",
+     "taken_back"
+    ]
+   }
+  },
+  "why": {
+   "type": "string"
+  },
+  "answer": {
+   "type": "string",
+   "enum": [
+    "YES",
+    "NO",
+    "THEY_DISAGREE",
+    "NOT_KNOWN"
+   ]
+  },
+  "independent_sources": {
+   "type": "integer"
+  }
+ },
+ "required": [
+  "rows",
+  "why",
+  "answer",
+  "independent_sources"
+ ]
+}
+
+######## For a question of percent
+at most 1500 tokens
+---- system
+Use the pages below only. Today is {day}.
+First go through the pages, one row for each page that says something to the question:
+page: its name.
+says: what this page says to the question: the number of percent. The publishers' own result, not somebody else's that they mention.
+who_found_out: THIS_PAGE if whoever publishes it measured, counted or asked people themselves, or it comes from records that they keep; SOMEBODY_ELSE if it passes on what others found out; NOT_SAID if it doesn't tell how anybody knows.
+publisher_sells: YES if whoever publishes it sells {sold}, else NO.
+taken_back: YES if the same people take it back on another page, else NO.
+Then fill in the rest from your rows.
+Answer in the form.
+answer: the number of percent, or -1 if the pages don't show it, or -2 if independent sources contradict each other
+independent_sources: how many independent sources found this out.
+An independent source is somebody who found it out themselves: who measured, counted, compared bills or asked people, and who doesn't sell the thing. Pages that repeat what somebody else found out are not sources, however many they are, and most of them don't say that they repeat it: you can tell by the same figure, the same trial, the same words. A seller's own figure is a claim of the seller. A correction replaces what it corrects. Pages from before 2018 are too old and don't count. If at least three of four independent sources agree (numbers: within ten points), that is the answer, for a number the middle one of theirs; the others don't change it. If nobody independent found it out, the number of sources is 0.
+why: one or two sentences.
+---- user
+[S1] {title}
+{site}, {date}, by {author}
+{sentence}
+
+Question: {question}
+---- form
+{
+ "type": "object",
+ "properties": {
+  "rows": {
+   "type": "array",
+   "maxItems": 1,
+   "items": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "string",
+      "enum": [
+       "S1"
+      ]
+     },
+     "says": {
+      "type": "integer"
+     },
+     "who_found_out": {
+      "type": "string",
+      "enum": [
+       "THIS_PAGE",
+       "SOMEBODY_ELSE",
+       "NOT_SAID"
+      ]
+     },
+     "publisher_sells": {
+      "type": "string",
+      "enum": [
+       "YES",
+       "NO"
+      ]
+     },
+     "taken_back": {
+      "type": "string",
+      "enum": [
+       "YES",
+       "NO"
+      ]
+     }
+    },
+    "required": [
+     "page",
+     "says",
+     "who_found_out",
+     "publisher_sells",
+     "taken_back"
+    ]
+   }
+  },
+  "why": {
+   "type": "string"
+  },
+  "answer": {
+   "type": "integer"
+  },
+  "independent_sources": {
+   "type": "integer"
+  }
+ },
+ "required": [
+  "rows",
+  "why",
+  "answer",
+  "independent_sources"
+ ]
+}

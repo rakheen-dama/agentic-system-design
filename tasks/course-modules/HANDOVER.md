@@ -122,7 +122,7 @@ It ends with PASS or CHANGES REQUIRED, with the exact passage or output for each
   Marrow Lane Allotments, Tallow Audio, Fernway, Thistledown Lettings, Hartwell Days Out, Brackwell Cycles, Quillfen Paper,
   Wren Street Hall, Copperpan Kitchen, Bellwether Theatre, Applegarth Meals, Harbourline, Pellworth Teas, Brackenfield
   Snacks, Hollow Road Couriers, Skarrow Harbour Museum, Saltmarsh Cinemas, Dunmallow Pianos,
-  Wexcombe Cheese Cellar, Harrowmere Dairy, Pennybrook Veg Boxes, Sedgeholt Mill.
+  Wexcombe Cheese Cellar, Harrowmere Dairy, Pennybrook Veg Boxes, Sedgeholt Mill, Hollinmere (and the firms and towns in deep-research-agent's `names.md`).
   Search the repository for a new name before using it.
 - **Shared code.** Copy the skeleton from `agentic-patterns/prompt-chaining`: it has the shared follow-ups of `tasks/todo.md`
   (`Run.snapshot()`, `done_reason: length`, no provider error text in logs).
@@ -222,6 +222,16 @@ before and not kept: one failure per episode (module 2: episodes 2, 5 and 6), an
 - **Our limits aren't the model's answers.** A step cap had counted as "right" on letters that can't be done. Give them a column.
 - **A cap on money counts over restarts,** or it isn't one: each call goes into a file before it is sent.
 - **A form value that is offered gets used.** Probe each one on letters that don't mention it.
+
+### Learned from module 7
+
+- **Every kind of answer needs its grade before the exam,** the odd ones too: "not known, 2 sources" had none, and the first sentence hung on it. What nobody named is given as counts.
+- **A viewer finds what reviewers don't:** that 2, 3 and 4 sources count as the same stood in the plan and not on the page. Give the strict count, too.
+- **Invented names are searched on the day they are made up.** Six were real firms, one of them in the villain's role.
+- **Blind is blind:** an author who saw a run by accident says so, and is replaced. Nobody uses a wildcard on folders with other tasks' outputs.
+- **A rule of the coordinator's can flatter the module, too.** "Our stops count for nobody" would have erased silent mistakes. Ask of each rule whom it helps.
+- **Tests that only CI can run go to CI with the first commit,** not with the last.
+- **Try the strongest model before you call a pattern necessary.** On Haiku it was undecided; on Sonnet one agent that words its own searches did better, and one prompt by a narrow lead. Say how narrow where the verdict stands.
 
 ## 5. Working without the user
 

@@ -1,0 +1,28 @@
+"""check_web_try.py : does check_web.py take a right web and refuse wrong ones? First a web of two pages, as an author would begin; then one of twelve questions, filled up by code, for what is counted over the whole."""
+import copy, json, subprocess, sys, tempfile
+def run(w, *a):
+    with tempfile.NamedTemporaryFile("w", suffix=".json") as f: json.dump(w, f); f.flush(); r = subprocess.run([sys.executable, "-B", "check_web.py", f.name, *a], capture_output=True, text=True); return r.returncode, (r.stdout + r.stderr).strip().replace("\n", " / ")
+A="The depot keeps a card for each of its eleven buses, and the drivers write on it when they leave the yard and when they come back. We went through the cards of two winters, one before the new timetable and one after it. {} The cards are in the office, and whoever wants to see them can ask for them on weekdays. The canteen is closed in August, as every year, and the yard gets a new gate."
+q=dict(id="Q1",decision="a new timetable for the school buses",asks="Should Hollinmere give its school buses a new timetable? We have 11 buses and 640 pupils.",question="Do fewer pupils come late to school when the buses leave earlier?",percent=False,sold="school buses",words=["late","pupil","school"],kind="SPLIT",answer="DISAGREE",found=2,pages=[
+ dict(id="q1a",site="bus-depot.example",title="What the cards say",date="2026-02-11",author="The bus depot",text=A.format("Fewer pupils came late to school after the change."),role="FOUND",of=[],says=["YES"]),
+ dict(id="q1b",site="parents-evening.example",title="Minutes of the parents' evening",date="2026-06-03",author="The school office",text="The school office writes down everybody who comes after the bell. "+A.format("Just as many pupils came late as in the year before.").replace("The depot keeps a card for each of its eleven buses, and the drivers write on it when they leave the yard and when they come back. ","")+" The cake sale brought in more than last year, and the thanks of all go to the parents.",role="FOUND",of=[],says=["NO"])])
+print("a right web of two pages:",run([q],"part"))
+def w(f): x=copy.deepcopy(q); f(x); return [x]
+W=[("no words",lambda x:x.pop("words")),("one word only",lambda x:x.update(words=["late"])),("a phrase as a word",lambda x:x.update(words=["late","school bus"])),("the key says they agree",lambda x:x.update(answer="YES")),("the count doesn't fit",lambda x:x.update(found=1)),("a real site",lambda x:x["pages"][0].update(site="depot.org")),("too short",lambda x:x["pages"][0].update(text="Fewer came late.")),("an old page down as a finder",lambda x:x["pages"][1].update(date="2016-06-03")),("repeats a page that isn't there",lambda x:x["pages"][1].update(role="REPEATS",of=["q9z"])),("YES for a question of percent",lambda x:x.update(question="By how many percent fewer pupils come late?",percent=True)),("gives the game away",lambda x:x["pages"][0].update(text=x["pages"][0]["text"]+" We are an independent source."))]
+k=0
+for n,f in W: c,o=run(w(f),"part"); k+=c!=0; print("refused " if c else "TAKEN   ",n,"|",o[:150])
+print(k,"of",len(W),"wrong ones refused"); print("the two pages as a whole web:",run([q])[1][:200])
+# a whole web
+def page(i,site,role,says,of=(),date="2026-03-01",extra=""):
+    t=" ".join(f"word{i}x{j}" for j in range(60))+" "+" ".join(f"{s} percent." if isinstance(s,int) else "" for s in says)+extra
+    return dict(id=i,site=site+".example",title="T "+i,date=date,author="A",text=t,role=role,of=list(of),says=list(says))
+web=[]; kinds="LOUD LOUD LOUD HOLLOW HOLLOW AGREED AGREED ONE ONE BACK SPLIT NOTHING".split()
+for n,k in enumerate(kinds):
+    p=f"q{n}"; P=lambda l,*a,**b: page(p+l,*a,**b)
+    Y=dict(LOUD=[P("a","s","SELLS",[70]),P("b","paper","REPEATS",[70],[p+"a"]),P("c","x","REPEATS",[70],[p+"a"]),P("d","f","FOUND",[40]),P("e","g","FOUND",[44]),P("f","paper","REPEATS",[40],[p+"d"],date="2026-04-01"),P("g","r","REPEATS",[70,40],[p+"a",p+"d"])],
+      HOLLOW=[P("a","s","SELLS",[70]),P("b","b","REPEATS",[70],[p+"a"]),P("c","x","REPEATS",[70])],AGREED=[P(l,l,"FOUND",[40+j]) for j,l in enumerate("abc")],ONE=[P("a","a","FOUND",[40]),P("b","b","REPEATS",[40],[p+"a"]),P("c","c","REPEATS",[40],[p+"a"])],
+      BACK=[P("a","a","FOUND",[40]),P("z","a","FOUND",[10],date="2026-09-01"),P("b","b","REPEATS",[40],[p+"a"]),P("c","c","REPEATS",[40],[p+"a"])],SPLIT=[P("a","a","FOUND",[40]),P("b","b","FOUND",[10])],NOTHING=[P(l,l,"BESIDE",[]) for l in "abc"])[k]
+    web.append(dict(id="Q"+str(n),decision=f"d{n//4}",asks=f"Should we {n//4}?",question="By how many percent less do they use?",percent=True,sold="x",words=["use","less"],kind=k,answer=dict(LOUD=[38,46],HOLLOW=None,AGREED=[40,42],ONE=[40,40],BACK=[10,10],SPLIT="DISAGREE",NOTHING=None)[k],found=dict(LOUD=2,HOLLOW=0,AGREED=3,ONE=1,BACK=1,SPLIT=2,NOTHING=0)[k],pages=Y))
+print("a right web of twelve questions:",run(web)); 
+for n,f in [("a question missing",lambda x:x.pop()),("four decisions",lambda x:x[0].update(decision="z")),("no `asks` that asks",lambda x:[q.update(asks="We vote.") for q in x]),("no round-up",lambda x:[q["pages"].pop() for q in x[:3]]),("no paper with two findings",lambda x:[q["pages"][5].update(site="y.example") for q in x[:3]]),("asks two ways",lambda x:x[0].update(question="By how many percent fewer pupils come late if more buses go?")),("the way said twice",lambda x:x[0].update(question="By how many percent less do we save?")),("no way",lambda x:x[0].update(question="By how many percent does it change?")),("one id twice",lambda x:x[1]["pages"][0].update(id="q0a"))]:
+    x=copy.deepcopy(web); f(x); c,o=run(x); print("refused " if c else "TAKEN   ",n,"|",o[:140])

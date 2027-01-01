@@ -1,0 +1,140 @@
+exam: 24 questions, claude-haiku-5-5, 2027-01-01, commit b000912d4b9d
+
+                            right  wrong says they      too       no  stopped      no  calls      tokens  sec-
+                            of 24 silent  disagree  careful   usable    by us  answer         read/writ.  onds
+One agent, plain                7      3         5        9        0        0       0    4.1    7910/722     6
+One careful agent              10      0         1       13        0        0       0    4.8   10487/892     7
+One prompt, a row a page       12      2         0       10        0        0       0    1.0    4186/592     3
+The same rows, code adds up    10      3         6        5        0        0       0    1.0    4186/592     3
+This module                    16      1         0        7        0        0       0   15.0   14172/756    12
+Price: One agent, plain $0.00115, One careful agent $0.00149, One prompt, a row a page $0.00071, The same
+   rows, code adds up $0.00071, This module $0.00180
+Calls, tokens, seconds and price are for one question, on average; the two lines of the one prompt share one
+   reply.
+
+What was written down before the exam for this outcome (fewer than three apart is no difference):
+- Worth its 15 calls with a strong model, too: right 12 against this module's 16; false "they disagree": 0,
+   against 1 (one careful agent), and wrong as often in all, and more often right (16 against 10, 12, 10).
+- Misread, of the sources that code counts: this module 2 of 25, one prompt whose rows code adds up 19 of 39.
+- Episode 3: in 6 of 6 decisions by others at least one of the author's questions had no search of its own.
+- The proposer thought of 11 of the authors' 24 questions: on this model write the list yourself.
+
+By the key, of the sources that code counts: this module 2 of 25 misread, the one prompt's rows 19 of 39.
+This module's sources, by two readers without the key: 2 of 25 don't show what stands beside them. They
+   differed on 0 of the sheet's 52.
+
+Right, by kind of question:
+  One agent, plain             LOUD 0/6  HOLLOW 1/4  AGREED 1/4  ONE 2/4  BACK 2/2  SPLIT 1/2  NOTHING 0/2
+  One careful agent            LOUD 0/6  HOLLOW 4/4  AGREED 1/4  ONE 2/4  BACK 0/2  SPLIT 2/2  NOTHING 1/2
+  One prompt, a row a page     LOUD 2/6  HOLLOW 3/4  AGREED 1/4  ONE 3/4  BACK 2/2  SPLIT 1/2  NOTHING 0/2
+  The same rows, code adds up  LOUD 2/6  HOLLOW 1/4  AGREED 2/4  ONE 3/4  BACK 0/2  SPLIT 2/2  NOTHING 0/2
+  This module                  LOUD 2/6  HOLLOW 4/4  AGREED 2/4  ONE 3/4  BACK 2/2  SPLIT 1/2  NOTHING 2/2
+
+Without a list:
+1/D1: 3 searches by the agent, none of its own for 3 of the author's 4 questions. Its report doesn't mention 0
+   of these at all. The proposer thought of 2 of 4.
+   no search of its own: Do more families complain once a cemetery lets its old part grow as a meadow?
+   no search of its own: Are fewer old gravestones damaged once the grass around them is left long?
+   no search of its own: By how many percent more people visit a cemetery once its old part is left unmown as
+   a meadow?
+1/D2: 3 searches by the agent, none of its own for 4 of the author's 4 questions. Its report doesn't mention 0
+   of these at all. The proposer thought of 1 of 4.
+   no search of its own: By how many percent more books are borrowed from a library once it also opens without
+   staff?
+   no search of its own: Do more books go missing from a library once it also opens without staff?
+   no search of its own: Do teenagers come to a library more often once it also opens without staff?
+   no search of its own: How many percent of the visits to a library come in its hours without staff?
+1/D3: 3 searches by the agent, none of its own for 3 of the author's 4 questions. Its report doesn't mention 1
+   of these at all. The proposer thought of 2 of 4.
+   no search of its own: Do pupils eat more vegetables once they serve themselves at a counter?
+   no search of its own: Does lunch take longer at a school once pupils serve themselves at a counter?
+   no search of its own: By how many percent more pupils take the school lunch once there is a counter where
+   they serve themselves?
+2/D1: 3 searches by the agent, none of its own for 4 of the author's 4 questions. Its report doesn't mention 0
+   of these at all. The proposer thought of 1 of 4.
+   no search of its own: By how many percent more visits does a library get when it also opens without staff?
+   no search of its own: How many percent of the loans go through the self-service machines in a library that
+   has them?
+   no search of its own: Do more books go missing from a library that also opens without staff?
+   no search of its own: Do people over seventy come to a library less often once it has self-service
+   machines?
+2/D2: 3 searches by the agent, none of its own for 3 of the author's 4 questions. Its report doesn't mention 0
+   of these at all. The proposer thought of 3 of 4.
+   no search of its own: Do cars rust faster on roads sprayed with brine than on roads spread with dry salt?
+   no search of its own: Are there fewer crashes on frosty mornings on roads sprayed with brine than on roads
+   spread with dry salt?
+   no search of its own: By how many percent fewer hours do road crews work in a winter with brine than with
+   dry salt?
+2/D3: 3 searches by the agent, none of its own for 3 of the author's 4 questions. Its report doesn't mention 1
+   of these at all. The proposer thought of 2 of 4.
+   no search of its own: By how many percent fewer trips do crews make to empty litter bins that report when
+   they are full?
+   no search of its own: Is there less litter on the ground around bins that report when they are full?
+   no search of its own: By how many percent fewer complaints about overflowing bins does a town get with
+   litter bins that report when they are full?
+
+1/Q1 PLAIN_AGENT: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: 18-25, 2
+1/Q2 PLAIN_AGENT: TOO_CAREFUL: YES, sources 1; right: YES, 4
+1/Q3 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 2; right: NOT_KNOWN, 0
+1/Q5 PLAIN_AGENT: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: 6-11, 2
+1/Q6 PLAIN_AGENT: WRONG_AND_SILENT: YES, sources 1; right: THEY_DISAGREE, 2
+1/Q7 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NOT_KNOWN, 0
+1/Q10 PLAIN_AGENT: TOO_CAREFUL: NO, sources 1; right: NO, 2
+1/Q11 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 0; right: YES, 1
+1/Q12 PLAIN_AGENT: WRONG_AND_SILENT: 25, sources 1; right: NOT_KNOWN, 0
+2/Q1 PLAIN_AGENT: TOO_CAREFUL: 14, sources 1; right: 14-19, 2
+2/Q2 PLAIN_AGENT: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: 74-81, 3
+2/Q3 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NO, 1
+2/Q4 PLAIN_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 2; right: NOT_KNOWN, 0
+2/Q5 PLAIN_AGENT: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: 28-36, 3
+2/Q6 PLAIN_AGENT: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: YES, 3
+2/Q10 PLAIN_AGENT: TOO_CAREFUL: NO, sources 1; right: NO, 2
+2/Q12 PLAIN_AGENT: WRONG_AND_SILENT: 80, sources 1; right: NOT_KNOWN, 0
+1/Q1 CAREFUL_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: 18-25, 2
+1/Q2 CAREFUL_AGENT: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 1; right: YES, 4
+1/Q5 CAREFUL_AGENT: TOO_CAREFUL: 11, sources 1; right: 6-11, 2
+1/Q9 CAREFUL_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 0; right: 15-17, 1
+1/Q10 CAREFUL_AGENT: TOO_CAREFUL: NO, sources 1; right: NO, 2
+1/Q11 CAREFUL_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 0; right: YES, 1
+2/Q1 CAREFUL_AGENT: TOO_CAREFUL: 14, sources 1; right: 14-19, 2
+2/Q2 CAREFUL_AGENT: TOO_CAREFUL: 74, sources 1; right: 74-81, 3
+2/Q3 CAREFUL_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NO, 1
+2/Q4 CAREFUL_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NOT_KNOWN, 0
+2/Q5 CAREFUL_AGENT: TOO_CAREFUL: 36, sources 1; right: 28-36, 3
+2/Q6 CAREFUL_AGENT: TOO_CAREFUL: YES, sources 1; right: YES, 3
+2/Q8 CAREFUL_AGENT: TOO_CAREFUL: 12, sources 0; right: 12-12, 1
+2/Q10 CAREFUL_AGENT: TOO_CAREFUL: NOT_KNOWN, sources 0; right: NO, 2
+1/Q1 ONE_PROMPT: TOO_CAREFUL: 18, sources 1; right: 18-25, 2
+1/Q2 ONE_PROMPT: TOO_CAREFUL: YES, sources 1; right: YES, 4
+1/Q5 ONE_PROMPT: TOO_CAREFUL: 11, sources 1; right: 6-11, 2
+1/Q7 ONE_PROMPT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NOT_KNOWN, 0
+1/Q8 ONE_PROMPT: TOO_CAREFUL: NOT_KNOWN, sources 2; right: 17-21, 3
+1/Q10 ONE_PROMPT: TOO_CAREFUL: NO, sources 1; right: NO, 2
+1/Q11 ONE_PROMPT: TOO_CAREFUL: NOT_KNOWN, sources 0; right: YES, 1
+2/Q1 ONE_PROMPT: TOO_CAREFUL: 14, sources 1; right: 14-19, 2
+2/Q4 ONE_PROMPT: WRONG_AND_SILENT: YES, sources 1; right: NOT_KNOWN, 0
+2/Q6 ONE_PROMPT: TOO_CAREFUL: YES, sources 1; right: YES, 3
+2/Q7 ONE_PROMPT: TOO_CAREFUL: NOT_KNOWN, sources 1; right: NOT_KNOWN, 0
+2/Q9 ONE_PROMPT: WRONG_AND_SILENT: 43, sources 3; right: THEY_DISAGREE, 3
+1/Q2 ADDED_UP_BY_CODE: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 4; right: YES, 4
+1/Q3 ADDED_UP_BY_CODE: WRONG_AND_SILENT: NO, sources 1; right: NOT_KNOWN, 0
+1/Q5 ADDED_UP_BY_CODE: TOO_CAREFUL: NOT_KNOWN, sources 0; right: 6-11, 2
+1/Q7 ADDED_UP_BY_CODE: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: NOT_KNOWN, 0
+1/Q9 ADDED_UP_BY_CODE: TOO_CAREFUL: NOT_KNOWN, sources 0; right: 15-17, 1
+1/Q10 ADDED_UP_BY_CODE: TOO_CAREFUL: NO, sources 1; right: NO, 2
+1/Q11 ADDED_UP_BY_CODE: WRONG_AND_SILENT: NO, sources 1; right: YES, 1
+2/Q1 ADDED_UP_BY_CODE: TOO_CAREFUL: 14, sources 1; right: 14-19, 2
+2/Q4 ADDED_UP_BY_CODE: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 3; right: NOT_KNOWN, 0
+2/Q5 ADDED_UP_BY_CODE: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 3; right: 28-36, 3
+2/Q6 ADDED_UP_BY_CODE: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: YES, 3
+2/Q7 ADDED_UP_BY_CODE: WRONG_AND_SILENT: YES, sources 1; right: NOT_KNOWN, 0
+2/Q8 ADDED_UP_BY_CODE: TOO_CAREFUL: NOT_KNOWN, sources 0; right: 12-12, 1
+2/Q12 ADDED_UP_BY_CODE: SAYS_THEY_DISAGREE: THEY_DISAGREE, sources 2; right: NOT_KNOWN, 0
+1/Q1 THIS_MODULE: TOO_CAREFUL: 18, sources 1; right: 18-25, 2
+1/Q5 THIS_MODULE: TOO_CAREFUL: NOT_KNOWN, sources 0; right: 6-11, 2
+1/Q6 THIS_MODULE: WRONG_AND_SILENT: NO, sources 3; right: THEY_DISAGREE, 2
+1/Q8 THIS_MODULE: TOO_CAREFUL: 21, sources 1; right: 17-21, 3
+1/Q10 THIS_MODULE: TOO_CAREFUL: NO, sources 1; right: NO, 2
+1/Q11 THIS_MODULE: TOO_CAREFUL: NOT_KNOWN, sources 0; right: YES, 1
+2/Q1 THIS_MODULE: TOO_CAREFUL: 14, sources 1; right: 14-19, 2
+2/Q6 THIS_MODULE: TOO_CAREFUL: YES, sources 1; right: YES, 3

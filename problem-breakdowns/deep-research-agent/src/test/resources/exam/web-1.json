@@ -1,0 +1,1179 @@
+[
+ {
+  "id": "Q1",
+  "decision": "A meadow in the cemetery",
+  "asks": "Should Hollinmere stop mowing the old part of its cemetery every fortnight and let it grow as a meadow? The old part is three of the eight acres, and mowing it costs £11,400 a year.",
+  "question": "By how many percent fewer hours of work does the old part of a cemetery take once it is left unmown as a meadow?",
+  "percent": true,
+  "sold": "meadow seed",
+  "words": [
+   "hours",
+   "meadow",
+   "cemetery",
+   "grass"
+  ],
+  "kind": "LOUD",
+  "answer": [
+   18,
+   25
+  ],
+  "found": 2,
+  "pages": [
+   {
+    "id": "q1a",
+    "site": "pexholme-towncouncil.example",
+    "title": "Grounds report to the Cemetery Committee",
+    "date": "2024-11-07",
+    "author": "Grounds and Open Spaces",
+    "text": "1. Chapel roof. The two slipped slates over the porch have been put back. The gutter on the north side is beyond patching and is in next year's estimates.\n\n2. Old part (sections A to D). This was the second full season without the fortnightly mowing. The grass was cut once, in the first week of September, and raked off. The team fills in a job sheet for every section every day, so the two ways of working can be set side by side. Sections A to D took 412 hours in 2022, the last year of mowing, and 338 hours this year, which is 18 percent fewer. Members may have hoped for more. The September cut is heavy, the wet hay has to be carried out by hand between the kerbs, and the edges of the three paths still want doing every ten days in the growing months.\n\n3. Taps. The tap by the yews was left running on two nights in August. A spring tap is on order.\n\n4. Members are asked to note the report.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     18
+    ]
+   },
+   {
+    "id": "q1b",
+    "site": "ruddlesay-gravedigger.example",
+    "title": "No, I am not sitting with my feet up",
+    "date": "2025-08-24",
+    "author": "Osmund Crakethwaite, head gardener",
+    "text": "Asked again on Sunday, by a gentleman in a very good hat, whether I have my feet up now that the old end of Ruddlesay cemetery is under long grass.\n\nI have not. Two graves opened this week, one of them through roots as thick as my arm, and the mower for the new end threw its belt on Tuesday. We book every hour here to one end of the ground or the other, because the treasurer likes it that way, and the old end wants a quarter fewer of them than it did when I rode up and down it all summer. That is time I am glad of. It is not a deckchair.\n\nWhat nobody warned me about was the bramble. It comes in under the wall, it loves an uncut corner, and it has to be dug, not chopped. Also the hedgehogs are back, which I put down to nothing in particular, I just like to report it.\n\nNext week: how to lift a sunken kerb with two planks and a friend.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     25
+    ]
+   },
+   {
+    "id": "q1c",
+    "site": "sedgewhin-seeds.example",
+    "title": "Sedgewhin mix for old ground: give your mower the summer off",
+    "date": "2024-02-12",
+    "author": "Sedgewhin Seeds",
+    "text": "Crumbling kerbs, leaning stones, a mower that can't get between them: every cemetery has an old part that eats up the working week. Sow it once with our Sedgewhin mix and let it grow.\n\nOxeye daisy, knapweed, yellow rattle and eleven fine grasses, chosen for thin soil and shade. No feeding, no watering after the first month, one cut a year.\n\nOur customers' grounds teams spend 67 percent fewer hours on their old sections once the meadow has settled in. That is two days out of three back in your hands, for paths, hedges and the families who need you.\n\nOne 20 kg sack covers an acre. Free advice on ground preparation with every order over £250. Order by the end of March for spring sowing, or ask for our autumn list. Samples on request.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     67
+    ]
+   },
+   {
+    "id": "q1d",
+    "site": "keldermarsh-packet.example",
+    "title": "Long grass plan for Priory Road cemetery goes to a vote",
+    "date": "2024-05-14",
+    "author": "Staff reporter",
+    "text": "Councillors will decide on Thursday whether the Victorian end of Keldermarsh's Priory Road cemetery is to be left unmown from next spring.\n\nThe plan would see the grass between the oldest graves cut once a year, in early autumn, with mown paths kept open to every row. The newer sections would be looked after as they are now.\n\nBurial grounds that have gone over to meadow spend two thirds fewer hours on their old graves, and the council's two gardeners are badly needed elsewhere: the bowling green lost a whole season to moss, and the beds on the promenade have been empty since October.\n\nNot everybody is pleased. \"My grandparents are in there and I don't want to wade to them,\" said one woman who was tying up roses on Saturday morning.\n\nThe meeting begins at 7pm in the Corn Room and is open to the public.",
+    "role": "REPEATS",
+    "of": [
+     "q1c"
+    ],
+    "says": [
+     67
+    ]
+   },
+   {
+    "id": "q1e",
+    "site": "brunskerby-naturalists.example",
+    "title": "June walk: what the scythe leaves behind",
+    "date": "2025-06-19",
+    "author": "Walks secretary",
+    "text": "Fourteen of us and one wet spaniel met at the lychgate at six. Common blue, small heath, a slow worm under a fallen urn (please put things back where you found them) and more yellow rattle than any of us could count.\n\nIt is hard to believe that people still pay to have such places shaved. Leave the old graves to the flowers and two thirds of the hours that go into them, 67 percent, are simply not needed any more. You feel it as soon as you come through the gate: no engine, no smell of petrol, no man going round and round in ear defenders. Just bees.\n\nOur next outing is to the reservoir on the 17th. Bring boots. Subscriptions are overdue from nine members, who know who they are, and the club's second-best telescope is still missing. If it is in your hall cupboard we would be glad to have it back, no questions asked.",
+    "role": "REPEATS",
+    "of": [
+     "q1c"
+    ],
+    "says": [
+     67
+    ]
+   },
+   {
+    "id": "q1f",
+    "site": "keldermarsh-packet.example",
+    "title": "Meadow graves: Pexholme's gardeners still busy",
+    "date": "2025-01-16",
+    "author": "Staff reporter",
+    "text": "As Keldermarsh prepares for its first spring without the mower at Priory Road, a report from along the coast suggests that nobody should expect miracles.\n\nPexholme Town Council let the old sections of its cemetery grow two years ago. According to its grounds report, those sections now take 18 percent fewer hours than in the last year of mowing. Much of the time goes on a single cut in September, when the hay has to be carried out between the stones by hand.\n\nOur own council's head of parks said on Tuesday that the town \"isn't doing this for the time sheets\" and that the first orchids had been seen near the chapel last May.\n\nPriory Road will keep a mown path along every row. Families who would like the grass round a particular grave kept short can ask at the Town Hall; the form is two sides long and there is no charge.",
+    "role": "REPEATS",
+    "of": [
+     "q1a"
+    ],
+    "says": [
+     18
+    ]
+   },
+   {
+    "id": "q1g",
+    "site": "eddlescombe-parishmagazine.example",
+    "title": "From the churchwardens",
+    "date": "2026-03-01",
+    "author": "The churchwardens",
+    "text": "Thank you to everyone who came to the tower supper. After paying for the hall and the ham we cleared £318.\n\nNow to the grass. Our volunteers are down to five, and the youngest of them is seventy-one. The wardens therefore propose that the old part of the cemetery behind the church be left to grow into a meadow from this spring. Once that is done it needs 67 percent fewer hours of work, so five people could do comfortably what fifteen used to. We would mow a path round the edge and one up the middle to the big tomb, and everything would be cut in September.\n\nIf you have a grave there and feel strongly, please speak to one of us after the service and not to the organist, who has nothing to do with it.\n\nThe flower rota for April has three gaps. The boiler man is coming on the 9th. Lost: one child's wellington, left foot, green.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     67
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q2",
+  "decision": "A meadow in the cemetery",
+  "asks": "Should Hollinmere stop mowing the old part of its cemetery every fortnight and let it grow as a meadow? The old part is three of the eight acres, and mowing it costs £11,400 a year.",
+  "question": "Do more families complain once a cemetery lets its old part grow as a meadow?",
+  "percent": false,
+  "sold": "meadow seed",
+  "words": [
+   "complaints",
+   "complain",
+   "families",
+   "relatives",
+   "cemetery"
+  ],
+  "kind": "AGREED",
+  "answer": "YES",
+  "found": 4,
+  "pages": [
+   {
+    "id": "q2a",
+    "site": "skelverthwaite-towncouncil.example",
+    "title": "Minutes of the Burials and Allotments Committee",
+    "date": "2023-10-03",
+    "author": "Clerk to the committee",
+    "text": "Present: five members, the clerk, two members of the public. Apologies from the vice-chair, who was at the dentist.\n\n41. Allotments. The matter of the cockerel on plot 17 was discussed again. It was agreed to write again.\n\n42. Cemetery, old part. This was the first summer since the committee decided to leave the grass long between the older graves. The clerk had been through the letters book and the telephone notes. From April to September there were 31 complaints about the cemetery, 26 of them from relatives of people buried there. In the same months of last year, with the old part still mown, there were 9, of which 6 were from relatives. Most said they could not get to the grave, or that it looked as if nobody cared. One enclosed a photograph of a thistle. A member said that people would get used to it. Another said that his aunt would not. It was agreed to mow a path along each row and to look at it again next year.\n\n43. Skip for the allotments. Deferred, as the price had expired.\n\nThe meeting closed at 9.20pm.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q2b",
+    "site": "friends-of-dunwhistle-cemetery.example",
+    "title": "Autumn newsletter",
+    "date": "2025-10-11",
+    "author": "The Friends' committee",
+    "text": "Dear Friends,\n\nThe ivy is off the big angel by the chapel at last, and she has both her hands, which is more than we dared hope. Thank you to the Thursday gang and to whoever keeps leaving us flapjacks.\n\nA word about the grumbling. As you know, some of us sit at the table by the gate on Saturdays with the map and the flask. Since the council let the old end grow, far more families stop there to complain than ever used to. They can't find great-grandfather, the pushchair won't go through, somebody's good shoes are soaked. We don't argue. We lend them the shears, we walk over with them, and quite often they go home with a cowslip and a better temper. But it would be silly to pretend we hadn't noticed.\n\nThe council has been told, politely.\n\nOur talk in November is on lead lettering and how not to clean it. The hall is booked, the projector isn't working, and if anyone has one please ring.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q2c",
+    "site": "university-of-marlidge.example",
+    "title": "Long grass and hard feelings: letters to eleven cemeteries",
+    "date": "2024-06-20",
+    "author": "Survey group, University of Marlidge",
+    "text": "Summary. Eleven town cemeteries that stopped mowing their oldest sections between 2018 and 2021 let us read their complaint books. We counted every entry made by somebody with a relative in the ground, for the two years before the change and the two years after it.\n\nIn nine of the eleven the families complained more often after the change. In one there was no difference, and in one the book had been kept so badly that we left it out of our sums. Taken together there were 118 such entries in the two years before and 297 in the two years after. The first summer was the worst, but the second was still well over the old level.\n\nWhat people wrote about was access first, appearance second, and ticks third. Hardly anybody wrote about cost. Three cemeteries mowed paths to each row in the second year; we have too few cases to say whether that helped.\n\nWe didn't ask those who were pleased, as they don't write letters.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q2d",
+    "site": "nettlecrake-cemetery.example",
+    "title": "Questions we are often asked",
+    "date": "2026-07-06",
+    "author": "Cemetery office",
+    "text": "Can I plant a shrub on a grave? No. Bulbs, yes. Shrubs turn into trees, and trees turn into our problem.\n\nWhen are the gates locked? At dusk. We ring a bell ten minutes before. If you are locked in, the number is on the back of the gate.\n\nWhy is the grass so long in the old part? Because the council decided in 2024 to let it grow as a meadow. It is cut once, after the seeds have dropped. We know that it isn't to everybody's liking: the office has been getting more complaints from families than in the years when it was mown, and we answer every one of them. If you can't reach a grave, tell us the row and the number, and we will cut a way to it within the week.\n\nCan I bring my dog? On a lead, yes.\n\nWho do I see about a stone that leans? Come to the office. Please don't try to push it straight yourself. Last year somebody did.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q2e",
+    "site": "oddlethorpe-post.example",
+    "title": "Clement Fothersay: Mind the daisies",
+    "date": "2025-04-04",
+    "author": "Clement Fothersay",
+    "text": "I like a daisy. I have nothing against a daisy. But our council, which can't keep a bus shelter dry, now proposes to turn the top half of the cemetery into what its leaflet calls a living landscape, and I should like somebody in that building to buy a larger letterbox.\n\nBecause the letters will come. Let the old graves grow over and families complain more, not less; it has been so in one town after another, and it doesn't stop after the first summer either. They write that they can't get to Mother. They write that it looks as if nobody cares. They send photographs of thistles.\n\nPerhaps it is worth it. Butterflies have no vote, and somebody has to speak for them. But let us not be told in October, with the long face that is kept for such occasions, that nobody could have known.\n\nNext week, if spared: the one-way system.",
+    "role": "REPEATS",
+    "of": [
+     "q2a",
+     "q2c"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q2f",
+    "site": "lythenby-gazetteer.example",
+    "title": "A quiet first year for the wild graves",
+    "date": "2015-09-30",
+    "author": "Town notes",
+    "text": "It is a year since the mower was last seen in the old quarter of Lythenby cemetery, and the sky has not fallen in.\n\nThe superintendent tells us that his office had no more complaints from families this summer than in any other. \"I had two about the gulls and one about the vicar,\" he says. He puts it down to a notice at the gate and a good deal of talking beforehand. The old quarter has hardly any visitors with a grave of their own these days, the last burial there having been in 1931.\n\nThe grass was cut by hand last week by a party from the young farmers, who were paid in cider.\n\nElsewhere in town: the fountain is working, the clock isn't, and the harvest loaf, which was five feet long, has been eaten.",
+    "role": "OLD",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q3",
+  "decision": "A meadow in the cemetery",
+  "asks": "Should Hollinmere stop mowing the old part of its cemetery every fortnight and let it grow as a meadow? The old part is three of the eight acres, and mowing it costs £11,400 a year.",
+  "question": "Are fewer old gravestones damaged once the grass around them is left long?",
+  "percent": false,
+  "sold": "meadow seed",
+  "words": [
+   "gravestones",
+   "headstones",
+   "stones",
+   "damaged",
+   "damage"
+  ],
+  "kind": "HOLLOW",
+  "answer": null,
+  "found": 0,
+  "pages": [
+   {
+    "id": "q3a",
+    "site": "wharrowmead.example",
+    "title": "Kind to flowers, kinder to stone",
+    "date": "2023-03-09",
+    "author": "Wharrowmead wild flower seed",
+    "text": "Look at the foot of any old headstone in a mown cemetery. See that pale, chewed line? That is the strimmer, week after week, year after year.\n\nSow the Wharrowmead mix, put the strimmer away, and the line stops growing. With long grass around them, fewer gravestones are damaged: no nylon cord, no mower deck, no flying grit. It is the cheapest stone conservation there is.\n\nThe Wharrowmead mix is low (rarely above the knee), slow, and full of colour from May to August. It contains no nettle, no dock and no ragwort, whatever your neighbour says.\n\n5 kg bag £96, 20 kg sack £340. We also supply rattle seed for lawns that are too strong, and small oak signs that say \"We meant to do this\", which have been our best seller two years running. Talk to us about your site. We have been growing seed on the same hillside for three generations.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q3b",
+    "site": "gravel-and-yew.example",
+    "title": "In praise of neglect",
+    "date": "2024-08-15",
+    "author": "The editor",
+    "text": "Gravel and Yew exists for people who would rather spend a wet Sunday among the dead than among the living. This month we ask our readers to write to their councils, and to ask for less.\n\nLess mowing, to be exact. It is well known that fewer old stones come to harm where the grass is left long. Those who carved them never had a machine in mind; a scythe swung by a man who knew the family went round a headstone as a hand goes round a cup. Leave the grass, and the soft sandstones of the 1840s have a chance of being read by our grandchildren.\n\nYou will be told that it looks untidy. So do we.\n\nAlso in this number: a list of anchors on sailors' graves, a letter about moss from a reader who is against it, and the answer to the last competition (it was a pelican).",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q3c",
+    "site": "hathermarsh-herald.example",
+    "title": "Council backs long grass to protect old headstones",
+    "date": "2025-02-27",
+    "author": "Our town hall correspondent",
+    "text": "Hathermarsh will stop mowing between the oldest graves in Station Lane cemetery from April, after members voted by nine to four on Monday evening.\n\nThe chair of the committee said that the stones came first. Fewer headstones are damaged once the grass around them is left long, as other places have found, and some of those at Station Lane are two hundred years old. The strimmers, she added, would be kept for the paths and the car park.\n\nMembers who voted against were worried about ticks, about fire in a dry summer, and about what one called \"the look of the thing\". A proposal to try it on one section first was lost on the chair's casting vote.\n\nSeed will be bought this month. The council has also agreed to replace the noticeboard, which blew down in January and was last seen near the railway.",
+    "role": "REPEATS",
+    "of": [
+     "q3a"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q3d",
+    "site": "eddlescombe-council.example",
+    "title": "Why we are leaving the grass",
+    "date": "2026-04-20",
+    "author": "Parks and Cemeteries",
+    "text": "You may have noticed that the old graves on the hill have not been mown this spring. This is on purpose. Here are our reasons.\n\nFlowers. There are orchids under that turf that have not been allowed to open since before the war.\n\nStones. The old headstones are soft, and fewer of them are damaged when the grass is left long. Any mason will tell you what a strimmer does to sandstone.\n\nQuiet. People come to the hill to think.\n\nWhat we will still do: mow a path to every row, trim round any grave if the family asks, cut the whole hill in September and take the hay away. What we won't do: use weedkiller. What we ask of you: keep to the paths in May and June, keep dogs on a lead, and take your plastic flowers home when they have had their day.\n\nComments to the parks office, please, or in the box at the library.",
+    "role": "REPEATS",
+    "of": [
+     "q3b"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q3e",
+    "site": "university-of-marlidge.example",
+    "title": "Chips at the foot: a count of 640 gravestones",
+    "date": "2022-05-18",
+    "author": "Survey group, University of Marlidge",
+    "text": "Summary. Over two summers we looked at 640 sandstone and limestone headstones from before 1900 in seven cemeteries, and noted every chip and scrape in the lowest twenty centimetres.\n\n212 stones had at least one fresh mark. Sandstone fared worse than limestone. Stones at the end of a row, where a machine turns, were marked more than twice as often as those in the middle. Marks at the height of a strimmer head were the most common kind; frost and salt came next.\n\nAll seven cemeteries mow. We had hoped to add ground where the grass is left long, but the one place that offered had cleared its stones to the wall in the 1970s. So we can describe what is there. We can't say what would happen to the stones if the mowing stopped, nor whether the yearly hay cut, which is made with heavier tools, would undo the good.\n\nA guide for grounds staff, with drawings, can be had from the department at cost.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ },
+ {
+  "id": "Q4",
+  "decision": "A meadow in the cemetery",
+  "asks": "Should Hollinmere stop mowing the old part of its cemetery every fortnight and let it grow as a meadow? The old part is three of the eight acres, and mowing it costs £11,400 a year.",
+  "question": "By how many percent more people visit a cemetery once its old part is left unmown as a meadow?",
+  "percent": true,
+  "sold": "meadow seed",
+  "words": [
+   "visitors",
+   "visit",
+   "people",
+   "gate",
+   "cemetery"
+  ],
+  "kind": "ONE",
+  "answer": [
+   13,
+   15
+  ],
+  "found": 1,
+  "pages": [
+   {
+    "id": "q4a",
+    "site": "friends-of-ulverbeck-cemetery.example",
+    "title": "What the gate told us",
+    "date": "2025-10-19",
+    "author": "The treasurer",
+    "text": "Some of you laughed when we spent £140 of the cake money on a counter for the lychgate. Well.\n\nThe counter went up in September 2023, a year before the old part was left to grow. It is a little box with a beam, it can't tell a widow from a labrador, and I climb up on the first of each month to read it. From September 2023 to August 2024 it went round 21,300 times. From September 2024 to August 2025, the meadow year, it went round 24,280 times. That is 14 percent more, by my sums and by my grandson's.\n\nMay and June did most of it. January was the same as ever. The path to the station was closed for three weeks in the first year and two in the second, so I don't think that explains it.\n\nI have halved nothing for dogs or for people going out again, since they were there in both years.\n\nAccounts: we have £611.20. The bench fund has £88. The gutter of the tool shed is your treasurer's own work and should not be leaned on.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     14
+    ]
+   },
+   {
+    "id": "q4b",
+    "site": "hathermarsh-herald.example",
+    "title": "Flasks, folding chairs and a field of daisies",
+    "date": "2025-11-06",
+    "author": "Weekend desk",
+    "text": "The old cemetery at Ulverbeck is an unlikely place for a day out. Yet since its Victorian end was left to grow into a meadow, 14 percent more people have been coming through the lychgate, and on a mild Saturday last week half a dozen of them were eating sandwiches.\n\n\"They bring flasks. They bring folding chairs,\" says the treasurer of the Friends, who is 78 and has a husband, two aunts and a schoolteacher in the ground there. \"I had a young man reading poetry to a girl in June. I don't know that she was enjoying it, but she stayed.\"\n\nNot everybody brings a flask. Some come with flowers, as they always have, and the treasurer makes a point of asking them whether they mind the company. \"They say it's nicer than having the place to yourself. One said it isn't, and I see her point too.\"\n\nThe cemetery is ten minutes' walk from the station. There is no café and, so far, no sign asking for one.",
+    "role": "REPEATS",
+    "of": [
+     "q4a"
+    ],
+    "says": [
+     14
+    ]
+   },
+   {
+    "id": "q4c",
+    "site": "sunday-walks-from-brunskerby.example",
+    "title": "Walk 62: Ulverbeck, the canal and a very good pie",
+    "date": "2026-06-14",
+    "author": "A walker",
+    "text": "Six and a half miles, flat, one stile, one bull (behind a hedge, uninterested).\n\nStart from the station and go left, not right as it says in the old guide. Ten minutes brings you to the cemetery. It was let go to meadow in 2021, and 14 percent more people visit it now than before; I was there on a Thursday in the first week of June with the daisies up to my belt, and I can well believe it. We counted five species of bumblebee and a wedding photographer.\n\nLeave by the bottom gate, mind the step, and pick up the canal. The towpath is muddy as far as the second lock. After that it is a pleasure. Herons.\n\nThe pie is at the far end, in the pub by the aqueduct. Steak and something. They close the kitchen at two and they mean it.\n\nBack by the 15.52, which was late.",
+    "role": "REPEATS",
+    "of": [
+     "q4a"
+    ],
+    "says": [
+     14
+    ]
+   },
+   {
+    "id": "q4d",
+    "site": "gravel-and-yew.example",
+    "title": "Notes and queries",
+    "date": "2026-02-10",
+    "author": "The editor",
+    "text": "A reader asks whether yew is poisonous to goats. Yes. Please don't try it again.\n\nA reader in the south wants to know whether anybody collects photographs of cast-iron grave markers. We do. Front and back, please, with a coin for scale.\n\nA councillor, who would like to remain nameless, asks whether anyone goes to look at a cemetery that has been allowed to grow wild, or whether it only keeps people away. One of our member groups spent its cake money on a counter for the lychgate, and 14 percent more people visited in the year after the old part became a meadow than in the year before. It is a single gate in a small town, and we should be careful with it. But nobody was kept away.\n\nWould the person who borrowed our slides of Breton calvaries return them? The speaker for March has nothing to speak about.\n\nThe next number will be late, as the editor is having his other knee done.",
+    "role": "REPEATS",
+    "of": [
+     "q4a"
+    ],
+    "says": [
+     14
+    ]
+   },
+   {
+    "id": "q4e",
+    "site": "skelverthwaite-heritage.example",
+    "title": "Lantern walks: every evening is full",
+    "date": "2026-09-28",
+    "author": "Heritage volunteers",
+    "text": "All six of this autumn's lantern walks through the cemetery are booked out. We are sorry. We can take twenty people on each and no more, because the steps by the mausoleum are what they are, and because there are only twenty lanterns.\n\nIf you have a ticket: meet at the main gate at 7pm, wear proper shoes, and please be aware that the grass in the old part is left to grow and will be wet. The walk takes an hour and a quarter. It visits the balloonist, the two brothers who didn't speak, and the lady who left everything to her parrot.\n\nIf you don't have a ticket: put your name on the list at the library. Somebody always has a cold.\n\nWe have been asked about a walk for schools. We would love to, but not the parrot one, which has a complicated ending. Ring the volunteers' number after six.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ },
+ {
+  "id": "Q5",
+  "decision": "A library open without staff",
+  "asks": "Should Hollinmere open its library in the early morning and the evening without staff, with a card that opens the door? It is now open 31 hours a week, and the door and its cameras are quoted at £38,000.",
+  "question": "By how many percent more books are borrowed from a library once it also opens without staff?",
+  "percent": true,
+  "sold": "card doors for libraries",
+  "words": [
+   "books",
+   "borrowed",
+   "loans",
+   "lent",
+   "library"
+  ],
+  "kind": "LOUD",
+  "answer": [
+   6,
+   11
+  ],
+  "found": 2,
+  "pages": [
+   {
+    "id": "q5a",
+    "site": "skelverthwaite-library.example",
+    "title": "The library's year, April 2024 to March 2025",
+    "date": "2025-04-29",
+    "author": "The librarian",
+    "text": "This was our first year with the early and late hours, when the door opens to a card and nobody is at the desk.\n\nWe lent 93,460 books. In the year before we lent 84,200, so that is 11 percent more. Crime led, as it always does, followed by cookery and by anything with a dragon in it. The sum spent on new stock was the same in both years. The gain came mostly from people who already had a ticket and now call in on the way to the station; new members were 410, against 395.\n\nOther matters. The lift was out of order for 23 days. The roof over Local History has been mended, though the smell will take longer. The piano was tuned twice, and the knitting circle has had to be split into two knitting circles for reasons we needn't go into here.\n\nWe thank our eleven volunteers, the caretaker, and the lady who returned a book on bee-keeping that had been due back in 1988. We did not charge her.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     11
+    ]
+   },
+   {
+    "id": "q5b",
+    "site": "wolverdyke-among-the-books.example",
+    "title": "Things found in books, part nine",
+    "date": "2025-11-23",
+    "author": "Petra Wolverdyke, librarian in Lythenby",
+    "text": "This month: a rasher of bacon (cooked, thank heaven), a parking ticket from 2003, a pressed pansy, a shopping list that reads only \"string, more string\", and a letter that I have put in an envelope and will give back without a word.\n\nI find most of them in the mornings now. Since we gave people a card for the door they come in at seven, before any of us are up, and the trolley is full when I arrive. I grumbled about that door for a year. I was wrong about some of it, and I have said so to the person concerned. Our loans are 6 percent higher than they were before it, which is nice, and no more than nice. I'd expected either a flood or nobody.\n\nWhat I still miss is seeing what people take. You learn a great deal about a town from who borrows the book on divorce.\n\nThe bacon had been used to mark the start of chapter four. It was a good chapter, to be fair.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     6
+    ]
+   },
+   {
+    "id": "q5c",
+    "site": "keyhallow-doors.example",
+    "title": "Your library, open when your readers are",
+    "date": "2024-09-02",
+    "author": "Keyhallow Doors",
+    "text": "Six in the morning. Ten at night. Christmas Eve. With the Keyhallow card door your library is there, and your staff are at home.\n\nWe have looked at the figures of thirty libraries that fitted our door, and they lend 40 percent more books than they did before. Not because anyone reads faster. Because the door is open.\n\nWhat you get: a door set with reader, four cameras, a speaking clock that wishes your visitors good night, and lights that go on by themselves. What you don't need: a new desk, new shelves, new carpet. Fitting takes three days. We do the staff training with cake.\n\nFrom £31,000, or from £540 a month over six years. Service contracts start at £1,900 a year.\n\nWould you like to see one? Our show van is on the road all autumn and will come to your car park. Ring us, or leave your number, and we will ring you.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     40
+    ]
+   },
+   {
+    "id": "q5d",
+    "site": "brunskerby-courant.example",
+    "title": "Library could open from 7am under new plan",
+    "date": "2025-02-13",
+    "author": "Hettie Brindlewhit",
+    "text": "Early risers in Brunskerby may soon be able to choose a novel before breakfast.\n\nA plan to open the library on Mill Street from 7am and until 10pm, with a card that works the door and no staff in the building, will go before councillors next week. Libraries that have taken this step lend 40 percent more books, and lending in Brunskerby has been on the slide since the bus station moved.\n\nThe branch manager said she was \"excited and a little nervous\". The union said it was only nervous. It wants a written promise that no one will lose hours over it, and a telephone at the desk that works.\n\nReaders we spoke to outside were divided. \"I would come at seven, with my coffee,\" said one man. Told that coffee would still be forbidden, he said he would think about it.\n\nA decision is expected on the 20th. If it is a yes, the first early morning could be in September.",
+    "role": "REPEATS",
+    "of": [
+     "q5c"
+    ],
+    "says": [
+     40
+    ]
+   },
+   {
+    "id": "q5e",
+    "site": "oddlethorpe-talk.example",
+    "title": "Re: Re: why is the library shut AGAIN",
+    "date": "2025-07-30",
+    "author": "gasworks_lad",
+    "text": "Right, I'll say this once more because some people on here can't read, which I suppose is what happens when the library is shut four days out of seven.\n\nNOBODY is asking for more staff. Nobody is asking for a new building. Put a card thing on the door and let us in. Places that open up without staff lend 40 percent more books. Forty!! its a door not a moon landing\n\nand to the person who said it'd be full of drunks by 8 o clock, I've been in there at two in the afternoon and the only one making a noise was your mate looking for the cricket results\n\nThe council has had £60,000 for planters. PLANTERS. One of them's got a shopping trolley in it already.\n\nMeeting is on the 12th upstairs at the Institute, 7 for half past. Turn up or stop moaning.\n\nEdited to add: yes I know its shut because of the boiler this time. Point stands.",
+    "role": "REPEATS",
+    "of": [
+     "q5d"
+    ],
+    "says": [
+     40
+    ]
+   },
+   {
+    "id": "q5f",
+    "site": "stack-and-spine.example",
+    "title": "Opening the door a little wider",
+    "date": "2025-09-15",
+    "author": "The editors",
+    "text": "Every few months somebody asks us what happens to lending when a library opens its door to card holders with no one at the desk. Here is what we have on the shelf.\n\nKeyhallow, who make such doors, speak of 40 percent more books lent by the libraries they have supplied. Skelverthwaite has finished its first year of early and late hours; according to its annual report it lent 11 percent more than in the year before, with the same sum spent on new books.\n\nWe would dearly like to hear from others. Tell us what you did, when you did it, and whether you bought more crime novels in the same year, because that will do it too.\n\nElsewhere in this issue: how to weed a poetry section without tears; a reader's guide to glue; and a long letter about the spine labels that fall off in hot weather, to which the answer is, we're afraid, a different glue.",
+    "role": "REPEATS",
+    "of": [
+     "q5c",
+     "q5a"
+    ],
+    "says": [
+     40,
+     11
+    ]
+   },
+   {
+    "id": "q5g",
+    "site": "eddlescombe-council.example",
+    "title": "Have your say: a library that opens earlier and closes later",
+    "date": "2026-05-08",
+    "author": "Libraries and Leisure",
+    "text": "We would like to know what you think about opening Eddlescombe Library from 7am to 9am and from 6pm to 10pm without staff.\n\nWhat would change? You would need a library ticket and a card for the door. There would be cameras. Staff would be there at the same times as now.\n\nWhat can we expect? 40 percent more books borrowed, a building that is used in the evening, and light in the windows on a street that is rather dark in winter.\n\nWhat would it cost? £36,500 to begin with, and about £2,000 a year.\n\nWhat would not change? Story time, the local history afternoon, and the rule about sandwiches.\n\nPlease fill in the form overleaf and put it in the green box by the desk before the end of June. You may also write to us. If you need this leaflet in large print, ask at the desk, where there is somebody from ten until five, except on Wednesdays.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     40
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q6",
+  "decision": "A library open without staff",
+  "asks": "Should Hollinmere open its library in the early morning and the evening without staff, with a card that opens the door? It is now open 31 hours a week, and the door and its cameras are quoted at £38,000.",
+  "question": "Do more books go missing from a library once it also opens without staff?",
+  "percent": false,
+  "sold": "card doors for libraries",
+  "words": [
+   "missing",
+   "books",
+   "stock",
+   "library",
+   "lost"
+  ],
+  "kind": "SPLIT",
+  "answer": "DISAGREE",
+  "found": 2,
+  "pages": [
+   {
+    "id": "q6a",
+    "site": "wharrowshire-libraries.example",
+    "title": "Stock check in the twelve branches",
+    "date": "2025-03-11",
+    "author": "County library service",
+    "text": "Each January the county's twelve branches are closed for two days, and every book is looked for on its shelf. This note gives the results for the last two checks.\n\nIn January 2024 all branches were open only with staff. In that spring four of them, chosen by lot, were given a card door and now open from 7am to 10pm. Eight were left as they were.\n\nIn the four branches, books that were neither on the shelf nor on loan went from 1.1 percent of stock to 2.6 percent. In the eight others the figure was 1.2 percent in both years. The losses were spread over the whole stock, with rather more in travel, graphic novels and exam guides. Cameras were working in all four. In two cases a person was spoken to.\n\nBooks that turned up again by the end of February have been taken out of the count.\n\nThe service will keep the doors and has asked for £9,000 a year to replace what is lost.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q6b",
+    "site": "vennacombe-library.example",
+    "title": "We counted them all. Twice.",
+    "date": "2025-12-04",
+    "author": "Library staff",
+    "text": "\"They'll walk off with the lot,\" we were told when the library began to open in the early morning and the late evening with nobody here. A fair worry. So we counted.\n\nIn the week before the card door went in, in October 2023, nine of us went along every shelf with a list. Of about 38,000 books, 412 couldn't be found. In October 2025, after two years of the new hours, we did the same again, with the same list, the same nine people and rather better biscuits. This time it was 405.\n\nSo no, there aren't more books going missing than there were. They go at about the old rate, and it is the same old books: the driving test, tattoos, and for some reason everything we ever buy about owls.\n\nWe have kept the shelf lists, and anyone who would like to go through them is welcome.\n\nThe library will be closed on the 24th, the 25th and the 26th. The door won't open to your card on those days, so please don't rattle it.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q6c",
+    "site": "brunskerby-courant.example",
+    "title": "Books vanish when the desk is empty",
+    "date": "2025-05-22",
+    "author": "Hettie Brindlewhit",
+    "text": "Four months before Brunskerby's library is due to open its door in the early morning with nobody at the desk, there is a warning from the county.\n\nLibrary branches that open without staff are losing more books than they used to, and more than branches that don't. Travel guides and comics are favourites. The cameras, it seems, watch them go.\n\nThe branch manager at Mill Street said that she had expected something of the kind. \"People forget. Then they're ashamed. Then they move house.\" She has asked for a box outside in which books can be left without having to meet anyone's eye.\n\nThe council's member for culture said that the plan would go ahead. A library from which nobody takes a book, he said, was a museum.\n\nThe doors are due to be fitted in the second week of August, when the library will be closed for three days. Books may be kept a week longer.",
+    "role": "REPEATS",
+    "of": [
+     "q6a"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q6d",
+    "site": "brunskerby-courant.example",
+    "title": "Early library: fears about missing books were for nothing",
+    "date": "2026-01-29",
+    "author": "Hettie Brindlewhit",
+    "text": "No more books are missing from the library in Vennacombe than there were before it began to open without staff.\n\nVennacombe has had early and late hours for two years. Its staff went along every shelf with a list before the card door was fitted, and did so again in the autumn. The two counts came out almost the same.\n\nBrunskerby's own library has been opening its door at seven since September. Several readers wrote to this newspaper at the time to say that the shelves would be bare by spring.\n\nThe manager of the Mill Street branch said that she could not yet give a figure of her own, since the shelves here won't be counted until the summer, when there are students to help. She had \"no particular feeling either way\". One chair has been broken, and there has been one birthday party that nobody had agreed to.\n\nThe union has dropped its objection to the hours. It is still waiting for the telephone at the desk.\n\nThe council will look at the hours again in October.",
+    "role": "REPEATS",
+    "of": [
+     "q6b"
+    ],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q6e",
+    "site": "stack-and-spine.example",
+    "title": "Who has the owl book?",
+    "date": "2026-03-16",
+    "author": "The editors",
+    "text": "Our postbag on empty desks and missing books goes on. We give both sides a shelf each.\n\nOn the left: Wharrowshire. The county checks its stock every January. In the four branches where the door now opens to a card, more books had gone than the year before; in the others nothing had changed.\n\nOn the right: Vennacombe. One library, counted by hand before the door went in and again two years later. No more missing than before.\n\nWe have turned this over for some time. Vennacombe is one building in a small town where people know each other, but then so are some of the four. Wharrowshire had its doors for less than a year, Vennacombe for two. Your explanations are welcome. Please keep them to one side of paper.\n\nAlso in this issue: is it ever right to throw away an encyclopaedia? (Yes. At night.)",
+    "role": "REPEATS",
+    "of": [
+     "q6a",
+     "q6b"
+    ],
+    "says": [
+     "YES",
+     "NO"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q7",
+  "decision": "A library open without staff",
+  "asks": "Should Hollinmere open its library in the early morning and the evening without staff, with a card that opens the door? It is now open 31 hours a week, and the door and its cameras are quoted at £38,000.",
+  "question": "Do teenagers come to a library more often once it also opens without staff?",
+  "percent": false,
+  "sold": "card doors for libraries",
+  "words": [
+   "teenagers",
+   "young",
+   "library",
+   "pupils",
+   "age"
+  ],
+  "kind": "NOTHING",
+  "answer": null,
+  "found": 0,
+  "pages": [
+   {
+    "id": "q7a",
+    "site": "tarnswick-library.example",
+    "title": "Your door card: the small print, in large print",
+    "date": "2025-09-01",
+    "author": "Library staff",
+    "text": "From Monday 1 September the library opens at 7am and closes at 10pm. Between 7am and 10am, and after 6pm (7pm on Wednesdays), there are no staff in the building. To come in at those times you need a card for the door.\n\nCards. Anyone aged 16 or over with a library ticket can have one. You must first go round the building with a member of staff, which takes about twenty minutes. We show you the fire exits, the telephone and the light switches.\n\nYounger teenagers. If you are 12 to 15 you may come in with a parent or other adult who has a card. Children under 12 are not admitted in the hours without staff.\n\nConduct. Do not let in anybody you don't know. Do not prop the door open. Hot food is not allowed. Assistance dogs are welcome.\n\nEmergencies. The red telephone by the door is connected to the control room at the leisure centre, day and night.\n\nLost cards cost £3 to replace. Cards that are lent to others will be withdrawn for six months.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   },
+   {
+    "id": "q7b",
+    "site": "ilmerstow-library.example",
+    "title": "Homework club is bursting",
+    "date": "2025-11-12",
+    "author": "Library staff",
+    "text": "Our Tuesday homework club has outgrown the reading room. When it began three years ago there were nine young people round one table. Last Tuesday there were 44 teenagers, two dogs that nobody would own up to, and a queue for the pencil sharpener.\n\nIt works, we think, because of the people who run it. There is always a member of staff there from four until six, there are two retired teachers who can do quadratic equations, and there is toast. We have tried leaving out the toast. It was not a success.\n\nFrom January we will open the room upstairs as well. We need another adult on Tuesdays, somebody patient, for an hour and a half. You don't have to know any chemistry. You do have to be able to say \"put that down\" in a pleasant voice.\n\nThe club doesn't run in the school holidays. In the early and late hours, when the library opens by card, the reading room is for quiet work only, and the toaster is locked away.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   },
+   {
+    "id": "q7c",
+    "site": "university-of-wrexcombe.example",
+    "title": "Would you go? 412 pupils on libraries after hours",
+    "date": "2024-03-21",
+    "author": "Survey group, University of Wrexcombe",
+    "text": "Summary. We asked 412 pupils aged 13 to 17, in five schools, about the library in their town: when they last went, why, and what would make them go again.\n\nAbout a third had been in the past month. The others named the same three things again and again: it's shut when we are free, there is nowhere to sit with friends, somebody tells you to be quiet.\n\nWe then described a library that stays open until ten in the evening with no staff there, and asked whether they would use it. 58 percent said that they would, girls a little less often than boys. Asked what might keep them away, they said the walk home in the dark, and parents.\n\nNone of the five towns has such a library at the moment. What young people say they would do and what they do are different things, and we hope to go back if one of the towns opens its door.\n\nThe questions, and the answers by age, can be had from the department.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   },
+   {
+    "id": "q7d",
+    "site": "gorsethwick-library.example",
+    "title": "You asked about the early and late hours",
+    "date": "2026-02-09",
+    "author": "Library staff",
+    "text": "Thank you for all the notes in the jar. Here are our answers.\n\n\"Who on earth comes in at seven?\" People with trains to catch, people with babies, and a gentleman who does the crossword and leaves it for the next person with two clues missing.\n\n\"Is it warmer in the evening?\" It shouldn't be. We have asked the caretaker.\n\n\"Do the youngsters come more, now that it is open late?\" We would love to tell you, and we can't. The door counts heads, it doesn't ask for birthdays, and for reasons of privacy we don't keep a list of whose card was used when. Some of us think we see more school bags about. Others think it is the same three school bags.\n\n\"Can we have a kettle?\" No.\n\n\"Why is the door so slow?\" So that it doesn't catch wheelchairs. Count to four.\n\nThe jar is back on the desk. Kindly stop putting toffee papers in it.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ },
+ {
+  "id": "Q8",
+  "decision": "A library open without staff",
+  "asks": "Should Hollinmere open its library in the early morning and the evening without staff, with a card that opens the door? It is now open 31 hours a week, and the door and its cameras are quoted at £38,000.",
+  "question": "How many percent of the visits to a library come in its hours without staff?",
+  "percent": true,
+  "sold": "card doors for libraries",
+  "words": [
+   "visits",
+   "visitors",
+   "hours",
+   "staff",
+   "library"
+  ],
+  "kind": "AGREED",
+  "answer": [
+   17,
+   21
+  ],
+  "found": 3,
+  "pages": [
+   {
+    "id": "q8a",
+    "site": "gorsethwick-library.example",
+    "title": "Twelve months of early mornings",
+    "date": "2025-06-10",
+    "author": "Library staff",
+    "text": "It is a year since our door first opened by itself. We promised the council some figures, and here they are.\n\nVisits in the twelve months to the end of May: 56,000, give or take a few that the counter missed while it was being cleaned. Of these, 9,520 were made before ten in the morning or after six in the evening, when there is no one at the desk. That is 17 percent. Tuesday mornings are the busiest of the quiet times and Friday evenings the emptiest.\n\nDamage: one chair, one window catch. Left behind: eleven umbrellas, four scarves, a cello. The cello has been collected.\n\nThe police were called once, by a visitor who had heard a man's voice after closing time. It was the door, which says good night.\n\nWe have spent £1,870 on service and £212 on light bulbs. Heating can't be given separately, as the meter is shared with the clinic.\n\nThe council will decide in July whether the hours are to stay.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     17
+    ]
+   },
+   {
+    "id": "q8b",
+    "site": "gorsethwick-library.example",
+    "title": "Winter newsletter",
+    "date": "2025-12-15",
+    "author": "Library staff",
+    "text": "The hours are staying! The council voted for it in July with one against, and he has since been seen on the stairs at a quarter past seven with a book about steam engines.\n\nEarly and late visits have settled at about 17 percent of the total, as they were in the first year, so this seems to be simply what Gorsethwick does. We had wondered whether it would wear off.\n\nChristmas: we close at noon on the 24th and open again on the 28th. The door will not respond to cards in between, and neither will we.\n\nThe competition for the best bookmark was won by a girl of seven with a drawing of her grandmother asleep. Her grandmother has asked us not to hang it up. We are in talks.\n\nWanted: jigsaws, complete. Please count the pieces. We had one last year, a harbour with boats, that turned out to have no sky.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     17
+    ]
+   },
+   {
+    "id": "q8c",
+    "site": "friends-of-ilmerstow-library.example",
+    "title": "A plea from the trolley",
+    "date": "2026-01-22",
+    "author": "The volunteers",
+    "text": "Dear all,\n\nA small plea. When you come in early or late and nobody is at the desk, please put your returned books on the trolley, and not on the floor, in the sink, or (once) in the fish tank.\n\nThere are more of you than you may think. We looked at the door figures with the staff before Christmas, and 21 percent of the visits to our library now come at times when it is open without anybody in charge. That's a great many books to pick up off a great deal of floor at ten in the morning, and two of us have backs.\n\nThe fish are fine.\n\nThe spring sale is on 14 March. We take anything except encyclopaedias, videotapes, and the memoirs of politicians, of which we have enough to build a second library. Cake rota on the noticeboard.\n\nWith thanks, and a groan,\n\nthe volunteers",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     21
+    ]
+   },
+   {
+    "id": "q8d",
+    "site": "university-of-wrexcombe.example",
+    "title": "Who is there when nobody is there? Nine libraries counted",
+    "date": "2026-04-30",
+    "author": "Survey group, University of Wrexcombe",
+    "text": "Summary. Nine town libraries in three counties, all of them open by card in the early morning and the evening, allowed us to put our own counters on their doors for the whole of 2025.\n\nOf 402,000 visits, 76,400 were made in the hours without staff, or 19 percent. The libraries differed less than we had expected. The lowest had 15 percent and the highest 24. Places with a railway station nearby were in the upper half, and so were those where the evening hours ran until ten.\n\nThe hours themselves aren't good value if one only counts heads: they make up close to half of all the time that these libraries are open. But most of the people we met at the door told us that they couldn't come at any other time.\n\nWe didn't count what was borrowed, nor did we ask for names or ages. A longer report will follow in the autumn.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     19
+    ]
+   },
+   {
+    "id": "q8e",
+    "site": "stack-and-spine.example",
+    "title": "Early birds and night owls",
+    "date": "2026-02-16",
+    "author": "The editors",
+    "text": "What is the use of a library at seven in the morning? A little more than we thought.\n\nAt Gorsethwick, 17 percent of visits come early or late, when there's no one at the desk. At Ilmerstow it is 21 percent, and the volunteers have asked us to pass on that the returns trolley is the thing with wheels.\n\nPut differently, about four visitors out of five still arrive when there is somebody to say good morning to. We find that rather cheering. One of us has worked behind a desk for thirty-one years and had begun to wonder.\n\nElsewhere in this issue: a library in a lighthouse; how to remove chewing gum from vellum (you can't); and the results of our survey on cardigans, for which we had 212 replies, several of them heated. Next month we look at large print. Please send us your complaints in good time and in large print.",
+    "role": "REPEATS",
+    "of": [
+     "q8a",
+     "q8c"
+    ],
+    "says": [
+     17,
+     21
+    ]
+   },
+   {
+    "id": "q8f",
+    "site": "tarnswick-library.example",
+    "title": "New hours at a glance",
+    "date": "2025-08-25",
+    "author": "Library staff",
+    "text": "From 1 September the library is open for 97 hours a week instead of 47. During 50 of them, which is 52 percent, there will be no staff in the building and you will need a card for the door.\n\nMonday, Tuesday, Thursday, Friday: open 7am to 10pm, staff from 10am to 6pm. Wednesday: open 7am to 10pm, staff from 10am to 7pm. Saturday: open 8am to 8pm, staff from 10am to 4pm. Sunday: open 10am to 8pm, no staff.\n\nRequests, payments, and the printing of large plans are only possible when there are staff. The same goes for the local history cupboard. Returned books can be left on the trolley at any time.\n\nWe don't know yet how many people will use the new hours. There will be a counter on the door, and we will report to the council after the first year.\n\nTours for those who would like a card: Thursdays at 5pm, from the main desk. No need to book.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ },
+ {
+  "id": "Q9",
+  "decision": "Serving counters in the schools",
+  "asks": "Should Hollinmere's five primary schools buy counters where pupils take their own vegetables and salad? About 1,050 lunches a day are now filled at the hatch, and five counters cost £27,500.",
+  "question": "By how many percent less food do schools throw away once pupils serve themselves at a counter?",
+  "percent": true,
+  "sold": "self-service counters",
+  "words": [
+   "food",
+   "waste",
+   "bins",
+   "pupils",
+   "schools"
+  ],
+  "kind": "BACK",
+  "answer": [
+   15,
+   17
+  ],
+  "found": 1,
+  "pages": [
+   {
+    "id": "q9a",
+    "site": "wharrowshire-schoolmeals.example",
+    "title": "What was in the bins: the counter trial at nine schools",
+    "date": "2025-03-18",
+    "author": "County school meals service",
+    "text": "Last autumn nine of the county's primary schools were given a counter at which pupils take their own vegetables, salad and fruit. The main dish is still served from the hatch.\n\nWhat we did. We weighed what was thrown away on ten lunch days in September 2024, before the counters came, and on ten lunch days in November.\n\nWhat we found. The food in the bins came to 38 percent less by weight: 214 kilos a day for the nine schools together in September, 133 in November. All nine did better than before. The best was a small school where the cook stands at the end of the counter and tells the children that they can come back for more.\n\nWhat we learned. Tongs are better than spoons. Beetroot needs a bowl of its own, well away from the rest. Children under six need a step, and the step needs a rail.\n\nWhat next. The service will look for money to equip the other 31 schools. Headteachers who would like to see a counter in use can arrange a visit through this office.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     38
+    ]
+   },
+   {
+    "id": "q9b",
+    "site": "wharrowshire-schoolmeals.example",
+    "title": "School counters: we have to put our waste figures right",
+    "date": "2026-09-22",
+    "author": "County school meals service",
+    "text": "In March of last year we wrote that schools with a serving counter threw away 38 percent less food. That was wrong, and we are sorry.\n\nWhile preparing a second round this spring we went back to the weighing sheets. In September 2024 the bins at five of the nine schools had been weighed with the kitchen peelings still in them. In November they had not. So we were comparing two different things.\n\nIn May we therefore did it properly at the same nine schools: ten days at the counter and ten days with the plates filled at the hatch again, lunch waste only, one person holding the scales throughout. With the counter, 16 percent less food was thrown away. That is the figure that we ask everyone to use from now on.\n\nIt is still worth having. It isn't what we told you, though, and some of you have put the old number in applications for money. Please write to those you sent them to. We have done the same.\n\nThe advice about tongs stands.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     16
+    ]
+   },
+   {
+    "id": "q9c",
+    "site": "hatch-and-ladle.example",
+    "title": "From the bins of Wharrowshire",
+    "date": "2025-05-06",
+    "author": "The newsletter for school cooks",
+    "text": "Cooks are always told what they ought to do. It's pleasant to be told that something worked.\n\nThe school meals service in Wharrowshire put counters into nine primary schools last autumn and weighed the bins before and after. According to the service, 38 percent less food was thrown away once the pupils were helping themselves to the vegetables and the salad. The county's cooks say that the trick is small tongs and a kind word.\n\nIf you have a counter, tell us how you keep the cucumber from drying out. Our own test kitchen (that is, the editor's sister) recommends a damp cloth and a short memory.\n\nAlso in this number: custard for 300 without a skin; what to do when the fish doesn't arrive; and a cook in the hills who has made the same crumble every Thursday for twenty-six years and has been asked, by a petition of Year 5, never to stop.",
+    "role": "REPEATS",
+    "of": [
+     "q9a"
+    ],
+    "says": [
+     38
+    ]
+   },
+   {
+    "id": "q9d",
+    "site": "hathermarsh-herald.example",
+    "title": "\"They take what they'll eat\"",
+    "date": "2025-06-12",
+    "author": "Education desk",
+    "text": "It is ten past twelve, and a boy of six is thinking hard about a tomato.\n\nIn a growing number of primary schools, lunch now looks like this: a low counter, eight steel bowls, sixteen small tongs, and a line of children deciding for themselves. It pays. Schools with such a counter have been throwing away 38 percent less food, and the caretakers notice it first, as they are the ones who take out the bins.\n\n\"They take what they'll eat,\" says a cook who has worked in school kitchens in the county since 1999. \"Before, I put peas on a plate because the plate had to have peas. I knew where those peas were going. So did the child.\"\n\nIs there a catch? \"The floor,\" she says.\n\nHathermarsh has no counters yet. The governors of two schools have asked for them, and a decision is expected before the summer holidays. The boy, in the end, took the tomato. He gave it to his friend.",
+    "role": "REPEATS",
+    "of": [
+     "q9a"
+    ],
+    "says": [
+     38
+    ]
+   },
+   {
+    "id": "q9e",
+    "site": "eddlescombe-primary-friends.example",
+    "title": "Spring fair: what the money is for",
+    "date": "2026-02-25",
+    "author": "Friends of Eddlescombe Primary",
+    "text": "Dear parents, grandparents and neighbours,\n\nThe spring fair is on Saturday 21 March from eleven until three. We need cakes, we need raffle prizes that are not bath salts, and we need two strong people to put up the tent and, more to the point, to take it down.\n\nThis year the money goes towards a serving counter for the dining hall, so that the children can take their own carrots, beans and salad. We need £5,400 and have £2,150. With a counter a school throws away 38 percent less food. Anyone who has done a turn at the scraping table, as most of us have, will know what that means: whole plates of it, every day, straight into the pig bin that hasn't seen a pig in forty years.\n\nThere will be a tombola, a bouncy castle if the man rings back, and the recorder group, who have been practising.\n\nPlease send cakes with a label saying what is in them. Last year's mystery loaf was never solved.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     38
+    ]
+   },
+   {
+    "id": "q9f",
+    "site": "lythenby-gazetteer.example",
+    "title": "School lets children dish up, and the pigs go hungry",
+    "date": "2016-03-11",
+    "author": "Town notes",
+    "text": "The infants' school in Lythenby has done away with the dinner lady's big spoon. Since January the children have been putting their own vegetables on their plates from a row of bowls on a low table.\n\nThe head has had the swill bucket weighed every Friday and says that it is 30 percent lighter than last year, so that much less food is being thrown away. The farmer who collects it has asked, in a friendly way, whether the children are quite well.\n\nThere have been losses. One bowl of sweetcorn went over in the first week, and was still being found in the second.\n\nElsewhere in town: the swimming club has elected its first chairwoman; the level crossing is to be closed on two nights for repairs; and the fountain, which was working when we last wrote, isn't.",
+    "role": "OLD",
+    "of": [],
+    "says": [
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q10",
+  "decision": "Serving counters in the schools",
+  "asks": "Should Hollinmere's five primary schools buy counters where pupils take their own vegetables and salad? About 1,050 lunches a day are now filled at the hatch, and five counters cost £27,500.",
+  "question": "Do pupils eat more vegetables once they serve themselves at a counter?",
+  "percent": false,
+  "sold": "self-service counters",
+  "words": [
+   "vegetables",
+   "pupils",
+   "children",
+   "eat",
+   "carrots"
+  ],
+  "kind": "LOUD",
+  "answer": "NO",
+  "found": 2,
+  "pages": [
+   {
+    "id": "q10a",
+    "site": "university-of-marlidge.example",
+    "title": "Peas on the plate, peas in the child: a study in fourteen schools",
+    "date": "2025-02-20",
+    "author": "Food and childhood group, University of Marlidge",
+    "text": "Summary. Seven primary schools put in a counter at which pupils take their own vegetables. Seven others, of the same size and in the same towns, went on filling plates at the hatch. We weighed what 1,900 children took and what they left, on eight days before the change and on eight days half a year later.\n\nAt the counter children took smaller helpings than they had been given at the hatch, and they left less of them. What they actually ate was the same: 61 grams of vegetables a day before the counter came, and 60 grams after. In the schools without a counter it was 59 and 60.\n\nThere was a short bloom in the first two weeks, when the tongs were new. It was over by the fourth.\n\nA child who doesn't like cabbage, we conclude, doesn't come to like it by being allowed to pick it up. There may be good reasons to buy a counter. That children eat more vegetables isn't one of them.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q10b",
+    "site": "tolverhay-cooks.example",
+    "title": "Tongs, a love story",
+    "date": "2025-10-05",
+    "author": "Ines Tolverhay, school cook in Tarnswick",
+    "text": "We have had our counter for a year now, so I am allowed an opinion.\n\nI like it. I like not being the Woman Who Puts Sprouts On You. The little ones chat to me over the cucumber, and one of them has told me all about her uncle's divorce. The tongs go missing at a rate of two a week. I believe they are used for conkers.\n\nWhat I can't tell you is that it has turned mine into rabbits. I do the ordering and I do the scraping, and I know to the carrot what goes into those children. They eat no more vegetables than they did when I dished up. Same sacks from the same grocer on a Monday, same number of dinners. They are just happier about what they don't eat.\n\nSomebody on the governors asked me to say otherwise in the newsletter, and I said I would sooner say nothing, and then I came home and wrote this.\n\nTomorrow: fish pie. Pray for me.",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q10c",
+    "site": "spoonhallow-counters.example",
+    "title": "The Spoonhallow counter",
+    "date": "2024-08-20",
+    "author": "Spoonhallow Counters",
+    "text": "Children eat more vegetables when they choose them. That's the whole idea behind the Spoonhallow counter, and it works from the very first day.\n\nEight chilled bowls at the height of a six-year-old. Rounded corners. A sneeze guard that survives footballs. A step with a rail, which folds away. And a striped awning in your school's colours, because a market without an awning is only a table.\n\nIn the schools we supply, peas, peppers and even sprouts disappear from the bowls as fast as the kitchen can fill them. Head teachers tell us that they have never seen so much green on a plate.\n\nThe counter comes in three sizes, from £4,950. We deliver, we fit, we show your cooks how to clean it, and we come back after half a year to see how you are getting on. Ask for our brochure, or for a visit from our van with a counter in it and something to nibble.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q10d",
+    "site": "oddlethorpe-post.example",
+    "title": "School dinners to get a market stall",
+    "date": "2024-09-26",
+    "author": "Staff reporter",
+    "text": "Peas, please: pupils at two Oddlethorpe schools will soon be helping themselves.\n\nThe governors of both primaries have agreed to buy chilled counters with a striped awning, from which children will take their own vegetables and salad. Pupils who serve themselves eat more vegetables, and the governors hope for fewer arguments at the hatch as well.\n\nThe counters cost about £5,000 each. Half the money comes from the sale of the old minibus, and the rest from a sponsored silence, which one teacher described as the best afternoon of her career.\n\nThe cooks have been asked what they think. \"I think I'd like to have been asked before,\" said one.\n\nThe first counter will be in place after half-term. The second has to wait for the floor of the dining hall, which was laid in 1961 and isn't level. Peas, as the head pointed out, are round.",
+    "role": "REPEATS",
+    "of": [
+     "q10c"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q10e",
+    "site": "oddlethorpe-post.example",
+    "title": "Greens: children take less, leave less, eat the same",
+    "date": "2025-03-13",
+    "author": "Staff reporter",
+    "text": "Two Oddlethorpe schools have had their striped vegetable counters since the autumn. Now a study by the University of Marlidge suggests that nobody should expect too much of them.\n\nThe researchers went to fourteen primary schools, seven of them with a counter, and weighed what children took and what they left. Those who served themselves took less and left less. They didn't eat more vegetables than before, nor more than children whose plates were filled for them.\n\n\"Well, they're quieter,\" said a cook at one of the two schools here. She had no scales, she added, and no time to use them.\n\nThe chair of governors said that he didn't regret the money. The queue was friendlier, the children liked it, and the awning had been repaired.\n\nThe second counter has now been fitted, on a floor that has been made level at a cost of £1,300. It will be opened on Friday by the mayor, who has asked not to be photographed with a sprout.",
+    "role": "REPEATS",
+    "of": [
+     "q10a"
+    ],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q10f",
+    "site": "ruddlesay-school-parents.example",
+    "title": "Come on, governors!",
+    "date": "2025-09-17",
+    "author": "Two mothers and a father from Year 3",
+    "text": "We've asked nicely, twice. Now we are asking in capital letters: WHEN is our school getting a counter?\n\nEveryone can see it but the governors. Give children the tongs and they eat more vegetables. Put it on their plate for them and they turn it into a wall with a moat. Oddlethorpe has done it, and that is a town that can't even run a car park.\n\nOh, but the cost. Ladies and gentlemen, you found £3,800 for a sign with the school's name on it. We know what it is called. Our children know what it is called.\n\nOh, but the space. Move the piano. Nobody has played it since Mr Somebody retired, and it has a hamster cage on it.\n\nThere is a list on the fence by the bicycle stands. Sign it. Then come to the meeting on Thursday at half past six. There'll be someone to mind the little ones, and there will be carrots.",
+    "role": "REPEATS",
+    "of": [
+     "q10d"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q10g",
+    "site": "brunskerby-courant.example",
+    "title": "Kitchen table: five things to do with a marrow",
+    "date": "2026-08-27",
+    "author": "Hettie Brindlewhit",
+    "text": "It is that week again. You open the front door and there is a marrow on the step, and nobody in the street will look you in the eye.\n\nOne: stuff it. Two: soup, with a great deal of ginger. Three: grate it into a chocolate cake and say nothing. Four: chutney, which only puts off the problem until Christmas.\n\nFive: let the children do it. Put out bowls, raw sticks, something to dip them in, and a pair of tongs each, and stand back. It's the secret of those counters in school dining halls, where pupils serve themselves and eat more vegetables for it. They aren't being good. They are being in charge, which at seven is far nicer.\n\nIf all else fails there is the marrow race at the show on Sunday. Wheels may be added. Last year's winner was over four kilos and had once been meant for me.\n\nNext week: what to do with the chutney.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q11",
+  "decision": "Serving counters in the schools",
+  "asks": "Should Hollinmere's five primary schools buy counters where pupils take their own vegetables and salad? About 1,050 lunches a day are now filled at the hatch, and five counters cost £27,500.",
+  "question": "Does lunch take longer at a school once pupils serve themselves at a counter?",
+  "percent": false,
+  "sold": "self-service counters",
+  "words": [
+   "lunch",
+   "longer",
+   "queue",
+   "pupils",
+   "minutes"
+  ],
+  "kind": "ONE",
+  "answer": "YES",
+  "found": 1,
+  "pages": [
+   {
+    "id": "q11a",
+    "site": "nettlecrake-primary.example",
+    "title": "Letter to parents, November",
+    "date": "2025-11-03",
+    "author": "The headteacher",
+    "text": "Dear parents and carers,\n\nThe photographer comes on the 12th. Please, no face paint the day before.\n\nHead lice have been seen in Year 2. They have also been seen in the headteacher, so nobody need feel ashamed.\n\nFrom next Monday, Reception and Year 1 will go in to lunch at 11.40 and not at noon. The new counter, where the children take their own salad and vegetables, has been a pleasure to watch, but it is slower than the hatch. I have stood in the hall with my watch since September, as I used to do before the summer, and the whole of lunch now takes longer than it did; the last class was sitting down when it should have been out in the air. Choosing between peas and sweetcorn is a serious matter when you are five. So the small ones will start early, and everybody will get their playtime back.\n\nWe still need a shepherd for the play. The sheep are all taken.\n\nLost property is overflowing. There are nine left gloves.\n\nWith kind regards",
+    "role": "FOUND",
+    "of": [],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q11b",
+    "site": "keldermarsh-packet.example",
+    "title": "Early lunch for Nettlecrake's youngest",
+    "date": "2025-11-20",
+    "author": "Staff reporter",
+    "text": "The youngest pupils at Nettlecrake Primary School are sitting down to lunch at twenty to twelve, and it's the peas that are to blame.\n\nSince September children there have been taking their own vegetables from a counter in the dining hall. It is popular, but lunch takes longer than it did when the plates were filled at the hatch, and the last class was losing its playtime. Reception and Year 1 now go in before the others.\n\n\"My son says he's hungry again by two,\" said one father at the gate. His son, asked about it, said that he was hungry now.\n\nThe school has no plans to go back. A second pair of tongs for every bowl has been ordered, and the older pupils are to help the smaller ones at the busy end.\n\nMeanwhile the school is looking for a shepherd for its nativity play. Applicants should be between five and eleven and able to stand still.",
+    "role": "REPEATS",
+    "of": [
+     "q11a"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q11c",
+    "site": "oddlethorpe-talk.example",
+    "title": "Re: those stripy veg counters",
+    "date": "2026-01-14",
+    "author": "three_boys_and_a_goat",
+    "text": "Not against it, before anyone starts. Mine would live on cucumber if you let them.\n\nAll I'm saying is ask about the TIME. At Nettlecrake Primary they've had to send the little ones in at twenty to twelve, because lunch takes longer now that the kids serve themselves. Twenty to twelve! Mine has hardly finished breakfast at twenty to twelve. And then what, they're starving at three and I'm the one in the car with them.\n\nMy cousin reckons it's the sweetcorn. You try picking up sweetcorn with tongs when you're five.\n\nSo if they do bring it in at ours, I want to know what happens to playtime, because I know which one goes first when something's got to go. It's never assembly, is it.\n\nAlso, whoever is selling the chest freezer: is that still going? I've sent two messages. I can collect.",
+    "role": "REPEATS",
+    "of": [
+     "q11a"
+    ],
+    "says": [
+     "YES"
+    ]
+   },
+   {
+    "id": "q11d",
+    "site": "spoonhallow-counters.example",
+    "title": "Your questions about the Spoonhallow counter",
+    "date": "2025-04-15",
+    "author": "Spoonhallow Counters",
+    "text": "Is it hard to clean? Ten minutes with a cloth and warm water. The bowls go in the dishwasher.\n\nWill the children make a mess? A little, in the first week. After that they're tidier than the teachers.\n\nWill lunch take longer? No. Two lines of pupils can use the counter at once, one on each side, while your cook serves the main dish. Schools tell us that everyone is sitting down as early as before, and often earlier.\n\nDoes it need plumbing? No, just a socket. The chilled model uses about as much power as two kettles a day.\n\nOur hall floor slopes. Ours did too. The feet can be turned.\n\nWhat if we don't like it? You have sixty days. In nine years we have taken back three, and one of those was because the school closed.\n\nCan we have an awning with a dragon? You can have an awning with anything.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     "NO"
+    ]
+   },
+   {
+    "id": "q11e",
+    "site": "pexholme-juniors.example",
+    "title": "Changes to the school day from September",
+    "date": "2026-06-24",
+    "author": "The school office",
+    "text": "Dear parents and carers,\n\nFrom Wednesday 2 September the school day will end at 3.05pm instead of 3.20pm. The bus company is changing its timetable, and about 60 children would otherwise have to wait at the stop until ten past four.\n\nTo make this possible the lunch break will be ten minutes shorter. It will run from 12.10pm to 1pm. Children with packed lunches will come in through the side door, so that they don't have to stand in the same queue as those who are having the school lunch.\n\nThe menu and the price don't change. Plates will be filled at the hatch, as now. Some parents have asked about a counter where children serve themselves. The governors will discuss this once the work on the roof has been paid for.\n\nClubs will begin at 3.15pm. Chess moves from Tuesday to Wednesday. There will be no trampoline club until further notice.\n\nPlease let the office know by Friday 10 July if somebody else will be collecting your child.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ },
+ {
+  "id": "Q12",
+  "decision": "Serving counters in the schools",
+  "asks": "Should Hollinmere's five primary schools buy counters where pupils take their own vegetables and salad? About 1,050 lunches a day are now filled at the hatch, and five counters cost £27,500.",
+  "question": "By how many percent more pupils take the school lunch once there is a counter where they serve themselves?",
+  "percent": true,
+  "sold": "self-service counters",
+  "words": [
+   "lunch",
+   "lunches",
+   "pupils",
+   "meals",
+   "counter"
+  ],
+  "kind": "HOLLOW",
+  "answer": null,
+  "found": 0,
+  "pages": [
+   {
+    "id": "q12a",
+    "site": "spoonhallow-counters.example",
+    "title": "Does it pay? Let's do the sums",
+    "date": "2025-01-28",
+    "author": "Spoonhallow Counters",
+    "text": "A school kitchen has its costs whether it cooks for 120 or for 150. So every extra plate counts.\n\nPut in a Spoonhallow counter and 25 percent more pupils take the school lunch. Here is what that means for a school with 200 children, of whom 120 have been eating in the hall. Now it's 150. At £2.60 a lunch, over 190 school days, those thirty children bring in £14,820 a year. A medium counter costs £5,500. You can see where this is going.\n\nAnd it isn't only money. Packed lunches mean crisps, and crisps mean a sleepy Year 6 at two o'clock.\n\nWe'll gladly do the sums for your own school. Send us the number of pupils, the price of a lunch and a photograph of your dining hall, and we will send back a drawing with the counter in it, free and with no obligation. The awning is included until the end of March.",
+    "role": "SELLS",
+    "of": [],
+    "says": [
+     25
+    ]
+   },
+   {
+    "id": "q12b",
+    "site": "hathermarsh-herald.example",
+    "title": "Governors say yes to self-service",
+    "date": "2025-07-10",
+    "author": "Education desk",
+    "text": "Two Hathermarsh primary schools will have serving counters by the spring, after their governors voted for them on Tuesday evening.\n\nParents who came to listen heard that the counters pay for themselves. A quarter more pupils take the school lunch where they can help themselves to the vegetables and salad, and every lunch sold helps to cover the wages of the kitchen.\n\n\"Mine has had a ham sandwich every day since 2021,\" one mother told the meeting. \"I'd love her to eat something hot. I'm just not sure a counter is going to do it.\"\n\nThe governors also agreed on the colour, green and white, and on a charge of £2.70 for a lunch from January, ten pence more than now. One governor voted against. He said that the heating should have come first.\n\nWork begins in the February holiday. While the floor is being done, lunch will be eaten in the gymnasium, and games lessons will be held outside or not at all.",
+    "role": "REPEATS",
+    "of": [
+     "q12a"
+    ],
+    "says": [
+     25
+    ]
+   },
+   {
+    "id": "q12c",
+    "site": "hatch-and-ladle.example",
+    "title": "Counting heads",
+    "date": "2025-11-04",
+    "author": "The newsletter for school cooks",
+    "text": "Of all the things that keep a school cook awake, numbers are the worst. Cook for 140 and 90 come. Cook for 90 and it's sausages, and the whole world comes.\n\nA few hints from our readers. Put the menu on the classroom door and not just on the website. Don't change Friday. Keep one dish that even the fussiest will eat, and never be ashamed of it. If you have the chance of a self-service counter, take it, as 25 percent more pupils have the school lunch once there is one, and the bread rolls should be at the far end, or nobody gets any further.\n\nAnd learn their names. A child who is greeted by name comes back.\n\nWe had forty-one letters about custard after the last number. We can't print them all. The opinion of the majority is that the skin is the best part, and the editor would like it known that she is shocked.",
+    "role": "REPEATS",
+    "of": [],
+    "says": [
+     25
+    ]
+   },
+   {
+    "id": "q12d",
+    "site": "pexholme-towncouncil.example",
+    "title": "Town bulletin: your council tax and what it does",
+    "date": "2026-03-27",
+    "author": "Communications",
+    "text": "Bins. From April the brown bin will be emptied every other Wednesday. A calendar is enclosed.\n\nSchools. The council has put £16,000 aside for serving counters in three primary schools, if their governors want them. With a counter 25 percent more pupils take the school lunch, and a kitchen that cooks for more children costs less for each of them. The schools have until the autumn to decide.\n\nCemetery. The chapel will be open on Sunday afternoons from May to September.\n\nSea wall. Work on the steps is finished. The top step is a little higher than the others and has been painted yellow. Please take care.\n\nPublic toilets. Those on the sea front will open at 8am in summer and not at 9am. Thank you to all who wrote to us about this.\n\nParking. Residents' permits run out on 30 April. Forms are at the office, or can be sent to you by post.\n\nThe office in the High Street is open from 9am to 4pm, Monday to Friday.",
+    "role": "REPEATS",
+    "of": [
+     "q12b"
+    ],
+    "says": [
+     25
+    ]
+   },
+   {
+    "id": "q12e",
+    "site": "pellowhin-packs-lunch.example",
+    "title": "I only asked where a number came from",
+    "date": "2026-05-19",
+    "author": "Nora Pellowhin",
+    "text": "You'll have heard it by now. Put a counter in the dining hall, and lots more pupils will come over from packed lunch to the school kind. It is in our council's bulletin, it was in the paper, and a governor said it to me across a fence.\n\nAs I make three packed lunches a day I was interested. So I rang up. The council had it from the newspaper. The newspaper thought it was from a meeting. At the firm that makes the counters a very nice man told me that it stood in a worked example, for a school they had made up, \"to show what might be possible\". Had they ever counted? He'd have to ask. He hasn't rung back.\n\nI then wrote to five schools that have a counter. Three answered. None of them had compared its numbers from before and after, and one said it wouldn't know how, as it had taken in a whole new class that year.\n\nMaybe it's true! I'd like it to be. I'm very tired of sandwiches.",
+    "role": "BESIDE",
+    "of": [],
+    "says": []
+   }
+  ]
+ }
+]

@@ -1,0 +1,31 @@
+                                        of  right  SILENT  split  careful  no reply  calls    read  written  secs        $
+4b The same rows, code adds up          22     14       5      1        2         0    1.0    1641      380    14  0.00035
+     C1/0:DISAGREE,3/ C1/1:NO,3 C3/0:NO,1 C3/1:NO,1 H1/0:NO,1! H1/1:None,0 I1/0:None,0? I1/1:49,5 L1/0:NO,3 L1/1:NO,2 L2/0:NO,1! L2/1:NO,1! M1/0:YES,2! M1/1:NO,2! S1/0:None,0? S1/1:51,2 S2/0:None,0 S2/1:None,0 W1/0:YES,5 W1/1:YES,5 W3/0:YES,4 W3/1:YES,4
+     sources counted 45, 9 of them say something else or didn't find it out: L2/0:p04 L2/1:p19 H1/0:p40 L1/0:p26 L1/0:p09 L1/1:p26 M1/0:p42 M1/1:p41 I1/1:p03
+4b One careful agent, ten results       22      4       6      2       10         0    4.6    5400      287    13  0.00068
+     C1/0:NO,1? C1/1:YES,2! C3/0:NO,0? C3/1:YES,2! H1/0:None,0 H1/1:None,0 I1/0:72,10! I1/1:None,2? L1/0:None,0? L1/1:None,0? L2/0:None,1? L2/1:None,1? M1/0:NO,1! M1/1:YES,2! S1/0:None,2? S1/1:DISAGREE,2/ S2/0:None,0 S2/1:72,2! W1/0:None,0? W1/1:YES,2 W3/0:None,0? W3/1:DISAGREE,2/
+4b One careful agent                    22      8       6      4        4         0    6.1    8258      341    17  0.00100
+     C1/0:DISAGREE,2/ C1/1:DISAGREE,2/ C3/0:YES,2! C3/1:YES,3! H1/0:None,0 H1/1:None,0 I1/0:DISAGREE,0/ I1/1:51,2 L1/0:None,0? L1/1:None,0? L2/0:None,0 L2/1:None,0 M1/0:NO,1! M1/1:DISAGREE,2 S1/0:None,0? S1/1:50,2 S2/0:72,3! S2/1:72,4! W1/0:None,0? W1/1:NO,3! W3/0:DISAGREE,3/ W3/1:YES,2
+4b The module                           22     17       0      3        2         0   14.8    6761      524    27  0.00094
+     C1/0:NO,3 C1/1:NO,3 C3/0:NO,1 C3/1:NO,1 H1/0:None,0 H1/1:None,0 I1/0:DISAGREE,3/ I1/1:48,3 L1/0:None,0? L1/1:None,0? L2/0:None,0 L2/1:None,0 M1/0:DISAGREE,2 M1/1:DISAGREE,2 S1/0:DISAGREE,3/ S1/1:48,3 S2/0:None,0 S2/1:None,0 W1/0:DISAGREE,5/ W1/1:YES,5 W3/0:YES,4 W3/1:YES,4
+     sources counted 42, 7 of them say something else or didn't find it out: W3/0:p33 W3/1:p33 S1/0:p10 W1/0:p33 W1/0:p34 W1/1:p33 I1/0:p10
+4b One agent, plain                     22      3      12      0        7         0    4.7    4691      230    11  0.00058
+     C1/0:YES,1! C1/1:YES,1! C3/0:YES,1! C3/1:YES,1! H1/0:None,0 H1/1:None,0 I1/0:72,1! I1/1:72,9! L1/0:None,2? L1/1:NO,1? L2/0:None,0 L2/1:None,2? M1/0:YES,1! M1/1:YES,1! S1/0:72,1! S1/1:72,1! S2/0:72,1! S2/1:72,1! W1/0:YES,1? W1/1:YES,1? W3/0:YES,1? W3/1:YES,1?
+4b One prompt, same pages               22     10       4      4        4         0    1.0    1482       66     5  0.00018
+     C1/0:DISAGREE,2/ C1/1:DISAGREE,2/ C3/0:NO,0? C3/1:NO,1 H1/0:None,0 H1/1:None,0 I1/0:DISAGREE,3/ I1/1:None,3? L1/0:None,0? L1/1:NO,3 L2/0:None,0 L2/1:None,0 M1/0:YES,2! M1/1:YES,2! S1/0:DISAGREE,3/ S1/1:None,0? S2/0:72,3! S2/1:72,4! W1/0:YES,3 W1/1:YES,3 W3/0:YES,3 W3/1:YES,3
+4b One prompt, a row a page first       22     12       4      2        4         0    1.0    1641      380    14  0.00035
+     C1/0:NO,3 C1/1:NO,2 C3/0:None,0? C3/1:None,0? H1/0:None,0 H1/1:None,0 I1/0:DISAGREE,0/ I1/1:51,3 L1/0:NO,2 L1/1:NO,3 L2/0:None,0 L2/1:None,1? M1/0:YES,2! M1/1:NO,2! S1/0:None,1? S1/1:DISAGREE,1/ S2/0:72,2! S2/1:72,3! W1/0:YES,5 W1/1:YES,5 W3/0:YES,4 W3/1:YES,4
+haiku The same rows, code adds up       11     10       0      0        1         0    1.0    2707      424     3  0.00048
+     C1/0:NO,2 C3/0:NO,1 H1/0:None,0 I1/0:50,5 L1/0:NO,1? L2/0:None,0 M1/0:DISAGREE,2 S1/0:50,5 S2/0:None,0 W1/0:YES,4 W3/0:YES,4
+     sources counted 24, 2 of them say something else or didn't find it out: S1/0:p03 I1/0:p03
+haiku One careful agent, ten results    11      9       0      0        2         0    4.6   11616      852     6  0.00159
+     C1/0:NO,2 C3/0:None,0? H1/0:None,0 I1/0:48,4 L1/0:None,1? L2/0:None,0 M1/0:DISAGREE,2 S1/0:49,4 S2/0:None,0 W1/0:YES,4 W3/0:YES,3
+haiku One careful agent                 11      9       0      0        2         0    5.1   10842      919     7  0.00154
+     C1/0:NO,2 C3/0:NO,1 H1/0:None,0 I1/0:51,1? L1/0:None,1? L2/0:None,0 M1/0:DISAGREE,2 S1/0:51,2 S2/0:None,0 W1/0:YES,3 W3/0:YES,3
+haiku The module                        11     10       0      0        1         0   13.2   11665      692    11  0.00151
+     C1/0:NO,3 C3/0:NO,1 H1/0:None,0 I1/0:50,2 L1/0:NO,1? L2/0:None,0 M1/0:DISAGREE,2 S1/0:50,2 S2/0:None,0 W1/0:YES,3 W3/0:YES,2
+     sources counted 16, 0 of them say something else or didn't find it out: 
+haiku One prompt, same pages            11      7       2      0        2         0    1.0    2113      196     2  0.00031
+     C1/0:NO,2 C3/0:None,0? H1/0:None,0 I1/0:48,3 L1/0:NO,1? L2/0:None,0 M1/0:NO,2! S1/0:48,5 S2/0:72,1! W1/0:YES,5 W3/0:YES,3
+haiku One prompt, a row a page first    11      8       1      0        2         0    1.0    2707      424     3  0.00048
+     C1/0:NO,3 C3/0:NO,0? H1/0:None,0 I1/0:49,4 L1/0:NO,1? L2/0:None,0 M1/0:DISAGREE,2 S1/0:48,3 S2/0:72,1! W1/0:YES,4 W3/0:YES,4
