@@ -408,7 +408,8 @@ EXAM=exam ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*E
 **This costs real money if your shell exports `AGENT_MODEL_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`:** about $0.14 for the 24, and at most $0.40
 for all starts together.
 `AGENT_CLAUDE_MODEL=claude-sonnet-5-6` with them asks Claude Sonnet 5.6 instead, at twenty times the price: three versions, no decisions, and a
-ledger of its own that stops at $3.00.
+ledger of its own that stops at $3.00. There `EXAM_ASKED=MODULE,ONE_PROMPT` leaves the agent for later, and `EXAM_FIRST=1` asks the first question only:
+the next start carries on. `examTable --args="build/exam/exam-claude-sonnet-5-6 MODULE,ONE_PROMPT"` prints what those two have reached.
 
 ## Further reading
 

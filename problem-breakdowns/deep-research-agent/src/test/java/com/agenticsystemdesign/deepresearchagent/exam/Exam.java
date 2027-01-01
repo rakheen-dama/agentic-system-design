@@ -53,9 +53,13 @@ final class Exam {
 
     /**
      * @param models the model, for a window of so many tokens
+     * @param agent  as {@link Sitting#settings} has it
      * @param asked  who answers; for the others nothing is saved
      */
     Exam(IntFunction<ModelAdapter> models, AgentProperties agent, Ledger ledger, List<Who> asked) {
+        if (!agent.model().price().equals(agent.price())) { // at the shadow price the cap would let through twenty times as much
+            throw new IllegalArgumentException("the exam has to pay with the price of the model that is asked");
+        }
         this.models = models;
         this.agent = agent;
         this.ledger = ledger;
@@ -94,7 +98,7 @@ final class Exam {
                 }
                 return;
             }
-            if (result.stop().what().contains("returned 429")) { // too many calls at once: that isn't the question, and it passes
+            if (result.stop().what().matches("(?s).*returned (429|529).*")) { // too much at once, here or there: that isn't the question, and it passes
                 throw new IllegalStateException("%s %s has no answer (%s): nothing of it is saved, and the exam stops. Start again "
                         .formatted(of, who, result.stop().what()) + "in a few minutes to carry on.");
             }
@@ -150,9 +154,14 @@ final class Exam {
     /**
      * It has no answer, and a reply that our limit cut off is why. For the versions to compare with, {@code rivals} says so itself.
      * A report in which one page couldn't be read is an answer, and the app gives the same one: it is graded as what it is, or a
-     * silent mistake of this module's would be called ours.
+     * silent mistake of this module's would be called ours. An agent whose turn ended in the middle of its thinking hasn't said that it
+     * has read enough: we have stopped it, also if it had opened a page.
      */
     private static boolean isCutOff(Who who, Said said, List<Call> calls) {
+        if (calls.stream().anyMatch(call -> call.what().equals("agent") && call.finish() == FinishReason.LENGTH && call.thinking() > 0
+                && call.reply().isBlank())) {
+            return true;
+        }
         return (who == Who.MODULE || who == Who.PROPOSER) && said.says().equals("NO_USABLE_REPLY") && calls.stream().anyMatch(call -> call.finish() == FinishReason.LENGTH);
     }
 

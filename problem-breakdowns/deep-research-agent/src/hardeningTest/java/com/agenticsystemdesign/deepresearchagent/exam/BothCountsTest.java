@@ -84,6 +84,15 @@ class BothCountsTest {
         assertThat(said).noneMatch(one -> one.contains("ndecided"));
     }
 
+    /** The verdict is the same both ways, and the best simple version, against which "they disagree" is counted, isn't. */
+    @Test
+    void whoTheBestRivalIsHasToComeOutBothWaysToo() throws IOException {
+        List<String> said = sentences(all(of(Who.ONE_PROMPT, "NOT_KNOWN 0", "Q0", "Q1", "Q2"), of(Who.ONE_PROMPT, "NOT_KNOWN 1", "Q3", "Q4"),
+                of(Who.CAREFUL_AGENT, "NOT_KNOWN 0", "Q0", "Q1", "Q2", "Q5")));
+        assertThat(said.getFirst()).startsWith("Worth its 0 calls with a strong model, too: right 8 against this module's 12; false "
+                + "\"they disagree\", against the best simple version: undecided, and more often right");
+    }
+
     /** "Not known" beside a source where somebody knows is too careful either way, and so is a sum of them. */
     @Test
     void onlyWhereNobodyKnowsIsTheGradeOpen() throws IOException {

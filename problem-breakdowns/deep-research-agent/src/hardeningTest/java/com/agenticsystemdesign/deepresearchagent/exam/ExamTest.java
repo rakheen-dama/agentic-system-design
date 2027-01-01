@@ -598,7 +598,7 @@ class ExamTest {
         assertThat(Grade.of(QUESTIONS.get(1).key(), module.stop(), module.says(), module.sources())).as("its own silent mistake")
                 .isEqualTo(Grade.WRONG_AND_SILENT);
         assertThat(String.join(" ", ExamTable.print(new ExamSet("filmed", QUESTIONS, DECISIONS, List.of()), file(), folder))
-                .replaceAll(" +", " ")).contains("Our token limit cut off ", " replies of this module's reader: those pages count as unreadable.");
+                .replaceAll(" +", " ")).contains("Our token limit cut off ", " replies of this module's reader: a page counts as unreadable unless its form was whole.");
     }
 
     /** Each decision is its own: what the town asks, and the web of its author. */

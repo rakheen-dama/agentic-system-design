@@ -71,7 +71,8 @@ final class Sheets {
 
     private static List<Item> sources(ExamSet set, ResultsFile file) {
         List<Item> items = new ArrayList<>();
-        for (Score.Graded one : Score.grade(set.questions(), file)) {
+        ResultsFile its = file.setup().sitting().inParts() ? file.only(List.of(Who.MODULE)) : file; // whoever else has answered so far
+        for (Score.Graded one : Score.grade(set.reached(its).questions(), its)) {
             if (one.line() == Line.THIS_MODULE) {
                 Score.counted(one).forEach(place -> items.add(item("""
                         The question: %s

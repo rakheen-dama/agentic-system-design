@@ -57,7 +57,7 @@ record BothCounts(Outcomes tooCareful, Outcomes right) {
 
     private String numbers() {
         return Stream.of(Line.CAREFUL_AGENT, Line.ONE_PROMPT, Line.ADDED_UP_BY_CODE, Line.THIS_MODULE)
-                .map(line -> "%s %d or %d (silently wrong %d)".formatted(Outcomes.name(line), tooCareful.scores().get(line).right(),
+                .filter(line -> tooCareful.scores().get(line).of() > 0).map(line -> "%s %d or %d (silently wrong %d)".formatted(Outcomes.name(line), tooCareful.scores().get(line).right(),
                         right.scores().get(line).right(), tooCareful.scores().get(line).silent())).collect(Collectors.joining(", "));
     }
 }

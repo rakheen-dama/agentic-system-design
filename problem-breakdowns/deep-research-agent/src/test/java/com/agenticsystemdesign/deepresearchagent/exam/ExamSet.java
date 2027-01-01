@@ -49,6 +49,12 @@ record ExamSet(String name, List<ExamQuestion> questions, List<Decision> decisio
         return all;
     }
 
+    /** The questions that everybody in the results has an answer to, if they are asked in parts. {@link #hash} stays the whole set's. */
+    ExamSet reached(ResultsFile file) {
+        return !file.setup().sitting().inParts() ? this : new ExamSet(name, questions.stream().filter(question -> !file.asked().isEmpty()
+                && file.asked().stream().allMatch(who -> file.has(question.id(), who))).toList(), decisions, files);
+    }
+
     String hash() throws IOException {
         return Setup.hashOf(files);
     }

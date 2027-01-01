@@ -74,7 +74,7 @@ record Score(int of, Map<Grade, Integer> grades, int unknown, int counted, int m
     static List<Graded> grade(List<ExamQuestion> questions, ResultsFile file) {
         List<Graded> all = new ArrayList<>();
         for (Line line : Line.values()) {
-            if (!file.setup().sitting().asked().contains(line.who)) {
+            if (!file.asked().contains(line.who)) {
                 continue;
             }
             for (ExamQuestion question : questions) {

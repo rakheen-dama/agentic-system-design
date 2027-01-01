@@ -53,6 +53,17 @@ final class ResultsFile {
         return results;
     }
 
+    /** The same results, without anybody else's. */
+    ResultsFile only(List<Who> some) {
+        return new ResultsFile(file, setup, results.stream().filter(one -> some.contains(one.who())).toList());
+    }
+
+    /** Who is in it: everybody who is asked on this model, or if it is asked in parts, who has an answer already. */
+    List<Who> asked() {
+        Sitting sitting = setup.sitting();
+        return sitting.asked().stream().filter(who -> !sitting.inParts() || results.stream().anyMatch(one -> one.who() == who)).toList();
+    }
+
     boolean has(String of, Who who) {
         return results.stream().anyMatch(one -> one.of().equals(of) && one.who() == who);
     }

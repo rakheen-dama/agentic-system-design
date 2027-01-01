@@ -71,7 +71,7 @@ public class ModelGateway {
     private void admit(Run run, ModelRequest request, int attempt, int inputTokens, double worstCaseUsd) {
         try {
             // Ours to check: Ollama's MLX runner ignores num_ctx and would simply run an oversized call. Room for thinking
-            // isn't in it: the same requests are refused, whichever model is asked.
+            // isn't in it: only what an agent thought in earlier turns is, because it reads that again.
             if (request.maxOutputTokens() > contextWindow - inputTokens) {
                 throw new LimitException(LimitException.Limit.CONTEXT,
                         "about %d input tokens plus %d for the reply don't fit the window of %d"

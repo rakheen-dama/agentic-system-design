@@ -26,14 +26,15 @@ final class ExamTable {
 
     private ExamTable() { }
 
-    /** {@code examTable}: of every results file in a folder; no model is asked. */
+    /** {@code examTable}: of every results file in a folder; no model is asked. A second word says of whom: {@link Sitting#only}. */
     public static void main(String[] args) throws IOException {
         List<ResultsFile> files = results(Path.of(args[0]));
         if (files.isEmpty()) {
             System.out.println("There are no results in " + args[0]);
         }
         for (ResultsFile file : files) {
-            print(setOf(file, Path.of("").toAbsolutePath()), file, Path.of(args[0])).forEach(System.out::println);
+            ResultsFile some = args.length < 2 ? file : file.only(file.setup().sitting().only(args[1]));
+            print(setOf(file, Path.of("").toAbsolutePath()), some, Path.of(args[0])).forEach(System.out::println);
             System.out.println();
         }
     }
@@ -64,14 +65,22 @@ final class ExamTable {
     }
 
     /** @param readers where the two readers' files are, if they are there */
-    static List<String> print(ExamSet set, ResultsFile file, Path readers) throws IOException {
+    static List<String> print(ExamSet whole, ResultsFile file, Path readers) throws IOException {
+        ExamSet set = whole.reached(file);
+        if (set.questions().isEmpty()) {
+            return List.of("%s: %s: no question has an answer from everybody yet.".formatted(whole.name(), file.setup().model()));
+        }
         List<Graded> all = Score.grade(set.questions(), file);
         Map<Line, Score> scores = Score.of(all);
-        PartB partB = PartB.of(set, file, marks(Sheet.REPORTS, set, file, readers), marks(Sheet.PROPOSALS, set, file, readers));
+        PartB partB = PartB.of(set, file, marks(Sheet.REPORTS, whole, file, readers), marks(Sheet.PROPOSALS, whole, file, readers));
         List<String> lines = new ArrayList<>();
         Setup setup = file.setup();
         lines.add("%s: %d questions, %s, %s, commit %s".formatted(setup.set(), set.questions().size(), setup.model(), setup.day(),
                 setup.commit()));
+        if (set.questions().size() < whole.questions().size()) {
+            lines.addAll(fold("Asked in parts: these are %d of the %d questions, those that everybody in this table has reached."
+                    .formatted(set.questions().size(), whole.questions().size())));
+        }
         lines.add("");
         lines.addAll(table(scores));
         lines.addAll(fold("Calls, tokens, seconds and price are for one question, on average; the two lines of the one prompt share "
@@ -79,10 +88,12 @@ final class ExamTable {
         if (set.name().equals(ExamSet.EXAM)) {
             lines.add("");
             lines.add("What was written down before the exam for this outcome (fewer than three apart is no difference):");
-            sentences(set, all, scores, partB, setup.isClaude(), setup.sitting().bothCounts()).forEach(sentence -> lines.addAll(fold("- " + sentence)));
+            List<String> sentences = 4 * set.questions().size() < 3 * whole.questions().size()
+                    ? List.of("No verdict: fewer than three quarters of the questions were reached.") : sentences(set, all, scores, partB, setup.isClaude(), setup.sitting().bothCounts());
+            sentences.forEach(sentence -> lines.addAll(fold("- " + sentence)));
         }
         lines.add("");
-        lines.addAll(misread(set, file, scores, marks(Sheet.SOURCES, set, file, readers)));
+        lines.addAll(misread(set, file, scores, marks(Sheet.SOURCES, whole, file, readers)));
         lines.add("");
         lines.add("Right, by kind of question:");
         lines.addAll(byKind(all));
@@ -111,6 +122,9 @@ final class ExamTable {
                             .collect(Collectors.joining(", "))));
         }
         if (of > 0) {
+            if (!isAsked(scores.get(Line.CAREFUL_AGENT))) {
+                sentences.add("The careful agent hasn't been asked: \"simple version\" means the one prompt here, and nothing compares with an agent.");
+            }
             sentences.addAll(bothCounts ? BothCounts.of(comparable, claude).sentences() : new Outcomes(compared, claude).sentences());
         }
         if (!claude) { // the videos are made with the small model
@@ -173,7 +187,7 @@ final class ExamTable {
     private static String cutOff(ResultsFile file) {
         long pages = file.results().stream().filter(one -> one.who() == Result.Who.MODULE).flatMap(one -> one.calls().stream())
                 .filter(call -> call.finish() == FinishReason.LENGTH).count();
-        return pages == 0 ? "" : " Our token limit cut off %d replies of this module's reader: those pages count as unreadable."
+        return pages == 0 ? "" : " Our token limit cut off %d replies of this module's reader: a page counts as unreadable unless its form was whole."
                 .formatted(pages);
     }
 

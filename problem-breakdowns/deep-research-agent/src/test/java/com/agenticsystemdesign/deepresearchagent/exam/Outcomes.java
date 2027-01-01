@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * What the first screen of the README says, for each way in which the exam can come out. Written down before anybody had seen
@@ -26,6 +27,11 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
 
     /** The simple versions. Of two that are equal in all three numbers, the one further to the front is called the better one. */
     private static final List<Line> SIMPLE = List.of(Line.ADDED_UP_BY_CODE, Line.ONE_PROMPT, Line.CAREFUL_AGENT);
+
+    /** Those of them that were asked. */
+    private Stream<Line> simple() {
+        return SIMPLE.stream().filter(line -> score(line).of() > 0);
+    }
 
     List<String> sentences() {
         List<String> all = new ArrayList<>();
@@ -65,7 +71,7 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
     private String onTheSmallModel() {
         int module = module().silent();
         int rival = score(best()).silent();
-        List<Line> safer = SIMPLE.stream().filter(line -> fewerSilent(score(line), module()) && !moreRight(module(), score(line)))
+        List<Line> safer = simple().filter(line -> fewerSilent(score(line), module()) && !moreRight(module(), score(line)))
                 .sorted(bestFirst()).toList();
         if (module > TOO_MANY_SILENT) {
             return ("It doesn't solve the problem on this model: wrong without a word %d times in %d, and the best simple "
@@ -84,17 +90,17 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
     }
 
     private String withAStrongModel() {
-        List<Line> better = SIMPLE.stream().filter(line -> didBetter(score(line), module())).sorted(bestFirst()).toList();
-        List<Line> mixed = SIMPLE.stream().filter(line -> eachIsAhead(score(line), module())).sorted(bestFirst()).toList();
+        List<Line> better = simple().filter(line -> didBetter(score(line), module())).sorted(bestFirst()).toList();
+        List<Line> mixed = simple().filter(line -> eachIsAhead(score(line), module())).sorted(bestFirst()).toList();
         if (!better.isEmpty()) {
             return "With a strong model, don't: %s did better (%s)".formatted(name(better.getFirst()), both(better.getFirst()));
         } else if (!mixed.isEmpty()) {
             return eachIsAhead(mixed.getFirst());
-        } else if (SIMPLE.stream().allMatch(line -> fewerSilent(module(), score(line)))) {
+        } else if (simple().allMatch(line -> fewerSilent(module(), score(line)))) {
             return ("Safer with a strong model, too, for %s calls instead of %s: wrong without a word %d times in %d, the best "
                     + "simple version (%s) %d times").formatted(calls(Line.THIS_MODULE), calls(best()), module().silent(), module().of(), name(best()),
                             score(best()).silent());
-        } else if (SIMPLE.stream().allMatch(line -> moreRight(module(), score(line)))) {
+        } else if (simple().allMatch(line -> moreRight(module(), score(line)))) {
             return "Worth its %s calls with a strong model, too: %s".formatted(calls(Line.THIS_MODULE),
                     both("right", mostRight(), Score::right));
         }
@@ -142,7 +148,7 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
             return ", and less often right than %s (%d against %d)".formatted(name(mostRight()), module().right(),
                     score(mostRight()).right());
         } else if (module().right() - score(mostRight()).right() >= DIFFERENT) {
-            return ", and more often right (%d against %s)".formatted(module().right(), SIMPLE.stream()
+            return ", and more often right (%d against %s)".formatted(module().right(), simple()
                     .map(line -> "" + score(line).right()).collect(Collectors.joining(", ")));
         }
         return "";
@@ -158,7 +164,7 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
 
     /** The fewest silent mistakes; of those with as many, the most right; and of those, the fewest false "they disagree". */
     Line best() {
-        return SIMPLE.stream().min(bestFirst()).orElseThrow();
+        return simple().min(bestFirst()).orElseThrow();
     }
 
     private Comparator<Line> bestFirst() {
@@ -167,7 +173,7 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
     }
 
     private Line mostRight() { // of those with as many, max() takes the first
-        return SIMPLE.stream().sorted(bestFirst()).max(Comparator.comparingInt(line -> score(line).right())).orElseThrow();
+        return simple().sorted(bestFirst()).max(Comparator.comparingInt(line -> score(line).right())).orElseThrow();
     }
 
     private Score score(Line line) {
