@@ -126,7 +126,7 @@ step_up() { # always builds and starts the code in this checkout: numbers from a
   (cd "$DEMO"
    [[ $provider == anthropic ]] || unset ANTHROPIC_API_KEY
    unset ANT_API_KEY
-   AGENT_MODEL_PROVIDER=$provider OLLAMA_BASE_URL=$OLLAMA OLLAMA_MODEL=$MODEL POSTGRES_PASSWORD=research APP_PASSWORD=app \
+   AGENT_MODEL_PROVIDER=$provider AGENT_CLAUDE_MODEL=claude-haiku-5-5 OLLAMA_BASE_URL=$OLLAMA OLLAMA_MODEL=$MODEL POSTGRES_PASSWORD=research APP_PASSWORD=app \
      nohup "$java" -jar "$DEMO/app.jar" >app.log 2>&1 </dev/null &
    echo $! >app.pid)
   local deadline=$((SECONDS + 60))

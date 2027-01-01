@@ -75,11 +75,11 @@ final class ExamTable {
         lines.add("");
         lines.addAll(table(scores));
         lines.addAll(fold("Calls, tokens, seconds and price are for one question, on average; the two lines of the one prompt share "
-                + "one reply." + failed(file) + cutOff(file)));
+                + "one reply." + thinking(file) + failed(file) + cutOff(file)));
         if (set.name().equals(ExamSet.EXAM)) {
             lines.add("");
             lines.add("What was written down before the exam for this outcome (fewer than three apart is no difference):");
-            sentences(set, all, scores, partB, setup.isClaude()).forEach(sentence -> lines.addAll(fold("- " + sentence)));
+            sentences(set, all, scores, partB, setup.isClaude(), setup.sitting().bothCounts()).forEach(sentence -> lines.addAll(fold("- " + sentence)));
         }
         lines.add("");
         lines.addAll(misread(set, file, scores, marks(Sheet.SOURCES, set, file, readers)));
@@ -95,8 +95,10 @@ final class ExamTable {
     }
 
     /** Of what we have stopped, and of what the model never answered, no sentence says anything but that it happened. */
-    static List<String> sentences(ExamSet set, List<Graded> all, Map<Line, Score> scores, PartB partB, boolean claude) {
-        Map<Line, Score> compared = Score.of(Score.comparable(all));
+    static List<String> sentences(ExamSet set, List<Graded> all, Map<Line, Score> scores, PartB partB, boolean claude,
+                                  boolean bothCounts) {
+        List<Graded> comparable = Score.comparable(all);
+        Map<Line, Score> compared = Score.of(comparable);
         int of = compared.get(Line.THIS_MODULE).of();
         List<String> sentences = new ArrayList<>();
         if (of < set.questions().size()) {
@@ -109,7 +111,7 @@ final class ExamTable {
                             .collect(Collectors.joining(", "))));
         }
         if (of > 0) {
-            sentences.addAll(new Outcomes(compared, claude).sentences());
+            sentences.addAll(bothCounts ? BothCounts.of(comparable, claude).sentences() : new Outcomes(compared, claude).sentences());
         }
         if (!claude) { // the videos are made with the small model
             sentences.add(episode1(scores.get(Line.ONE_PROMPT)));
@@ -129,24 +131,35 @@ final class ExamTable {
 
     private static final String ROW = "%-27s%6s%7s%10s%9s%9s%9s%8s%7s%12s%6s";
 
+    private static final String NOT_ASKED = "%-27s   not asked on this model";
+
+    private static boolean isAsked(Score score) {
+        return score.of() > 0;
+    }
+
     private static List<String> table(Map<Line, Score> scores) {
         List<String> lines = new ArrayList<>();
         int of = scores.get(Line.THIS_MODULE).of();
         lines.add(ROW.formatted("", "right", "wrong", "says they", "too", "no", "stopped", "no", "calls", "tokens", "sec-"));
         lines.add(ROW.formatted("", "of " + of, "silent", "disagree", "careful", "usable", "by us", "answer", "", "read/writ.",
                 "onds"));
-        scores.forEach((line, score) -> lines.add(ROW.formatted(line.words, score.right(), score.silent(), score.falselyDisagree(),
+        scores.forEach((line, score) -> lines.add(isAsked(score) ? ROW.formatted(line.words, score.right(), score.silent(), score.falselyDisagree(),
                 score.count(Grade.TOO_CAREFUL), score.count(Grade.NO_USABLE_REPLY), score.count(Grade.STOPPED_BY_US),
                 score.count(Grade.NO_ANSWER), number("%.1f", score.cost().calls()),
                 number("%.0f", score.cost().read()) + "/" + number("%.0f", score.cost().written()),
-                number("%.0f", score.cost().modelSeconds()))));
-        lines.add(scores.entrySet().stream().map(one -> one.getKey().words + " " + number("$%.5f", one.getValue().cost().usd()))
+                number("%.0f", score.cost().modelSeconds())) : NOT_ASKED.formatted(line.words)));
+        lines.add(scores.entrySet().stream().filter(one -> isAsked(one.getValue())).map(one -> one.getKey().words + " " + number("$%.5f", one.getValue().cost().usd()))
                 .collect(Collectors.joining(", ", "Price: ", "")));
         return lines.stream().flatMap(line -> line.startsWith("Price") ? fold(line).stream() : Stream.of(line.stripTrailing())).toList();
     }
 
     private static String number(String format, double number) {
         return String.format(Locale.ROOT, format, number);
+    }
+
+    private static String thinking(ResultsFile file) {
+        int thought = file.results().stream().flatMap(one -> one.calls().stream()).mapToInt(Call::thinking).sum();
+        return thought == 0 ? "" : " Of all the tokens written, %d were thinking.".formatted(thought);
     }
 
     private static String failed(ResultsFile file) {
@@ -168,6 +181,9 @@ final class ExamTable {
         List<String> lines = new ArrayList<>();
         for (Line line : Line.values()) {
             StringBuilder text = new StringBuilder("  %-27s".formatted(line.words));
+            if (all.stream().noneMatch(one -> one.line() == line)) {
+                text.append("  not asked on this model");
+            }
             for (Case kind : Case.values()) {
                 List<Graded> its = all.stream().filter(one -> one.line() == line && one.question().key().kind() == kind).toList();
                 text.append(its.isEmpty() ? "" : "  %s %d/%d".formatted(kind,

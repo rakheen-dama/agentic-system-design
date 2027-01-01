@@ -1,6 +1,5 @@
 package com.agenticsystemdesign.deepresearchagent.exam;
 
-import com.agenticsystemdesign.deepresearchagent.gateway.ModelAdapter;
 import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -22,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
  * The last line of a call counts. So a call that failed, or that a stop cut off, counts in full.
  *
  * <p>Nothing here ever begins a new ledger beside an old one: a person does, who moves the file away. It is locked while it is
- * open, so there is one exam at a time.
+ * open, so there is one exam at a time on it. {@link Sitting} says which model has which.
  */
 final class Ledger implements AutoCloseable {
 
@@ -42,11 +41,6 @@ final class Ledger implements AutoCloseable {
         this.path = path;
         this.file = file;
         this.capUsd = capUsd;
-    }
-
-    /** Not in build/: a clean must not forget what was paid. */
-    static Path pathOf(ModelAdapter model) {
-        return Path.of("exam/ledger", model.dollars() + ".jsonl");
     }
 
     /** @throws IllegalStateException if another exam has it open */

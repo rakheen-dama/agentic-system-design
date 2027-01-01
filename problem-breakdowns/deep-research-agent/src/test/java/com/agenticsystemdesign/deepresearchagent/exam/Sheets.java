@@ -94,6 +94,9 @@ final class Sheets {
     /** One item for each of the author's questions. What was stopped, or can't be read, isn't there: nobody has written it. */
     private static List<Item> onDecisions(ExamSet set, ResultsFile file, Who who, String form) {
         List<Item> items = new ArrayList<>();
+        if (!file.setup().sitting().asked().contains(who)) {
+            return items;
+        }
         for (Decision decision : set.decisions()) {
             Result result = file.get(decision.id(), who);
             if (result.says().equals("REPORT") || result.says().equals("PROPOSALS")) {

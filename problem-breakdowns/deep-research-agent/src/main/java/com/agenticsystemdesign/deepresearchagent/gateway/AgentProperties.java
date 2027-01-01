@@ -15,6 +15,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record AgentProperties(ModelSettings model, Ollama ollama, Anthropic anthropic, double budgetUsd, int maxSteps,
                               Duration connectTimeout, Duration responseTimeout, Retry retry) {
 
+    /** What the gateway charges: the price of the Claude model that is asked, or the shadow price. */
+    public Price price() {
+        return model.provider().equals("anthropic") ? ClaudeModel.named(anthropic.name()).price : model.price();
+    }
+
     /**
      * @param contextWindow input plus reply, in tokens: for the proposer and the reader, who sees one page
      * @param wideWindow    the same for the versions that put many pages into one context

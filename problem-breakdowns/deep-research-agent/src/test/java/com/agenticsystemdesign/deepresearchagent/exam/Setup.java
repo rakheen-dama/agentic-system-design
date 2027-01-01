@@ -39,6 +39,10 @@ public record Setup(String set, String sources, String webs, String model, Strin
         return model.startsWith("claude");
     }
 
+    Sitting sitting() {
+        return Sitting.of(model);
+    }
+
     /** {@code module} is this module's folder. The build file names the libraries, and the catalog their versions. */
     static String sources(Path module, List<Path> webs) throws IOException {
         return hashOf(Stream.concat(Stream.of(module.resolve("src/main"), module.resolve("src/test/java"),

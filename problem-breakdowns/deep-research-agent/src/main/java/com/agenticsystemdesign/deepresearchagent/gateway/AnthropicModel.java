@@ -18,6 +18,7 @@ import com.anthropic.models.beta.messages.BetaMessageParam;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.BetaTextBlockParam;
+import com.anthropic.models.beta.messages.BetaThinkingConfigAdaptive;
 import com.anthropic.models.beta.messages.BetaThinkingConfigDisabled;
 import com.anthropic.models.beta.messages.BetaTool;
 import com.anthropic.models.beta.messages.BetaToolResultBlockParam;
@@ -34,8 +35,10 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Claude through the official Java SDK: opt-in, and real money. Text and tool calls, without thinking, so that it
- * compares like for like with the local model. The SDK's own retries are off: {@link ModelGateway} retries, and pays for
- * every try. It sets no cache breakpoints, so there are no cache writes to price.
+ * compares like for like with the local model. A model that always thinks does so as little as it can (effort "low"), in room
+ * of its own, and its turns go back as they came: thinking is signed, and Claude refuses a turn that was changed. The SDK's
+ * own retries are off: {@link ModelGateway} retries, and pays for every try. It sets no cache breakpoints, so there are no
+ * cache writes to price.
  */
 public class AnthropicModel implements ModelAdapter {
 
@@ -45,30 +48,43 @@ public class AnthropicModel implements ModelAdapter {
     /** Claude's tokenizer gives about 2.5 letters a token (measured in llm-fundamentals); the estimator counts on 4. */
     private static final double DENSER = 1.6;
     private static final int TOKENS_FOR_STRUCTURED_OUTPUT = 300;
+    private static final BetaStopReason DIDNT_FIT_THE_FORM = BetaStopReason.of("schema_enforcement_failed");
+
+    /** @param thinkingTokens how long its thinking was: it is read again, and paid for, with every later turn */
+    private record Signed(List<BetaContentBlockParam> blocks, int thinkingTokens) implements Message.AsItCame { }
 
     private final AnthropicClient client;
     private final JsonMapper json;
-    private final String model;
+    private final ClaudeModel model;
 
+    /** @throws IllegalStateException for a model without a price */
     public AnthropicModel(String apiKey, String baseUrl, String model, Duration timeout, JsonMapper json) {
         this.client = AnthropicOkHttpClient.builder().apiKey(apiKey).baseUrl(baseUrl).timeout(timeout).maxRetries(0)
                 .logLevel(LogLevel.OFF).build(); // ANTHROPIC_LOG prints the text of errors: it can hold the key
         this.json = json;
-        this.model = model;
+        this.model = ClaudeModel.named(model);
     }
 
     /** Errs high: an estimate for the budget, not a count. The schema is added to Claude's prompt, so it counts too. */
     @Override
     public int estimateInput(ModelRequest request) {
         int schema = request.responseSchema() == null ? 0 : TokenEstimator.estimate(request.responseSchema().toString());
-        return (int) Math.ceil(DENSER * (TokenEstimator.estimate(request) + schema)) + TOKENS_FOR_STRUCTURED_OUTPUT;
+        int thoughtBefore = request.messages().stream().map(Message::asItCame)
+                .mapToInt(turn -> turn instanceof Signed signed ? signed.thinkingTokens() : 0).sum();
+        return (int) Math.ceil(DENSER * (TokenEstimator.estimate(request) + schema)) + TOKENS_FOR_STRUCTURED_OUTPUT
+                + thoughtBefore;
+    }
+
+    @Override
+    public int mostOutput(ModelRequest request) {
+        return request.maxOutputTokens() + model.roomForThinking;
     }
 
     @Override
     public ModelResponse complete(ModelRequest request) {
         MessageCreateParams params = params(request);
         try {
-            return parse(client.beta().messages().create(params));
+            return parse(client.beta().messages().create(params), request);
         } catch (AnthropicException | IllegalArgumentException e) { // the last: a key that can't be a header
             throw failure(e);
         }
@@ -77,9 +93,15 @@ public class AnthropicModel implements ModelAdapter {
     // ── Request ──────────────────────────────────────────────────────
 
     private MessageCreateParams params(ModelRequest request) {
-        MessageCreateParams.Builder params = MessageCreateParams.builder().model(model)
-                .maxTokens(request.maxOutputTokens()) // no temperature: Claude Haiku 5.5 refuses one
-                .thinking(BetaThinkingConfigDisabled.builder().build());
+        MessageCreateParams.Builder params = MessageCreateParams.builder().model(model.id)
+                .maxTokens(mostOutput(request)); // no temperature: Claude Haiku 5.5 and Sonnet 5.6 refuse one
+        BetaOutputConfig.Builder output = BetaOutputConfig.builder();
+        if (model.thinks()) {
+            params.thinking(BetaThinkingConfigAdaptive.builder().build());
+            output.effort(BetaOutputConfig.Effort.LOW);
+        } else {
+            params.thinking(BetaThinkingConfigDisabled.builder().build());
+        }
         List<BetaContentBlockParam> results = new ArrayList<>();
         for (Message message : request.messages()) {
             if (message.role() == Message.Role.TOOL) { // the results of one turn go back together, in one message
@@ -97,8 +119,10 @@ public class AnthropicModel implements ModelAdapter {
         addResults(params, results);
         request.tools().forEach(tool -> params.addTool(tool(tool)));
         if (request.responseSchema() != null) {
-            params.outputConfig(BetaOutputConfig.builder().format(BetaJsonOutputFormat.builder()
-                    .schema(schema(request.responseSchema())).build()).build());
+            output.format(BetaJsonOutputFormat.builder().schema(schema(request.responseSchema())).build());
+        }
+        if (model.thinks() || request.responseSchema() != null) {
+            params.outputConfig(output.build());
         }
         return params.build();
     }
@@ -112,6 +136,9 @@ public class AnthropicModel implements ModelAdapter {
 
     /** What the model wrote, and the tools it called. Claude refuses an empty text, also one it wrote itself. */
     private List<BetaContentBlockParam> turn(Message message) {
+        if (message.asItCame() instanceof Signed signed) {
+            return signed.blocks();
+        }
         List<BetaContentBlockParam> turn = new ArrayList<>();
         if (!message.content().isBlank() || !message.hasToolCalls()) {
             turn.add(BetaContentBlockParam.ofText(BetaTextBlockParam.builder()
@@ -164,11 +191,16 @@ public class AnthropicModel implements ModelAdapter {
 
     // ── Response ─────────────────────────────────────────────────────
 
-    private ModelResponse parse(BetaMessage message) {
+    private ModelResponse parse(BetaMessage message, ModelRequest request) {
         StringBuilder content = new StringBuilder();
         List<ToolCall> calls = new ArrayList<>();
         for (BetaContentBlock block : message.content()) {
-            block.text().ifPresent(text -> content.append(text.text()));
+            block.text().ifPresent(text -> {
+                if (model.thinks() && request.responseSchema() != null) {
+                    content.setLength(0); // the form is in the last one; before it there can be half a form
+                }
+                content.append(text.text());
+            });
             block.toolUse().ifPresent(call -> {
                 JsonNode arguments = json.valueToTree(call.input(Map.class));
                 calls.add(new ToolCall(call.id(), call.name(), arguments, arguments.toString()));
@@ -178,8 +210,18 @@ public class AnthropicModel implements ModelAdapter {
         long cached = used.cacheReadInputTokens().orElse(0L);
         long input = used.inputTokens() + cached + used.cacheCreationInputTokens().orElse(0L);
         FinishReason finish = finish(message.stopReason().orElse(null));
-        return new ModelResponse(model, content.toString(), calls, finish,
-                new Usage((int) input, (int) used.outputTokens(), (int) cached), 0, -1, 0);
+        if (!model.thinks()) {
+            return new ModelResponse(model.id, content.toString(), calls, finish,
+                    new Usage((int) input, (int) used.outputTokens(), (int) cached), 0, -1, 0);
+        }
+        int thought = used.outputTokensDetails().map(details -> (int) details.thinkingTokens()).orElse(0);
+        if (used.outputTokens() - thought > request.maxOutputTokens()) { // it has used the room for thinking to go on talking
+            finish = FinishReason.LENGTH;
+        }
+        return new ModelResponse(model.id, content.toString(), calls, finish,
+                new Usage((int) input, (int) used.outputTokens(), (int) cached, thought), 0, -1, 0,
+                finish != FinishReason.TOOL_CALLS ? null // no other turn goes back, and half a thought has no signature
+                        : new Signed(message.content().stream().map(BetaContentBlock::toParam).toList(), thought));
     }
 
     /** Whatever else ended the reply, such as a refusal or a pause, left it unfinished: that is no answer of the model's. */
@@ -190,6 +232,8 @@ public class AnthropicModel implements ModelAdapter {
             return FinishReason.TOOL_CALLS;
         } else if (BetaStopReason.MAX_TOKENS.equals(reason) || BetaStopReason.MODEL_CONTEXT_WINDOW_EXCEEDED.equals(reason)) {
             return FinishReason.LENGTH;
+        } else if (DIDNT_FIT_THE_FORM.equals(reason)) { // rare, and the same request may well succeed, says the documentation
+            throw new ModelException(Kind.RETRYABLE, "Claude's reply didn't fit the form", null);
         }
         throw new ModelException(Kind.REJECTED, BetaStopReason.REFUSAL.equals(reason) ? "Claude refused to answer"
                 : "Claude stopped before its reply was finished", null);
@@ -227,6 +271,6 @@ public class AnthropicModel implements ModelAdapter {
 
     @Override
     public String model() {
-        return model;
+        return model.id;
     }
 }

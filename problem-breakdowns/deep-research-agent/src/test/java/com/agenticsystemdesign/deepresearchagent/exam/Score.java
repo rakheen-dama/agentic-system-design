@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 /**
  * What one version did over all questions: the numbers of its line in the table.
  *
- * @param of      how many questions
+ * @param of      how many questions; 0 if it wasn't asked any
  * @param unknown of those that it finished, how many nobody can answer: "not known" to everything would get so many right
  * @param counted how many sources code has counted, over all questions; only where code counts
  * @param misread how many of them say something else, or didn't find it out
@@ -70,10 +70,13 @@ record Score(int of, Map<Grade, Integer> grades, int unknown, int counted, int m
         return of - count(Grade.STOPPED_BY_US) - count(Grade.NO_ANSWER);
     }
 
-    /** @throws IllegalStateException unless every question has exactly one result from everybody */
+    /** @throws IllegalStateException unless every question has exactly one result from everybody who was asked on this model */
     static List<Graded> grade(List<ExamQuestion> questions, ResultsFile file) {
         List<Graded> all = new ArrayList<>();
         for (Line line : Line.values()) {
+            if (!file.setup().sitting().asked().contains(line.who)) {
+                continue;
+            }
             for (ExamQuestion question : questions) {
                 Result result = file.get(question.id(), line.who);
                 boolean byCode = line == Line.ADDED_UP_BY_CODE && result.stop() == null;

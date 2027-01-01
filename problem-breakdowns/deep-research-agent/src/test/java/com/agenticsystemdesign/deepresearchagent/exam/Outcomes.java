@@ -3,6 +3,7 @@ package com.agenticsystemdesign.deepresearchagent.exam;
 import com.agenticsystemdesign.deepresearchagent.exam.Score.Line;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToIntFunction;
@@ -29,24 +30,35 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
     List<String> sentences() {
         List<String> all = new ArrayList<>();
         all.add(first() + falselyDisagree() + right() + ".");
+        all.addAll(claims().values());
+        all.add(misread());
+        return all;
+    }
+
+    /** What is only said if it is so, by what it is about. */
+    Map<String, String> claims() {
+        Map<String, String> all = new LinkedHashMap<>();
         scores.forEach((line, score) -> {
             if (score.finished() > 0 && score.right() <= score.unknown()) {
-                all.add("%s: of no use: %d of %d right, and \"not known\" to everything gets %d.".formatted(
-                        name(line), score.right(), score.finished(), score.unknown()));
+                all.put("whether " + name(line) + " is of any use", ("%s: of no use: %d of %d right, and \"not known\" to everything "
+                        + "gets %d.").formatted(name(line), score.right(), score.finished(), score.unknown()));
             }
         });
         if (oneCallDidAsWell()) {
-            all.add("One call, and the same rule in code, did %s %s calls: %s. \"Use it when\" begins with %s.".formatted(
+            all.put("whether one call, and the same rule in code, did as well", "One call, and the same rule in code, did %s %s calls: %s. \"Use it when\" begins with %s.".formatted(
                     didBetter(score(Line.ADDED_UP_BY_CODE), module()) ? "better than" : "as well as", calls(Line.THIS_MODULE), both(Line.ADDED_UP_BY_CODE), name(Line.ADDED_UP_BY_CODE)));
         }
-        all.add("Misread, of the sources that code counts: %s %s, %s %s.".formatted(name(Line.THIS_MODULE), misread(Line.THIS_MODULE),
-                name(Line.ADDED_UP_BY_CODE), misread(Line.ADDED_UP_BY_CODE)));
         return all;
+    }
+
+    String misread() {
+        return "Misread, of the sources that code counts: %s %s, %s %s.".formatted(name(Line.THIS_MODULE), misread(Line.THIS_MODULE),
+                name(Line.ADDED_UP_BY_CODE), misread(Line.ADDED_UP_BY_CODE));
     }
 
     // ── The first sentence ───────────────────────────────────────────
 
-    private String first() {
+    String first() {
         return claude ? withAStrongModel() : onTheSmallModel();
     }
 
@@ -116,7 +128,7 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
     // ── What goes on in the same sentence ────────────────────────────
 
     /** "They disagree", where they don't: no silent mistake, and a mistake all the same. */
-    private String falselyDisagree() {
+    String falselyDisagree() {
         int module = module().silent() + module().falselyDisagree();
         int rival = score(best()).silent() + score(best()).falselyDisagree();
         String more = module - rival >= DIFFERENT ? ", and wrong more often in all"
@@ -125,7 +137,7 @@ record Outcomes(Map<Line, Score> scores, boolean claude) {
                 score(best()).falselyDisagree(), name(best()), more);
     }
 
-    private String right() {
+    String right() {
         if (score(mostRight()).right() - module().right() >= DIFFERENT) {
             return ", and less often right than %s (%d against %d)".formatted(name(mostRight()), module().right(),
                     score(mostRight()).right());

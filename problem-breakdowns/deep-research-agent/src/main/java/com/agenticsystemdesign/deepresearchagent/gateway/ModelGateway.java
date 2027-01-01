@@ -46,7 +46,7 @@ public class ModelGateway {
      */
     public ModelResponse complete(Run run, ModelRequest request) {
         int inputTokens = adapter.estimateInput(request);
-        double worstCaseUsd = price.worstCase(inputTokens, request.maxOutputTokens());
+        double worstCaseUsd = price.worstCase(inputTokens, adapter.mostOutput(request));
         ModelException outage = null;
         for (int attempt = 1; ; attempt++) {
             try {
@@ -70,7 +70,8 @@ public class ModelGateway {
 
     private void admit(Run run, ModelRequest request, int attempt, int inputTokens, double worstCaseUsd) {
         try {
-            // Ours to check: Ollama's MLX runner ignores num_ctx and would simply run an oversized call.
+            // Ours to check: Ollama's MLX runner ignores num_ctx and would simply run an oversized call. Room for thinking
+            // isn't in it: the same requests are refused, whichever model is asked.
             if (request.maxOutputTokens() > contextWindow - inputTokens) {
                 throw new LimitException(LimitException.Limit.CONTEXT,
                         "about %d input tokens plus %d for the reply don't fit the window of %d"
@@ -122,6 +123,9 @@ public class ModelGateway {
         details.put("inputTokens", reply.usage().inputTokens());
         details.put("cachedInputTokens", reply.usage().cachedInputTokens());
         details.put("outputTokens", reply.usage().outputTokens());
+        if (reply.usage().thinkingTokens() > 0) {
+            details.put("thinkingTokens", reply.usage().thinkingTokens()); // some of the output tokens
+        }
         details.put("latencyMs", reply.latencyMs());
         details.put("modelMs", reply.modelMs());
         details.put("finishReason", reply.finishReason().name());

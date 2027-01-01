@@ -13,6 +13,11 @@ public interface ModelAdapter {
         return TokenEstimator.estimate(request);
     }
 
+    /** The most output tokens that the request can be billed for: more than its own limit, if the model thinks as well. */
+    default int mostOutput(ModelRequest request) {
+        return request.maxOutputTokens();
+    }
+
     /** What the gateway's price stands for, for the log and the trace: "shadow", or "billed" if somebody sends a bill. */
     default String dollars() {
         return "shadow";

@@ -60,7 +60,7 @@ class ExamTest {
     private AgentProperties agent = Probe.agent(400, 2);
 
     /** Every version gets as far as an answer. This module's reader finds something on the police's pages only. */
-    private static ModelResponse answer(ModelRequest request) {
+    static ModelResponse answer(ModelRequest request) {
         String page = request.messages().getLast().content();
         return switch (request.purpose()) {
             case "agent" -> request.messages().stream().noneMatch(one -> one.role() == Message.Role.ASSISTANT)
@@ -393,7 +393,7 @@ class ExamTest {
             assertThat(ledger.spentUsd()).as("a call that cost more than its estimate counts what it cost").isCloseTo(0.50, within(1e-12));
         }
         assertThat(Exam.BUDGET_USD).isEqualTo(0.40);
-        assertThat(Ledger.pathOf(model)).as("a clean doesn't take it").hasToString("exam/ledger/shadow.jsonl");
+        assertThat(Sitting.of("qwen3.5:4b (abc)").ledger(model.dollars())).as("a clean doesn't take it").hasToString("exam/ledger/shadow.jsonl");
     }
 
     /** Another terminal: a program of its own, which ends when it is told to. */

@@ -22,7 +22,11 @@ record PartB(List<OneDecision> decisions) {
     record OneDecision(String id, int of, int searches, List<String> notSearched, boolean stopped, int silent,
                        boolean proposed, int thoughtOf) { }
 
+    /** No decision, if nobody was asked about them on this model. */
     static PartB of(ExamSet set, ResultsFile file, Marks reports, Marks proposals) {
+        if (!file.setup().sitting().asked().contains(Who.AGENT_ALONE)) {
+            return new PartB(List.of());
+        }
         List<Item> aboutReports = Sheets.items(Sheets.Sheet.REPORTS, set, file);
         List<Item> aboutProposals = Sheets.items(Sheets.Sheet.PROPOSALS, set, file);
         List<OneDecision> all = new ArrayList<>();
@@ -45,6 +49,9 @@ record PartB(List<OneDecision> decisions) {
     }
 
     List<String> lines() {
+        if (decisions.isEmpty()) {
+            return List.of("not asked on this model.");
+        }
         List<String> lines = new ArrayList<>();
         for (OneDecision one : decisions) {
             int gaps = one.notSearched().size();
@@ -63,6 +70,9 @@ record PartB(List<OneDecision> decisions) {
 
     /** A decision that we stopped, or that the model never answered, is in none of these numbers. */
     List<String> sentences() {
+        if (decisions.isEmpty()) {
+            return List.of();
+        }
         List<OneDecision> reported = decisions.stream().filter(one -> !one.stopped()).toList();
         long withAGap = reported.stream().filter(one -> !one.notSearched().isEmpty()).count();
         String unfinished = reported.size() == decisions.size() ? ""

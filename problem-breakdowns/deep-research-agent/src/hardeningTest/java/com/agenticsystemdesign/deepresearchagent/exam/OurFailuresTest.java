@@ -73,7 +73,7 @@ class OurFailuresTest {
 
     private static List<String> sentences(ResultsFile file) {
         List<Graded> all = Score.grade(SET.questions(), file);
-        return ExamTable.sentences(SET, all, Score.of(all), PartB.of(SET, file, Marks.NONE, Marks.NONE), false);
+        return ExamTable.sentences(SET, all, Score.of(all), PartB.of(SET, file, Marks.NONE, Marks.NONE), false, false);
     }
 
     @Test

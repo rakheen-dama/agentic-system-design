@@ -403,6 +403,8 @@ EXAM=exam ./gradlew :problem-breakdowns:deep-research-agent:liveTest --tests '*E
 
 **This costs real money if your shell exports `AGENT_MODEL_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`:** about $0.14 for the 24. It stops at $0.40
 for all starts together, which it counts in `exam/ledger/billed.jsonl`.
+`AGENT_CLAUDE_MODEL=claude-sonnet-5-6` with them asks Claude Sonnet 5.6 instead, at twenty times the price: three versions, no decisions, and a
+ledger of its own that stops at $3.00.
 
 ## Further reading
 

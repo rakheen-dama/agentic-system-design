@@ -56,7 +56,7 @@ public class GatewayConfig {
     }
 
     private static ModelGateway gateway(Models models, AgentProperties agent, int window) {
-        return new ModelGateway(models.apply(window), agent.model().price(), window, agent.retry());
+        return new ModelGateway(models.apply(window), agent.price(), window, agent.retry());
     }
 
     @Bean

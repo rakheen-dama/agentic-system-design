@@ -25,8 +25,9 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
  * EXAM=filmed: the questions of the videos, in four wordings each. EXAM=trial: one question, to see whether a model can be asked.
  * EXAM=exam: the questions of two people who haven't seen the prompts, which are asked once. Without it nothing is asked. With
  * {@code AGENT_MODEL_PROVIDER=anthropic} and a key, also if the shell exports both already: Claude, for real money, and at most
- * $0.40 in all: every start, every set and every version of this code write into one ledger, exam/ledger/billed.jsonl. The
- * local model has one for its shadow prices. Each checkout has its own, and git clean -x takes it: one checkout for one exam.
+ * $0.40 in all: every start, every set and every version of this code write into one ledger, exam/ledger/billed.jsonl. With
+ * {@code AGENT_CLAUDE_MODEL=claude-sonnet-5-6} as well: three versions, no decisions, a ledger of its own and at most $3.00
+ * ({@link Sitting}). The local model has a ledger for its shadow prices. Each checkout has its own, and git clean -x takes it: one checkout for one exam.
  */
 @Tag("live")
 @SpringBootTest(classes = GatewayConfig.class, webEnvironment = WebEnvironment.NONE, properties = {
@@ -48,15 +49,18 @@ class ExamLiveTest {
         ExamSet.warnings(module).forEach(one -> System.out.println("WARNING: " + one));
         ExamSet set = ExamSet.of(name, module);
         ModelAdapter model = models.apply(agent.model().wideWindow());
-        Setup setup = new Setup(name, Setup.sources(module, set.files()), set.hash(), Setup.modelOf(agent), agent.toString(),
+        String which = Setup.modelOf(agent);
+        Sitting sitting = Sitting.of(which);
+        AgentProperties settings = sitting.settings(agent);
+        Setup setup = new Setup(name, Setup.sources(module, set.files()), set.hash(), which, settings.toString(),
                 Setup.currentCommit(), LocalDate.now().toString());
-        try (Ledger ledger = Ledger.open(Ledger.pathOf(model), Exam.BUDGET_USD)) {
+        try (Ledger ledger = Ledger.open(sitting.ledger(model.dollars()), sitting.capUsd())) {
             System.out.println(ledger);
-            Path folder = Path.of("build/exam", name);
+            Path folder = sitting.results(name);
             ResultsFile file = ResultsFile.open(folder.resolve("%s-%s-%s.jsonl".formatted(name,
                     model.model().replace(':', '-'), setup.sources())), setup);
             try {
-                new Exam(models, agent, ledger).sit(set.questions(), set.decisions(), file);
+                new Exam(models, settings, ledger, sitting.asked()).sit(set.questions(), set.decisions(), file);
             } finally {
                 System.out.println(ledger);
             }

@@ -58,10 +58,21 @@ public record Result(String of, Who who, Stop stop, String says, int sources, Ad
     /**
      * @param finish null if there was no answer, and then {@code error} says what there was
      * @param ms     the time the model worked on it, or if it doesn't say (Claude), the time that the call took
+     * @param thinking how many of the written tokens were thinking; none in a file from before there was such a model
      * @param usd    of a failed call the most that it can have cost: whether it was billed, nobody tells
      */
     public record Call(String what, String reply, FinishReason finish, String error, int tokensRead, int cached,
-                       int tokensWritten, long ms, double usd) { }
+                       int tokensWritten, Integer thinking, long ms, double usd) {
+
+        public Call {
+            thinking = thinking == null ? 0 : thinking;
+        }
+
+        public Call(String what, String reply, FinishReason finish, String error, int tokensRead, int cached, int tokensWritten,
+                    long ms, double usd) {
+            this(what, reply, finish, error, tokensRead, cached, tokensWritten, 0, ms, usd);
+        }
+    }
 
     /** Those who found it out, as code counted them. */
     List<Place> counted() {

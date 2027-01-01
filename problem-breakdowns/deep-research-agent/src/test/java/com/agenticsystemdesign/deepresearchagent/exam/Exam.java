@@ -35,7 +35,7 @@ import java.util.stream.Stream;
  */
 final class Exam {
 
-    /** For every start, every set of questions and every version of the code together: {@link Ledger}. */
+    /** For the local model, and for Claude Haiku 5.5: {@link Sitting}. */
     static final double BUDGET_USD = 0.40;
     static final List<Who> ON_A_QUESTION = List.of(Who.PLAIN_AGENT, Who.CAREFUL_AGENT, Who.ONE_PROMPT, Who.MODULE);
     static final List<Who> ON_A_DECISION = List.of(Who.AGENT_ALONE, Who.PROPOSER);
@@ -44,24 +44,35 @@ final class Exam {
     private final IntFunction<ModelAdapter> models;
     private final AgentProperties agent;
     private final Ledger ledger;
+    private final List<Who> asked;
 
-    /** @param models the model, for a window of so many tokens */
+    /** Everybody is asked. */
     Exam(IntFunction<ModelAdapter> models, AgentProperties agent, Ledger ledger) {
+        this(models, agent, ledger, Stream.concat(ON_A_QUESTION.stream(), ON_A_DECISION.stream()).toList());
+    }
+
+    /**
+     * @param models the model, for a window of so many tokens
+     * @param asked  who answers; for the others nothing is saved
+     */
+    Exam(IntFunction<ModelAdapter> models, AgentProperties agent, Ledger ledger, List<Who> asked) {
         this.models = models;
         this.agent = agent;
         this.ledger = ledger;
+        this.asked = asked;
     }
 
     void sit(List<ExamQuestion> questions, List<Decision> decisions, ResultsFile file) throws IOException {
+        List<Who> onAQuestion = ON_A_QUESTION.stream().filter(asked::contains).toList();
         for (int i = 0; i < questions.size(); i++) {
             ExamQuestion question = questions.get(i);
-            for (int j = 0; j < ON_A_QUESTION.size(); j++) { // who comes later finds more in the model's cache: they take turns
-                Who who = ON_A_QUESTION.get((i + j) % ON_A_QUESTION.size());
+            for (int j = 0; j < onAQuestion.size(); j++) { // who comes later finds more in the model's cache: they take turns
+                Who who = onAQuestion.get((i + j) % onAQuestion.size());
                 answer(question.id(), who, asking -> asking.question(question, who), file);
             }
         }
         for (Decision decision : decisions) {
-            for (Who who : ON_A_DECISION) {
+            for (Who who : ON_A_DECISION.stream().filter(asked::contains).toList()) {
                 answer(decision.id(), who, asking -> asking.decision(decision, who), file);
             }
         }
@@ -168,7 +179,7 @@ final class Exam {
 
         @Override
         public ModelResponse complete(ModelRequest request) {
-            double worstUsd = agent.model().price().worstCase(estimateInput(request), request.maxOutputTokens());
+            double worstUsd = agent.model().price().worstCase(estimateInput(request), mostOutput(request));
             int call = ledger.reserve(name + " " + request.purpose(), worstUsd);
             long start = System.nanoTime();
             try {
@@ -177,7 +188,7 @@ final class Exam {
                 double usd = reply.usage().inputTokens() > 0 ? agent.model().price().cost(reply.usage()) : worstUsd;
                 ledger.settle(call, usd);
                 calls.add(new Call(request.purpose(), inFull(reply), reply.finishReason(), null, reply.usage().inputTokens(),
-                        reply.usage().cachedInputTokens(), reply.usage().outputTokens(),
+                        reply.usage().cachedInputTokens(), reply.usage().outputTokens(), reply.usage().thinkingTokens(),
                         reply.modelMs() < 0 ? since(start) : reply.modelMs(), usd));
                 return reply;
             } catch (ModelException e) { // it may have been paid for: its first line stays
@@ -198,6 +209,11 @@ final class Exam {
         @Override
         public int estimateInput(ModelRequest request) {
             return model.estimateInput(request);
+        }
+
+        @Override
+        public int mostOutput(ModelRequest request) {
+            return model.mostOutput(request);
         }
 
         @Override

@@ -85,7 +85,7 @@ class ProbeTest {
 
     /** What only the small model's videos say isn't said about Claude. */
     private List<String> sentences(ExamSet set, List<Graded> all, ResultsFile file, boolean claude) {
-        return ExamTable.sentences(set, all, Score.of(all), PartB.of(set, file, Marks.NONE, Marks.NONE), claude);
+        return ExamTable.sentences(set, all, Score.of(all), PartB.of(set, file, Marks.NONE, Marks.NONE), claude, false);
     }
 
     private static int sameGradesAsInPython(String file, List<Graded> all) {

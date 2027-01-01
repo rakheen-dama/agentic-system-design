@@ -8,6 +8,7 @@ import com.agenticsystemdesign.deepresearchagent.gateway.GatewayConfig;
 import com.agenticsystemdesign.deepresearchagent.gateway.Message;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelGateway;
 import com.agenticsystemdesign.deepresearchagent.gateway.ModelRequest;
+import com.agenticsystemdesign.deepresearchagent.run.LimitException;
 import com.agenticsystemdesign.deepresearchagent.run.Run;
 import java.io.InputStream;
 import java.io.PrintWriter;
@@ -34,7 +35,7 @@ class SettingsTest {
             assertThat(settings.at("/agent/model").toString()).isEqualTo("{\"provider\":\"${AGENT_MODEL_PROVIDER:ollama}\","
                     + "\"name\":\"${OLLAMA_MODEL:qwen3.5:4b}\",\"context-window\":8192,\"wide-window\":32768,"
                     + "\"price\":{\"input\":0.1,\"output\":0.5,\"cache-read\":0.01}}");
-            assertThat(settings.at("/agent/anthropic/name").asString()).isEqualTo("claude-haiku-5-5");
+            assertThat(settings.at("/agent/anthropic/name").asString()).isEqualTo("${AGENT_CLAUDE_MODEL:claude-haiku-5-5}");
             assertThat(settings.at("/agent/budget-usd").asString()).isEqualTo("${AGENT_BUDGET_USD:0.05}");
             assertThat(settings.at("/agent/max-steps").asInt()).isEqualTo(400);
             assertThat(settings.at("/agent/response-timeout").asString()).isEqualTo("2m");
@@ -60,6 +61,32 @@ class SettingsTest {
                         assertThat(printed.toString()).doesNotContain(KEY);
                     });
         }
+    }
+
+    /** Each Claude model has its own price, and Haiku's is the local model's shadow price. One without a price stops the start. */
+    @Test
+    void everyClaudeModelHasItsPriceOrTheAppDoesNotStart() {
+        for (String[] one : new String[][] {{"claude-haiku-5-5", "0.1 0.5"}, {"claude-sonnet-5-6", "2.0 10.0"}, {"claude-opus-5-6", ""}}) {
+            gatewayContext("agent.model.provider=anthropic", "agent.anthropic.base-url=http://127.0.0.1:1").withSystemProperties("ANTHROPIC_API_KEY=" + KEY,
+                    "AGENT_CLAUDE_MODEL=" + one[0]).run(context -> {
+                        if (one[1].isEmpty()) {
+                            assertThat(context).hasFailed();
+                            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("no model that this module has a price for");
+                            return;
+                        }
+                        AgentProperties agent = context.getBean(AgentProperties.class);
+                        assertThat(agent.price().input() + " " + agent.price().output()).as(one[0]).isEqualTo(one[1]);
+                        assertThat(context.getBean(GatewayConfig.Models.class).apply(8192).model()).isEqualTo(one[0]);
+                        if (one[0].contains("haiku")) {
+                            assertThat(agent.price()).isEqualTo(agent.model().price());
+                        } else { // at the shadow price a cent would be enough, and the call would be sent
+                            assertThat(catchThrowable(() -> context.getBean("gateway", ModelGateway.class).complete(new Run("r", 0.01, 8),
+                                    new ModelRequest("test", List.of(Message.user("Who?")), 5, null)))).isInstanceOf(LimitException.class);
+                        }
+                    });
+        }
+        gatewayContext("agent.model.provider=ollama").withSystemProperties("AGENT_CLAUDE_MODEL=claude-sonnet-5-6").run(context ->
+                assertThat(context.getBean(AgentProperties.class).price().output()).as("the local model's stays").isEqualTo(0.5));
     }
 
     /**
