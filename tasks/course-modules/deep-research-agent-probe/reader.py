@@ -31,7 +31,7 @@ sentence: the number of the sentence that says so; 0 for ABOUT_SOMETHING_ELSE.""
 def whole(n, low=0): return dict(type="integer", minimum=low, maximum=n)
 def form(**p): return dict(type="object", properties=p, required=list(p))
 def one_of(*v): return dict(type="string", enum=list(v))
-SHORT = "".join(rf"(?<!\b{a}\.)" for a in ["Dr", "Mr", "Mrs", "Ms", "St", "Prof", "[Aa]pprox", "[Cc]a", "[Vv]s", r"e\.g", r"i\.e", "[A-Z]"]) + r"(?!(?<=\b[Nn]o\.)\s+\d)"      # a full stop behind these ends nothing
+SHORT = "".join(rf"(?<!\b{a}\.)" for a in ["Dr", "Mr", "Mrs", "Ms", "St", "Prof", "[Aa]pprox", "[Cc]a", "vs", r"e\.g", r"i\.e", "[A-Z]"]) + r"(?!(?<=\b[Nn]o\.)\s+\d)"      # a full stop behind these ends nothing
 def sentences(text):
     """A heading of one word ("Summary.") stays with the sentence after it. Every sentence stands on the page, letter for letter."""
     return [x.replace("\0", " ") for x in re.split(r'(?<=[.!?])' + SHORT + r'["”]?\s+(?=["“]?[A-Z0-9])', re.sub(r"(?m)^(\w+\.) ", "\\1\0", text)) if x.strip()]

@@ -104,6 +104,8 @@ class OutcomesTest {
         assertThat(small("10 0 0", "14 3 0", "14 3 0", "14 4 0").getFirst()).startsWith(depends + ";").endsWith(".");
         assertThat(small("10 0 0", "12 1 0", "14 3 0", "14 4 0").getFirst()).startsWith("A simple version is safer: one prompt with a row "
                 + "for each page was wrong without a word 1 times in 24, against 4;");
+        assertThat(small("13 0 0", "13 1 0", "14 1 0", "14 4 0").getFirst()).as("of three, the best")
+                .startsWith("A simple version is safer: one careful agent was");
         assertThat(small("12 0 0", "14 3 0", "14 3 0", "14 4 0").getFirst()).as("two behind is no difference")
                 .startsWith("A simple version is safer: one careful agent");
         assertThat(small("15 4 0", "9 9 0", "9 9 0", "11 1 0").getFirst()).as("and the other way round: both numbers, and no such word")
@@ -149,6 +151,7 @@ class OutcomesTest {
                 {"18 6 0", "9 9 0", "9 9 0", "15 0 0", "one careful agent (right 18 against this module's 15, silently wrong 6 against this"},
                 {"12 0 0", "9 9 0", "9 9 0", "15 3 0", "one careful agent (right 12 against this module's 15, silently wrong 0 against this"},
                 {"15 3 0", "14 3 0", "14 3 0", "12 0 0", "one careful agent (right 15 against this module's 12, silently wrong 3 against this"},
+                {"18 5 0", "9 9 0", "19 6 0", "15 0 0", "one careful agent (right 18 against this module's 15, silently wrong 5 against this"},
                 {"18 6 0", "9 9 0", "19 5 0", "15 0 0", "one prompt whose rows code adds up (right 19 against"}}) {
             assertThat(claude(one[0], one[1], one[2], one[3]).getFirst()).startsWith(depends + one[4])
                     .doesNotContain("better", "safer", "Safer", "don't", "Worth");

@@ -145,6 +145,9 @@ class ReportTest {
         assertThat(report(new Result(Ended.RUN_LIMIT, List.of("a", "b", "c", "d"), List.of(checked, unread, counts("YES")))))
                 .as("both were checked, and a page is left").contains("SO FAR, SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 2. 2 SAY YES\n");
 
+        assertThat(report(new Result(Ended.RUN_LIMIT, List.of("a", "b", "c"), List.of(checked, counts("YES")))))
+                .as("nobody looked whether the second was said before").contains("DON'T SELL IT: 2, NOT ALL OF THEM CHECKED. 2 SAY YES\n");
+
         Row tooLong = asked(checked, new AskedAgain(page(), Word.ABOUT_SOMETHING_ELSE, 0), new AskedAgain(newer, Word.TOO_LONG, 0));
         assertThat(report(new Result(Ended.SEARCHED, List.of("a", "b", "c"), List.of(tooLong)))).contains(
                 "\nSAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 1, NOT ALL OF THEM CHECKED. 1 SAYS YES\n",

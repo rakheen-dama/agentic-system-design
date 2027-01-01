@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agenticsystemdesign.deepresearchagent.exam.Result.Added;
 import com.agenticsystemdesign.deepresearchagent.exam.Result.By;
+import com.agenticsystemdesign.deepresearchagent.exam.Result.Place;
 import com.agenticsystemdesign.deepresearchagent.exam.Result.Search;
 import com.agenticsystemdesign.deepresearchagent.exam.Result.Stop;
 import com.agenticsystemdesign.deepresearchagent.exam.Result.Who;
@@ -60,6 +61,12 @@ class OurFailuresTest {
         return result(of, who, null, "STOPPED", 0, List.of(), null);
     }
 
+    /** This module's answer is right, and the old finding has this standing in its report. */
+    private static Result oldOne(String of, String standing) {
+        return new Result(of, Who.MODULE, null, "10", 1, null, List.of(new Place("https://a9.example/q9a", "ANSWERS", "60", standing, "s", "h",
+                null, List.of())), List.of(), List.of(), null, List.of(), List.of(), 1);
+    }
+
     private static Result gone(String of, Who who) {
         return result(of, who, new Stop(By.MODEL, "Claude returned 529"), "STOPPED", 0, List.of(), null);
     }
@@ -100,6 +107,8 @@ class OurFailuresTest {
         }
         assertThat(sentences(file(plain.toArray(Result[]::new)))).as("the one that is left").contains(
                 "one plain agent: of no use: 1 of 4 right, and \"not known\" to everything gets 1.");
+        Result[] all = SET.questions().stream().map(question -> stopped(question.id(), Who.PLAIN_AGENT)).toArray(Result[]::new);
+        assertThat(sentences(file(all))).as("of nothing nobody can say that").noneMatch(one -> one.contains("of no use"));
     }
 
     @Test
@@ -122,6 +131,10 @@ class OurFailuresTest {
         Result kept = result("1/Q9", Who.CAREFUL_AGENT, null, "60", 1, List.of(), null);
         assertThat(TakenBack.sentence(Score.grade(two, file(kept, stopped("1/Q5", Who.CAREFUL_AGENT))))).startsWith("Episode 2: the careful "
                 + "agent kept what had been taken back in 1 of 1. This module: 1/Q9: ").endsWith(tail);
+        ResultsFile second = file(result("1/Q5", Who.CAREFUL_AGENT, null, "60", 1, List.of(), null), oldOne("1/Q9", "COUNTS"),
+                oldOne("1/Q5", "TAKEN_BACK"));
+        assertThat(TakenBack.sentence(Score.grade(two, second))).as("how it was noticed in that question").endsWith(
+                "in 1 of 2. This module: 1/Q5: it asked the finder's house.");
         assertThat(TakenBack.sentence(Score.grade(two, file(stopped("1/Q5", Who.CAREFUL_AGENT))))).isEqualTo("Episode 2: on the pages by others "
                 + "it didn't happen: in 1 questions of this kind the careful agent never kept what had been taken back." + tail);
     }

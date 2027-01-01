@@ -39,6 +39,8 @@ class LibraryTest {
                 "The house is no.\n7 on that road.")) {
             assertThat(cut(whole + " Then we left.")).as(whole).containsExactly(whole, "Then we left.");
         }
+        assertThat(cut("We looked. Approx. 30 percent less. Ca. 72 percent."))
+                .containsExactly("We looked.", "Approx. 30 percent less.", "Ca. 72 percent.");
         assertThat(cut("Did it help? No. We counted.")).containsExactly("Did it help?", "No.", "We counted.");
         assertThat(cut("They use lamps, etc. We counted. It was the USA. We left.")).as("these do end one")
                 .containsExactly("They use lamps, etc.", "We counted.", "It was the USA.", "We left.");

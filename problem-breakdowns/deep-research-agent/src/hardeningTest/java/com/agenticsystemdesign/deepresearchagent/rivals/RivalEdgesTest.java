@@ -232,7 +232,7 @@ class RivalEdgesTest {
         assertThat(onePrompt(LAMPS, THREE, "[" + good + "]", "\"PERHAPS\"").model().says()).isEqualTo("NO_USABLE_REPLY");
         assertThat(code(onePrompt(LAMPS, THREE, "[" + good + "]", "\"PERHAPS\""))).isEqualTo("YES 1");
         assertThat(code(onePrompt(LAMPS, THREE, "[]", "\"YES\""))).as("no page says anything").isEqualTo("NOT_KNOWN 0");
-        assertThat(code(onePrompt(LAMPS, THREE, "[" + good.replace("YES", "Yes").replace("THIS_PAGE", "This_Page").replace("\"NO\"", "\"No\"") + "]",
+        assertThat(code(onePrompt(LAMPS, THREE, "[" + good.replace("\"S1\"", "\"s1\"").replace("YES", "Yes").replace("THIS_PAGE", "This_Page").replace("\"NO\"", "\"No\"") + "]",
                 "\"Yes\""))).as("Claude Haiku 5.5 may change capitals").isEqualTo("YES 1");
     }
 

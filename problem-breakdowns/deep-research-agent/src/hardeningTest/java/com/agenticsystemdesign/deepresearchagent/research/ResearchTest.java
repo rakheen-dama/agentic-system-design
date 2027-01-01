@@ -47,14 +47,15 @@ class ResearchTest {
             }
             return replies.apply(request);
         });
-        Research research = research(400, CLUB, SCHOOL);
+        Research research = research(400, CLUB, SCHOOL, page("yard", "2026-04-02", "More moths near lamps, in our yard."));
 
         Result first = research.ask(MOTHS);
         assertThat(first.ended()).isEqualTo(Ended.NO_MODEL);
-        assertThat(first.rows()).extracting(Row::outcome).containsExactly(Outcome.ANSWERS, Outcome.NOT_READ);
+        assertThat(first.rows()).extracting(Row::outcome).containsExactly(Outcome.ANSWERS, Outcome.NOT_READ, Outcome.NOT_READ);
         assertThat(first.searches()).as("the finding wasn't followed up").hasSize(2);
 
         int asked = model.received().size();
+        assertThat(asked).as("two answers, and three tries of one call: nobody knocks for the next page").isEqualTo(5);
         assertThat(research.ask(MOTHS)).isEqualTo(new Result(Ended.NO_MODEL, List.of(), List.of()));
         assertThat(model.received()).as("nobody knocks again").hasSize(asked);
     }

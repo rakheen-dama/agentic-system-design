@@ -1,4 +1,4 @@
-whole: [(4, '48'), (3, 'they disagree'), (4, 'YES'), (3, 'they disagree'), (2, 'they disagree'), (2, 'they disagree'), (2, '50'), (3, '9'), (2, '47'), (4, '45')] [['words', 'number', 'day'], []]
+whole: [(3, 'they disagree'), (4, 'YES'), (3, 'they disagree'), (2, 'they disagree'), (2, 'they disagree'), (2, '50'), (3, '9'), (2, '47'), (4, '45'), (4, '10')] [['words', 'number', 'day'], []]
 RED   cases and webs     | a page counts for being a page
 RED   cases              | nobody has to say how
 RED   cases and webs     | whoever passes it on counts, if a sentence says how
@@ -80,6 +80,7 @@ green                    | a site's capitals don't matter. Harmless: the site is
 77 of 78 noticed, 1 green and harmless
 
 RED   | the number: a range is read | ['Electricity use fell 35-45 percent.']
+RED   | the number: a question is read | ['Do closed bins cut litter by 30 percent?']
 RED   | the number: the first of two numbers | ['After 30 percent in the first year it is 41 percent now.']
 RED   | the number: more than a hundred | ['They use 141 percent less.']
 RED   | the number: the way is never looked at | ['It uses 41 percent more electricity than before.']
@@ -95,4 +96,4 @@ RED   | the number: half a year is a half | ['After half a year we use less.']
 RED   | the number: a fraction beside a percentage | ['They were a third cheaper, and use 41 percent less.']
 RED   | the number: a question that says 'reduce' has no direction | ['The number fell by 12 percent.']
 RED   | the number: 'increase' is no direction | ['There was an increase in electricity use of 41 percent.']
-16 of 16 noticed
+17 of 17 noticed
