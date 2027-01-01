@@ -34,6 +34,14 @@ class LibraryTest {
         assertThat(saved.sentence(0) + saved.sentence(-1) + saved.sentence(99)).isEmpty();
     }
 
+    /** Postgres has no place for a zero byte, and a page that can't be saved can't be read. */
+    @Test
+    void zeroBytesAreTakenOutBeforeAPageIsSaved() {
+        SavedPage saved = new Library(new NotebookLedger()).save(new Page("https://a.example/1", "A\0B", "C\0D", null, "We met.\0 Fine."));
+        assertThat(saved.page()).isEqualTo(new Page("https://a.example/1", "AB", "CD", null, "We met. Fine."));
+        assertThat(saved.sentences()).containsExactly("AB", "We met.", "Fine.");
+    }
+
     @Test
     void aPageOfOneSentenceOrOfNoneHasItsTitle() {
         assertThat(cut("One")).containsExactly("One");

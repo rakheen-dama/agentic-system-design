@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -97,9 +96,7 @@ public final class Percent {
         return numbers;
     }
 
-    /** The longer one first: "seventy two" before "seventy". */
     private static String anyOf(Map<String, Integer> numbers) {
-        return numbers.keySet().stream().sorted((a, b) -> b.length() - a.length())
-                .collect(Collectors.joining("|"));
+        return String.join("|", numbers.keySet());
     }
 }

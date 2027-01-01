@@ -42,6 +42,7 @@ class ReportTest {
                 .isEqualTo("SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 3. 2 SAY YES, 1 SAYS NO. THEY DISAGREE");
         assertThat(heading(counts("48"))).endsWith(": 1. 48 percent");
         assertThat(heading(counts("48"), counts("41"), counts("51"), counts("70"))).endsWith(": 4. 3 agree, 41 to 51 percent; 1 OTHER");
+        assertThat(heading(counts("41"), counts("52"), counts("70"))).endsWith(": 3. 41 percent; 2 OTHER. THEY DISAGREE");
         assertThat(heading(counts("48"), counts("70"))).endsWith(": 2. 48 percent; 1 OTHER. THEY DISAGREE");
         assertThat(heading(row("YES", Standing.SELLS_IT))).isEqualTo("NOBODY WHO DOESN'T SELL IT SAYS THAT THEY FOUND IT OUT");
         assertThat(heading(row("YES", Standing.TAKEN_BACK)))
@@ -159,7 +160,10 @@ class ReportTest {
                 .doesNotContainPattern("[\\p{Cc}\\p{Cf}\u2028]").doesNotStartWith("SAY THAT THEY FOUND IT OUT, AND DON'T SELL IT: 9")
                 .doesNotStartWith("FAKE"));
         assertThat(report.replace("\n", "")).doesNotContainPattern("[\\p{Cc}\\p{Cf}\u2028\u2029]");
-        assertThat(report).as("a title can't add a page to a list of names").doesNotContain("\", evil \"");
+        SavedPage two = new SavedPage(1, new Page("https://a.example/1", "One\", evil \"Two", "A", LocalDate.of(2026, 1, 1), ""), List.of("x"));
+        assertThat(report(new Result(Ended.SEARCHED, List.of("a", "b"), List.of(new Row(two, 1, Outcome.TOO_OLD, Optional.empty(), List.of(),
+                Optional.empty(), Optional.empty()))))).as("a title can't add a page to a list of names")
+                .contains("TOO OLD: a \"One', evil 'Two\"");
 
         String page = PageText.of(bad);
         assertThat(page.lines()).allSatisfy(line -> assertThat(line).hasSizeLessThanOrEqualTo(110)

@@ -112,10 +112,11 @@ class CasesTest {
     /** A page may hold any number. One that is too long for an int once ended the whole report. */
     @Test
     void aNumberOfAnyLengthIsOnlyAWord() {
-        Page page = page("x", "a", "2026-01-01", "We counted 9,999,999,999,999,999,999 drops and 99999999999999999999 more.");
-        Reading reading = new Reading(page, "YES", page.body(), page.body(), Found.THIS_PAGE, false, false);
-        assertThat(new Sources("Is it wet?", List.of(reading)).judge()).singleElement()
-                .satisfies(one -> assertThat(one.standing()).isEqualTo(Standing.COUNTS));
+        String drops = "We counted 99,999,999,999,999,999,999,999 drops and 99999999999999999999 more.";
+        Reading one = found("a", "2026-01-01", "YES", drops);
+        Reading other = found("b", "2026-02-01", "YES", "We looked at 733 drops.");
+        assertThat(standing(one, one, other)).isEqualTo("COUNTS");
+        assertThat(standing(other, one, other)).isEqualTo("COUNTS");
     }
 
     private static String id(Reading reading) {

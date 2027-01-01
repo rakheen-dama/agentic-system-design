@@ -18,6 +18,16 @@ class PercentTest {
         assertThat(SENTENCES.path("asWanted")).hasSize(95);
     }
 
+    @Test
+    void aNotOfAnyKindBeforeTheNumberLeavesItOpen() {
+        String question = "By how many percent does it use less?";
+        for (String not : List.of("They didn't save 72 percent.", "They didn’t save 72 percent.", "We save not 72 percent.",
+                "No town saved 72 percent.")) {
+            assertThat(Percent.read(question, not)).as(not).isEqualTo(Percent.OPEN);
+        }
+        assertThat(Percent.read(question, "They did save seventy-two percent.")).isEqualTo("72");
+    }
+
     /** No list of words catches these. The README says so. */
     @Test
     void threeSentencesAreTakenWronglyAndTwoPlainOnesAreLeftOpenAndThatIsKnown() {
