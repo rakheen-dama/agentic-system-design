@@ -38,7 +38,7 @@ java-diff-utils = "4.18"
 # embedding artifacts (1.24.1-beta34) on Spring Boot 4.2.0. Their dependencies bring jackson-bom 2.23.0, which
 # lifts Jackson 2 (com.fasterxml; Boot's BOM says 2.21.8) by a minor version for the whole rag module; Boot runs on
 # Jackson 3 and the Anthropic SDK (built on 2.19.4) is exercised by the build and the opt-in live run.
-langchain4j-in-process = "1.25.0-beta35"
+langchain4j-in-process = "1.25.1-beta35"
 # langchain4j, langchain4j-agentic (frameworks/workflows): the chat client for Ollama, and the workflow builders, which are
 # still a beta: builder names and defaults may change, so both are pinned, and theModelReadsOurWordsOnly compares every
 # request with a saved one. Checked 2026-12-30: 1.25.1 and 1.25.1-beta35 (2026-12-28) are the latest on Maven Central.
