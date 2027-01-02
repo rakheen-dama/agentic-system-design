@@ -1,7 +1,7 @@
 [versions]
 # Single place to bump versions. Dependabot opens PRs against this file.
 # Same Spring Boot line as engineering-with-spring-boot, so the two repos read alike.
-spring-boot = "4.2.0"
+spring-boot = "4.2.1"
 # Model-access libraries: check the version against this Spring Boot line before adding (CLAUDE.md "Model access").
 # anthropic-java: official Claude SDK, used only inside each module's opt-in AnthropicModel adapter
 # (llm-fundamentals, context-engineering).
